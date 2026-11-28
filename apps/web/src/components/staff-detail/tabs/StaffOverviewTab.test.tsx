@@ -19,14 +19,11 @@ const assignment = {
   jobId: 100,
 } as AssignmentDefinition;
 const worked = { assignmentIds: [1], isDelete: false } as ShiftMap[string];
-const NEXT_DAYS = Array.from({ length: 7 }, (_, index) => new Date(2026, 9, 29 + index));
 function renderTab({
   periodShifts = {} as ShiftMap,
-  nextDays = { dates: NEXT_DAYS, shifts: {} as ShiftMap },
   about = <p>About them</p>,
 }: {
   periodShifts?: ShiftMap | "loading";
-  nextDays?: { dates: Date[]; shifts: ShiftMap } | null;
   about?: ReactNode;
 } = {}) {
   render(
@@ -39,9 +36,7 @@ function renderTab({
       assignments={[assignment]}
       shiftCategories={[day]}
       jobs={[{ id: 100, name: "Day Shift Supervisor" } as never]}
-      absenceTypes={[]}
       focusAreas={[]}
-      nextDays={nextDays}
       about={about}
     />,
   );
@@ -64,22 +59,8 @@ describe("StaffOverviewTab", () => {
     expect(within(screen.getByTestId("overview-summary")).getAllByText("-")).toHaveLength(3);
   });
 
-  it("shows their next seven days as the dashboard does, spelled out", () => {
-    renderTab({ nextDays: { dates: NEXT_DAYS, shifts: { "emp_2026-10-30": worked } as ShiftMap } });
-
-    const strip = screen.getByTestId("my-schedule-row");
-    expect(within(strip).getByText("Next 7 days")).toBeInTheDocument();
-    expect(within(strip).getByText("Day Shift")).toBeInTheDocument();
-    expect(within(strip).getByText("Day Shift Supervisor")).toBeInTheDocument();
-  });
-
-  it("says so in their name when nothing is scheduled", () => {
+  it("has no week strip: the shifts list below covers the period", () => {
     renderTab();
-    expect(screen.getByText("Thomas isn't scheduled in the next 7 days")).toBeInTheDocument();
-  });
-
-  it("leaves the strip out for someone not on the schedule", () => {
-    renderTab({ nextDays: null });
     expect(screen.queryByTestId("my-schedule-row")).toBeNull();
   });
 
