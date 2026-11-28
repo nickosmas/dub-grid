@@ -1,10 +1,8 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import MyScheduleRow from "@/components/dashboard/MyScheduleRow";
 import { computePeriodHours, computeWorkMix } from "@/lib/staff-detail-stats";
 import type {
-  AbsenceType,
   AssignmentDefinition,
   Employee,
   FocusArea,
@@ -26,19 +24,7 @@ interface StaffOverviewTabProps {
   assignments: AssignmentDefinition[];
   shiftCategories: ShiftCategory[];
   jobs: JobDefinition[];
-  absenceTypes: AbsenceType[];
   focusAreas: FocusArea[];
-  /** Today and the six days after it, with their shifts; null for someone not on the schedule. */
-  nextDays: { dates: Date[]; shifts: ShiftMap } | null;
-  /** The strip's wording, when it isn't someone else's next seven days. */
-  nextDaysCopy?: {
-    title: string;
-    periodLabel: string;
-    emptyTitle: string;
-    emptyDescription?: string;
-    /** Shows drafts and their marks, as the schedule does for editors. */
-    editorView?: boolean;
-  };
   /** "About", or "About you" on your own profile. */
   aboutTitle?: string;
   /** "What they work", or "What you work" on your own profile. */
@@ -49,7 +35,7 @@ interface StaffOverviewTabProps {
 
 const sentence = (phrase: string) => phrase.charAt(0).toUpperCase() + phrase.slice(1);
 
-/** The glance: the period's numbers and their next days. */
+/** The glance: the period's numbers and what they work. */
 export function StaffOverviewTab({
   employee,
   periodShifts,
@@ -58,20 +44,13 @@ export function StaffOverviewTab({
   assignments,
   shiftCategories,
   jobs,
-  absenceTypes,
   focusAreas,
-  nextDays,
   about,
-  nextDaysCopy,
   aboutTitle = "About",
   mixTitle,
   timeZone,
 }: StaffOverviewTabProps) {
   const assignmentById = useMemo(() => new Map(assignments.map((a) => [a.id, a])), [assignments]);
-  const absenceTypeById = useMemo(
-    () => new Map(absenceTypes.map((absence) => [absence.id, absence])),
-    [absenceTypes],
-  );
   const shiftById = useMemo(
     () => new Map(shiftCategories.map((shift) => [shift.id, shift])),
     [shiftCategories],
@@ -113,7 +92,6 @@ export function StaffOverviewTab({
     [assignmentById, employee.id, focusAreaById, jobById, periodShifts, range, shiftById],
   );
 
-  const firstName = employee.firstName || "They";
   const nothingInPeriod = summary?.shiftCount === 0 && summary.hours === 0;
   const stats = [
     { label: "Hours", value: summary ? `${summary.hours}h` : "-" },
@@ -151,27 +129,6 @@ export function StaffOverviewTab({
           ) : null}
         </section>
       )}
-
-      {nextDays ? (
-        <MyScheduleRow
-          currentEmpId={employee.id}
-          currentPeriodShifts={nextDays.shifts}
-          assignmentById={assignmentById}
-          absenceTypeById={absenceTypeById}
-          jobs={jobs}
-          shiftCategories={shiftCategories}
-          focusAreas={focusAreas}
-          periodDates={nextDays.dates}
-          periodLabel={nextDaysCopy?.periodLabel ?? "Today and the next six days"}
-          isScheduleEditor={nextDaysCopy ? Boolean(nextDaysCopy.editorView) : true}
-          copy={
-            nextDaysCopy ?? {
-              title: "Next 7 days",
-              emptyTitle: `${firstName} isn't scheduled in the next 7 days`,
-            }
-          }
-        />
-      ) : null}
 
       {about ? (
         <>
