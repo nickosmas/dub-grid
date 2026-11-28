@@ -275,9 +275,7 @@ export function ProfilePage() {
                   assignments={assignments}
                   shiftCategories={shiftCategories}
                   jobs={jobs}
-                  absenceTypes={absenceTypes}
                   focusAreas={focusAreas}
-                  nextDays={null}
                   mixTitle="What you work"
                 />
                 <div className="mt-6">
