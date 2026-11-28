@@ -454,21 +454,30 @@ describe("StaffDetailPage", () => {
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
   });
 
-  it("loads the current week for the Schedule strip", async () => {
+  it("loads only the period on Schedule, with no separate week strip", async () => {
     mockSearchParams = new URLSearchParams("tab=schedule");
+    const month = monthPeriod(localIsoToday()).range;
     render(<StaffDetailPage employeeId="emp-1" />);
 
     await screen.findByText("Internal notes");
-    const week = resolvePeriodPreset("current-week", null)!;
     await waitFor(() =>
       expect(mockedFetchEmployeeShifts).toHaveBeenCalledWith(
         "emp-1",
         "org-1",
         expect.any(Map),
         expect.any(Map),
-        week.startDate,
-        week.endDate,
+        month.startDate,
+        month.endDate,
       ),
+    );
+    const week = resolvePeriodPreset("current-week", null)!;
+    expect(mockedFetchEmployeeShifts).not.toHaveBeenCalledWith(
+      "emp-1",
+      "org-1",
+      expect.any(Map),
+      expect.any(Map),
+      week.startDate,
+      week.endDate,
     );
   });
 
