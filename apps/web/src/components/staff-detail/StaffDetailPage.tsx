@@ -112,7 +112,8 @@ import { useClipTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import { usePersonPeriod } from "@/hooks/usePersonPeriod";
 import { formatPersonPeriodPhrase } from "@/lib/person-period";
 import { PersonPeriodControl } from "./PersonPeriodControl";
-import { StaffPageHeader, type StaffPageHeaderWork } from "./StaffPageHeader";
+import type { PersonHeaderWork } from "./PersonHeaderDetails";
+import { StaffPageHeader } from "./StaffPageHeader";
 import { PersonPager } from "./PersonPager";
 import { findNeighbors, readPeopleOrder } from "@/lib/people-order";
 import { AccessCard, RecordCard, WorkCard } from "./PersonInfoCards";
@@ -1269,7 +1270,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   // In the order Settings lists them, not the order they were assigned.
   const namesOf = (ids: number[], items: ReadonlyArray<{ id: number; name: string }>) =>
     items.filter((item) => ids.includes(item.id)).map((item) => item.name);
-  const headerWork: StaffPageHeaderWork | null =
+  const headerWork: PersonHeaderWork | null =
     employee && showScheduleDetails
       ? {
           roles: namesOf(employee.roleIds, orgRoles),

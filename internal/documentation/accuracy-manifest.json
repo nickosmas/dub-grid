@@ -851,7 +851,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9378fdad19cefa5b7e89b5db12ef81dc50338d04e117d9bec812518d029256f0"
+      "evidenceFingerprint": "sha256:3a970ed94e2f6d01bedb132cc2aa20c2db815efad23e118a86022760338afaec"
     },
     {
       "id": "invitations",
@@ -1523,7 +1523,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a1a04015b25d89b3489a71a34fc7d5594aed640cf4303dccea9ac0924b1e36cd"
+      "evidenceFingerprint": "sha256:1ef8d6e33d4c971bd666e870252986adf75b3eafd4737ce4bbd8a080dad85985"
     },
     {
       "id": "security-sessions",
