@@ -1041,13 +1041,14 @@ describe("StaffDetailPage", () => {
     });
 
     render(<StaffDetailPage employeeId="emp-1" />);
-    await screen.findByText("Internal notes");
+    const notes = await screen.findByText("Internal notes");
     // canViewEmployeeDetails can be granted without canManageEmployees (a
     // per-person admin permission bit) — that viewer must see the read-only
     // summary, never the live editable form.
     expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit details" })).not.toBeInTheDocument();
-    expect(screen.getByText("Focus Areas")).toBeInTheDocument();
+    const workCard = notes.closest("section");
+    expect(workCard).not.toBeNull();
+    expect(within(workCard as HTMLElement).getByText("Focus Areas")).toBeInTheDocument();
   });
 
   it.each([
