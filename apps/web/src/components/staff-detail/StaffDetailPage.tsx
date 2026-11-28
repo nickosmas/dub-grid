@@ -42,7 +42,7 @@ import {
   SELF_ACTION_FORBIDDEN_MESSAGE,
   SelfActionForbiddenError,
 } from "@dubgrid/domain";
-import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { useAuth } from "@/components/AuthProvider";
 import {
   activateEmployee,
@@ -111,7 +111,6 @@ import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline
 import { useClipTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import { usePersonPeriod } from "@/hooks/usePersonPeriod";
 import { formatPersonPeriodPhrase } from "@/lib/person-period";
-import { formatCompactRangeLabel, resolvePeriodPreset } from "@/lib/period-presets";
 import { PersonPeriodControl } from "./PersonPeriodControl";
 import { StaffPageHeader, type StaffPageHeaderWork } from "./StaffPageHeader";
 import { PersonPager } from "./PersonPager";
@@ -153,16 +152,6 @@ const LEGACY_TABS: Record<string, StaffPageTab> = {
 /** The tab an old `?section=` link meant, from before the page had tabs. */
 function tabForLegacySection(section: string): StaffPageTab {
   return section === "activity" ? "activity" : "account";
-}
-
-/** Each day of a range, as the local dates the dashboard's strip reads. */
-function rangeDates(range: { startDate: string; endDate: string }): Date[] {
-  const dates: Date[] = [];
-  for (let day = range.startDate; day <= range.endDate; day = addDaysToIsoDate(day, 1)) {
-    const [year, month, date] = day.split("-").map(Number);
-    dates.push(new Date(year, month - 1, date));
-  }
-  return dates;
 }
 
 export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
@@ -914,32 +903,6 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   });
   const today = useMemo(() => getIsoDateInTimeZone(new Date(), org?.timezone), [org?.timezone]);
   const dayOffAbsenceTypeId = org?.coverageRuleConfig?.dayOffAbsenceTypeId ?? null;
-  const stripRange = useMemo(() => resolvePeriodPreset("current-week", null)!, []);
-  // Looking at another month, this week would be off the subject.
-  const periodIncludesToday =
-    period.range.startDate <= periodToday && periodToday <= period.range.endDate;
-  const upcomingShiftsQuery = useQuery<ShiftMap>({
-    queryKey: orgId
-      ? [
-          ...queryKeys.shifts.all(orgId),
-          "employee",
-          employeeId,
-          stripRange.startDate,
-          stripRange.endDate,
-        ]
-      : ["shifts", "anon", "employee", employeeId, "upcoming"],
-    queryFn: () =>
-      fetchEmployeeShifts(
-        employeeId,
-        orgId!,
-        assignmentLabelMapRef.current,
-        absenceTypeMapRef.current,
-        stripRange.startDate,
-        stripRange.endDate,
-      ),
-    enabled: Boolean(orgId) && Boolean(employee) && activeTab === "schedule" && periodIncludesToday,
-  });
-  const stripDates = useMemo(() => rangeDates(stripRange), [stripRange]);
   const shiftRequestsQuery = useQuery({
     queryKey: orgId
       ? [...queryKeys.shiftRequests.all(orgId), "employee", employeeId]
@@ -1548,19 +1511,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                     assignments={assignments}
                     shiftCategories={shiftCategories}
                     jobs={jobs}
-                    absenceTypes={absenceTypes}
                     focusAreas={focusAreas}
-                    nextDays={
-                      showScheduleDetails && periodIncludesToday && upcomingShiftsQuery.data
-                        ? { dates: stripDates, shifts: upcomingShiftsQuery.data }
-                        : null
-                    }
-                    nextDaysCopy={{
-                      title: "This week",
-                      periodLabel: formatCompactRangeLabel(stripRange),
-                      emptyTitle: `${employee.firstName} isn't scheduled this week`,
-                      editorView: true,
-                    }}
                   />
                 )}
                 {activeTab === "schedule" && (
