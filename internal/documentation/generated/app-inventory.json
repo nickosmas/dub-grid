@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:96a04ff7f1a0ac66e9e446f9272688292ca827c751188baafc7c0081b63f0b8d",
+  "sourceDigest": "sha256:142de052c3b636f513aad5a44e04e87b491f4393232990dcc3ade1ccfe03680b",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5354,6 +5354,16 @@
       "source": {
         "path": "supabase/migrations/144_approver_rights_need_their_own_action.sql"
       }
+    },
+    {
+      "id": "migration:145_approvals_record_their_changes.sql",
+      "version": "145",
+      "name": "approvals_record_their_changes",
+      "file": "145_approvals_record_their_changes.sql",
+      "sha256": "9be16c36fbf58747a646454b4c522ea223a5c374566eb826b42b2c299098414a",
+      "source": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -5847,6 +5857,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.shift_request_changes",
+      "schema": "public",
+      "table": "shift_request_changes",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
       }
     },
     {

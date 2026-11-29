@@ -1298,7 +1298,7 @@
         waiting for a teammate, amber means waiting for a manager. The
         hover card and panel say what would happen and who asked or
         accepted, and when.
-  - [ ] 57b. **Approvals recorded as changes** - approving a request
+  - [x] 57b. **Approvals recorded as changes** - approving a request
         records the cells it wrote as a change linked to that request, the
         way a publish does (one migration), so "since you last looked"
         includes approvals.
