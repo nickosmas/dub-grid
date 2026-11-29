@@ -24,7 +24,7 @@ tenant tables with it directly: 412 raw queries in 78 route and server files
 - `eslint-rules/tenant-query-exceptions.mjs`: 26 files that cross
   organizations on purpose (Gridmaster, scheduled jobs, sign-in and deletion,
   invitation tokens, Stripe, the authorization gate, Test Sandbox), each with
-  its reason, and 48 pending. `tenant-query-exceptions.test.ts` fails when a
+  its reason, and 47 pending. `tenant-query-exceptions.test.ts` fails when a
   pending file no longer has a raw query, so the list only shrinks.
 - Moved: publish history, published ranges, employee count, the settings
   day-off check. Onboarding's membership check stays pending: through the

@@ -62,7 +62,6 @@ export const CROSS_ORGANIZATION = {
 };
 
 export const PENDING = [
-  "apps/web/src/app/api/account/change-requests/route.ts",
   "apps/web/src/app/api/account/permissions/route.ts",
   "apps/web/src/app/api/employees/delete-account/route.ts",
   "apps/web/src/app/api/employees/identity/route.ts",
