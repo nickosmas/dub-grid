@@ -20,8 +20,8 @@ trigger on each table for its arrays. A write that adds an id the row's
 organization doesn't own is refused (23503). Only added ids are checked, so a
 row already holding a foreign id saves other edits; archived targets count.
 
-Not done: a read-only query of production for existing cross-organization
-values, left to the owner.
+Production, checked read-only with the owner's approval on 2026-11-28, holds
+no cross-organization or dangling id in any of the eight columns.
 
 ## Evidence
 
