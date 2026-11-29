@@ -27,6 +27,29 @@ const querySchema = z
   .refine((query) => Boolean(query.startDate) === Boolean(query.endDate));
 
 const MAX_RECENT_HISTORY_ROWS = 200;
+/** One approval writes at most four cells, so this covers the history rows' window. */
+const MAX_RECENT_APPROVAL_CHANGE_ROWS = 1000;
+
+const CHANGE_COLUMNS =
+  "emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end";
+
+/** A publish or an approved request, before masking: both carry the same change rows. */
+interface RecordedChangeSet {
+  id: string;
+  requestId: string | null;
+  recordedBy: string | null;
+  startDate: string;
+  endDate: string;
+  changeCount: number;
+  rows: ScheduleChangeRow[];
+  recordedAt: string;
+}
+
+interface RecentQuery {
+  since?: string;
+  startDate?: string;
+  endDate?: string;
+}
 
 interface PublishedPeriod {
   startDate: string;
@@ -129,6 +152,93 @@ async function fetchPriorPublishedPeriods(
   }));
 }
 
+async function fetchPublishChangeSets(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  filter: RecentQuery,
+): Promise<RecordedChangeSet[]> {
+  let query = serviceClient
+    .from("publish_history")
+    .select(
+      `id, org_id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(${CHANGE_COLUMNS})`,
+    )
+    .eq("org_id", orgId);
+  if (filter.startDate && filter.endDate) {
+    query = query.lte("start_date", filter.endDate).gte("end_date", filter.startDate);
+  } else if (filter.since) {
+    query = query.gte("published_at", filter.since);
+  }
+  const { data, error } = await query
+    .order("published_at", { ascending: false })
+    .limit(MAX_RECENT_HISTORY_ROWS);
+  if (error) throw error;
+  return (data ?? []).map((row: Record<string, unknown>) => ({
+    id: row.id as string,
+    requestId: null,
+    recordedBy: row.published_by as string,
+    startDate: row.start_date as string,
+    endDate: row.end_date as string,
+    changeCount: row.change_count as number,
+    rows: (row.schedule_publish_changes as ScheduleChangeRow[] | null) ?? [],
+    recordedAt: row.published_at as string,
+  }));
+}
+
+/**
+ * Approved requests (item 57b), one set per request. The date-range form keeps
+ * a request when any cell it changed falls in the range, as a publish is kept
+ * when its period overlaps it.
+ */
+async function fetchApprovalChangeSets(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  filter: RecentQuery,
+): Promise<RecordedChangeSet[]> {
+  let query = serviceClient
+    .from("shift_request_changes")
+    .select(`shift_request_id, approved_by, approved_at, ${CHANGE_COLUMNS}`)
+    .eq("org_id", orgId);
+  if (filter.startDate && filter.endDate) {
+    query = query.gte("date", filter.startDate).lte("date", filter.endDate);
+  } else if (filter.since) {
+    query = query.gte("approved_at", filter.since);
+  }
+  const { data, error } = await query
+    .order("approved_at", { ascending: false })
+    .limit(MAX_RECENT_APPROVAL_CHANGE_ROWS);
+  if (error) throw error;
+
+  const sets = new Map<string, RecordedChangeSet>();
+  for (const row of (data ?? []) as Array<
+    ScheduleChangeRow & {
+      shift_request_id: string;
+      approved_by: string | null;
+      approved_at: string;
+    }
+  >) {
+    const { shift_request_id: requestId, approved_by, approved_at, ...change } = row;
+    const set = sets.get(requestId);
+    if (set) {
+      set.rows.push(change);
+      set.changeCount += 1;
+      if (change.date < set.startDate) set.startDate = change.date;
+      if (change.date > set.endDate) set.endDate = change.date;
+      continue;
+    }
+    sets.set(requestId, {
+      id: requestId,
+      requestId,
+      recordedBy: approved_by,
+      startDate: change.date,
+      endDate: change.date,
+      changeCount: 1,
+      rows: [change],
+      recordedAt: approved_at,
+    });
+  }
+  return [...sets.values()];
+}
+
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
@@ -155,23 +265,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    let query = auth.serviceClient
-      .from("publish_history")
-      .select(
-        "id, org_id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end)",
-      )
-      .eq("org_id", auth.orgId);
-    if (parsed.data.startDate && parsed.data.endDate) {
-      query = query.lte("start_date", parsed.data.endDate).gte("end_date", parsed.data.startDate);
-    } else if (parsed.data.since) {
-      query = query.gte("published_at", parsed.data.since);
-    }
-    const { data, error } = await query
-      .order("published_at", { ascending: false })
-      .limit(MAX_RECENT_HISTORY_ROWS);
-    if (error) {
-      throw error;
-    }
+    const filter: RecentQuery = {
+      since: parsed.data.since,
+      startDate: parsed.data.startDate,
+      endDate: parsed.data.endDate,
+    };
+    const [publishSets, approvalSets] = await Promise.all([
+      fetchPublishChangeSets(auth.serviceClient, auth.orgId, filter),
+      fetchApprovalChangeSets(auth.serviceClient, auth.orgId, filter),
+    ]);
+    const changeSets = [...publishSets, ...approvalSets].sort((a, b) =>
+      b.recordedAt.localeCompare(a.recordedAt),
+    );
 
     const { showChangeDetails, showPublisher } = auth.scheduleVisibility;
     const [hiddenStaffIds, absenceMask] = await Promise.all([
@@ -181,17 +286,17 @@ export async function GET(req: NextRequest) {
         userId: auth.actor.id,
       }),
     ]);
-    const entries = (data ?? []).map((row: Record<string, unknown>) => {
-      const allChanges = row.schedule_publish_changes as ScheduleChangeRow[];
-      const changes = withoutHiddenStaffRows(allChanges, hiddenStaffIds).map((change) =>
+    const entries = changeSets.map((set) => {
+      const changes = withoutHiddenStaffRows(set.rows, hiddenStaffIds).map((change) =>
         maskPublishChangeRowAbsences(absenceMask, change),
       );
       return {
-        id: row.id as string,
-        publishedBy: showPublisher ? (row.published_by as string) : null,
-        startDate: row.start_date as string,
-        endDate: row.end_date as string,
-        changeCount: (row.change_count as number) - (allChanges.length - changes.length),
+        id: set.id,
+        requestId: set.requestId,
+        publishedBy: showPublisher ? set.recordedBy : null,
+        startDate: set.startDate,
+        endDate: set.endDate,
+        changeCount: set.changeCount - (set.rows.length - changes.length),
         changes: toPublishChanges(changes).map((change) =>
           showPublisher ? change : { ...change, updatedBy: null },
         ),
@@ -201,12 +306,21 @@ export async function GET(req: NextRequest) {
         noteChanges: toNotePublishChanges(changes).map((change) =>
           showPublisher ? change : { ...change, updatedBy: null },
         ),
-        publishedAt: row.published_at as string,
+        publishedAt: set.recordedAt,
       };
     });
-    const priorPeriods = await fetchPriorPublishedPeriods(auth.serviceClient, auth.orgId, entries);
+    // A publish is still a publish with every change hidden; an approval of
+    // hidden staff only is nothing this viewer can see.
+    const visibleEntries = entries.filter(
+      (entry) => entry.requestId === null || entry.changeCount > 0,
+    );
+    const priorPeriods = await fetchPriorPublishedPeriods(
+      auth.serviceClient,
+      auth.orgId,
+      visibleEntries,
+    );
 
-    const flagged = addNewAdditionFlags(entries, priorPeriods);
+    const flagged = addNewAdditionFlags(visibleEntries, priorPeriods);
     return NextResponse.json({
       entries: showChangeDetails ? flagged : withoutChangeDetails(flagged),
     });

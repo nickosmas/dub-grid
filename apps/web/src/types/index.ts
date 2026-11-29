@@ -381,6 +381,12 @@ export interface PublishHistoryEntry {
   changes: PublishChange[];
   noteChanges?: NotePublishChange[];
   publishedAt: string;
+  /**
+   * Set when the entry is an approved shift request rather than a publish
+   * (item 57b): `publishedAt` is when it was approved and `publishedBy` the
+   * approver.
+   */
+  requestId?: string | null;
 }
 
 export interface PublishHistoryEntryWithName extends PublishHistoryEntry {
