@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -40,12 +41,11 @@ export async function exportStaff(
   hiddenUserIds: readonly string[],
   { includeArchived = false }: { includeArchived?: boolean } = {},
 ) {
-  const staff = supabase
-    .from("employees")
-    .select(
+  const staff = orgDb(supabase, orgId).query("employees", (rows) =>
+    rows.select(
       "id, first_name, last_name, email, phone, status, away_until, suspended_at, suspended_until, employment_type, first_day, seniority, focus_area_ids, certification_id, role_ids, contact_notes",
-    )
-    .eq("org_id", orgId);
+    ),
+  );
   const { data: employees, error } = await withoutHiddenStaff(
     includeArchived ? staff : staff.is("archived_at", null),
     hiddenUserIds,
@@ -63,21 +63,17 @@ export async function exportStaff(
     { data: roles },
     { data: org },
   ] = await Promise.all([
-    supabase
-      .from("focus_areas")
-      .select("id, name, department_id, sort_order")
-      .eq("org_id", orgId)
+    orgDb(supabase, orgId)
+      .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
       .is("archived_at", null),
-    supabase
-      .from("departments")
-      .select("id, type, sort_order")
-      .eq("org_id", orgId)
+    orgDb(supabase, orgId)
+      .query("departments", (rows) => rows.select("id, type, sort_order"))
       .is("archived_at", null),
-    supabase.from("certifications").select("id, name").eq("org_id", orgId).is("archived_at", null),
-    supabase
-      .from("organization_roles")
-      .select("id, name")
-      .eq("org_id", orgId)
+    orgDb(supabase, orgId)
+      .query("certifications", (rows) => rows.select("id, name"))
+      .is("archived_at", null),
+    orgDb(supabase, orgId)
+      .query("organization_roles", (rows) => rows.select("id, name"))
       .is("archived_at", null)
       .order("sort_order"),
     supabase
