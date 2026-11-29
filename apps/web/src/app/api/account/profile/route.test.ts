@@ -8,6 +8,17 @@ const updateSelfProfileDetails = vi.fn();
 const resolveEffectiveOrgId = vi.fn();
 const getServiceClient = vi.fn();
 
+/** The self-service gate (F-217), standing on the sign-in and sandbox mocks above. */
+const requireSelfServiceOrg = vi.fn(async (req: NextRequest, orgId: string) => {
+  const auth = await requireAuthenticatedUserWithClaims(req);
+  if ("response" in auth) return auth;
+  return {
+    actor: auth.user,
+    orgId: await resolveEffectiveOrgId(req, auth.user.id, orgId),
+    serviceClient: getServiceClient(),
+  };
+});
+
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUserWithClaims: (req: NextRequest) => requireAuthenticatedUserWithClaims(req),
 }));
@@ -20,6 +31,8 @@ vi.mock("@/features/account/server", () => ({
 }));
 vi.mock("@/app/api/shared/permissions", () => ({
   resolveEffectiveOrgId: (...args: unknown[]) => resolveEffectiveOrgId(...args),
+  requireSelfServiceOrg: (...args: unknown[]) =>
+    requireSelfServiceOrg(...(args as [NextRequest, string])),
 }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => getServiceClient(),
