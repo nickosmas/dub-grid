@@ -5,7 +5,12 @@ const loadMobilePersonWithAccess = vi.fn();
 const insertMobileAuditLogEntry = vi.fn();
 const dispatchNotificationEvent = vi.fn();
 
-vi.mock("@/features/mobile/server", () => ({ requireMobileAuth }));
+const requireMobileSensitiveActionAuth = vi.fn();
+vi.mock("@/features/mobile/server", () => ({
+  requireMobileAuth,
+  requireMobileSensitiveActionAuth: (...args: unknown[]) =>
+    requireMobileSensitiveActionAuth(...args),
+}));
 vi.mock("@/features/mobile/server/person-access", () => ({ loadMobilePersonWithAccess }));
 vi.mock("@dubgrid/data-access", () => ({ insertMobileAuditLogEntry }));
 vi.mock("@/features/notifications/server", () => ({ dispatchNotificationEvent }));
@@ -96,6 +101,28 @@ const context = { params: Promise.resolve({ id: EMPLOYEE_ID }) };
 describe("mobile person permissions route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    requireMobileSensitiveActionAuth.mockResolvedValue({ user: { id: ACTOR_ID } });
+  });
+
+  it("asks for fresh proof before turning a permission on, and writes nothing without it (F-249)", async () => {
+    const serviceClient = makeServiceClient();
+    authAs(serviceClient);
+    loadMobilePersonWithAccess.mockResolvedValue(loadedAdmin());
+    requireMobileSensitiveActionAuth.mockResolvedValueOnce({
+      response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED" }), { status: 403 }),
+    });
+
+    const { PATCH } = await import("./person-permissions");
+    const response = await PATCH(
+      request({
+        adminPermissions: { canManageEmployees: true },
+        expectedMembershipUpdatedAt: UPDATED_AT,
+      }),
+      context,
+    );
+
+    expect(response.status).toBe(403);
+    expect(serviceClient.chain.update).not.toHaveBeenCalled();
   });
 
   it("saves the shown permissions and keeps the fixed ones", async () => {

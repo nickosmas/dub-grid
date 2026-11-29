@@ -11,6 +11,17 @@ const apiErrorResponse = vi.fn((_err: unknown, fallback: string, status: number)
   NextResponse.json({ error: fallback }, { status }),
 );
 
+/** The self-service gate (F-217), standing on the sign-in and sandbox mocks above. */
+const requireSelfServiceOrg = vi.fn(async (req: NextRequest, orgId: string) => {
+  const auth = await requireAuthenticatedUser(req);
+  if ("response" in auth) return auth;
+  return {
+    actor: auth.user,
+    orgId: await resolveEffectiveOrgId(req, auth.user.id, orgId),
+    serviceClient: getServiceClient(),
+  };
+});
+
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
 }));
@@ -22,6 +33,8 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 vi.mock("@/app/api/shared/permissions", () => ({
   resolveEffectiveOrgId: (...args: unknown[]) => resolveEffectiveOrgId(...args),
+  requireSelfServiceOrg: (...args: unknown[]) =>
+    requireSelfServiceOrg(...(args as [NextRequest, string])),
 }));
 vi.mock("@/lib/error-handling", () => ({
   apiErrorResponse: (...args: unknown[]) =>
@@ -93,8 +106,10 @@ describe("GET /api/account/change-requests", () => {
     expect(listOwnProfileChangeRequests).not.toHaveBeenCalled();
   });
 
-  it("returns 403 when caller is not a member of orgId", async () => {
-    getServiceClient.mockReturnValue(buildServiceClient(null));
+  it("returns the gate's refusal for someone outside, suspended in, or not signed in to orgId", async () => {
+    requireSelfServiceOrg.mockResolvedValueOnce({
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    });
     const res = await GET(
       new NextRequest(`http://localhost/api/account/change-requests?orgId=${ORG_ID}`),
     );
@@ -142,8 +157,6 @@ describe("GET /api/account/change-requests", () => {
 
     expect(res.status).toBe(200);
     expect(resolveEffectiveOrgId).toHaveBeenCalledWith(expect.anything(), "user-1", ORG_ID);
-    // The membership check and the listing must both use the effective org.
-    expect(sc.eqOrg).toHaveBeenCalledWith("org_id", SANDBOX_ORG_ID);
     expect(listOwnProfileChangeRequests).toHaveBeenCalledWith({
       serviceClient: sc,
       userId: "user-1",

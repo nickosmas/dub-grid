@@ -634,3 +634,19 @@ export async function fetchHiddenStaffIds(auth: AuthorizedOrgRequest): Promise<S
   const hiddenUserIds = await fetchHiddenPeople(auth);
   return new Set(await fetchHiddenEmployeeIds(auth.serviceClient, auth.orgId, hiddenUserIds));
 }
+
+/**
+ * A member acting on their own record in their session's organization (F-217):
+ * any active, unsuspended member, during setup and a billing lock too. The
+ * organization the browser sends is checked like any other, so a membership
+ * elsewhere, an Offboarded row or a suspension can't reach it.
+ */
+export function requireSelfServiceOrg(
+  req: NextRequest,
+  orgId: string,
+): Promise<AuthorizedOrgRequest | { response: NextResponse }> {
+  return requireOrgPermissions(req, orgId, () => true, {
+    allowDuringSetup: true,
+    allowLockedOrganization: true,
+  });
+}

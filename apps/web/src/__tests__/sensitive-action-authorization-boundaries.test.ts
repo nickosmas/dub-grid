@@ -289,7 +289,9 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /export async function DELETE[\s\S]*?if \(!updatedMembership\)[\s\S]*?await offboardRemovedMember\(/,
       // A Gridmaster's removal needs fresh proof before the membership is read (F-96).
       /export async function DELETE[\s\S]*?if \(allowed\.isGridmaster\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const currentUser = await fetchOrganizationUser/,
-      /if \(allowed\.isGridmaster\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("change_user_role"/,
+      // A role change or a grant needs fresh proof from anyone, a Gridmaster's
+      // every change too (F-249).
+      /if \(\s*allowed\.isGridmaster \|\|\s*roleChanged \|\|\s*grantsAdminPermission\(currentUser\.adminPermissions, nextPermissions\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("change_user_role"/,
     ],
   },
   // A Gridmaster can invite any address to any organization, up to Super
@@ -397,6 +399,20 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
   ],
   "apps/web/src/features/mobile/server/routes/profile-sessions.ts": [
     /export async function DELETE[\s\S]*?\brequireMobileSensitiveActionAuth\s*\(/,
+  ],
+  // Granting authority needs fresh proof (F-249): a role change, or turning a
+  // permission on, before anything is written.
+  "apps/web/src/features/mobile/server/routes/person-permissions.ts": [
+    /if \(grantsAdminPermission\(current, next\)\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}[\s\S]*?\.update\(\{ admin_permissions: next \}\)/,
+  ],
+  "apps/web/src/features/mobile/server/routes/person-org-role.ts": [
+    /const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bchangeMobileMembershipOrgRole\s*\(/,
+  ],
+  "apps/web/src/features/mobile/server/routes/person-management-access.ts": [
+    /if \(loaded\.membership\.org_role !== parsed\.data\.orgRole\) \{[\s\S]*?const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*const outcome = await changeMobileMembershipOrgRole\(/,
+  ],
+  "apps/web/src/features/mobile/server/routes/management-user.ts": [
+    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const updated = await updateMobileMembershipAccessRow\(/,
   ],
 };
 

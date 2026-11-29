@@ -4,38 +4,23 @@ import {
   createProfileChangeRequestSchema,
   listOwnProfileChangeRequests,
 } from "@/features/account/server";
-import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
-import { getServiceClient } from "@/lib/supabase-service";
 import { apiErrorResponse } from "@/lib/error-handling";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
+import { requireSelfServiceOrg } from "@/app/api/shared/permissions";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuthenticatedUser(req);
-  if ("response" in auth) return auth.response;
-
   const requestedOrgId = req.nextUrl.searchParams.get("orgId");
   if (!requestedOrgId) {
     return NextResponse.json({ error: "Missing orgId" }, { status: 400 });
   }
-  const orgId = await resolveEffectiveOrgId(req, auth.user.id, requestedOrgId);
-
-  const serviceClient = getServiceClient();
-  const { data: membership } = await serviceClient
-    .from("organization_memberships")
-    .select("user_id")
-    .eq("user_id", auth.user.id)
-    .eq("org_id", orgId)
-    .maybeSingle();
-  if (!membership) {
-    return NextResponse.json({ error: API_ERRORS.FORBIDDEN }, { status: 403 });
-  }
+  const orgAuth = await requireSelfServiceOrg(req, requestedOrgId);
+  if ("response" in orgAuth) return orgAuth.response;
 
   const requests = await listOwnProfileChangeRequests({
-    serviceClient,
-    userId: auth.user.id,
-    orgId,
+    serviceClient: orgAuth.serviceClient,
+    userId: orgAuth.actor.id,
+    orgId: orgAuth.orgId,
   });
   return NextResponse.json({ requests });
 }
@@ -43,9 +28,6 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
-
-  const auth = await requireAuthenticatedUser(req);
-  if ("response" in auth) return auth.response;
 
   let body: unknown;
   try {
@@ -60,11 +42,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const orgId = await resolveEffectiveOrgId(req, auth.user.id, parsed.data.orgId);
+    const orgAuth = await requireSelfServiceOrg(req, parsed.data.orgId);
+    if ("response" in orgAuth) return orgAuth.response;
     const request = await createProfileChangeRequest({
-      serviceClient: getServiceClient(),
-      user: auth.user,
-      orgId,
+      serviceClient: orgAuth.serviceClient,
+      user: orgAuth.actor,
+      orgId: orgAuth.orgId,
       type: parsed.data.type,
       requestedChanges: parsed.data.requestedChanges,
       requestNote: parsed.data.requestNote,

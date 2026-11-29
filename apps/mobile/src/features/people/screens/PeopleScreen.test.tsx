@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { formatReturnDate } from "@dubgrid/domain";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,16 @@ const useAccessToken = vi.fn();
 const useBootstrap = vi.fn();
 const pushToast = vi.fn();
 const routerPush = vi.fn();
+
+// The identity check a role change needs (F-249) runs the action straight away here.
+vi.mock("../../profile/hooks/useMobileStepUpAction", () => ({
+  useMobileStepUpAction: () => ({
+    run: (action: (accessToken: string) => Promise<unknown>) =>
+      action("fresh-token").then(() => true),
+    active: false,
+    sheet: null,
+  }),
+}));
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
@@ -498,7 +508,11 @@ describe("PeopleScreen", () => {
     useMutation.mockImplementation(() => {
       const mutate = vi.fn();
       mutateCalls.push(mutate);
-      return { error: null, isPending: false, mutate, mutateAsync: vi.fn() };
+      // A role change runs through the identity check (F-249), which awaits it.
+      const mutateAsync = vi.fn(async (payload: unknown) => {
+        mutate(payload);
+      });
+      return { error: null, isPending: false, mutate, mutateAsync };
     });
     useBootstrap.mockReturnValue({
       data: {
@@ -561,12 +575,15 @@ describe("PeopleScreen", () => {
     expect(mutateCalls.flatMap((mutate) => mutate.mock.calls)).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Revoke and resend" }));
-    expect(
-      mutateCalls.flatMap((mutate) => mutate.mock.calls).map(([payload]) => payload),
-    ).toContainEqual({
-      orgRole: "super_admin",
-      managementDepartmentIds: [10],
-    });
+    await waitFor(() =>
+      expect(
+        mutateCalls.flatMap((mutate) => mutate.mock.calls).map(([payload]) => payload),
+      ).toContainEqual({
+        orgRole: "super_admin",
+        managementDepartmentIds: [10],
+        accessToken: "fresh-token",
+      }),
+    );
   });
 
   it("opens the add-person sheet directly for admins who can only manage employees", () => {

@@ -18,38 +18,52 @@ export async function fetchScheduleDraftBreakdown(input: {
   serviceClient?: SupabaseClient;
 }): Promise<DraftBreakdown> {
   const serviceClient = input.serviceClient ?? getServiceClient();
-  let scheduleCellQuery = serviceClient
-    .from("schedule_cells")
-    .select(
-      "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
-    )
-    .eq("org_id", input.orgId);
 
-  if (input.startDate) scheduleCellQuery = scheduleCellQuery.gte("date", input.startDate);
-  if (input.endDate) scheduleCellQuery = scheduleCellQuery.lte("date", input.endDate);
-  if (input.updatedBy) scheduleCellQuery = scheduleCellQuery.eq("updated_by", input.updatedBy);
+  // Only cells holding a draft count, so the inner `drafts` embed keeps the
+  // read to those (F-171); `snapshots` still brings the published side the
+  // classification compares with. Both reads are paged: unpaged, they stopped
+  // at PostgREST's 1,000 rows and the audit summary undercounted silently.
+  const cellPage = (from: number, to: number) => {
+    let query = serviceClient
+      .from("schedule_cells")
+      .select(
+        "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, drafts:schedule_cell_snapshots!inner(id, snapshot_kind), snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+      )
+      .eq("org_id", input.orgId)
+      .eq("drafts.snapshot_kind", "draft");
+    if (input.startDate) query = query.gte("date", input.startDate);
+    if (input.endDate) query = query.lte("date", input.endDate);
+    if (input.updatedBy) query = query.eq("updated_by", input.updatedBy);
+    return query.order("id").range(from, to) as unknown as PromiseLike<
+      PagedQueryResult<DbScheduleCell>
+    >;
+  };
 
-  const { data: scheduleCellRows, error: scheduleCellError } = await scheduleCellQuery;
-  if (scheduleCellError) throw scheduleCellError;
+  const notePage = (from: number, to: number) => {
+    let query = serviceClient
+      .from("schedule_notes")
+      .select("id, status")
+      .eq("org_id", input.orgId)
+      .in("status", ["draft", "draft_deleted"]);
+    if (input.startDate) query = query.gte("date", input.startDate);
+    if (input.endDate) query = query.lte("date", input.endDate);
+    if (input.updatedBy) query = query.eq("updated_by", input.updatedBy);
+    return query.order("id").range(from, to) as unknown as PromiseLike<
+      PagedQueryResult<{ id: unknown; status: string }>
+    >;
+  };
 
-  let noteQuery = serviceClient
-    .from("schedule_notes")
-    .select("status, updated_by")
-    .eq("org_id", input.orgId);
-
-  if (input.startDate) noteQuery = noteQuery.gte("date", input.startDate);
-  if (input.endDate) noteQuery = noteQuery.lte("date", input.endDate);
-  if (input.updatedBy) noteQuery = noteQuery.eq("updated_by", input.updatedBy);
-
-  const { data: noteRows, error: noteError } = await noteQuery;
-  if (noteError) throw noteError;
+  const [scheduleCellRows, noteRows] = await Promise.all([
+    fetchAllRows(cellPage),
+    fetchAllRows(notePage),
+  ]);
 
   let newShifts = 0;
   let newAbsences = 0;
   let modifiedShifts = 0;
   let deletedShifts = 0;
 
-  for (const row of (scheduleCellRows ?? []) as DbScheduleCell[]) {
+  for (const row of scheduleCellRows) {
     const entry = mapNormalizedScheduleCellRowToScheduleEntry(row, {
       isScheduler: true,
       assignmentLabelMap: new Map<number, string>(),
@@ -71,7 +85,7 @@ export async function fetchScheduleDraftBreakdown(input: {
 
   let newNotes = 0;
   let deletedNotes = 0;
-  for (const row of noteRows ?? []) {
+  for (const row of noteRows) {
     if (row.status === "draft") newNotes += 1;
     if (row.status === "draft_deleted") deletedNotes += 1;
   }
