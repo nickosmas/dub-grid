@@ -64,6 +64,7 @@ describe("POST /api/schedule/recurring", () => {
     };
     requireOrgPermissions.mockResolvedValue({
       actor: { id: ACTOR_ID, email: null },
+      orgId: ORG_ID,
       serviceClient: { from: () => draftSession },
     });
 
@@ -106,6 +107,7 @@ describe("POST /api/schedule/recurring", () => {
     const rpc = vi.fn();
     requireOrgPermissions.mockResolvedValue({
       actor: { id: ACTOR_ID, email: null },
+      orgId: ORG_ID,
       userClient: { rpc },
     });
     const input = {
@@ -174,6 +176,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: db,
       });
 
@@ -193,6 +196,7 @@ describe("POST /api/schedule/recurring", () => {
     it("lets anyone who edits shifts read preferences, but not save them", async () => {
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: client({}),
       });
 
@@ -223,6 +227,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: db,
       });
 
@@ -263,6 +268,7 @@ describe("POST /api/schedule/recurring", () => {
     it("refuses a person or a shift from another organization", async () => {
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: client({ employees: { data: null, error: null } }),
       });
       const foreignPerson = await post({
@@ -278,6 +284,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: db,
       });
       const foreignShift = await post({
@@ -298,6 +305,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: read,
       });
       const fetched = await post({ action: "fetchJobPreferences" });
@@ -311,6 +319,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: db,
       });
       const saved = await post({
@@ -335,6 +344,7 @@ describe("POST /api/schedule/recurring", () => {
       });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: foreign,
       });
       const refused = await post({
@@ -350,6 +360,7 @@ describe("POST /api/schedule/recurring", () => {
       const db = client({ employees: { data: { id: EMPLOYEE_ID }, error: null } });
       requireOrgPermissions.mockResolvedValue({
         actor: { id: ACTOR_ID, email: null },
+        orgId: ORG_ID,
         serviceClient: db,
       });
 

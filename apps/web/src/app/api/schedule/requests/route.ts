@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -167,10 +168,8 @@ async function fetchActorEmployeeId(
   actorId: string,
   orgId: string,
 ): Promise<string | null> {
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select("id")
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select("id"))
     .eq("user_id", actorId)
     .is("archived_at", null)
     .maybeSingle();
@@ -316,14 +315,14 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        let query = auth.serviceClient
-          .from("shift_requests")
-          .select(
-            `*,
+        let query = orgDb(auth.serviceClient, auth.orgId)
+          .query("shift_requests", (rows) =>
+            rows.select(
+              `*,
              requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
              target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
+            ),
           )
-          .eq("org_id", data.orgId)
           .order("created_at", { ascending: false });
 
         // Reviewing requests across the org is a management capability. Everyone
@@ -624,9 +623,8 @@ export async function POST(req: NextRequest) {
         // reopens for another claimant), so the claimant is unreadable from
         // the request after the RPC runs. Capture it first so the
         // notification can still reach them.
-        const { data: preResolveRequest } = await auth.serviceClient
-          .from("shift_requests")
-          .select("target_emp_id")
+        const { data: preResolveRequest } = await orgDb(auth.serviceClient, auth.orgId)
+          .query("shift_requests", (rows) => rows.select("target_emp_id"))
           .eq("id", data.requestId)
           .maybeSingle();
         const previousTargetEmpId = preResolveRequest?.target_emp_id ?? null;

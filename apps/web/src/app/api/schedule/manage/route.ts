@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
@@ -409,7 +410,7 @@ async function fetchJobsTakingNoNewWork(
 ): Promise<Set<number>> {
   const [orgResult, jobResult] = await Promise.all([
     serviceClient.from("organizations").select("default_shift_enabled").eq("id", orgId).single(),
-    serviceClient.from("jobs").select("id, system_key, archived_at").eq("org_id", orgId),
+    orgDb(serviceClient, orgId).query("jobs", (rows) => rows.select("id, system_key, archived_at")),
   ]);
   if (orgResult.error) throw orgResult.error;
   if (jobResult.error) throw jobResult.error;
@@ -577,10 +578,8 @@ async function readCurrentScheduleCellVersion(
   employeeId: string,
   date: string,
 ): Promise<number | undefined> {
-  const { data, error } = await serviceClient
-    .from("schedule_cells")
-    .select("version")
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("schedule_cells", (rows) => rows.select("version"))
     .eq("emp_id", employeeId)
     .eq("date", date)
     .maybeSingle();
@@ -693,10 +692,8 @@ async function readEchoedCells(
   // as removed rather than silently omitted.
   for (const key of wanted) result[key] = null;
 
-  const { data, error } = await serviceClient
-    .from("schedule_cells")
-    .select(SCHEDULE_CELL_SELECT)
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("schedule_cells", (rows) => rows.select(SCHEDULE_CELL_SELECT))
     .in(
       "emp_id",
       cells.map((cell) => cell.employeeId),
@@ -1002,10 +999,8 @@ async function readNoteStatus(
   client: SupabaseClient,
   note: NoteKey,
 ): Promise<z.infer<typeof noteStatusSchema> | null> {
-  const byJob = client
-    .from("schedule_notes")
-    .select("status")
-    .eq("org_id", note.orgId)
+  const byJob = orgDb(client, note.orgId)
+    .query("schedule_notes", (rows) => rows.select("status"))
     .eq("emp_id", note.employeeId)
     .eq("date", note.date)
     .eq("indicator_type_id", note.indicatorTypeId)
@@ -1040,10 +1035,8 @@ async function clearScheduleNotesForCells(
 ): Promise<void> {
   await Promise.all(
     cells.map(async ({ employeeId, date }) => {
-      const { error: draftError } = await serviceClient
-        .from("schedule_notes")
-        .delete()
-        .eq("org_id", orgId)
+      const { error: draftError } = await orgDb(serviceClient, orgId)
+        .query("schedule_notes", (rows) => rows.delete())
         .eq("emp_id", employeeId)
         .eq("date", date)
         .eq("status", "draft");
@@ -1051,10 +1044,10 @@ async function clearScheduleNotesForCells(
         throw draftError;
       }
 
-      const { error: publishedError } = await serviceClient
-        .from("schedule_notes")
-        .update({ status: "draft_deleted", updated_by: actorId })
-        .eq("org_id", orgId)
+      const { error: publishedError } = await orgDb(serviceClient, orgId)
+        .query("schedule_notes", (rows) =>
+          rows.update({ status: "draft_deleted", updated_by: actorId }),
+        )
         .eq("emp_id", employeeId)
         .eq("date", date)
         .eq("status", "published");
@@ -1244,12 +1237,11 @@ export async function POST(req: NextRequest) {
         ]);
 
         const buildPage = (from: number, to: number) => {
-          let query = auth.serviceClient
-            .from("schedule_cells")
-            .select(
+          let query = orgDb(auth.serviceClient, data.orgId).query("schedule_cells", (rows) =>
+            rows.select(
               "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
-            )
-            .eq("org_id", data.orgId);
+            ),
+          );
           if (data.startDate) {
             query = query.gte("date", data.startDate);
           }
@@ -1299,10 +1291,10 @@ export async function POST(req: NextRequest) {
         }
 
         const buildCorrectionsPage = (from: number, to: number) =>
-          auth.serviceClient
-            .from("schedule_cell_corrections")
-            .select("id, emp_id, date, reason, corrected_by, corrected_at, before, after")
-            .eq("org_id", data.orgId)
+          orgDb(auth.serviceClient, data.orgId)
+            .query("schedule_cell_corrections", (rows) =>
+              rows.select("id, emp_id, date, reason, corrected_by, corrected_at, before, after"),
+            )
             .gte("date", data.startDate)
             .lte("date", data.endDate)
             .order("corrected_at", { ascending: true })
@@ -1354,12 +1346,11 @@ export async function POST(req: NextRequest) {
         }
 
         const buildNotesPage = (from: number, to: number) => {
-          let query = auth.serviceClient
-            .from("schedule_notes")
-            .select(
+          let query = orgDb(auth.serviceClient, data.orgId).query("schedule_notes", (rows) =>
+            rows.select(
               "id, org_id, emp_id, date, indicator_type_id, focus_area_id, shift_id, job_id, status, created_by, updated_by, created_at, updated_at",
-            )
-            .eq("org_id", data.orgId);
+            ),
+          );
           if (data.startDate) {
             query = query.gte("date", data.startDate);
           }
@@ -1410,12 +1401,12 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { data: rows, error } = await auth.serviceClient
-          .from("shift_requests")
-          .select(
-            `*, requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, focus_area_ids)`,
+        const { data: rows, error } = await orgDb(auth.serviceClient, data.orgId)
+          .query("shift_requests", (rows) =>
+            rows.select(
+              `*, requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, focus_area_ids)`,
+            ),
           )
-          .eq("org_id", data.orgId)
           .eq("type", "pickup")
           .eq("status", "open")
           .not("parent_request_id", "is", null)
@@ -2104,10 +2095,12 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { data: row, error } = await auth.serviceClient
-          .from("shift_series")
-          .select("id, frequency, days_of_week, start_date, end_date, max_occurrences, state")
-          .eq("org_id", data.orgId)
+        const { data: row, error } = await orgDb(auth.serviceClient, data.orgId)
+          .query("shift_series", (rows) =>
+            rows.select(
+              "id, frequency, days_of_week, start_date, end_date, max_occurrences, state",
+            ),
+          )
           .eq("id", data.seriesId)
           .is("archived_at", null)
           .maybeSingle();
@@ -2122,12 +2115,12 @@ export async function POST(req: NextRequest) {
           date: string;
           snapshots: Array<SeriesSnapshotLike & { snapshot_kind: string }> | null;
         }>((from, to) =>
-          auth.serviceClient
-            .from("schedule_cells")
-            .select(
-              "date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored))",
+          orgDb(auth.serviceClient, data.orgId)
+            .query("schedule_cells", (rows) =>
+              rows.select(
+                "date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored))",
+              ),
             )
-            .eq("org_id", data.orgId)
             .eq("series_id", data.seriesId)
             .order("date", { ascending: true })
             .order("id", { ascending: true })
@@ -2296,10 +2289,8 @@ export async function POST(req: NextRequest) {
         // unpaged read stops at max_rows, which applies to the service role
         // too, and would leave notes on every cell past it.
         const seriesCells = await fetchAllRows<{ emp_id: string; date: string }>((from, to) =>
-          auth.serviceClient
-            .from("schedule_cells")
-            .select("emp_id, date")
-            .eq("org_id", data.orgId)
+          orgDb(auth.serviceClient, data.orgId)
+            .query("schedule_cells", (rows) => rows.select("emp_id, date"))
             .eq("series_id", data.seriesId)
             .gte("date", data.fromDate ?? "0001-01-01")
             .lte("date", data.toDate ?? "9999-12-31")
@@ -2381,12 +2372,12 @@ export async function POST(req: NextRequest) {
 
         assertDateRange(data.startDate, data.endDate);
         const buildExistingCellsPage = (from: number, to: number) =>
-          auth.serviceClient
-            .from("schedule_cells")
-            .select(
-              "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+          orgDb(auth.serviceClient, data.orgId)
+            .query("schedule_cells", (rows) =>
+              rows.select(
+                "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+              ),
             )
-            .eq("org_id", data.orgId)
             .gte("date", data.startDate)
             .lte("date", data.endDate)
             .order("date", { ascending: true })
@@ -2394,12 +2385,12 @@ export async function POST(req: NextRequest) {
             .range(from, to);
 
         const [recurringResult, cells, todayKey, jobsTakingNoNewWork] = await Promise.all([
-          auth.serviceClient
-            .from("recurring_shifts")
-            .select(
-              `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
+          orgDb(auth.serviceClient, data.orgId)
+            .query("recurring_shifts", (rows) =>
+              rows.select(
+                `${RECURRING_SHIFT_COLS}, employee:employees(status, archived_at, away_until, planned_status, planned_from, planned_until, first_day)`,
+              ),
             )
-            .eq("org_id", data.orgId)
             .is("archived_at", null)
             .lte("effective_from", data.endDate)
             .or(`effective_until.is.null,effective_until.gte.${data.startDate}`),
@@ -2485,9 +2476,8 @@ export async function POST(req: NextRequest) {
           ),
         );
         const { data: absenceRows, error: absenceError } = absenceTypeIds.length
-          ? await auth.serviceClient
-              .from("absence_types")
-              .select("id, name")
+          ? await orgDb(auth.serviceClient, auth.orgId)
+              .query("absence_types", (rows) => rows.select("id, name"))
               .in("id", absenceTypeIds)
           : { data: [], error: null };
         if (absenceError) {
@@ -2643,9 +2633,9 @@ export async function POST(req: NextRequest) {
 
         const existingStatus = await readNoteStatus(auth.serviceClient, data);
         const status = existingStatus === "draft_deleted" ? "published" : "draft";
-        const { error } = await auth.serviceClient.from("schedule_notes").upsert(
+        const { error } = await orgDb(auth.serviceClient, auth.orgId).upsert(
+          "schedule_notes",
           {
-            org_id: data.orgId,
             emp_id: data.employeeId,
             date: data.date,
             indicator_type_id: data.indicatorTypeId,
@@ -2719,10 +2709,8 @@ export async function POST(req: NextRequest) {
 
         if (existingStatus === "draft") {
           const { error } = await matchNoteShift(
-            auth.serviceClient
-              .from("schedule_notes")
-              .delete()
-              .eq("org_id", data.orgId)
+            orgDb(auth.serviceClient, data.orgId)
+              .query("schedule_notes", (rows) => rows.delete())
               .eq("emp_id", data.employeeId)
               .eq("date", data.date)
               .eq("indicator_type_id", data.indicatorTypeId)
@@ -2734,10 +2722,10 @@ export async function POST(req: NextRequest) {
           }
         } else {
           const { error } = await matchNoteShift(
-            auth.serviceClient
-              .from("schedule_notes")
-              .update({ status: "draft_deleted", updated_by: auth.actor.id })
-              .eq("org_id", data.orgId)
+            orgDb(auth.serviceClient, data.orgId)
+              .query("schedule_notes", (rows) =>
+                rows.update({ status: "draft_deleted", updated_by: auth.actor.id }),
+              )
               .eq("emp_id", data.employeeId)
               .eq("date", data.date)
               .eq("indicator_type_id", data.indicatorTypeId)
