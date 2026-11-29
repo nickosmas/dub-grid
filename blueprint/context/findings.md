@@ -1043,14 +1043,14 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** the mobile count and the NULL first-edit diff are fixed (131). The web Access card's raw count, the review summary and alert diffs by raw key remain; drop the unused `adminPermissionCount` contract field.
 
-### F-247 [P3] open - The editor hides the Recurring dependency, mobile shows no notes, and Select all grants Staff: Edit unchecked
+### F-247 [P3] fixed - The editor hides the Recurring dependency, mobile shows no notes, and Select all grants Staff: Edit unchecked
 
 **File:** `apps/web/src/components/PermissionsEditor.tsx:177, 282-288`; `apps/mobile/src/features/people/components/PermissionsSheet.tsx:97, 178-183`
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: UX)
 **Why it matters:** `impliedNote ?? mod.note` replaces "Applying to the grid and creating series also need Schedule: Edit." with "Included with Edit." whenever Recurring Edit is on, which is the default (seen locally). The phone sheet shows neither note, so "Included" and "Off" come with no reason, and swiping it down discards edits without asking. Select all turns on every switch, Staff: Edit included, in one click.
 **Suggested fix:** Show both lines, warn inline when Recurring Edit is on without Schedule Edit, render notes on mobile, prompt before discarding, and leave Staff: Edit out of Select all (or confirm it).
 **Resolution:**
-**Update 2026-11-28 (fix/permission-notes-both-platforms):** the notes are fixed: `permissionModuleNotes` (authz) returns what another switch grants a row and the row's own note, both shown on web and now in the app's Permissions sheet, so "Included with Edit." no longer hides Recurring's need for Schedule: Edit. Still open, as an owner decision: whether Select all leaves Staff: Edit out or asks before turning it on.
+**Update 2026-11-28 (fix/permission-notes-both-platforms):** the notes are fixed: `permissionModuleNotes` (authz) returns what another switch grants a row and the row's own note, both shown on web and now in the app's Permissions sheet, so "Included with Edit." no longer hides Recurring's need for Schedule: Edit. Select all stays as it is (owner, 2026-11-28): saving shows the review of every change and, with F-249, asks for fresh proof before any permission turns on. Staff: Edit cannot create or change a Super Admin: roles, permissions and invitations above User need a Super Admin or Gridmaster, and `change_user_role` refuses an Admin touching an Admin or Super Admin.
 **Update 2026-11-13 (re-check against dev):** the mobile sheet now asks before discarding (#469). The hidden Recurring note, notes on mobile and Select all granting Staff: Edit remain.
 
 ### F-248 [P3] fixed - Permission alerts and the activity log use a second, hardcoded vocabulary
