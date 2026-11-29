@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requireMobileSensitiveActionAuth } from "@/features/mobile/server";
 import {
   mobileManagementUserRemoveBodySchema,
   mobileManagementUserResponseSchema,
@@ -98,6 +99,11 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ personI
   } | null = null;
 
   if (managementUser.source === "member" && managementUser.userId) {
+    // A role change needs fresh proof (F-249); a department edit doesn't.
+    if (managementUser.orgRole !== parsed.data.orgRole) {
+      const assurance = await requireMobileSensitiveActionAuth(req);
+      if ("response" in assurance) return assurance.response;
+    }
     const updated = await updateMobileMembershipAccessRow(auth.serviceClient, {
       orgId: auth.currentOrg.id,
       userId: managementUser.userId,
