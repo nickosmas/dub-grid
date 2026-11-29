@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import { createElement } from "react";
@@ -23,11 +24,9 @@ async function emailSuspendedPerson(orgId: string, empId: string): Promise<void>
   if (!config) return;
   const db = getServiceClient();
   const [{ data: employee }, { data: org }] = await Promise.all([
-    db
-      .from("employees")
-      .select("user_id, suspended_until, first_name")
+    orgDb(db, orgId)
+      .query("employees", (rows) => rows.select("user_id, suspended_until, first_name"))
       .eq("id", empId)
-      .eq("org_id", orgId)
       .maybeSingle(),
     db.from("organizations").select("name").eq("id", orgId).maybeSingle(),
   ]);
