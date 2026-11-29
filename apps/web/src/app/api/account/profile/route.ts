@@ -6,7 +6,7 @@ import {
 import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import logger from "@/lib/logger";
-import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
+import { requireSelfServiceOrg } from "@/app/api/shared/permissions";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   buildStaffValidationErrorResponse,
@@ -43,9 +43,14 @@ export async function PATCH(req: NextRequest) {
     const claimOrgRole = (auth.claims.org_role as string) || "user";
     const effectiveRole = auth.claims.platform_role === "gridmaster" ? "gridmaster" : claimOrgRole;
     const requestedOrgId = parsed.data.orgId ?? claimOrgId;
-    const targetOrgId = requestedOrgId
-      ? await resolveEffectiveOrgId(req, auth.user.id, requestedOrgId)
-      : null;
+    // Whether a manager edits directly is their role in the session's
+    // organization, not one the browser names (F-217).
+    let targetOrgId: string | null = null;
+    if (requestedOrgId) {
+      const orgAuth = await requireSelfServiceOrg(req, requestedOrgId);
+      if ("response" in orgAuth) return orgAuth.response;
+      targetOrgId = orgAuth.orgId;
+    }
     const canEditDirectly =
       effectiveRole === "gridmaster" ||
       (targetOrgId

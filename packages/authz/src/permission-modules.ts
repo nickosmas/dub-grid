@@ -213,6 +213,21 @@ export function applyConfigurablePermissions(
   return next;
 }
 
+/**
+ * Whether `next` turns on a switch `previous` left off (F-249): granting
+ * authority, which needs fresh proof, as turning switches off does not.
+ * Both sides are read as an editor would, so a key a stored set never
+ * mentions counts as its default rather than as off.
+ */
+export function grantsAdminPermission(
+  previous: Partial<AdminPermissions> | null | undefined,
+  next: Partial<AdminPermissions> | null | undefined,
+): boolean {
+  const before = buildInitialPermissions(previous);
+  const after = buildInitialPermissions(next);
+  return CONFIGURABLE_PERMISSION_KEYS.some((key) => after[key] && !before[key]);
+}
+
 export function describePermissionModule(
   mod: PermissionModule,
   labels: PermissionEditorLabels,

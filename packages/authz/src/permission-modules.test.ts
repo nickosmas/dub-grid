@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   permissionModuleNotes,
+  grantsAdminPermission,
   PERMISSION_CATEGORY_LABELS,
   PERMISSION_CATEGORY_ORDER,
   PERMISSION_MODULES,
@@ -55,5 +56,26 @@ describe("permissionModuleNotes (F-247)", () => {
   it("is empty for a row with nothing to say", () => {
     const plain = PERMISSION_MODULES.find((mod) => !mod.note && mod.viewKeys.length === 0);
     if (plain) expect(permissionModuleNotes(plain, {} as never)).toEqual([]);
+  });
+});
+
+describe("grantsAdminPermission (F-249)", () => {
+  it("is true when a switch goes on", () => {
+    expect(grantsAdminPermission({ canEditShifts: false }, { canEditShifts: true })).toBe(true);
+  });
+
+  it("is false when switches only go off", () => {
+    expect(grantsAdminPermission({ canEditShifts: true }, { canEditShifts: false })).toBe(false);
+  });
+
+  it("reads a key the stored set leaves out as its default, not as off", () => {
+    expect(grantsAdminPermission(null, null)).toBe(false);
+    expect(grantsAdminPermission({}, {})).toBe(false);
+  });
+
+  it("ignores keys an editor can't change", () => {
+    expect(
+      grantsAdminPermission({ canManageOrgSettings: false }, { canManageOrgSettings: true }),
+    ).toBe(false);
   });
 });

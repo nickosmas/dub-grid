@@ -40,6 +40,7 @@ const CELL_WIDTH = 76;
  */
 export function PermissionsSheet({
   visible,
+  hidden = false,
   personName,
   stored,
   labels,
@@ -49,6 +50,8 @@ export function PermissionsSheet({
   onSave,
 }: {
   visible: boolean;
+  /** Steps aside while the identity check turning a permission on needs is up (F-249). */
+  hidden?: boolean;
   personName: string;
   stored: Partial<AdminPermissions> | null;
   labels: PermissionEditorLabels;
@@ -113,7 +116,7 @@ export function PermissionsSheet({
         />
       }
       scrollable
-      visible={visible}
+      visible={visible && !hidden}
       onDismiss={guard.requestClose}
     >
       {PERMISSION_CATEGORY_ORDER.map((category) => (

@@ -854,13 +854,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed on fix/leftover-direct-writes (2026-11-13): migration 137 replaces `remove_focus_area_from_employees(BIGINT)` with `(BIGINT, UUID)`, which removes the area only from that organization's people. The service role may name any organization; any other caller must be signed in to it (`refuse_caller_outside_org`) and allowed to manage focus areas. The settings route passes the effective organization (tested against a sandbox), and the live test proves another organization's people are untouched.
 **Update 2026-11-13 (re-check against dev):** still open. When adding `p_org_id`, keep checking it against `caller_org_id()` for non-service-role callers.
 
-### F-217 [P2] open - Self-service routes have no session or suspension check
+### F-217 [P2] fixed - Self-service routes have no session or suspension check
 
 **File:** `apps/web/src/app/api/account/profile/phone/route.ts:44-53` with `features/account/server/profile.ts:484-501`; `account/change-requests/route.ts:63-71`; `account/profile/route.ts:46-65`; `account/self/route.ts:28-32`
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
 **Why it matters:** These take a client organization and are limited to the caller's own record, but read no suspension or session organization, and the phone route reads no membership. An Offboarded person keeps `user_id` on their row, so they can write their phone to that organization's record and add an audit row from another session, and someone suspended can file change requests that alert reviewers. Traced, not run.
 **Suggested fix:** Use the session organization, or `requireOrgPermissions` with an own-record rule.
-**Resolution:**
+**Resolution:** Fixed on fix/self-service-session-org (2026-11-28). `account/profile/phone`, `account/change-requests` (GET and POST), `account/profile` and `account/self` authorize through `requireSelfServiceOrg`, which is `requireOrgPermissions` for any member, allowed during setup and a billing lock as before. So the organization the browser names must be the session's own, the membership active (an Offboarded row's surviving `user_id` no longer reaches it) and the person not suspended there, and each route writes to the organization the gate returns. `account/profile` decides whether a manager edits directly from their role in that organization, not one elsewhere. The route tests mock the gate on top of their sign-in and sandbox mocks and check that its refusal writes nothing.
 **Update 2026-11-07 (review):** `account/profile` (`route.ts:44-58`, `profile-change-requests.ts:833`) reads the role from the client's organization, so someone with a surviving Super Admin membership elsewhere renames their global profile directly, skipping the review their own organization requires. The rule that a manager edits directly should use the session's organization. Traced, not run.
 
 ### F-219 [P2] fixed - Losing sandbox rights locks the session out, and Exit can't fix it
@@ -1061,13 +1061,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Derive these labels from `PERMISSION_MODULES` and the organization's labels.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `PERMISSION_LABELS` is built from `PERMISSION_MODULES`, naming each flag by the editor row and level that sets it ("Staff: Edit", "Departments & labels: View"), with the three flags no row shows named the same way (Schedule: View, Staff: View, Organization settings: Edit). Several flags share a level, so the alert, email, activity log, access summary and Gridmaster card list each level once, and the alert reads "turned on Reports: View, and turned off Schedule: Edit". The row titles name no organization term (the focus-area term appears only in a row's description), and these callers don't hold the organization's labels, so nothing is customized per organization. Tested in `permission-labels.test.ts` and `audit-registry.test.ts`.
 
-### F-249 [P3] open - Super Admins grant Super Admin and change permissions without fresh proof
+### F-249 [P3] fixed - Super Admins grant Super Admin and change permissions without fresh proof
 
 **File:** `apps/web/src/app/api/organizations/access/route.ts:300-303`; `change_user_role` (053:95)
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: security)
 **Why it matters:** Fresh proof is required only of a Gridmaster. A stolen or left-open Super Admin session can mint another Super Admin (who then holds billing and can change the original's role) with no password or code. Step-up already guards credential changes and exports; granting authority is the same class.
 **Suggested fix:** Require `requireSensitiveActionAuth` for any role change and any permission change that turns a switch on; the client already runs these through `useStepUpAction`.
-**Resolution:**
+**Resolution:** Fixed on fix/authority-grants-need-fresh-proof (2026-11-28). Changing a joined member's role, or saving permissions that turn any switch on (`grantsAdminPermission` in `@dubgrid/authz`, which reads both sides as an editor would), needs fresh proof from anyone, not only a Gridmaster: `PATCH /api/organizations/access` on web, and the app's `people/[id]/permissions`, `people/[id]/org-role`, `people/[id]/management-access` and `management-users/[id]` routes. Turning switches off and editing administrative teams need none. The web screen already ran these through `useStepUpAction`; the app's person screen and roster actions now run them through `useMobileStepUpAction`, hiding their sheet while the identity check is up as Move email does. Route tests cover the refusal on each route and that turning a switch off asks nothing. Still without fresh proof: a Super Admin creating or replacing a pending invitation at Super Admin, which grants nothing until accepted.
 
 ### F-250 [P3] fixed - The server never applies the impersonation narrowing the app shows
 
