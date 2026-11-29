@@ -703,20 +703,20 @@ export default function PersonDetailScreen({
   });
 
   const permissionsMutation = useMutation({
-    mutationFn: async (adminPermissions: AdminPermissions) => {
+    mutationFn: async ({
+      adminPermissions,
+      accessToken: actionAccessToken,
+    }: {
+      adminPermissions: AdminPermissions;
+      accessToken: string;
+    }) => {
       if (!person) throw new Error("Person unavailable");
-      return updateMobilePersonPermissions(accessToken!, person.id, {
+      return updateMobilePersonPermissions(actionAccessToken, person.id, {
         adminPermissions: adminPermissions as unknown as Record<string, boolean>,
         expectedMembershipUpdatedAt: person.membershipUpdatedAt ?? null,
       });
     },
     onMutate: () => setPermissionsError(null),
-    onError: (error) => {
-      setPermissionsError(
-        getClientFriendlyErrorMessage(error, "We couldn't save those permissions right now."),
-      );
-      void personQuery.refetch();
-    },
     onSuccess: async (result) => {
       updateCachedPerson(result.person);
       setShowPermissions(false);
@@ -730,20 +730,21 @@ export default function PersonDetailScreen({
   });
 
   const orgRoleMutation = useMutation({
-    mutationFn: async (orgRole: OrgRole) => {
+    mutationFn: async ({
+      orgRole,
+      accessToken: actionAccessToken,
+    }: {
+      orgRole: OrgRole;
+      accessToken: string;
+    }) => {
       if (!person) throw new Error("Person unavailable");
-      return changeMobilePersonOrgRole(accessToken!, person.id, {
+      return changeMobilePersonOrgRole(actionAccessToken, person.id, {
         orgRole,
         expectedMembershipUpdatedAt: person.membershipUpdatedAt,
         expectedInvitationUpdatedAt: person.pendingInvitation?.updatedAt ?? null,
       });
     },
     onMutate: () => setOrgRoleError(null),
-    onError: (error) => {
-      setOrgRoleError(
-        getClientFriendlyErrorMessage(error, "We couldn't change that role right now."),
-      );
-    },
     onSuccess: async (result) => {
       updateCachedPerson(result.person);
       setShowOrgRole(false);
@@ -2550,11 +2551,25 @@ export default function PersonDetailScreen({
           setPermissionsError(null);
           setShowPermissions(false);
         }}
-        onSave={(next) =>
-          new Promise<boolean>((resolve) => {
-            permissionsMutation.mutate(next, { onSettled: (_data, error) => resolve(!error) });
-          })
-        }
+        hidden={stepUp.active}
+        onSave={async (next) => {
+          try {
+            return await stepUp.run((actionAccessToken) =>
+              permissionsMutation.mutateAsync({
+                adminPermissions: next,
+                accessToken: actionAccessToken,
+              }),
+            );
+          } catch (error) {
+            // Here rather than in the mutation's onError, which also sees the
+            // identity check a grant asks for first (F-249).
+            setPermissionsError(
+              getClientFriendlyErrorMessage(error, "We couldn't save those permissions right now."),
+            );
+            void personQuery.refetch();
+            return false;
+          }
+        }}
         personName={fullName}
         stored={person.adminPermissions}
         visible={showPermissions}
@@ -2566,11 +2581,18 @@ export default function PersonDetailScreen({
           setOrgRoleError(null);
           setShowOrgRole(false);
         }}
-        onSubmit={(orgRole) =>
-          new Promise<void>((resolve) => {
-            orgRoleMutation.mutate(orgRole, { onSettled: () => resolve() });
-          })
-        }
+        hidden={stepUp.active}
+        onSubmit={async (orgRole) => {
+          try {
+            await stepUp.run((actionAccessToken) =>
+              orgRoleMutation.mutateAsync({ orgRole, accessToken: actionAccessToken }),
+            );
+          } catch (error) {
+            setOrgRoleError(
+              getClientFriendlyErrorMessage(error, "We couldn't change that role right now."),
+            );
+          }
+        }}
         subject={getPersonOrgRoleSubject(person)}
         visible={showOrgRole}
       />

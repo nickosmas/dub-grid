@@ -5,6 +5,17 @@ const requireAuthenticatedUser = vi.fn();
 const fetchSelfWorkProfileSnapshot = vi.fn();
 const resolveEffectiveOrgId = vi.fn();
 
+/** The self-service gate (F-217), standing on the sign-in and sandbox mocks above. */
+const requireSelfServiceOrg = vi.fn(async (req: NextRequest, orgId: string) => {
+  const auth = await requireAuthenticatedUser(req);
+  if ("response" in auth) return auth;
+  return {
+    actor: auth.user,
+    orgId: await resolveEffectiveOrgId(req, auth.user.id, orgId),
+    serviceClient: {},
+  };
+});
+
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
 }));
@@ -13,6 +24,8 @@ vi.mock("@/features/account/server", () => ({
 }));
 vi.mock("@/app/api/shared/permissions", () => ({
   resolveEffectiveOrgId: (...args: unknown[]) => resolveEffectiveOrgId(...args),
+  requireSelfServiceOrg: (...args: unknown[]) =>
+    requireSelfServiceOrg(...(args as [NextRequest, string])),
 }));
 
 import { GET } from "./route";

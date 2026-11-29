@@ -51,6 +51,7 @@ export function getPersonOrgRoleSubject(person: MobilePerson): OrgRoleSubject {
  */
 export function OrgRoleSheet({
   visible,
+  hidden = false,
   subject,
   isPending,
   error,
@@ -58,6 +59,8 @@ export function OrgRoleSheet({
   onSubmit,
 }: {
   visible: boolean;
+  /** Steps aside while the identity check a role change needs is up (F-249). */
+  hidden?: boolean;
   subject: OrgRoleSubject;
   isPending: boolean;
   /**
@@ -122,7 +125,7 @@ export function OrgRoleSheet({
       header={<SheetHeader subtitle={displayName} title="Access role" />}
       overlay={confirmationOverlay}
       scrollable
-      visible={visible}
+      visible={visible && !hidden}
       onDismiss={onDismiss}
     >
       {/* No header over the list: the sheet's own title is the header, and

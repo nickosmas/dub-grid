@@ -79,8 +79,10 @@ export function useMobileRealtimeInvalidation({
       tables: ORG_FILTER_TABLES,
       includeDrafts,
       // Coalesce bursts (a save touches several tables) into one invalidation
-      // flush per window, matching web's org-freshness hook.
+      // flush. Trailing, so a long burst (an Auto-build Apply, a publish)
+      // refetches at most every 1.5s rather than every 150ms (F-150).
       debounceMs: 150,
+      maxWaitMs: 1500,
       onFlush: (tables) => {
         const token = accessTokenRef.current;
         if (!token) return;

@@ -3,14 +3,14 @@ import {
   mobilePersonPermissionsBodySchema,
   mobilePersonPermissionsResponseSchema,
 } from "@dubgrid/contracts";
-import { applyConfigurablePermissions } from "@dubgrid/authz";
+import { applyConfigurablePermissions, grantsAdminPermission } from "@dubgrid/authz";
 import { insertMobileAuditLogEntry } from "@dubgrid/data-access";
 import {
   SELF_ACTION_FORBIDDEN_CODE,
   SELF_ACTION_FORBIDDEN_MESSAGE,
   changedElsewhereMessage,
 } from "@dubgrid/domain";
-import { requireMobileAuth } from "@/features/mobile/server";
+import { requireMobileAuth, requireMobileSensitiveActionAuth } from "@/features/mobile/server";
 import { loadMobilePersonWithAccess } from "@/features/mobile/server/person-access";
 import { dispatchNotificationEvent } from "@/features/notifications/server";
 import { buildAdminPermissionChanges } from "@/lib/access-management";
@@ -82,6 +82,12 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     return NextResponse.json(
       mobilePersonPermissionsResponseSchema.parse({ success: true, person: loaded.person }),
     );
+  }
+  // Turning a permission on grants authority, so it needs fresh proof, as on
+  // web (F-249). Turning switches off needs none.
+  if (grantsAdminPermission(current, next)) {
+    const assurance = await requireMobileSensitiveActionAuth(req);
+    if ("response" in assurance) return assurance.response;
   }
 
   const { data: updated, error } = await auth.serviceClient
