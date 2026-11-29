@@ -13,6 +13,7 @@ import {
   type PermissionCellState,
   type PermissionEditorLabels,
   type PermissionModule,
+  permissionModuleNotes,
 } from "@dubgrid/authz";
 import type { AdminPermissions } from "@dubgrid/domain";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
@@ -199,6 +200,12 @@ function PermissionGroup({
               <AppText tone="secondary" variant="meta">
                 {describePermissionModule(mod, labels)}
               </AppText>
+              {/* Why a switch reads Included or Off, as on the web (F-247). */}
+              {permissionModuleNotes(mod, perms).map((note) => (
+                <AppText key={note} tone="secondary" variant="meta">
+                  {note}
+                </AppText>
+              ))}
             </View>
             <PermissionCell
               disabled={disabled}

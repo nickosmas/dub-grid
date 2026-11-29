@@ -19,7 +19,7 @@ import {
   countPermissionLevels,
   describePermissionModule as describeModule,
   editCellState,
-  impliedViewNote as impliedNote,
+  permissionModuleNotes,
   togglePermissionModule,
   viewCellState,
   type PermissionCellState as CellState,
@@ -182,7 +182,7 @@ function ModuleRow({
     (view.kind === "switch" && view.on) ||
     (view.kind === "text" && view.label !== "Off") ||
     (edit.kind === "switch" && edit.on);
-  const note = impliedNote(mod, perms) ?? mod.note;
+  const notes = permissionModuleNotes(mod, perms);
 
   return (
     <div className="flex items-center gap-2.5 py-3 md:gap-3">
@@ -198,9 +198,11 @@ function ModuleRow({
         <p className="text-[13px] leading-normal text-[var(--dg-color-text-muted)]">
           {describeModule(mod, labels)}
         </p>
-        {note && (
-          <p className="text-[12px] leading-normal text-[var(--dg-color-text-faint)]">{note}</p>
-        )}
+        {notes.map((note) => (
+          <p key={note} className="text-[12px] leading-normal text-[var(--dg-color-text-faint)]">
+            {note}
+          </p>
+        ))}
       </div>
       <div className={ACCESS_COLUMN}>
         <AccessCell state={view} label={`${mod.title} view`} onToggle={onToggleView} />

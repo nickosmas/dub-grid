@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  permissionModuleNotes,
   PERMISSION_CATEGORY_LABELS,
   PERMISSION_CATEGORY_ORDER,
   PERMISSION_MODULES,
@@ -34,5 +35,25 @@ describe("permission list order", () => {
       const last = flat.lastIndexOf(category);
       expect(flat.slice(first, last + 1).every((c) => c === category)).toBe(true);
     }
+  });
+});
+
+describe("permissionModuleNotes (F-247)", () => {
+  const recurring = PERMISSION_MODULES.find((mod) => mod.note?.includes("Schedule: Edit"));
+
+  it("keeps a row's own note beside what another switch grants it", () => {
+    expect(recurring).toBeDefined();
+    const mod = recurring!;
+    const perms = Object.fromEntries(
+      [...mod.viewKeys, ...mod.editKeys].map((key) => [key, true]),
+    ) as never;
+    const notes = permissionModuleNotes(mod, perms);
+    expect(notes).toContain(mod.note);
+    expect(notes.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("is empty for a row with nothing to say", () => {
+    const plain = PERMISSION_MODULES.find((mod) => !mod.note && mod.viewKeys.length === 0);
+    if (plain) expect(permissionModuleNotes(plain, {} as never)).toEqual([]);
   });
 });

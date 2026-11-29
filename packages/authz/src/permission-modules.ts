@@ -269,6 +269,17 @@ export function impliedViewNote(mod: PermissionModule, perms: AdminPermissions):
 }
 
 /**
+ * Every note a row shows: what another switch already grants it, then what
+ * the row itself needs. Both are shown, since the first used to hide the
+ * second ("Included with Edit." over Recurring's need for Schedule: Edit; F-247).
+ */
+export function permissionModuleNotes(mod: PermissionModule, perms: AdminPermissions): string[] {
+  return [impliedViewNote(mod, perms), mod.note ?? null].filter(
+    (note, index, notes): note is string => !!note && notes.indexOf(note) === index,
+  );
+}
+
+/**
  * Flips one level of a row. Edit implies View within a row, so turning Edit on
  * brings View with it; cross-row implications are left to the resolver rather
  * than written into the stored set.
