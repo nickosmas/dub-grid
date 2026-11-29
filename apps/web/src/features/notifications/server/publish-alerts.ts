@@ -9,6 +9,10 @@ import type { AdminPermissions, OrganizationRole } from "@/types";
 import { isNoOpPublishChange, isNotePublishChangeRow } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
 import { sendNotification } from "./sender";
+import { mapInBatches } from "@/lib/async-batch";
+
+/** How many people's alerts a publish sends at once. */
+const PUBLISH_ALERT_CONCURRENCY = 8;
 import { buildShiftChangeAlert, readCellState, type ChangedDay } from "./shift-change-alert";
 
 interface ChangeRow {
@@ -116,29 +120,38 @@ export async function notifyPublishedShiftChanges(input: {
       daysByUser.set(userId, [...(daysByUser.get(userId) ?? []), { date: row.date, change }]);
     }
 
-    const results = await Promise.allSettled(
-      [...daysByUser].map(async ([userId, days]) => {
-        // A person no longer in the organization gets nothing.
-        if (!showDetailsFor.has(userId)) return;
-        const alert = buildShiftChangeAlert({
-          days,
-          showDetails: showDetailsFor.get(userId)!,
-          publishHistoryId,
-        });
-        if (!alert) return;
-        await sendNotification(
-          userId,
-          orgId,
-          "shift_change",
-          alert.title,
-          alert.message,
-          alert.metadata,
-          {
-            email: alert.email,
-          },
-        );
-      }),
+    // Bounded: a large publish otherwise opened a query chain and an email
+    // send per person all at once (F-146).
+    const results = await mapInBatches(
+      [...daysByUser],
+      PUBLISH_ALERT_CONCURRENCY,
+      (entry): Promise<PromiseSettledResult<void>> =>
+        sendShiftChangeAlert(entry).then(
+          () => ({ status: "fulfilled", value: undefined }),
+          (reason: unknown) => ({ status: "rejected", reason }),
+        ),
     );
+    async function sendShiftChangeAlert([userId, days]: [string, ChangedDay[]]) {
+      // A person no longer in the organization gets nothing.
+      if (!showDetailsFor.has(userId)) return;
+      const alert = buildShiftChangeAlert({
+        days,
+        showDetails: showDetailsFor.get(userId)!,
+        publishHistoryId,
+      });
+      if (!alert) return;
+      await sendNotification(
+        userId,
+        orgId,
+        "shift_change",
+        alert.title,
+        alert.message,
+        alert.metadata,
+        {
+          email: alert.email,
+        },
+      );
+    }
     for (const result of results) {
       if (result.status === "rejected") {
         logger.error(
