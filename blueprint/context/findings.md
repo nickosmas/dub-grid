@@ -1060,13 +1060,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Derive these labels from `PERMISSION_MODULES` and the organization's labels.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `PERMISSION_LABELS` is built from `PERMISSION_MODULES`, naming each flag by the editor row and level that sets it ("Staff: Edit", "Departments & labels: View"), with the three flags no row shows named the same way (Schedule: View, Staff: View, Organization settings: Edit). Several flags share a level, so the alert, email, activity log, access summary and Gridmaster card list each level once, and the alert reads "turned on Reports: View, and turned off Schedule: Edit". The row titles name no organization term (the focus-area term appears only in a row's description), and these callers don't hold the organization's labels, so nothing is customized per organization. Tested in `permission-labels.test.ts` and `audit-registry.test.ts`.
 
-### F-249 [P3] open - Super Admins grant Super Admin and change permissions without fresh proof
+### F-249 [P3] fixed - Super Admins grant Super Admin and change permissions without fresh proof
 
 **File:** `apps/web/src/app/api/organizations/access/route.ts:300-303`; `change_user_role` (053:95)
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: security)
 **Why it matters:** Fresh proof is required only of a Gridmaster. A stolen or left-open Super Admin session can mint another Super Admin (who then holds billing and can change the original's role) with no password or code. Step-up already guards credential changes and exports; granting authority is the same class.
 **Suggested fix:** Require `requireSensitiveActionAuth` for any role change and any permission change that turns a switch on; the client already runs these through `useStepUpAction`.
-**Resolution:**
+**Resolution:** Fixed on fix/authority-grants-need-fresh-proof (2026-11-28). Changing a joined member's role, or saving permissions that turn any switch on (`grantsAdminPermission` in `@dubgrid/authz`, which reads both sides as an editor would), needs fresh proof from anyone, not only a Gridmaster: `PATCH /api/organizations/access` on web, and the app's `people/[id]/permissions`, `people/[id]/org-role`, `people/[id]/management-access` and `management-users/[id]` routes. Turning switches off and editing administrative teams need none. The web screen already ran these through `useStepUpAction`; the app's person screen and roster actions now run them through `useMobileStepUpAction`, hiding their sheet while the identity check is up as Move email does. Route tests cover the refusal on each route and that turning a switch off asks nothing. Still without fresh proof: a Super Admin creating or replacing a pending invitation at Super Admin, which grants nothing until accepted.
 
 ### F-250 [P3] fixed - The server never applies the impersonation narrowing the app shows
 
