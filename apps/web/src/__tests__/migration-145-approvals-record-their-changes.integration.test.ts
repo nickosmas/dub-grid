@@ -93,19 +93,20 @@ async function loadFixture(): Promise<Fixture> {
       ORDER BY e.seniority LIMIT 1`,
     [orgId],
   );
-  const shift = await one<{ id: number; fa: number }>(
-    `SELECT id, focus_area_id AS fa FROM public.shift_categories
-      WHERE org_id = $1 AND archived_at IS NULL AND focus_area_id IS NOT NULL
-      ORDER BY id LIMIT 1`,
+  // A shift together with a job that runs on it: the first shift alone can
+  // have no such job, depending on the seed.
+  const pair = await one<{ id: number; fa: number; job_id: number }>(
+    `SELECT s.id, s.focus_area_id AS fa, j.id AS job_id
+       FROM public.shift_categories s
+       JOIN public.jobs j
+         ON j.org_id = s.org_id AND j.archived_at IS NULL
+        AND j.assignment_mode = 'with_shift' AND s.id = ANY(j.applicable_shift_ids)
+      WHERE s.org_id = $1 AND s.archived_at IS NULL AND s.focus_area_id IS NOT NULL
+      ORDER BY s.id, j.id LIMIT 1`,
     [orgId],
   );
-  const job = await one<{ id: number }>(
-    `SELECT id FROM public.jobs
-      WHERE org_id = $1 AND archived_at IS NULL AND assignment_mode = 'with_shift'
-        AND $2 = ANY(applicable_shift_ids)
-      ORDER BY id LIMIT 1`,
-    [orgId, shift.id],
-  );
+  const shift = { id: pair.id, fa: pair.fa };
+  const job = { id: pair.job_id };
   // Two regular users in the shift's focus area who both hold the job.
   const { rows: staff } = await db.query<Person>(
     `SELECT e.user_id AS "userId", e.id AS "empId"
