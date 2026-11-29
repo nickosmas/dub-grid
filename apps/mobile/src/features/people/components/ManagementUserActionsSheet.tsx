@@ -24,6 +24,8 @@ import { useToast } from "../../../shared/providers/ToastProvider";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { ManagementUserAccessSheet } from "./ManagementUserAccessSheet";
 import { OrgRoleSheet } from "./OrgRoleSheet";
+import { useMobileStepUpAction } from "../../profile/hooks/useMobileStepUpAction";
+import { ApiResponseError } from "@dubgrid/api-client";
 import { ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
 
 type InvitationConfirmAction = "resend" | "revoke" | null;
@@ -64,6 +66,7 @@ export function ManagementUserActionsSheet({
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
   const handoff = useModalHandoff();
+  const stepUp = useMobileStepUpAction();
   const [showAccessSheet, setShowAccessSheet] = useState(false);
   const [showRoleSheet, setShowRoleSheet] = useState(false);
   const [isActionsHidden, setIsActionsHidden] = useState(false);
@@ -112,7 +115,12 @@ export function ManagementUserActionsSheet({
   const accessMutation = useMutation({
     mutationFn: async (
       input:
-        | { orgRole: MobileManagementUser["orgRole"]; managementDepartmentIds: number[] }
+        | {
+            orgRole: MobileManagementUser["orgRole"];
+            managementDepartmentIds: number[];
+            /** A fresh token from the identity check a role change needs (F-249). */
+            accessToken?: string;
+          }
         | { remove: true },
     ) => {
       if (!managementUser) throw new Error("Management user unavailable");
@@ -121,7 +129,7 @@ export function ManagementUserActionsSheet({
           expectedUpdatedAt: managementUser.updatedAt,
         });
       }
-      return updateMobileManagementUser(accessToken!, managementUser.id, {
+      return updateMobileManagementUser(input.accessToken ?? accessToken!, managementUser.id, {
         orgRole: input.orgRole ?? "user",
         managementDepartmentIds: input.managementDepartmentIds,
         expectedUpdatedAt: managementUser.updatedAt,
@@ -131,6 +139,8 @@ export function ManagementUserActionsSheet({
     // from inside a `<Modal>` renders in the root window behind it — so the
     // whole of the feedback was invisible and the button just stopped spinning.
     onError: (mutationError) => {
+      // A role change asks who they are first (F-249); that isn't a failure.
+      if (isStepUpRequired(mutationError)) return;
       setError(
         getClientFriendlyErrorMessage(
           mutationError,
@@ -375,15 +385,22 @@ export function ManagementUserActionsSheet({
           setShowRoleSheet(false);
           handoff(() => setIsActionsHidden(false));
         }}
-        onSubmit={(orgRole) =>
-          new Promise<void>((resolve) => {
-            accessMutation.mutate(
-              { orgRole, managementDepartmentIds: displayed.managementDepartmentIds },
-              { onSettled: () => resolve() },
+        hidden={stepUp.active}
+        onSubmit={async (orgRole) => {
+          try {
+            await stepUp.run((actionAccessToken) =>
+              accessMutation.mutateAsync({
+                orgRole,
+                managementDepartmentIds: displayed.managementDepartmentIds,
+                accessToken: actionAccessToken,
+              }),
             );
-          })
-        }
+          } catch {
+            // Shown in the sheet by the mutation's onError.
+          }
+        }}
       />
+      {stepUp.sheet}
     </>
   );
 }
@@ -393,3 +410,12 @@ const styles = StyleSheet.create({
     gap: mobileSpace.xs,
   },
 });
+
+/** The server's answer when a role change needs the identity check first (F-249). */
+function isStepUpRequired(error: unknown): boolean {
+  return (
+    error instanceof ApiResponseError &&
+    error.status === 403 &&
+    (error.payload as { code?: unknown } | null)?.code === "STEP_UP_REQUIRED"
+  );
+}

@@ -3,7 +3,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
 import { fetchSelfWorkProfileSnapshot } from "@/features/account/server";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
-import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
+import { requireSelfServiceOrg } from "@/app/api/shared/permissions";
 import logger from "@/lib/logger";
 
 const querySchema = z.object({
@@ -24,10 +24,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: API_ERRORS.INVALID_REQUEST }, { status: 400 });
     }
 
-    const requestedOrgId = parsed.data.orgId ?? null;
-    const effectiveOrgId = requestedOrgId
-      ? await resolveEffectiveOrgId(req, auth.user.id, requestedOrgId)
-      : null;
+    let effectiveOrgId: string | null = null;
+    if (parsed.data.orgId) {
+      const orgAuth = await requireSelfServiceOrg(req, parsed.data.orgId);
+      if ("response" in orgAuth) return orgAuth.response;
+      effectiveOrgId = orgAuth.orgId;
+    }
 
     return NextResponse.json(await fetchSelfWorkProfileSnapshot(auth.user.id, effectiveOrgId));
   } catch (error) {

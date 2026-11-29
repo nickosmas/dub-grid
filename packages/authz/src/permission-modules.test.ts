@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  grantsAdminPermission,
   PERMISSION_CATEGORY_LABELS,
   PERMISSION_CATEGORY_ORDER,
   PERMISSION_MODULES,
@@ -34,5 +35,26 @@ describe("permission list order", () => {
       const last = flat.lastIndexOf(category);
       expect(flat.slice(first, last + 1).every((c) => c === category)).toBe(true);
     }
+  });
+});
+
+describe("grantsAdminPermission (F-249)", () => {
+  it("is true when a switch goes on", () => {
+    expect(grantsAdminPermission({ canEditShifts: false }, { canEditShifts: true })).toBe(true);
+  });
+
+  it("is false when switches only go off", () => {
+    expect(grantsAdminPermission({ canEditShifts: true }, { canEditShifts: false })).toBe(false);
+  });
+
+  it("reads a key the stored set leaves out as its default, not as off", () => {
+    expect(grantsAdminPermission(null, null)).toBe(false);
+    expect(grantsAdminPermission({}, {})).toBe(false);
+  });
+
+  it("ignores keys an editor can't change", () => {
+    expect(
+      grantsAdminPermission({ canManageOrgSettings: false }, { canManageOrgSettings: true }),
+    ).toBe(false);
   });
 });

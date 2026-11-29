@@ -15,8 +15,11 @@ const insertMobileAuditLogEntry = vi.fn();
 const sendInvitationEmail = vi.fn();
 const getInvitationEmailConfig = vi.fn();
 
+// Fresh proof already given (F-249); the role routes' own tests cover a refusal.
+const requireMobileSensitiveActionAuth = vi.fn(async () => ({ user: { id: "actor" } }));
 vi.mock("@/features/mobile/server", async () => ({
   requireMobileAuth,
+  requireMobileSensitiveActionAuth: () => requireMobileSensitiveActionAuth(),
   fetchMobileHiddenPeople: (
     await vi.importActual<typeof import("@/features/mobile/server/auth")>(
       "@/features/mobile/server/auth",

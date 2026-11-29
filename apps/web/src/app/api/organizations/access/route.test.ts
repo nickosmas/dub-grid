@@ -285,6 +285,8 @@ describe("PATCH /api/organizations/access notifications", () => {
     vi.clearAllMocks();
     validateCsrfOrigin.mockReturnValue(null);
     requireAuthenticatedUser.mockResolvedValue({ user: { id: ACTOR_ID, email: "actor@test.com" } });
+    // Fresh proof already given, unless a test says otherwise.
+    requireSensitiveActionAuth.mockResolvedValue({ user: { id: ACTOR_ID } });
     checkRateLimit.mockResolvedValue({ limited: false, misconfigured: false });
     requireOrgPermissions.mockResolvedValue({
       orgId: REQUESTED_ORG_ID,
@@ -394,7 +396,8 @@ describe("PATCH /api/organizations/access notifications", () => {
     expect(userRpc).not.toHaveBeenCalled();
   });
 
-  it("asks an organization's own Super Admin for no extra proof", async () => {
+  // A left-open Super Admin session could otherwise mint another Super Admin (F-249).
+  it("asks an organization's own Super Admin for fresh proof before changing a role", async () => {
     membershipSelectEq2.mockResolvedValue({
       data: {
         user_id: TARGET_USER_ID,
@@ -405,11 +408,43 @@ describe("PATCH /api/organizations/access notifications", () => {
       },
       error: null,
     });
+    requireSensitiveActionAuth.mockResolvedValueOnce({
+      response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED", method: "password" }), {
+        status: 403,
+      }),
+    });
 
     const { PATCH } = await import("./route");
-    await PATCH(makePatchRequest({ orgRole: "admin" }));
+    const res = await PATCH(makePatchRequest({ orgRole: "super_admin" }));
 
+    expect(res.status).toBe(403);
+    expect(userRpc).not.toHaveBeenCalled();
+  });
+
+  it("asks for fresh proof to turn a permission on, and none to turn one off", async () => {
+    const admin = (canEditShifts: boolean) => ({
+      data: {
+        user_id: TARGET_USER_ID,
+        org_id: REQUESTED_ORG_ID,
+        org_role: "admin",
+        admin_permissions: { canViewStaff: true, canEditShifts },
+        updated_at: UPDATED_AT,
+      },
+      error: null,
+    });
+    const { PATCH } = await import("./route");
+
+    membershipSelectEq2.mockResolvedValue(admin(true));
+    await PATCH(
+      makePatchRequest({ adminPermissions: { canViewStaff: true, canEditShifts: false } }),
+    );
     expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
+
+    membershipSelectEq2.mockResolvedValue(admin(false));
+    await PATCH(
+      makePatchRequest({ adminPermissions: { canViewStaff: true, canEditShifts: true } }),
+    );
+    expect(requireSensitiveActionAuth).toHaveBeenCalledTimes(1);
   });
 
   it("still spells out permission edits that leave the role alone", async () => {

@@ -17,7 +17,12 @@ const sendInvitationEmail = vi.fn();
 const getInvitationEmailConfig = vi.fn();
 const loggerError = vi.fn();
 
-vi.mock("@/features/mobile/server", () => ({ requireMobileAuth }));
+// Fresh proof already given (F-249); the role routes' own tests cover a refusal.
+const requireMobileSensitiveActionAuth = vi.fn(async () => ({ user: { id: "actor" } }));
+vi.mock("@/features/mobile/server", () => ({
+  requireMobileAuth,
+  requireMobileSensitiveActionAuth: () => requireMobileSensitiveActionAuth(),
+}));
 
 vi.mock("@/features/mobile/server/person-access", () => ({ loadMobilePersonWithAccess }));
 

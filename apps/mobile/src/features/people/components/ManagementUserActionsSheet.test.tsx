@@ -4,6 +4,16 @@ import type { MobileManagementUser } from "@dubgrid/contracts";
 import { createReactNativeModule } from "../../../test/native";
 
 const useMutation = vi.fn();
+// The identity check a role change needs (F-249) runs the action straight away here.
+vi.mock("../../profile/hooks/useMobileStepUpAction", () => ({
+  useMobileStepUpAction: () => ({
+    run: (action: (accessToken: string) => Promise<unknown>) =>
+      action("fresh-token").then(() => true),
+    active: false,
+    sheet: null,
+  }),
+}));
+
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 vi.mock("@tanstack/react-query", () => ({
   onlineManager: { isOnline: () => true },

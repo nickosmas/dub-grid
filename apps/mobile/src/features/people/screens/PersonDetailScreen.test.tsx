@@ -2344,8 +2344,13 @@ describe("PersonDetailScreen", () => {
       const mutationCalls: Array<{ mutate: ReturnType<typeof vi.fn> }> = [];
       useMutation.mockImplementation(() => {
         const mutate = vi.fn();
+        // Role and permission saves go through the identity check (F-249), which
+        // awaits the mutation; recorded with `mutate`'s payloads.
+        const mutateAsync = vi.fn(async (payload: unknown) => {
+          mutate(payload);
+        });
         mutationCalls.push({ mutate });
-        return { error: null, isPending: false, mutate };
+        return { error: null, isPending: false, mutate, mutateAsync };
       });
       useBootstrap.mockReturnValue({
         data: {
@@ -2487,8 +2492,13 @@ describe("PersonDetailScreen", () => {
       const mutationCalls: Array<{ mutate: ReturnType<typeof vi.fn> }> = [];
       useMutation.mockImplementation(() => {
         const mutate = vi.fn();
+        // Role and permission saves go through the identity check (F-249), which
+        // awaits the mutation; recorded with `mutate`'s payloads.
+        const mutateAsync = vi.fn(async (payload: unknown) => {
+          mutate(payload);
+        });
         mutationCalls.push({ mutate });
-        return { error: null, isPending: false, mutate };
+        return { error: null, isPending: false, mutate, mutateAsync };
       });
       useBootstrap.mockReturnValue({
         data: {
@@ -2605,7 +2615,13 @@ describe("PersonDetailScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
       expect(allMutatePayloads(mutationCalls)).toContainEqual(
-        expect.objectContaining({ canViewCoverageRequirements: true, canEditShifts: true }),
+        expect.objectContaining({
+          accessToken: "fresh-token",
+          adminPermissions: expect.objectContaining({
+            canViewCoverageRequirements: true,
+            canEditShifts: true,
+          }),
+        }),
       );
     });
 
@@ -2638,7 +2654,11 @@ describe("PersonDetailScreen", () => {
       fireEvent.click(screen.getByRole("button", { name: /^Admin/ }));
       confirmDialog("Change access role");
 
-      expect(allMutatePayloads(mutationCalls)).toContain("admin");
+      expect(allMutatePayloads(mutationCalls)).toContainEqual({
+        orgRole: "admin",
+        accessToken: "fresh-token",
+      });
+      expect(stepUpRun).toHaveBeenCalled();
     });
 
     it("asks about revoking and resending when the role lives on an invitation", () => {
