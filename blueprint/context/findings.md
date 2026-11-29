@@ -340,7 +340,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
 
-### F-150 [P2] open - Every member's phone refetches after every schedule edit, drafts included, several times over
+### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
 **File:** `apps/mobile/src/shared/hooks/useMobileRealtimeInvalidation.ts:12-36, 82-84`; `apps/mobile/src/shared/lib/mobile-realtime-invalidation.ts:76-79, 93-95`; `packages/realtime-core/src/debounced-flusher.ts:35-36`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -356,7 +356,7 @@
 - Make the flusher trailing with a 1-2s max wait.
 - Have non-editors key schedule refetches off `publish_history`.
 - Drop `audit_log` from the mobile subscription.
-  **Resolution:**
+  **Resolution:** Fixed on fix/mobile-realtime-trailing-flush (2026-11-28). By then three points were already gone from dev: draft cells, snapshots and notes arrive on a topic only schedule editors join (140), each flush invalidates once (`invalidateMobileRealtimeQueriesForTables` with all its tables), and `audit_log` is no longer watched. The last was the fixed 150ms window: `createDebouncedTableFlusher` takes an optional `maxWaitMs` that makes it trailing, each event pushing the flush back by the delay but never past the maximum after the burst's first event, and the app uses 150ms with 1.5s. Web keeps the fixed window. Flusher tests cover the pushed-back flush, one flush per maximum wait in a long burst, and nothing after dispose.
   **Update 2026-11-13 (re-check against dev):** one invalidation per flush with `cancelRefetch: false` is fixed. Draft tables for every user, the fixed 150ms window, no `publish_history` keying for non-editors and the `audit_log` subscription are still open. Plan with F-199.
   **Update 2026-11-13 (fix/realtime-private-broadcast):** with F-199, draft cells, snapshots and notes reach only schedule editors (the drafts topic), a bulk write arrives as one message per statement, and the mobile subscription no longer lists `audit_log`. Still open: the fixed 150ms window and keying non-editors' schedule refetches off `publish_history`, which matter far less now.
 
@@ -546,13 +546,13 @@
 **Suggested fix:** Depend on `org?.id`; keep the request tick inside the components that show relative time.
 **Resolution:**
 
-### F-171 [P2] open - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
+### F-171 [P2] fixed - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
 
 **File:** `apps/web/src/lib/server/schedule-draft-safety.ts:9-60`; called from `apps/web/src/app/api/shifts/publish/route.ts:88, 97` and `shifts/discard/route.ts:84`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** The read is unpaged, so past PostgREST's `max_rows = 1000` (`supabase/config.toml:18`) the summary written to the audit log undercounts. The notes query loads published notes too. Discard with `scope: "all"` makes the dates optional (`discard/route.ts:26-27`), so it reads the organization's whole cell history. Publish's two pre-reads run one after the other, then the RPC scans the same range again (F-147).
 **Suggested fix:** For publish, count `schedule_publish_changes` by kind for the returned history id after the RPC. For discard, join only cells with a draft snapshot and require dates. Run the two reads with `Promise.all`.
-**Resolution:**
+**Resolution:** Fixed on fix/draft-summary-pages (2026-11-28). `fetchScheduleDraftBreakdown` reads only cells that hold a draft (an inner `drafts` embed filtered to `snapshot_kind = draft`, beside the full `snapshots` the classification needs; checked against local PostgREST: 22 cells, the SQL count) and only draft notes, pages both through `fetchAllRows` so a summary past 1,000 rows no longer undercounts, and runs them in parallel. A discard with `scope: "all"` and no dates now reads the drafts only, not the organization's history. Publish still reads before its RPC rather than counting `schedule_publish_changes` after it; the RPC's own rescan stays with F-147. `schedule-draft-safety.breakdown.test.ts` covers 1,200 rows across pages and the draft-only filters.
 **Update 2026-11-13 (re-check against dev):** still open; the notes pre-read is paged now, the cells read isn't. Counting `schedule_publish_changes` after the RPC must leave out note rows and apply the banner's added-beside-published rule.
 
 ### F-172 [P2] open - The shift-request list has no limit, no paging and no index for its sort or date filter

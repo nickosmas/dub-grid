@@ -70,4 +70,50 @@ describe("createDebouncedTableFlusher", () => {
 
     expect(onFlush).not.toHaveBeenCalled();
   });
+
+  describe("trailing, with a maximum wait (F-150)", () => {
+    it("pushes the flush back while events keep coming", () => {
+      const onFlush = vi.fn();
+      const flusher = createDebouncedTableFlusher<"schedule_cells">(150, onFlush, {
+        maxWaitMs: 1500,
+      });
+
+      for (let i = 0; i < 5; i += 1) {
+        flusher.markChanged("schedule_cells");
+        vi.advanceTimersByTime(100);
+      }
+      expect(onFlush).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(150);
+      expect(onFlush).toHaveBeenCalledTimes(1);
+    });
+
+    it("flushes at least once per maximum wait during a long burst", () => {
+      const onFlush = vi.fn();
+      const flusher = createDebouncedTableFlusher<"schedule_cells">(150, onFlush, {
+        maxWaitMs: 1500,
+      });
+
+      for (let elapsed = 0; elapsed < 3000; elapsed += 100) {
+        flusher.markChanged("schedule_cells");
+        vi.advanceTimersByTime(100);
+      }
+
+      expect(onFlush).toHaveBeenCalledTimes(2);
+    });
+
+    it("arms nothing after it is disposed", () => {
+      const onFlush = vi.fn();
+      const flusher = createDebouncedTableFlusher<"schedule_cells">(150, onFlush, {
+        maxWaitMs: 1500,
+      });
+
+      flusher.markChanged("schedule_cells");
+      flusher.dispose();
+      flusher.markChanged("schedule_cells");
+      vi.advanceTimersByTime(2000);
+
+      expect(onFlush).not.toHaveBeenCalled();
+    });
+  });
 });
