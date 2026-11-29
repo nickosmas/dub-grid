@@ -769,7 +769,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:90056c3db327169bb8eb935a273a985243a8cabb35e6ff6e3254b4b7f161461c"
+      "evidenceFingerprint": "sha256:b966ec3a4083e272f0376ac82214945dfdb130b72c6058ce8065b388c34da853"
     },
     {
       "id": "person-detail",
@@ -851,7 +851,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3a970ed94e2f6d01bedb132cc2aa20c2db815efad23e118a86022760338afaec"
+      "evidenceFingerprint": "sha256:374efb7be5c1e50feab63b9988190174c8392719ff0c2de9f0425a34591c1ce9"
     },
     {
       "id": "invitations",
@@ -1127,7 +1127,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d84842c8efce7cbd79a70f52c59a48760baf324321c5c686aa68072dc8c71388"
+      "evidenceFingerprint": "sha256:487673bc01eba8a0b768a7d839b7a44acdb4faa5f892bbe0a52dc6febbfe915c"
     },
     {
       "id": "admin-permissions",
@@ -1171,7 +1171,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8b653c205e4c72d144d9d591ff0063a13e502271ae4177f6d474cae5cd24c039"
+      "evidenceFingerprint": "sha256:1abbe129b2f81b746d4e851c5e645f20038d2d4207d5642c3ca4173fc4f53f00"
     },
     {
       "id": "billing",

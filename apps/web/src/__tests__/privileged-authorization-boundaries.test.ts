@@ -38,8 +38,6 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
 const AUTHENTICATED_SCOPED_ROUTES: Record<string, string> = {
   "apps/web/src/app/api/account/change-requests/[id]/route.ts":
     "The authenticated user ID owns the account request.",
-  "apps/web/src/app/api/account/change-requests/route.ts":
-    "The authenticated user ID owns the account requests.",
   "apps/web/src/app/api/account/mfa-status/route.ts":
     "The authenticated user ID scopes the MFA status row.",
   "apps/web/src/app/api/account/logout-cleanup/route.ts":

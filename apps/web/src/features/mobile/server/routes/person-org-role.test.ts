@@ -12,7 +12,12 @@ const sendInvitationEmail = vi.fn();
 const getInvitationEmailConfig = vi.fn();
 const loggerError = vi.fn();
 
-vi.mock("@/features/mobile/server", () => ({ requireMobileAuth }));
+const requireMobileSensitiveActionAuth = vi.fn();
+vi.mock("@/features/mobile/server", () => ({
+  requireMobileAuth,
+  requireMobileSensitiveActionAuth: (...args: unknown[]) =>
+    requireMobileSensitiveActionAuth(...args),
+}));
 
 vi.mock("@/features/mobile/server/person-access", () => ({ loadMobilePersonWithAccess }));
 
@@ -155,6 +160,7 @@ describe("mobile person org-role route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth();
+    requireMobileSensitiveActionAuth.mockResolvedValue({ user: { id: ACTOR_ID } });
     getInvitationEmailConfig.mockReturnValue({ apiKey: "key", from: "DubGrid <a@b.c>" });
     sendInvitationEmail.mockResolvedValue(undefined);
     rollbackMobilePendingInvitationAccessReplacement.mockResolvedValue(true);
@@ -252,6 +258,24 @@ describe("mobile person org-role route", () => {
       ACTOR_ID,
       expect.objectContaining({ action: "role_changed", fromRole: "user", toRole: "admin" }),
     );
+  });
+
+  it("asks for fresh proof before changing a role, and changes nothing without it (F-249)", async () => {
+    requireMobileSensitiveActionAuth.mockResolvedValueOnce({
+      response: new Response(JSON.stringify({ code: "STEP_UP_REQUIRED" }), { status: 403 }),
+    });
+
+    const { PATCH } = await import("./person-org-role");
+    const response = await PATCH(
+      makeRequest({
+        orgRole: "super_admin",
+        expectedMembershipUpdatedAt: "2026-01-01T00:00:00.000Z",
+      }),
+      makeContext(),
+    );
+
+    expect(response.status).toBe(403);
+    expect(changeMobileMembershipOrgRole).not.toHaveBeenCalled();
   });
 
   it("answers 409 when the RPC reports the membership moved on", async () => {

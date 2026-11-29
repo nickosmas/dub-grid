@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requireMobileSensitiveActionAuth } from "@/features/mobile/server";
 import {
   mobileManagementAccessBodySchema,
   mobileManagementAccessRemoveBodySchema,
@@ -122,6 +123,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // direct column write is rejected by `guard_org_role_change`. The role goes
     // through the RPC first, and the departments through the row update after.
     if (loaded.membership.org_role !== parsed.data.orgRole) {
+      // A role change needs fresh proof (F-249).
+      const assurance = await requireMobileSensitiveActionAuth(req);
+      if ("response" in assurance) return assurance.response;
       const outcome = await changeMobileMembershipOrgRole(auth.userClient, {
         orgId: auth.currentOrg.id,
         targetUserId: loaded.userId,
