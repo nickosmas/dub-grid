@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { buildPermissionContext, scheduleViewerVisibility } from "@dubgrid/authz";
 import {
   cellStateToChangeDay,
@@ -40,9 +41,10 @@ export async function notifyPublishedShiftChanges(input: {
 }): Promise<void> {
   const { serviceClient, orgId, publishHistoryId, actorId } = input;
   try {
-    const { data: changeRows, error: changeError } = await serviceClient
-      .from("schedule_publish_changes")
-      .select("emp_id, date, kind, from_state, to_state")
+    const { data: changeRows, error: changeError } = await orgDb(serviceClient, orgId)
+      .query("schedule_publish_changes", (rows) =>
+        rows.select("emp_id, date, kind, from_state, to_state"),
+      )
       .eq("publish_history_id", publishHistoryId);
     if (changeError) throw changeError;
     const cellRows = ((changeRows ?? []) as ChangeRow[]).filter(
@@ -59,7 +61,9 @@ export async function notifyPublishedShiftChanges(input: {
     const empIds = [...new Set(cellRows.map((row) => row.emp_id))];
     const [{ data: employees, error: employeeError }, { data: org, error: orgError }] =
       await Promise.all([
-        serviceClient.from("employees").select("id, user_id").eq("org_id", orgId).in("id", empIds),
+        orgDb(serviceClient, orgId)
+          .query("employees", (rows) => rows.select("id, user_id"))
+          .in("id", empIds),
         serviceClient
           .from("organizations")
           .select("staff_see_shift_changes")
@@ -78,10 +82,10 @@ export async function notifyPublishedShiftChanges(input: {
     const userIds = [...new Set(userByEmp.values())];
     const [resolvers, { data: memberships, error: membershipError }] = await Promise.all([
       input.loadResolvers(),
-      serviceClient
-        .from("organization_memberships")
-        .select("user_id, org_role, admin_permissions")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.select("user_id, org_role, admin_permissions"),
+        )
         .in("user_id", userIds)
         .is("archived_at", null),
     ]);

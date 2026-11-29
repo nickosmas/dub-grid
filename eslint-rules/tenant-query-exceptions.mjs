@@ -68,19 +68,7 @@ export const CROSS_ORGANIZATION = {
 };
 
 export const PENDING = [
-  "apps/web/src/app/api/export/route.ts",
-  "apps/web/src/app/api/onboarding/route.ts",
   "apps/web/src/app/api/schedule/publish-history/recent/route.ts",
-  "apps/web/src/app/api/shifts/repeat-overwrites/route.ts",
-  "apps/web/src/features/account/server/account-deletion.ts",
-  "apps/web/src/features/account/server/calendar-feed.ts",
-  "apps/web/src/features/account/server/calendar-subscription.ts",
-  "apps/web/src/features/account/server/profile-change-requests.ts",
-  "apps/web/src/features/account/server/profile.ts",
-  "apps/web/src/features/billing/server.ts",
-  "apps/web/src/features/notifications/server/contact-eligibility.ts",
-  "apps/web/src/features/notifications/server/events.ts",
-  "apps/web/src/features/notifications/server/publish-alerts.ts",
   "apps/web/src/features/organization/server/archive-export.ts",
   "apps/web/src/features/organization/server/csv-exports.ts",
   "apps/web/src/features/reports/server/operations.ts",

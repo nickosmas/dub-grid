@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -117,6 +118,7 @@ export async function fetchAccountIdentitySnapshot(
   const [{ data: profile, error: profileError }, { data: membership, error: membershipError }] =
     await Promise.all([
       serviceClient.from("profiles").select("first_name, last_name").eq("id", userId).maybeSingle(),
+      // eslint-disable-next-line design/no-raw-tenant-query -- the account's first organization, whichever it is
       serviceClient
         .from("organization_memberships")
         .select("joined_at, organizations(slug)")
@@ -156,11 +158,9 @@ async function fetchLinkedEmployeeByUserId(
   userId: string,
   orgId: string,
 ): Promise<Employee | null> {
-  const { data, error } = await getServiceClient()
-    .from("employees")
-    .select(EMPLOYEE_COLS)
+  const { data, error } = await orgDb(getServiceClient(), orgId)
+    .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .maybeSingle();
 
   if (error) {
@@ -181,11 +181,9 @@ async function fetchLinkedEmployeeByUserId(
  * would erase the notes on the next save.
  */
 export async function employeeForSelf(employee: Employee, userId: string, orgId: string) {
-  const { data, error } = await getServiceClient()
-    .from("organization_memberships")
-    .select("org_role, admin_permissions")
+  const { data, error } = await orgDb(getServiceClient(), orgId)
+    .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .is("archived_at", null)
     .maybeSingle();
   if (error) throw error;
@@ -201,11 +199,9 @@ async function fetchOwnMembership(
   userId: string,
   orgId: string,
 ): Promise<{ departmentIds: number[] } | null> {
-  const { data, error } = await getServiceClient()
-    .from("organization_memberships")
-    .select("user_id, department_ids")
+  const { data, error } = await orgDb(getServiceClient(), orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id, department_ids"))
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -223,21 +219,17 @@ async function fetchOwnMembership(
 async function fetchAssignmentContext(orgId: string) {
   const serviceClient = getServiceClient();
   const [focusAreaResult, shiftCategoryResult, jobResult, absenceTypeResult] = await Promise.all([
-    serviceClient
-      .from("focus_areas")
-      .select(FOCUS_AREA_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS))
       .order("sort_order"),
-    serviceClient
-      .from("shift_categories")
-      .select(SHIFT_CATEGORY_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
       .order("sort_order"),
-    serviceClient.from("jobs").select(JOB_COLS).eq("org_id", orgId).order("sort_order"),
-    serviceClient
-      .from("absence_types")
-      .select(ABSENCE_TYPE_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select(JOB_COLS))
+      .order("sort_order"),
+    orgDb(serviceClient, orgId)
+      .query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS))
       .order("sort_order"),
   ]);
 
@@ -282,10 +274,8 @@ export async function fetchProfileOverviewScheduleCells(
   employeeId: string,
   range: ProfileOverviewDateRange,
 ): Promise<DbScheduleCell[]> {
-  const { data, error } = await client
-    .from("schedule_cells")
-    .select(SCHEDULE_CELL_SELECT)
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(client, orgId)
+    .query("schedule_cells", (rows) => rows.select(SCHEDULE_CELL_SELECT))
     .eq("emp_id", employeeId)
     .gte("date", range.startDate)
     .lte("date", range.endDate)
@@ -409,10 +399,8 @@ export async function fetchSelfWorkProfileSnapshot(
 
   const [scheduleCellsResult, recurringResult] = await Promise.all([
     fetchProfileOverviewScheduleCells(serviceClient, orgId, employee.id, overviewRange),
-    serviceClient
-      .from("recurring_shifts")
-      .select(RECURRING_SHIFT_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("recurring_shifts", (rows) => rows.select(RECURRING_SHIFT_COLS))
       .eq("emp_id", employee.id)
       .is("archived_at", null)
       .order("day_of_week")
@@ -468,14 +456,14 @@ export async function updateSelfProfileDetails(input: {
   if (input.orgId) {
     employee = await fetchLinkedEmployeeByUserId(input.userId, input.orgId);
     if (employee) {
-      const { error: employeeError } = await serviceClient
-        .from("employees")
-        .update({
-          first_name: input.firstName ?? "",
-          last_name: input.lastName ?? "",
-        })
-        .eq("id", employee.id)
-        .eq("org_id", input.orgId);
+      const { error: employeeError } = await orgDb(serviceClient, input.orgId)
+        .query("employees", (rows) =>
+          rows.update({
+            first_name: input.firstName ?? "",
+            last_name: input.lastName ?? "",
+          }),
+        )
+        .eq("id", employee.id);
 
       if (employeeError) {
         throw employeeError;
@@ -513,16 +501,16 @@ export async function updateSelfLinkedEmployeePhone(input: {
   }
 
   const expectedVersion = input.expectedVersion ?? employee.version;
-  const query = serviceClient
-    .from("employees")
-    .update({
-      phone: input.phone.trim(),
-      updated_by: input.userId,
-      updated_at: new Date().toISOString(),
-      version: expectedVersion + 1,
-    })
+  const query = orgDb(serviceClient, input.orgId)
+    .query("employees", (rows) =>
+      rows.update({
+        phone: input.phone.trim(),
+        updated_by: input.userId,
+        updated_at: new Date().toISOString(),
+        version: expectedVersion + 1,
+      }),
+    )
     .eq("id", employee.id)
-    .eq("org_id", input.orgId)
     .eq("user_id", input.userId)
     .eq("version", expectedVersion);
 

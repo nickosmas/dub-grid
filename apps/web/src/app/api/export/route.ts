@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -60,10 +61,8 @@ async function exportSchedule(
   // Fetch employees
   // Rows come from this list, so a hidden person's shifts are left out too.
   const { data: employees, error: empErr } = await withoutHiddenStaff(
-    supabase
-      .from("employees")
-      .select("id, first_name, last_name, focus_area_ids")
-      .eq("org_id", orgId)
+    orgDb(supabase, orgId)
+      .query("employees", (rows) => rows.select("id, first_name, last_name, focus_area_ids"))
       .is("archived_at", null),
     hiddenUserIds,
   ).order("seniority", { ascending: true });
@@ -80,13 +79,11 @@ async function exportSchedule(
   // area can be named, since two areas can share a shift's name.
   const [{ data: absenceTypes }, { data: focusAreas }, { data: shiftCategories }, { data: org }] =
     await Promise.all([
-      supabase
-        .from("absence_types")
-        .select("id, label")
-        .eq("org_id", orgId)
+      orgDb(supabase, orgId)
+        .query("absence_types", (rows) => rows.select("id, label"))
         .is("archived_at", null),
-      supabase.from("focus_areas").select("id, name").eq("org_id", orgId),
-      supabase.from("shift_categories").select("id, focus_area_id").eq("org_id", orgId),
+      orgDb(supabase, orgId).query("focus_areas", (rows) => rows.select("id, name")),
+      orgDb(supabase, orgId).query("shift_categories", (rows) => rows.select("id, focus_area_id")),
       supabase.from("organizations").select("focus_area_label").eq("id", orgId).maybeSingle(),
     ]);
   const focusAreaNameById = new Map(

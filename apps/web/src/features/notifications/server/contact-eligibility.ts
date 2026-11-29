@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import logger from "@/lib/logger";
 
@@ -52,20 +53,16 @@ export async function loadContactFacts(
       .eq("id", userId)
       .maybeSingle(),
     orgId
-      ? db
-          .from("organization_memberships")
-          .select("user_id")
+      ? orgDb(db, orgId)
+          .query("organization_memberships", (rows) => rows.select("user_id"))
           .eq("user_id", userId)
-          .eq("org_id", orgId)
           .is("archived_at", null)
           .maybeSingle()
       : null,
     orgId
-      ? db
-          .from("employees")
-          .select("status, suspended_at")
+      ? orgDb(db, orgId)
+          .query("employees", (rows) => rows.select("status, suspended_at"))
           .eq("user_id", userId)
-          .eq("org_id", orgId)
           .maybeSingle()
       : null,
   ]);

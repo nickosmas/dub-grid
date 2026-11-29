@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -59,6 +60,7 @@ export async function deleteUserAccountWithCleanup({
   const { data: authUser } = await serviceClient.auth.admin.getUserById(userId);
   const targetEmail = authUser?.user?.email ?? null;
 
+  // eslint-disable-next-line design/no-raw-tenant-query -- an account's memberships in every organization
   const { data: memberships } = await serviceClient
     .from("organization_memberships")
     .select("org_id, org_role")
@@ -71,10 +73,8 @@ export async function deleteUserAccountWithCleanup({
     }
 
     const orgId = (membership as Record<string, unknown>).org_id as string;
-    const { count } = await serviceClient
-      .from("organization_memberships")
-      .select("*", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    const { count } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("*", { count: "exact", head: true }))
       .eq("org_role", "super_admin")
       .is("archived_at", null);
 
@@ -112,10 +112,12 @@ export async function deleteUserAccountWithCleanup({
   }
 
   await runCleanupStep("organization_memberships", () =>
+    // eslint-disable-next-line design/no-raw-tenant-query -- the account leaves every organization
     Promise.resolve(serviceClient.from("organization_memberships").delete().eq("user_id", userId)),
   );
   await runCleanupStep("employees", () =>
     Promise.resolve(
+      // eslint-disable-next-line design/no-raw-tenant-query -- every organization's staff record loses the account
       serviceClient.from("employees").update({ user_id: null }).eq("user_id", userId),
     ),
   );

@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *   const db = orgDb(auth.serviceClient, auth.orgId);
  *   await db.query("jobs", (jobs) => jobs.update(row)).eq("id", id);
  */
-export function orgDb(client: SupabaseClient, orgId: string) {
+export function orgDb(client: Pick<SupabaseClient, "from">, orgId: string) {
   if (!orgId) throw new Error("orgDb needs an organization");
   const from = (table: TenantTable) => client.from(table as string);
   return {
