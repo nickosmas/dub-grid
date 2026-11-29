@@ -340,7 +340,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
 
-### F-150 [P2] open - Every member's phone refetches after every schedule edit, drafts included, several times over
+### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
 **File:** `apps/mobile/src/shared/hooks/useMobileRealtimeInvalidation.ts:12-36, 82-84`; `apps/mobile/src/shared/lib/mobile-realtime-invalidation.ts:76-79, 93-95`; `packages/realtime-core/src/debounced-flusher.ts:35-36`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -356,7 +356,7 @@
 - Make the flusher trailing with a 1-2s max wait.
 - Have non-editors key schedule refetches off `publish_history`.
 - Drop `audit_log` from the mobile subscription.
-  **Resolution:**
+  **Resolution:** Fixed on fix/mobile-realtime-trailing-flush (2026-11-28). By then three points were already gone from dev: draft cells, snapshots and notes arrive on a topic only schedule editors join (140), each flush invalidates once (`invalidateMobileRealtimeQueriesForTables` with all its tables), and `audit_log` is no longer watched. The last was the fixed 150ms window: `createDebouncedTableFlusher` takes an optional `maxWaitMs` that makes it trailing, each event pushing the flush back by the delay but never past the maximum after the burst's first event, and the app uses 150ms with 1.5s. Web keeps the fixed window. Flusher tests cover the pushed-back flush, one flush per maximum wait in a long burst, and nothing after dispose.
   **Update 2026-11-13 (re-check against dev):** one invalidation per flush with `cancelRefetch: false` is fixed. Draft tables for every user, the fixed 150ms window, no `publish_history` keying for non-editors and the `audit_log` subscription are still open. Plan with F-199.
   **Update 2026-11-13 (fix/realtime-private-broadcast):** with F-199, draft cells, snapshots and notes reach only schedule editors (the drafts topic), a bulk write arrives as one message per statement, and the mobile subscription no longer lists `audit_log`. Still open: the fixed 150ms window and keying non-editors' schedule refetches off `publish_history`, which matter far less now.
 

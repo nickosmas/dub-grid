@@ -20,6 +20,8 @@ export interface OrgScopedRealtimeOptions<Table extends string> extends Realtime
    */
   includeDrafts?: boolean;
   debounceMs: number;
+  /** Makes the debounce trailing, flushing at least this often during a burst. */
+  maxWaitMs?: number;
   /** Called with the deduplicated set of changed tables once per debounce window. */
   onFlush: (tables: Table[]) => void;
   /** Return true to leave an event out of the flush, for one the caller has fully handled. */
@@ -34,7 +36,9 @@ export interface OrgScopedRealtimeOptions<Table extends string> extends Realtime
 export function subscribeOrgScopedRealtime<Table extends string>(
   options: OrgScopedRealtimeOptions<Table>,
 ): () => void {
-  const flusher = createDebouncedTableFlusher<Table>(options.debounceMs, options.onFlush);
+  const flusher = createDebouncedTableFlusher<Table>(options.debounceMs, options.onFlush, {
+    maxWaitMs: options.maxWaitMs,
+  });
   const markChanged = (table: Table, payload: RealtimeChangePayload) => {
     if (options.skipEvent?.(table, payload)) return;
     flusher.markChanged(table);
