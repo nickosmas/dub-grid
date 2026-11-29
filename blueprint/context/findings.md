@@ -854,13 +854,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed on fix/leftover-direct-writes (2026-11-13): migration 137 replaces `remove_focus_area_from_employees(BIGINT)` with `(BIGINT, UUID)`, which removes the area only from that organization's people. The service role may name any organization; any other caller must be signed in to it (`refuse_caller_outside_org`) and allowed to manage focus areas. The settings route passes the effective organization (tested against a sandbox), and the live test proves another organization's people are untouched.
 **Update 2026-11-13 (re-check against dev):** still open. When adding `p_org_id`, keep checking it against `caller_org_id()` for non-service-role callers.
 
-### F-217 [P2] open - Self-service routes have no session or suspension check
+### F-217 [P2] fixed - Self-service routes have no session or suspension check
 
 **File:** `apps/web/src/app/api/account/profile/phone/route.ts:44-53` with `features/account/server/profile.ts:484-501`; `account/change-requests/route.ts:63-71`; `account/profile/route.ts:46-65`; `account/self/route.ts:28-32`
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
 **Why it matters:** These take a client organization and are limited to the caller's own record, but read no suspension or session organization, and the phone route reads no membership. An Offboarded person keeps `user_id` on their row, so they can write their phone to that organization's record and add an audit row from another session, and someone suspended can file change requests that alert reviewers. Traced, not run.
 **Suggested fix:** Use the session organization, or `requireOrgPermissions` with an own-record rule.
-**Resolution:**
+**Resolution:** Fixed on fix/self-service-session-org (2026-11-28). `account/profile/phone`, `account/change-requests` (GET and POST), `account/profile` and `account/self` authorize through `requireSelfServiceOrg`, which is `requireOrgPermissions` for any member, allowed during setup and a billing lock as before. So the organization the browser names must be the session's own, the membership active (an Offboarded row's surviving `user_id` no longer reaches it) and the person not suspended there, and each route writes to the organization the gate returns. `account/profile` decides whether a manager edits directly from their role in that organization, not one elsewhere. The route tests mock the gate on top of their sign-in and sandbox mocks and check that its refusal writes nothing.
 **Update 2026-11-07 (review):** `account/profile` (`route.ts:44-58`, `profile-change-requests.ts:833`) reads the role from the client's organization, so someone with a surviving Super Admin membership elsewhere renames their global profile directly, skipping the review their own organization requires. The rule that a manager edits directly should use the session's organization. Traced, not run.
 
 ### F-219 [P2] fixed - Losing sandbox rights locks the session out, and Exit can't fix it
