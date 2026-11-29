@@ -15,6 +15,7 @@ import {
   type ScheduleChangeRow,
 } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
+import type { ApprovedRequestChange } from "@/types";
 
 const querySchema = z
   .object({
@@ -37,12 +38,20 @@ const CHANGE_COLUMNS =
 interface RecordedChangeSet {
   id: string;
   requestId: string | null;
+  request: ApprovedRequestChange | null;
   recordedBy: string | null;
   startDate: string;
   endDate: string;
   changeCount: number;
   rows: ScheduleChangeRow[];
   recordedAt: string;
+}
+
+interface EmbeddedRequest {
+  type: ApprovedRequestChange["type"];
+  requester_emp_id: string;
+  target_emp_id: string | null;
+  parent_request_id: string | null;
 }
 
 interface RecentQuery {
@@ -175,6 +184,7 @@ async function fetchPublishChangeSets(
   return (data ?? []).map((row: Record<string, unknown>) => ({
     id: row.id as string,
     requestId: null,
+    request: null,
     recordedBy: row.published_by as string,
     startDate: row.start_date as string,
     endDate: row.end_date as string,
@@ -196,7 +206,9 @@ async function fetchApprovalChangeSets(
 ): Promise<RecordedChangeSet[]> {
   let query = serviceClient
     .from("shift_request_changes")
-    .select(`shift_request_id, approved_by, approved_at, ${CHANGE_COLUMNS}`)
+    .select(
+      `shift_request_id, approved_by, approved_at, ${CHANGE_COLUMNS}, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id)`,
+    )
     .eq("org_id", orgId);
   if (filter.startDate && filter.endDate) {
     query = query.gte("date", filter.startDate).lte("date", filter.endDate);
@@ -209,14 +221,23 @@ async function fetchApprovalChangeSets(
   if (error) throw error;
 
   const sets = new Map<string, RecordedChangeSet>();
-  for (const row of (data ?? []) as Array<
+  for (const row of (data ?? []) as unknown as Array<
     ScheduleChangeRow & {
       shift_request_id: string;
       approved_by: string | null;
       approved_at: string;
+      shift_requests: EmbeddedRequest | EmbeddedRequest[] | null;
     }
   >) {
-    const { shift_request_id: requestId, approved_by, approved_at, ...change } = row;
+    const {
+      shift_request_id: requestId,
+      approved_by,
+      approved_at,
+      shift_requests: embedded,
+      ...change
+    } = row;
+    // A many-to-one embed is one row; the generated types call it a list.
+    const request = Array.isArray(embedded) ? (embedded[0] ?? null) : embedded;
     const set = sets.get(requestId);
     if (set) {
       set.rows.push(change);
@@ -228,6 +249,15 @@ async function fetchApprovalChangeSets(
     sets.set(requestId, {
       id: requestId,
       requestId,
+      request: request
+        ? {
+            requestId,
+            type: request.type,
+            requesterEmpId: request.requester_emp_id,
+            targetEmpId: request.target_emp_id,
+            fromCallOff: request.type === "pickup" && request.parent_request_id != null,
+          }
+        : null,
       recordedBy: approved_by,
       startDate: change.date,
       endDate: change.date,
@@ -297,9 +327,11 @@ export async function GET(req: NextRequest) {
         startDate: set.startDate,
         endDate: set.endDate,
         changeCount: set.changeCount - (set.rows.length - changes.length),
-        changes: toPublishChanges(changes).map((change) =>
-          showPublisher ? change : { ...change, updatedBy: null },
-        ),
+        changes: toPublishChanges(changes).map((change) => ({
+          ...change,
+          ...(set.request ? { approvedRequest: set.request } : {}),
+          ...(showPublisher ? {} : { updatedBy: null }),
+        })),
         // Kept beside the cell changes rather than mixed in: a note carries no
         // cell state, and nothing downstream should have to guess which of the
         // two a change row describes.

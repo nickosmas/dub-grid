@@ -236,6 +236,7 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
         customStartTime: "07:00:00",
         customEndTime: "15:00:00",
         calledOffBy: "Alex Taylor",
+        parentRequestId: "calloff-1",
         requestId: "request-1",
         needed: 1,
       },
