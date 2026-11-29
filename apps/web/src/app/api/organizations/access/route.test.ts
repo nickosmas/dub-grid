@@ -98,25 +98,31 @@ vi.mock("@/lib/supabase-service", () => ({
                 })),
               };
             }
-            return {
-              eq: vi.fn((_userIdCol: string, userId: string) => ({
-                eq: vi.fn((_orgIdCol: string, orgId: string) => ({
-                  maybeSingle: () => membershipSelectEq2(userId, orgId),
-                })),
+            // orgDb adds org_id first, so the filters are read by column.
+            const filters: Record<string, string> = {};
+            const filtered = {
+              eq: vi.fn((column: string, value: string) => {
+                filters[column] = value;
+                return filtered;
+              }),
+              maybeSingle: () => membershipSelectEq2(filters.user_id, filters.org_id),
+            };
+            return filtered;
+          }),
+          update: vi.fn(() => {
+            const filters: Record<string, string> = {};
+            const filtered = {
+              eq: vi.fn((column: string, value: string) => {
+                filters[column] = value;
+                return filtered;
+              }),
+              select: vi.fn(() => ({
+                maybeSingle: () =>
+                  membershipUpdateEq3(filters.user_id, filters.org_id, filters.updated_at),
               })),
             };
+            return filtered;
           }),
-          update: vi.fn(() => ({
-            eq: vi.fn((_userIdCol: string, userId: string) => ({
-              eq: vi.fn((_orgIdCol: string, orgId: string) => ({
-                eq: vi.fn((_updatedAtCol: string, updatedAt: string) => ({
-                  select: vi.fn(() => ({
-                    maybeSingle: () => membershipUpdateEq3(userId, orgId, updatedAt),
-                  })),
-                })),
-              })),
-            })),
-          })),
         };
       }
       if (table === "profiles") {

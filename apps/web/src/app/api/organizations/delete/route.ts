@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -129,17 +130,14 @@ export async function POST(req: NextRequest) {
   // delete: the org is already archived. Log and continue.
   let stripeCanceled = false;
   try {
-    const { data: sub } = await serviceClient
-      .from("subscriptions")
-      .select("stripe_subscription_id")
-      .eq("org_id", effectiveOrgId)
+    const { data: sub } = await orgDb(serviceClient, effectiveOrgId)
+      .query("subscriptions", (rows) => rows.select("stripe_subscription_id"))
       .maybeSingle();
     if (sub?.stripe_subscription_id) {
       await cancelSubscription(sub.stripe_subscription_id);
-      await serviceClient
-        .from("subscriptions")
-        .update({ status: "canceled" })
-        .eq("org_id", effectiveOrgId);
+      await orgDb(serviceClient, effectiveOrgId).query("subscriptions", (rows) =>
+        rows.update({ status: "canceled" }),
+      );
       stripeCanceled = true;
     }
   } catch (stripeError) {

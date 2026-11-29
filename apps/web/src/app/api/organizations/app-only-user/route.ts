@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { optionalUsPhoneSchema, staffNameSchema } from "@dubgrid/contracts";
@@ -65,11 +66,11 @@ export async function PATCH(req: NextRequest) {
     // global table), so without this check an admin of orgId could edit an
     // arbitrary user's name in an unrelated org just by supplying their
     // userId. Confirm the target is actually an active member of orgId first.
-    const { data: targetMembership } = await serviceClient
-      .from("organization_memberships")
-      .select("user_id, department_ids, dept_admin_ids")
+    const { data: targetMembership } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) =>
+        rows.select("user_id, department_ids, dept_admin_ids"),
+      )
       .eq("user_id", userId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle();
     if (!targetMembership) {
@@ -117,11 +118,9 @@ export async function PATCH(req: NextRequest) {
         membershipUpdate.dept_admin_ids = deptAdminIds;
       }
 
-      const { error } = await serviceClient
-        .from("organization_memberships")
-        .update(membershipUpdate)
+      const { error } = await orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) => rows.update(membershipUpdate))
         .eq("user_id", userId)
-        .eq("org_id", orgId)
         .is("archived_at", null);
       if (error) throw error;
     }
