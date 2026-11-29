@@ -89,20 +89,21 @@ async function loadFixture(): Promise<Fixture> {
   );
   const approver = await member(orgId, "super_admin");
   const admin = await member(orgId, "admin");
-  const shift = await one<{ id: number }>(
-    `SELECT s.id FROM public.shift_categories s
+  // A shift in the approver's focus areas together with a job that runs on it:
+  // the first shift alone can have no such job, depending on the seed.
+  const { shift_id: shiftId, job_id: jobId } = await one<{ shift_id: number; job_id: number }>(
+    `SELECT s.id AS shift_id, j.id AS job_id
+       FROM public.shift_categories s
        JOIN public.employees e ON e.id = $2
+       JOIN public.jobs j
+         ON j.org_id = s.org_id AND j.archived_at IS NULL
+        AND j.assignment_mode = 'with_shift' AND s.id = ANY(j.applicable_shift_ids)
       WHERE s.org_id = $1 AND s.archived_at IS NULL AND s.focus_area_id = ANY(e.focus_area_ids)
-      ORDER BY s.id LIMIT 1`,
+      ORDER BY s.id, j.id LIMIT 1`,
     [orgId, approver.empId],
   );
-  const job = await one<{ id: number }>(
-    `SELECT id FROM public.jobs
-      WHERE org_id = $1 AND archived_at IS NULL AND assignment_mode = 'with_shift'
-        AND $2 = ANY(applicable_shift_ids)
-      ORDER BY id LIMIT 1`,
-    [orgId, shift.id],
-  );
+  const shift = { id: shiftId };
+  const job = { id: jobId };
   const absence = await one<{ id: number }>(
     `SELECT id FROM public.absence_types
       WHERE org_id = $1 AND archived_at IS NULL ORDER BY id LIMIT 1`,
