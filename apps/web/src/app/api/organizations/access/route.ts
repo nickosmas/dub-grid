@@ -27,7 +27,7 @@ import {
   SELF_ACTION_FORBIDDEN_CODE,
   SELF_ACTION_FORBIDDEN_MESSAGE,
 } from "@dubgrid/domain";
-import { READ_ONLY_PERMS } from "@dubgrid/authz";
+import { grantsAdminPermission, READ_ONLY_PERMS } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
 
 export const dynamic = "force-dynamic";
@@ -297,8 +297,14 @@ export async function PATCH(req: NextRequest) {
     const roleChanged = currentUser.orgRole !== nextRole;
     // A Gridmaster can change roles and permissions in any organization, up to
     // Super Admin, so either needs fresh proof, as its role grant by email does
-    // (41d3, F-16; 41d4, F-61).
-    if (allowed.isGridmaster) {
+    // (41d3, F-16; 41d4, F-61). Anyone else needs it to change a role or turn a
+    // permission on: a left-open Super Admin session could otherwise mint
+    // another Super Admin (F-249). Turning switches off needs none.
+    if (
+      allowed.isGridmaster ||
+      roleChanged ||
+      grantsAdminPermission(currentUser.adminPermissions, nextPermissions)
+    ) {
       const assurance = await requireSensitiveActionAuth(req);
       if ("response" in assurance) return assurance.response;
     }

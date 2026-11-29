@@ -13,6 +13,17 @@ const buildStaffValidationErrorResponse = vi.fn((_errors: unknown) =>
   NextResponse.json({ error: "Validation failed" }, { status: 400 }),
 );
 
+/** The self-service gate (F-217), standing on the sign-in and sandbox mocks above. */
+const requireSelfServiceOrg = vi.fn(async (req: NextRequest, orgId: string) => {
+  const auth = await requireAuthenticatedUser(req);
+  if ("response" in auth) return auth;
+  return {
+    actor: auth.user,
+    orgId: await resolveEffectiveOrgId(req, auth.user.id, orgId),
+    serviceClient: {},
+  };
+});
+
 vi.mock("@/lib/api-auth", () => ({
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
 }));
@@ -24,6 +35,8 @@ vi.mock("@/features/account/server", () => ({
 }));
 vi.mock("@/app/api/shared/permissions", () => ({
   resolveEffectiveOrgId: (...args: unknown[]) => resolveEffectiveOrgId(...args),
+  requireSelfServiceOrg: (...args: unknown[]) =>
+    requireSelfServiceOrg(...(args as [NextRequest, string])),
 }));
 vi.mock("@/lib/employee-contact-conflicts", () => ({
   getEmployeeContactConflict: (...args: unknown[]) => getEmployeeContactConflict(...args),
@@ -64,6 +77,17 @@ beforeEach(() => {
 });
 
 describe("PATCH /api/account/profile/phone", () => {
+  it("writes nothing for someone the organization refuses (F-217)", async () => {
+    requireSelfServiceOrg.mockResolvedValueOnce({
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    });
+
+    const res = await PATCH(patch({ orgId: ORG_ID, phone: "+15555550100" }));
+
+    expect(res.status).toBe(403);
+    expect(updateSelfLinkedEmployeePhone).not.toHaveBeenCalled();
+  });
+
   it("updates phone successfully (phone is normalized by the contract schema)", async () => {
     const res = await PATCH(patch({ orgId: ORG_ID, phone: "+15555550100", expectedVersion: 3 }));
     expect(res.status).toBe(200);

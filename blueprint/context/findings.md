@@ -293,6 +293,7 @@
 - Cap concurrency.
 - Use Resend's batch send.
   **Resolution:**
+  **Update 2026-11-28 (fix/publish-alerts-bounded):** concurrency is capped: a publish sends at most 8 people's alerts at once (`mapInBatches`, `PUBLISH_ALERT_CONCURRENCY`), every result still collected and logged. Still open: loading contacts, preferences and throttle counts for all recipients in one query each, and bulk-inserting the in-app rows.
   **Update 2026-11-13 (re-check against dev):** still open; 51j's can-still-sign-in check adds to each recipient's chain. A batched version must keep 51j's gating and 46f's visibility rules.
 
 ### F-147 [P2] unverified - Publish reads every cell in the period, not only the changed ones
@@ -340,7 +341,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
 
-### F-150 [P2] open - Every member's phone refetches after every schedule edit, drafts included, several times over
+### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
 **File:** `apps/mobile/src/shared/hooks/useMobileRealtimeInvalidation.ts:12-36, 82-84`; `apps/mobile/src/shared/lib/mobile-realtime-invalidation.ts:76-79, 93-95`; `packages/realtime-core/src/debounced-flusher.ts:35-36`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -356,7 +357,7 @@
 - Make the flusher trailing with a 1-2s max wait.
 - Have non-editors key schedule refetches off `publish_history`.
 - Drop `audit_log` from the mobile subscription.
-  **Resolution:**
+  **Resolution:** Fixed on fix/mobile-realtime-trailing-flush (2026-11-28). By then three points were already gone from dev: draft cells, snapshots and notes arrive on a topic only schedule editors join (140), each flush invalidates once (`invalidateMobileRealtimeQueriesForTables` with all its tables), and `audit_log` is no longer watched. The last was the fixed 150ms window: `createDebouncedTableFlusher` takes an optional `maxWaitMs` that makes it trailing, each event pushing the flush back by the delay but never past the maximum after the burst's first event, and the app uses 150ms with 1.5s. Web keeps the fixed window. Flusher tests cover the pushed-back flush, one flush per maximum wait in a long burst, and nothing after dispose.
   **Update 2026-11-13 (re-check against dev):** one invalidation per flush with `cancelRefetch: false` is fixed. Draft tables for every user, the fixed 150ms window, no `publish_history` keying for non-editors and the `audit_log` subscription are still open. Plan with F-199.
   **Update 2026-11-13 (fix/realtime-private-broadcast):** with F-199, draft cells, snapshots and notes reach only schedule editors (the drafts topic), a bulk write arrives as one message per statement, and the mobile subscription no longer lists `audit_log`. Still open: the fixed 150ms window and keying non-editors' schedule refetches off `publish_history`, which matter far less now.
 
@@ -546,13 +547,13 @@
 **Suggested fix:** Depend on `org?.id`; keep the request tick inside the components that show relative time.
 **Resolution:**
 
-### F-171 [P2] open - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
+### F-171 [P2] fixed - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
 
 **File:** `apps/web/src/lib/server/schedule-draft-safety.ts:9-60`; called from `apps/web/src/app/api/shifts/publish/route.ts:88, 97` and `shifts/discard/route.ts:84`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** The read is unpaged, so past PostgREST's `max_rows = 1000` (`supabase/config.toml:18`) the summary written to the audit log undercounts. The notes query loads published notes too. Discard with `scope: "all"` makes the dates optional (`discard/route.ts:26-27`), so it reads the organization's whole cell history. Publish's two pre-reads run one after the other, then the RPC scans the same range again (F-147).
 **Suggested fix:** For publish, count `schedule_publish_changes` by kind for the returned history id after the RPC. For discard, join only cells with a draft snapshot and require dates. Run the two reads with `Promise.all`.
-**Resolution:**
+**Resolution:** Fixed on fix/draft-summary-pages (2026-11-28). `fetchScheduleDraftBreakdown` reads only cells that hold a draft (an inner `drafts` embed filtered to `snapshot_kind = draft`, beside the full `snapshots` the classification needs; checked against local PostgREST: 22 cells, the SQL count) and only draft notes, pages both through `fetchAllRows` so a summary past 1,000 rows no longer undercounts, and runs them in parallel. A discard with `scope: "all"` and no dates now reads the drafts only, not the organization's history. Publish still reads before its RPC rather than counting `schedule_publish_changes` after it; the RPC's own rescan stays with F-147. `schedule-draft-safety.breakdown.test.ts` covers 1,200 rows across pages and the draft-only filters.
 **Update 2026-11-13 (re-check against dev):** still open; the notes pre-read is paged now, the cells read isn't. Counting `schedule_publish_changes` after the RPC must leave out note rows and apply the banner's added-beside-published rule.
 
 ### F-172 [P2] open - The shift-request list has no limit, no paging and no index for its sort or date filter
@@ -854,13 +855,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Fixed on fix/leftover-direct-writes (2026-11-13): migration 137 replaces `remove_focus_area_from_employees(BIGINT)` with `(BIGINT, UUID)`, which removes the area only from that organization's people. The service role may name any organization; any other caller must be signed in to it (`refuse_caller_outside_org`) and allowed to manage focus areas. The settings route passes the effective organization (tested against a sandbox), and the live test proves another organization's people are untouched.
 **Update 2026-11-13 (re-check against dev):** still open. When adding `p_org_id`, keep checking it against `caller_org_id()` for non-service-role callers.
 
-### F-217 [P2] open - Self-service routes have no session or suspension check
+### F-217 [P2] fixed - Self-service routes have no session or suspension check
 
 **File:** `apps/web/src/app/api/account/profile/phone/route.ts:44-53` with `features/account/server/profile.ts:484-501`; `account/change-requests/route.ts:63-71`; `account/profile/route.ts:46-65`; `account/self/route.ts:28-32`
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
 **Why it matters:** These take a client organization and are limited to the caller's own record, but read no suspension or session organization, and the phone route reads no membership. An Offboarded person keeps `user_id` on their row, so they can write their phone to that organization's record and add an audit row from another session, and someone suspended can file change requests that alert reviewers. Traced, not run.
 **Suggested fix:** Use the session organization, or `requireOrgPermissions` with an own-record rule.
-**Resolution:**
+**Resolution:** Fixed on fix/self-service-session-org (2026-11-28). `account/profile/phone`, `account/change-requests` (GET and POST), `account/profile` and `account/self` authorize through `requireSelfServiceOrg`, which is `requireOrgPermissions` for any member, allowed during setup and a billing lock as before. So the organization the browser names must be the session's own, the membership active (an Offboarded row's surviving `user_id` no longer reaches it) and the person not suspended there, and each route writes to the organization the gate returns. `account/profile` decides whether a manager edits directly from their role in that organization, not one elsewhere. The route tests mock the gate on top of their sign-in and sandbox mocks and check that its refusal writes nothing.
 **Update 2026-11-07 (review):** `account/profile` (`route.ts:44-58`, `profile-change-requests.ts:833`) reads the role from the client's organization, so someone with a surviving Super Admin membership elsewhere renames their global profile directly, skipping the review their own organization requires. The rule that a manager edits directly should use the session's organization. Traced, not run.
 
 ### F-219 [P2] fixed - Losing sandbox rights locks the session out, and Exit can't fix it
@@ -1060,13 +1061,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Derive these labels from `PERMISSION_MODULES` and the organization's labels.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `PERMISSION_LABELS` is built from `PERMISSION_MODULES`, naming each flag by the editor row and level that sets it ("Staff: Edit", "Departments & labels: View"), with the three flags no row shows named the same way (Schedule: View, Staff: View, Organization settings: Edit). Several flags share a level, so the alert, email, activity log, access summary and Gridmaster card list each level once, and the alert reads "turned on Reports: View, and turned off Schedule: Edit". The row titles name no organization term (the focus-area term appears only in a row's description), and these callers don't hold the organization's labels, so nothing is customized per organization. Tested in `permission-labels.test.ts` and `audit-registry.test.ts`.
 
-### F-249 [P3] open - Super Admins grant Super Admin and change permissions without fresh proof
+### F-249 [P3] fixed - Super Admins grant Super Admin and change permissions without fresh proof
 
 **File:** `apps/web/src/app/api/organizations/access/route.ts:300-303`; `change_user_role` (053:95)
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: security)
 **Why it matters:** Fresh proof is required only of a Gridmaster. A stolen or left-open Super Admin session can mint another Super Admin (who then holds billing and can change the original's role) with no password or code. Step-up already guards credential changes and exports; granting authority is the same class.
 **Suggested fix:** Require `requireSensitiveActionAuth` for any role change and any permission change that turns a switch on; the client already runs these through `useStepUpAction`.
-**Resolution:**
+**Resolution:** Fixed on fix/authority-grants-need-fresh-proof (2026-11-28). Changing a joined member's role, or saving permissions that turn any switch on (`grantsAdminPermission` in `@dubgrid/authz`, which reads both sides as an editor would), needs fresh proof from anyone, not only a Gridmaster: `PATCH /api/organizations/access` on web, and the app's `people/[id]/permissions`, `people/[id]/org-role`, `people/[id]/management-access` and `management-users/[id]` routes. Turning switches off and editing administrative teams need none. The web screen already ran these through `useStepUpAction`; the app's person screen and roster actions now run them through `useMobileStepUpAction`, hiding their sheet while the identity check is up as Move email does. Route tests cover the refusal on each route and that turning a switch off asks nothing. Still without fresh proof: a Super Admin creating or replacing a pending invitation at Super Admin, which grants nothing until accepted.
 
 ### F-250 [P3] fixed - The server never applies the impersonation narrowing the app shows
 
