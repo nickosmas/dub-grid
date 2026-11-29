@@ -35,6 +35,7 @@ import {
   changedElsewhereMessage,
   canOffboardAtTier,
   correctionReasonLabel,
+  DEFAULT_ORGANIZATION_LABELS,
   isSelfAction,
   removedFocusAreaIds,
   shiftDisplayNamesById,
@@ -111,6 +112,7 @@ import { useClipTrailingWhitespace } from "@/hooks/useClipTrailingWhitespace";
 import { usePersonPeriod } from "@/hooks/usePersonPeriod";
 import { formatPersonPeriodPhrase } from "@/lib/person-period";
 import { PersonPeriodControl } from "./PersonPeriodControl";
+import type { PersonHeaderWork } from "./PersonHeaderDetails";
 import { StaffPageHeader } from "./StaffPageHeader";
 import { PersonPager } from "./PersonPager";
 import { findNeighbors, readPeopleOrder } from "@/lib/people-order";
@@ -1268,17 +1270,15 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   // In the order Settings lists them, not the order they were assigned.
   const namesOf = (ids: number[], items: ReadonlyArray<{ id: number; name: string }>) =>
     items.filter((item) => ids.includes(item.id)).map((item) => item.name);
-  const headerSummary =
+  const headerWork: PersonHeaderWork | null =
     employee && showScheduleDetails
-      ? [
-          namesOf(employee.roleIds, orgRoles).join(", "),
-          namesOf(employee.focusAreaIds, focusAreas).join(", "),
-          employee.employmentType &&
-            (employee.employmentType === "part_time" ? "Part-time" : "Full-time"),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : "";
+      ? {
+          roles: namesOf(employee.roleIds, orgRoles),
+          focusAreas: namesOf(employee.focusAreaIds, focusAreas),
+          roleLabel: org?.roleLabel || DEFAULT_ORGANIZATION_LABELS.role,
+          focusAreaLabel: org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
+        }
+      : null;
   const waitingRequests = canReviewRequests ? requestRows?.filter((row) => row.waiting) : undefined;
   const showsManagement =
     (canManageManagementAccess || perms.canManageEmployees) &&
@@ -1352,7 +1352,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
             <StaffPageHeader
               employee={employee}
               orgRole={effectiveOrgRole}
-              summary={headerSummary}
+              work={headerWork}
               pager={pager}
               actions={headerActions}
             />

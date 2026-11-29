@@ -4,6 +4,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useConfirmLeave } from "@/components/NavigationGuardProvider";
+import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 
 import ProgressBar from "@/components/ProgressBar";
@@ -33,6 +34,7 @@ import { ScheduleTab } from "@/components/staff-detail/tabs/ScheduleTab";
 import { PersonPeriodControl } from "@/components/staff-detail/PersonPeriodControl";
 import { CalendarSubscriptionCard } from "./CalendarSubscriptionCard";
 import { UnsavedChangesScope } from "@/components/ui/UnsavedChangesBar";
+import type { PersonHeaderWork } from "@/components/staff-detail/PersonHeaderDetails";
 import { ProfileHeader } from "./ProfileHeader";
 import { availableProfileTabs, resolveProfileLink, type ProfileTab } from "./profile-tabs";
 
@@ -205,18 +207,18 @@ export function ProfilePage() {
     : [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
       user?.email ||
       "Profile";
-  const summary = isGridmaster
+  const headerWork: PersonHeaderWork | null =
+    !isGridmaster && employee && isOnSchedule
+      ? {
+          roles: namesOf(employee.roleIds, orgRoles),
+          focusAreas: namesOf(employee.focusAreaIds, focusAreas),
+          roleLabel: org?.roleLabel || DEFAULT_ORGANIZATION_LABELS.role,
+          focusAreaLabel: org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
+        }
+      : null;
+  const subtitle = isGridmaster
     ? "Gridmaster"
-    : employee && isOnSchedule
-      ? [
-          namesOf(employee.roleIds, orgRoles).join(", "),
-          namesOf(employee.focusAreaIds, focusAreas).join(", "),
-          employee.employmentType &&
-            (employee.employmentType === "part_time" ? "Part-time" : "Full-time"),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : namesOf(managementDepartmentIds, departments ?? []).join(", ");
+    : namesOf(managementDepartmentIds, departments ?? []).join(", ");
 
   return (
     <div
@@ -229,7 +231,8 @@ export function ProfilePage() {
           avatarSeed={employee?.userId ?? employee?.id ?? user?.id ?? name}
           orgRole={orgRole}
           employee={employee}
-          summary={summary}
+          subtitle={subtitle}
+          work={headerWork}
           email={employee?.email || user?.email || null}
           phone={employee?.phone || null}
         />
