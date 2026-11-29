@@ -18,7 +18,7 @@
 
 SET lock_timeout = '5s';
 
-CREATE TABLE public.shift_request_changes (
+CREATE TABLE IF NOT EXISTS public.shift_request_changes (
   id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   org_id                UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   shift_request_id      UUID NOT NULL,
@@ -42,13 +42,14 @@ CREATE TABLE public.shift_request_changes (
     REFERENCES public.employees (org_id, id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_shift_request_changes_org_approved
+CREATE INDEX IF NOT EXISTS idx_shift_request_changes_org_approved
   ON public.shift_request_changes (org_id, approved_at DESC);
-CREATE INDEX idx_shift_request_changes_org_date
+CREATE INDEX IF NOT EXISTS idx_shift_request_changes_org_date
   ON public.shift_request_changes (org_id, date);
-CREATE INDEX idx_shift_request_changes_request
+CREATE INDEX IF NOT EXISTS idx_shift_request_changes_request
   ON public.shift_request_changes (shift_request_id);
 
+DROP TRIGGER IF EXISTS trg_refuse_org_id_change ON public.shift_request_changes;
 CREATE TRIGGER trg_refuse_org_id_change BEFORE UPDATE OF org_id ON public.shift_request_changes
   FOR EACH ROW EXECUTE FUNCTION public.refuse_org_id_change();
 
