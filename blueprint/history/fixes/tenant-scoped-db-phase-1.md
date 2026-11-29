@@ -27,7 +27,8 @@ tenant tables with it directly: 412 raw queries in 78 route and server files
   its reason, and 48 pending. `tenant-query-exceptions.test.ts` fails when a
   pending file no longer has a raw query, so the list only shrinks.
 - Moved: publish history, published ranges, employee count, the settings
-  day-off check, onboarding's membership check.
+  day-off check. Onboarding's membership check stays pending: through the
+  helper its typed query hit TypeScript's instantiation depth.
 
 ## Next
 
@@ -38,6 +39,6 @@ sends one organization's ids to every mutation route as another.
 ## Evidence
 
 `org-db.test.ts`, `tenant-query-exceptions.test.ts`, the rule's tests (75
-rule tests pass), and the five routes' tests, two updated: the settings test
+rule tests pass), and the four routes' tests, two updated: the settings test
 now expects the organization filter first, and a publish-history test mock
 lacked the organization, which `orgDb` refuses.
