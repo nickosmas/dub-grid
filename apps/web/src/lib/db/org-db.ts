@@ -16,12 +16,15 @@ export function orgDb(client: SupabaseClient, orgId: string) {
   const from = (table: TenantTable) => client.from(table as string);
   return {
     orgId,
-    query<Query extends OrgFilterable>(
-      table: TenantTable,
-      build: (rows: ReturnType<typeof from>) => Query,
-    ): Query {
+    // No constraint on Query: checking a supabase-js builder against one makes
+    // TypeScript expand the whole builder type, past its instantiation depth.
+    query<Query>(table: TenantTable, build: (rows: ReturnType<typeof from>) => Query): Query {
+      const built = build(from(table)) as unknown as Partial<OrgFilterable>;
+      if (typeof built.eq !== "function") {
+        throw new Error("orgDb.query must build a filterable query");
+      }
       // supabase-js's `.eq` returns the builder it was called on.
-      return build(from(table)).eq("org_id", orgId) as Query;
+      return built.eq("org_id", orgId) as Query;
     },
     insert(table: TenantTable, rows: TenantRow | TenantRow[]) {
       return from(table).insert(stampOrg(rows, orgId));
