@@ -24,7 +24,7 @@
 
 SET lock_timeout = '5s';
 
-ALTER TABLE public.shift_requests ADD COLUMN filed_by_user_id UUID;
+ALTER TABLE public.shift_requests ADD COLUMN IF NOT EXISTS filed_by_user_id UUID;
 ALTER TABLE public.shift_requests ALTER COLUMN filed_by_user_id SET DEFAULT auth.uid();
 
 COMMENT ON COLUMN public.shift_requests.filed_by_user_id IS
