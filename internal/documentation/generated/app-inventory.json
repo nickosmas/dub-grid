@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:cefccb4f5d7b3572fb3a31b5b9974479247101d35f17da717879f0af743688e0",
+  "sourceDigest": "sha256:cd2faf5716cad3374eb135c7fe9543ddaed586922c2b640d7cb33a93e64f9636",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5343,6 +5343,16 @@
       "sha256": "c04ca82118bdc713b1b4c434c0cebc57556555cca60cfbd8f4632ebb17730780",
       "source": {
         "path": "supabase/migrations/143_discard_keeps_status_drafts.sql"
+      }
+    },
+    {
+      "id": "migration:144_approver_rights_need_their_own_action.sql",
+      "version": "144",
+      "name": "approver_rights_need_their_own_action",
+      "file": "144_approver_rights_need_their_own_action.sql",
+      "sha256": "e8b13b22c945b729907f0a36137778d614d596d57fd5d8ceda13834dd0bb40e3",
+      "source": {
+        "path": "supabase/migrations/144_approver_rights_need_their_own_action.sql"
       }
     }
   ],
