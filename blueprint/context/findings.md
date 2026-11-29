@@ -546,13 +546,13 @@
 **Suggested fix:** Depend on `org?.id`; keep the request tick inside the components that show relative time.
 **Resolution:**
 
-### F-171 [P2] open - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
+### F-171 [P2] fixed - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
 
 **File:** `apps/web/src/lib/server/schedule-draft-safety.ts:9-60`; called from `apps/web/src/app/api/shifts/publish/route.ts:88, 97` and `shifts/discard/route.ts:84`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** The read is unpaged, so past PostgREST's `max_rows = 1000` (`supabase/config.toml:18`) the summary written to the audit log undercounts. The notes query loads published notes too. Discard with `scope: "all"` makes the dates optional (`discard/route.ts:26-27`), so it reads the organization's whole cell history. Publish's two pre-reads run one after the other, then the RPC scans the same range again (F-147).
 **Suggested fix:** For publish, count `schedule_publish_changes` by kind for the returned history id after the RPC. For discard, join only cells with a draft snapshot and require dates. Run the two reads with `Promise.all`.
-**Resolution:**
+**Resolution:** Fixed on fix/draft-summary-pages (2026-11-28). `fetchScheduleDraftBreakdown` reads only cells that hold a draft (an inner `drafts` embed filtered to `snapshot_kind = draft`, beside the full `snapshots` the classification needs; checked against local PostgREST: 22 cells, the SQL count) and only draft notes, pages both through `fetchAllRows` so a summary past 1,000 rows no longer undercounts, and runs them in parallel. A discard with `scope: "all"` and no dates now reads the drafts only, not the organization's history. Publish still reads before its RPC rather than counting `schedule_publish_changes` after it; the RPC's own rescan stays with F-147. `schedule-draft-safety.breakdown.test.ts` covers 1,200 rows across pages and the draft-only filters.
 **Update 2026-11-13 (re-check against dev):** still open; the notes pre-read is paged now, the cells read isn't. Counting `schedule_publish_changes` after the RPC must leave out note rows and apply the banner's added-beside-published rule.
 
 ### F-172 [P2] open - The shift-request list has no limit, no paging and no index for its sort or date filter
