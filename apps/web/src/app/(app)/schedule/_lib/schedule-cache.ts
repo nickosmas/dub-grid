@@ -38,7 +38,12 @@ export function writeScheduleWindow(
   // minutes". It is dropped by queryClient.clear() on org switch,
   // impersonation and logout, and a sandbox change hard-reloads the page, so
   // nothing depends on the timer to expire it.
-  queryClient.setQueryDefaults(scheduleWindowKey(orgId), { gcTime: Infinity });
+  // Structural sharing would deep-compare the whole window on every write; the
+  // merge already keeps unchanged cells' identity (F-138).
+  queryClient.setQueryDefaults(scheduleWindowKey(orgId), {
+    gcTime: Infinity,
+    structuralSharing: false,
+  });
   queryClient.setQueryData(scheduleWindowKey(orgId), value);
 }
 
