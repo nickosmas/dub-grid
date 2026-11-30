@@ -179,6 +179,7 @@ export function buildGridCalloffOpenShiftsFromRequests({
       customStartTime: request.requesterCustomStartTime,
       customEndTime: request.requesterCustomEndTime,
       calledOffBy: request.requesterName || undefined,
+      parentRequestId: request.parentRequestId,
       claimedBy: claimed ? request.targetName || "a teammate" : undefined,
       requestId: request.id,
       needed: 1,
