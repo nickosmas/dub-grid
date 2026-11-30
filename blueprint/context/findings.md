@@ -556,13 +556,13 @@
 **Resolution:** Fixed on fix/draft-summary-pages (2026-11-28). `fetchScheduleDraftBreakdown` reads only cells that hold a draft (an inner `drafts` embed filtered to `snapshot_kind = draft`, beside the full `snapshots` the classification needs; checked against local PostgREST: 22 cells, the SQL count) and only draft notes, pages both through `fetchAllRows` so a summary past 1,000 rows no longer undercounts, and runs them in parallel. A discard with `scope: "all"` and no dates now reads the drafts only, not the organization's history. Publish still reads before its RPC rather than counting `schedule_publish_changes` after it; the RPC's own rescan stays with F-147. `schedule-draft-safety.breakdown.test.ts` covers 1,200 rows across pages and the draft-only filters.
 **Update 2026-11-13 (re-check against dev):** still open; the notes pre-read is paged now, the cells read isn't. Counting `schedule_publish_changes` after the RPC must leave out note rows and apply the banner's added-beside-published rule.
 
-### F-172 [P2] open - The shift-request list has no limit, no paging and no index for its sort or date filter
+### F-172 [P2] fixed - The shift-request list has no limit, no paging and no index for its sort or date filter
 
 **File:** `apps/web/src/app/api/schedule/requests/route.ts:303-378`; indexes in `supabase/migrations/001_schema.sql:1460-1466`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** `select('*')` with two employee embeds, ordered by `created_at`, no limit. The History tab (`ShiftRequestBoard.tsx:195`) and the staff page (`StaffDetailPage.tsx:962`) fetch the whole history, which grows with every request ever made and stops silently at 1,000 rows. The date filter ORs `requester_shift_date` and `target_shift_date`, neither indexed, and nothing indexes `(org_id, created_at)`.
 **Suggested fix:** Keyset paging with a limit, narrower columns, and an index on `shift_requests (org_id, created_at DESC)`.
-**Resolution:**
+**Resolution:** Fixed on fix/shift-request-list-bounds (2026-11-30). The finding was partly overtaken: the History tab already fetches only a shift-date window (recent days by default), and the staff page's per-person list stays whole on purpose, since it marks waiting requests and points to other months, and the per-person indexes already cover it. What remained is fixed: `fetchShiftRequests` reads through `fetchAllRows` in 500-row pages ordered by `created_at` then `id`, so a list longer than PostgREST's row cap is no longer cut short without a word, and migration 147 indexes `(org_id, created_at DESC, id DESC)`, `(org_id, requester_shift_date)` and `(org_id, target_shift_date)`, which the planner uses for the sort. A route test pages 1,002 rows through three pages. Narrower columns were left: the response maps the full row, and the embeds already name only first and last names.
 **Update 2026-11-13 (re-check against dev):** still open. Staff are now scoped on the server; paging must keep that scope and the open-pickup pool.
 
 ### F-174 [P2] fixed - Leaving the grid locks the person's whole schedule history
