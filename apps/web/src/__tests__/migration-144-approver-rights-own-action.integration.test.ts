@@ -87,21 +87,32 @@ async function loadFixture(): Promise<Fixture> {
   const { id: orgId } = await one<{ id: string }>(
     `SELECT id FROM public.organizations WHERE slug = 'calmhaven'`,
   );
-  const approver = await member(orgId, "super_admin");
-  const admin = await member(orgId, "admin");
-  // A shift in the approver's focus areas together with a job that runs on it:
-  // the first shift alone can have no such job, depending on the seed.
-  const { shift_id: shiftId, job_id: jobId } = await one<{ shift_id: number; job_id: number }>(
-    `SELECT s.id AS shift_id, j.id AS job_id
-       FROM public.shift_categories s
-       JOIN public.employees e ON e.id = $2
+  // A Super Admin together with a shift in their focus areas and a job that
+  // runs on it, chosen in one query: an earlier test can leave the
+  // lowest-seniority Super Admin without one, and files run in varying order.
+  const {
+    userId,
+    empId,
+    shift_id: shiftId,
+    job_id: jobId,
+  } = await one<Person & { shift_id: number; job_id: number }>(
+    `SELECT cm.user_id AS "userId", e.id AS "empId", s.id AS shift_id, j.id AS job_id
+       FROM public.organization_memberships cm
+       JOIN public.employees e
+         ON e.user_id = cm.user_id AND e.org_id = cm.org_id
+        AND e.archived_at IS NULL AND e.status = 'active'
+       JOIN public.shift_categories s
+         ON s.org_id = cm.org_id AND s.archived_at IS NULL
+        AND s.focus_area_id = ANY(e.focus_area_ids)
        JOIN public.jobs j
          ON j.org_id = s.org_id AND j.archived_at IS NULL
         AND j.assignment_mode = 'with_shift' AND s.id = ANY(j.applicable_shift_ids)
-      WHERE s.org_id = $1 AND s.archived_at IS NULL AND s.focus_area_id = ANY(e.focus_area_ids)
-      ORDER BY s.id, j.id LIMIT 1`,
-    [orgId, approver.empId],
+      WHERE cm.org_id = $1 AND cm.org_role = 'super_admin' AND cm.archived_at IS NULL
+      ORDER BY e.seniority, e.id, s.id, j.id LIMIT 1`,
+    [orgId],
   );
+  const approver: Person = { userId, empId };
+  const admin = await member(orgId, "admin");
   const shift = { id: shiftId };
   const job = { id: jobId };
   const absence = await one<{ id: number }>(
