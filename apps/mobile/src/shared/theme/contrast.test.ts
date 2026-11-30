@@ -50,8 +50,8 @@ function composite(rgba: string, groundHex: string): string {
  */
 const AA_TEXT = 4.5;
 const PERCEIVABLE_FILL = 1.1;
-/** White cards on the lighter page (#F7F7FA): 1.069:1, the edge the owner accepted. */
-const LIGHT_PAGE_CARD_FILL = 1.06;
+/** White cards on the page (#F4F4F8): 1.097:1, deepened from 1.069:1 (owner, 2026-11-30). */
+const LIGHT_PAGE_CARD_FILL = 1.09;
 
 describe("light mode control contrast", () => {
   /**
@@ -62,8 +62,8 @@ describe("light mode control contrast", () => {
    * mode becomes invisible, which is exactly the regression worth catching.
    */
   it("separates light-mode cards from the grouped page by fill, with no shadow", () => {
-    // Below the 1.10 fill floor by choice: the owner took the lighter page and
-    // its softer card edges over a border or a shadow (2026-11-20).
+    // Just under the 1.10 fill floor by choice: the owner took a light page
+    // and soft card edges over a border or a shadow (2026-11-20, 2026-11-30).
     expect(contrastRatio(mobileColors.surface, mobileColors.background)).toBeGreaterThanOrEqual(
       LIGHT_PAGE_CARD_FILL,
     );

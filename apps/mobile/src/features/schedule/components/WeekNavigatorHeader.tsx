@@ -4,10 +4,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
+import {
+  ChromeButtonGroup,
+  type ChromeGroupButton,
+} from "../../../shared/components/ChromeButtonGroup";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
+import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { getWeekHeading } from "../lib/week-range-label";
-import { Pressable } from "../../../shared/components/Pressable";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { createStyles } from "../screens/scheduleScreenStyles";
@@ -39,6 +43,33 @@ export function IconControlButton({
   );
 }
 
+/** One glyph in a header's `ChromeButtonGroup`, drawn as `IconControlButton` draws its own. */
+export function headerGlyphButton(
+  key: string,
+  accessibilityLabel: string,
+  iconName: React.ComponentProps<typeof Ionicons>["name"],
+  onPress: () => void,
+  iconStyle?: StyleProp<TextStyle>,
+): ChromeGroupButton {
+  return {
+    key,
+    accessibilityLabel,
+    onPress,
+    icon: <ChromeGlyph iconName={iconName} iconStyle={iconStyle} />,
+  };
+}
+
+function ChromeGlyph({
+  iconName,
+  iconStyle,
+}: {
+  iconName: React.ComponentProps<typeof Ionicons>["name"];
+  iconStyle?: StyleProp<TextStyle>;
+}) {
+  const mobileColors = useMobileColors();
+  return <Ionicons color={mobileColors.textPrimary} name={iconName} size={20} style={iconStyle} />;
+}
+
 export function AlertsChromeButton({ unreadCount }: { unreadCount: number }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -66,8 +97,8 @@ export function AlertsChromeButton({ unreadCount }: { unreadCount: number }) {
 
 /**
  * Home's header on both homes: the week's name and the week stepper beside
- * the alerts bell, then the week's dates and hours, with Today once the week
- * is not this one. `loading` puts the system's small spinner beside the dates
+ * the alerts bell, with Today beside the arrows once the week is not this
+ * one, then the week's dates and hours. `loading` puts the system's small spinner beside the dates
  * while another week loads, with the page left as it was underneath.
  */
 export function WeekNavigatorHeader({
@@ -109,9 +140,19 @@ export function WeekNavigatorHeader({
   return (
     <View style={styles.meWeekHeader}>
       <View style={styles.meWeekHeading}>
-        <Text accessibilityRole="header" fit="fixed" style={styles.meWeekNavigatorTitle}>
-          {heading.title}
-        </Text>
+        {/* Titles are short ("In 3 weeks"), but one that outgrows the room
+            beside the controls shrinks rather than being cut off. Its line
+            keeps the full height. */}
+        <View style={styles.meWeekNavigatorTitleSlot}>
+          <FitText
+            accessibilityRole="header"
+            align="start"
+            fit="fixed"
+            style={styles.meWeekNavigatorTitle}
+          >
+            {heading.title}
+          </FitText>
+        </View>
         <View style={styles.meWeekNavigatorRangeRow}>
           {meta ? (
             <Text fit="fixed" style={styles.meWeekNavigatorRangeLabel}>
@@ -131,33 +172,29 @@ export function WeekNavigatorHeader({
       <View style={styles.meWeekHeaderActions}>
         {steps ? (
           <View style={styles.meWeekNavigatorActions}>
-            <View style={styles.meWeekRangeControlGroup}>
-              <IconControlButton
-                accessibilityLabel="Previous week"
-                iconName="chevron-back"
-                onPress={onPreviousWeek}
-              />
-              <IconControlButton
-                accessibilityLabel="Next week"
-                iconName="chevron-forward"
-                onPress={onNextWeek}
-              />
-            </View>
+            <ChromeButtonGroup
+              buttons={[
+                headerGlyphButton("previous", "Previous week", "chevron-back", onPreviousWeek),
+                // A circular arrow, "return to today", pointing the way this
+                // week lies: back from a later week, forward from an earlier
+                // one. Ionicons draws only the clockwise arrow, so the
+                // backward one is that glyph mirrored.
+                ...(heading.isThisWeek
+                  ? []
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        "refresh-outline",
+                        onToday,
+                        range.startDate > todayDate ? styles.iconControlMirrored : undefined,
+                      ),
+                    ]),
+                headerGlyphButton("next", "Next week", "chevron-forward", onNextWeek),
+              ]}
+            />
             <AlertsChromeButton unreadCount={unreadCount} />
           </View>
-        ) : null}
-        {steps && !heading.isThisWeek ? (
-          <Pressable
-            accessibilityLabel="Today"
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={onToday}
-            style={styles.todayTextButton}
-          >
-            <Text fit="compact" style={styles.todayText}>
-              Today
-            </Text>
-          </Pressable>
         ) : null}
       </View>
     </View>
