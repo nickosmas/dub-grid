@@ -67,4 +67,4 @@ export const CROSS_ORGANIZATION = {
     "Test Sandbox clones one organization into another.",
 };
 
-export const PENDING = ["apps/web/src/app/api/schedule/publish-history/recent/route.ts"];
+export const PENDING = [];

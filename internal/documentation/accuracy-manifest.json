@@ -769,7 +769,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8588b17f69c151da7018674159d1e8d87f764da4864ef378f6f15adcf56358b1"
+      "evidenceFingerprint": "sha256:2b68f3223cc58566c2dd8065698c07dc6e2b7a85e05d0fdf5ca13a5c13891228"
     },
     {
       "id": "person-detail",
@@ -914,7 +914,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ddbeab9c4b2bf02634b24347d2f042389d720ba2cccbe09fe5997093c4ef6374"
+      "evidenceFingerprint": "sha256:0f6c8d881c271a66544809c3505afb0cbe476a95ba4b7011706a43d42e14c51a"
     },
     {
       "id": "organization",
@@ -1241,7 +1241,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a6e126a77094611deb8234fe2205b5932b7ae9cdceca37063ce6c0ab17855757"
+      "evidenceFingerprint": "sha256:82ca971a9ef9b3e6b103e9d5f07b0b2bb5d8af9d317f38df0c87fe664d505e14"
     },
     {
       "id": "mobile-navigation",

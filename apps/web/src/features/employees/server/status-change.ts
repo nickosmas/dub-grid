@@ -223,9 +223,12 @@ export async function applyStatusChange(
   const { data: currentRow, error: currentError } = await orgDb(serviceClient, orgId)
     .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("id", empId)
-    .single();
+    .maybeSingle();
 
   if (currentError) throw currentError;
+  if (!currentRow) {
+    return respond({ error: "Staff member not found" }, { status: 404 });
+  }
 
   const currentEmployee = rowToEmployee(currentRow as DbEmployee);
 
