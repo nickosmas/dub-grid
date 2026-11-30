@@ -7,7 +7,7 @@ import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { Text } from "../../../shared/components/Text";
 import { getWeekHeading } from "../lib/week-range-label";
-import { Pressable } from "../../../shared/components/Pressable";
+import { ChromeTextButton } from "../../../shared/components/ChromeTextButton";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { createStyles } from "../screens/scheduleScreenStyles";
@@ -104,31 +104,15 @@ export function WeekNavigatorHeader({
   const heading = getWeekHeading(range, todayDate, timeZone);
   const meta = [heading.dates, hoursLabel].filter(Boolean).join(" · ");
 
-  // The title and its line sit together in one column, so the buttons'
-  // height beside them never pushes the line away from the title.
+  // The title lines up with the buttons beside it, as a large title does;
+  // the dates take the line under both, with Today at its end. That line
+  // keeps Today's height whether or not it shows, so nothing moves.
   return (
     <View style={styles.meWeekHeader}>
-      <View style={styles.meWeekHeading}>
+      <View style={styles.meWeekTitleRow}>
         <Text accessibilityRole="header" fit="fixed" style={styles.meWeekNavigatorTitle}>
           {heading.title}
         </Text>
-        <View style={styles.meWeekNavigatorRangeRow}>
-          {meta ? (
-            <Text fit="fixed" style={styles.meWeekNavigatorRangeLabel}>
-              {meta}
-            </Text>
-          ) : null}
-          {loading ? (
-            <ActivityIndicator
-              accessibilityLabel="Loading week"
-              color={mobileColors.textSecondary}
-              size="small"
-              testID="period-loading"
-            />
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.meWeekHeaderActions}>
         {steps ? (
           <View style={styles.meWeekNavigatorActions}>
             <View style={styles.meWeekRangeControlGroup}>
@@ -146,18 +130,25 @@ export function WeekNavigatorHeader({
             <AlertsChromeButton unreadCount={unreadCount} />
           </View>
         ) : null}
+      </View>
+      <View style={[styles.meWeekNavigatorRangeRow, steps && styles.meWeekNavigatorRangeRowSteps]}>
+        {meta ? (
+          <Text fit="fixed" style={styles.meWeekNavigatorRangeLabel}>
+            {meta}
+          </Text>
+        ) : null}
+        {loading ? (
+          <ActivityIndicator
+            accessibilityLabel="Loading week"
+            color={mobileColors.textSecondary}
+            size="small"
+            testID="period-loading"
+          />
+        ) : null}
         {steps && !heading.isThisWeek ? (
-          <Pressable
-            accessibilityLabel="Today"
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={onToday}
-            style={styles.todayTextButton}
-          >
-            <Text fit="compact" style={styles.todayText}>
-              Today
-            </Text>
-          </Pressable>
+          <View style={styles.meWeekTodaySlot}>
+            <ChromeTextButton label="Today" onPress={onToday} />
+          </View>
         ) : null}
       </View>
     </View>
