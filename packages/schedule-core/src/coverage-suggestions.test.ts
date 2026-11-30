@@ -10,6 +10,7 @@ import {
   type CoverageSuggestion,
   type CoverageSuggestionInput,
   type CoverageTopUpRule,
+  type CoverageBuildProgress,
 } from "./coverage-suggestions";
 import {
   DAY_CN,
@@ -660,6 +661,33 @@ describe("previewCoverageBuild topping up the week", () => {
     expect(preview.fixes.every((fix) => fix.kind === "assign")).toBe(true);
     expect(new Set(preview.choices.map((choice) => choice.reason))).toEqual(new Set(["weekDays"]));
     expect(preview.shortAfter).toBe(0);
+  });
+
+  it("reports topping up as its own phase, its share only rising", async () => {
+    const world = buildSuggestionWorld({
+      requirements: ONE_MA,
+      people: ["ana", "ben", "cat"],
+      draft: withSaturdays,
+    });
+    const progress: CoverageBuildProgress[] = [];
+    const preview = await previewCoverageBuildAsync(
+      world,
+      { topUp: topUp(world, 2) },
+      { pause: async () => {}, onProgress: (step) => progress.push(step) },
+    );
+
+    const topping = progress.filter((step) => step.phase === "topUp");
+    expect(topping.length).toBeGreaterThan(0);
+    expect(progress.every((step) => step.topsUp)).toBe(true);
+    // Filling comes first, then topping up, never back.
+    expect(progress.findIndex((step) => step.phase === "topUp")).toBe(
+      progress.length - topping.length,
+    );
+    const shares = topping.map((step) => step.topUp!.given / step.topUp!.total);
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
+    expect(topping.at(-1)?.topUp?.given).toBe(topping.length);
+    // Each step carries the coverage as planned so far, ending on the result.
+    expect(progress.at(-1)?.matrix?.totals).toEqual(preview.matrix?.totals);
   });
 
   it("leaves alone someone with no shift in the period", () => {

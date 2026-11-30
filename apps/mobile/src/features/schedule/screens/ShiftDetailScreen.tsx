@@ -1215,14 +1215,14 @@ export default function ShiftDetailScreen({
                     {(selectedTargetedPickupEntry
                       ? [selectedTargetedPickupEntry]
                       : targetedPickupOptions
-                    ).map((entry) => (
+                    ).map((entry, index) => (
                       <SwapOptionCard
                         key={`${entry.employeeId}-${entry.date}`}
+                        first={index === 0}
                         active={selectedTargetedPickupEmployeeId === entry.employeeId}
                         disabled={createRequestMutation.isPending}
                         detailLabel={getPickupTargetDetailLabel(activeAbsenceTypes, entry)}
                         entry={entry}
-                        showSegments={false}
                         onPress={() => {
                           setSelectedTargetedPickupEmployeeId(
                             selectedTargetedPickupEmployeeId === entry.employeeId
@@ -1266,11 +1266,6 @@ export default function ShiftDetailScreen({
 
       {requestMode === "swap" ? (
         <View style={styles.subsection}>
-          {selectedTargetEntry ? null : (
-            <Text style={styles.subsectionBody}>
-              Pick a teammate's shift to trade for. The same shift on another day works too.
-            </Text>
-          )}
           {shiftEntry ? (
             <>
               <View style={styles.swapSummaryList}>
@@ -1357,49 +1352,55 @@ export default function ShiftDetailScreen({
                     </View>
                     {activeSwapSection ? (
                       <View style={styles.swapOptions}>
-                        {visibleSwapTargetOptions.flatMap((entry) => {
-                          const options = getActionSegmentOptions(entry);
-                          const targetOptions =
-                            options.length > 1
-                              ? options.filter(
-                                  (option) =>
-                                    !hasScheduleEntrySegmentStarted(
+                        {visibleSwapTargetOptions
+                          .flatMap((entry) => {
+                            const options = getActionSegmentOptions(entry);
+                            const targetOptions =
+                              options.length > 1
+                                ? options.filter(
+                                    (option) =>
+                                      !hasScheduleEntrySegmentStarted(
+                                        entry,
+                                        timeZone,
+                                        option.segmentIndex,
+                                      ),
+                                  )
+                                : options[0]
+                                  ? hasScheduleEntrySegmentStarted(
                                       entry,
                                       timeZone,
-                                      option.segmentIndex,
-                                    ),
-                                )
-                              : options[0]
-                                ? hasScheduleEntrySegmentStarted(
-                                    entry,
-                                    timeZone,
-                                    options[0].segmentIndex,
-                                  )
-                                  ? []
-                                  : [options[0]]
-                                : [];
-
-                          return targetOptions.map((option) => (
+                                      options[0].segmentIndex,
+                                    )
+                                    ? []
+                                    : [options[0]]
+                                  : [];
+                            return targetOptions.map((option) => ({
+                              entry,
+                              segmentIndex: option.segmentIndex,
+                              split: options.length > 1,
+                            }));
+                          })
+                          .map(({ entry, segmentIndex, split }, index) => (
                             <SwapOptionCard
-                              key={`${entry.employeeId}-${entry.date}-${option.segmentIndex}`}
+                              key={`${entry.employeeId}-${entry.date}-${segmentIndex}`}
+                              first={index === 0}
                               active={
                                 selectedTargetShift?.employeeId === entry.employeeId &&
                                 selectedTargetShift?.date === entry.date &&
-                                (selectedTargetShift.segmentIndex ?? 0) === option.segmentIndex
+                                (selectedTargetShift.segmentIndex ?? 0) === segmentIndex
                               }
                               entry={entry}
-                              segmentIndex={options.length > 1 ? option.segmentIndex : undefined}
+                              segmentIndex={segmentIndex}
+                              split={split}
                               onPress={() =>
                                 setSelectedTargetShift({
                                   employeeId: entry.employeeId,
                                   date: entry.date,
-                                  segmentIndex:
-                                    options.length > 1 ? option.segmentIndex : undefined,
+                                  segmentIndex: split ? segmentIndex : undefined,
                                 })
                               }
                             />
-                          ));
-                        })}
+                          ))}
                       </View>
                     ) : null}
                   </View>
@@ -2605,59 +2606,76 @@ function SwapDateChip({
   );
 }
 
+/**
+ * A teammate in a swap or pickup list: their name, then the shift and its
+ * time, then the focus area, as rows of one list rather than cards in a card.
+ */
 function SwapOptionCard({
   entry,
   active,
   disabled = false,
   detailLabel,
+  first,
   onPress,
-  segmentIndex,
-  showSegments = true,
+  segmentIndex = 0,
+  split = false,
 }: {
   entry: MobileScheduleEntry;
   active: boolean;
   disabled?: boolean;
+  /** Stands in for the shift line, such as a pickup target's absence. */
   detailLabel?: string | null;
+  first: boolean;
   onPress: () => void;
   segmentIndex?: number;
-  showSegments?: boolean;
+  /** One of the person's shifts that day, so the row names which. */
+  split?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  // Other people's shifts, from any focus area.
-  const optionLabel =
-    segmentIndex != null
-      ? getActionSegmentLabel(entry, segmentIndex, { alwaysNameFocusArea: true })
-      : null;
+  const segment = getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null;
+  const shiftName = segment
+    ? segment.shiftName?.trim() || segment.label?.trim() || getScheduleEntryTitle(entry)
+    : getScheduleEntryTitle(entry);
+  const shiftLine =
+    detailLabel ??
+    [
+      split ? `Shift ${segmentIndex + 1}` : null,
+      shiftName,
+      segment ? getScheduleEntrySegmentTimeRange(segment) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
 
   return (
     <PressableRow
+      accessibilityLabel={[entry.employeeName, shiftLine, focusArea].filter(Boolean).join(", ")}
       disabled={disabled}
       onPress={onPress}
       selected={active}
       style={[
-        styles.swapOptionCard,
-        active && styles.swapOptionCardActive,
-        disabled && styles.swapOptionCardDisabled,
+        styles.swapOptionRow,
+        !first && styles.swapOptionRowDivider,
+        active && styles.swapOptionRowActive,
       ]}
     >
-      <View style={styles.swapOptionHeader}>
-        <Text style={styles.swapOptionName}>{entry.employeeName}</Text>
-      </View>
-      {optionLabel ? (
-        <Text style={styles.swapOptionDetail}>
-          Shift {(segmentIndex ?? 0) + 1}: {optionLabel}
+      <View style={styles.swapOptionCopy}>
+        <Text numberOfLines={1} style={styles.swapOptionName}>
+          {entry.employeeName}
         </Text>
-      ) : null}
-      {detailLabel ? <Text style={styles.swapOptionDetail}>{detailLabel}</Text> : null}
-      {showSegments && segmentIndex == null ? (
-        <ShiftEntrySegmentList
-          entry={entry}
-          showChangeLabels={false}
-          showSegmentLabels={false}
-          variant="supporting"
-        />
-      ) : null}
+        {shiftLine ? <Text style={styles.swapOptionShift}>{shiftLine}</Text> : null}
+        {focusArea ? (
+          <Text numberOfLines={1} style={styles.swapOptionArea}>
+            {focusArea}
+          </Text>
+        ) : null}
+      </View>
+      {active ? (
+        <Ionicons color={mobileColors.brand} name="checkmark" size={20} />
+      ) : (
+        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+      )}
     </PressableRow>
   );
 }

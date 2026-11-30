@@ -9,17 +9,24 @@ export function compactSameMonthRange(label: string): string {
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type WeekHeading = {
-  /** This week, Next week or Last week; further out, the week's dates. */
+  /** Where the week lies: This week, Next week, Last week, In 2 weeks, 3 weeks ago. */
   title: string;
-  /** The week's dates under a relative title; null when the title is the dates. */
-  dates: string | null;
+  /** The week's dates, under the title. */
+  dates: string;
   isThisWeek: boolean;
 };
 
+/** "This week", "Next week", "In 3 weeks", "2 weeks ago": short at any distance. */
+export function relativeWeekTitle(offset: number): string {
+  if (offset === 0) return "This week";
+  if (offset === 1) return "Next week";
+  if (offset === -1) return "Last week";
+  return offset > 0 ? `In ${offset} weeks` : `${-offset} weeks ago`;
+}
+
 /**
- * Home's title for the week on screen. A week near today is named by where it
- * lies, with its dates under it; any other week is named by its dates alone,
- * so the page never says the same thing twice.
+ * Home's title for the week on screen: always named by where it lies, so the
+ * title stays short beside the header's controls, with its dates under it.
  */
 export function getWeekHeading(
   range: MobileScheduleRange,
@@ -29,11 +36,7 @@ export function getWeekHeading(
   const dates = compactSameMonthRange(formatScheduleRange(range, timeZone));
   const thisWeekStart = getScheduleRangeForDate(todayDate).startDate;
   const offset = Math.round((Date.parse(range.startDate) - Date.parse(thisWeekStart)) / WEEK_MS);
-  const relative =
-    offset === 0 ? "This week" : offset === 1 ? "Next week" : offset === -1 ? "Last week" : null;
-  return relative
-    ? { title: relative, dates, isThisWeek: offset === 0 }
-    : { title: dates, dates: null, isThisWeek: false };
+  return { title: relativeWeekTitle(offset), dates, isThisWeek: offset === 0 };
 }
 
 /** The day beside Home's week: "Today", or "Wednesday 25"; the week above names the month. */

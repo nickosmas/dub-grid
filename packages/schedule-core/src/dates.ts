@@ -183,9 +183,42 @@ export function getCurrentTimeValueInTimeZone(value: Date, timeZone?: string | n
 }
 
 export function addDaysToIsoDate(value: string, days: number): string {
+  const key = `${value}|${days}`;
+  const known = shiftedIsoDates.get(key);
+  if (known != null) return known;
+  if (shiftedIsoDates.size >= SHIFTED_CACHE_LIMIT) shiftedIsoDates.clear();
   const next = parseIsoDate(value);
   next.setUTCDate(next.getUTCDate() + days);
-  return next.toISOString().slice(0, 10);
+  const shifted = next.toISOString().slice(0, 10);
+  shiftedIsoDates.set(key, shifted);
+  return shifted;
+}
+
+// Work limits step day by day around every candidate, so the same few dates
+// are shifted again and again; the answers are remembered (bounded).
+const SHIFTED_CACHE_LIMIT = 20_000;
+const shiftedIsoDates = new Map<string, string>();
+
+// Creating a formatter costs far more than formatting with one, and Auto-build
+// counts hours millions of times, so each zone keeps one.
+const offsetFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function offsetFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = offsetFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    offsetFormatters.set(timeZone, formatter);
+  }
+  return formatter;
 }
 
 /**
@@ -194,16 +227,7 @@ export function addDaysToIsoDate(value: string, days: number): string {
  * `hour12: false`: the latter renders midnight as "24" in some engines.
  */
 export function getTimeZoneOffsetMinutes(value: Date, timeZone?: string | null): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timeZone ?? "UTC",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(value);
+  const parts = offsetFormatter(timeZone ?? "UTC").formatToParts(value);
 
   const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value ?? "0");
   const wallClock = Date.UTC(
@@ -283,6 +307,26 @@ export function getZonedInstant(isoDate: string, time: string, timeZone?: string
  * it for any shift that has a date. With no zone it is plain clock arithmetic.
  */
 export function getElapsedShiftMinutes(
+  isoDate: string,
+  start: string,
+  end: string,
+  timeZone?: string | null,
+): number {
+  const key = `${isoDate}|${start}|${end}|${timeZone ?? ""}`;
+  const known = elapsedMinutes.get(key);
+  if (known != null) return known;
+  if (elapsedMinutes.size >= ELAPSED_CACHE_LIMIT) elapsedMinutes.clear();
+  const minutes = computeElapsedShiftMinutes(isoDate, start, end, timeZone);
+  elapsedMinutes.set(key, minutes);
+  return minutes;
+}
+
+// A shift's length depends only on its date, times and zone, and the same few
+// shifts are counted over and over, so lengths are remembered (bounded).
+const ELAPSED_CACHE_LIMIT = 20_000;
+const elapsedMinutes = new Map<string, number>();
+
+function computeElapsedShiftMinutes(
   isoDate: string,
   start: string,
   end: string,

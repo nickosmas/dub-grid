@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import type { CoverageMatrixCell, CoverageMatrixRow } from "@dubgrid/schedule-core";
 import {
   cellAccessibleName,
@@ -33,6 +33,8 @@ interface CoverageMatrixGridProps {
   onSelectDate?: (dateKey: string) => void;
   /** Dates with at least one suggestion that can be applied. */
   suggestionDateKeys?: ReadonlySet<string>;
+  /** A plan being shown rather than the draft: cells read only, easing to new counts. */
+  preview?: boolean;
 }
 
 function cellClassName(cell: CoverageMatrixCell, view: CoverageCheckView, selected: boolean) {
@@ -57,7 +59,7 @@ function groupRows(rows: CoverageMatrixRow[]) {
   return groups;
 }
 
-export function CoverageMatrixGrid({
+export const CoverageMatrixGrid = memo(function CoverageMatrixGrid({
   dates,
   dateKeys,
   rows,
@@ -71,13 +73,14 @@ export function CoverageMatrixGrid({
   selectedDateKey = null,
   onSelectDate,
   suggestionDateKeys,
+  preview = false,
 }: CoverageMatrixGridProps) {
   const gridStyle = { "--dg-cc-days": dates.length } as CSSProperties;
   const weekBreak = (index: number) => (index > 0 && index % 7 === 0 ? " dg-cc-week-start" : "");
 
   return (
     <div className="dg-cc-scroll" role="region" aria-label="Coverage by day" tabIndex={0}>
-      <div className="dg-cc-matrix" style={gridStyle}>
+      <div className={`dg-cc-matrix${preview ? " dg-cc-matrix--preview" : ""}`} style={gridStyle}>
         <div className="dg-cc-row dg-cc-row--head">
           <div className="dg-cc-label dg-cc-caption">Staffed / needed</div>
           {dates.map((date, index) => {
@@ -112,7 +115,7 @@ export function CoverageMatrixGrid({
                 </span>
               </>
             );
-            return onSelectDate ? (
+            return onSelectDate && !preview ? (
               <button
                 key={key}
                 type="button"
@@ -171,18 +174,31 @@ export function CoverageMatrixGrid({
                   }
                   const isSelected =
                     selected?.rowKey === row.rowKey && selected.dateKey === cell.dateKey;
+                  const name = cellAccessibleName({
+                    cell,
+                    focusAreaName: row.focusAreaName,
+                    rowLabel: row.rowLabel,
+                    date: dates[index],
+                  });
+                  if (preview) {
+                    return (
+                      <div
+                        key={key}
+                        role="img"
+                        className={cellClassName(cell, view, false) + weekBreak(index)}
+                        aria-label={name}
+                      >
+                        {formatCellCount(cell.draft.actual, cell.draft.required)}
+                      </div>
+                    );
+                  }
                   return (
                     <button
                       key={key}
                       type="button"
                       className={cellClassName(cell, view, isSelected) + weekBreak(index)}
                       aria-pressed={isSelected}
-                      aria-label={cellAccessibleName({
-                        cell,
-                        focusAreaName: row.focusAreaName,
-                        rowLabel: row.rowLabel,
-                        date: dates[index],
-                      })}
+                      aria-label={name}
                       onClick={() => onSelect({ rowKey: row.rowKey, dateKey: cell.dateKey })}
                     >
                       {formatCellCount(cell.draft.actual, cell.draft.required)}
@@ -196,4 +212,4 @@ export function CoverageMatrixGrid({
       </div>
     </div>
   );
-}
+});
