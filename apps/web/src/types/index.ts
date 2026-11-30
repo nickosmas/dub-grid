@@ -322,10 +322,30 @@ export interface AbsenceType {
 
 export type DraftKind = "new" | "modified" | "deleted" | null;
 
+/** The approved shift request a change came from (item 57c), as Highlight changes names it. */
+export interface ApprovedRequestChange {
+  requestId: string;
+  type: "pickup" | "swap" | "calloff";
+  requesterEmpId: string;
+  targetEmpId: string | null;
+  /** A claim on the open shift a call-off left, not a pickup the requester offered. */
+  fromCallOff: boolean;
+}
+
+/** What an approved request did to one day (57c): the chip, its color and the card's title. */
+export interface ApprovedRequestOutcome {
+  label: "Picked up" | "Given away" | "Swapped" | "Called off";
+  /** The chip's color: green gained a shift, amber changed, red lost its shift. */
+  kind: "new" | "modified" | "deleted";
+  title: string;
+}
+
 export interface PublishChange {
   empId: string;
   date: string;
   kind: "new" | "modified" | "deleted";
+  /** Set when an approved request made this change rather than a publish. */
+  approvedRequest?: ApprovedRequestChange | null;
   /** True when this `new` change was added after an earlier publication covered its date. */
   isNewAddition?: boolean;
   /**
@@ -371,6 +391,13 @@ export interface NotePublishChange {
   updatedBy?: string | null;
 }
 
+/** A change as Highlight changes shows it: when, by whom, and what an approval did. */
+export interface HighlightedPublishChange extends PublishChange {
+  publishedAt: string;
+  publishedBy: string | null;
+  approvalOutcome?: ApprovedRequestOutcome | null;
+}
+
 export interface PublishHistoryEntry {
   id: string;
   /** Null for a viewer the organization hides the publisher from; see `scheduleViewerVisibility`. */
@@ -381,6 +408,12 @@ export interface PublishHistoryEntry {
   changes: PublishChange[];
   noteChanges?: NotePublishChange[];
   publishedAt: string;
+  /**
+   * Set when the entry is an approved shift request rather than a publish
+   * (item 57b): `publishedAt` is when it was approved and `publishedBy` the
+   * approver.
+   */
+  requestId?: string | null;
 }
 
 export interface PublishHistoryEntryWithName extends PublishHistoryEntry {
@@ -1442,6 +1475,10 @@ export interface GridOpenShift {
   customStartTime: string | null;
   customEndTime: string | null;
   calledOffBy?: string;
+  /** The call-off that left this open shift. */
+  parentRequestId?: string;
+  /** Set while Highlight changes shows the call-off approval that opened it (57c). */
+  changeHighlight?: { tooltip: string } | null;
   /** Who claimed a call-off's open shift, while that claim waits for a manager. */
   claimedBy?: string;
   requestId?: string;

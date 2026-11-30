@@ -213,6 +213,21 @@ export function applyConfigurablePermissions(
   return next;
 }
 
+/**
+ * Whether `next` turns on a switch `previous` left off (F-249): granting
+ * authority, which needs fresh proof, as turning switches off does not.
+ * Both sides are read as an editor would, so a key a stored set never
+ * mentions counts as its default rather than as off.
+ */
+export function grantsAdminPermission(
+  previous: Partial<AdminPermissions> | null | undefined,
+  next: Partial<AdminPermissions> | null | undefined,
+): boolean {
+  const before = buildInitialPermissions(previous);
+  const after = buildInitialPermissions(next);
+  return CONFIGURABLE_PERMISSION_KEYS.some((key) => after[key] && !before[key]);
+}
+
 export function describePermissionModule(
   mod: PermissionModule,
   labels: PermissionEditorLabels,
@@ -266,6 +281,17 @@ export function impliedViewNote(mod: PermissionModule, perms: AdminPermissions):
   if (sources.size === 1 && sources.has(mod.id)) return "Included with Edit.";
   const titles = [...sources.values()].filter((m) => m.id !== mod.id).map((m) => m.title);
   return `Included with ${titles.join(", ")}.`;
+}
+
+/**
+ * Every note a row shows: what another switch already grants it, then what
+ * the row itself needs. Both are shown, since the first used to hide the
+ * second ("Included with Edit." over Recurring's need for Schedule: Edit; F-247).
+ */
+export function permissionModuleNotes(mod: PermissionModule, perms: AdminPermissions): string[] {
+  return [impliedViewNote(mod, perms), mod.note ?? null].filter(
+    (note, index, notes): note is string => !!note && notes.indexOf(note) === index,
+  );
 }
 
 /**

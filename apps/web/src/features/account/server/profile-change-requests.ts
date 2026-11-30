@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import { z } from "zod";
@@ -136,11 +137,9 @@ async function assertActiveMembership(
   userId: string,
   orgId: string,
 ) {
-  const { data, error } = await serviceClient
-    .from("organization_memberships")
-    .select("org_role, admin_permissions")
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .is("archived_at", null)
     .maybeSingle();
 
@@ -156,10 +155,8 @@ export async function listOwnProfileChangeRequests(input: {
   userId: string;
   orgId: string;
 }): Promise<ProfileChangeRequestRecord[]> {
-  const { data, error } = await input.serviceClient
-    .from("profile_change_requests")
-    .select(PROFILE_CHANGE_REQUEST_COLS)
-    .eq("org_id", input.orgId)
+  const { data, error } = await orgDb(input.serviceClient, input.orgId)
+    .query("profile_change_requests", (rows) => rows.select(PROFILE_CHANGE_REQUEST_COLS))
     .eq("requester_user_id", input.userId)
     .order("created_at", { ascending: false });
 
@@ -174,10 +171,8 @@ export async function listAdminProfileChangeRequests(input: {
   /** Account deletions are a super admin's call; other managers never see them. */
   includeAccountDeletion: boolean;
 }): Promise<ProfileChangeRequestRecord[]> {
-  let query = input.serviceClient
-    .from("profile_change_requests")
-    .select(PROFILE_CHANGE_REQUEST_COLS)
-    .eq("org_id", input.orgId)
+  let query = orgDb(input.serviceClient, input.orgId)
+    .query("profile_change_requests", (rows) => rows.select(PROFILE_CHANGE_REQUEST_COLS))
     .order("created_at", { ascending: false });
 
   if (input.status) {
@@ -198,10 +193,10 @@ async function fetchProfileChangeRequestReviewerIds(input: {
   requesterUserId: string;
   type: ProfileChangeRequestType;
 }): Promise<string[]> {
-  const { data, error } = await input.serviceClient
-    .from("organization_memberships")
-    .select("user_id, org_role, admin_permissions")
-    .eq("org_id", input.orgId)
+  const { data, error } = await orgDb(input.serviceClient, input.orgId)
+    .query("organization_memberships", (rows) =>
+      rows.select("user_id, org_role, admin_permissions"),
+    )
     .is("archived_at", null);
 
   if (error) {
@@ -413,10 +408,8 @@ export async function createProfileChangeRequest(input: {
     throw new Error("This account is not linked to a staff profile.");
   }
 
-  const { data: existing, error: existingError } = await input.serviceClient
-    .from("profile_change_requests")
-    .select("id")
-    .eq("org_id", input.orgId)
+  const { data: existing, error: existingError } = await orgDb(input.serviceClient, input.orgId)
+    .query("profile_change_requests", (rows) => rows.select("id"))
     .eq("requester_user_id", input.user.id)
     .eq("request_type", input.type)
     .eq("status", "pending")
@@ -426,10 +419,8 @@ export async function createProfileChangeRequest(input: {
     throw new Error("You already have a pending request of this type.");
   }
 
-  const { data, error } = await input.serviceClient
-    .from("profile_change_requests")
-    .insert({
-      org_id: input.orgId,
+  const { data, error } = await orgDb(input.serviceClient, input.orgId)
+    .insert("profile_change_requests", {
       requester_user_id: input.user.id,
       requester_employee_id: linkedEmployee?.id ?? null,
       requester_employee_version: linkedEmployee?.version ?? null,
@@ -459,6 +450,7 @@ export async function cancelOwnProfileChangeRequest(input: {
   requestId: string;
 }): Promise<ProfileChangeRequestRecord> {
   const now = new Date().toISOString();
+  // eslint-disable-next-line design/no-raw-tenant-query -- a person cancels only their own request
   const { data, error } = await input.serviceClient
     .from("profile_change_requests")
     .update({
@@ -485,11 +477,9 @@ export async function fetchProfileChangeRequestForResolution(
   orgId: string,
   requestId: string,
 ): Promise<ProfileChangeRequestRecord> {
-  const { data, error } = await serviceClient
-    .from("profile_change_requests")
-    .select(PROFILE_CHANGE_REQUEST_COLS)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("profile_change_requests", (rows) => rows.select(PROFILE_CHANGE_REQUEST_COLS))
     .eq("id", requestId)
-    .eq("org_id", orgId)
     .maybeSingle();
 
   if (error) throw error;
@@ -510,10 +500,8 @@ async function applyProfileUpdateRequest(input: {
     throw new Error("This request is not linked to a staff profile.");
   }
 
-  const { data: currentRow, error: currentError } = await input.serviceClient
-    .from("employees")
-    .select(EMPLOYEE_COLS)
-    .eq("org_id", request.orgId)
+  const { data: currentRow, error: currentError } = await orgDb(input.serviceClient, request.orgId)
+    .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("id", request.requesterEmployeeId)
     .maybeSingle();
   if (currentError) throw currentError;
@@ -542,10 +530,8 @@ async function applyProfileUpdateRequest(input: {
   if (changes.roleIds !== undefined) update.role_ids = changes.roleIds;
   if (changes.departmentIds !== undefined) update.department_ids = changes.departmentIds;
 
-  const { error: employeeError } = await input.serviceClient
-    .from("employees")
-    .update(update)
-    .eq("org_id", request.orgId)
+  const { error: employeeError } = await orgDb(input.serviceClient, request.orgId)
+    .query("employees", (rows) => rows.update(update))
     .eq("id", request.requesterEmployeeId)
     .eq("version", currentEmployee.version);
   if (employeeError) throw employeeError;
@@ -592,6 +578,7 @@ async function usedInAnotherOrganization(
   userId: string,
   orgId: string,
 ): Promise<boolean> {
+  // eslint-disable-next-line design/no-raw-tenant-query -- this looks for the person in every other organization
   const { count, error } = await serviceClient
     .from("organization_memberships")
     .select("user_id", { count: "exact", head: true })
@@ -717,17 +704,17 @@ export async function resolveProfileChangeRequest(input: {
   }
 
   const now = new Date().toISOString();
-  const { data, error } = await input.serviceClient
-    .from("profile_change_requests")
-    .update({
-      status: input.action === "approve" ? "approved" : "rejected",
-      resolver_user_id: input.actor.id,
-      resolver_note: input.resolverNote?.trim() ?? "",
-      resolved_at: now,
-      updated_at: now,
-      version: request.version + 1,
-    })
-    .eq("org_id", input.orgId)
+  const { data, error } = await orgDb(input.serviceClient, input.orgId)
+    .query("profile_change_requests", (rows) =>
+      rows.update({
+        status: input.action === "approve" ? "approved" : "rejected",
+        resolver_user_id: input.actor.id,
+        resolver_note: input.resolverNote?.trim() ?? "",
+        resolved_at: now,
+        updated_at: now,
+        version: request.version + 1,
+      }),
+    )
     .eq("id", request.id)
     .eq("status", "pending")
     .select(PROFILE_CHANGE_REQUEST_COLS)
@@ -831,11 +818,9 @@ async function resolveActorPermissions(input: {
   orgId: string;
 }): Promise<ReturnType<typeof buildPermissionContext>> {
   const [{ data: membership }, { data: profile }] = await Promise.all([
-    input.serviceClient
-      .from("organization_memberships")
-      .select("org_role, admin_permissions")
+    orgDb(input.serviceClient, input.orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", input.actorId)
-      .eq("org_id", input.orgId)
       .is("archived_at", null)
       .maybeSingle(),
     input.serviceClient

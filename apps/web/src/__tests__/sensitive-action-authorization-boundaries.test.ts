@@ -289,7 +289,9 @@ const SENSITIVE_ENTRY_POINTS: Record<string, Boundary> = {
       /export async function DELETE[\s\S]*?if \(!updatedMembership\)[\s\S]*?await offboardRemovedMember\(/,
       // A Gridmaster's removal needs fresh proof before the membership is read (F-96).
       /export async function DELETE[\s\S]*?if \(allowed\.isGridmaster\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const currentUser = await fetchOrganizationUser/,
-      /if \(allowed\.isGridmaster\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("change_user_role"/,
+      // A role change or a grant needs fresh proof from anyone, a Gridmaster's
+      // every change too (F-249).
+      /if \(\s*allowed\.isGridmaster \|\|\s*roleChanged \|\|\s*grantsAdminPermission\(currentUser\.adminPermissions, nextPermissions\)\s*\) \{\s*const assurance = await requireSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\.rpc\("change_user_role"/,
     ],
   },
   // A Gridmaster can invite any address to any organization, up to Super
@@ -398,6 +400,20 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
   "apps/web/src/features/mobile/server/routes/profile-sessions.ts": [
     /export async function DELETE[\s\S]*?\brequireMobileSensitiveActionAuth\s*\(/,
   ],
+  // Granting authority needs fresh proof (F-249): a role change, or turning a
+  // permission on, before anything is written.
+  "apps/web/src/features/mobile/server/routes/person-permissions.ts": [
+    /if \(grantsAdminPermission\(current, next\)\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}[\s\S]*?\.update\(\{ admin_permissions: next \}\)/,
+  ],
+  "apps/web/src/features/mobile/server/routes/person-org-role.ts": [
+    /const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bchangeMobileMembershipOrgRole\s*\(/,
+  ],
+  "apps/web/src/features/mobile/server/routes/person-management-access.ts": [
+    /if \(loaded\.membership\.org_role !== parsed\.data\.orgRole\) \{[\s\S]*?const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*const outcome = await changeMobileMembershipOrgRole\(/,
+  ],
+  "apps/web/src/features/mobile/server/routes/management-user.ts": [
+    /if \(managementUser\.orgRole !== parsed\.data\.orgRole\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}\s*const updated = await updateMobileMembershipAccessRow\(/,
+  ],
 };
 
 // The one status change both status routes run (51h): who it signs out and when.
@@ -411,7 +427,7 @@ const SHARED_STATUS_CHANGE_ASSERTIONS: RegExp[] = [
   /if \(action === "remove" && !planning\) \{\s*await endOffboardedAccess\(serviceClient, \{[\s\S]*?userId: currentEmployee\.userId,/,
   // Offboarding and Restore change the membership whoever acts (51k), so an
   // Admin never reaches a Super Admin: the tier guard runs before any write.
-  /if \(\s*\(offboarding \|\| restoring \|\| suspending \|\| reinstating \|\| replacingPlan\) &&\s*!isGridmaster &&\s*!isSuperAdmin &&\s*currentEmployee\.userId\s*\) \{[\s\S]*?if \(!canOffboardAtTier\(actor, targetMembership\?\.org_role\)\) \{[\s\S]*?\{ status: 403 \}[\s\S]*?\.from\("employees"\)\s*\.update\(update\)/,
+  /if \(\s*\(offboarding \|\| restoring \|\| suspending \|\| reinstating \|\| replacingPlan\) &&\s*!isGridmaster &&\s*!isSuperAdmin &&\s*currentEmployee\.userId\s*\) \{[\s\S]*?if \(!canOffboardAtTier\(actor, targetMembership\?\.org_role\)\) \{[\s\S]*?\{ status: 403 \}[\s\S]*?\.query\("employees", \(rows\) => rows\.update\(update\)\)/,
   // Suspension signs only the suspended person out (51c), and only once
   // it starts: a planned one (51g3) waits for the daily job.
   /if \(action === "suspend" && !planning && currentEmployee\.userId\) \{\s*try \{\s*await endUserSessionsInOrganization\(currentEmployee\.userId, orgId\);/,

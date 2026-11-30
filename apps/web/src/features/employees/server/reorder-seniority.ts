@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee } from "@dubgrid/db-types";
 import type { Employee } from "@/types";
@@ -34,10 +35,8 @@ async function readEmployees(
 ): Promise<Map<string, Employee>> {
   const current = new Map<string, Employee>();
   for (const part of chunks(ids, READ_CHUNK)) {
-    const { data, error } = await client
-      .from("employees")
-      .select(EMPLOYEE_COLS)
-      .eq("org_id", orgId)
+    const { data, error } = await orgDb(client, orgId)
+      .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
       .in("id", part);
     if (error) throw error;
     for (const row of (data ?? []) as DbEmployee[]) {
@@ -55,10 +54,8 @@ async function writeSeniority(
   seniority: number,
   version: number,
 ): Promise<Employee | null> {
-  const { data, error } = await client
-    .from("employees")
-    .update({ seniority, version: version + 1 })
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(client, orgId)
+    .query("employees", (rows) => rows.update({ seniority, version: version + 1 }))
     .eq("id", id)
     .eq("version", version)
     .select(EMPLOYEE_COLS)

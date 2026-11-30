@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import {
   normalizeOptionalUsPhone,
@@ -114,12 +115,12 @@ async function requirePrivilegedActor(
 
 async function fetchInvitation(orgId: string, invitationId: string): Promise<Invitation | null> {
   const serviceClient = getServiceClient();
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .select(
-      "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("invitations", (rows) =>
+      rows.select(
+        "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+      ),
     )
-    .eq("org_id", orgId)
     .eq("id", invitationId)
     .maybeSingle();
 
@@ -132,12 +133,12 @@ async function fetchInvitationWithToken(
   invitationId: string,
 ): Promise<{ invitation: Invitation; token: string } | null> {
   const serviceClient = getServiceClient();
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .select(
-      "id, org_id, invited_by, email, role_to_assign, token, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("invitations", (rows) =>
+      rows.select(
+        "id, org_id, invited_by, email, role_to_assign, token, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+      ),
     )
-    .eq("org_id", orgId)
     .eq("id", invitationId)
     .maybeSingle();
 
@@ -223,12 +224,12 @@ export async function GET(req: NextRequest) {
     if (!allowed.ok) return allowed.response;
 
     const serviceClient = getServiceClient();
-    const { data, error } = await serviceClient
-      .from("invitations")
-      .select(
-        "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+    const { data, error } = await orgDb(serviceClient, effectiveOrgId)
+      .query("invitations", (rows) =>
+        rows.select(
+          "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+        ),
       )
-      .eq("org_id", effectiveOrgId)
       .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -418,22 +419,22 @@ export async function PATCH(req: NextRequest) {
       : null;
 
     const serviceClient = getServiceClient();
-    const { data: updatedInvitation, error } = await serviceClient
-      .from("invitations")
-      .update({
-        ...reissue,
-        email: fields.email?.toLowerCase() ?? currentInvitation.email,
-        role_to_assign: fields.roleToAssign ?? currentInvitation.roleToAssign,
-        first_name: fields.firstName ?? currentInvitation.firstName ?? null,
-        last_name: fields.lastName ?? currentInvitation.lastName ?? null,
-        phone: fields.phone ?? currentInvitation.phone ?? null,
-        department_ids: fields.departmentIds ?? currentInvitation.departmentIds ?? [],
-        dept_admin_ids: nextDeptAdminIds,
-        // Acceptance checks that the inviter could grant the role, so a
-        // raise is attributed to the person who made it.
-        ...(roleChanged ? { invited_by: user.id } : {}),
-      })
-      .eq("org_id", orgId)
+    const { data: updatedInvitation, error } = await orgDb(serviceClient, orgId)
+      .query("invitations", (rows) =>
+        rows.update({
+          ...reissue,
+          email: fields.email?.toLowerCase() ?? currentInvitation.email,
+          role_to_assign: fields.roleToAssign ?? currentInvitation.roleToAssign,
+          first_name: fields.firstName ?? currentInvitation.firstName ?? null,
+          last_name: fields.lastName ?? currentInvitation.lastName ?? null,
+          phone: fields.phone ?? currentInvitation.phone ?? null,
+          department_ids: fields.departmentIds ?? currentInvitation.departmentIds ?? [],
+          dept_admin_ids: nextDeptAdminIds,
+          // Acceptance checks that the inviter could grant the role, so a
+          // raise is attributed to the person who made it.
+          ...(roleChanged ? { invited_by: user.id } : {}),
+        }),
+      )
       .eq("id", invitationId)
       .eq("updated_at", expectedUpdatedAt)
       .select(
@@ -472,21 +473,21 @@ export async function PATCH(req: NextRequest) {
           kind: "new",
         });
       } catch (emailError) {
-        const { data: restoredInvitation, error: rollbackError } = await serviceClient
-          .from("invitations")
-          .update({
-            token: previousToken,
-            expires_at: currentInvitation.expiresAt,
-            email: currentInvitation.email,
-            role_to_assign: currentInvitation.roleToAssign,
-            first_name: currentInvitation.firstName ?? null,
-            last_name: currentInvitation.lastName ?? null,
-            phone: currentInvitation.phone ?? null,
-            department_ids: currentInvitation.departmentIds ?? [],
-            dept_admin_ids: currentInvitation.deptAdminIds ?? [],
-            invited_by: currentInvitation.invitedBy,
-          })
-          .eq("org_id", orgId)
+        const { data: restoredInvitation, error: rollbackError } = await orgDb(serviceClient, orgId)
+          .query("invitations", (rows) =>
+            rows.update({
+              token: previousToken,
+              expires_at: currentInvitation.expiresAt,
+              email: currentInvitation.email,
+              role_to_assign: currentInvitation.roleToAssign,
+              first_name: currentInvitation.firstName ?? null,
+              last_name: currentInvitation.lastName ?? null,
+              phone: currentInvitation.phone ?? null,
+              department_ids: currentInvitation.departmentIds ?? [],
+              dept_admin_ids: currentInvitation.deptAdminIds ?? [],
+              invited_by: currentInvitation.invitedBy,
+            }),
+          )
           .eq("id", invitationId)
           .eq("updated_at", latestInvitation.updatedAt)
           .eq("token", reissue.token)
@@ -582,10 +583,8 @@ export async function DELETE(req: NextRequest) {
     }
 
     const serviceClient = getServiceClient();
-    const { data: updatedInvitation, error } = await serviceClient
-      .from("invitations")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("org_id", orgId)
+    const { data: updatedInvitation, error } = await orgDb(serviceClient, orgId)
+      .query("invitations", (rows) => rows.update({ revoked_at: new Date().toISOString() }))
       .eq("id", invitationId)
       .eq("updated_at", expectedUpdatedAt)
       .select(
@@ -903,14 +902,14 @@ export async function POST(req: NextRequest) {
     const token = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS).toISOString();
 
-    const { data: updatedInvitation, error } = await serviceClient
-      .from("invitations")
-      .update({
-        token,
-        expires_at: expiresAt,
-        revoked_at: null,
-      })
-      .eq("org_id", orgId)
+    const { data: updatedInvitation, error } = await orgDb(serviceClient, orgId)
+      .query("invitations", (rows) =>
+        rows.update({
+          token,
+          expires_at: expiresAt,
+          revoked_at: null,
+        }),
+      )
       .eq("id", invitationId)
       .eq("updated_at", expectedUpdatedAt)
       .is("accepted_at", null)
@@ -938,14 +937,14 @@ export async function POST(req: NextRequest) {
         kind: "reissue",
       });
     } catch (emailError) {
-      const { data: restoredInvitation, error: rollbackError } = await serviceClient
-        .from("invitations")
-        .update({
-          token: previousToken,
-          expires_at: currentInvitation.expiresAt,
-          revoked_at: currentInvitation.revokedAt,
-        })
-        .eq("org_id", orgId)
+      const { data: restoredInvitation, error: rollbackError } = await orgDb(serviceClient, orgId)
+        .query("invitations", (rows) =>
+          rows.update({
+            token: previousToken,
+            expires_at: currentInvitation.expiresAt,
+            revoked_at: currentInvitation.revokedAt,
+          }),
+        )
         .eq("id", invitationId)
         .eq("updated_at", latestInvitation.updatedAt)
         .eq("token", token)

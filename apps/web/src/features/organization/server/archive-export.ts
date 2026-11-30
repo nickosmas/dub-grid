@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -35,10 +36,8 @@ async function pagedRows(
 /** Everyone the organization ever had on record, for naming people in every file. */
 async function staffNames(client: SupabaseClient, orgId: string): Promise<Map<string, string>> {
   const rows = await pagedRows((from, to) =>
-    client
-      .from("employees")
-      .select("id, first_name, last_name")
-      .eq("org_id", orgId)
+    orgDb(client, orgId)
+      .query("employees", (rows) => rows.select("id, first_name, last_name"))
       .order("id")
       .range(from, to),
   );
@@ -55,7 +54,7 @@ async function scheduleCsv(
 ): Promise<string> {
   const [shifts, { data: absenceTypes }] = await Promise.all([
     fetchPublishedShiftRows(client, { orgId }),
-    client.from("absence_types").select("id, label").eq("org_id", orgId),
+    orgDb(client, orgId).query("absence_types", (rows) => rows.select("id, label")),
   ]);
   const absenceTypeById = new Map(
     ((absenceTypes ?? []) as Row[]).map((row) => [row.id as number, text(row.label)]),
@@ -74,12 +73,12 @@ async function requestsCsv(
   names: Map<string, string>,
 ): Promise<string> {
   const rows = await pagedRows((from, to) =>
-    client
-      .from("shift_requests")
-      .select(
-        "created_at, type, status, requester_emp_id, requester_shift_date, target_emp_id, target_shift_date, admin_note, resolved_at",
+    orgDb(client, orgId)
+      .query("shift_requests", (rows) =>
+        rows.select(
+          "created_at, type, status, requester_emp_id, requester_shift_date, target_emp_id, target_shift_date, admin_note, resolved_at",
+        ),
       )
-      .eq("org_id", orgId)
       .order("created_at")
       .order("id")
       .range(from, to),

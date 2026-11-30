@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, after } from "next/server";
 import { normalizeRequiredStaffEmail } from "@dubgrid/contracts";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -90,10 +91,8 @@ export async function moveStaffRecordToNewEmail(
   }
 
   try {
-    const { data: row, error: rowError } = await serviceClient
-      .from("employees")
-      .select(EMPLOYEE_COLS)
-      .eq("org_id", orgId)
+    const { data: row, error: rowError } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
       .eq("id", empId)
       .is("archived_at", null)
       .maybeSingle();
@@ -125,10 +124,10 @@ export async function moveStaffRecordToNewEmail(
 
     const [{ data: membership, error: membershipError }, { data: profile, error: profileError }] =
       await Promise.all([
-        serviceClient
-          .from("organization_memberships")
-          .select("org_role, admin_permissions, department_ids, dept_admin_ids")
-          .eq("org_id", orgId)
+        orgDb(serviceClient, orgId)
+          .query("organization_memberships", (rows) =>
+            rows.select("org_role, admin_permissions, department_ids, dept_admin_ids"),
+          )
           .eq("user_id", previousUserId)
           .is("archived_at", null)
           .maybeSingle(),
@@ -150,10 +149,10 @@ export async function moveStaffRecordToNewEmail(
       return refuse("Only a Super Admin can move an Admin or Super Admin.", 403);
     }
     if (role === "super_admin") {
-      const { count, error: countError } = await serviceClient
-        .from("organization_memberships")
-        .select("user_id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      const { count, error: countError } = await orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.select("user_id", { count: "exact", head: true }),
+        )
         .eq("org_role", "super_admin")
         .is("archived_at", null);
       if (countError) throw countError;
@@ -182,10 +181,10 @@ export async function moveStaffRecordToNewEmail(
     if (!getInvitationEmailConfig())
       return { response: createInvitationEmailUnavailableResponse() };
 
-    const { data: movedRow, error: moveError } = await serviceClient
-      .from("employees")
-      .update({ user_id: null, email, version: expectedVersion + 1 })
-      .eq("org_id", orgId)
+    const { data: movedRow, error: moveError } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) =>
+        rows.update({ user_id: null, email, version: expectedVersion + 1 }),
+      )
       .eq("id", empId)
       .eq("version", expectedVersion)
       .select(EMPLOYEE_COLS)
@@ -210,14 +209,14 @@ export async function moveStaffRecordToNewEmail(
       });
     } catch (error) {
       // The old sign-in still holds this organization, so the move can't stand.
-      await serviceClient
-        .from("employees")
-        .update({
-          user_id: previousUserId,
-          email: employee.email,
-          version: expectedVersion + 2,
-        })
-        .eq("org_id", orgId)
+      await orgDb(serviceClient, orgId)
+        .query("employees", (rows) =>
+          rows.update({
+            user_id: previousUserId,
+            email: employee.email,
+            version: expectedVersion + 2,
+          }),
+        )
         .eq("id", empId);
       throw error;
     }
@@ -317,10 +316,10 @@ async function inviteToNewAddress(input: {
     const token = data.token as string;
     try {
       if (role === "admin" && membership?.admin_permissions) {
-        const { error: permissionsError } = await serviceClient
-          .from("invitations")
-          .update({ admin_permissions: membership.admin_permissions })
-          .eq("org_id", orgId)
+        const { error: permissionsError } = await orgDb(serviceClient, orgId)
+          .query("invitations", (rows) =>
+            rows.update({ admin_permissions: membership.admin_permissions }),
+          )
           .eq("id", invitationId);
         if (permissionsError) throw permissionsError;
       }
@@ -333,10 +332,8 @@ async function inviteToNewAddress(input: {
       });
     } catch (sendError) {
       // Nobody received this link, so it must not stay live.
-      await serviceClient
-        .from("invitations")
-        .delete()
-        .eq("org_id", orgId)
+      await orgDb(serviceClient, orgId)
+        .query("invitations", (rows) => rows.delete())
         .eq("id", invitationId)
         .eq("token", token)
         .is("accepted_at", null);

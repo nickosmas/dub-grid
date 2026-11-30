@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
@@ -65,10 +66,8 @@ async function usedInAnotherOrganization(
 }
 
 async function fetchEmployee(serviceClient: ServiceClient, orgId: string, empId: string) {
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select(EMPLOYEE_COLS)
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("id", empId)
     .is("archived_at", null)
     .maybeSingle();
@@ -187,10 +186,15 @@ export async function POST(req: NextRequest) {
     });
 
     const now = new Date().toISOString();
-    const { error: requestsError } = await serviceClient
-      .from("profile_change_requests")
-      .update({ status: "approved", resolver_user_id: user.id, resolved_at: now, updated_at: now })
-      .eq("org_id", orgId)
+    const { error: requestsError } = await orgDb(serviceClient, orgId)
+      .query("profile_change_requests", (rows) =>
+        rows.update({
+          status: "approved",
+          resolver_user_id: user.id,
+          resolved_at: now,
+          updated_at: now,
+        }),
+      )
       .eq("requester_user_id", userId)
       .eq("request_type", "account_deletion")
       .eq("status", "pending");

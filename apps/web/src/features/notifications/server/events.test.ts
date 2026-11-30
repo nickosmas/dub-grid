@@ -1229,20 +1229,18 @@ describe("dispatchNotificationEvent", () => {
         };
       }
       if (table === "invitations") {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: {
-                  invited_by: null,
-                  email: "sarah@example.com",
-                  org_id: "org-1",
-                  role_to_assign: "admin",
-                },
-              }),
-            })),
-          })),
+        const filtered = {
+          eq: vi.fn(() => filtered),
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: {
+              invited_by: null,
+              email: "sarah@example.com",
+              org_id: "org-1",
+              role_to_assign: "admin",
+            },
+          }),
         };
+        return { select: vi.fn(() => filtered) };
       }
       if (table === "profiles") {
         return {

@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbEmployee } from "@dubgrid/db-types";
@@ -87,10 +88,8 @@ export async function insertEmployees(args: {
     }
   }
 
-  const { data: lastRow, error: seniorityError } = await serviceClient
-    .from("employees")
-    .select("seniority")
-    .eq("org_id", orgId)
+  const { data: lastRow, error: seniorityError } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select("seniority"))
     .order("seniority", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -100,7 +99,7 @@ export async function insertEmployees(args: {
   const rows = employees.map((employee, index) =>
     employeeToRow({ ...employee, seniority: baseSeniority + index + 1 }, orgId),
   );
-  const { inserted, failed } = await insertRows(serviceClient, rows);
+  const { inserted, failed } = await insertRows(serviceClient, orgId, rows);
 
   const added = inserted.map(({ index, row }) => ({ index, employee: rowToEmployee(row) }));
   for (const { employee } of added) {
@@ -162,12 +161,14 @@ type EmployeeRow = ReturnType<typeof employeeToRow>;
  */
 async function insertRows(
   serviceClient: SupabaseClient,
+  orgId: string,
   rows: EmployeeRow[],
 ): Promise<{
   inserted: Array<{ index: number; row: DbEmployee }>;
   failed: Array<{ index: number; cause: unknown }>;
 }> {
-  const { data, error } = await serviceClient.from("employees").insert(rows).select(EMPLOYEE_COLS);
+  const db = orgDb(serviceClient, orgId);
+  const { data, error } = await db.insert("employees", rows).select(EMPLOYEE_COLS);
   if (!error) {
     // Seniority is unique within the request, so it ties each row back to its position.
     const indexBySeniority = new Map(rows.map((row, index) => [row.seniority, index]));
@@ -181,9 +182,8 @@ async function insertRows(
   const inserted: Array<{ index: number; row: DbEmployee }> = [];
   const failed: Array<{ index: number; cause: unknown }> = [];
   for (const [index, row] of rows.entries()) {
-    const { data: single, error: rowError } = await serviceClient
-      .from("employees")
-      .insert(row)
+    const { data: single, error: rowError } = await db
+      .insert("employees", row)
       .select(EMPLOYEE_COLS)
       .single();
     if (rowError) {

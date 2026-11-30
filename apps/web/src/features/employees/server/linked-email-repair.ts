@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/shared";
 import logger from "@/lib/logger";
@@ -74,11 +75,9 @@ async function loadMismatchedRows(db: SupabaseClient): Promise<MismatchedRow[]> 
 }
 
 async function repairRow(db: SupabaseClient, row: MismatchedRow): Promise<RepairOutcome> {
-  const { data, error } = await db
-    .from("employees")
-    .update({ email: row.signInEmail, version: row.version + 1 })
+  const { data, error } = await orgDb(db, row.org_id)
+    .query("employees", (rows) => rows.update({ email: row.signInEmail, version: row.version + 1 }))
     .eq("id", row.id)
-    .eq("org_id", row.org_id)
     .eq("version", row.version)
     .is("archived_at", null)
     .select("id")
@@ -119,10 +118,8 @@ async function clashAlreadyReported(db: SupabaseClient, row: MismatchedRow): Pro
 }
 
 async function findAddressHolder(db: SupabaseClient, row: MismatchedRow): Promise<string | null> {
-  const { data, error } = await db
-    .from("employees")
-    .select("id")
-    .eq("org_id", row.org_id)
+  const { data, error } = await orgDb(db, row.org_id)
+    .query("employees", (rows) => rows.select("id"))
     .ilike("email", escapeLikePattern(comparable(row.signInEmail)))
     .is("archived_at", null)
     .neq("id", row.id)

@@ -1,7 +1,7 @@
 "use client";
 import { ChevronLeft, History } from "lucide-react";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { createPortal } from "react-dom";
 import {
@@ -84,6 +84,8 @@ interface CoveragePanelProps {
     onPreview: (rowKeys: string[]) => void;
     onBuild: () => void;
     onCancel: () => void;
+    /** Stops a build being generated. */
+    onStop?: () => void;
     /** Done after reading a build's result. */
     onDone?: () => void;
     skippedWords?: SkippedWords;
@@ -95,6 +97,27 @@ interface CoveragePanelProps {
     onExcludedChange?: (employeeIds: string[]) => void;
   };
   onClose: () => void;
+}
+
+/**
+ * The coverage a build would leave, while one is planned or waits to be
+ * applied: live as it fills, then its result. Null shows the draft.
+ */
+export function plannedMatrix(
+  state: ScheduleBuildState | undefined,
+  draft: CoverageMatrix | null,
+): CoverageMatrix | null {
+  if (!state || !draft) return null;
+  const planned =
+    state.status === "previewing"
+      ? state.progress?.matrix
+      : state.status === "ready"
+        ? state.preview.matrix
+        : state.status === "applying"
+          ? (state.checking?.matrix ?? state.preview.matrix)
+          : undefined;
+  // A plan for other dates (another period, or one loaded wider) is not this grid's.
+  return planned && planned.dateKeys.join() === draft.dateKeys.join() ? planned : null;
 }
 
 const VIEW_ITEMS: { value: CoverageCheckView; label: string }[] = [
@@ -204,6 +227,33 @@ export default function CoveragePanel({
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   const dates = useMemo(() => matrix?.dateKeys.map(parseLocalDateKey) ?? [], [matrix]);
+  const plan = plannedMatrix(build?.state, matrix);
+  const planRows = useMemo(
+    () =>
+      plan?.rows.filter(
+        (row) => filterFocusArea === "all" || row.focusAreaId === filterFocusArea,
+      ) ?? null,
+    [plan, filterFocusArea],
+  );
+  const planTotals = useMemo(
+    () => (planRows && plan ? summarizeCoverageMatrixRows(planRows, plan.dateKeys) : null),
+    [planRows, plan],
+  );
+  // A plan on screen is read only; what was picked on the draft is let go.
+  if (plan && (selected || selectedDateKey)) {
+    setSelected(null);
+    setSelectedDateKey(null);
+  }
+  const selectCell = useCallback((cell: CoverageCellRef) => {
+    setSelectedDateKey(null);
+    setSelected((current) =>
+      current?.rowKey === cell.rowKey && current.dateKey === cell.dateKey ? null : cell,
+    );
+  }, []);
+  const selectDate = useCallback((dateKey: string) => {
+    setSelected(null);
+    setSelectedDateKey((current) => (current === dateKey ? null : dateKey));
+  }, []);
   const rows = useMemo(
     () =>
       (matrix?.rows ?? []).filter(
@@ -451,6 +501,7 @@ export default function CoveragePanel({
                           onPreview={() => build.onPreview(rows.map((row) => row.rowKey))}
                           onBuild={build.onBuild}
                           onCancel={build.onCancel}
+                          onStop={build.onStop}
                           onDone={build.onDone}
                           skippedWords={build.skippedWords}
                           allowSixthDay={build.allowSixthDay}
@@ -466,47 +517,41 @@ export default function CoveragePanel({
                           }}
                         />
                       )}
-                      {!selected && !selectedDateKey && suggestionHint && (
+                      {!plan && !selected && !selectedDateKey && suggestionHint && (
                         <p className="dg-cc-detail-line dg-cc-detail-line--muted dg-tabular-nums">
                           {suggestionHint}
                         </p>
                       )}
                     </>
                   )}
+                  {plan && (
+                    <p className="dg-cc-detail-line dg-cc-detail-line--muted" role="note">
+                      {build?.state.status === "previewing"
+                        ? "Filling in as Auto-build plans. Nothing changes until you apply it."
+                        : "Shown as Auto-build leaves the draft."}
+                    </p>
+                  )}
                   <CoverageMatrixGrid
                     dates={dates}
                     dateKeys={matrix.dateKeys}
-                    rows={rows}
-                    staffShortByDate={totals.staffShortByDate}
+                    rows={planRows ?? rows}
+                    staffShortByDate={(planTotals ?? totals).staffShortByDate}
                     publishedDateKeys={publishedDateKeys}
                     showUnpublishedMarks={canEditShifts && isPartial}
-                    view={activeView}
+                    view={plan ? "all" : activeView}
                     todayKey={todayKey}
                     selected={selected}
-                    onSelect={(cell) => {
-                      setSelectedDateKey(null);
-                      setSelected((current) =>
-                        current?.rowKey === cell.rowKey && current.dateKey === cell.dateKey
-                          ? null
-                          : cell,
-                      );
-                    }}
+                    onSelect={selectCell}
                     selectedDateKey={selectedDateKey}
-                    onSelectDate={
-                      offersSuggestions
-                        ? (dateKey) => {
-                            setSelected(null);
-                            setSelectedDateKey((current) => (current === dateKey ? null : dateKey));
-                          }
-                        : undefined
-                    }
-                    suggestionDateKeys={offersSuggestions ? suggestionDateKeys : undefined}
+                    onSelectDate={offersSuggestions ? selectDate : undefined}
+                    suggestionDateKeys={offersSuggestions && !plan ? suggestionDateKeys : undefined}
+                    preview={plan != null}
                   />
                   <Legend
-                    view={activeView}
+                    view={plan ? "all" : activeView}
                     hasPast={hasPast}
                     hasUnpublished={canEditShifts && isPartial}
-                    hasSuggestions={offersSuggestions && suggestionDateKeys.size > 0}
+                    hasSuggestions={!plan && offersSuggestions && suggestionDateKeys.size > 0}
                   />
                   {selectedDateKey && selectedDateIndex >= 0 && (
                     <div ref={detailRef}>

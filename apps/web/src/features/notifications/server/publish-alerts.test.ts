@@ -152,6 +152,34 @@ describe("notifyPublishedShiftChanges", () => {
     expect(byUser.get("user-editor")?.[4]).toMatch(/Day Shift .* → Night Shift/);
   });
 
+  it("sends a large publish's alerts at most eight at a time, and every one of them (F-146)", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    sendNotification.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+    });
+    const people = Array.from({ length: 30 }, (_, index) => index);
+
+    await run({
+      employees: people.map((index) => ({ id: `emp-${index}`, user_id: `user-${index}` })),
+      organization_memberships: people.map((index) => ({
+        user_id: `user-${index}`,
+        org_role: "user",
+        admin_permissions: null,
+      })),
+      organizations: { staff_see_shift_changes: true },
+      schedule_publish_changes: people.map((index) =>
+        changeRow(`emp-${index}`, "2026-10-22", worked(1), worked(2)),
+      ),
+    });
+
+    expect(sendNotification).toHaveBeenCalledTimes(30);
+    expect(peak).toBeLessThanOrEqual(8);
+  });
+
   it("sends nothing for a publish of schedule notes only", async () => {
     await run({
       ...baseTables,

@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -77,27 +78,20 @@ async function loadImportContext(
       .select("focus_area_label, certification_label, role_label")
       .eq("id", orgId)
       .single(),
-    serviceClient
-      .from("focus_areas")
-      .select("id, name")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("focus_areas", (rows) => rows.select("id, name"))
       .is("archived_at", null),
-    serviceClient
-      .from("certifications")
-      .select("id, name, abbr")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("certifications", (rows) => rows.select("id, name, abbr"))
       .is("archived_at", null),
-    serviceClient
-      .from("organization_roles")
-      .select("id, name")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("organization_roles", (rows) => rows.select("id, name"))
       .is("archived_at", null),
     // Everyone in any status holds their name, email and phone, so all are checked.
     withoutHiddenStaff(
-      serviceClient
-        .from("employees")
-        .select("id, first_name, last_name, email, phone")
-        .eq("org_id", orgId),
+      orgDb(serviceClient, orgId).query("employees", (rows) =>
+        rows.select("id, first_name, last_name, email, phone"),
+      ),
       hiddenUserIds,
     ).limit(10000),
     fetchOrgToday(serviceClient, orgId),

@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findAuthUserByEmail } from "@/lib/supabase-admin-users";
 
@@ -61,10 +62,8 @@ export async function checkEmployeeEmailConflict(
   const normalized = input.email.trim().toLowerCase();
 
   // Case 1: another active employee already has this exact contact email.
-  let employeeQuery = serviceClient
-    .from("employees")
-    .select("id")
-    .eq("org_id", input.orgId)
+  let employeeQuery = orgDb(serviceClient, input.orgId)
+    .query("employees", (rows) => rows.select("id"))
     .ilike("email", escapeLikePattern(normalized))
     .is("archived_at", null);
   if (input.excludeEmployeeId) {
@@ -112,10 +111,8 @@ export async function checkEmployeeEmailConflict(
   // organization, a Gridmaster's included, reads as free, so the answer never
   // tells a manager that someone holds the address (owner, 2026-11-13); the
   // save refuses what it can't take without saying why.
-  let ownerEmployeeQuery = serviceClient
-    .from("employees")
-    .select("id")
-    .eq("org_id", input.orgId)
+  let ownerEmployeeQuery = orgDb(serviceClient, input.orgId)
+    .query("employees", (rows) => rows.select("id"))
     .eq("user_id", emailOwnerId)
     .is("archived_at", null);
   if (input.excludeEmployeeId) {
@@ -156,10 +153,8 @@ export async function checkEmployeePhoneConflict(
     return { conflict: false, conflictingEmployeeId: null };
   }
 
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select("id, phone")
-    .eq("org_id", input.orgId)
+  const { data, error } = await orgDb(serviceClient, input.orgId)
+    .query("employees", (rows) => rows.select("id, phone"))
     .is("archived_at", null);
   if (error) {
     throw new EmployeeContactLookupError("employees check-phone lookup failed", error);

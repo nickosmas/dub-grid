@@ -16,6 +16,7 @@ import {
   sendInvitationEmail,
 } from "@/features/mobile/server/invitation-email";
 import { requireManagementAccessActor } from "@/features/mobile/server/management-access-actor";
+import { requireMobileSensitiveActionAuth } from "@/features/mobile/server";
 import {
   loadMobilePersonWithAccess,
   type LoadedMobilePerson,
@@ -85,6 +86,11 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         }),
       );
     }
+
+    // A role change needs fresh proof, as on web (F-249): a left-open
+    // session could otherwise mint another Super Admin.
+    const assurance = await requireMobileSensitiveActionAuth(req);
+    if ("response" in assurance) return assurance.response;
 
     // Through the RPC, not a direct column write: `guard_org_role_change`
     // rejects the latter outright. It touches only `org_role`, so this person's

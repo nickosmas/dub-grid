@@ -13,6 +13,7 @@ import {
   type PermissionCellState,
   type PermissionEditorLabels,
   type PermissionModule,
+  permissionModuleNotes,
 } from "@dubgrid/authz";
 import type { AdminPermissions } from "@dubgrid/domain";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
@@ -39,6 +40,7 @@ const CELL_WIDTH = 76;
  */
 export function PermissionsSheet({
   visible,
+  hidden = false,
   personName,
   stored,
   labels,
@@ -48,6 +50,8 @@ export function PermissionsSheet({
   onSave,
 }: {
   visible: boolean;
+  /** Steps aside while the identity check turning a permission on needs is up (F-249). */
+  hidden?: boolean;
   personName: string;
   stored: Partial<AdminPermissions> | null;
   labels: PermissionEditorLabels;
@@ -112,7 +116,7 @@ export function PermissionsSheet({
         />
       }
       scrollable
-      visible={visible}
+      visible={visible && !hidden}
       onDismiss={guard.requestClose}
     >
       {PERMISSION_CATEGORY_ORDER.map((category) => (
@@ -199,6 +203,12 @@ function PermissionGroup({
               <AppText tone="secondary" variant="meta">
                 {describePermissionModule(mod, labels)}
               </AppText>
+              {/* Why a switch reads Included or Off, as on the web (F-247). */}
+              {permissionModuleNotes(mod, perms).map((note) => (
+                <AppText key={note} tone="secondary" variant="meta">
+                  {note}
+                </AppText>
+              ))}
             </View>
             <PermissionCell
               disabled={disabled}

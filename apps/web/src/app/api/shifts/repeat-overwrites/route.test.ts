@@ -2,13 +2,21 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cells = vi.fn();
+const filters: Array<[string, unknown]> = [];
+const sessionOrgId = vi.fn((): string | null => "org-1");
 
 vi.mock("@/lib/api-auth", () => ({
-  requireAuthenticatedUser: vi.fn(async () => ({ user: { id: "user-1" } })),
+  requireAuthenticatedUser: vi.fn(async () => ({
+    user: { id: "user-1" },
+    sessionOrgId: sessionOrgId(),
+  })),
   createRequestSupabaseClient: vi.fn(() => {
     const query = {
       select: () => query,
-      eq: () => query,
+      eq: (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return query;
+      },
       gte: () => query,
       lte: async () => ({ data: cells(), error: null }),
     };
@@ -16,6 +24,11 @@ vi.mock("@/lib/api-auth", () => ({
   }),
 }));
 
+vi.mock("@/app/api/shared/permissions", () => ({
+  resolveEffectiveOrgId: vi.fn(async (_req: unknown, _userId: string, orgId: string) =>
+    orgId === "org-1" ? "sandbox-org" : orgId,
+  ),
+}));
 vi.mock("@/lib/csrf", () => ({ validateCsrfOrigin: vi.fn(() => null) }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 
@@ -34,7 +47,33 @@ function countFor(dates: string[]) {
 const snapshot = (snapshot_kind: string, state_kind: string) => ({ snapshot_kind, state_kind });
 
 describe("POST /api/shifts/repeat-overwrites", () => {
-  beforeEach(() => cells.mockReset());
+  beforeEach(() => {
+    cells.mockReset();
+    filters.length = 0;
+    sessionOrgId.mockReturnValue("org-1");
+  });
+
+  it("reads only the session's effective organization", async () => {
+    cells.mockReturnValue([]);
+    await countFor(["2026-08-03"]);
+    expect(filters).toContainEqual(["org_id", "sandbox-org"]);
+  });
+
+  it("refuses a session with no organization", async () => {
+    sessionOrgId.mockReturnValue(null);
+    const response = await POST(
+      new NextRequest("http://localhost/api/shifts/repeat-overwrites", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          empId: "22222222-2222-4222-8222-222222222222",
+          dates: ["2026-08-03"],
+        }),
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(cells).not.toHaveBeenCalled();
+  });
 
   it("counts only the asked-for days an editor sees a shift or absence on", async () => {
     cells.mockReturnValue([

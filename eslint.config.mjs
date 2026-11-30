@@ -12,6 +12,8 @@ import { noRawMobileMetrics } from "./eslint-rules/no-raw-mobile-metrics.mjs";
 import { noFloatingServerWork } from "./eslint-rules/no-floating-server-work.mjs";
 import { noPlatformBranchInMobileUi } from "./eslint-rules/no-platform-branch-in-mobile-ui.mjs";
 import { noUnscopedTenantWrite } from "./eslint-rules/no-unscoped-tenant-write.mjs";
+import { noRawTenantQuery } from "./eslint-rules/no-raw-tenant-query.mjs";
+import { CROSS_ORGANIZATION, PENDING } from "./eslint-rules/tenant-query-exceptions.mjs";
 import { noRawErrorInToast, noTechnicalUserCopy } from "./eslint-rules/no-technical-user-copy.mjs";
 import { noCopyStyleDrift } from "./eslint-rules/no-copy-style-drift.mjs";
 
@@ -32,6 +34,7 @@ const designPlugin = {
     "no-floating-server-work": noFloatingServerWork,
     "no-platform-branch-in-mobile-ui": noPlatformBranchInMobileUi,
     "no-unscoped-tenant-write": noUnscopedTenantWrite,
+    "no-raw-tenant-query": noRawTenantQuery,
   },
 };
 
@@ -444,6 +447,30 @@ const eslintConfig = defineConfig([
       "no-console": "error",
       "design/no-floating-server-work": "error",
       "design/no-unscoped-tenant-write": "error",
+    },
+  },
+  // Tenant tables only through orgDb (F-202). Code that crosses organizations
+  // on purpose, and files not yet moved, are listed in tenant-query-exceptions.
+  {
+    files: [
+      "apps/web/src/app/api/**/*.{ts,tsx}",
+      "apps/web/src/features/**/server/**/*.{ts,tsx}",
+      "apps/web/src/features/*/server.ts",
+    ],
+    ignores: [
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "**/__tests__/**",
+      "apps/web/src/app/api/mobile/**",
+      "apps/web/src/features/mobile/**",
+      // `[userId]` and the like are folder names here, not glob character classes.
+      ...[...Object.keys(CROSS_ORGANIZATION), ...PENDING].map((path) =>
+        path.replace(/[[\]]/g, "\\$&"),
+      ),
+    ],
+    plugins: { design: designPlugin },
+    rules: {
+      "design/no-raw-tenant-query": "error",
     },
   },
   {

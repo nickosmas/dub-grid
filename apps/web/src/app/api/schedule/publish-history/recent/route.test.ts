@@ -8,6 +8,9 @@ const publishHistoryOrder = vi.fn();
 const publishHistoryLimit = vi.fn();
 /** The second, baseline query: publications older than the result for the dates in question. */
 const priorPeriodsLimit = vi.fn();
+/** Approved requests' change rows (item 57b). */
+const approvalChangesLimit = vi.fn();
+const approvalChangeFilters: Array<[string, string, string]> = [];
 
 const fetchHiddenStaffIds = vi.fn(async (..._args: unknown[]) => new Set<string>());
 vi.mock("@/app/api/shared/permissions", async (importOriginal) => ({
@@ -64,6 +67,23 @@ function createServiceClient() {
           }),
         };
       }
+      if (table === "shift_request_changes") {
+        const builder = {
+          select: () => builder,
+          eq: () => builder,
+          gte: (column: string, value: string) => {
+            approvalChangeFilters.push(["gte", column, value]);
+            return builder;
+          },
+          lte: (column: string, value: string) => {
+            approvalChangeFilters.push(["lte", column, value]);
+            return builder;
+          },
+          order: () => builder,
+          limit: approvalChangesLimit,
+        };
+        return builder;
+      }
       throw new Error(`Unexpected table: ${table}`);
     }),
   };
@@ -71,6 +91,8 @@ function createServiceClient() {
   organizationsSingle.mockResolvedValue({ data: { timezone: "UTC" } });
   publishHistoryOrder.mockReturnValue({ limit: publishHistoryLimit });
   priorPeriodsLimit.mockResolvedValue({ data: [], error: null });
+  approvalChangesLimit.mockResolvedValue({ data: [], error: null });
+  approvalChangeFilters.length = 0;
   publishHistoryLimit.mockResolvedValue({
     data: [
       {
@@ -223,6 +245,7 @@ describe("GET /api/schedule/publish-history/recent", () => {
         ],
         noteChanges: [],
         publishedAt: "2026-05-06T17:00:00.000Z",
+        requestId: null,
       },
     ]);
   });
@@ -578,6 +601,133 @@ describe("GET /api/schedule/publish-history/recent", () => {
 
     expect(body.entries[0].changes[0].isNewAddition).toBe(true);
     expect(priorPeriodsLimit).not.toHaveBeenCalled();
+  });
+
+  describe("approved requests (item 57b)", () => {
+    const REQUEST_ID = "33333333-3333-4333-8333-333333333333";
+    const APPROVER_ID = "44444444-4444-4444-8444-444444444444";
+    const approvalRow = (empId: string, date: string, kind: string) => ({
+      shift_request_id: REQUEST_ID,
+      approved_by: APPROVER_ID,
+      approved_at: "2026-05-07T09:00:00.000Z",
+      emp_id: empId,
+      date,
+      kind,
+      from_state: null,
+      to_state: null,
+      from_absence_type_id: null,
+      to_absence_type_id: null,
+      updated_by: APPROVER_ID,
+      from_custom_start: null,
+      from_custom_end: null,
+      to_custom_start: null,
+      to_custom_end: null,
+      shift_requests: {
+        type: "pickup",
+        requester_emp_id: "emp-3",
+        target_emp_id: "emp-2",
+        parent_request_id: null,
+      },
+    });
+    const signedIn = (serviceClient: unknown, scheduleVisibility = ALL_VISIBLE) =>
+      requireOrgPermissions.mockResolvedValue({
+        serviceClient,
+        orgId: ORG_ID,
+        actor: { id: "user-1" },
+        permissions: { canViewSchedule: true },
+        userClient: {},
+        scheduleVisibility,
+      });
+
+    it("returns one entry per approved request, newest first, beside the publishes", async () => {
+      const serviceClient = createServiceClient();
+      approvalChangesLimit.mockResolvedValue({
+        data: [
+          approvalRow("emp-2", "2026-05-08", "new"),
+          approvalRow("emp-3", "2026-05-08", "deleted"),
+        ],
+        error: null,
+      });
+      signedIn(serviceClient);
+
+      const response = await GET(makeRequest({ orgId: ORG_ID, since: "2026-05-05T00:00:00.000Z" }));
+      const { entries } = await response.json();
+
+      expect(entries.map((entry: { requestId: string | null }) => entry.requestId)).toEqual([
+        REQUEST_ID,
+        null,
+      ]);
+      expect(entries[0]).toMatchObject({
+        id: REQUEST_ID,
+        publishedBy: APPROVER_ID,
+        publishedAt: "2026-05-07T09:00:00.000Z",
+        startDate: "2026-05-08",
+        endDate: "2026-05-08",
+        changeCount: 2,
+      });
+      expect(entries[0].changes.map((change: { empId: string }) => change.empId)).toEqual([
+        "emp-2",
+        "emp-3",
+      ]);
+      expect(entries[0].changes[0].approvedRequest).toEqual({
+        requestId: REQUEST_ID,
+        type: "pickup",
+        requesterEmpId: "emp-3",
+        targetEmpId: "emp-2",
+        fromCallOff: false,
+      });
+      expect(entries[1].changes[0].approvedRequest).toBeUndefined();
+      expect(approvalChangeFilters).toEqual([["gte", "approved_at", "2026-05-05T00:00:00.000Z"]]);
+    });
+
+    it("keeps a request whose changed days fall in the date range", async () => {
+      const serviceClient = createServiceClient();
+      signedIn(serviceClient);
+
+      await GET(
+        makeRequest({
+          orgId: ORG_ID,
+          includeCurrent: "true",
+          startDate: "2026-05-03",
+          endDate: "2026-05-09",
+        }),
+      );
+
+      expect(approvalChangeFilters).toEqual([
+        ["gte", "date", "2026-05-03"],
+        ["lte", "date", "2026-05-09"],
+      ]);
+    });
+
+    it("hides the approver from a viewer the organization hides the publisher from", async () => {
+      const serviceClient = createServiceClient();
+      approvalChangesLimit.mockResolvedValue({
+        data: [approvalRow("emp-2", "2026-05-08", "new")],
+        error: null,
+      });
+      signedIn(serviceClient, { ...ALL_VISIBLE, showPublisher: false });
+
+      const response = await GET(makeRequest({ orgId: ORG_ID, since: "2026-05-05T00:00:00.000Z" }));
+      const { entries } = await response.json();
+
+      expect(entries[0].publishedBy).toBeNull();
+      expect(entries[0].changes[0].updatedBy).toBeNull();
+    });
+
+    it("leaves out an approval that only changed hidden staff", async () => {
+      const serviceClient = createServiceClient();
+      approvalChangesLimit.mockResolvedValue({
+        data: [approvalRow("emp-hidden", "2026-05-08", "new")],
+        error: null,
+      });
+      fetchHiddenStaffIds.mockResolvedValueOnce(new Set(["emp-hidden"]));
+      signedIn(serviceClient);
+
+      const response = await GET(makeRequest({ orgId: ORG_ID, since: "2026-05-05T00:00:00.000Z" }));
+      const { entries } = await response.json();
+
+      expect(entries.map((entry: { requestId: string | null }) => entry.requestId)).toEqual([null]);
+    });
   });
 
   it("does not authorize invalid queries", async () => {

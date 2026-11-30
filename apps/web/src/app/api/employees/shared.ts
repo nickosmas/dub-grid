@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
 import { BILLING_ACCESS_SELECT, evaluateOrgBillingAccess } from "@/lib/billing-policy";
@@ -14,11 +15,9 @@ export async function isOrgSuperAdminOrGridmaster(
   orgId: string,
 ): Promise<boolean> {
   const [{ data: membership }, { data: profile }] = await Promise.all([
-    serviceClient
-      .from("organization_memberships")
-      .select("org_role")
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role"))
       .eq("user_id", actorId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle(),
     serviceClient.from("profiles").select("platform_role").eq("id", actorId).maybeSingle(),
@@ -82,11 +81,9 @@ export async function isActingInSessionOrg(
 
   const [{ data: employee, error }, { data: organization, error: organizationError }] =
     await Promise.all([
-      serviceClient
-        .from("employees")
-        .select("suspended_at")
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("suspended_at"))
         .eq("user_id", actorId)
-        .eq("org_id", orgId)
         .maybeSingle(),
       serviceClient.from("organizations").select("workspace_kind").eq("id", orgId).maybeSingle(),
     ]);
@@ -107,11 +104,9 @@ export async function canManageEmployees(
   if (!(await isActingInSessionOrg(req, serviceClient, actorId, orgId))) return false;
 
   const [{ data: membership }, { data: profile }, { data: organization }] = await Promise.all([
-    serviceClient
-      .from("organization_memberships")
-      .select("org_role, admin_permissions")
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", actorId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle(),
     serviceClient.from("profiles").select("platform_role").eq("id", actorId).single(),

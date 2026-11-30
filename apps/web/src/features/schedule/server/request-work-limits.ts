@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
@@ -35,12 +36,12 @@ export async function loadRequestsWorkLimits(
 ): Promise<Map<string, NamedRequestWorkLimitPerson[]>> {
   const result = new Map<string, NamedRequestWorkLimitPerson[]>(requestIds.map((id) => [id, []]));
   if (requestIds.length === 0) return result;
-  const { data: requests, error } = await serviceClient
-    .from("shift_requests")
-    .select(
-      "id, type, status, requester_emp_id, requester_shift_date, requester_state, target_emp_id, target_shift_date, target_state",
+  const { data: requests, error } = await orgDb(serviceClient, orgId)
+    .query("shift_requests", (rows) =>
+      rows.select(
+        "id, type, status, requester_emp_id, requester_shift_date, requester_state, target_emp_id, target_shift_date, target_state",
+      ),
     )
-    .eq("org_id", orgId)
     .eq("status", "pending_approval")
     .in("id", [...requestIds]);
   if (error) throw error;
@@ -95,10 +96,8 @@ export async function loadRequestsWorkLimits(
         });
       }),
     ),
-    serviceClient
-      .from("employees")
-      .select("id, first_name, last_name")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id, first_name, last_name"))
       .in("id", people),
   ]);
   if (employeesError) throw employeesError;

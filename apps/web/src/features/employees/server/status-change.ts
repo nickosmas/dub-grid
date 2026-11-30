@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { getServiceClient } from "@/lib/supabase-service";
 import { endUserSessionsInOrganization } from "@/lib/auth/revocation";
 import {
@@ -133,11 +134,9 @@ export async function loadStatusTier(
   orgId: string,
 ): Promise<{ isGridmaster: boolean; isSuperAdmin: boolean }> {
   const [{ data: membership }, { data: profile }] = await Promise.all([
-    serviceClient
-      .from("organization_memberships")
-      .select("org_role, admin_permissions")
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
       .eq("user_id", userId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle(),
     serviceClient.from("profiles").select("platform_role").eq("id", userId).single(),
@@ -182,10 +181,8 @@ async function anotherSuperAdminCanSignIn(
   orgId: string,
   userId: string,
 ): Promise<boolean> {
-  const { data: superAdmins, error } = await serviceClient
-    .from("organization_memberships")
-    .select("user_id")
-    .eq("org_id", orgId)
+  const { data: superAdmins, error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id"))
     .eq("org_role", "super_admin")
     .is("archived_at", null);
   if (error) throw error;
@@ -193,10 +190,8 @@ async function anotherSuperAdminCanSignIn(
     .map((row) => row.user_id)
     .filter((id) => id !== userId);
   if (others.length === 0) return false;
-  const { data: blocked, error: blockedError } = await serviceClient
-    .from("employees")
-    .select("user_id")
-    .eq("org_id", orgId)
+  const { data: blocked, error: blockedError } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select("user_id"))
     .in("user_id", others)
     .or("status.eq.removed,suspended_at.not.is.null");
   if (blockedError) throw blockedError;
@@ -225,11 +220,9 @@ export async function applyStatusChange(
   }: StatusChangeInput,
 ): Promise<StatusChangeResult> {
   const { isGridmaster, isSuperAdmin } = actor;
-  const { data: currentRow, error: currentError } = await serviceClient
-    .from("employees")
-    .select(EMPLOYEE_COLS)
+  const { data: currentRow, error: currentError } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("id", empId)
-    .eq("org_id", orgId)
     .single();
 
   if (currentError) throw currentError;
@@ -287,11 +280,9 @@ export async function applyStatusChange(
     !isSuperAdmin &&
     currentEmployee.userId
   ) {
-    const { data: targetMembership, error: targetError } = await serviceClient
-      .from("organization_memberships")
-      .select("org_role")
+    const { data: targetMembership, error: targetError } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role"))
       .eq("user_id", currentEmployee.userId)
-      .eq("org_id", orgId)
       .maybeSingle();
     if (targetError) throw targetError;
     if (!canOffboardAtTier(actor, targetMembership?.org_role)) {
@@ -465,19 +456,17 @@ export async function applyStatusChange(
   // membership would — the same guard DELETE /api/organizations/access
   // applies before letting a super_admin be removed.
   if ((action === "remove" || action === "suspend") && currentEmployee.userId) {
-    const { data: targetMembership } = await serviceClient
-      .from("organization_memberships")
-      .select("org_role")
+    const { data: targetMembership } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("org_role"))
       .eq("user_id", currentEmployee.userId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle();
 
     if (targetMembership?.org_role === "super_admin") {
-      const { count } = await serviceClient
-        .from("organization_memberships")
-        .select("*", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      const { count } = await orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.select("*", { count: "exact", head: true }),
+        )
         .eq("org_role", "super_admin")
         .is("archived_at", null);
 
@@ -695,11 +684,9 @@ export async function applyStatusChange(
       break;
   }
 
-  const { data: updatedRow, error: updateError } = await serviceClient
-    .from("employees")
-    .update(update)
+  const { data: updatedRow, error: updateError } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.update(update))
     .eq("id", empId)
-    .eq("org_id", orgId)
     .eq("version", expectedVersion)
     .select(EMPLOYEE_COLS)
     .maybeSingle();
@@ -715,11 +702,9 @@ export async function applyStatusChange(
   }
 
   if (!updatedRow) {
-    const { data: latestRow, error: latestError } = await serviceClient
-      .from("employees")
-      .select(EMPLOYEE_COLS)
+    const { data: latestRow, error: latestError } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
       .eq("id", empId)
-      .eq("org_id", orgId)
       .single();
 
     if (latestError) throw latestError;
@@ -822,10 +807,8 @@ export async function offboardRemovedMember(
 ): Promise<void> {
   const { serviceClient, orgId } = context;
   try {
-    const { data, error } = await serviceClient
-      .from("employees")
-      .select("id, version")
-      .eq("org_id", orgId)
+    const { data, error } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id, version"))
       .eq("user_id", userId)
       .neq("status", "removed");
     if (error) throw error;

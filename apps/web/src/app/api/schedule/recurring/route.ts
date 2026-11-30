@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -240,10 +241,8 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        let query = auth.serviceClient
-          .from("recurring_shifts")
-          .select(RECURRING_SHIFT_COLS)
-          .eq("org_id", data.orgId)
+        let query = orgDb(auth.serviceClient, auth.orgId)
+          .query("recurring_shifts", (rows) => rows.select(RECURRING_SHIFT_COLS))
           .order("day_of_week")
           .order("effective_from", { ascending: false });
         if (!data.includeArchived) {
@@ -428,10 +427,10 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { error } = await auth.serviceClient
-          .from("recurring_shifts")
-          .update({ archived_at: new Date().toISOString() })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(auth.serviceClient, auth.orgId)
+          .query("recurring_shifts", (rows) =>
+            rows.update({ archived_at: new Date().toISOString() }),
+          )
           .eq("emp_id", data.employeeId)
           .eq("day_of_week", data.dayOfWeek)
           .is("archived_at", null);
@@ -494,10 +493,10 @@ export async function POST(req: NextRequest) {
               });
               if (error) throw error;
             } else {
-              const { error } = await auth.serviceClient
-                .from("recurring_shifts")
-                .update({ archived_at: new Date().toISOString() })
-                .eq("org_id", data.orgId)
+              const { error } = await orgDb(auth.serviceClient, auth.orgId)
+                .query("recurring_shifts", (rows) =>
+                  rows.update({ archived_at: new Date().toISOString() }),
+                )
                 .eq("emp_id", change.employeeId)
                 .eq("day_of_week", change.dayOfWeek)
                 .is("archived_at", null);
@@ -564,11 +563,9 @@ export async function POST(req: NextRequest) {
         }
 
         // The person and every shift must belong to this organization.
-        const { data: employee, error: employeeError } = await auth.serviceClient
-          .from("employees")
-          .select("id")
+        const { data: employee, error: employeeError } = await orgDb(auth.serviceClient, auth.orgId)
+          .query("employees", (rows) => rows.select("id"))
           .eq("id", data.employeeId)
-          .eq("org_id", data.orgId)
           .maybeSingle();
         if (employeeError) {
           throw employeeError;

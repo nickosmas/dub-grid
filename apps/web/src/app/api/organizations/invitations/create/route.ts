@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import {
   normalizeOptionalUsPhone,
@@ -114,10 +115,10 @@ async function refreshPendingInvitation(
   employeeId: string | null,
   requested: { role: string; departmentIds: number[]; deptAdminIds: number[] },
 ): Promise<RefreshedInvitation | "different-access" | null> {
-  const pending = serviceClient
-    .from("invitations")
-    .select("id, email, token, expires_at, role_to_assign, department_ids, dept_admin_ids")
-    .eq("org_id", orgId)
+  const pending = orgDb(serviceClient, orgId)
+    .query("invitations", (rows) =>
+      rows.select("id, email, token, expires_at, role_to_assign, department_ids, dept_admin_ids"),
+    )
     .ilike("email", escapeLikePattern(email))
     .is("accepted_at", null)
     .is("revoked_at", null)
@@ -139,10 +140,8 @@ async function refreshPendingInvitation(
   // change wins, and the previous pair comes back for a failed send to restore.
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS).toISOString();
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .update({ token, expires_at: expiresAt })
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("invitations", (rows) => rows.update({ token, expires_at: expiresAt }))
     .eq("id", current.id)
     .eq("token", current.token)
     .is("accepted_at", null)
@@ -175,10 +174,8 @@ async function storeInvitationPermissions(
   invitationId: string,
   permissions: Record<string, boolean>,
 ) {
-  const { error } = await serviceClient
-    .from("invitations")
-    .update({ admin_permissions: permissions })
-    .eq("org_id", orgId)
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("invitations", (rows) => rows.update({ admin_permissions: permissions }))
     .eq("id", invitationId);
   if (error) throw error;
 }
@@ -188,10 +185,10 @@ async function restoreRefreshedInvitation(
   orgId: string,
   refreshed: RefreshedInvitation,
 ) {
-  const { error } = await serviceClient
-    .from("invitations")
-    .update({ token: refreshed.previousToken, expires_at: refreshed.previousExpiresAt })
-    .eq("org_id", orgId)
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("invitations", (rows) =>
+      rows.update({ token: refreshed.previousToken, expires_at: refreshed.previousExpiresAt }),
+    )
     .eq("id", refreshed.invitationId)
     .eq("token", refreshed.token);
   if (error) {
@@ -366,10 +363,8 @@ export async function POST(req: NextRequest) {
       });
     } catch (sendError) {
       // Nobody received this link, so it must not stay live.
-      const { error: removeError } = await serviceClient
-        .from("invitations")
-        .delete()
-        .eq("org_id", orgId)
+      const { error: removeError } = await orgDb(serviceClient, orgId)
+        .query("invitations", (rows) => rows.delete())
         .eq("id", invitationId)
         .eq("token", token)
         .is("accepted_at", null);

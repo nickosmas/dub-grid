@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { User } from "@supabase/supabase-js";
@@ -605,17 +606,18 @@ async function saveFocusAreaRow(
     sort_order: focusArea.sortOrder,
   };
   if (focusArea.id) {
-    const { data, error } = await serviceClient
-      .from("focus_areas")
-      .update(row)
-      .eq("org_id", focusArea.orgId)
+    const { data, error } = await orgDb(serviceClient, focusArea.orgId)
+      .query("focus_areas", (rows) => rows.update(row))
       .eq("id", focusArea.id)
       .select()
       .single();
     if (error) throw error;
     return rowToFocusArea(data as Parameters<typeof rowToFocusArea>[0]);
   }
-  const { data, error } = await serviceClient.from("focus_areas").insert(row).select().single();
+  const { data, error } = await orgDb(serviceClient, focusArea.orgId)
+    .insert("focus_areas", row)
+    .select()
+    .single();
   if (error) throw error;
   return rowToFocusArea(data as Parameters<typeof rowToFocusArea>[0]);
 }
@@ -630,20 +632,16 @@ async function removeFocusAreaRow(
   const wantHard = hard === true && !(await focusAreaHasAnyReferencesForOrg(focusAreaId, orgId));
 
   if (wantHard) {
-    const { error } = await serviceClient
-      .from("focus_areas")
-      .delete()
-      .eq("org_id", orgId)
+    const { error } = await orgDb(serviceClient, orgId)
+      .query("focus_areas", (rows) => rows.delete())
       .eq("id", focusAreaId);
     if (error) throw error;
     return true;
   }
 
   const now = new Date().toISOString();
-  const { error: categoryError } = await serviceClient
-    .from("shift_categories")
-    .update({ archived_at: now })
-    .eq("org_id", orgId)
+  const { error: categoryError } = await orgDb(serviceClient, orgId)
+    .query("shift_categories", (rows) => rows.update({ archived_at: now }))
     .eq("focus_area_id", focusAreaId)
     .is("archived_at", null);
   if (categoryError) throw categoryError;
@@ -654,10 +652,8 @@ async function removeFocusAreaRow(
   });
   if (employeeError) throw employeeError;
 
-  const { error } = await serviceClient
-    .from("focus_areas")
-    .update({ archived_at: now })
-    .eq("org_id", orgId)
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("focus_areas", (rows) => rows.update({ archived_at: now }))
     .eq("id", focusAreaId);
   if (error) throw error;
   return false;
@@ -689,7 +685,9 @@ async function shiftAuditDetails(
   ];
   const { data } =
     ids.length > 0
-      ? await serviceClient.from("focus_areas").select("id, name").eq("org_id", orgId).in("id", ids)
+      ? await orgDb(serviceClient, orgId)
+          .query("focus_areas", (rows) => rows.select("id, name"))
+          .in("id", ids)
       : { data: [] };
   const areaName = new Map((data ?? []).map((row) => [row.id as number, row.name as string]));
   return shifts.map((shift) => {
@@ -703,10 +701,8 @@ async function storedShiftAuditDetails(
   orgId: string,
   id: number,
 ) {
-  const { data } = await serviceClient
-    .from("shift_categories")
-    .select("name, focus_area_id")
-    .eq("org_id", orgId)
+  const { data } = await orgDb(serviceClient, orgId)
+    .query("shift_categories", (rows) => rows.select("name, focus_area_id"))
     .eq("id", id)
     .maybeSingle();
   if (!data) return undefined;
@@ -732,19 +728,16 @@ async function saveShiftCategoryRow(
     break_minutes: shiftCategory.breakMinutes ?? null,
   };
   if (shiftCategory.id) {
-    const { data, error } = await serviceClient
-      .from("shift_categories")
-      .update(row)
-      .eq("org_id", shiftCategory.orgId)
+    const { data, error } = await orgDb(serviceClient, shiftCategory.orgId)
+      .query("shift_categories", (rows) => rows.update(row))
       .eq("id", shiftCategory.id)
       .select()
       .single();
     if (error) throw error;
     return rowToShiftCategory(data as Parameters<typeof rowToShiftCategory>[0]);
   }
-  const { data, error } = await serviceClient
-    .from("shift_categories")
-    .insert(row)
+  const { data, error } = await orgDb(serviceClient, shiftCategory.orgId)
+    .insert("shift_categories", row)
     .select()
     .single();
   if (error) throw error;
@@ -814,19 +807,16 @@ async function saveJobRow(
 
   let savedRow;
   if (job.id) {
-    const { data: updated, error } = await serviceClient
-      .from("jobs")
-      .update(row)
-      .eq("org_id", job.orgId)
+    const { data: updated, error } = await orgDb(serviceClient, job.orgId)
+      .query("jobs", (rows) => rows.update(row))
       .eq("id", job.id)
       .select(JOB_COLS)
       .single();
     if (error) throw error;
     savedRow = updated;
   } else {
-    const { data: inserted, error } = await serviceClient
-      .from("jobs")
-      .insert(row)
+    const { data: inserted, error } = await orgDb(serviceClient, job.orgId)
+      .insert("jobs", row)
       .select(JOB_COLS)
       .single();
     if (error) throw error;
@@ -840,9 +830,8 @@ async function saveJobRow(
     p_actor_id: actor.id,
   });
   if (overridesError) throw overridesError;
-  const { data: overrideRows, error: overrideRowsError } = await serviceClient
-    .from("job_shift_overrides")
-    .select("shift_id, start_time, end_time, color")
+  const { data: overrideRows, error: overrideRowsError } = await orgDb(serviceClient, job.orgId)
+    .query("job_shift_overrides", (rows) => rows.select("shift_id, start_time, end_time, color"))
     .eq("job_id", savedRow.id);
   if (overrideRowsError) throw overrideRowsError;
   savedRow.job_shift_overrides = overrideRows ?? [];
@@ -857,10 +846,8 @@ async function replaceCoverageRequirements(
   orgId: string,
   entry: CoverageEntryInput,
 ): Promise<number> {
-  let deleteQuery = serviceClient
-    .from("coverage_requirements")
-    .delete()
-    .eq("org_id", orgId)
+  let deleteQuery = orgDb(serviceClient, orgId)
+    .query("coverage_requirements", (rows) => rows.delete())
     .eq("focus_area_id", entry.focusAreaId)
     .eq("job_id", entry.jobId);
   deleteQuery =
@@ -883,7 +870,7 @@ async function replaceCoverageRequirements(
     }));
 
   if (rows.length > 0) {
-    const { error } = await serviceClient.from("coverage_requirements").insert(rows);
+    const { error } = await orgDb(serviceClient, orgId).insert("coverage_requirements", rows);
     if (error) throw error;
   }
   return rows.length;
@@ -1033,10 +1020,8 @@ async function fetchCertificationsForOrg(
   includeArchived = false,
 ): Promise<NamedItem[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("certifications")
-    .select(NAMED_ITEM_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("certifications", (rows) => rows.select(NAMED_ITEM_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1051,10 +1036,8 @@ async function fetchOrganizationRolesForOrg(
   includeArchived = false,
 ): Promise<NamedItem[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("organization_roles")
-    .select(ORG_ROLE_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("organization_roles", (rows) => rows.select(ORG_ROLE_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1069,10 +1052,8 @@ async function fetchDepartmentsForOrg(
   includeArchived = false,
 ): Promise<Department[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("departments")
-    .select(DEPARTMENT_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("departments", (rows) => rows.select(DEPARTMENT_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1084,10 +1065,8 @@ async function fetchDepartmentsForOrg(
 
 async function fetchFocusAreasForOrg(orgId: string, includeArchived = false): Promise<FocusArea[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("focus_areas")
-    .select(FOCUS_AREA_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1102,10 +1081,8 @@ async function fetchShiftCategoriesForOrg(
   includeArchived = false,
 ): Promise<ShiftCategory[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("shift_categories")
-    .select(SHIFT_CATEGORY_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1123,7 +1100,9 @@ async function fetchJobDefinitionsForOrg(
 ): Promise<JobDefinition[]> {
   const serviceClient = getServiceClient();
   await ensureDefaultShiftJobForOrg(orgId);
-  let query = serviceClient.from("jobs").select(JOB_COLS).eq("org_id", orgId).order("sort_order");
+  let query = orgDb(serviceClient, orgId)
+    .query("jobs", (rows) => rows.select(JOB_COLS))
+    .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
   }
@@ -1136,10 +1115,8 @@ async function fetchJobDefinitionsForOrg(
 
 async function ensureDefaultShiftJobForOrg(orgId: string): Promise<void> {
   const serviceClient = getServiceClient();
-  const { data: existing, error: existingError } = await serviceClient
-    .from("jobs")
-    .select("id, archived_at")
-    .eq("org_id", orgId)
+  const { data: existing, error: existingError } = await orgDb(serviceClient, orgId)
+    .query("jobs", (rows) => rows.select("id, archived_at"))
     .eq("system_key", DEFAULT_SHIFT_JOB_SYSTEM_KEY)
     .maybeSingle();
 
@@ -1147,17 +1124,15 @@ async function ensureDefaultShiftJobForOrg(orgId: string): Promise<void> {
 
   if (existing) {
     if (existing.archived_at != null) {
-      const { error } = await serviceClient
-        .from("jobs")
-        .update({ archived_at: null })
-        .eq("org_id", orgId)
+      const { error } = await orgDb(serviceClient, orgId)
+        .query("jobs", (rows) => rows.update({ archived_at: null }))
         .eq("id", existing.id);
       if (error) throw error;
     }
     return;
   }
 
-  const { error } = await serviceClient.from("jobs").insert({
+  const { error } = await orgDb(serviceClient, orgId).insert("jobs", {
     org_id: orgId,
     name: "Default shift job",
     abbr: "SHIFT",
@@ -1185,7 +1160,9 @@ async function ensureDefaultShiftJobForOrg(orgId: string): Promise<void> {
 async function fetchCoverageRequirementsForOrg(orgId: string): Promise<CoverageRequirement[]> {
   const serviceClient = getServiceClient();
   const [{ data, error }, jobs] = await Promise.all([
-    serviceClient.from("coverage_requirements").select(COVERAGE_REQ_COLS).eq("org_id", orgId),
+    orgDb(serviceClient, orgId).query("coverage_requirements", (rows) =>
+      rows.select(COVERAGE_REQ_COLS),
+    ),
     fetchJobDefinitionsForOrg(orgId, true),
   ]);
 
@@ -1214,10 +1191,8 @@ async function fetchAbsenceTypesForOrg(
   includeArchived = false,
 ): Promise<AbsenceType[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("absence_types")
-    .select(ABSENCE_TYPE_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1232,10 +1207,8 @@ async function fetchIndicatorTypesForOrg(
   includeArchived = false,
 ): Promise<IndicatorType[]> {
   const serviceClient = getServiceClient();
-  let query = serviceClient
-    .from("indicator_types")
-    .select(INDICATOR_TYPE_COLS)
-    .eq("org_id", orgId)
+  let query = orgDb(serviceClient, orgId)
+    .query("indicator_types", (rows) => rows.select(INDICATOR_TYPE_COLS))
     .order("sort_order");
   if (!includeArchived) {
     query = query.is("archived_at", null);
@@ -1265,10 +1238,8 @@ async function fetchAssignmentDefinitionsForOrg(orgId: string, includeArchived =
 
 async function loadActiveRecurringStateDependencies(orgId: string) {
   const serviceClient = getServiceClient();
-  const { data, error } = await serviceClient
-    .from("recurring_shifts")
-    .select("id, state")
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("recurring_shifts", (rows) => rows.select("id, state"))
     .is("archived_at", null);
 
   if (error) throw error;
@@ -1302,10 +1273,9 @@ type RecurringStateRow = { id: string; state: ScheduleCellState };
 
 async function loadAllRecurringStates(orgId: string): Promise<RecurringStateRow[]> {
   const serviceClient = getServiceClient();
-  const { data, error } = await serviceClient
-    .from("recurring_shifts")
-    .select("id, state")
-    .eq("org_id", orgId);
+  const { data, error } = await orgDb(serviceClient, orgId).query("recurring_shifts", (rows) =>
+    rows.select("id, state"),
+  );
   if (error) throw error;
   return (data ?? []) as RecurringStateRow[];
 }
@@ -1318,20 +1288,16 @@ async function anyScheduleCellSegment(
   column: "shift_id" | "job_id",
   id: number,
 ): Promise<boolean> {
-  const { count, error } = await getServiceClient()
-    .from("schedule_cell_segments")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const { count, error } = await orgDb(getServiceClient(), orgId)
+    .query("schedule_cell_segments", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq(column, id);
   if (error) throw error;
   return (count ?? 0) > 0;
 }
 
 async function anyScheduleCellSnapshot(orgId: string, absenceTypeId: number): Promise<boolean> {
-  const { count, error } = await getServiceClient()
-    .from("schedule_cell_snapshots")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const { count, error } = await orgDb(getServiceClient(), orgId)
+    .query("schedule_cell_snapshots", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("absence_type_id", absenceTypeId);
   if (error) throw error;
   return (count ?? 0) > 0;
@@ -1374,35 +1340,23 @@ async function focusAreaHasAnyReferencesForOrg(
   const serviceClient = getServiceClient();
   const [shiftCatRes, scheduleCellRes, scheduleNoteRes, coverageRes, employeeRes, jobRes] =
     await Promise.all([
-      serviceClient
-        .from("shift_categories")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("shift_categories", (rows) => rows.select("id", { count: "exact", head: true }))
         .eq("focus_area_id", focusAreaId),
-      serviceClient
-        .from("schedule_cells")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("schedule_cells", (rows) => rows.select("id", { count: "exact", head: true }))
         .eq("focus_area_id", focusAreaId),
-      serviceClient
-        .from("schedule_notes")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("schedule_notes", (rows) => rows.select("id", { count: "exact", head: true }))
         .eq("focus_area_id", focusAreaId),
-      serviceClient
-        .from("coverage_requirements")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
         .eq("focus_area_id", focusAreaId),
-      serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .contains("focus_area_ids", [focusAreaId]),
-      serviceClient
-        .from("jobs")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
         .contains("focus_area_ids", [focusAreaId]),
     ]);
   return (
@@ -1426,32 +1380,26 @@ async function departmentRefCheckForOrg(
 ): Promise<DepartmentRefCheck> {
   const serviceClient = getServiceClient();
   const [employeeRes, roleRes, certRes, jobRes, membershipRes, faRes] = await Promise.all([
-    serviceClient
-      .from("employees")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("department_ids", [deptId]),
-    serviceClient
-      .from("organization_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("organization_roles", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("department_ids", [deptId]),
-    serviceClient
-      .from("certifications")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("certifications", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("department_ids", [deptId]),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("department_ids", [deptId]),
-    serviceClient
-      .from("organization_memberships")
-      .select("user_id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) =>
+        rows.select("user_id", { count: "exact", head: true }),
+      )
       .contains("department_ids", [deptId]),
-    serviceClient.from("focus_areas").select("id").eq("org_id", orgId).eq("department_id", deptId),
+    orgDb(serviceClient, orgId)
+      .query("focus_areas", (rows) => rows.select("id"))
+      .eq("department_id", deptId),
   ]);
 
   const nonStructural =
@@ -1480,15 +1428,11 @@ async function departmentRefCheckForOrg(
 async function roleHasAnyReferencesForOrg(roleId: number, orgId: string): Promise<boolean> {
   const serviceClient = getServiceClient();
   const [employeeRes, jobRes] = await Promise.all([
-    serviceClient
-      .from("employees")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("role_ids", [roleId]),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("eligible_role_ids", [roleId]),
   ]);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
@@ -1500,15 +1444,11 @@ async function certificationHasAnyReferencesForOrg(
 ): Promise<boolean> {
   const serviceClient = getServiceClient();
   const [employeeRes, jobRes] = await Promise.all([
-    serviceClient
-      .from("employees")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
       .eq("certification_id", certId),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .contains("required_certification_ids", [certId]),
   ]);
   return (employeeRes.count ?? 0) > 0 || (jobRes.count ?? 0) > 0;
@@ -1516,10 +1456,8 @@ async function certificationHasAnyReferencesForOrg(
 
 async function jobHasAnyReferencesForOrg(jobId: number, orgId: string): Promise<boolean> {
   const serviceClient = getServiceClient();
-  const coverageRes = await serviceClient
-    .from("coverage_requirements")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const coverageRes = await orgDb(serviceClient, orgId)
+    .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("job_id", jobId);
   if ((coverageRes.count ?? 0) > 0) return true;
 
@@ -1537,10 +1475,8 @@ async function shiftCategoryHasAnyReferencesForOrg(
   orgId: string,
 ): Promise<boolean> {
   const serviceClient = getServiceClient();
-  const coverageRes = await serviceClient
-    .from("coverage_requirements")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const coverageRes = await orgDb(serviceClient, orgId)
+    .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("preferred_shift_id", categoryId);
   if ((coverageRes.count ?? 0) > 0) return true;
 
@@ -1558,10 +1494,8 @@ async function absenceTypeHasAnyReferencesForOrg(
   orgId: string,
 ): Promise<boolean> {
   const serviceClient = getServiceClient();
-  const shiftReqRes = await serviceClient
-    .from("shift_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const shiftReqRes = await orgDb(serviceClient, orgId)
+    .query("shift_requests", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("absence_type_id", absenceTypeId);
   if ((shiftReqRes.count ?? 0) > 0) return true;
 
@@ -1579,10 +1513,8 @@ async function indicatorTypeHasAnyReferencesForOrg(
   orgId: string,
 ): Promise<boolean> {
   const serviceClient = getServiceClient();
-  const noteRes = await serviceClient
-    .from("schedule_notes")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const noteRes = await orgDb(serviceClient, orgId)
+    .query("schedule_notes", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("indicator_type_id", indicatorTypeId);
   return (noteRes.count ?? 0) > 0;
 }
@@ -1595,18 +1527,14 @@ async function checkRoleDependenciesForOrg(
   const serviceClient = getServiceClient();
   const [employeeRes, jobRes, hasAny] = await Promise.all([
     withoutHiddenStaff(
-      serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .is("archived_at", null)
         .contains("role_ids", [roleId]),
       hiddenUserIds,
     ),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
       .contains("eligible_role_ids", [roleId]),
     roleHasAnyReferencesForOrg(roleId, orgId),
@@ -1629,19 +1557,15 @@ async function checkCertificationDependenciesForOrg(
   const serviceClient = getServiceClient();
   const [employeeRes, assignments, jobRes, hasAny] = await Promise.all([
     withoutHiddenStaff(
-      serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .is("archived_at", null)
         .eq("certification_id", certId),
       hiddenUserIds,
     ),
     fetchAssignmentDefinitionsForOrg(orgId, true),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
       .contains("required_certification_ids", [certId]),
     certificationHasAnyReferencesForOrg(certId, orgId),
@@ -1676,24 +1600,18 @@ async function checkDepartmentDependenciesForOrg(
   const serviceClient = getServiceClient();
   const [employeeRes, roleRes, jobRes, refCheck] = await Promise.all([
     withoutHiddenStaff(
-      serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .is("archived_at", null)
         .contains("department_ids", [deptId]),
       hiddenUserIds,
     ),
-    serviceClient
-      .from("organization_roles")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("organization_roles", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
       .contains("department_ids", [deptId]),
-    serviceClient
-      .from("jobs")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
       .contains("department_ids", [deptId]),
     departmentRefCheckForOrg(deptId, orgId),
@@ -1717,24 +1635,18 @@ async function checkFocusAreaDependenciesForOrg(
   const serviceClient = getServiceClient();
   const [employeeRes, shiftCatRes, coverageRes, hasAny] = await Promise.all([
     withoutHiddenStaff(
-      serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .is("archived_at", null)
         .contains("focus_area_ids", [focusAreaId]),
       hiddenUserIds,
     ),
-    serviceClient
-      .from("shift_categories")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("shift_categories", (rows) => rows.select("id", { count: "exact", head: true }))
       .is("archived_at", null)
       .eq("focus_area_id", focusAreaId),
-    serviceClient
-      .from("coverage_requirements")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
       .eq("focus_area_id", focusAreaId),
     focusAreaHasAnyReferencesForOrg(focusAreaId, orgId),
   ]);
@@ -1764,10 +1676,8 @@ async function checkShiftCategoryDependenciesForOrg(
   const [scheduleCount, recurringStates, coverageRes, hasAny] = await Promise.all([
     countScheduleCellUsage(orgId, { shiftId: categoryId }),
     loadActiveRecurringStateDependencies(orgId),
-    serviceClient
-      .from("coverage_requirements")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
       .eq("preferred_shift_id", categoryId),
     shiftCategoryHasAnyReferencesForOrg(categoryId, orgId),
   ]);
@@ -1795,10 +1705,8 @@ async function checkJobDependenciesForOrg(jobId: number, orgId: string): Promise
   const [scheduleCount, recurringStates, coverageRes, hasAny] = await Promise.all([
     countScheduleCellUsage(orgId, { jobId }),
     loadActiveRecurringStateDependencies(orgId),
-    serviceClient
-      .from("coverage_requirements")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("coverage_requirements", (rows) => rows.select("id", { count: "exact", head: true }))
       .eq("job_id", jobId),
     jobHasAnyReferencesForOrg(jobId, orgId),
   ]);
@@ -1851,10 +1759,8 @@ async function checkIndicatorTypeDependenciesForOrg(
   orgId: string,
 ): Promise<DependencyInfo> {
   const serviceClient = getServiceClient();
-  const noteRes = await serviceClient
-    .from("schedule_notes")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const noteRes = await orgDb(serviceClient, orgId)
+    .query("schedule_notes", (rows) => rows.select("id", { count: "exact", head: true }))
     .eq("indicator_type_id", indicatorTypeId);
   const count = noteRes.count ?? 0;
   return withAnyRefs(
@@ -2215,10 +2121,8 @@ export async function POST(req: NextRequest) {
         });
       }
       case "restoreCertification": {
-        const { error } = await serviceClient
-          .from("certifications")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("certifications", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.certifications(data.orgId));
@@ -2322,10 +2226,8 @@ export async function POST(req: NextRequest) {
         });
       }
       case "restoreOrganizationRole": {
-        const { error } = await serviceClient
-          .from("organization_roles")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("organization_roles", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.orgRoles(data.orgId));
@@ -2380,10 +2282,8 @@ export async function POST(req: NextRequest) {
 
         if (cascadeFocusAreaIds.length > 0) {
           for (const batch of chunkNumberIds(cascadeFocusAreaIds)) {
-            const { error } = await serviceClient
-              .from("focus_areas")
-              .delete()
-              .eq("org_id", data.orgId)
+            const { error } = await orgDb(serviceClient, data.orgId)
+              .query("focus_areas", (rows) => rows.delete())
               .in("id", batch);
             if (error) throw error;
           }
@@ -2437,10 +2337,8 @@ export async function POST(req: NextRequest) {
         });
       }
       case "restoreDepartment": {
-        const { error } = await serviceClient
-          .from("departments")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("departments", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.departments(data.orgId), CacheKey.orgDirectory(data.orgId));
@@ -2558,10 +2456,8 @@ export async function POST(req: NextRequest) {
         });
       }
       case "restoreFocusArea": {
-        const { error } = await serviceClient
-          .from("focus_areas")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("focus_areas", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.focusAreas(data.orgId));
@@ -2626,17 +2522,15 @@ export async function POST(req: NextRequest) {
           !(await shiftCategoryHasAnyReferencesForOrg(data.itemId, data.orgId));
 
         if (wantHard) {
-          const { error } = await serviceClient
-            .from("shift_categories")
-            .delete()
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("shift_categories", (rows) => rows.delete())
             .eq("id", data.itemId);
           if (error) throw error;
         } else {
-          const { error } = await serviceClient
-            .from("shift_categories")
-            .update({ archived_at: new Date().toISOString() })
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("shift_categories", (rows) =>
+              rows.update({ archived_at: new Date().toISOString() }),
+            )
             .eq("id", data.itemId);
           if (error) throw error;
         }
@@ -2658,10 +2552,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
       case "restoreShiftCategory": {
-        const { error } = await serviceClient
-          .from("shift_categories")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("shift_categories", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.shiftCategories(data.orgId));
@@ -2721,17 +2613,13 @@ export async function POST(req: NextRequest) {
           data.hard === true && !(await jobHasAnyReferencesForOrg(data.itemId, data.orgId));
 
         if (wantHard) {
-          const { error } = await serviceClient
-            .from("jobs")
-            .delete()
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("jobs", (rows) => rows.delete())
             .eq("id", data.itemId);
           if (error) throw error;
         } else {
-          const { error } = await serviceClient
-            .from("jobs")
-            .update({ archived_at: new Date().toISOString() })
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("jobs", (rows) => rows.update({ archived_at: new Date().toISOString() }))
             .eq("id", data.itemId);
           if (error) throw error;
         }
@@ -2751,10 +2639,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
       case "restoreJobDefinition": {
-        const { error } = await serviceClient
-          .from("jobs")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("jobs", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(
@@ -2842,10 +2728,8 @@ export async function POST(req: NextRequest) {
 
         let savedRow;
         if (validatedAbsenceType.absenceType.id) {
-          const { data: updated, error } = await serviceClient
-            .from("absence_types")
-            .update(row)
-            .eq("org_id", row.org_id)
+          const { data: updated, error } = await orgDb(serviceClient, row.org_id)
+            .query("absence_types", (rows) => rows.update(row))
             .eq("id", validatedAbsenceType.absenceType.id)
             .select()
             .maybeSingle();
@@ -2858,9 +2742,8 @@ export async function POST(req: NextRequest) {
           }
           savedRow = updated;
         } else {
-          const { data: inserted, error } = await serviceClient
-            .from("absence_types")
-            .insert(row)
+          const { data: inserted, error } = await orgDb(serviceClient, row.org_id)
+            .insert("absence_types", row)
             .select()
             .single();
           if (error) throw error;
@@ -2891,17 +2774,15 @@ export async function POST(req: NextRequest) {
           data.hard === true && !(await absenceTypeHasAnyReferencesForOrg(data.itemId, data.orgId));
 
         if (wantHard) {
-          const { error } = await serviceClient
-            .from("absence_types")
-            .delete()
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("absence_types", (rows) => rows.delete())
             .eq("id", data.itemId);
           if (error) throw error;
         } else {
-          const { error } = await serviceClient
-            .from("absence_types")
-            .update({ archived_at: new Date().toISOString() })
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("absence_types", (rows) =>
+              rows.update({ archived_at: new Date().toISOString() }),
+            )
             .eq("id", data.itemId);
           if (error) throw error;
         }
@@ -2916,10 +2797,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
       case "restoreAbsenceType": {
-        const { error } = await serviceClient
-          .from("absence_types")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("absence_types", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.absenceTypes(data.orgId), CacheKey.absenceTypes(data.orgId, true));
@@ -2946,10 +2825,8 @@ export async function POST(req: NextRequest) {
 
         let savedRow;
         if (validatedIndicatorType.indicatorType.id) {
-          const { data: updated, error } = await serviceClient
-            .from("indicator_types")
-            .update(row)
-            .eq("org_id", row.org_id)
+          const { data: updated, error } = await orgDb(serviceClient, row.org_id)
+            .query("indicator_types", (rows) => rows.update(row))
             .eq("id", validatedIndicatorType.indicatorType.id)
             .select()
             .maybeSingle();
@@ -2962,9 +2839,8 @@ export async function POST(req: NextRequest) {
           }
           savedRow = updated;
         } else {
-          const { data: inserted, error } = await serviceClient
-            .from("indicator_types")
-            .insert(row)
+          const { data: inserted, error } = await orgDb(serviceClient, row.org_id)
+            .insert("indicator_types", row)
             .select()
             .single();
           if (error) throw error;
@@ -2990,17 +2866,15 @@ export async function POST(req: NextRequest) {
           !(await indicatorTypeHasAnyReferencesForOrg(data.itemId, data.orgId));
 
         if (wantHard) {
-          const { error } = await serviceClient
-            .from("indicator_types")
-            .delete()
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("indicator_types", (rows) => rows.delete())
             .eq("id", data.itemId);
           if (error) throw error;
         } else {
-          const { error } = await serviceClient
-            .from("indicator_types")
-            .update({ archived_at: new Date().toISOString() })
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(serviceClient, data.orgId)
+            .query("indicator_types", (rows) =>
+              rows.update({ archived_at: new Date().toISOString() }),
+            )
             .eq("id", data.itemId);
           if (error) throw error;
         }
@@ -3015,10 +2889,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
       case "restoreIndicatorType": {
-        const { error } = await serviceClient
-          .from("indicator_types")
-          .update({ archived_at: null })
-          .eq("org_id", data.orgId)
+        const { error } = await orgDb(serviceClient, data.orgId)
+          .query("indicator_types", (rows) => rows.update({ archived_at: null }))
           .eq("id", data.itemId);
         if (error) throw error;
         await cacheDel(CacheKey.indicatorTypes(data.orgId));

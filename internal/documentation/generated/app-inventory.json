@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:cefccb4f5d7b3572fb3a31b5b9974479247101d35f17da717879f0af743688e0",
+  "sourceDigest": "sha256:d56a2d0cb1404c5ed7740131cc5f6c9bf78c2fdbf1a7a59dd01167da1364ecdb",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5344,6 +5344,36 @@
       "source": {
         "path": "supabase/migrations/143_discard_keeps_status_drafts.sql"
       }
+    },
+    {
+      "id": "migration:144_approver_rights_need_their_own_action.sql",
+      "version": "144",
+      "name": "approver_rights_need_their_own_action",
+      "file": "144_approver_rights_need_their_own_action.sql",
+      "sha256": "cd932b195655e42bd67547a015bf467bcde93bd85880e9fac38d7e41f9da98cb",
+      "source": {
+        "path": "supabase/migrations/144_approver_rights_need_their_own_action.sql"
+      }
+    },
+    {
+      "id": "migration:145_approvals_record_their_changes.sql",
+      "version": "145",
+      "name": "approvals_record_their_changes",
+      "file": "145_approvals_record_their_changes.sql",
+      "sha256": "9be16c36fbf58747a646454b4c522ea223a5c374566eb826b42b2c299098414a",
+      "source": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      }
+    },
+    {
+      "id": "migration:146_id_arrays_stay_in_their_organization.sql",
+      "version": "146",
+      "name": "id_arrays_stay_in_their_organization",
+      "file": "146_id_arrays_stay_in_their_organization.sql",
+      "sha256": "26451ccc5810a919e9742b61c650ce19bee3f4c92c9a1b8dd85dcef880ac8313",
+      "source": {
+        "path": "supabase/migrations/146_id_arrays_stay_in_their_organization.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -5837,6 +5867,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.shift_request_changes",
+      "schema": "public",
+      "table": "shift_request_changes",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/145_approvals_record_their_changes.sql"
       }
     },
     {
