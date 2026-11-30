@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeOptionalUsPhone } from "@dubgrid/contracts";
 import { normalizeCoverageRuleConfig } from "@dubgrid/schedule-core";
@@ -277,11 +278,9 @@ export async function PUT(req: NextRequest) {
     // The day off absence must be one of this organization's own, still in use.
     const dayOffAbsenceTypeId = fields.coverageRuleConfig?.dayOffAbsenceTypeId;
     if (dayOffAbsenceTypeId != null) {
-      const { data: dayOffType, error: dayOffError } = await serviceClient
-        .from("absence_types")
-        .select("id")
+      const { data: dayOffType, error: dayOffError } = await orgDb(serviceClient, orgId)
+        .query("absence_types", (rows) => rows.select("id"))
         .eq("id", dayOffAbsenceTypeId)
-        .eq("org_id", orgId)
         .is("archived_at", null)
         .maybeSingle();
       if (dayOffError) throw dayOffError;

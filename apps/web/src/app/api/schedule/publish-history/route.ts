@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
@@ -58,12 +59,12 @@ export async function GET(req: NextRequest) {
   try {
     const limit = parsed.data.limit ?? 20;
     const offset = parsed.data.offset ?? 0;
-    let query = auth.serviceClient
-      .from("publish_history")
-      .select(
-        "id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end)",
+    let query = orgDb(auth.serviceClient, auth.orgId)
+      .query("publish_history", (rows) =>
+        rows.select(
+          "id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end)",
+        ),
       )
-      .eq("org_id", auth.orgId)
       .order("published_at", { ascending: false })
       .range(offset, offset + limit - 1);
     if (parsed.data.startDate) {

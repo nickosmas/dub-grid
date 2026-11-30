@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { z } from "zod";
@@ -29,10 +30,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { data, error } = await auth.serviceClient
-      .from("publish_history")
-      .select("start_date, end_date, published_at, published_by")
-      .eq("org_id", auth.orgId)
+    const { data, error } = await orgDb(auth.serviceClient, auth.orgId)
+      .query("publish_history", (rows) =>
+        rows.select("start_date, end_date, published_at, published_by"),
+      )
       .lte("start_date", parsed.data.rangeEnd)
       .gte("end_date", parsed.data.rangeStart);
     if (error) {

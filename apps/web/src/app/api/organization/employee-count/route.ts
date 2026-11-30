@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -31,10 +32,8 @@ export async function GET(req: NextRequest) {
     }
 
     const { count, error } = await withoutHiddenStaff(
-      orgAuth.serviceClient
-        .from("employees")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", orgAuth.orgId)
+      orgDb(orgAuth.serviceClient, orgAuth.orgId)
+        .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
         .is("archived_at", null),
       await fetchHiddenPeople(orgAuth),
     );
