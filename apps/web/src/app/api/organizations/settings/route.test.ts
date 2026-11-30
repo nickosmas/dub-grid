@@ -617,9 +617,10 @@ describe("PUT /api/organizations/settings", () => {
       const response = await save({ mentoredCoverageCreditPercent: 50, dayOffAbsenceTypeId: 133 });
 
       expect(response.status).toBe(200);
+      // orgDb filters to the organization before the query's own filters (F-202).
       expect(absenceTypeFilters).toEqual([
-        ["eq", "id", 133],
         ["eq", "org_id", "11111111-1111-4111-8111-111111111111"],
+        ["eq", "id", 133],
         ["is", "archived_at", null],
       ]);
       expect(organizationUpdate).toHaveBeenCalledWith(
