@@ -456,13 +456,14 @@ const eslintConfig = defineConfig([
       "apps/web/src/app/api/**/*.{ts,tsx}",
       "apps/web/src/features/**/server/**/*.{ts,tsx}",
       "apps/web/src/features/*/server.ts",
+      "apps/web/src/lib/**/*.{ts,tsx}",
     ],
     ignores: [
       "**/*.test.ts",
       "**/*.test.tsx",
       "**/__tests__/**",
-      "apps/web/src/app/api/mobile/**",
-      "apps/web/src/features/mobile/**",
+      // The browser's own client, bounded by row level security.
+      "apps/web/src/lib/db/**",
       // `[userId]` and the like are folder names here, not glob character classes.
       ...[...Object.keys(CROSS_ORGANIZATION), ...PENDING].map((path) =>
         path.replace(/[[\]]/g, "\\$&"),

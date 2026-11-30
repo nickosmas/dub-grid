@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getRequiredStaffEmailError,
@@ -214,10 +215,10 @@ export async function validateStaffOrgReferences(
   if (roleIds) {
     checks.push(
       (async () => {
-        const { data, error } = await serviceClient
-          .from("organization_roles")
-          .select("id, name, required_certification_ids")
-          .eq("org_id", orgId)
+        const { data, error } = await orgDb(serviceClient, orgId)
+          .query("organization_roles", (rows) =>
+            rows.select("id, name, required_certification_ids"),
+          )
           .is("archived_at", null)
           .in("id", roleIds);
         if (error) throw error;
@@ -251,10 +252,8 @@ export async function validateStaffOrgReferences(
           ]),
         ];
 
-        const { data: certRows, error: certError } = await serviceClient
-          .from("certifications")
-          .select("id, name, abbr")
-          .eq("org_id", orgId)
+        const { data: certRows, error: certError } = await orgDb(serviceClient, orgId)
+          .query("certifications", (rows) => rows.select("id, name, abbr"))
           .in("id", certificationIds);
         if (certError) throw certError;
 

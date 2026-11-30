@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest, after } from "next/server";
 import {
   mobilePersonPermissionsBodySchema,
@@ -90,11 +91,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     if ("response" in assurance) return assurance.response;
   }
 
-  const { data: updated, error } = await auth.serviceClient
-    .from("organization_memberships")
-    .update({ admin_permissions: next })
+  const { data: updated, error } = await orgDb(auth.serviceClient, auth.currentOrg.id)
+    .query("organization_memberships", (rows) => rows.update({ admin_permissions: next }))
     .eq("user_id", membership.user_id)
-    .eq("org_id", auth.currentOrg.id)
     .eq("updated_at", membership.updated_at)
     .select("id")
     .maybeSingle();

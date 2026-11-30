@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 // src/lib/impersonation-server.ts
 // Server-side (Node + Edge compatible) cross-check for the impersonation
 // cookie against the authoritative impersonation_sessions row.
@@ -51,11 +52,9 @@ export async function verifyImpersonationSession(
         .is("deactivated_at", null)
         .is("scheduled_deletion_at", null)
         .maybeSingle(),
-      serviceClient
-        .from("organization_memberships")
-        .select("org_role")
+      orgDb(serviceClient, targetOrgId)
+        .query("organization_memberships", (rows) => rows.select("org_role"))
         .eq("user_id", targetUserId)
-        .eq("org_id", targetOrgId)
         .is("archived_at", null)
         .maybeSingle(),
       serviceClient

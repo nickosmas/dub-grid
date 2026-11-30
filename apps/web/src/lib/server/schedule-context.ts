@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -19,20 +20,14 @@ import { buildShiftChangeResolvers } from "@/lib/shift-change-web";
 /** An organization's focus areas, shifts, jobs and every assignment, archived included. */
 export async function fetchAssignmentContext(serviceClient: SupabaseClient, orgId: string) {
   const [focusAreaResult, shiftCategoryResult, jobResult] = await Promise.all([
-    serviceClient
-      .from("focus_areas")
-      .select(FOCUS_AREA_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS))
       .order("sort_order", { ascending: true }),
-    serviceClient
-      .from("shift_categories")
-      .select(SHIFT_CATEGORY_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
       .order("sort_order", { ascending: true }),
-    serviceClient
-      .from("jobs")
-      .select(JOB_COLS)
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("jobs", (rows) => rows.select(JOB_COLS))
       .order("sort_order", { ascending: true }),
   ]);
 
@@ -73,7 +68,7 @@ export async function fetchShiftChangeResolvers(
 ): Promise<ShiftChangeResolvers> {
   const [context, absenceResult] = await Promise.all([
     fetchAssignmentContext(serviceClient, orgId),
-    serviceClient.from("absence_types").select(ABSENCE_TYPE_COLS).eq("org_id", orgId),
+    orgDb(serviceClient, orgId).query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS)),
   ]);
   if (absenceResult.error) throw absenceResult.error;
   return buildShiftChangeResolvers({

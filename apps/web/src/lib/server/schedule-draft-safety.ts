@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NotePublishChangeState } from "@dubgrid/contracts";
 import {
@@ -24,12 +25,12 @@ export async function fetchScheduleDraftBreakdown(input: {
   // classification compares with. Both reads are paged: unpaged, they stopped
   // at PostgREST's 1,000 rows and the audit summary undercounted silently.
   const cellPage = (from: number, to: number) => {
-    let query = serviceClient
-      .from("schedule_cells")
-      .select(
-        "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, drafts:schedule_cell_snapshots!inner(id, snapshot_kind), snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+    let query = orgDb(serviceClient, input.orgId)
+      .query("schedule_cells", (rows) =>
+        rows.select(
+          "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, drafts:schedule_cell_snapshots!inner(id, snapshot_kind), snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+        ),
       )
-      .eq("org_id", input.orgId)
       .eq("drafts.snapshot_kind", "draft");
     if (input.startDate) query = query.gte("date", input.startDate);
     if (input.endDate) query = query.lte("date", input.endDate);
@@ -40,10 +41,8 @@ export async function fetchScheduleDraftBreakdown(input: {
   };
 
   const notePage = (from: number, to: number) => {
-    let query = serviceClient
-      .from("schedule_notes")
-      .select("id, status")
-      .eq("org_id", input.orgId)
+    let query = orgDb(serviceClient, input.orgId)
+      .query("schedule_notes", (rows) => rows.select("id, status"))
       .in("status", ["draft", "draft_deleted"]);
     if (input.startDate) query = query.gte("date", input.startDate);
     if (input.endDate) query = query.lte("date", input.endDate);
@@ -162,12 +161,12 @@ export async function fetchPendingNotePublishChanges(input: {
   // Paged, not capped: a silently truncated read loses the history for every
   // note past the cap, and the publish that consumed them cannot be replayed.
   const buildPage = (from: number, to: number) =>
-    serviceClient
-      .from("schedule_notes")
-      .select(
-        "id, emp_id, date, focus_area_id, shift_id, job_id, indicator_type_id, status, updated_by, indicator_types(name, color)",
+    orgDb(serviceClient, input.orgId)
+      .query("schedule_notes", (rows) =>
+        rows.select(
+          "id, emp_id, date, focus_area_id, shift_id, job_id, indicator_type_id, status, updated_by, indicator_types(name, color)",
+        ),
       )
-      .eq("org_id", input.orgId)
       .gte("date", input.startDate)
       .lte("date", input.endDate)
       .in("status", ["draft", "draft_deleted"])
@@ -215,7 +214,8 @@ export async function recordNotePublishChanges(input: {
 }): Promise<void> {
   if (input.changes.length === 0) return;
   const serviceClient = input.serviceClient ?? getServiceClient();
-  const { error } = await serviceClient.from("schedule_publish_changes").insert(
+  const { error } = await orgDb(serviceClient, input.orgId).insert(
+    "schedule_publish_changes",
     input.changes.map((change) => ({
       publish_history_id: input.publishHistoryId,
       org_id: input.orgId,

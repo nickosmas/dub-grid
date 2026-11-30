@@ -110,6 +110,7 @@ async function fetchProfileLabels(serviceClient: SupabaseClient, ids: string[]) 
 
 async function fetchEmployeeLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
+  // eslint-disable-next-line design/no-raw-tenant-query -- names the rows of an activity log already read, whichever organization
   const { data, error } = await serviceClient
     .from("employees")
     .select("id, first_name, last_name, email")
@@ -131,6 +132,7 @@ async function fetchEmployeeLabels(serviceClient: SupabaseClient, ids: string[])
 
 async function fetchInvitationLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
+  // eslint-disable-next-line design/no-raw-tenant-query -- names the rows of an activity log already read, whichever organization
   const { data, error } = await serviceClient
     .from("invitations")
     .select("id, first_name, last_name, email")
