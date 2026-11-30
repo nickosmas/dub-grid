@@ -709,6 +709,7 @@ describe("CoveragePanel", () => {
         onPreview: vi.fn(),
         onBuild: vi.fn(),
         onCancel: vi.fn(),
+        onStop: vi.fn(),
         onDone: vi.fn(),
         skippedWords: { ...skippedWords, ...words },
         allowSixthDay,
@@ -874,6 +875,9 @@ describe("CoveragePanel", () => {
           ],
         }),
       });
+      const toggle = section().getByRole("button", { name: "2 people go over 40 hours a week" });
+      expect(section().queryByRole("list", { name: "Over 40 hours a week" })).toBeNull();
+      fireEvent.click(toggle);
       const list = within(section().getByRole("list", { name: "Over 40 hours a week" }));
       expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
         "Ana Crawford 48 hours, week of Sun, Oct 25",
@@ -887,7 +891,7 @@ describe("CoveragePanel", () => {
         status: "ready",
         preview: preview({ fixes: [{ id: "x" }] as CoverageSuggestion[], people: 1 }),
       });
-      expect(section().queryByText("Over 40 hours a week")).not.toBeInTheDocument();
+      expect(section().queryByText(/over 40 hours a week/)).not.toBeInTheDocument();
     });
 
     it("shows five people, then all of them", () => {
@@ -910,17 +914,60 @@ describe("CoveragePanel", () => {
           .getAllByRole("status")
           .find((element) => element.classList.contains("dg-cc-build-progress"));
 
-      it("shows loading, then shifts placed with the share of spots filled", () => {
-        withBuild({ status: "previewing", progress: null });
-        expect(status()).toHaveTextContent("Loading recurring schedules and recent weeks0%");
-        expect(bar()).toHaveAttribute("aria-valuenow", "0");
-        expect(section().getByRole("button", { name: /Generate schedule/ })).toBeDisabled();
+      it("sweeps the bar while loading, with Stop in place of Generate", () => {
+        const build = withBuild({ status: "previewing", progress: null });
+        expect(status()).toHaveTextContent(/^Loading recurring schedules and recent weeks$/);
+        expect(bar()).not.toHaveAttribute("aria-valuenow");
+        expect(section().queryByRole("button", { name: /Generate schedule/ })).toBeNull();
+        expect(section().queryByRole("switch")).toBeNull();
+        fireEvent.click(section().getByRole("button", { name: "Stop" }));
+        expect(build.onStop).toHaveBeenCalledTimes(1);
       });
 
       it("counts the spots filled while placing", () => {
         withBuild({ status: "previewing", progress: { placed: 3, filled: 3, needed: 12 } });
-        expect(status()).toHaveTextContent("3 shifts placed25%");
+        expect(status()).toHaveTextContent("Filling short shifts · 3 placed25%");
         expect(bar()).toHaveAttribute("aria-valuenow", "25");
+      });
+
+      it("gives topping weeks up the rest of the bar", () => {
+        const filling = { placed: 3, filled: 6, needed: 12, phase: "fill" as const, topsUp: true };
+        expect(planningPercent(filling)).toBe(30);
+        expect(planningPercent({ ...filling, filled: 12 })).toBe(60);
+        const topping = {
+          ...filling,
+          placed: 9,
+          phase: "topUp" as const,
+          topUp: { given: 5, total: 20 },
+        };
+        expect(planningPercent(topping)).toBe(70);
+        expect(planningPercent({ ...topping, topUp: { given: 20, total: 20 } })).toBe(100);
+        withBuild({ status: "previewing", progress: topping });
+        expect(status()).toHaveTextContent("Topping up to 5 days a week · 9 placed70%");
+      });
+
+      it("fills the grid in as it plans, read only, then shows the draft again", () => {
+        const planned = buildCoverageMatrix({
+          draft: [snapshot(MON, 1, 3), snapshot(TUE, 3, 3), snapshot(WED, 3, 3)],
+          published: [snapshot(MON, 3, 3), snapshot(TUE, 1, 3), snapshot(WED, 3, 3)],
+          dates: [MON, TUE, WED],
+          publishedDateKeys: ALL_PUBLISHED,
+          isStarted: (s) => s.date === MON,
+        });
+        withBuild({
+          status: "previewing",
+          progress: { placed: 1, filled: 1, needed: 1, matrix: planned },
+        });
+        const wednesday = screen.getByRole("img", { name: /Wednesday, October 28: 3 of 3/ });
+        expect(wednesday).toHaveTextContent("3/3");
+        expect(screen.queryByRole("button", { name: /Wednesday, October 28: / })).toBeNull();
+        expect(screen.getByRole("note")).toHaveTextContent(
+          "Filling in as Auto-build plans. Nothing changes until you apply it.",
+        );
+        cleanup();
+
+        withBuild({ status: "idle" });
+        expect(cell(/Wednesday, October 28: 2 of 3/)).toBeInTheDocument();
       });
 
       it("checks the plan again, then counts the saves, while applying", () => {
@@ -940,6 +987,21 @@ describe("CoveragePanel", () => {
         expect(status()).toHaveTextContent("Saving changes: 12 of 4825%");
         expect(bar()).toHaveAttribute("aria-valuenow", "25");
         expect(section().getByText("1 change for 1 person")).toBeInTheDocument();
+      });
+
+      it("ignores a plan for other dates", () => {
+        const other = buildCoverageMatrix({
+          draft: [snapshot(MON, 3, 3)],
+          published: [snapshot(MON, 3, 3)],
+          dates: [MON],
+          publishedDateKeys: ALL_PUBLISHED,
+          isStarted: () => false,
+        });
+        withBuild({
+          status: "previewing",
+          progress: { placed: 1, filled: 1, needed: 1, matrix: other },
+        });
+        expect(cell(/Wednesday, October 28: 2 of 3/)).toBeInTheDocument();
       });
 
       it("reads a build with nothing to fill as complete", () => {
@@ -1085,7 +1147,7 @@ describe("CoveragePanel", () => {
       it("leaves out empty lists and ends Auto-build with Done", () => {
         const build = built();
         expect(section().queryByText(/Still short/)).not.toBeInTheDocument();
-        expect(section().queryByText("Over 40 hours a week")).not.toBeInTheDocument();
+        expect(section().queryByText(/over 40 hours a week/)).not.toBeInTheDocument();
         fireEvent.click(section().getByRole("button", { name: "Done" }));
         expect(build.onDone).toHaveBeenCalled();
         expect(build.onCancel).not.toHaveBeenCalled();

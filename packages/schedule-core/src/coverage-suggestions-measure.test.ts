@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { measureCoverageChange } from "./coverage-suggestions";
-import { DAY_CN, DAY_MA, ROW_CN, ROW_MA, buildWorld, toDay } from "./coverage-suggestions.fixture";
+import { computeCoverageCategorySnapshots } from "./coverage";
+import { measureCoverageChange, type CoverageDayOverride } from "./coverage-suggestions";
+import {
+  DATE_KEYS,
+  DAY_CN,
+  DAY_MA,
+  EVE_SC,
+  ROW_CN,
+  ROW_MA,
+  buildWorld,
+  toDay,
+  type Week,
+  type WorldDay,
+} from "./coverage-suggestions.fixture";
+import { formatLocalDateKey, parseLocalDateKey } from "./dates";
 
 const MON = "2026-10-26";
 
@@ -102,5 +115,73 @@ describe("measureCoverageChange", () => {
       worsened: 0,
       clearsOver: 0,
     });
+  });
+
+  it("counts every change exactly as a full recount does", () => {
+    let seed = 11;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const people = ["ana", "ben", "cat", "dan", "eve"];
+    const shapes: WorldDay[] = [
+      {},
+      { work: [DAY_MA] },
+      { work: [DAY_CN] },
+      { work: [EVE_SC] },
+      { work: [DAY_MA], mentored: [DAY_MA] },
+      { work: [DAY_CN, EVE_SC] },
+      { absence: 7 },
+    ];
+    const pick = () => shapes[Math.floor(random() * shapes.length)];
+    for (let round = 0; round < 40; round += 1) {
+      const draft: Week = {};
+      for (const person of people) {
+        for (const dateKey of DATE_KEYS) draft[`${person}|${dateKey}`] = pick();
+      }
+      const world = buildWorld({ draft });
+      const overrides: CoverageDayOverride[] = Array.from(
+        { length: 1 + Math.floor(random() * 3) },
+        () => ({
+          employeeId: people[Math.floor(random() * people.length)],
+          dateKey: DATE_KEYS[Math.floor(random() * DATE_KEYS.length)],
+          side: "draft" as const,
+          day: toDay(pick()),
+        }),
+      );
+      const changed = new Map(
+        overrides.map((override) => [`${override.employeeId}|${override.dateKey}`, override.day]),
+      );
+      const dayAfter = (employeeId: string, date: Date) =>
+        changed.get(`${employeeId}|${formatLocalDateKey(date)}`) ??
+        world.draftDay(employeeId, formatLocalDateKey(date));
+      const recount = computeCoverageCategorySnapshots({
+        ...world.coverage,
+        dates: [...new Set(overrides.map((override) => override.dateKey))].map(parseLocalDateKey),
+        assignmentIdsForKey: (employeeId, date) => dayAfter(employeeId, date).assignmentIds,
+        coverageCreditForKey: (employeeId, date, assignmentId) =>
+          dayAfter(employeeId, date).mentoredAssignmentIds.includes(assignmentId)
+            ? world.mentoredCredit
+            : 1,
+      });
+
+      const { effects } = measureCoverageChange(world, overrides);
+      const effectOf = new Map(
+        effects.map((effect) => [`${effect.rowKey}|${effect.dateKey}`, effect]),
+      );
+      for (const snapshot of recount) {
+        const key = `${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`;
+        const effect = effectOf.get(key);
+        const before = world.matrix.rows.find((row) => row.rowKey === snapshot.rowKey)?.cells[
+          DATE_KEYS.indexOf(formatLocalDateKey(snapshot.date))
+        ]?.draft;
+        if (effect) {
+          expect(effect.draftAfter.actual).toBe(snapshot.status.actual);
+          expect(effect.draftAfter.isMet).toBe(snapshot.status.isMet);
+        } else {
+          expect(snapshot.status.actual).toBe(before?.actual);
+        }
+      }
+    }
   });
 });

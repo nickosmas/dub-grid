@@ -27,12 +27,24 @@ export function visibleChange(cell: CoverageMatrixCell): CoverageMatrixCell["cha
   return cell.past ? "none" : cell.change;
 }
 
+// One formatter each: building one per call is slow, and the matrix names every cell's date.
+const LONG_DATE = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
 export function formatLongDate(date: Date): string {
-  return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return LONG_DATE.format(date);
 }
 
 export function formatShortDate(date: Date): string {
-  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return SHORT_DATE.format(date);
 }
 
 /** "Sun, Oct 18 to Sat, Oct 31", or one date when the period is a day. */
