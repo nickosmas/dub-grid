@@ -2353,6 +2353,8 @@ describe("POST /api/schedule/manage upsertShifts", () => {
         select: () => query,
         eq: () => query,
         in: () => query,
+        order: () => query,
+        range: async () => ({ data: rows, error: null }),
         maybeSingle: async () => ({ data: { version: currentVersion }, error: null }),
         then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
           Promise.resolve({ data: rows, error: null }).then(resolve),
@@ -2421,6 +2423,24 @@ describe("POST /api/schedule/manage upsertShifts", () => {
         cell: expect.objectContaining({ version: 3 }),
       });
     });
+  });
+
+  it("reads every cell's Before state in one query, not twice per cell (F-148)", async () => {
+    const { auditInsert } = stubTables(employeeIds.map((id) => cellRow(id, 3)));
+
+    const response = await POST(batchRequest(everyCell));
+
+    expect(response.status).toBe(200);
+    expect(serviceRpc).not.toHaveBeenCalledWith(
+      "get_schedule_cell_snapshot_payload",
+      expect.anything(),
+    );
+    expect(auditInsert).toHaveBeenCalledTimes(3);
+    for (const [row] of auditInsert.mock.calls) {
+      expect(row).toMatchObject({
+        details: { before: { kind: "absence", absenceTypeId: 7, segments: [] } },
+      });
+    }
   });
 
   it("reports a conflicted and a refused cell without failing the others", async () => {

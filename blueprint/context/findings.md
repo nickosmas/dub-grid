@@ -310,13 +310,13 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** still open (latest definition in 092). A rewrite must keep `ORDER BY c.id` (the lock order shared with discard) and the 114/116 organization advisory lock.
 
-### F-148 [P2] open - Batch cell saves query per cell
+### F-148 [P2] fixed - Batch cell saves query per cell
 
 **File:** `apps/web/src/app/api/schedule/manage/route.ts:1502` (`Promise.all` over up to 50 cells), `:1037-1058`, `:805-808` (`readCellStateForAudit`), `:949+`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** Each cell makes two before-state reads, an RPC, possibly a note clear and an audit insert. That is about 150-200 round trips per 50-cell batch, which is how bulk edits, paste and Auto-build Apply save.
 **Suggested fix:** One before-state read and one audit insert per batch, with bounded concurrency. A set-based RPC later.
-**Resolution:**
+**Resolution:** Fixed in two parts. #749 (fix/schedule bulk saves) caps a batch at 8 cells in flight (`saveCellsInTurn`) and retries a cell whose connection drops. perf/batch-cell-saves (2026-11-30) reads every cell's Before state in one paged query (`readCellStatesForAudit`) instead of two `get_schedule_cell_snapshot_payload` calls per cell, so a 50-cell save makes 1 read where it made 100; the query applies the function's own rule (the draft snapshot, else the published one, segments in position order) and the snapshot time columns are text both ways, so the activity log's Before is unchanged. Each cell keeps its own write RPC and note clear, so its saved, conflict or error outcome stands alone; a set-based write RPC was not needed once concurrency was capped. A route test checks the batch makes no per-cell before-state call and still records each Before.
 **Update 2026-11-13 (re-check against dev):** partly fixed: the audit insert runs in `after()` (#286). Two reads and an RPC per cell with no concurrency cap remain; a set-based version must keep the per-cell saved, conflict and error outcomes.
 
 ### F-149 [P3] open - Smaller server data costs
