@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { subscribeOrgScopedRealtime, type RealtimeChangePayload } from "@dubgrid/realtime-core";
 import * as Sentry from "@/lib/sentry";
-import { broadcastInvalidation } from "@/lib/cache-broadcast";
 import { queryKeys } from "@/lib/query-keys";
 import { uniqueKeys } from "@/lib/realtime-invalidation";
 import { getBrowserSupabaseClient } from "@/features/account/client";
@@ -209,6 +208,8 @@ export function getOrgRealtimeFlushKeys(
 /**
  * Invalidates each key once per flush. A cell save touches three tables that
  * share keys, and the default cancelRefetch restarted the same fetch for each.
+ * Other tabs aren't told: each has its own subscription and hears the same
+ * change, so passing it on made every tab refetch twice (F-163).
  */
 export function invalidateOrgRealtimeQueries(
   queryClient: QueryClient,
@@ -218,7 +219,6 @@ export function invalidateOrgRealtimeQueries(
 ): void {
   for (const queryKey of getOrgRealtimeFlushKeys(orgId, tables, publishedChanged)) {
     void queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
-    broadcastInvalidation(queryKey);
   }
 }
 
