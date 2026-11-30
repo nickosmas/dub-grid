@@ -397,10 +397,10 @@ export async function resolveMobileAuthContext<
     serviceClient: SupabaseClient,
     orgId: string,
   ) => Promise<TOrganizationRow | null>;
-  fetchPlatformRole: (
+  fetchProfileAccess: (
     serviceClient: SupabaseClient,
     userId: string,
-  ) => Promise<PlatformRole | null>;
+  ) => Promise<{ platformRole: PlatformRole | null; accountDisabled: boolean }>;
   mapOrganization: (row: TOrganizationRow) => TOrganization;
   /**
    * Verifies the access token and returns its claims, without calling
@@ -470,8 +470,8 @@ export async function resolveMobileAuthContext<
   // after enrolling, so a client that skips that call leaves it false, and a
   // stale `false` is exactly the direction that reopens the bypass.
   const userResult = startEarly(() => input.serviceClient.auth.getUser(input.accessToken));
-  const platformRoleResult = startEarly(() =>
-    input.fetchPlatformRole(input.serviceClient, verified.userId),
+  const profileAccessResult = startEarly(() =>
+    input.fetchProfileAccess(input.serviceClient, verified.userId),
   );
   const membershipRowsResult = startEarly(() =>
     input.fetchMemberships(input.serviceClient, verified.userId),
@@ -513,7 +513,13 @@ export async function resolveMobileAuthContext<
     throw new MobileApiRequestError(401, "Two-factor authentication required");
   }
 
-  const platformRole = (await platformRoleResult) ?? "none";
+  const profileAccess = await profileAccessResult;
+  // The token hook refuses these accounts at the next refresh; this covers the
+  // token the phone already holds, as the web's permission gate does (F-205).
+  if (profileAccess.accountDisabled) {
+    throw new MobileApiRequestError(403, ACCOUNT_DISABLED_MESSAGE, ACCOUNT_DISABLED_CODE);
+  }
+  const platformRole = profileAccess.platformRole ?? "none";
   if (platformRole === "gridmaster") {
     throw new MobileApiRequestError(403, "Gridmaster mobile access is not supported");
   }
