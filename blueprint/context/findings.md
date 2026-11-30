@@ -178,7 +178,7 @@
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** While the panel is open, the clock tick changes `hasDateAndTimeStarted`. That rebuilds `coverageMatrix` and re-runs the whole engine every 30s even when nothing changed, and again on every save and peer broadcast. Its own speed test measures about 40ms on a laptop for 40 people over 14 days, so a slower device lands a long task on whatever the user clicks.
 **Suggested fix:** Round the tick to the next shift start or keep it in a ref, so it changes only when a shift actually starts. Compute suggestions in a transition or a Web Worker (the input is plain data), and debounce after edits.
-**Resolution:**
+**Resolution:** Partly fixed on perf/coverage-clock (2026-11-30): the coverage check reads its own clock, which moves only when `startedShiftsKey` changes (the organization's day and which of its shifts have started), so the 30-second tick no longer rebuilds `coverageMatrix` or re-runs `suggestCoverageFixes` while nothing starts; the clock still ticks every 30s for the time-zone clocks and the grid's own started checks. Still open: the engine still runs synchronously in render on every save and peer broadcast; moving it to a transition or a Web Worker and debouncing after edits remain. Not exercised in a browser: no local organization has coverage requirements, so the panel showed its empty state.
 
 ### F-137 [P2] unverified - Per-save grid commit cost grows with cells
 
