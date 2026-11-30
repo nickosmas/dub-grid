@@ -1,4 +1,3 @@
-import { CHROME_TEXT_BUTTON_HEIGHT } from "../../../shared/components/ChromeTextButton";
 import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
 import { StyleSheet } from "react-native";
 import {
@@ -113,19 +112,27 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingTop: 0,
     },
     meWeekHeader: {
-      gap: mobileSpace.xs,
-    },
-    meWeekTitleRow: {
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "flex-start",
       justifyContent: "space-between",
       gap: mobileSpace.md,
-      minHeight: ICON_CONTROL_SIZE,
+    },
+    // The page's one headline and the line under it, set close.
+    meWeekHeading: {
+      flex: 1,
+      minWidth: 0,
+    },
+    meWeekHeaderActions: {
+      alignItems: "flex-end",
+      gap: mobileSpace.xs,
+    },
+    meWeekNavigatorTitleSlot: {
+      minHeight: mobileText.display.lineHeight,
+      justifyContent: "flex-end",
     },
     meWeekNavigatorTitle: {
       ...mobileText.display,
       color: mobileColors.textPrimary,
-      flexShrink: 1,
     },
     meWeekNavigatorRangeLabel: {
       ...mobileText.body,
@@ -135,12 +142,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       gap: mobileSpace.sm,
-    },
-    meWeekNavigatorRangeRowSteps: {
-      minHeight: CHROME_TEXT_BUTTON_HEIGHT,
-    },
-    meWeekTodaySlot: {
-      marginLeft: "auto",
     },
     meWeekNavigatorActions: {
       flexDirection: "row",

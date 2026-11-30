@@ -6,7 +6,6 @@ import { scheduleNotesForRow } from "../lib/scheduleNotes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { ChromeTextButton } from "../../../shared/components/ChromeTextButton";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
@@ -1464,9 +1463,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               />
             </>
           ) : null}
-          {/* The same control as Home's, so the two headers read as one set. */}
+          {/* The same control as Home's, beside the arrows when split. */}
           {!isSelectedToday && !sideColumn ? (
-            <ChromeTextButton label="Today" onPress={handleGoToToday} />
+            <IconControlButton
+              accessibilityLabel="Today"
+              iconName="refresh-outline"
+              iconStyle={selectedDate > todayDate ? styles.iconControlMirrored : undefined}
+              onPress={handleGoToToday}
+            />
           ) : null}
           {/* Split, alerts stand in the side column. */}
           {sideColumn ? null : <AlertsChromeButton unreadCount={unreadNotificationCount} />}
