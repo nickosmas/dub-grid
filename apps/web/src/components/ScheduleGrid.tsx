@@ -76,6 +76,7 @@ import {
   NamedItem,
   DraftKind,
   PublishChange,
+  HighlightedPublishChange,
   CoverageRequirement,
   AbsenceType,
   ActiveShiftRequestSummary,
@@ -305,10 +306,7 @@ interface LegacyScheduleGridProps {
   restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
   publishedRestOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   /** Returns true if the cell's custom times differ from published times. */
-  publishDiffForKey?: (
-    empId: string,
-    date: Date,
-  ) => (PublishChange & { publishedAt: string; publishedBy: string | null }) | null;
+  publishDiffForKey?: (empId: string, date: Date) => HighlightedPublishChange | null;
   publishedMetadataForKey?: (
     empId: string,
     date: Date,
@@ -435,10 +433,7 @@ interface SectionBlockProps {
   restOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
   publishedRestOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  publishDiffForKey?: (
-    empId: string,
-    date: Date,
-  ) => (PublishChange & { publishedAt: string; publishedBy: string | null }) | null;
+  publishDiffForKey?: (empId: string, date: Date) => HighlightedPublishChange | null;
   publishedMetadataForKey?: (
     empId: string,
     date: Date,
@@ -2376,17 +2371,37 @@ const SectionBlock = memo(function SectionBlock({
                                 minWidth: 0,
                                 borderRadius: "var(--dg-radius-sm)",
                                 border: `1.5px dashed ${scPill?.border ?? "var(--dg-color-warning-border, #F59E0B)"}`,
+                                boxShadow: os.changeHighlight
+                                  ? getPublishDiffRing(
+                                      "new",
+                                      scPill?.border ?? "var(--dg-color-warning-border, #F59E0B)",
+                                    )
+                                  : undefined,
                                 background: scPill?.color ?? "var(--dg-color-surface)",
                                 color: scPill?.text ?? "var(--dg-color-warning-text, #92400E)",
                                 fontSize: "var(--dg-fs-caption)",
                                 fontWeight: 600,
                                 cursor: "pointer",
                                 lineHeight: 1.3,
-                                overflow: "hidden",
+                                // The New chip straddles the top edge (57c).
+                                overflow: os.changeHighlight ? "visible" : "hidden",
                               }}
                             >
                               {os.claimedBy ? (
                                 <RequestCornerFold waitingOn="manager" label={openShiftHint} />
+                              ) : null}
+                              {os.changeHighlight ? (
+                                <GridDiffBadge
+                                  badge={{
+                                    source: "publish",
+                                    kind: "new",
+                                    text: "New",
+                                    tooltip: os.changeHighlight.tooltip,
+                                    topOffset: 0,
+                                    leftOffset: 4,
+                                    overlapPillEdge: true,
+                                  }}
+                                />
                               ) : null}
                               {isMentoredOpenShift ? <MentoredShiftBadge compact /> : null}
                               <span
@@ -2754,12 +2769,19 @@ const SectionBlock = memo(function SectionBlock({
                               timeZone: dateMetadata?.timeZone ?? null,
                             }
                           : dateMetadata;
-                        const publicationLabel = publishedMetadata
+                        // An approved request names what it did and who approved it (57c).
+                        const approvalOutcome = publishDiff?.approvalOutcome ?? null;
+                        const publishedLine = publishedMetadata
                           ? formatPublishedMetadata({
                               ...publishedMetadata,
                               resolvePublisherName,
+                              verb: approvalOutcome ? "Approved" : "Published",
                             })
                           : null;
+                        const publicationLabel =
+                          approvalOutcome && publishedLine
+                            ? `${approvalOutcome.title}\n${publishedLine}`
+                            : publishedLine;
                         const publicationTimeZone = publishedMetadata?.timeZone ?? null;
                         const showsPublishDiff = !!(showPublishDiffOverlay && publishDiff);
                         const publishedLabel = publishedLabelForKey?.(emp.id, date) ?? null;
@@ -3581,8 +3603,27 @@ const SectionBlock = memo(function SectionBlock({
                                           labels.length + (restOfDayAbsenceTypeId != null ? 1 : 0),
                                         )
                                       : null;
+                                    const approvalBadge: GridDiffBadgeConfig | null =
+                                      isPubDiff &&
+                                      approvalOutcome &&
+                                      approvalOutcome.kind !== "deleted"
+                                        ? {
+                                            source: "publish",
+                                            kind: approvalOutcome.kind,
+                                            text: approvalOutcome.label,
+                                            label: approvalOutcome.label,
+                                            tooltip: buildPublishTooltip({
+                                              publishDiff: publishDiff!,
+                                              resolvePublisherName,
+                                              detail: publishChangeText ?? undefined,
+                                              timeZone: publicationTimeZone,
+                                              approvalTitle: approvalOutcome.title,
+                                            }),
+                                          }
+                                        : null;
                                     const publishBadge: GridDiffBadgeConfig | null =
-                                      publishCellBadge
+                                      approvalBadge ??
+                                      (publishCellBadge
                                         ? {
                                             source: "publish",
                                             kind: publishCellBadge.kind,
@@ -3594,7 +3635,7 @@ const SectionBlock = memo(function SectionBlock({
                                               timeZone: publicationTimeZone,
                                             }),
                                           }
-                                        : null;
+                                        : null);
                                     // An absence produces no pill diffs — pills
                                     // are keyed off after-side assignment ids,
                                     // which an absence has none of — so its ring
@@ -3718,9 +3759,11 @@ const SectionBlock = memo(function SectionBlock({
                                           : null);
                                       const singleDraftBorderKind: DraftKind =
                                         singleDraftDiffBorderKind ?? draftKind;
-                                      const singlePublishRingKind =
-                                        publishDiffSummary?.pillDiffs[0]?.borderKind ??
-                                        publishRingKind;
+                                      // An approval's ring takes its chip's color (57c).
+                                      const singlePublishRingKind = approvalBadge
+                                        ? (approvalBadge.kind as ShiftDiffBorderKind)
+                                        : (publishDiffSummary?.pillDiffs[0]?.borderKind ??
+                                          publishRingKind);
                                       const singleAuthorLeftInset = 5 + leadingDividerInset;
                                       const singleAuthorBottomInset = (customTimes ? 3 : 4) + 1;
                                       const singleUsesShiftColor = shouldUseShiftColorForDiffState({
@@ -4998,6 +5041,7 @@ const SectionBlock = memo(function SectionBlock({
                                       ? buildPublishTooltip({
                                           publishDiff,
                                           resolvePublisherName,
+                                          approvalTitle: approvalOutcome?.title,
                                           detail:
                                             publishChangeText ??
                                             (publishDiff.detailsHidden
@@ -5083,6 +5127,10 @@ const SectionBlock = memo(function SectionBlock({
                                           source: isDraftDelete ? "draft" : "publish",
                                           kind: "deleted",
                                           text: "Removed",
+                                          label:
+                                            !isDraftDelete && approvalOutcome
+                                              ? approvalOutcome.label
+                                              : undefined,
                                           tooltip: deletedTooltip,
                                           topOffset: 0,
                                           leftOffset: 4,

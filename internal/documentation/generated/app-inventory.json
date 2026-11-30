@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:142de052c3b636f513aad5a44e04e87b491f4393232990dcc3ade1ccfe03680b",
+  "sourceDigest": "sha256:d56a2d0cb1404c5ed7740131cc5f6c9bf78c2fdbf1a7a59dd01167da1364ecdb",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5363,6 +5363,16 @@
       "sha256": "9be16c36fbf58747a646454b4c522ea223a5c374566eb826b42b2c299098414a",
       "source": {
         "path": "supabase/migrations/145_approvals_record_their_changes.sql"
+      }
+    },
+    {
+      "id": "migration:146_id_arrays_stay_in_their_organization.sql",
+      "version": "146",
+      "name": "id_arrays_stay_in_their_organization",
+      "file": "146_id_arrays_stay_in_their_organization.sql",
+      "sha256": "26451ccc5810a919e9742b61c650ce19bee3f4c92c9a1b8dd85dcef880ac8313",
+      "source": {
+        "path": "supabase/migrations/146_id_arrays_stay_in_their_organization.sql"
       }
     }
   ],

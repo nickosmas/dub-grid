@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import {
   MAX_DAYS_IN_A_ROW_STRETCHED,
+  MAX_DAYS_IN_A_WEEK,
   MAX_DAYS_IN_A_WEEK_STRETCHED,
   WEEKLY_OVERTIME_HOURS,
   formatLocalDateKey,
@@ -17,7 +18,6 @@ import {
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
 import { Loader } from "lucide-react";
-import { ButtonLoading } from "@/components/ButtonSpinner";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
@@ -203,6 +203,42 @@ function SixthDays({ preview, words }: { preview: CoverageBuildPreview; words: S
   );
 }
 
+/** Everyone a build takes past 40 hours: a count, with each person's weeks on request. */
+function OverList({
+  entries,
+  words,
+}: {
+  entries: ReadonlyArray<CoverageOverThreshold>;
+  words: SkippedWords;
+}) {
+  const [open, setOpen] = useState(false);
+  const rows = overThresholdLines(entries, words);
+  const list = useShowAll(rows);
+  if (rows.length === 0) return null;
+  const people = new Set(entries.map((entry) => entry.employeeId)).size;
+  const label = `Over ${WEEKLY_OVERTIME_HOURS} hours a week`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button
+        type="button"
+        className="dg-cc-show-all dg-tabular-nums"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open
+          ? `Hide who goes over ${WEEKLY_OVERTIME_HOURS} hours`
+          : `${pluralize(people, "person goes", "people go")} over ${WEEKLY_OVERTIME_HOURS} hours a week`}
+      </button>
+      {open && (
+        <>
+          <NameList label={label} rows={list.shown} />
+          {list.toggle}
+        </>
+      )}
+    </div>
+  );
+}
+
 function NameList({
   label,
   rows,
@@ -346,7 +382,6 @@ function BuildReport({
 }) {
   const people = useShowAll(buildReportPeople(preview, words));
   const short = useShowAll(preview.shortCells);
-  const over = overThresholdLines(preview.overThreshold, words);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -356,12 +391,7 @@ function BuildReport({
         </p>
         <NameList label="What each person was given" rows={people.shown} />
         {people.toggle}
-        {over.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <div className="dg-cc-caption">Over {WEEKLY_OVERTIME_HOURS} hours a week</div>
-            <NameList label={`Over ${WEEKLY_OVERTIME_HOURS} hours a week`} rows={over} />
-          </div>
-        )}
+        <OverList entries={preview.overThreshold} words={words} />
         <SixthDays preview={preview} words={words} />
         <RecurringSkipped entries={preview.recurringSkipped} words={words} />
         <LeftOut preview={preview} words={words} />
@@ -438,6 +468,8 @@ interface ScheduleBuildSectionProps {
   onPreview: () => void;
   onBuild: () => void;
   onCancel: () => void;
+  /** Stops a build being generated; without it there is no Stop button. */
+  onStop?: () => void;
   /** Ends Auto-build once its result has been read; Cancel's behavior without it. */
   onDone?: () => void;
   /** Words for the people a build names; without them those lists are left out. */
@@ -512,7 +544,6 @@ function PreviewSummary({
   skippedWords?: SkippedWords;
 }) {
   const breakdown = buildBreakdown(preview);
-  const over = skippedWords ? overThresholdLines(preview.overThreshold, skippedWords) : [];
   return (
     <div className="flex flex-col gap-2">
       <div>
@@ -535,12 +566,7 @@ function PreviewSummary({
           <BeforeAfter label="Over" before={preview.overBefore} after={preview.overAfter} />
         )}
       </dl>
-      {over.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="dg-cc-caption">Over {WEEKLY_OVERTIME_HOURS} hours a week</div>
-          <NameList label={`Over ${WEEKLY_OVERTIME_HOURS} hours a week`} rows={over} />
-        </div>
-      )}
+      {skippedWords && <OverList entries={preview.overThreshold} words={skippedWords} />}
       {skippedWords && <SixthDays preview={preview} words={skippedWords} />}
       {skippedWords && <RecurringSkipped entries={preview.recurringSkipped} words={skippedWords} />}
       <LeftOut preview={preview} words={skippedWords} />
@@ -552,7 +578,7 @@ function PreviewSummary({
       )}
       {preview.shortAfter > 0 && (!skippedWords || preview.skipped.length === 0) && (
         <p className="dg-cc-detail-line dg-cc-detail-line--muted">
-          Nobody qualified is free for the shifts left short. Select one to see why.
+          Nobody qualified is free for the shifts left short.
         </p>
       )}
       {skippedWords && <SkippedList people={groupSkipped(preview.skipped, skippedWords)} />}
@@ -560,21 +586,48 @@ function PreviewSummary({
   );
 }
 
-/** Share of the open spots filled so far, 0 to 100; 0 before planning starts. */
+/** The share of the bar filling short shifts takes when weeks are topped up after. */
+const FILL_SHARE = 60;
+
+/**
+ * How far planning has got, 0 to 100; 0 before it starts. Filling short
+ * shifts counts the open spots filled; topping weeks up after it takes the
+ * rest of the bar, counted in days given.
+ */
 export function planningPercent(progress: CoverageBuildProgress | null): number {
   if (!progress) return 0;
-  return progress.needed > 0 ? Math.round((progress.filled / progress.needed) * 100) : 100;
+  const fill = progress.needed > 0 ? Math.min(1, progress.filled / progress.needed) : 1;
+  if (!progress.topsUp) return Math.round(fill * 100);
+  if (progress.phase !== "topUp") return Math.round(fill * FILL_SHARE);
+  const { given = 0, total = 0 } = progress.topUp ?? {};
+  const topped = total > 0 ? Math.min(1, given / total) : 1;
+  return Math.round(FILL_SHARE + topped * (100 - FILL_SHARE));
 }
 
-/** What a build is doing right now, with a bar and its percentage. */
-function BuildProgress({ label, percent }: { label: string; percent: number }) {
-  const shown = Math.max(0, Math.min(100, Math.round(percent)));
+/** What planning is doing: loading, filling short shifts, then topping weeks up. */
+export function planningLabel(progress: CoverageBuildProgress | null): string {
+  if (!progress) return "Loading recurring schedules and recent weeks";
+  const placed = `${formatCoverageNumber(progress.placed)} placed`;
+  return progress.phase === "topUp"
+    ? `Topping up to ${MAX_DAYS_IN_A_WEEK} days a week · ${placed}`
+    : `Filling short shifts · ${placed}`;
+}
+
+/**
+ * What a build is doing right now, with a bar and its percentage. The spinner
+ * and bar move by transform alone, so they keep moving while planning holds
+ * the page; `percent` null draws a bar that sweeps, for work with no count yet.
+ */
+export function BuildProgress({ label, percent }: { label: string; percent: number | null }) {
+  const shown = percent == null ? null : Math.max(0, Math.min(100, Math.round(percent)));
   return (
     <div className="flex flex-col gap-1.5">
       <div className="dg-cc-build-progress dg-tabular-nums" role="status" aria-live="polite">
-        <Loader aria-hidden className="animate-spin shrink-0" size={14} />
+        <span aria-hidden className="dg-cc-spinner">
+          <Loader size={14} />
+        </span>
         <span className="min-w-0 flex-1">{label}</span>
-        <span>{shown}%</span>
+        {shown != null && <span>{shown}%</span>}
       </div>
       <div
         className="dg-cc-progress-track"
@@ -582,9 +635,12 @@ function BuildProgress({ label, percent }: { label: string; percent: number }) {
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={shown}
+        aria-valuenow={shown ?? undefined}
       >
-        <div className="dg-cc-progress-bar" style={{ width: `${shown}%` }} />
+        <div
+          className={`dg-cc-progress-bar${shown == null ? " dg-cc-progress-bar--sweep" : ""}`}
+          style={shown == null ? undefined : { transform: `scaleX(${shown / 100})` }}
+        />
       </div>
     </div>
   );
@@ -598,6 +654,7 @@ export function ScheduleBuildSection({
   onPreview,
   onBuild,
   onCancel,
+  onStop,
   onDone = onCancel,
   skippedWords,
   onSelectCell,
@@ -628,7 +685,7 @@ export function ScheduleBuildSection({
           {state.saved == null ? (
             <BuildProgress
               label="Checking for changes made since generating"
-              percent={planningPercent(state.checking)}
+              percent={state.checking == null ? null : planningPercent(state.checking)}
             />
           ) : (
             <BuildProgress
@@ -682,6 +739,18 @@ export function ScheduleBuildSection({
             </Button>
           </>
         )
+      ) : previewing ? (
+        <>
+          <BuildProgress
+            label={planningLabel(state.progress)}
+            percent={state.progress == null ? null : planningPercent(state.progress)}
+          />
+          {onStop && (
+            <Button type="button" className="dg-btn dg-btn-secondary" onClick={onStop}>
+              Stop
+            </Button>
+          )}
+        </>
       ) : (
         <>
           {!(state.status === "idle" && state.built) && (
@@ -701,7 +770,6 @@ export function ScheduleBuildSection({
                   checked={allowSixthDay}
                   onChange={onAllowSixthDayChange}
                   ariaLabel="Allow 6 days in a week"
-                  disabled={previewing}
                 />
               </div>
               {allowSixthDay && (
@@ -730,16 +798,6 @@ export function ScheduleBuildSection({
               )}
             </div>
           )}
-          {state.status === "previewing" && (
-            <BuildProgress
-              label={
-                state.progress == null
-                  ? "Loading recurring schedules and recent weeks"
-                  : `${state.progress.placed} shifts placed`
-              }
-              percent={planningPercent(state.progress)}
-            />
-          )}
           {state.status === "failed" && (
             <p className="dg-cc-detail-line" role="alert">
               The schedule couldn&apos;t be generated. Try again.
@@ -749,13 +807,11 @@ export function ScheduleBuildSection({
             type="button"
             className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
             onClick={onPreview}
-            disabled={busy || previewing}
+            disabled={busy}
           >
-            <ButtonLoading loading={previewing} spinnerSize={14}>
-              {state.status === "idle" && state.built
-                ? "Fill what's still empty"
-                : "Generate schedule"}
-            </ButtonLoading>
+            {state.status === "idle" && state.built
+              ? "Fill what's still empty"
+              : "Generate schedule"}
           </Button>
         </>
       )}

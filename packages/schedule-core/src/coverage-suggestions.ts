@@ -89,11 +89,17 @@ function sameStatus(left: CoverageStatus | null, right: CoverageStatus | null): 
   );
 }
 
+// A matrix is never changed once built, and a build measures each one many times.
+const cellLookups = new WeakMap<CoverageMatrix, Map<string, CoverageMatrixCell>>();
+
 function cellLookup(matrix: CoverageMatrix): Map<string, CoverageMatrixCell> {
+  const known = cellLookups.get(matrix);
+  if (known) return known;
   const cells = new Map<string, CoverageMatrixCell>();
   for (const row of matrix.rows) {
     for (const cell of row.cells) if (cell) cells.set(`${row.rowKey}|${cell.dateKey}`, cell);
   }
+  cellLookups.set(matrix, cells);
   return cells;
 }
 
@@ -120,6 +126,71 @@ function countSide(
   return new Map(
     snapshots.map((snapshot) => [`${snapshot.rowKey}|${keyOf(snapshot.date)}`, snapshot.status]),
   );
+}
+
+// Counts of an unchanged schedule, by input and side and date. A measure input
+// is never changed once made (a change makes a new one), so they stay true.
+const beforeCounts = new WeakMap<CoverageMeasureInput, Map<string, Map<string, CoverageStatus>>>();
+
+/** {@link countSide} with no overrides, each date counted once per input. */
+function countBefore(
+  input: CoverageMeasureInput,
+  side: CoverageSide,
+  dateKeys: string[],
+): Map<string, CoverageStatus> {
+  let byDate = beforeCounts.get(input);
+  if (!byDate) {
+    byDate = new Map();
+    beforeCounts.set(input, byDate);
+  }
+  const counts = new Map<string, CoverageStatus>();
+  for (const dateKey of dateKeys) {
+    const key = `${side}|${dateKey}`;
+    let day = byDate.get(key);
+    if (!day) {
+      day = countSide(input, side, [dateKey], new Map());
+      byDate.set(key, day);
+    }
+    for (const [cellKey, status] of day) counts.set(cellKey, status);
+  }
+  return counts;
+}
+
+/** The input counting only these people, for their part of each count. */
+function onlyEmployees(
+  input: CoverageMeasureInput,
+  employeeIds: ReadonlySet<string>,
+): CoverageMeasureInput {
+  const employeesByFocusArea = new Map(
+    [...input.coverage.employeesByFocusArea].map(([focusAreaId, employees]) => [
+      focusAreaId,
+      employees.filter((employee) => employeeIds.has(employee.id)),
+    ]),
+  );
+  return { ...input, coverage: { ...input.coverage, employeesByFocusArea } };
+}
+
+/**
+ * Each count with one part of it swapped: `total - partBefore + partAfter`.
+ * A count is a sum over people, so this is the count with the part's days changed.
+ */
+function withPartReplaced(
+  total: Map<string, CoverageStatus>,
+  partBefore: Map<string, CoverageStatus>,
+  partAfter: Map<string, CoverageStatus>,
+): Map<string, CoverageStatus> {
+  const result = new Map<string, CoverageStatus>();
+  for (const [key, status] of total) {
+    const before = partBefore.get(key)?.actual ?? 0;
+    const after = partAfter.get(key)?.actual ?? 0;
+    if (Math.abs(after - before) <= EPSILON) {
+      result.set(key, status);
+      continue;
+    }
+    const actual = Math.round((status.actual - before + after) * 1e6) / 1e6;
+    result.set(key, { ...status, actual, isMet: actual >= status.required });
+  }
+  return result;
 }
 
 /**
@@ -152,12 +223,19 @@ export function measureCoverageChange(
   const touchesPublished = overrides.some((override) => override.side === "published");
   const none = new Map<string, CoverageSuggestionDay>();
 
-  const draftBefore = countSide(input, "draft", dateKeys, none);
-  const draftAfter = countSide(input, "draft", dateKeys, overrideMap);
-  const publishedBefore = touchesPublished ? countSide(input, "published", dateKeys, none) : null;
-  const publishedAfter = touchesPublished
-    ? countSide(input, "published", dateKeys, overrideMap)
-    : null;
+  // Only the people changed count differently, so the after side is the
+  // before side with their own part counted again; the rest is never recounted.
+  const changed = onlyEmployees(input, new Set(overrides.map((override) => override.employeeId)));
+  const afterOf = (side: CoverageSide, before: Map<string, CoverageStatus>) =>
+    withPartReplaced(
+      before,
+      countSide(changed, side, dateKeys, none),
+      countSide(changed, side, dateKeys, overrideMap),
+    );
+  const draftBefore = countBefore(input, "draft", dateKeys);
+  const draftAfter = afterOf("draft", draftBefore);
+  const publishedBefore = touchesPublished ? countBefore(input, "published", dateKeys) : null;
+  const publishedAfter = publishedBefore ? afterOf("published", publishedBefore) : null;
 
   for (const [key, before] of draftBefore) {
     const after = draftAfter.get(key) ?? before;
@@ -1014,6 +1092,14 @@ export interface CoverageBuildProgress {
   placed: number;
   filled: number;
   needed: number;
+  /** Filling short shifts, then topping up weeks; absent from a plan without a top-up. */
+  phase?: "fill" | "topUp";
+  /** Whether weeks are topped up once the short shifts are filled. */
+  topsUp?: boolean;
+  /** While topping up: days given so far, and those given plus those still to try. */
+  topUp?: { given: number; total: number };
+  /** Coverage as the plan so far leaves it. */
+  matrix?: CoverageMatrix;
 }
 
 /**
@@ -1224,7 +1310,9 @@ function* planSteps(
       }
       return assignFix(personId, candidate, overridesHere, measurement);
     };
-    return (): CoverageSuggestion | null => {
+    let given = 0;
+    let remaining = 0;
+    const next = (): CoverageSuggestion | null => {
       for (;;) {
         let neediest: {
           person: CoverageSuggestionPerson;
@@ -1232,11 +1320,13 @@ function* planSteps(
           days: number;
           short: number;
         } | null = null;
+        remaining = 0;
         for (const week of weeks) {
           for (const person of people) {
             if (exhausted.has(`${person.id}|${week}`)) continue;
             const days = rule.weekDays(person.id, week, overrides);
             const short = rule.target(person.id) - days;
+            if (short > 0) remaining += short;
             if (short > 0 && (!neediest || short > neediest.short)) {
               neediest = { person, week, days, short };
             }
@@ -1296,9 +1386,15 @@ function* planSteps(
           count: days,
           others: 0,
         });
+        given += 1;
+        remaining -= 1;
         return chosen;
       }
     };
+    // Days given against those given plus those still worth trying: a week
+    // nobody can fill leaves the count, so the share only ever rises.
+    const progress = () => ({ given, total: given + Math.max(0, remaining) });
+    return { next, progress };
   };
   const peopleById = new Map(input.people.map((person) => [person.id, person]));
   const dayIn = (
@@ -1435,10 +1531,18 @@ function* planSteps(
     });
     for (const fix of next) take(fix);
   };
+  const fillProgress = (): CoverageBuildProgress => ({
+    placed: plan.length,
+    filled: Math.min(filled, needed),
+    needed,
+    phase: "fill",
+    topsUp: options.topUp != null,
+    matrix: current.matrix,
+  });
   const rebalance = function* (): Generator<CoverageBuildProgress> {
     for (let step = 0; step < 200 && rebalanceStep(); step += 1) {
       filled = Math.max(filled, needed - countOpen(current.matrix, options.rowKeys).staffShort);
-      yield { placed: plan.length, filled: Math.min(filled, needed), needed };
+      yield fillProgress();
     }
   };
   const needed = countOpen(current.matrix, options.rowKeys).staffShort;
@@ -1464,14 +1568,22 @@ function* planSteps(
     if (!next) break;
     take(next);
     filled += next.filled;
-    yield { placed: plan.length, filled: Math.min(filled, needed), needed };
+    yield fillProgress();
   }
   yield* rebalance();
   if (options.topUp) {
     const steps = topUpSteps(options.topUp);
-    for (let next = steps(); next; next = steps()) {
+    for (let next = steps.next(); next; next = steps.next()) {
       take(next);
-      yield { placed: plan.length, filled: Math.min(filled, needed), needed };
+      yield {
+        placed: plan.length,
+        filled: Math.min(filled, needed),
+        needed,
+        phase: "topUp",
+        topsUp: true,
+        topUp: steps.progress(),
+        matrix: current.matrix,
+      };
     }
   }
   return finish(current);
@@ -1516,6 +1628,8 @@ export interface CoverageBuildPreview {
   sixthWeeks: { employeeId: string; weekStart: string }[];
   /** People the scheduler left out of the build. */
   excluded: string[];
+  /** Coverage as the build leaves the draft. */
+  matrix?: CoverageMatrix;
 }
 
 /** Short and over cells that have not started, within the given rows. */
@@ -1637,5 +1751,6 @@ function summarizeBuild(
         final.matrix.rows.findIndex((row) => row.rowKey === left.rowKey) -
           final.matrix.rows.findIndex((row) => row.rowKey === right.rowKey),
     ),
+    matrix: after.matrix,
   };
 }
