@@ -909,13 +909,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Since 136 keeps live sandboxes across sign-ins, a leftover sandbox membership blocks an account delete more often (item 4).
 
-### F-222 [P2] unverified - Id arrays aren't bound to the organization
+### F-222 [P2] fixed - Id arrays aren't bound to the organization
 
 **File:** `jobs.focus_area_ids, department_ids, applicable_shift_ids, eligible_role_ids, required_certification_ids`; `organization_roles.department_ids, required_certification_ids`; `certifications.department_ids`; `employees.role_ids, focus_area_ids`
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
 **Why it matters:** Arrays can't carry a foreign key, so F-192's repair doesn't cover them, and an Admin can write the `jobs` arrays through PostgREST. The eligibility SQL that was read ignores foreign ids, but other readers weren't traced. `employees/manage/route.ts:115-117` showed no organization check by grep. Whether production holds a cross-organization value is unknown.
 **Suggested fix:** Check production with a read-only query, then validate these on write as `validate_department_ids` does.
-**Resolution:**
+**Resolution:** Fixed on fix/org-bound-id-arrays by migration 146 (2026-11-28). Triggers on `jobs` (five arrays), `organization_roles` (two) and `certifications` (one) refuse a write that adds an id not belonging to the row's organization (`refuse_foreign_org_ids`, SQLSTATE 23503). Only added ids are checked, so a row already holding a foreign id still saves other edits; archived targets still count, as jobs keep archived shifts (130). The Test Sandbox clone remaps and drops unmapped ids, so it is unaffected. `migration-146-id-arrays-stay-in-their-organization.integration.test.ts` covers each array, own ids, and a legacy row. Production checked 2026-11-28 with the owner's approval, in a read-only transaction: all eight columns hold no id outside the row's organization (nor any that no longer exists), so nothing needs repair.
 **Update 2026-11-13 (re-check against dev):** narrower than written: employees' `role_ids` and `focus_area_ids` are validated by `validateStaffOrgReferences`, and employee writes are server-only (065). The `jobs`, `organization_roles` and `certifications` arrays are still unchecked.
 
 ### F-223 [P3] fixed - Approving a request inside a Test Sandbox is refused

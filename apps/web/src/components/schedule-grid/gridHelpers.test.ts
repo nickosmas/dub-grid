@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftDiffDescriptorResult } from "@/lib/shift-diff-badges";
 import {
+  buildPublishTooltip,
   formatCorrectionLabel,
   formatPublishedMetadata,
   publishCellLevelBadge,
@@ -43,6 +44,49 @@ describe("publishCellLevelBadge", () => {
   it("returns null without a summary", () => {
     expect(publishCellLevelBadge(null, 1)).toBeNull();
     expect(publishCellLevelBadge({ pillDiffs: [pill(null)], cellBadge: null }, 1)).toBeNull();
+  });
+});
+
+describe("an approved request's wording (57c)", () => {
+  const publishDiff = {
+    empId: "emp-1",
+    date: "2026-10-20",
+    kind: "modified" as const,
+    publishedAt: "2026-10-18T14:05:00.000Z",
+    publishedBy: "user-1",
+  };
+  const resolvePublisherName = () => "Nico Kosmas";
+
+  it("says Approved rather than Published", () => {
+    expect(
+      formatPublishedMetadata({
+        publishedAt: publishDiff.publishedAt,
+        publishedBy: "user-1",
+        resolvePublisherName,
+        timeZone: "UTC",
+        verb: "Approved",
+      }),
+    ).toBe("Approved Oct 18, 2026, 2:05 PM UTC by Nico Kosmas.");
+  });
+
+  it("leads the tooltip with what the request did, then who approved it, then the day before", () => {
+    expect(
+      buildPublishTooltip({
+        publishDiff,
+        resolvePublisherName,
+        detail: "Was Day Shift.",
+        timeZone: "UTC",
+        approvalTitle: "Swapped with Carol Henderson",
+      }),
+    ).toBe(
+      "Swapped with Carol Henderson\nApproved Oct 18, 2026, 2:05 PM UTC by Nico Kosmas.\nWas Day Shift.",
+    );
+  });
+
+  it("keeps a publish's tooltip as it was", () => {
+    expect(
+      buildPublishTooltip({ publishDiff, resolvePublisherName, detail: "Was D.", timeZone: "UTC" }),
+    ).toBe("Was D.\nPublished Oct 18, 2026, 2:05 PM UTC by Nico Kosmas.");
   });
 });
 
