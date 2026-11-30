@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   listAdminProfileChangeRequests,
   type ProfileChangeRequestStatus,
@@ -34,12 +36,18 @@ export async function GET(req: NextRequest) {
     );
   }
   const status = (rawStatus as ProfileChangeRequestStatus | null) ?? undefined;
+  const rawEmployeeId = req.nextUrl.searchParams.get("employeeId");
+  const employeeId = rawEmployeeId === null ? undefined : z.guid().safeParse(rawEmployeeId);
+  if (employeeId && !employeeId.success) {
+    return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
+  }
   const requests = await listAdminProfileChangeRequests({
     serviceClient: auth.serviceClient,
     // Effective (sandbox-redirected) org, not the raw query param (M-1).
     orgId: auth.orgId,
     includeAccountDeletion: auth.permissions.isGridmaster || auth.permissions.isSuperAdmin,
     status,
+    requesterEmployeeId: employeeId?.data,
   });
 
   return NextResponse.json({ requests });
