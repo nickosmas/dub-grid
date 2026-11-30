@@ -1281,7 +1281,9 @@ export default function Toolbar({
                   builderStatus || actionsCompact ? builderButtonName(builderStatus) : undefined
                 }
                 // The same face as the toolbar buttons beside it.
-                className="dg-btn dg-btn-secondary"
+                className={`dg-btn dg-btn-secondary${
+                  builderStatus && builderStatus !== "ready" ? " dg-builder-working" : ""
+                }`}
                 style={{
                   borderRadius: "var(--dg-btn-radius)",
                   height: "var(--dg-toolbar-h)",
