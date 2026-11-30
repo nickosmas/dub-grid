@@ -10,6 +10,8 @@ export type GridDiffBadgeConfig = {
   source: "publish" | "draft";
   kind: "new" | "modified" | "time" | "deleted";
   text: string;
+  /** The chip's words when they name what happened rather than the kind, such as "Swapped" (57c). */
+  label?: string;
   tooltip?: string;
   /** Use the cell's full shift detail card instead when it is available. */
   showChangeTooltip?: boolean;
@@ -93,7 +95,7 @@ export function GridDiffBadge({ badge }: { badge: GridDiffBadgeConfig }) {
   const topOffset = badge.topOffset ?? 1;
   const rightOffset = badge.rightOffset ?? 1;
   const leftOffset = badge.leftOffset;
-  const label = getGridDiffBadgeLabel(badge.kind);
+  const label = badge.label ?? getGridDiffBadgeLabel(badge.kind);
   const showChangeTooltip = badge.showChangeTooltip !== false;
   const dataAttributes =
     badge.source === "publish"

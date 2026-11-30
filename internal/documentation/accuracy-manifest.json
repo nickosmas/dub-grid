@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0d6b6eebf8ab7d00e88cf1fd26cc0d21eb0d080aaca2b379fd434430ce8ea7c8"
+      "evidenceFingerprint": "sha256:44a323500cbea953f23ad3e1b38fe0604d22dad1af7edb75e4f2e994d9710dcf"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:83db99b8e4c9ca3dbe7ed120b01c8da5f58068737d25256f4d65a7b1052e51b4"
+      "evidenceFingerprint": "sha256:ec7127e31aa9792ea863134ab093b2f96e0ba5570d2de18ee166e0133dc1e6fe"
     },
     {
       "id": "quickstart",
@@ -238,7 +238,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ffdab7e935cf7993f1aab6a94a494dbacba82f52aeeb38ccbb462b758515070f"
+      "evidenceFingerprint": "sha256:e6d93020e76779c5b6f05a07a9fa00dd613aca34e72838b2799d21037a35af5e"
     },
     {
       "id": "onboarding",
@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:740172fc2a50e279bb2734a731ff82000d403b05d6d88a73031d2f65e7c7ac91"
+      "evidenceFingerprint": "sha256:86cb0acd84acd946e33365b3779ca66f8279feffa06dc35447670f5c0a327042"
     },
     {
       "id": "draft-publish",
@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4b558fceb7f1ccf029464e15a5ce5931b351439b778aea44333d97c82de5166f"
+      "evidenceFingerprint": "sha256:1dab2ae9f025f3f61aa4ab4cb53afa337fddba138e7db9fa85e50e30ff97b928"
     },
     {
       "id": "recurring-shifts",
@@ -503,7 +503,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3062add03b137792a191bd1a391076f3385eb622e2642b0323f71cb86277244e"
+      "evidenceFingerprint": "sha256:b1c515097311138c109ae928b7e54919eed78680c001ed74ce6531a845cbea01"
     },
     {
       "id": "realtime",
@@ -550,7 +550,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b97e06bd53e145dc63b2b28b39755bf784297bfbacdb65ac35268fcca971bc25"
+      "evidenceFingerprint": "sha256:4e73a4cda12c8a1adecb143e6f2d07edae9d0216522e6a9895ee0030afd7c44c"
     },
     {
       "id": "shift-requests",
@@ -621,7 +621,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5b076a96d740d05a06f953a165967c58748895d927b039f87d45766dd6f8df95"
+      "evidenceFingerprint": "sha256:590cb12b8d77cd539ae148006e30f491893ec44d2cf598dc5428c47e2249fc45"
     },
     {
       "id": "dashboard",
@@ -1023,7 +1023,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c2c5215fee70df1ebcc3628fcc06402bb32e7b65368337479a581f07eefdcd12"
+      "evidenceFingerprint": "sha256:044c4a61727597d69af6671049cb2cb75ff95c565d8a15c7e35ebc439287829f"
     },
     {
       "id": "terminology",
@@ -1891,7 +1891,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:eb2892d5e7455b7120a4bc26b7d803122fb09df22e78f95d7ef3ce82bab2a8e0"
+      "evidenceFingerprint": "sha256:1c0682f44523d3e5eb0a06e9772c8e5a592a86f4a190097925e8dd4a30ba06ba"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2001,7 +2001,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:8b0cfa6a9773bd60d2ebc3af65d1d3c3c801fa9099e21802049aaa721beca3d6"
+      "evidenceFingerprint": "sha256:0968955db49244ea479151f77d36ce51202bea5da47730421db692acb736a25d"
     },
     {
       "id": "coverage-open-shifts",
@@ -2052,7 +2052,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:90bdd67b032633cf5fc5e71add9b25b83e32e24e9092ff10989b64982d07a1b5"
+      "evidenceFingerprint": "sha256:0ad3d8c16c46946ac94625a3ec8c27e61b04473cf3db22ab29259975578202b9"
     },
     {
       "id": "mobile-schedule",
@@ -2165,7 +2165,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a817ab3be1621b514e99b917fc4cb813da6290b9d6437c688c3724e24907eda0"
+      "evidenceFingerprint": "sha256:be5701006f96ab2ea380355cb426e9b7494eb0401433bae07dbb929fced02e08"
     }
   ],
   "surfaceExclusions": [
