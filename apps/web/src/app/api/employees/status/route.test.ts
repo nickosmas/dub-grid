@@ -315,7 +315,7 @@ describe("POST /api/employees/status", () => {
     profileSingle.mockResolvedValue({ data: { platform_role: "none" }, error: null });
     employeeCurrentSingle.mockResolvedValue({ data: null, error: null });
 
-    const response = await POST(makeRequest("suspend"));
+    const response = await POST(makeRequest("deactivate"));
 
     expect(response.status).toBe(404);
     expect(employeeUpdate).not.toHaveBeenCalled();
