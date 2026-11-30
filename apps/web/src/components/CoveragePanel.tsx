@@ -409,12 +409,6 @@ export default function CoveragePanel({
                 <span>{comparisonSentence(totals, isPartial)}</span>
               </div>
             )}
-            {canEditShifts && isUnpublished && (
-              <div className="dg-cc-note">
-                Nothing in this period is published yet, so there&apos;s nothing to compare. These
-                counts come from the draft.
-              </div>
-            )}
             <div className="flex flex-wrap items-center gap-2">
               {comparable && (
                 <SpanTabs
