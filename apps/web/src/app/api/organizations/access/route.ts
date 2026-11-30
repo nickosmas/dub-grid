@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -117,13 +118,13 @@ async function fetchOrganizationUser(
   userId: string,
 ): Promise<OrganizationUser | null> {
   const serviceClient = getServiceClient();
-  const { data: membership, error } = await serviceClient
-    .from("organization_memberships")
-    .select(
-      "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
+  const { data: membership, error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) =>
+      rows.select(
+        "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
+      ),
     )
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .maybeSingle();
 
   if (error) throw error;
@@ -348,11 +349,11 @@ export async function PATCH(req: NextRequest) {
       JSON.stringify(nextPermissions ?? null);
 
     if (permissionsChanged) {
-      const { data: updatedMembership, error } = await serviceClient
-        .from("organization_memberships")
-        .update({ admin_permissions: nextPermissions })
+      const { data: updatedMembership, error } = await orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.update({ admin_permissions: nextPermissions }),
+        )
         .eq("user_id", userId)
-        .eq("org_id", orgId)
         .eq("updated_at", latestAfterRole.updatedAt)
         .select("id")
         .maybeSingle();
@@ -483,10 +484,10 @@ export async function DELETE(req: NextRequest) {
     const serviceClient = getServiceClient();
 
     if (currentUser.orgRole === "super_admin") {
-      const { count, error } = await serviceClient
-        .from("organization_memberships")
-        .select("*", { count: "exact", head: true })
-        .eq("org_id", orgId)
+      const { count, error } = await orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) =>
+          rows.select("*", { count: "exact", head: true }),
+        )
         .eq("org_role", "super_admin")
         .is("archived_at", null);
 
@@ -499,14 +500,14 @@ export async function DELETE(req: NextRequest) {
       }
     }
 
-    const { data: updatedMembership, error } = await serviceClient
-      .from("organization_memberships")
-      .update({
-        archived_at: new Date().toISOString(),
-        archived_by: user.id,
-      })
+    const { data: updatedMembership, error } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) =>
+        rows.update({
+          archived_at: new Date().toISOString(),
+          archived_by: user.id,
+        }),
+      )
       .eq("user_id", userId)
-      .eq("org_id", orgId)
       .eq("updated_at", expectedUpdatedAt)
       .select("id")
       .maybeSingle();

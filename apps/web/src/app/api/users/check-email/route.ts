@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
@@ -98,18 +99,14 @@ export async function POST(req: NextRequest) {
       .select("first_name, last_name, platform_role")
       .eq("id", matchedUserId)
       .maybeSingle(),
-    serviceClient
-      .from("organization_memberships")
-      .select("user_id")
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id"))
       .eq("user_id", matchedUserId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle(),
-    serviceClient
-      .from("employees")
-      .select("id")
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id"))
       .eq("user_id", matchedUserId)
-      .eq("org_id", orgId)
       .is("archived_at", null)
       .maybeSingle(),
   ]);

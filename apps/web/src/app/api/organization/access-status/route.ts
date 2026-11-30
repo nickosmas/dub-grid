@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest } from "next/server";
 import { evaluateOrgBillingAccess, ORG_ACCESS_SELECT } from "@/lib/billing-policy";
 import { requireAuthenticatedUserWithClaims } from "@/lib/api-auth";
@@ -42,11 +43,9 @@ export async function GET(req: NextRequest) {
   try {
     const serviceClient = getServiceClient();
     const [membershipResult, profileResult] = await Promise.all([
-      serviceClient
-        .from("organization_memberships")
-        .select("org_role")
+      orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) => rows.select("org_role"))
         .eq("user_id", auth.user.id)
-        .eq("org_id", orgId)
         .is("archived_at", null)
         .maybeSingle(),
       serviceClient

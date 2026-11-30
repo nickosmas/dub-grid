@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
@@ -20,12 +21,12 @@ async function fetchOrganizationUserRows(
   hiddenUserIds: readonly string[],
 ): Promise<OrganizationUser[]> {
   const serviceClient = getServiceClient();
-  const { data: memberships, error } = await serviceClient
-    .from("organization_memberships")
-    .select(
-      "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
+  const { data: memberships, error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) =>
+      rows.select(
+        "id, user_id, org_id, org_role, admin_permissions, joined_at, updated_at, archived_at, archived_by, department_ids, dept_admin_ids, phone, onboarding_completed_at, tooltip_tours_completed",
+      ),
     )
-    .eq("org_id", orgId)
     .is("archived_at", null);
 
   if (error) throw error;

@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { hiddenAbsenceTypeFor } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse } from "next/server";
 import { Timer, withTiming } from "@/lib/server-timing";
@@ -178,53 +179,36 @@ function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string
                 .select(`${ORGANIZATION_COLS}, ${BILLING_ACCESS_SELECT}`)
                 .eq("id", targetOrgId)
                 .single(),
-              serviceClient
-                .from("focus_areas")
-                .select(FOCUS_AREA_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS))
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("shift_categories")
-                .select(SHIFT_CATEGORY_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("jobs")
-                .select(JOB_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("jobs", (rows) => rows.select(JOB_COLS))
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("indicator_types")
-                .select(INDICATOR_TYPE_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("indicator_types", (rows) => rows.select(INDICATOR_TYPE_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("certifications")
-                .select(NAMED_ITEM_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("certifications", (rows) => rows.select(NAMED_ITEM_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("organization_roles")
-                .select(ORG_ROLE_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("organization_roles", (rows) => rows.select(ORG_ROLE_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("departments")
-                .select(DEPARTMENT_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId)
+                .query("departments", (rows) => rows.select(DEPARTMENT_COLS))
                 .is("archived_at", null)
                 .order("sort_order", { ascending: true }),
-              serviceClient
-                .from("coverage_requirements")
-                .select(COVERAGE_REQ_COLS)
-                .eq("org_id", targetOrgId),
-              serviceClient
-                .from("absence_types")
-                .select(ABSENCE_TYPE_COLS)
-                .eq("org_id", targetOrgId)
+              orgDb(serviceClient, targetOrgId).query("coverage_requirements", (rows) =>
+                rows.select(COVERAGE_REQ_COLS),
+              ),
+              orgDb(serviceClient, targetOrgId)
+                .query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS))
                 .order("sort_order", { ascending: true }),
             ]),
           isBootstrapConfigBundle,
@@ -234,18 +218,14 @@ function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string
       // paints, and joining that question to this fan-out means first paint
       // no longer waits on the full roster fetch behind it.
       timeBootstrapStage(timer, deadlineAt, "employee_count", () =>
-        serviceClient
-          .from("employees")
-          .select("id", { count: "exact", head: true })
-          .eq("org_id", targetOrgId)
+        orgDb(serviceClient, targetOrgId)
+          .query("employees", (rows) => rows.select("id", { count: "exact", head: true }))
           .eq("status", "active"),
       ),
       timeBootstrapStage(timer, deadlineAt, "entry_gate", () =>
-        serviceClient
-          .from("organization_memberships")
-          .select("onboarding_completed_at")
+        orgDb(serviceClient, targetOrgId)
+          .query("organization_memberships", (rows) => rows.select("onboarding_completed_at"))
           .eq("user_id", userId)
-          .eq("org_id", targetOrgId)
           .maybeSingle(),
       ),
       // Whether the organization is open to anyone else yet. A member who
@@ -256,10 +236,10 @@ function loadBootstrapData(timer: Timer, deadlineAt: number, targetOrgId: string
       // Deliberately outside the cached config slice, so the wait ends on
       // the next fetch rather than up to a TTL later.
       timeBootstrapStage(timer, deadlineAt, "admin_entry_gate", () =>
-        serviceClient
-          .from("organization_memberships")
-          .select("user_id", { count: "exact", head: true })
-          .eq("org_id", targetOrgId)
+        orgDb(serviceClient, targetOrgId)
+          .query("organization_memberships", (rows) =>
+            rows.select("user_id", { count: "exact", head: true }),
+          )
           .eq("org_role", "super_admin")
           .is("archived_at", null)
           .not("onboarding_completed_at", "is", null),
@@ -273,10 +253,8 @@ async function readSourceOrgRole(
   sourceOrgId: string,
   userId: string,
 ): Promise<"super_admin" | "admin" | "user" | null> {
-  const { data, error } = await getServiceClient()
-    .from("organization_memberships")
-    .select("org_role")
-    .eq("org_id", sourceOrgId)
+  const { data, error } = await orgDb(getServiceClient(), sourceOrgId)
+    .query("organization_memberships", (rows) => rows.select("org_role"))
     .eq("user_id", userId)
     .is("archived_at", null)
     .maybeSingle();

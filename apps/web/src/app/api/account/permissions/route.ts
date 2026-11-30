@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { Timer, withTiming } from "@/lib/server-timing";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -40,11 +41,9 @@ async function getSelfEmploymentFlags(
   orgId: string | null,
 ): Promise<SelfEmploymentFlags> {
   if (!orgId) return NO_SELF_EMPLOYMENT_FLAGS;
-  const { data } = await serviceClient
-    .from("employees")
-    .select("focus_area_ids, department_ids")
+  const { data } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select("focus_area_ids, department_ids"))
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .maybeSingle();
   const focusAreaIds = (data?.focus_area_ids as number[] | null) ?? [];
   const departmentIds = (data?.department_ids as number[] | null) ?? [];
@@ -91,11 +90,9 @@ async function handleGET(req: NextRequest, timer: Timer) {
       );
 
       if (verified) {
-        const { data: targetMembership } = await serviceClient
-          .from("organization_memberships")
-          .select("org_role, admin_permissions")
+        const { data: targetMembership } = await orgDb(serviceClient, verified.targetOrgId)
+          .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
           .eq("user_id", verified.targetUserId)
-          .eq("org_id", verified.targetOrgId)
           .is("archived_at", null)
           .single();
         const targetRole = verified.targetOrgRole as OrganizationRole;
@@ -126,11 +123,9 @@ async function handleGET(req: NextRequest, timer: Timer) {
       orgId ? isCallerInactive(serviceClient, auth.user.id, orgId) : Promise.resolve(false),
       getSelfEmploymentFlags(serviceClient, auth.user.id, orgId),
       orgId
-        ? serviceClient
-            .from("organization_memberships")
-            .select("org_role, admin_permissions")
+        ? orgDb(serviceClient, orgId)
+            .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
             .eq("user_id", auth.user.id)
-            .eq("org_id", orgId)
             .is("archived_at", null)
             .maybeSingle()
         : Promise.resolve(null),
@@ -177,11 +172,9 @@ async function handleGET(req: NextRequest, timer: Timer) {
     }
 
     if (profile?.org_id) {
-      const { data: membership } = await serviceClient
-        .from("organization_memberships")
-        .select("org_role, admin_permissions")
+      const { data: membership } = await orgDb(serviceClient, profile.org_id)
+        .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
         .eq("user_id", auth.user.id)
-        .eq("org_id", profile.org_id)
         .single();
 
       if (membership) {
