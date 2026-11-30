@@ -306,6 +306,17 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
 
     (async () => {
       try {
+        // The recurring shifts need only the id, so they load beside the record.
+        const recurringPromise = perms.canViewRecurringShifts
+          ? fetchRecurringShifts(
+              orgId,
+              employeeId,
+              assignmentLabelMapRef.current,
+              false,
+              absenceTypeMapRef.current,
+            )
+          : Promise.resolve([]);
+        recurringPromise.catch(() => {});
         const emp = await fetchEmployeeById(employeeId, orgId);
         if (cancelled) return;
         if (!emp) {
@@ -321,15 +332,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         }
         setEmployee(emp);
 
-        const recShifts = perms.canViewRecurringShifts
-          ? await fetchRecurringShifts(
-              orgId,
-              employeeId,
-              assignmentLabelMapRef.current,
-              false,
-              absenceTypeMapRef.current,
-            )
-          : [];
+        const recShifts = await recurringPromise;
 
         if (cancelled) return;
         setRecurringShifts(recShifts);
@@ -917,9 +920,10 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   );
   const profileRequestsQuery = useQuery({
     queryKey: orgId
-      ? queryKeys.org.peopleChangeRequests(orgId, "all")
+      ? [...queryKeys.org.peopleChangeRequests(orgId, "all"), employeeId]
       : ["org", "anon", "peopleChangeRequests", "all"],
-    queryFn: async () => (await fetchPeopleProfileChangeRequests(orgId!, null)).requests,
+    queryFn: async () =>
+      (await fetchPeopleProfileChangeRequests(orgId!, null, employeeId)).requests,
     enabled:
       Boolean(orgId) &&
       canSeeProfileRequests &&
@@ -927,8 +931,11 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   });
   const requestRows = useMemo(() => {
     if (!shiftRequestsQuery.data) return undefined;
+    const peopleByUserId = new Map(
+      directory.flatMap((entry) => (entry.userId ? [[entry.userId, entry] as const] : [])),
+    );
     const nameOfUser = (userId: string) => {
-      const person = directory.find((entry) => entry.userId === userId);
+      const person = peopleByUserId.get(userId);
       return person ? `${person.firstName} ${person.lastName}`.trim() : null;
     };
     return buildPersonRequestRows(
@@ -960,17 +967,26 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
           "corrections",
           period.range.startDate,
           period.range.endDate,
+          employeeId,
         ]
       : ["shifts", "anon", "corrections"],
-    queryFn: () => fetchCorrections(orgId!, period.range.startDate, period.range.endDate),
+    queryFn: () =>
+      fetchCorrections(orgId!, period.range.startDate, period.range.endDate, employeeId),
     enabled: Boolean(orgId) && activeTab === "schedule" && canSeeCorrections,
   });
   const canSeeNotes = Boolean(perms.isGridmaster || perms.isSuperAdmin || perms.canViewSchedule);
   const notesQuery = useQuery({
     queryKey: orgId
-      ? [...queryKeys.shifts.all(orgId), "notes", period.range.startDate, period.range.endDate]
+      ? [
+          ...queryKeys.shifts.all(orgId),
+          "notes",
+          period.range.startDate,
+          period.range.endDate,
+          employeeId,
+        ]
       : ["shifts", "anon", "notes"],
-    queryFn: () => fetchScheduleNotes(orgId!, period.range.startDate, period.range.endDate),
+    queryFn: () =>
+      fetchScheduleNotes(orgId!, period.range.startDate, period.range.endDate, employeeId),
     enabled: Boolean(orgId) && activeTab === "schedule" && canSeeNotes,
   });
   const correctionsByDate = useMemo(() => {

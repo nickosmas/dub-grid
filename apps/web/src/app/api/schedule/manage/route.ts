@@ -159,12 +159,14 @@ const requestActionSchema = z.discriminatedUnion("action", [
     orgId: z.guid(),
     startDate: z.string().date().optional(),
     endDate: z.string().date().optional(),
+    empId: z.guid().optional(),
   }),
   z.object({
     action: z.literal("fetchCorrections"),
     orgId: z.guid(),
     startDate: z.string().date(),
     endDate: z.string().date(),
+    empId: z.guid().optional(),
   }),
   z.object({
     action: z.literal("fetchCalloffOpenShifts"),
@@ -862,6 +864,93 @@ async function readCellStateForAudit(
   }
 }
 
+const AUDIT_CELL_SELECT =
+  "emp_id, date, version, focus_area_id, series_id, from_recurring, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored))";
+
+type AuditCellRow = {
+  emp_id: string;
+  date: string;
+  version: number;
+  focus_area_id: number | null;
+  series_id: string | null;
+  from_recurring: boolean;
+  snapshots: Array<{
+    snapshot_kind: "draft" | "published";
+    state_kind: SnapshotPayload["state_kind"];
+    absence_type_id: number | null;
+    custom_start_time: string | null;
+    custom_end_time: string | null;
+    absence_start_time: string | null;
+    absence_end_time: string | null;
+    segments: Array<{
+      position: number;
+      shift_id: number | null;
+      job_id: number;
+      is_mentored: boolean;
+    }>;
+  }>;
+};
+
+/**
+ * `readCellStateForAudit` for a whole batch in one paged query, keyed
+ * `${employeeId}_${date}`, so a 50-cell paste reads its Before states once
+ * rather than twice per cell (F-148). Undefined when the read fails.
+ */
+async function readCellStatesForAudit(
+  serviceClient: ScheduleServiceClient,
+  orgId: string,
+  cells: Array<{ employeeId: string; date: string }>,
+): Promise<Map<string, ScheduleCellState | null> | undefined> {
+  try {
+    const states = new Map<string, ScheduleCellState | null>(
+      cells.map((cell) => [`${cell.employeeId}_${cell.date}`, null]),
+    );
+    const employeeIds = [...new Set(cells.map((cell) => cell.employeeId))];
+    const dates = [...new Set(cells.map((cell) => cell.date))];
+    const rows = await fetchAllRows<AuditCellRow>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("schedule_cells", (query) => query.select(AUDIT_CELL_SELECT))
+        .in("emp_id", employeeIds)
+        .in("date", dates)
+        .order("emp_id", { ascending: true })
+        .order("date", { ascending: true })
+        .range(from, to),
+    );
+    for (const row of rows) {
+      const key = `${row.emp_id}_${row.date}`;
+      // The two `.in(...)` filters are a cross product; keep the cells asked for.
+      if (!states.has(key)) continue;
+      const snapshot =
+        row.snapshots.find((candidate) => candidate.snapshot_kind === "draft") ??
+        row.snapshots.find((candidate) => candidate.snapshot_kind === "published");
+      if (!snapshot) continue;
+      const segments = [...snapshot.segments].sort((a, b) => a.position - b.position);
+      states.set(
+        key,
+        cellStateFromSnapshotPayload({
+          version: row.version,
+          focus_area_id: row.focus_area_id,
+          series_id: row.series_id,
+          from_recurring: row.from_recurring,
+          state_kind: snapshot.state_kind,
+          absence_type_id: snapshot.absence_type_id,
+          shift_ids: segments.map((segment) => segment.shift_id),
+          job_ids: segments.map((segment) => segment.job_id),
+          is_mentored_flags: segments.map((segment) => segment.is_mentored),
+          custom_start_time: snapshot.custom_start_time,
+          custom_end_time: snapshot.custom_end_time,
+          absence_start_time: snapshot.absence_start_time,
+          absence_end_time: snapshot.absence_end_time,
+        }),
+      );
+    }
+    return states;
+  } catch (error) {
+    logger.error({ error, orgId }, "Schedule audit before-state batch read failed");
+    return undefined;
+  }
+}
+
 /** The published cell a correction replaces, for its activity-log row. */
 async function readPublishedCellStateForAudit(
   serviceClient: ScheduleServiceClient,
@@ -1130,8 +1219,11 @@ async function upsertShiftCell(
   auth: ScheduleWriteAuth,
   orgId: string,
   cell: z.infer<typeof upsertShiftCellSchema>,
+  prefetched?: { before: ScheduleCellState | null | undefined },
 ): Promise<void> {
-  const before = await readCellStateForAudit(auth.serviceClient, orgId, cell.employeeId, cell.date);
+  const before = prefetched
+    ? prefetched.before
+    : await readCellStateForAudit(auth.serviceClient, orgId, cell.employeeId, cell.date);
   await writeShiftSnapshot(auth.userClient, {
     orgId,
     employeeId: cell.employeeId,
@@ -1291,16 +1383,19 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const buildCorrectionsPage = (from: number, to: number) =>
-          orgDb(auth.serviceClient, data.orgId)
+        const buildCorrectionsPage = (from: number, to: number) => {
+          let query = orgDb(auth.serviceClient, data.orgId)
             .query("schedule_cell_corrections", (rows) =>
               rows.select("id, emp_id, date, reason, corrected_by, corrected_at, before, after"),
             )
             .gte("date", data.startDate)
-            .lte("date", data.endDate)
+            .lte("date", data.endDate);
+          if (data.empId) query = query.eq("emp_id", data.empId);
+          return query
             .order("corrected_at", { ascending: true })
             .order("id", { ascending: true })
             .range(from, to);
+        };
         const rows = await fetchAllRows<{
           id: string;
           emp_id: string;
@@ -1357,6 +1452,9 @@ export async function POST(req: NextRequest) {
           }
           if (data.endDate) {
             query = query.lte("date", data.endDate);
+          }
+          if (data.empId) {
+            query = query.eq("emp_id", data.empId);
           }
           return query
             .order("date", { ascending: true })
@@ -1614,10 +1712,13 @@ export async function POST(req: NextRequest) {
 
         // Each cell stands alone: one refused cell must not undo the others,
         // so every outcome is reported rather than the first failure thrown.
+        const befores = await readCellStatesForAudit(auth.serviceClient, data.orgId, data.shifts);
         const outcomes = await saveCellsInTurn(
           data.shifts,
           async (cell): Promise<ReturnType<typeof batchCellFailure> | { status: "saved" }> => {
-            await upsertShiftCell(auth, data.orgId, cell);
+            await upsertShiftCell(auth, data.orgId, cell, {
+              before: befores?.get(`${cell.employeeId}_${cell.date}`),
+            });
             return { status: "saved" };
           },
           (error) => batchCellFailure(error, data.orgId),

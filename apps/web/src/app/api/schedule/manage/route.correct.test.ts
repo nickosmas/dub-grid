@@ -191,6 +191,40 @@ describe("POST /api/schedule/manage fetchCorrections", () => {
     };
   }
 
+  it("reads one person's corrections when the staff page names them (F-139)", async () => {
+    const eq = vi.fn(() => query);
+    const query = {
+      select: () => query,
+      eq,
+      gte: () => query,
+      lte: () => query,
+      order: () => query,
+      range: async () => ({ data: [], error: null }),
+    };
+    requireOrgPermissions.mockResolvedValue({
+      serviceClient: { from: () => query },
+      orgId,
+      permissions: { canEditShifts: true },
+    });
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/schedule/manage", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "fetchCorrections",
+          orgId,
+          startDate: "2026-10-25",
+          endDate: "2026-10-31",
+          empId: employeeId,
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(eq).toHaveBeenCalledWith("emp_id", employeeId);
+  });
+
   it("gives each day its latest correction, Before from the first and After from the latest", async () => {
     const rows = [
       {
