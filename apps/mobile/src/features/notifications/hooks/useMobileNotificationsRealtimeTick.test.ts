@@ -52,4 +52,20 @@ describe("useMobileNotificationsRealtimeTick", () => {
     subscriptions[0].hooks.onReconnectAfterError?.();
     expect(onChange).toHaveBeenCalledTimes(2);
   });
+
+  it("stays joined when the screen passes a new handler, and calls the latest one (F-152)", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = renderHook(
+      ({ onChange }) => useMobileNotificationsRealtimeTick({ userId: "user-1", onChange }),
+      { initialProps: { onChange: first } },
+    );
+
+    rerender({ onChange: second });
+
+    expect(subscriptions).toHaveLength(1);
+    subscriptions[0].listeners[0].onEvent();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });

@@ -178,7 +178,7 @@
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** While the panel is open, the clock tick changes `hasDateAndTimeStarted`. That rebuilds `coverageMatrix` and re-runs the whole engine every 30s even when nothing changed, and again on every save and peer broadcast. Its own speed test measures about 40ms on a laptop for 40 people over 14 days, so a slower device lands a long task on whatever the user clicks.
 **Suggested fix:** Round the tick to the next shift start or keep it in a ref, so it changes only when a shift actually starts. Compute suggestions in a transition or a Web Worker (the input is plain data), and debounce after edits.
-**Resolution:**
+**Resolution:** Partly fixed on perf/coverage-clock (2026-11-30): the coverage check reads its own clock, which moves only when `startedShiftsKey` changes (the organization's day and which of its shifts have started), so the 30-second tick no longer rebuilds `coverageMatrix` or re-runs `suggestCoverageFixes` while nothing starts; the clock still ticks every 30s for the time-zone clocks and the grid's own started checks. Still open: the engine still runs synchronously in render on every save and peer broadcast; moving it to a transition or a Web Worker and debouncing after edits remain. Not exercised in a browser: no local organization has coverage requirements, so the panel showed its empty state.
 
 ### F-137 [P2] unverified - Per-save grid commit cost grows with cells
 
@@ -209,7 +209,7 @@
 - Refetch the visible period first and backfill on idle.
 - Keep entry identity when unchanged.
 - Set `structuralSharing: false` on the schedule cache key.
-  **Resolution:**
+  **Resolution:** Partly fixed on perf/schedule-refetch-identity (2026-11-30). `replaceWithinWindow` keeps the object the grid already holds for every cell and note a refetch returns unchanged, and returns the current map itself when nothing changed, so returning to the tab re-renders only what moved (and nothing when nothing did); the schedule window cache sets `structuralSharing: false`, since the merge already keeps identity. Checked in the browser: a simulated return to the tab refetched shifts, notes and published ranges, and the grid kept its 469 cells with no errors. Still open: the refetch still asks for the whole loaded window; fetching the visible period first and backfilling on idle remains.
 
 ### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
@@ -387,7 +387,7 @@
 - Invalidate only `requests` after an action.
 - Hold `onChange` in a ref.
 - Make a batch draft-cells RPC, or load the cells when Approve opens.
-  **Resolution:**
+  **Resolution:** Partly fixed on perf/mobile-fewer-refetches (2026-11-30). `useMobileNotificationsRealtimeTick` reads `onChange` through a ref, so a screen's per-render handler no longer leaves and rejoins the alerts channel every render, which could drop events in between; a hook test covers a new handler keeping one subscription and the latest handler being called. A request action's `["mobile", "requests"]` invalidation passes `cancelRefetch: false`, so it no longer cancels and resends the screen's own requests refresh. Already gone on `dev`: the dashboard prefetch (now `usePrefetchAdjacentDashboardWeeks`, once per week shown). Still open: `/me/schedule` under three key families, and the approver list's one draft-cells RPC per awaiting request. Not exercised on a device.
 
 ### F-153 [P3] open - Mobile startup and list rendering costs
 
@@ -476,13 +476,13 @@
 **Suggested fix:** Call `getUser(session.access_token)`, which skips the lock.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13) in `lib/browser-auth.ts`, since `AuthProvider.tsx` calls it: `getVerifiedBrowserUser` reads the session (or takes the token it is handed) and calls `getUser(accessToken)`, which asks the auth server without taking the lock, and `getVerifiedBrowserAuth` passes the token it already read. No session now answers no user without a request. `browser-auth.test.ts` checks the token is passed and fails on the old code; not measured in a browser.
 
-### F-163 [P2] open - One realtime event is invalidated once per table and re-broadcast to tabs that already received it
+### F-163 [P2] fixed - One realtime event is invalidated once per table and re-broadcast to tabs that already received it
 
 **File:** `apps/web/src/hooks/useOrgRealtimeInvalidation.ts:184-190` (`invalidateOrgRealtimeQueries`), `:226-229` (`onFlush`); `apps/web/src/lib/cache-broadcast.ts:39-43`; `packages/realtime-core/src/debounced-flusher.ts`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** A cell save touches `schedule_cells`, `schedule_cell_snapshots` and `schedule_cell_segments`, which map to the same keys, so each key is invalidated three times per flush with the default `cancelRefetch`, restarting fetches whose requests still go out. Every invalidation is also broadcast to other tabs, which got the same event on their own channel and invalidate again, so load grows with the square of open tabs. The 150ms fixed-window flusher fires about seven times a second through a paste or Auto-build Apply. `permissionsRealtime.ts:63-66` already uses `cancelRefetch: false`. The web side of F-150.
 **Suggested fix:** Collect the union of keys per flush and invalidate each once with `{ cancelRefetch: false }`; don't re-broadcast keys that came from realtime; make the flusher trailing with a 1-2s max wait.
-**Resolution:**
+**Resolution:** Fixed on perf/realtime-no-rebroadcast (2026-11-30). The union of a flush's keys was already invalidated once each with `cancelRefetch: false`, and F-199 made one statement one message. What remained: `invalidateOrgRealtimeQueries` also re-broadcast every key to other tabs, which hold their own subscription (mounted by `AppShell` on every organization page) and invalidate on the same change, so each tab refetched twice. It no longer broadcasts; mutations still do, since a tab's own write is what other tabs have not heard. A test checks a flush invalidates each key once and broadcasts nothing. The fixed 150ms window was left: with one message per statement it is not the cost it was. The billing, account and Gridmaster realtime hooks re-broadcast the same way and were left, since their subscriptions are not mounted in every tab. Not measured across two tabs in a browser.
 **Update 2026-11-13 (fix/report-refresh-published-only):** the web org channel now invalidates the union of a flush's keys once each with `cancelRefetch: false` (`getOrgRealtimeFlushKeys`). Still open: the re-broadcast to other tabs and the fixed 150ms window, which move with F-199.
 **Update 2026-11-13 (fix/realtime-private-broadcast):** each statement now sends one message, so a paste or Auto-build Apply arrives as a handful of messages rather than one per row, and the flush invalidates each key once. Still open: the cross-tab re-broadcast.
 
@@ -513,13 +513,13 @@
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `subscribeOrgScopedRealtime` takes a `skipEvent`, and the org channel uses it to absorb a membership UPDATE whose new row matches the cached directory entry in every field the directory takes from the membership (role, permissions, management departments and their admin subset, phone, not archived). Since the stamp also moves `updated_at`, the cached `membershipUpdatedAt` moves forward in place, so the next role or permission edit still passes its conflict check. Anything it can't compare refetches as before: no cached directory, a person whose account the viewer can't see (a regular member's directory has no `userId`), or a timestamp without an offset. Tested in `useOrgRealtimeInvalidation.test.ts` and `org-scoped-subscription.test.ts`; not run against live Realtime, so the payload's timestamp format is assumed to carry an offset (one without refetches).
 **Update 2026-11-13 (re-check against dev):** still open. The org channel has no old values to compare, so compare the new row with the cached one, as the permissions path does.
 
-### F-167 [P2] open - Bulk alert actions cause a request storm on the Alerts page
+### F-167 [P2] fixed - Bulk alert actions cause a request storm on the Alerts page
 
 **File:** `apps/web/src/hooks/useNotificationsRealtime.ts:47-57, 103-112`; `apps/web/src/app/(app)/alerts/AlertsInboxPage.tsx:322-335, 394-409`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** Mark all read or a bulk archive updates N rows, so N realtime events arrive with no debounce. Per event the bell and the inbox each invalidate `notifications.all`, the inbox re-runs `refreshFacets()` per cached query, and `realtimeTick` re-runs the full search (the response is dropped, the request is not). Fifty events become roughly 50 searches and a few hundred count and facet requests.
 **Suggested fix:** Debounce the shared listener fan-out (about 300ms, trailing), invalidate once per subscription, and debounce `refreshFacets`.
-**Resolution:**
+**Resolution:** Fixed on perf/alerts-facets-once (2026-11-30). The storm's cause went with F-199 (a bulk action is one realtime message). The rest: the Alerts page's cache listener used to fetch the chip counts once per cached notifications query an invalidation reached; it now waits 300ms after the last such invalidation and fetches once. A bulk action still refreshes the counts directly as well, since the same tab's write may not come back over realtime. Checked in the browser: marking three alerts unread made one direct and one debounced facet request, where each cached query had added its own; the three were marked read again afterwards.
 **Update 2026-11-13 (fix/realtime-private-broadcast):** Mark all read or a bulk archive is one statement, so it now arrives as one message rather than one per alert, which removes the storm's cause. The facet refresh per cached query is unchanged.
 
 ### F-168 [P3] open - The staff page fetches the same month twice and keeps the person outside the query cache
@@ -786,7 +786,7 @@
 
 Traced, not run on a device. Whether `allowBackup` carries the cache into device backups is unchecked.
 **Suggested fix:** Delete `mobile_device_tokens` rows server-side wherever sessions are ended, clear the cache at cold start when the session restores empty, and check account state in mobile auth as web does.
-**Resolution:**
+**Resolution:** Partly fixed on fix/mobile-account-state (2026-11-30): the third point. Every mobile API request now reads `deactivated_at` and `terminated_at` with the platform role it already read (`fetchMobileProfileAccess`, one query) and refuses a disabled account with the web's own message, on the token the phone still holds; tests cover the refusal in `resolveMobileAuthContext` and through `requireMobileAuth`. Still open: push tokens survive a revoked session (`mobile_device_tokens` has no session column, so tying a token to the session that registered it needs a migration and deletion wherever sessions end), and clearing the persisted query cache at cold start when the session restores empty.
 **Update 2026-11-13 (re-check against dev):** still open. 51j already stops delivery to Suspended and Offboarded people; the gap is a revoked session for someone still a member.
 
 ### F-206 [P2] fixed - The mobile API shows staff more than the organization's settings allow

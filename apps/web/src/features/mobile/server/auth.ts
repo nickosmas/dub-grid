@@ -12,7 +12,7 @@ import {
   fetchHiddenInternalUserIds,
   fetchMobileOrganizationMembershipRows,
   fetchMobileOrganizationRowById,
-  fetchMobileProfilePlatformRole,
+  fetchMobileProfileAccess,
 } from "@dubgrid/data-access";
 import {
   extractMobileBearerToken,
@@ -79,7 +79,7 @@ function resolveTokenContext(
     createUserClient: createMobileUserClient,
     fetchMemberships: fetchMobileOrganizationMembershipRows,
     fetchOrganization: fetchMobileOrganizationRowById,
-    fetchPlatformRole: fetchMobileProfilePlatformRole,
+    fetchProfileAccess: fetchMobileProfileAccess,
     mapOrganization: rowToOrganization,
     // Claims come from local JWKS verification instead of a second call to
     // Supabase Auth (`getClaims`), and revocation is checked explicitly
