@@ -68,7 +68,6 @@ export async function saveDepartments(
       abbr: item.abbr || "",
       type: item.type,
       sort_order: sortOrder,
-      permissions: item.permissions ?? null,
     }),
   });
 

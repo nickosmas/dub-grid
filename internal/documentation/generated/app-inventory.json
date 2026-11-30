@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:63a5f476afbff6ada6283f3ff6934ff045e197b77ac08a17142348f95a36807c",
+  "sourceDigest": "sha256:6da2aa628f8295548500085ea127e08f0369b051125e9799c7f36f86df4d77c7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5383,6 +5383,16 @@
       "sha256": "bb1762633ed41e95d4e6d4a19eadf735d885e41e5b7018a44893be644a2cfa76",
       "source": {
         "path": "supabase/migrations/147_shift_request_list_indexes.sql"
+      }
+    },
+    {
+      "id": "migration:148_draft_write_checks_caller_first.sql",
+      "version": "148",
+      "name": "draft_write_checks_caller_first",
+      "file": "148_draft_write_checks_caller_first.sql",
+      "sha256": "86172095f136b042afdc662dcace4738ba30d323d1eaf88e624230fa6612c7f7",
+      "source": {
+        "path": "supabase/migrations/148_draft_write_checks_caller_first.sql"
       }
     }
   ],
