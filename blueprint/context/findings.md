@@ -387,7 +387,7 @@
 - Invalidate only `requests` after an action.
 - Hold `onChange` in a ref.
 - Make a batch draft-cells RPC, or load the cells when Approve opens.
-  **Resolution:**
+  **Resolution:** Partly fixed on perf/mobile-fewer-refetches (2026-11-30). `useMobileNotificationsRealtimeTick` reads `onChange` through a ref, so a screen's per-render handler no longer leaves and rejoins the alerts channel every render, which could drop events in between; a hook test covers a new handler keeping one subscription and the latest handler being called. A request action's `["mobile", "requests"]` invalidation passes `cancelRefetch: false`, so it no longer cancels and resends the screen's own requests refresh. Already gone on `dev`: the dashboard prefetch (now `usePrefetchAdjacentDashboardWeeks`, once per week shown). Still open: `/me/schedule` under three key families, and the approver list's one draft-cells RPC per awaiting request. Not exercised on a device.
 
 ### F-153 [P3] open - Mobile startup and list rendering costs
 
