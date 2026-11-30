@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1f669d4ecd2fe484c1e13e8b63ea3ea29e783a88b52f37f9b98e9679a0a411b8",
+  "sourceDigest": "sha256:63a5f476afbff6ada6283f3ff6934ff045e197b77ac08a17142348f95a36807c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5373,6 +5373,16 @@
       "sha256": "26451ccc5810a919e9742b61c650ce19bee3f4c92c9a1b8dd85dcef880ac8313",
       "source": {
         "path": "supabase/migrations/146_id_arrays_stay_in_their_organization.sql"
+      }
+    },
+    {
+      "id": "migration:147_shift_request_list_indexes.sql",
+      "version": "147",
+      "name": "shift_request_list_indexes",
+      "file": "147_shift_request_list_indexes.sql",
+      "sha256": "bb1762633ed41e95d4e6d4a19eadf735d885e41e5b7018a44893be644a2cfa76",
+      "source": {
+        "path": "supabase/migrations/147_shift_request_list_indexes.sql"
       }
     }
   ],
