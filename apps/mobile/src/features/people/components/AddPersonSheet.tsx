@@ -364,6 +364,7 @@ export function AddPersonSheet({
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           title="Couldn't load this form"
           variant="centered"
           onAction={() => {

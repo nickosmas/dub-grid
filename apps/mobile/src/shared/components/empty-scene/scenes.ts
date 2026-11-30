@@ -37,7 +37,9 @@ export type EmptySceneKind =
   | "alert-gone"
   | "profile-unavailable"
   | "no-devices"
-  | "person-not-found";
+  | "person-not-found"
+  | "offline"
+  | "load-failed";
 
 export type EmptySceneTone = "ink" | "ground";
 
@@ -808,5 +810,23 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
     { shape: "circle", cx: 36, cy: 109, r: 6, fill: "ground" },
     { shape: "path", d: "M24 128A12 12 0 0 1 48 128Z", fill: "ground" },
     { shape: "rect", x: 58, y: 110, width: 92, height: 10, rx: 5, fill: "ground" },
+  ],
+  // A load that failed for want of a connection: the wifi mark, struck out.
+  offline: [
+    { shape: "path", d: "M46.3 62.3A76 76 0 0 1 153.7 62.3", stroke: "ink", strokeWidth: 13 },
+    { shape: "path", d: "M67.5 83.5A46 46 0 0 1 132.5 83.5", stroke: "ink", strokeWidth: 13 },
+    { shape: "circle", cx: 100, cy: 116, r: 11, fill: "ink" },
+    { shape: "path", d: "M50 22L150 126", stroke: "ground", strokeWidth: 24 },
+    { shape: "path", d: "M50 22L150 126", stroke: "ink", strokeWidth: 10 },
+  ],
+  // Any other failed load: the page that didn't arrive, flagged.
+  "load-failed": [
+    { shape: "rect", x: 14, y: 30, width: 132, height: 96, rx: 16, fill: "ink" },
+    { shape: "rect", x: 32, y: 52, width: 72, height: 10, rx: 5, fill: "ground" },
+    { shape: "rect", x: 32, y: 74, width: 92, height: 10, rx: 5, fill: "ground" },
+    { shape: "rect", x: 32, y: 96, width: 56, height: 10, rx: 5, fill: "ground" },
+    { shape: "circle", cx: 154, cy: 46, r: 36, fill: "ground" },
+    { shape: "circle", cx: 154, cy: 46, r: 30, fill: "ink" },
+    { shape: "path", d: "M154 31V50M154 62H154.01", stroke: "ground", strokeWidth: 7 },
   ],
 };

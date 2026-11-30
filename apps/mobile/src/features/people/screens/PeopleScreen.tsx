@@ -1150,6 +1150,7 @@ export default function PeopleScreen() {
         <StatusBanner
           body="Your access role doesn't include the staff directory. Ask an Admin if you need it."
           fillScreen
+          scene="team-locked"
           tone="warning"
           title="Directory unavailable"
           variant="centered"
@@ -1158,6 +1159,7 @@ export default function PeopleScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load people"
           variant="centered"

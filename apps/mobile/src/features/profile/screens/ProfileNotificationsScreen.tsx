@@ -201,6 +201,7 @@ export default function ProfileNotificationsScreen({
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load preferences"
           variant="centered"

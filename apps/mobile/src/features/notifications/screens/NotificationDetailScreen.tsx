@@ -6,7 +6,10 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { Screen } from "../../../shared/components/Screen";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { getNotifications, markNotificationRead } from "../../../shared/lib/api";
-import { getClientFriendlyErrorMessage } from "../../../shared/lib/errors";
+import {
+  getClientFriendlyErrorMessage,
+  isNetworkConnectionError,
+} from "../../../shared/lib/errors";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { NotificationDetailSkeleton } from "../components/NotificationDetailSkeleton";
@@ -134,6 +137,7 @@ export default function NotificationDetailScreen() {
             detailQuery.error,
             "We couldn't load that alert right now.",
           )}
+          cause={isNetworkConnectionError(detailQuery.error) ? "network" : "generic"}
           fillScreen
           title="Couldn't load this alert"
           variant="centered"
