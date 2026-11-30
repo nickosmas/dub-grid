@@ -211,13 +211,14 @@
 - Set `structuralSharing: false` on the schedule cache key.
   **Resolution:**
 
-### F-139 [P2] open - The staff page waterfalls and fetches the whole organization's records for one person
+### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
 **File:** `apps/web/src/components/staff-detail/StaffDetailPage.tsx:291-308` (`fetchEmployeeById`, then `fetchRecurringShifts`), `:976` (every profile change request), `:1014-1033` (org-wide corrections and notes over up to a year, filtered on the client), `:983` (`directory.find` per row)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** `/people/[id]` scores 74 and ships 538 KB gzip of first-load JS. Its data cost grows with the organization rather than the person.
 **Suggested fix:** `Promise.all` the two fetches. Filter corrections, notes and change requests by `emp_id` on the server. Use a Map for the directory.
 **Resolution:** Re-examined 2026-10-30 (second /audit pass) after the staff page rework: shift requests are now filtered by `empId` (`StaffDetailPage.tsx:962`). Still open: the employee-then-recurring waterfall (`:295-318`), organization-wide corrections and notes filtered on the client (`:1002-1019`, `:1038-1056`), every profile change request (`:969-978`) and `directory.find` per row (`:984`). See also F-168.
+**Update 2026-11-30 (fix/staff-page-person-scoped):** fixed. The person's record and their recurring shifts load together rather than one after the other. Corrections and schedule notes take an optional `empId` (`fetchCorrections`, `fetchScheduleNotes` in `schedule/manage`), and `GET /api/people/change-requests` an optional `employeeId` (refused unless a UUID), so the staff page reads only that person's rows for the chosen period; its query keys carry the id. Request rows look names up in a Map built once, not `directory.find` per row. Checked in the browser on a Calm Haven staff page: the recurring fetch starts beside the record, all three requests carry the person's id, and October's three corrected days still read Corrected with their Was text. The first-load JS size the finding cites is not addressed here; F-168 covers the page's rendering cost.
 **Update 2026-11-13 (re-check against dev):** requests are filtered by `empId`, and these queries now load only on the Schedule or Requests tab. The employee-then-recurring waterfall, organization-wide corrections and notes, every profile change request, and `directory.find` per row are still open.
 
 ### F-140 [P3] open - Code splitting gaps across signed-in routes
@@ -309,13 +310,13 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** still open (latest definition in 092). A rewrite must keep `ORDER BY c.id` (the lock order shared with discard) and the 114/116 organization advisory lock.
 
-### F-148 [P2] open - Batch cell saves query per cell
+### F-148 [P2] fixed - Batch cell saves query per cell
 
 **File:** `apps/web/src/app/api/schedule/manage/route.ts:1502` (`Promise.all` over up to 50 cells), `:1037-1058`, `:805-808` (`readCellStateForAudit`), `:949+`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** Each cell makes two before-state reads, an RPC, possibly a note clear and an audit insert. That is about 150-200 round trips per 50-cell batch, which is how bulk edits, paste and Auto-build Apply save.
 **Suggested fix:** One before-state read and one audit insert per batch, with bounded concurrency. A set-based RPC later.
-**Resolution:**
+**Resolution:** Fixed in two parts. #749 (fix/schedule bulk saves) caps a batch at 8 cells in flight (`saveCellsInTurn`) and retries a cell whose connection drops. perf/batch-cell-saves (2026-11-30) reads every cell's Before state in one paged query (`readCellStatesForAudit`) instead of two `get_schedule_cell_snapshot_payload` calls per cell, so a 50-cell save makes 1 read where it made 100; the query applies the function's own rule (the draft snapshot, else the published one, segments in position order) and the snapshot time columns are text both ways, so the activity log's Before is unchanged. Each cell keeps its own write RPC and note clear, so its saved, conflict or error outcome stands alone; a set-based write RPC was not needed once concurrency was capped. A route test checks the batch makes no per-cell before-state call and still records each Before.
 **Update 2026-11-13 (re-check against dev):** partly fixed: the audit insert runs in `after()` (#286). Two reads and an RPC per cell with no concurrency cap remain; a set-based version must keep the per-cell saved, conflict and error outcomes.
 
 ### F-149 [P3] open - Smaller server data costs

@@ -168,6 +168,8 @@ export async function listAdminProfileChangeRequests(input: {
   serviceClient: SupabaseClient;
   orgId: string;
   status?: ProfileChangeRequestStatus;
+  /** One person's requests, for their staff page. */
+  requesterEmployeeId?: string;
   /** Account deletions are a super admin's call; other managers never see them. */
   includeAccountDeletion: boolean;
 }): Promise<ProfileChangeRequestRecord[]> {
@@ -177,6 +179,9 @@ export async function listAdminProfileChangeRequests(input: {
 
   if (input.status) {
     query = query.eq("status", input.status);
+  }
+  if (input.requesterEmployeeId) {
+    query = query.eq("requester_employee_id", input.requesterEmployeeId);
   }
   if (!input.includeAccountDeletion) {
     query = query.eq("request_type", "profile_update");
