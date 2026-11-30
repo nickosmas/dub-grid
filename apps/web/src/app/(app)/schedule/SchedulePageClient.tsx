@@ -34,7 +34,12 @@ import ScheduleGrid, {
 } from "@/components/ScheduleGrid";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import { buildRowAbsenceRuns } from "@/components/schedule-grid/absenceRuns";
-import { formatCorrectionLabel } from "@/components/schedule-grid/gridHelpers";
+import {
+  formatCorrectionLabel,
+  formatPublishedMetadata,
+  formatRelativePublishTime,
+} from "@/components/schedule-grid/gridHelpers";
+import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
 import MonthView from "@/components/MonthView";
 import { EmptyState } from "@/components/EmptyState";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
@@ -452,6 +457,7 @@ import {
   DraftKind,
   NotePublishChange,
   PublishChange,
+  HighlightedPublishChange,
   PublishHistoryEntry,
   GridOpenShift,
   ScheduleCellInput,
@@ -2146,7 +2152,7 @@ function SchedulerContent({
   // publish: staff are assumed to have seen none of the versions in between.
   const publishChangesMap = useMemo(() => {
     if (inWindowPublishHistory.length === 0) return null;
-    type DatedChange = PublishChange & { publishedAt: string; publishedBy: string | null };
+    type DatedChange = HighlightedPublishChange;
     const byCell = new Map<string, DatedChange[]>();
     // inWindowPublishHistory is newest-first; collect each cell's changes oldest first.
     for (let i = inWindowPublishHistory.length - 1; i >= 0; i--) {
@@ -2160,12 +2166,28 @@ function SchedulerContent({
       }
     }
     const map = new Map<string, DatedChange>();
+    const nameOf = (empId: string) => employeeNameById.get(empId) ?? null;
     for (const [key, changes] of byCell) {
       const merged = mergeCellPublishChanges(changes);
-      if (merged) map.set(key, merged);
+      const last = changes[changes.length - 1];
+      // A request approved on a period first published in the same window
+      // folds into that baseline publication, which shows nothing; the
+      // approval still happened, so it shows on its own (57c).
+      const shown =
+        last?.approvedRequest &&
+        (!merged || (merged.kind === "new" && merged.isNewAddition === false))
+          ? last
+          : merged;
+      if (!shown) continue;
+      map.set(
+        key,
+        shown.approvedRequest
+          ? { ...shown, approvalOutcome: approvedRequestOutcome(shown, nameOf) }
+          : shown,
+      );
     }
     return map;
-  }, [inWindowPublishHistory]);
+  }, [employeeNameById, inWindowPublishHistory]);
 
   /**
    * Published note changes, per cell and indicator.
@@ -4140,6 +4162,56 @@ function SchedulerContent({
     visibleCoverageGaps,
   ]);
 
+  // The open shift an approved call-off left, while Highlight changes shows it (57c).
+  const gridOpenShifts = useMemo<GridOpenShift[]>(() => {
+    if (!showPublishDiff) return openShifts;
+    const approvedCallOffs = new Map<
+      string,
+      { publishedAt: string; publishedBy: string | null; requesterEmpId: string }
+    >();
+    for (const entry of inWindowPublishHistory) {
+      for (const change of entry.changes) {
+        const request = change.approvedRequest;
+        if (request?.type !== "calloff" || approvedCallOffs.has(request.requestId)) continue;
+        approvedCallOffs.set(request.requestId, {
+          publishedAt: entry.publishedAt,
+          publishedBy: entry.publishedBy,
+          requesterEmpId: request.requesterEmpId,
+        });
+      }
+    }
+    if (approvedCallOffs.size === 0) return openShifts;
+    return openShifts.map((openShift) => {
+      const approval = openShift.parentRequestId
+        ? approvedCallOffs.get(openShift.parentRequestId)
+        : undefined;
+      if (!approval) return openShift;
+      const name = employeeNameById.get(approval.requesterEmpId);
+      return {
+        ...openShift,
+        changeHighlight: {
+          tooltip: [
+            name ? `Left open by ${name}'s approved call-off` : "Left open by an approved call-off",
+            formatPublishedMetadata({
+              publishedAt: approval.publishedAt,
+              publishedBy: approval.publishedBy,
+              resolvePublisherName: (userId) => auditNames.get(userId) ?? null,
+              timeZone: org?.timezone ?? null,
+              verb: "Approved",
+            }),
+          ].join("\n"),
+        },
+      };
+    });
+  }, [
+    auditNames,
+    employeeNameById,
+    inWindowPublishHistory,
+    openShifts,
+    org?.timezone,
+    showPublishDiff,
+  ]);
+
   const draftKindForKey = useCallback(
     (empId: string, date: Date): DraftKind => {
       // `paintedFromSnapshot` counts as draft data being here: the snapshot is
@@ -4372,10 +4444,7 @@ function SchedulerContent({
       : null;
 
   const publishDiffKindForKey = useCallback(
-    (
-      empId: string,
-      date: Date,
-    ): (PublishChange & { publishedAt: string; publishedBy: string | null }) | null => {
+    (empId: string, date: Date): HighlightedPublishChange | null => {
       if (!showPublishDiff || !publishChangesMap) return null;
       const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`) ?? null;
       // Initial publication is the baseline, not an addition. Keep its audit
@@ -8647,7 +8716,7 @@ function SchedulerContent({
         // The server sends a publisher only to a viewer the organization lets
         // see it (item 46f); everyone else reads the time alone.
         resolvePublisherName: (userId: string) => auditNames.get(userId) ?? null,
-        openShifts,
+        openShifts: gridOpenShifts,
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
         highlightScrollKey: normalizedStaffSearch || undefined,
@@ -8706,7 +8775,7 @@ function SchedulerContent({
       absenceTypeObjectMap,
       editingCells,
       auditNames,
-      openShifts,
+      gridOpenShifts,
       activeFocusArea,
       searchMatchedEmployeeIds,
       normalizedStaffSearch,
@@ -9399,29 +9468,30 @@ function SchedulerContent({
               showInWindowPublishBanner &&
               !publishBannerDismissed &&
               (() => {
+                // Approved requests are counted apart from publishes (57c).
+                const inWindowPublishes = inWindowPublishHistory.filter(
+                  (entry) => !entry.requestId,
+                );
+                const approvedRequestCount =
+                  inWindowPublishHistory.length - inWindowPublishes.length;
+                const approvedRequestsText = `${approvedRequestCount} request${
+                  approvedRequestCount === 1 ? "" : "s"
+                } approved`;
                 // Staff are told when their own shifts last changed, not when
                 // anyone's did.
                 const latest =
                   (!seesOrgPublishChanges &&
-                    inWindowPublishHistory.find((entry) =>
+                    inWindowPublishes.find((entry) =>
                       entry.changes.some((change) => change.empId === currentEmpId),
                     )) ||
-                  inWindowPublishHistory[0];
+                  inWindowPublishes[0];
                 return (
                   <div className="dg-draft-banner dg-draft-banner--info no-print">
                     <BannerIcon tone="info" icon={CalendarCheck} />
                     <span style={{ fontWeight: 600 }}>
-                      Published{" "}
-                      {(() => {
-                        const diff = Date.now() - new Date(latest.publishedAt).getTime();
-                        const mins = Math.floor(diff / 60000);
-                        if (mins < 1) return "just now";
-                        if (mins < 60) return `${mins} min ago`;
-                        const hrs = Math.floor(mins / 60);
-                        if (hrs < 24) return `${hrs} hr ago`;
-                        const days = Math.floor(hrs / 24);
-                        return `${days} day${days !== 1 ? "s" : ""} ago`;
-                      })()}
+                      {latest
+                        ? `Published ${formatRelativePublishTime(latest.publishedAt)}`
+                        : `${approvedRequestsText} since you last looked`}
                     </span>
                     {/* The counts are the key: each kind is named, counted
                         and colored once, and only the kinds this publish
@@ -9431,10 +9501,13 @@ function SchedulerContent({
                     ) : (
                       <span>{ownPublishNotice}</span>
                     )}
-                    {seesOrgPublishChanges && inWindowPublishHistory.length > 1 && (
+                    {seesOrgPublishChanges && inWindowPublishes.length > 1 && (
                       <span style={{ marginLeft: 4 }}>
-                        across {inWindowPublishHistory.length} publishes
+                        across {inWindowPublishes.length} publishes
                       </span>
+                    )}
+                    {latest && approvedRequestCount > 0 && (
+                      <span style={{ marginLeft: 4 }}>and {approvedRequestsText}</span>
                     )}
                     <div className="dg-draft-banner-actions">
                       {!canNavigatePublishHistory ? (
