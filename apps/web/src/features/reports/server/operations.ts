@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import {
   orderFocusAreasByDepartment,
   singularLabelNoun,
@@ -2399,19 +2400,15 @@ async function fetchFocusAreasInDepartmentOrder(
 ): Promise<FocusAreaRow[]> {
   const [focusAreas, departments] = await Promise.all([
     fetchTableRows<FocusAreaRow & { sort_order: number }>((from, to) =>
-      serviceClient
-        .from("focus_areas")
-        .select("id, name, department_id, sort_order")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
         .is("archived_at", null)
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<{ id: number; type: string; sort_order: number }>((from, to) =>
-      serviceClient
-        .from("departments")
-        .select("id, type, sort_order")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("departments", (rows) => rows.select("id, type, sort_order"))
         .is("archived_at", null)
         .order("id", { ascending: true })
         .range(from, to),
@@ -2444,10 +2441,8 @@ function fetchFilterOptionSource(
   return {
     employees: fetchTableRows<EmployeeReportRow>((from, to) =>
       withoutHiddenStaff(
-        serviceClient
-          .from("employees")
-          .select(EMPLOYEE_REPORT_COLUMNS)
-          .eq("org_id", orgId)
+        orgDb(serviceClient, orgId)
+          .query("employees", (rows) => rows.select(EMPLOYEE_REPORT_COLUMNS))
           .is("archived_at", null),
         hiddenUserIds,
       )
@@ -2457,10 +2452,10 @@ function fetchFilterOptionSource(
     ),
     focusAreas: fetchFocusAreasInDepartmentOrder(serviceClient, orgId),
     shiftCategories: fetchTableRows<ShiftCategoryRow>((from, to) =>
-      serviceClient
-        .from("shift_categories")
-        .select("id, name, focus_area_id, start_time, end_time")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("shift_categories", (rows) =>
+          rows.select("id, name, focus_area_id, start_time, end_time"),
+        )
         .is("archived_at", null)
         .order("id", { ascending: true })
         .range(from, to),
@@ -2468,18 +2463,14 @@ function fetchFilterOptionSource(
     // Archived jobs too, so shifts that still hold one are named; the Job
     // filter offers only active ones.
     jobs: fetchTableRows<NamedRow>((from, to) =>
-      serviceClient
-        .from("jobs")
-        .select("id, name, archived_at")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("jobs", (rows) => rows.select("id, name, archived_at"))
         .order("id", { ascending: true })
         .range(from, to),
     ),
     indicatorTypes: fetchTableRows<IndicatorTypeRow>((from, to) =>
-      serviceClient
-        .from("indicator_types")
-        .select("id, name")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("indicator_types", (rows) => rows.select("id, name"))
         .is("archived_at", null)
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
@@ -2559,10 +2550,8 @@ export async function loadOperationsReport(
     fetchTableRows<EmployeeReportRow>((from, to) => {
       // Filtered in place: inferring this builder through withoutHiddenStaff's
       // generic passed the compiler's depth limit (supabase-js 2.119).
-      const query = serviceClient
-        .from("employees")
-        .select(EMPLOYEE_REPORT_COLUMNS)
-        .eq("org_id", input.orgId)
+      const query = orgDb(serviceClient, input.orgId)
+        .query("employees", (rows) => rows.select(EMPLOYEE_REPORT_COLUMNS))
         .not("archived_at", "is", null);
       const hidden = hiddenStaffFilter(input.hiddenUserIds);
       return (hidden ? query.or(hidden) : query)
@@ -2572,61 +2561,53 @@ export async function loadOperationsReport(
     }),
     optionSource.focusAreas,
     fetchTableRows<NamedRow>((from, to) =>
-      serviceClient
-        .from("organization_roles")
-        .select("id, name, abbr")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("organization_roles", (rows) => rows.select("id, name, abbr"))
         .is("archived_at", null)
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
-      serviceClient
-        .from("certifications")
-        .select("id, name, abbr")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("certifications", (rows) => rows.select("id, name, abbr"))
         .is("archived_at", null)
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
-      serviceClient
-        .from("departments")
-        .select("id, name, abbr")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("departments", (rows) => rows.select("id, name, abbr"))
         .is("archived_at", null)
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
-      serviceClient
-        .from("absence_types")
-        .select("id, label, name")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("absence_types", (rows) => rows.select("id, label, name"))
         .is("archived_at", null)
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<CoverageRequirementRow>((from, to) =>
-      serviceClient
-        .from("coverage_requirements")
-        .select("id, focus_area_id, job_id, preferred_shift_id, day_of_week, min_staff")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("coverage_requirements", (rows) =>
+          rows.select("id, focus_area_id, job_id, preferred_shift_id, day_of_week, min_staff"),
+        )
         .order("id", { ascending: true })
         .range(from, to),
     ),
     optionSource.shiftCategories,
     optionSource.jobs,
     fetchTableRows<ShiftRequestRow>((from, to) =>
-      serviceClient
-        .from("shift_requests")
-        .select(
-          "id, type, status, requester_emp_id, target_emp_id, requester_shift_date, target_shift_date, requester_state, target_state, absence_type_id, created_at, resolved_at, updated_at, admin_user_id, admin_note",
+      orgDb(serviceClient, input.orgId)
+        .query("shift_requests", (rows) =>
+          rows.select(
+            "id, type, status, requester_emp_id, target_emp_id, requester_shift_date, target_shift_date, requester_state, target_state, absence_type_id, created_at, resolved_at, updated_at, admin_user_id, admin_note",
+          ),
         )
-        .eq("org_id", input.orgId)
         .or(
           [
             `and(requester_shift_date.gte.${input.range.startDate},requester_shift_date.lte.${input.range.endDate})`,
@@ -2638,10 +2619,8 @@ export async function loadOperationsReport(
         .range(from, to),
     ),
     fetchTableRows<InvitationRow>((from, to) =>
-      serviceClient
-        .from("invitations")
-        .select("employee_id, email, expires_at")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("invitations", (rows) => rows.select("employee_id, email, expires_at"))
         .is("accepted_at", null)
         .is("revoked_at", null)
         .gte("expires_at", now)
@@ -2658,10 +2637,10 @@ export async function loadOperationsReport(
     // draft_deleted notes are still published until the next publish runs, so
     // they belong in a published view of the schedule; plain drafts do not.
     fetchTableRows<ScheduleNoteRow>((from, to) =>
-      serviceClient
-        .from("schedule_notes")
-        .select("emp_id, date, indicator_type_id, focus_area_id, status")
-        .eq("org_id", input.orgId)
+      orgDb(serviceClient, input.orgId)
+        .query("schedule_notes", (rows) =>
+          rows.select("emp_id, date, indicator_type_id, focus_area_id, status"),
+        )
         .gte("date", input.range.startDate)
         .lte("date", input.range.endDate)
         .in("status", ["published", "draft_deleted"])
