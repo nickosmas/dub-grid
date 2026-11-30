@@ -55,6 +55,29 @@ describe("GET /api/people/change-requests", () => {
     );
   });
 
+  it("narrows to one person's requests for their staff page, refusing a malformed id (F-139)", async () => {
+    requireOrgPermissions.mockResolvedValue({
+      orgId: SANDBOX_ORG_ID,
+      serviceClient: SERVICE_CLIENT,
+      permissions: { isGridmaster: false, isSuperAdmin: false, canManageEmployees: true },
+    });
+    const employeeId = "22222222-2222-4222-8222-222222222222";
+    const { GET } = await import("./route");
+
+    const url = new URL("http://localhost/api/people/change-requests");
+    url.searchParams.set("orgId", REQUESTED_ORG_ID);
+    url.searchParams.set("employeeId", employeeId);
+    expect((await GET(new NextRequest(url))).status).toBe(200);
+    expect(listAdminProfileChangeRequests).toHaveBeenCalledWith(
+      expect.objectContaining({ requesterEmployeeId: employeeId }),
+    );
+
+    listAdminProfileChangeRequests.mockClear();
+    url.searchParams.set("employeeId", "not-an-id");
+    expect((await GET(new NextRequest(url))).status).toBe(400);
+    expect(listAdminProfileChangeRequests).not.toHaveBeenCalled();
+  });
+
   it("shows account deletion requests to super admins only", async () => {
     requireOrgPermissions.mockResolvedValue({
       orgId: SANDBOX_ORG_ID,
