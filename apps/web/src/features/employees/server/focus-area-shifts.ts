@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   FOCUS_AREA_SHIFTS_DECISION_CODE,
@@ -39,15 +40,15 @@ export async function fetchUpcomingFocusAreaShifts(
 
   const [{ data: names, error: namesError }, { data: departments, error: departmentsError }] =
     await Promise.all([
-      serviceClient
-        .from("focus_areas")
-        .select("id, name, department_id, sort_order")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
         .in(
           "id",
           rows.map((row) => row.focus_area_id),
         ),
-      serviceClient.from("departments").select("id, type, sort_order").eq("org_id", orgId),
+      orgDb(serviceClient, orgId).query("departments", (rows) =>
+        rows.select("id, type, sort_order"),
+      ),
     ]);
   if (namesError) throw namesError;
   if (departmentsError) throw departmentsError;

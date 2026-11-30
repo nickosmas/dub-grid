@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { disableMobilePushTokensForOrg } from "@dubgrid/data-access";
 import { endUserSessionsInOrganization } from "@/lib/auth/revocation";
@@ -38,11 +39,11 @@ export async function endOffboardedAccess(
     );
   }
 
-  const { error } = await serviceClient
-    .from("organization_memberships")
-    .update({ archived_at: input.at, archived_by: actorId })
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) =>
+      rows.update({ archived_at: input.at, archived_by: actorId }),
+    )
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .is("archived_at", null);
   if (error) {
     logger.error(
@@ -65,11 +66,11 @@ export async function endAccessInOrganization(
   input: { orgId: string; userId: string; actorId: string; at: string },
 ): Promise<void> {
   const { orgId, userId, actorId, at } = input;
-  const { error } = await serviceClient
-    .from("organization_memberships")
-    .update({ archived_at: at, archived_by: actorId })
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) =>
+      rows.update({ archived_at: at, archived_by: actorId }),
+    )
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .is("archived_at", null);
   if (error) throw error;
   await clearMembershipCaches(orgId);
@@ -93,11 +94,11 @@ export async function reopenRestoredAccess(
 ): Promise<void> {
   const { orgId, empId, userId } = input;
   if (!userId) return;
-  const { error } = await serviceClient
-    .from("organization_memberships")
-    .update({ archived_at: null, archived_by: null })
+  const { error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) =>
+      rows.update({ archived_at: null, archived_by: null }),
+    )
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .not("archived_at", "is", null);
   if (error) {
     logger.error(

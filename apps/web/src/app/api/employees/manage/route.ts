@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import {
   AWAY_WHILE_SUSPENDED_CODE,
@@ -243,10 +244,8 @@ async function attachJoinedDates(
   const joinedByUserId = new Map<string, string>();
   if (employees.some((employee) => employee.userId)) {
     const memberships = await fetchAllRows<{ user_id: string; joined_at: string }>((from, to) =>
-      serviceClient
-        .from("organization_memberships")
-        .select("user_id, joined_at")
-        .eq("org_id", orgId)
+      orgDb(serviceClient, orgId)
+        .query("organization_memberships", (rows) => rows.select("user_id, joined_at"))
         .order("user_id")
         .range(from, to),
     );
@@ -267,10 +266,8 @@ async function attachJoinedDate(
   employee: Employee,
 ): Promise<Employee> {
   if (!employee.userId) return { ...employee, joinedAt: null };
-  const { data, error } = await serviceClient
-    .from("organization_memberships")
-    .select("joined_at")
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("organization_memberships", (rows) => rows.select("joined_at"))
     .eq("user_id", employee.userId)
     .maybeSingle();
   if (error) throw error;
@@ -520,10 +517,8 @@ async function fetchLatestEmployee(
   orgId: string,
   employeeId: string,
 ): Promise<Employee | null> {
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select(EMPLOYEE_COLS)
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
     .eq("id", employeeId)
     .maybeSingle();
 
@@ -619,10 +614,9 @@ export async function POST(req: NextRequest) {
         // regardless of what the cap is set to. Each page must build a FRESH
         // query (Supabase builders are single-use once awaited).
         const buildPage = (from: number, to: number) => {
-          let query = auth.serviceClient
-            .from("employees")
-            .select(EMPLOYEE_COLS)
-            .eq("org_id", data.orgId);
+          let query = orgDb(auth.serviceClient, data.orgId).query("employees", (rows) =>
+            rows.select(EMPLOYEE_COLS),
+          );
           if (!includesTerminated) {
             query = query.is("archived_at", null);
           }
@@ -680,9 +674,8 @@ export async function POST(req: NextRequest) {
         );
         if (firstDayRefusal) return firstDayRefusal;
 
-        const { data: row, error } = await auth.serviceClient
-          .from("employees")
-          .insert(employeeToRow(data.employee, data.orgId))
+        const { data: row, error } = await orgDb(auth.serviceClient, data.orgId)
+          .insert("employees", employeeToRow(data.employee, data.orgId))
           .select(EMPLOYEE_COLS)
           .single();
         if (error) {
@@ -892,13 +885,13 @@ export async function POST(req: NextRequest) {
               )
             : { from: {}, to: {} };
 
-        const query = auth.serviceClient
-          .from("employees")
-          .update({
-            ...employeeToRow(nextEmployee, data.orgId),
-            version: expectedVersion + 1,
-          })
-          .eq("org_id", data.orgId)
+        const query = orgDb(auth.serviceClient, data.orgId)
+          .query("employees", (rows) =>
+            rows.update({
+              ...employeeToRow(nextEmployee, data.orgId),
+              version: expectedVersion + 1,
+            }),
+          )
           .eq("id", nextEmployee.id)
           .eq("version", expectedVersion);
 
@@ -1163,10 +1156,8 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const { data: row, error } = await auth.serviceClient
-          .from("employees")
-          .select(EMPLOYEE_COLS)
-          .eq("org_id", data.orgId)
+        const { data: row, error } = await orgDb(auth.serviceClient, data.orgId)
+          .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
           .eq("user_id", data.userId)
           .maybeSingle();
         if (error) {
@@ -1203,12 +1194,12 @@ export async function POST(req: NextRequest) {
         }
 
         // Started means a worked shift on or before today; an absence alone doesn't count.
-        const { data: worked, error: workedError } = await auth.serviceClient
-          .from("schedule_cells")
-          .select(
-            "id, snapshots:schedule_cell_snapshots!inner(segments:schedule_cell_segments!inner(id))",
+        const { data: worked, error: workedError } = await orgDb(auth.serviceClient, data.orgId)
+          .query("schedule_cells", (rows) =>
+            rows.select(
+              "id, snapshots:schedule_cell_snapshots!inner(segments:schedule_cell_segments!inner(id))",
+            ),
           )
-          .eq("org_id", data.orgId)
           .eq("emp_id", data.employeeId)
           .lte("date", await fetchOrgToday(auth.serviceClient, data.orgId))
           .limit(1);
@@ -1239,12 +1230,12 @@ export async function POST(req: NextRequest) {
         const absenceTypeMap = new Map<number, string>(data.absenceTypeLabels ?? []);
         const assignmentIdByPair = await fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId);
 
-        let query = auth.serviceClient
-          .from("schedule_cells")
-          .select(
-            "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+        let query = orgDb(auth.serviceClient, data.orgId)
+          .query("schedule_cells", (rows) =>
+            rows.select(
+              "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+            ),
           )
-          .eq("org_id", data.orgId)
           .eq("emp_id", data.employeeId)
           .order("date", { ascending: false });
         if (data.startDate) {
@@ -1289,12 +1280,12 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { data: rows, error } = await auth.serviceClient
-          .from("invitations")
-          .select(
-            "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+        const { data: rows, error } = await orgDb(auth.serviceClient, data.orgId)
+          .query("invitations", (rows) =>
+            rows.select(
+              "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at, updated_at, employee_id, first_name, last_name, phone, department_ids, dept_admin_ids",
+            ),
           )
-          .eq("org_id", data.orgId)
           .eq("employee_id", data.employeeId)
           .order("created_at", { ascending: false });
         if (error) {
@@ -1316,11 +1307,12 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const { data: employeeRow, error: employeeError } = await auth.serviceClient
-          .from("employees")
-          .select("id, org_id, user_id, created_at, created_by")
+        const { data: employeeRow, error: employeeError } = await orgDb(
+          auth.serviceClient,
+          auth.orgId,
+        )
+          .query("employees", (rows) => rows.select("id, org_id, user_id, created_at, created_by"))
           .eq("id", data.employeeId)
-          .eq("org_id", auth.orgId)
           .maybeSingle();
         if (employeeError) {
           throw employeeError;
@@ -1330,12 +1322,15 @@ export async function POST(req: NextRequest) {
         }
         const employee = employeeRow as EmployeeActivitySubject;
 
-        const { data: invitationRows, error: invitationError } = await auth.serviceClient
-          .from("invitations")
-          .select(
-            "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at",
+        const { data: invitationRows, error: invitationError } = await orgDb(
+          auth.serviceClient,
+          auth.orgId,
+        )
+          .query("invitations", (rows) =>
+            rows.select(
+              "id, org_id, invited_by, email, role_to_assign, expires_at, accepted_at, revoked_at, created_at",
+            ),
           )
-          .eq("org_id", auth.orgId)
           .eq("employee_id", employee.id);
         if (invitationError) {
           throw invitationError;

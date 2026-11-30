@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -102,11 +103,9 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: API_ERRORS.CANNOT_MANAGE_EMPLOYEES }, { status: 403 });
     }
 
-    const { data: currentRow, error: currentError } = await serviceClient
-      .from("employees")
-      .select(EMPLOYEE_COLS)
+    const { data: currentRow, error: currentError } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
       .eq("id", employeeId)
-      .eq("org_id", orgId)
       .single();
 
     if (currentError) throw currentError;
@@ -128,11 +127,9 @@ export async function PATCH(req: NextRequest) {
       version: expectedVersion + 1,
     };
 
-    const { data: updatedRow, error: updateError } = await serviceClient
-      .from("employees")
-      .update(update)
+    const { data: updatedRow, error: updateError } = await orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.update(update))
       .eq("id", employeeId)
-      .eq("org_id", orgId)
       .eq("version", expectedVersion)
       .select(EMPLOYEE_COLS)
       .maybeSingle();
@@ -140,11 +137,9 @@ export async function PATCH(req: NextRequest) {
     if (updateError) throw updateError;
 
     if (!updatedRow) {
-      const { data: latestRow, error: latestError } = await serviceClient
-        .from("employees")
-        .select(EMPLOYEE_COLS)
+      const { data: latestRow, error: latestError } = await orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select(EMPLOYEE_COLS))
         .eq("id", employeeId)
-        .eq("org_id", orgId)
         .single();
       if (latestError) throw latestError;
       return buildConflictResponse(rowToEmployee(latestRow as DbEmployee));

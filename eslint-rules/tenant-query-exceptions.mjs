@@ -7,6 +7,12 @@
  * has a raw tenant query, so a migrated file must come off it.
  */
 export const CROSS_ORGANIZATION = {
+  "apps/web/src/app/api/employees/delete-account/route.ts":
+    "Deleting an account first checks whether it still belongs to another organization.",
+  "apps/web/src/features/employees/server/contact-conflicts.ts":
+    "An email or phone must be unique across every organization a person belongs to.",
+  "apps/web/src/features/employees/server/linked-email-repair.ts":
+    "A platform repair job reconciles linked sign-in emails across every organization.",
   "apps/web/src/app/api/auth/data-export/route.ts":
     "Account-level sign-in, export and deletion span every organization the person belongs to.",
   "apps/web/src/app/api/auth/delete-account/route.ts":
@@ -63,12 +69,7 @@ export const CROSS_ORGANIZATION = {
 
 export const PENDING = [
   "apps/web/src/app/api/account/permissions/route.ts",
-  "apps/web/src/app/api/employees/delete-account/route.ts",
-  "apps/web/src/app/api/employees/identity/route.ts",
-  "apps/web/src/app/api/employees/manage/route.ts",
-  "apps/web/src/app/api/employees/shared.ts",
   "apps/web/src/app/api/export/route.ts",
-  "apps/web/src/app/api/import/employees/route.ts",
   "apps/web/src/app/api/onboarding/route.ts",
   "apps/web/src/app/api/organization/access-status/route.ts",
   "apps/web/src/app/api/organization/bootstrap/route.ts",
@@ -88,15 +89,6 @@ export const PENDING = [
   "apps/web/src/features/account/server/profile-change-requests.ts",
   "apps/web/src/features/account/server/profile.ts",
   "apps/web/src/features/billing/server.ts",
-  "apps/web/src/features/employees/server/contact-conflicts.ts",
-  "apps/web/src/features/employees/server/focus-area-shifts.ts",
-  "apps/web/src/features/employees/server/insert-employees.ts",
-  "apps/web/src/features/employees/server/linked-email-repair.ts",
-  "apps/web/src/features/employees/server/move-email.ts",
-  "apps/web/src/features/employees/server/offboard-access.ts",
-  "apps/web/src/features/employees/server/reorder-seniority.ts",
-  "apps/web/src/features/employees/server/status-change.ts",
-  "apps/web/src/features/employees/server/suspension-notice.ts",
   "apps/web/src/features/notifications/server/contact-eligibility.ts",
   "apps/web/src/features/notifications/server/events.ts",
   "apps/web/src/features/notifications/server/publish-alerts.ts",
