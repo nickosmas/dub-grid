@@ -79,6 +79,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 
 const PAGE_SIZE = 25;
+const FACET_REFRESH_DEBOUNCE_MS = 300;
 
 type ReadFilter = "all" | "unread" | "read";
 type CategoryFilter =
@@ -402,6 +403,9 @@ export function InboxView({
   useEffect(() => {
     if (!userId) return;
     const cache = queryClient.getQueryCache();
+    // One invalidation of the notifications key reaches every cached query
+    // under it, so a bulk action used to fetch the counts once per query (F-167).
+    let pending: ReturnType<typeof setTimeout> | null = null;
     const unsubscribe = cache.subscribe((event) => {
       if (event.type !== "updated") return;
       const action = (event as { action?: { type?: string } }).action;
@@ -410,9 +414,16 @@ export function InboxView({
       if (!Array.isArray(key) || key[0] !== "notifications" || key[1] !== userId) {
         return;
       }
-      refreshFacets();
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(() => {
+        pending = null;
+        refreshFacets();
+      }, FACET_REFRESH_DEBOUNCE_MS);
     });
-    return unsubscribe;
+    return () => {
+      if (pending) clearTimeout(pending);
+      unsubscribe();
+    };
   }, [queryClient, userId, refreshFacets]);
 
   const handleLoadMore = useCallback(async () => {

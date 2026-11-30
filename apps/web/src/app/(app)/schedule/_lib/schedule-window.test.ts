@@ -377,6 +377,36 @@ describe("replaceWithinWindow", () => {
     });
   });
 
+  it("keeps the object it already holds for a cell the fetch returned unchanged (F-138)", () => {
+    const same = { kind: "worked", segments: [{ shiftId: 1 }] };
+    const moved = { kind: "worked", segments: [{ shiftId: 1 }] };
+    const current = { [`${emp}_2026-10-10`]: same, [`${emp}_2026-10-11`]: moved };
+    const fetched = {
+      [`${emp}_2026-10-10`]: { kind: "worked", segments: [{ shiftId: 1 }] },
+      [`${emp}_2026-10-11`]: { kind: "worked", segments: [{ shiftId: 2 }] },
+    };
+    const merged = replaceWithinWindow(current, fetched, window);
+    expect(merged[`${emp}_2026-10-10`]).toBe(same);
+    expect(merged[`${emp}_2026-10-11`]).not.toBe(moved);
+    expect(merged[`${emp}_2026-10-11`]).toEqual({ kind: "worked", segments: [{ shiftId: 2 }] });
+  });
+
+  it("returns the same map when the fetch changed nothing, so nothing re-renders (F-138)", () => {
+    const current = {
+      [`${emp}_2026-09-20`]: { kind: "absence" },
+      [`${emp}_2026-10-10`]: { kind: "worked" },
+    };
+    const fetched = { [`${emp}_2026-10-10`]: { kind: "worked" } };
+    expect(replaceWithinWindow(current, fetched, window)).toBe(current);
+  });
+
+  it("returns a new map when the fetch dropped a cell, even with nothing else changed", () => {
+    const current = { [`${emp}_2026-10-10`]: "a", [`${emp}_2026-10-11`]: "b" };
+    const merged = replaceWithinWindow(current, { [`${emp}_2026-10-10`]: "a" }, window);
+    expect(merged).not.toBe(current);
+    expect(merged).toEqual({ [`${emp}_2026-10-10`]: "a" });
+  });
+
   it("drops a cell inside the window that the fetch no longer has", () => {
     const current = { [`${emp}_2026-10-10`]: "deleted on the server" };
     expect(replaceWithinWindow(current, {}, window)).toEqual({});

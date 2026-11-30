@@ -1,9 +1,16 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const broadcastInvalidation = vi.fn();
+vi.mock("@/lib/cache-broadcast", () => ({
+  broadcastInvalidation: (...args: unknown[]) => broadcastInvalidation(...args),
+}));
+
 import {
   changesPublishedSchedule,
   getOrgRealtimeFlushKeys,
   getOrgRealtimeInvalidationKeys,
+  invalidateOrgRealtimeQueries,
 } from "@/hooks/useOrgRealtimeInvalidation";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -118,4 +125,22 @@ describe("My profile's Schedule tab", () => {
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
     },
   );
+});
+
+describe("invalidateOrgRealtimeQueries", () => {
+  it("invalidates each key once here and tells no other tab, which hears the change itself (F-163)", () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    invalidateOrgRealtimeQueries(queryClient, "org-1", [
+      "schedule_cells",
+      "schedule_cell_snapshots",
+      "schedule_cell_segments",
+    ]);
+
+    const keys = invalidate.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(broadcastInvalidation).not.toHaveBeenCalled();
+  });
 });

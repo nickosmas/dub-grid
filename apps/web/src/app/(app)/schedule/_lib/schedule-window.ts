@@ -1,5 +1,6 @@
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import type { NotePublishChange, ScheduleNote, ScheduleNoteShift } from "@/types";
+import { isDeepEqual } from "@/lib/deep-equal";
 
 /**
  * Notes for a schedule cell, keyed by `empId_date` or `empId_date_focusAreaId`.
@@ -175,7 +176,21 @@ export function replaceWithinWindow<Value>(
     const date = KEY_DATE.exec(key)?.[1];
     if (date && (date < fetchedWindow.start || date > fetchedWindow.end)) merged[key] = value;
   }
-  return Object.assign(merged, fetched);
+  // A cell the fetch returned unchanged keeps the object the grid already
+  // holds, and a fetch that changed nothing returns `current` itself, so a
+  // refetch on returning to the tab re-renders only what moved (F-138).
+  let changed = false;
+  for (const [key, value] of Object.entries(fetched)) {
+    const previous = current[key];
+    if (previous !== undefined && isDeepEqual(previous, value)) {
+      merged[key] = previous;
+    } else {
+      merged[key] = value;
+      changed = true;
+    }
+  }
+  if (!changed && Object.keys(merged).length === Object.keys(current).length) return current;
+  return merged;
 }
 
 /**
