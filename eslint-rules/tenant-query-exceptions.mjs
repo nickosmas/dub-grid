@@ -78,12 +78,7 @@ export const PENDING = [
   "apps/web/src/app/api/organizations/invitations/create/route.ts",
   "apps/web/src/app/api/organizations/invitations/route.ts",
   "apps/web/src/app/api/organizations/users/route.ts",
-  "apps/web/src/app/api/schedule/actor-names/route.ts",
-  "apps/web/src/app/api/schedule/manage/route.ts",
-  "apps/web/src/app/api/schedule/presence-profiles/route.ts",
   "apps/web/src/app/api/schedule/publish-history/recent/route.ts",
-  "apps/web/src/app/api/schedule/recurring/route.ts",
-  "apps/web/src/app/api/schedule/requests/route.ts",
   "apps/web/src/app/api/settings/config/route.ts",
   "apps/web/src/app/api/shifts/repeat-overwrites/route.ts",
   "apps/web/src/app/api/users/check-email/route.ts",
@@ -108,5 +103,4 @@ export const PENDING = [
   "apps/web/src/features/organization/server/archive-export.ts",
   "apps/web/src/features/organization/server/csv-exports.ts",
   "apps/web/src/features/reports/server/operations.ts",
-  "apps/web/src/features/schedule/server/request-work-limits.ts",
 ];

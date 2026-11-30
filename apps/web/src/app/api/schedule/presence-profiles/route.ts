@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
@@ -52,10 +53,11 @@ export async function GET(req: NextRequest) {
     // Every read is filtered by the effective organization from `auth`, never
     // by the id the client sent, so a caller cannot ask about someone in
     // another tenant. Anyone outside the organization simply yields no row.
-    const { data: memberships, error: membershipError } = await auth.serviceClient
-      .from("organization_memberships")
-      .select("user_id, org_role")
-      .eq("org_id", auth.orgId)
+    const { data: memberships, error: membershipError } = await orgDb(
+      auth.serviceClient,
+      auth.orgId,
+    )
+      .query("organization_memberships", (rows) => rows.select("user_id, org_role"))
       .is("archived_at", null)
       .in("user_id", requestedUserIds);
 
@@ -65,10 +67,8 @@ export async function GET(req: NextRequest) {
     if (members.length === 0) return NextResponse.json({ profiles: [] });
 
     const memberUserIds = members.map((member) => member.user_id);
-    const { data: employees, error: employeeError } = await auth.serviceClient
-      .from("employees")
-      .select("user_id, email")
-      .eq("org_id", auth.orgId)
+    const { data: employees, error: employeeError } = await orgDb(auth.serviceClient, auth.orgId)
+      .query("employees", (rows) => rows.select("user_id, email"))
       .in("user_id", memberUserIds);
 
     if (employeeError) throw employeeError;

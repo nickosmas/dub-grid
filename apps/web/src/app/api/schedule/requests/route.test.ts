@@ -97,13 +97,14 @@ describe("POST /api/schedule/requests", () => {
   function mockFetchContext(permissions: Record<string, boolean>) {
     const requestsQuery = chainableQuery({ data: [], error: null });
     const employeesQuery = chainableQuery({ data: { id: MY_EMP_ID }, error: null });
-    requireOrgPermissions.mockImplementation(async () => ({
+    // As the real gate does, the organization it answers for is the one asked about.
+    requireOrgPermissions.mockImplementation(async (_req: unknown, orgId: string) => ({
       serviceClient: {
         from: (table: string) => (table === "employees" ? employeesQuery : requestsQuery),
       },
       actor: { id: "actor-user" },
       scheduleVisibility: { showChangeDetails: true, showPublisher: true, showAbsenceNames: true },
-      orgId: ORG_ID,
+      orgId,
       permissions,
     }));
     return requestsQuery;

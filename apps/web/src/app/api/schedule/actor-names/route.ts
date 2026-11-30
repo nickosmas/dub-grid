@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { validateCsrfOrigin } from "@/lib/csrf";
@@ -55,10 +56,8 @@ export async function POST(req: NextRequest) {
     // profiles is a global (not per-org) table, so scope the lookup to ids
     // that are actually members of orgId first — otherwise any org member
     // could submit arbitrary UUIDs and resolve names of users in other orgs.
-    const { data: memberships, error: membershipError } = await serviceClient
-      .from("organization_memberships")
-      .select("user_id")
-      .eq("org_id", orgId)
+    const { data: memberships, error: membershipError } = await orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id"))
       .in("user_id", ids)
       .is("archived_at", null);
 
@@ -93,10 +92,8 @@ export async function POST(req: NextRequest) {
 
     const unresolvedIds = ids.filter((id) => !names[id]);
     if (unresolvedIds.length > 0) {
-      const { data: employees, error: employeeError } = await serviceClient
-        .from("employees")
-        .select("user_id, first_name, last_name")
-        .eq("org_id", orgId)
+      const { data: employees, error: employeeError } = await orgDb(serviceClient, orgId)
+        .query("employees", (rows) => rows.select("user_id, first_name, last_name"))
         .in("user_id", unresolvedIds);
 
       if (employeeError) {
