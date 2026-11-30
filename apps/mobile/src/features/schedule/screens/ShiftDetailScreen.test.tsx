@@ -1599,11 +1599,8 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Swap"));
 
     expect(screen.getByText("Your shift")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Pick a teammate's shift to trade for. The same shift on another day works too.",
-      ),
-    ).toBeInTheDocument();
+    // The list is the instruction: no sentence above it.
+    expect(screen.queryByText(/Pick a teammate's shift/)).not.toBeInTheDocument();
     expect(screen.getByText("Eligible teammates")).toBeInTheDocument();
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();
     expect(
@@ -1624,11 +1621,11 @@ describe("ShiftDetailScreen", () => {
       screen.getByLabelText("Show eligible teammates for Friday, April 17, 2026"),
     ).toHaveAttribute("aria-valuetext", "1 eligible teammate");
 
+    // Name, then the shift and its time, then the focus area.
     expect(screen.getByText("Chris Hall")).toBeInTheDocument();
-    expect(screen.getByText("Evening Shift")).toBeInTheDocument();
+    expect(screen.getByText("Evening Shift · 3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.queryByText("Shift")).not.toBeInTheDocument();
     expect(screen.queryByText("E")).not.toBeInTheDocument();
-    expect(screen.getByText("3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.getAllByText("Emergency").length).toBeGreaterThan(0);
     expect(screen.queryByText("Submit")).not.toBeInTheDocument();
     expect(screen.queryByText("Choose a teammate shift")).not.toBeInTheDocument();
@@ -2466,12 +2463,6 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();
     expect(screen.getAllByText("Back")).toHaveLength(1);
     expect(screen.getByText("Submit")).toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        "Pick a teammate's shift to trade for. The same shift on another day works too.",
-      ),
-    ).not.toBeInTheDocument();
-
     fireEvent.click(screen.getByText("Back"));
 
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();

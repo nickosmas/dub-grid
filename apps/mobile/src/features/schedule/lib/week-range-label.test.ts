@@ -29,12 +29,15 @@ describe("getWeekHeading", () => {
     expect(getWeekHeading(week("2026-11-08", "2026-11-14"), "2026-11-21").title).toBe("Last week");
   });
 
-  it("names any other week by its dates alone, once", () => {
+  it("names a week further out by its distance, with its dates under it", () => {
     expect(getWeekHeading(week("2026-11-29", "2026-12-05"), "2026-11-21")).toEqual({
-      title: "Nov 29 - Dec 5",
-      dates: null,
+      title: "In 2 weeks",
+      dates: "Nov 29 - Dec 5",
       isThisWeek: false,
     });
+    expect(getWeekHeading(week("2026-10-25", "2026-10-31"), "2026-11-21").title).toBe(
+      "3 weeks ago",
+    );
   });
 });
 

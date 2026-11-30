@@ -1,3 +1,4 @@
+import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -6,7 +7,6 @@ import { scheduleNotesForRow } from "../lib/scheduleNotes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
@@ -47,6 +47,7 @@ import {
 } from "../components/MyScheduleSections";
 import {
   AlertsChromeButton,
+  headerGlyphButton,
   IconControlButton,
   WeekNavigatorHeader,
 } from "../components/WeekNavigatorHeader";
@@ -1449,34 +1450,35 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <MonthTitle monthStart={visibleCalendarMonth} style={styles.teamHeaderTitle} />
         </View>
         <View style={styles.teamHeaderActions}>
-          {/* Split, the month steps with chevrons too, as Home's does. */}
+          {/* Split, the month steps with arrows in one capsule, as Home's
+              week does, with Today between them; otherwise Today stands alone. */}
           {isSplit && !sideColumn ? (
-            <>
-              <IconControlButton
-                accessibilityLabel="Previous month"
-                iconName="chevron-back"
-                onPress={() => stepSplitMonth(-1)}
-              />
-              <IconControlButton
-                accessibilityLabel="Next month"
-                iconName="chevron-forward"
-                onPress={() => stepSplitMonth(1)}
-              />
-            </>
-          ) : null}
-          {/* The same control as Home's, so the two headers read as one set. */}
-          {!isSelectedToday && !sideColumn ? (
-            <Pressable
+            <ChromeButtonGroup
+              buttons={[
+                headerGlyphButton("previous", "Previous month", "chevron-back", () =>
+                  stepSplitMonth(-1),
+                ),
+                ...(isSelectedToday
+                  ? []
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        "refresh-outline",
+                        handleGoToToday,
+                        selectedDate > todayDate ? styles.iconControlMirrored : undefined,
+                      ),
+                    ]),
+                headerGlyphButton("next", "Next month", "chevron-forward", () => stepSplitMonth(1)),
+              ]}
+            />
+          ) : !isSelectedToday && !sideColumn ? (
+            <IconControlButton
               accessibilityLabel="Today"
-              accessibilityRole="button"
-              hitSlop={8}
+              iconName="refresh-outline"
+              iconStyle={selectedDate > todayDate ? styles.iconControlMirrored : undefined}
               onPress={handleGoToToday}
-              style={styles.todayTextButton}
-            >
-              <Text fit="compact" style={styles.todayText}>
-                Today
-              </Text>
-            </Pressable>
+            />
           ) : null}
           {/* Split, alerts stand in the side column. */}
           {sideColumn ? null : <AlertsChromeButton unreadCount={unreadNotificationCount} />}

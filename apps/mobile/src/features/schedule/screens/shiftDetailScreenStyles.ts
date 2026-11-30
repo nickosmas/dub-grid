@@ -716,38 +716,39 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapDateCountTextActive: {
       color: mobileColors.brand,
     },
+    // One list: rows sit edge to edge in the panel, parted by hairlines.
     swapOptions: {
-      gap: 8,
+      marginHorizontal: -16,
     },
-    swapOptionCard: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderWidth: 1,
-      borderColor: mobileColors.cardBorder,
-      overflow: "hidden",
-      padding: mobileSpace.md,
-      gap: 8,
-    },
-    swapOptionCardActive: {
-      backgroundColor: mobileColors.brandSoft,
-      borderColor: mobileColors.brandBorder,
-    },
-    swapOptionCardDisabled: {
-      opacity: 0.5,
-    },
-    swapOptionHeader: {
+    swapOptionRow: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       gap: mobileSpace.md,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    swapOptionRowDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: mobileColors.borderSubtle,
+    },
+    swapOptionRowActive: {
+      backgroundColor: mobileColors.brandSoft,
+    },
+    swapOptionCopy: {
+      flex: 1,
+      minWidth: 0,
+      gap: mobileSpace.xs,
     },
     swapOptionName: {
-      ...mobileText.bodyStrong,
+      ...mobileText.rowTitle,
       color: mobileColors.textPrimary,
-      flex: 1,
     },
-    swapOptionDetail: {
-      ...mobileTextWeighted("meta", "semibold"),
+    swapOptionShift: {
+      ...mobileText.body,
       color: mobileColors.textSecondary,
+    },
+    swapOptionArea: {
+      ...mobileText.meta,
+      color: mobileColors.textMuted,
     },
   });

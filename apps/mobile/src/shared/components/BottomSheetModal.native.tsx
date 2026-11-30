@@ -192,12 +192,13 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
         >
           {/* A sheet sized to its content lays React Native out without a set
             width, so text in a row never wraps. On a phone the sheet spans
-            the screen, less iOS 26's floating inset; a wide screen's form
-            sheet is narrower, and its detent passes the width on instead. */}
+            the screen, less iOS 26's floating inset. A detent sheet passes
+            its own width on, and a full-height one isn't floating, so setting
+            the floating width there left 16pt more margin on the right. */}
           <BottomSheetView
             style={[
               styles.sheet,
-              !wide && { width: phoneSheetWidth },
+              !wide && !resizable && { width: phoneSheetWidth },
               resizable && styles.sheetFill,
             ]}
           >

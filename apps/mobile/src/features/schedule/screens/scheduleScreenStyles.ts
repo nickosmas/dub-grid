@@ -126,16 +126,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "flex-end",
       gap: mobileSpace.xs,
     },
-    // Today as Calendar writes it: a word in the brand color, shown only
-    // while the page is away from today. Home and the Schedule tab share it.
-    todayTextButton: {
-      minHeight: 32,
-      justifyContent: "center",
-      paddingHorizontal: mobileSpace.xs,
-    },
-    todayText: {
-      ...mobileTextWeighted("body", "medium"),
-      color: mobileColors.brand,
+    meWeekNavigatorTitleSlot: {
+      minHeight: mobileText.display.lineHeight,
+      justifyContent: "flex-end",
     },
     meWeekNavigatorTitle: {
       ...mobileText.display,
@@ -155,12 +148,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       gap: mobileSpace.md,
       flexShrink: 0,
-    },
-    meWeekRangeControlGroup: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexShrink: 0,
-      gap: 8,
     },
     // The shadow lives on this view and the clip on the one inside: iOS clips
     // a view's own shadow when it also clips its children, which is why the

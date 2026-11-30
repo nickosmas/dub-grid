@@ -12,6 +12,7 @@ import {
 import {
   ArrowUpDown,
   CalendarCheck,
+  Loader,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -103,6 +104,8 @@ interface ToolbarProps {
   onRequestsToggle?: () => void;
   /** Toggle the coverage panel. */
   onCoverageToggle?: () => void;
+  /** An Auto-build still working, or waiting to be reviewed, while the panel is closed. */
+  builderStatus?: BuilderStatus | null;
   /** Hide the 2-week option (auto-downgraded on narrow screens). */
   hideTwoWeek?: boolean;
   /** Open the publish history panel. */
@@ -286,6 +289,23 @@ function ToolsIcon() {
  * Opens the shift request board. Its count is always shown, 0 included, so
  * "nothing waiting on you" reads as plainly as a number that is.
  */
+/** Auto-build working (`percent` null before it has a count) or ready to review. */
+export type BuilderStatus = { percent: number | null } | "ready";
+
+/** "Schedule Builder", or "Auto-build 34%" while a build works with the panel closed. */
+export function builderButtonLabel(status: BuilderStatus | null): string {
+  if (!status || status === "ready") return "Schedule Builder";
+  return status.percent == null ? "Auto-build" : `Auto-build ${Math.round(status.percent)}%`;
+}
+
+export function builderButtonName(status: BuilderStatus | null): string {
+  if (!status) return "Schedule Builder";
+  if (status === "ready") return "Schedule Builder, Auto-build ready to review";
+  return status.percent == null
+    ? "Schedule Builder, Auto-build working"
+    : `Schedule Builder, Auto-build ${Math.round(status.percent)}% done`;
+}
+
 function ShiftRequestsButton({
   count,
   onClick,
@@ -569,6 +589,7 @@ export default function Toolbar({
   requestsBadgeCount = 0,
   onRequestsToggle,
   onCoverageToggle,
+  builderStatus = null,
   hideTwoWeek,
   onPublishHistory,
   onBulkDeleteToggle,
@@ -1256,9 +1277,13 @@ export default function Toolbar({
             >
               <Button
                 onClick={onCoverageToggle}
-                aria-label={actionsCompact ? "Schedule Builder" : undefined}
+                aria-label={
+                  builderStatus || actionsCompact ? builderButtonName(builderStatus) : undefined
+                }
                 // The same face as the toolbar buttons beside it.
-                className="dg-btn dg-btn-secondary"
+                className={`dg-btn dg-btn-secondary${
+                  builderStatus && builderStatus !== "ready" ? " dg-builder-working" : ""
+                }`}
                 style={{
                   borderRadius: "var(--dg-btn-radius)",
                   height: "var(--dg-toolbar-h)",
@@ -1266,8 +1291,19 @@ export default function Toolbar({
                   position: "relative",
                 }}
               >
-                <CalendarCheck aria-hidden size={14} strokeWidth={2.25} />
-                {actionsCompact ? null : "Schedule Builder"}
+                {builderStatus && builderStatus !== "ready" ? (
+                  <span aria-hidden className="dg-cc-spinner">
+                    <Loader size={14} strokeWidth={2.25} />
+                  </span>
+                ) : (
+                  <CalendarCheck aria-hidden size={14} strokeWidth={2.25} />
+                )}
+                {actionsCompact ? null : (
+                  <span aria-hidden={builderStatus ? true : undefined} className="dg-tabular-nums">
+                    {builderButtonLabel(builderStatus)}
+                  </span>
+                )}
+                {builderStatus === "ready" && <span aria-hidden className="dg-builder-ready-dot" />}
               </Button>
             </Hint>
           )}
