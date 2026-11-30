@@ -159,6 +159,7 @@ export default function ProfileSecurityScreen({ embedded = false }: { embedded?:
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load your security settings"
           variant="centered"

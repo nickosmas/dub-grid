@@ -218,6 +218,7 @@ export default function ProfileSessionsScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load your devices"
           variant="centered"

@@ -218,6 +218,7 @@ export function AdminHomeScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load dashboard"
           variant="centered"

@@ -196,6 +196,7 @@ export default function ProfileCalendarScreen({ embedded = false }: { embedded?:
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load calendar subscription"
           variant="centered"

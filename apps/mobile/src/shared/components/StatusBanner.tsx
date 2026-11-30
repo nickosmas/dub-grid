@@ -3,8 +3,9 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { ToneSymbol } from "./ToneSymbol";
+import { EmptyScene } from "./empty-scene/EmptyScene";
+import type { EmptySceneKind } from "./empty-scene/scenes";
 import { Button } from "./Button";
-import { CONTENT_UNAVAILABLE_ICON_SIZE } from "./ContentUnavailable";
 import { fillScreenAnchorStyles } from "./fill-screen-anchor";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import {
@@ -17,6 +18,8 @@ import {
 
 type StatusBannerTone = "error" | "warning" | "info" | "success";
 type StatusBannerVariant = "inline" | "centered";
+/** Why a load failed, as `getMobileQueryContentState` reports it. */
+type StatusBannerCause = "network" | "unauthorized" | "generic";
 
 // The fill is the tone's border colour. The soft tints are a step off white,
 // which was enough behind an outline; with the outline gone (a flat tint, as
@@ -62,11 +65,17 @@ export function StatusBanner({
   actionLabel,
   onAction,
   fillScreen = false,
+  cause,
+  scene,
 }: {
   title: string;
   body?: string;
   tone?: StatusBannerTone;
   variant?: StatusBannerVariant;
+  /** The centered state draws the struck-out wifi when this is `network`. */
+  cause?: StatusBannerCause;
+  /** The centered state's drawing, where neither failure scene says it. */
+  scene?: EmptySceneKind;
   actionLabel?: string;
   onAction?: () => void;
   fillScreen?: boolean;
@@ -85,8 +94,7 @@ export function StatusBanner({
         actionLabel={actionLabel}
         body={body}
         fillScreen={fillScreen}
-        iconColor={iconColor}
-        symbolTone={palette.symbolTone}
+        scene={scene ?? (cause === "network" ? "offline" : "load-failed")}
         onAction={onAction}
         title={title}
       />
@@ -125,19 +133,22 @@ export function StatusBanner({
   );
 }
 
+/**
+ * A page that couldn't load, drawn like an empty state: a scene, the copy,
+ * then Try again. A "!" over "check your connection" said nothing a picture
+ * of the connection couldn't (owner, 2026-11-30).
+ */
 function CenteredStatus({
   title,
   body,
-  symbolTone,
-  iconColor,
+  scene,
   actionLabel,
   onAction,
   fillScreen,
 }: {
   title: string;
   body?: string;
-  symbolTone: StatusIconTone;
-  iconColor: string;
+  scene: EmptySceneKind;
   actionLabel?: string;
   onAction?: () => void;
   fillScreen: boolean;
@@ -151,7 +162,7 @@ function CenteredStatus({
   return (
     <View style={[centeredStyles.card, fillScreen ? fillScreenAnchorStyles.fill : null]}>
       {fillScreen ? <View style={fillScreenAnchorStyles.spacerAbove} /> : null}
-      <ToneSymbol color={iconColor} size={CONTENT_UNAVAILABLE_ICON_SIZE} tone={symbolTone} />
+      <EmptyScene kind={scene} />
       <View style={centeredStyles.copy}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={centeredStyles.title}>
           {title}
