@@ -1,3 +1,4 @@
+import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -46,6 +47,7 @@ import {
 } from "../components/MyScheduleSections";
 import {
   AlertsChromeButton,
+  headerGlyphButton,
   IconControlButton,
   WeekNavigatorHeader,
 } from "../components/WeekNavigatorHeader";
@@ -1448,23 +1450,29 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <MonthTitle monthStart={visibleCalendarMonth} style={styles.teamHeaderTitle} />
         </View>
         <View style={styles.teamHeaderActions}>
-          {/* Split, the month steps with chevrons too, as Home's does. */}
+          {/* Split, the month steps with arrows in one capsule, as Home's
+              week does, with Today between them; otherwise Today stands alone. */}
           {isSplit && !sideColumn ? (
-            <>
-              <IconControlButton
-                accessibilityLabel="Previous month"
-                iconName="chevron-back"
-                onPress={() => stepSplitMonth(-1)}
-              />
-              <IconControlButton
-                accessibilityLabel="Next month"
-                iconName="chevron-forward"
-                onPress={() => stepSplitMonth(1)}
-              />
-            </>
-          ) : null}
-          {/* The same control as Home's, beside the arrows when split. */}
-          {!isSelectedToday && !sideColumn ? (
+            <ChromeButtonGroup
+              buttons={[
+                headerGlyphButton("previous", "Previous month", "chevron-back", () =>
+                  stepSplitMonth(-1),
+                ),
+                ...(isSelectedToday
+                  ? []
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        "refresh-outline",
+                        handleGoToToday,
+                        selectedDate > todayDate ? styles.iconControlMirrored : undefined,
+                      ),
+                    ]),
+                headerGlyphButton("next", "Next month", "chevron-forward", () => stepSplitMonth(1)),
+              ]}
+            />
+          ) : !isSelectedToday && !sideColumn ? (
             <IconControlButton
               accessibilityLabel="Today"
               iconName="refresh-outline"

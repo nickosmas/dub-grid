@@ -149,12 +149,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace.md,
       flexShrink: 0,
     },
-    meWeekRangeControlGroup: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexShrink: 0,
-      gap: 8,
-    },
     // The shadow lives on this view and the clip on the one inside: iOS clips
     // a view's own shadow when it also clips its children, which is why the
     // hero's blue glow never rendered there.

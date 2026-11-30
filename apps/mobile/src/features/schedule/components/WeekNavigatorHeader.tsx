@@ -4,6 +4,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
+import {
+  ChromeButtonGroup,
+  type ChromeGroupButton,
+} from "../../../shared/components/ChromeButtonGroup";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
@@ -37,6 +41,33 @@ export function IconControlButton({
       />
     </ChromeIconButton>
   );
+}
+
+/** One glyph in a header's `ChromeButtonGroup`, drawn as `IconControlButton` draws its own. */
+export function headerGlyphButton(
+  key: string,
+  accessibilityLabel: string,
+  iconName: React.ComponentProps<typeof Ionicons>["name"],
+  onPress: () => void,
+  iconStyle?: StyleProp<TextStyle>,
+): ChromeGroupButton {
+  return {
+    key,
+    accessibilityLabel,
+    onPress,
+    icon: <ChromeGlyph iconName={iconName} iconStyle={iconStyle} />,
+  };
+}
+
+function ChromeGlyph({
+  iconName,
+  iconStyle,
+}: {
+  iconName: React.ComponentProps<typeof Ionicons>["name"];
+  iconStyle?: StyleProp<TextStyle>;
+}) {
+  const mobileColors = useMobileColors();
+  return <Ionicons color={mobileColors.textPrimary} name={iconName} size={20} style={iconStyle} />;
 }
 
 export function AlertsChromeButton({ unreadCount }: { unreadCount: number }) {
@@ -109,9 +140,9 @@ export function WeekNavigatorHeader({
   return (
     <View style={styles.meWeekHeader}>
       <View style={styles.meWeekHeading}>
-        {/* With Today beside the arrows, a week further out ("Dec 27 - Jan 2")
-            has less room than its title needs, so the title shrinks to fit
-            rather than being cut off. Its line keeps the full height. */}
+        {/* Titles are short ("In 3 weeks"), but one that outgrows the room
+            beside the controls shrinks rather than being cut off. Its line
+            keeps the full height. */}
         <View style={styles.meWeekNavigatorTitleSlot}>
           <FitText
             accessibilityRole="header"
@@ -141,30 +172,27 @@ export function WeekNavigatorHeader({
       <View style={styles.meWeekHeaderActions}>
         {steps ? (
           <View style={styles.meWeekNavigatorActions}>
-            <View style={styles.meWeekRangeControlGroup}>
-              <IconControlButton
-                accessibilityLabel="Previous week"
-                iconName="chevron-back"
-                onPress={onPreviousWeek}
-              />
-              <IconControlButton
-                accessibilityLabel="Next week"
-                iconName="chevron-forward"
-                onPress={onNextWeek}
-              />
-              {/* A circular arrow, "return to today", pointing the way this
-                  week lies: back from a later week, forward from an earlier
-                  one. Ionicons draws only the clockwise arrow, so the
-                  backward one is that glyph mirrored. */}
-              {heading.isThisWeek ? null : (
-                <IconControlButton
-                  accessibilityLabel="Today"
-                  iconName="refresh-outline"
-                  iconStyle={range.startDate > todayDate ? styles.iconControlMirrored : undefined}
-                  onPress={onToday}
-                />
-              )}
-            </View>
+            <ChromeButtonGroup
+              buttons={[
+                headerGlyphButton("previous", "Previous week", "chevron-back", onPreviousWeek),
+                // A circular arrow, "return to today", pointing the way this
+                // week lies: back from a later week, forward from an earlier
+                // one. Ionicons draws only the clockwise arrow, so the
+                // backward one is that glyph mirrored.
+                ...(heading.isThisWeek
+                  ? []
+                  : [
+                      headerGlyphButton(
+                        "today",
+                        "Today",
+                        "refresh-outline",
+                        onToday,
+                        range.startDate > todayDate ? styles.iconControlMirrored : undefined,
+                      ),
+                    ]),
+                headerGlyphButton("next", "Next week", "chevron-forward", onNextWeek),
+              ]}
+            />
             <AlertsChromeButton unreadCount={unreadCount} />
           </View>
         ) : null}
