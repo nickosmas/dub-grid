@@ -1063,6 +1063,17 @@
 .dg-cc-cell--none {
   cursor: default;
 }
+/* A plan being shown: cells ease to their new count as Auto-build fills them. */
+.dg-cc-matrix--preview .dg-cc-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  transition:
+    background-color 240ms ease-out,
+    color 240ms ease-out,
+    box-shadow 240ms ease-out;
+}
 .dg-cc-cell--short {
   background: var(--dg-color-danger-bg);
   color: var(--dg-color-danger-text);
@@ -1307,11 +1318,55 @@ button.dg-cc-sg-main {
   background: var(--dg-color-border-light);
   overflow: hidden;
 }
+/* Transform only, so the bar and spinner move even while planning holds the page. */
 .dg-cc-progress-bar {
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: var(--dg-color-brand);
-  transition: width 160ms ease-out;
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+  will-change: transform;
+}
+.dg-cc-progress-bar--sweep {
+  width: 35%;
+  animation: dg-cc-sweep 1.2s ease-in-out infinite;
+}
+@keyframes dg-cc-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+/* A build finished with the Schedule Builder closed: its result waits to be reviewed. */
+.dg-builder-ready-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--dg-color-brand);
+  box-shadow: 0 0 0 2px var(--dg-color-surface);
+}
+.dg-cc-spinner {
+  display: inline-flex;
+  flex-shrink: 0;
+  animation: dg-cc-spin 0.9s linear infinite;
+  will-change: transform;
+}
+@keyframes dg-cc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-cc-progress-bar--sweep,
+  .dg-cc-spinner {
+    animation-duration: 2.4s;
+  }
 }
 .dg-cc-build-counts {
   display: flex;

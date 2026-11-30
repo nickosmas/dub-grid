@@ -25,7 +25,7 @@ import {
   LazyPrintFallback,
   LazyProgressFallback,
 } from "@/components/ui/lazy-fallback";
-import Toolbar from "@/components/Toolbar";
+import Toolbar, { type BuilderStatus } from "@/components/Toolbar";
 import TimeZoneClocks from "@/components/TimeZoneClocks";
 import ScheduleGrid, {
   buildScheduleGridModel,
@@ -200,7 +200,11 @@ import {
   pluralLabelNoun,
 } from "@dubgrid/domain";
 import { planAbsenceRunRemoval } from "./_lib/absence-run-removal";
-import type { ScheduleBuildState } from "@/components/coverage-check/ScheduleBuildSection";
+import {
+  buildChangeCount,
+  planningPercent,
+  type ScheduleBuildState,
+} from "@/components/coverage-check/ScheduleBuildSection";
 import {
   appliedSuggestionText,
   type AppliedCoverageSuggestion,
@@ -540,6 +544,17 @@ function planningLimits(allowSixthDay: boolean | undefined): WorkLimits {
 
 /** How long a build plans before letting the page draw. */
 const BUILD_SLICE_MS = 12;
+/** How often a build's progress is drawn while it plans. */
+const BUILD_PROGRESS_MS = 120;
+
+/** Thrown at a build's next pause once it has been stopped or replaced. */
+class BuildStopped extends Error {}
+
+function sameReads(left: unknown[], right: unknown[]): boolean {
+  return (
+    left.length === right.length && left.every((value, index) => Object.is(value, right[index]))
+  );
+}
 
 /** Changes whenever a recurring schedule is added, edited or removed. */
 function recurringKeyOf(rows: ReadonlyArray<RecurringShift>): string {
@@ -878,6 +893,9 @@ function SchedulerContent({
 
   // ── Coverage Panel ─────────────────────────────────────────────────────────
   const [showCoveragePanel, setShowCoveragePanel] = useState(false);
+  // Read by a build finishing later, to tell someone who closed the panel.
+  const showCoveragePanelRef = useRef(showCoveragePanel);
+  showCoveragePanelRef.current = showCoveragePanel;
 
   // ── Shift Requests (pickup & swap) ────────────────────────────────────────
   const [showRequestBoard, setShowRequestBoard] = useState(openRequests !== null);
@@ -7753,8 +7771,14 @@ function SchedulerContent({
   const coveragePeriodKey = coverageMatrix
     ? `${coverageMatrix.dateKeys[0]}..${coverageMatrix.dateKeys[coverageMatrix.dateKeys.length - 1]}`
     : "";
+  // The same key from the dates on screen while the panel is closed, so a
+  // build finished then still belongs to its period when the panel reopens.
   const coveragePeriodKeyRef = useRef(coveragePeriodKey);
-  coveragePeriodKeyRef.current = coveragePeriodKey;
+  coveragePeriodKeyRef.current =
+    coveragePeriodKey ||
+    (dates.length > 0
+      ? `${formatDateKey(dates[0])}..${formatDateKey(dates[dates.length - 1])}`
+      : "");
   const [appliedSuggestions, setAppliedSuggestions] = useState<
     Array<
       AppliedCoverageSuggestion & {
@@ -8118,7 +8142,12 @@ function SchedulerContent({
   // in scope becomes a fixed draft day, converted exactly as a save would be,
   // and the fixes are planned on top of them.
   const planBuild = useCallback(
-    async (rowKeys: string[], onProgress?: (progress: CoverageBuildProgress) => void) => {
+    async (
+      rowKeys: string[],
+      onProgress?: (progress: CoverageBuildProgress) => void,
+      /** True once the build is no longer wanted; planning then stops at its next pause. */
+      stopped: () => boolean = () => false,
+    ) => {
       if (!org || !coverageMatrix) return null;
       const periodStart = parseLocalDateKey(coverageMatrix.dateKeys[0]);
       const [recurring, history] = await Promise.all([
@@ -8140,6 +8169,7 @@ function SchedulerContent({
           segmentCompatibility,
         ).catch((): ShiftMap => ({})),
       ]);
+      if (stopped()) throw new BuildStopped();
       const allAreas = coverageMatrix.rows.every((row) => rowKeys.includes(row.rowKey));
       const dateKeys = coverageMatrix.dateKeys;
       const scopedEmployeeIds = employeesInBuildScope(rowKeys).map((employee) => employee.id);
@@ -8203,9 +8233,13 @@ function SchedulerContent({
         },
       });
       if (!planned) return null;
+      const slice = createTimeSlicer(BUILD_SLICE_MS);
       const preview = await previewCoverageBuildAsync(planned.engine, planned.options, {
         // Planning a period takes long enough to freeze the page in one go.
-        pause: createTimeSlicer(BUILD_SLICE_MS),
+        pause: async () => {
+          await slice();
+          if (stopped()) throw new BuildStopped();
+        },
         onProgress,
       });
       const plannedDays = [...baseOverrides, ...preview.fixes.flatMap((fix) => fix.overrides)];
@@ -8276,41 +8310,129 @@ function SchedulerContent({
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{
     built: NonNullable<Awaited<ReturnType<typeof planBuild>>>;
-    planBuild: typeof planBuild;
-    shifts: ShiftMap;
-    todayKey: string;
+    reads: unknown[];
   } | null>(null);
+  // Everything a plan reads, by identity, except the matrix itself, which is
+  // rebuilt each time the panel opens and is compared by its counts instead.
+  // Closing and reopening the panel then keeps the plan for Apply.
+  const planReads = useCallback(
+    (rowKeys: string[]): unknown[] => [
+      shiftsRef.current,
+      todayKeyRef.current,
+      coverageCountsKey,
+      rowKeys.join(),
+      allowSixthDay,
+      excludedFromBuild.join(),
+      coverageBase,
+      orgTimeZone,
+      org?.coverageRuleConfig,
+      absenceTypes,
+      employees,
+      newWorkJobIds.join(),
+      shiftCategories,
+      segmentCompatibility,
+      // The sources of the suggestion engine's input, which is rebuilt as new objects.
+      coverageShifts,
+      scheduleEmployees,
+      awayRanges,
+      assignmentById,
+      jobs,
+      orgRoles,
+      shiftRequests.requests,
+      focusAreas,
+      assignmentNameMap,
+      allAbsenceTypes,
+      availableSwapDates,
+      shiftPreferences,
+      jobPreferences,
+      org?.defaultShiftEnabled,
+    ],
+    [
+      absenceTypes,
+      allAbsenceTypes,
+      allowSixthDay,
+      assignmentById,
+      assignmentNameMap,
+      availableSwapDates,
+      awayRanges,
+      coverageBase,
+      coverageCountsKey,
+      coverageShifts,
+      employees,
+      excludedFromBuild,
+      focusAreas,
+      jobPreferences,
+      jobs,
+      newWorkJobIds,
+      org?.coverageRuleConfig,
+      org?.defaultShiftEnabled,
+      orgRoles,
+      orgTimeZone,
+      scheduleEmployees,
+      segmentCompatibility,
+      shiftCategories,
+      shiftPreferences,
+      shiftRequests.requests,
+    ],
+  );
+  // Each Generate gets a number; a Stop, Discard or newer Generate retires it.
+  const buildRunRef = useRef(0);
+  const stopBuild = useCallback(() => {
+    buildRunRef.current += 1;
+    setBuildPreview(null);
+  }, []);
 
   const previewBuild = useCallback(
     (rowKeys: string[]) => {
       const plannedFrom = coverageCountsKey;
-      const shifts = shiftsRef.current;
-      const todayKey = todayKeyRef.current;
+      const reads = planReads(rowKeys);
+      const run = (buildRunRef.current += 1);
+      const stopped = () => buildRunRef.current !== run;
       previewPlanRef.current = null;
       setBuildReport(null);
       setBuildPreview({ state: { status: "previewing", progress: null }, rowKeys, plannedFrom });
-      planBuild(rowKeys, (progress) =>
-        setBuildPreview((current) =>
-          current?.state.status === "previewing" && current.plannedFrom === plannedFrom
-            ? { ...current, state: { status: "previewing", progress } }
-            : current,
-        ),
+      // Every step reports, but the page draws a few times a second: each draw
+      // renders the schedule page, which would cost more than the planning.
+      let shownAt = 0;
+      planBuild(
+        rowKeys,
+        (progress) => {
+          const now = performance.now();
+          if (now - shownAt < BUILD_PROGRESS_MS) return;
+          shownAt = now;
+          setBuildPreview((current) =>
+            current?.state.status === "previewing" && current.plannedFrom === plannedFrom
+              ? { ...current, state: { status: "previewing", progress } }
+              : current,
+          );
+        },
+        stopped,
       )
         .then((built) => {
+          if (stopped()) return;
           previewPlanRef.current =
-            built && shiftsRef.current === shifts ? { built, planBuild, shifts, todayKey } : null;
+            built && shiftsRef.current === reads[0] ? { built, reads } : null;
           setBuildPreview(
             built
               ? { state: { status: "ready", preview: built.preview }, rowKeys, plannedFrom }
               : { state: { status: "failed" }, rowKeys, plannedFrom },
           );
+          if (built && !showCoveragePanelRef.current) {
+            const changes = buildChangeCount(built.preview);
+            toast.success("Auto-build is ready to review", {
+              id: "auto-build",
+              description: `${changes === 1 ? "1 change" : `${changes} changes`}, not applied yet`,
+              action: { label: "Review", onClick: () => setShowCoveragePanel(true) },
+            });
+          }
         })
         .catch((err: unknown) => {
+          if (stopped() || err instanceof BuildStopped) return;
           Sentry.captureException(err);
           setBuildPreview({ state: { status: "failed" }, rowKeys, plannedFrom });
         });
     },
-    [coverageCountsKey, planBuild],
+    [coverageCountsKey, planBuild, planReads],
   );
 
   const runBuild = useCallback(async () => {
@@ -8332,9 +8454,7 @@ function SchedulerContent({
       org &&
       planned &&
       planned.built.preview === shown &&
-      planned.planBuild === planBuild &&
-      planned.shifts === shiftsRef.current &&
-      planned.todayKey === todayKeyRef.current
+      sameReads(planned.reads, planReads(rowKeys))
     ) {
       // The page does not follow recurring schedules live, so read them again to compare.
       const recurring = await fetchRecurringShifts(
@@ -8408,7 +8528,36 @@ function SchedulerContent({
     setBuildReport({ preview: built.preview, periodKey: coveragePeriodKeyRef.current });
     // The exclusions were for this build; the next one starts with nobody left out.
     setBuildExclusions(null);
-  }, [applyCoveragePlan, buildPreview, buildState, coverageCountsKey, org, planBuild]);
+    if (!showCoveragePanelRef.current) {
+      toast.success(`Auto-build applied ${changes}`, {
+        id: "auto-build",
+        action: { label: "See report", onClick: () => setShowCoveragePanel(true) },
+      });
+    }
+  }, [applyCoveragePlan, buildPreview, buildState, coverageCountsKey, org, planBuild, planReads]);
+
+  // With the panel closed, the toolbar says a build is still working or waits to be reviewed.
+  const builderStatus: BuilderStatus | null = showCoveragePanel
+    ? null
+    : buildApplying
+      ? {
+          percent:
+            buildApplying.saved == null
+              ? null
+              : buildApplying.total > 0
+                ? (buildApplying.saved / buildApplying.total) * 100
+                : 100,
+        }
+      : buildPreview?.state.status === "previewing"
+        ? {
+            percent:
+              buildPreview.state.progress == null
+                ? null
+                : planningPercent(buildPreview.state.progress),
+          }
+        : buildPreview?.state.status === "ready"
+          ? "ready"
+          : null;
 
   const undoCoverageSuggestion = useCallback(
     (appliedId: string) => {
@@ -9601,6 +9750,7 @@ function SchedulerContent({
                 onCoverageToggle={
                   canViewCoveragePanel ? () => setShowCoveragePanel((prev) => !prev) : undefined
                 }
+                builderStatus={builderStatus}
                 hideTwoWeek={shouldAutoUseOneWeek}
                 onPublishHistory={canEditShifts ? () => setShowPublishHistory(true) : undefined}
                 onBulkDeleteToggle={
@@ -10513,11 +10663,12 @@ function SchedulerContent({
                       onPreview: previewBuild,
                       onBuild: runBuild,
                       onCancel: () => {
-                        setBuildPreview(null);
+                        stopBuild();
                         setBuildReport(null);
                       },
+                      onStop: stopBuild,
                       onDone: () => {
-                        setBuildPreview(null);
+                        stopBuild();
                         setBuildReport(null);
                         setShowCoveragePanel(false);
                       },
@@ -10526,7 +10677,7 @@ function SchedulerContent({
                       onAllowSixthDayChange: (allow: boolean) => {
                         // A result planned the other way no longer applies.
                         setAllowSixthDay(allow);
-                        setBuildPreview(null);
+                        stopBuild();
                       },
                       excluded: excludedFromBuild,
                       excludeOptions: (rowKeys: string[]) =>
@@ -10539,7 +10690,7 @@ function SchedulerContent({
                           .sort((a, b) => a.name.localeCompare(b.name)),
                       onExcludedChange: (employeeIds: string[]) => {
                         setBuildExclusions({ periodKey: schedulePeriodKey, employeeIds });
-                        setBuildPreview(null);
+                        stopBuild();
                       },
                     }
                   : undefined
