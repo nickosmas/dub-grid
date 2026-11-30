@@ -29,7 +29,7 @@ import {
 } from "@/features/notifications/server";
 import { rowToShiftRequest } from "@/lib/db/mappers";
 import { loadRequestWorkLimits } from "@/features/schedule/server/request-work-limits";
-import { assertSafeFilterValue } from "@/lib/db/shared";
+import { assertSafeFilterValue, fetchAllRows } from "@/lib/db/shared";
 import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
 import type { ShiftRequestStatus, ShiftRequestType } from "@/types";
@@ -315,16 +315,6 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        let query = orgDb(auth.serviceClient, auth.orgId)
-          .query("shift_requests", (rows) =>
-            rows.select(
-              `*,
-             requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
-             target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
-            ),
-          )
-          .order("created_at", { ascending: false });
-
         // Reviewing requests across the org is a management capability. Everyone
         // else is scoped server-side rather than trusting the caller to pass
         // `empId`, which no client actually did: a staff session was receiving
@@ -337,63 +327,76 @@ export async function POST(req: NextRequest) {
           auth.permissions.canApproveShiftRequests ||
           auth.permissions.canEditShifts;
 
-        if (!canReviewEveryRequest) {
-          const actorEmployeeId = await fetchActorEmployeeId(
-            auth.serviceClient,
-            auth.actor.id,
-            auth.orgId,
-          );
-          // The untargeted open pickups are the volunteer pool the Available
-          // Shifts tab is built from, so scoping to "mine" alone would empty it.
-          const visibleClauses = ["and(type.eq.pickup,status.eq.open,target_emp_id.is.null)"];
-          if (actorEmployeeId) {
-            assertSafeFilterValue(actorEmployeeId, "actorEmployeeId");
-            visibleClauses.unshift(
-              `requester_emp_id.eq.${actorEmployeeId}`,
-              `target_emp_id.eq.${actorEmployeeId}`,
+        const actorEmployeeId = canReviewEveryRequest
+          ? null
+          : await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, auth.orgId);
+
+        const buildQuery = () => {
+          let query = orgDb(auth.serviceClient, auth.orgId)
+            .query("shift_requests", (rows) =>
+              rows.select(
+                `*,
+               requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
+               target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
+              ),
+            )
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false });
+          if (!canReviewEveryRequest) {
+            // The untargeted open pickups are the volunteer pool the Available
+            // Shifts tab is built from, so scoping to "mine" alone would empty it.
+            const visibleClauses = ["and(type.eq.pickup,status.eq.open,target_emp_id.is.null)"];
+            if (actorEmployeeId) {
+              assertSafeFilterValue(actorEmployeeId, "actorEmployeeId");
+              visibleClauses.unshift(
+                `requester_emp_id.eq.${actorEmployeeId}`,
+                `target_emp_id.eq.${actorEmployeeId}`,
+              );
+            }
+            query = query.or(visibleClauses.join(","));
+          }
+
+          if (data.status?.length) {
+            query = query.in("status", data.status as ShiftRequestStatus[]);
+          }
+          if (data.type) {
+            query = query.eq("type", data.type as ShiftRequestType);
+          }
+          if (data.empId) {
+            assertSafeFilterValue(data.empId, "empId");
+            query = query.or(`requester_emp_id.eq.${data.empId},target_emp_id.eq.${data.empId}`);
+          }
+          if (data.startDate || data.endDate) {
+            // Matches requester OR target shift date falling in range — same
+            // semantics as mobile's fetchMobileShiftRequestRows date filter
+            // (packages/data-access/src/mobile.ts), so a caller that scopes by
+            // date (the dashboard) gets the same request set on both platforms.
+            const buildDateClauses = (column: "requester_shift_date" | "target_shift_date") => {
+              const clauses: string[] = [];
+              if (data.startDate) {
+                assertSafeFilterValue(data.startDate, "startDate");
+                clauses.push(`${column}.gte.${data.startDate}`);
+              }
+              if (data.endDate) {
+                assertSafeFilterValue(data.endDate, "endDate");
+                clauses.push(`${column}.lte.${data.endDate}`);
+              }
+              return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+            };
+            query = query.or(
+              [
+                buildDateClauses("requester_shift_date"),
+                buildDateClauses("target_shift_date"),
+              ].join(","),
             );
           }
-          query = query.or(visibleClauses.join(","));
-        }
 
-        if (data.status?.length) {
-          query = query.in("status", data.status as ShiftRequestStatus[]);
-        }
-        if (data.type) {
-          query = query.eq("type", data.type as ShiftRequestType);
-        }
-        if (data.empId) {
-          assertSafeFilterValue(data.empId, "empId");
-          query = query.or(`requester_emp_id.eq.${data.empId},target_emp_id.eq.${data.empId}`);
-        }
-        if (data.startDate || data.endDate) {
-          // Matches requester OR target shift date falling in range — same
-          // semantics as mobile's fetchMobileShiftRequestRows date filter
-          // (packages/data-access/src/mobile.ts), so a caller that scopes by
-          // date (the dashboard) gets the same request set on both platforms.
-          const buildDateClauses = (column: "requester_shift_date" | "target_shift_date") => {
-            const clauses: string[] = [];
-            if (data.startDate) {
-              assertSafeFilterValue(data.startDate, "startDate");
-              clauses.push(`${column}.gte.${data.startDate}`);
-            }
-            if (data.endDate) {
-              assertSafeFilterValue(data.endDate, "endDate");
-              clauses.push(`${column}.lte.${data.endDate}`);
-            }
-            return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
-          };
-          query = query.or(
-            [buildDateClauses("requester_shift_date"), buildDateClauses("target_shift_date")].join(
-              ",",
-            ),
-          );
-        }
+          return query;
+        };
 
-        const { data: rows, error } = await query;
-        if (error) {
-          throw error;
-        }
+        // PostgREST stops at its row cap without an error, so a long history
+        // came back cut short; paging reads all of it.
+        const rows = await fetchAllRows((from, to) => buildQuery().range(from, to));
 
         const assignmentLabelMap = new Map<number, string>(data.assignmentLabels);
         const [{ assignmentIdByPair, segmentCompatibility }, hiddenStaffIds, absenceMask] =

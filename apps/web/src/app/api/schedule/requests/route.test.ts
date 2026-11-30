@@ -185,6 +185,52 @@ describe("POST /api/schedule/requests", () => {
     expect(filters[1]).toBe(`requester_emp_id.eq.${someoneElse},target_emp_id.eq.${someoneElse}`);
   });
 
+  it("reads every request past the database's row cap, newest first (F-172)", async () => {
+    const requestsQuery = mockFetchContext({ canViewSchedule: true, isSuperAdmin: true });
+    const row = (n: number) => ({
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      org_id: ORG_ID,
+      type: "pickup",
+      status: "approved",
+      requester_emp_id: MY_EMP_ID,
+      target_emp_id: null,
+      requester_shift_date: "2026-11-01",
+      requester_state: {
+        kind: "absence",
+        segments: [],
+        absenceTypeId: 1,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      created_at: "2026-11-01T00:00:00Z",
+      requester: { first_name: "Ada", last_name: "Lane" },
+      target: null,
+    });
+    const all = Array.from({ length: 1002 }, (_, n) => row(n));
+    let page: unknown[] = [];
+    requestsQuery.range.mockImplementation((from: number, to: number) => {
+      page = all.slice(from, to + 1);
+      return requestsQuery;
+    });
+    (requestsQuery as unknown as { then: unknown }).then = (resolve: (v: unknown) => void) =>
+      resolve({ data: page, error: null });
+
+    const response = await POST(fetchRequest());
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { requests: unknown[] };
+    expect(body.requests).toHaveLength(1002);
+    expect(requestsQuery.range.mock.calls).toEqual([
+      [0, 499],
+      [500, 999],
+      [1000, 1499],
+    ]);
+    expect(requestsQuery.order).toHaveBeenCalledWith("created_at", { ascending: false });
+    expect(requestsQuery.order).toHaveBeenCalledWith("id", { ascending: false });
+  });
+
   it("reads a sandbox session's requests from its sandbox, not the id it sent", async () => {
     const sandboxOrgId = "44444444-4444-4444-8444-444444444444";
     resolveEffectiveOrgId.mockResolvedValueOnce(sandboxOrgId);
