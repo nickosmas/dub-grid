@@ -1490,6 +1490,7 @@ export async function POST(req: NextRequest) {
               customStartTime: request.requesterCustomStartTime,
               customEndTime: request.requesterCustomEndTime,
               calledOffBy: request.requesterName || undefined,
+              parentRequestId: request.parentRequestId ?? undefined,
               requestId: request.id,
               needed: 1,
             } satisfies GridOpenShift;

@@ -145,6 +145,7 @@ export function PublishedChangeCard({
   change,
   notes,
   publication,
+  approvalTitle = null,
 }: {
   /** Null when the organization hides change details from this viewer (item 46f). */
   change: ShiftChange | null;
@@ -152,11 +153,14 @@ export function PublishedChangeCard({
   notes: string[];
   /** When it was published, and by whom when the viewer may see that. */
   publication: string;
+  /** What an approved request did, such as "Swapped with Carol Henderson" (57c); `publication` then says who approved it. */
+  approvalTitle?: string | null;
 }) {
   return (
     <ChangeCard
       data={{ "data-published-change": true }}
-      title={publication}
+      title={approvalTitle ?? publication}
+      detail={approvalTitle ? publication : undefined}
       change={change}
       notes={notes}
     />

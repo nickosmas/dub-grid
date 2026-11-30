@@ -22,6 +22,7 @@ import type {
   JobDefinition,
   NamedItem,
   PublishChange,
+  HighlightedPublishChange,
   ScheduleCellInput,
   ScheduleCellState,
   ShiftCategory,
@@ -81,10 +82,7 @@ export interface ScheduleGridAccessors {
   /** Where that absence sits and the time it covers (item 50d). */
   restOfDayAbsenceLayoutForKey?: (empId: string, date: Date) => AbsencePillLayout | null;
   publishedRestOfDayAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
-  publishDiffForKey?: (
-    empId: string,
-    date: Date,
-  ) => (PublishChange & { publishedAt: string; publishedBy: string | null }) | null;
+  publishDiffForKey?: (empId: string, date: Date) => HighlightedPublishChange | null;
   publishedMetadataForKey?: (
     empId: string,
     date: Date,
