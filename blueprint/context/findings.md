@@ -209,7 +209,7 @@
 - Refetch the visible period first and backfill on idle.
 - Keep entry identity when unchanged.
 - Set `structuralSharing: false` on the schedule cache key.
-  **Resolution:**
+  **Resolution:** Partly fixed on perf/schedule-refetch-identity (2026-11-30). `replaceWithinWindow` keeps the object the grid already holds for every cell and note a refetch returns unchanged, and returns the current map itself when nothing changed, so returning to the tab re-renders only what moved (and nothing when nothing did); the schedule window cache sets `structuralSharing: false`, since the merge already keeps identity. Checked in the browser: a simulated return to the tab refetched shifts, notes and published ranges, and the grid kept its 469 cells with no errors. Still open: the refetch still asks for the whole loaded window; fetching the visible period first and backfilling on idle remains.
 
 ### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
