@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import {
   maskPublishChangeRowAbsences,
   resolveAbsenceNameMask,
@@ -144,10 +145,8 @@ async function fetchPriorPublishedPeriods(
     (latest, entry) => (entry.publishedAt > latest ? entry.publishedAt : latest),
     entries[0]!.publishedAt,
   );
-  const { data, error } = await serviceClient
-    .from("publish_history")
-    .select("start_date, end_date, published_at")
-    .eq("org_id", orgId)
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("publish_history", (rows) => rows.select("start_date, end_date, published_at"))
     .lte("start_date", dates[dates.length - 1]!)
     .gte("end_date", dates[0]!)
     .lt("published_at", newestPublishedAt)
@@ -166,12 +165,11 @@ async function fetchPublishChangeSets(
   orgId: string,
   filter: RecentQuery,
 ): Promise<RecordedChangeSet[]> {
-  let query = serviceClient
-    .from("publish_history")
-    .select(
+  let query = orgDb(serviceClient, orgId).query("publish_history", (rows) =>
+    rows.select(
       `id, org_id, published_by, start_date, end_date, change_count, published_at, schedule_publish_changes(${CHANGE_COLUMNS})`,
-    )
-    .eq("org_id", orgId);
+    ),
+  );
   if (filter.startDate && filter.endDate) {
     query = query.lte("start_date", filter.endDate).gte("end_date", filter.startDate);
   } else if (filter.since) {
@@ -204,12 +202,11 @@ async function fetchApprovalChangeSets(
   orgId: string,
   filter: RecentQuery,
 ): Promise<RecordedChangeSet[]> {
-  let query = serviceClient
-    .from("shift_request_changes")
-    .select(
+  let query = orgDb(serviceClient, orgId).query("shift_request_changes", (rows) =>
+    rows.select(
       `shift_request_id, approved_by, approved_at, ${CHANGE_COLUMNS}, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id)`,
-    )
-    .eq("org_id", orgId);
+    ),
+  );
   if (filter.startDate && filter.endDate) {
     query = query.gte("date", filter.startDate).lte("date", filter.endDate);
   } else if (filter.since) {
