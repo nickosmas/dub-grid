@@ -279,18 +279,22 @@ export function buildPublishTooltip(args: {
   resolvePublisherName?: (userId: string) => string | null;
   detail?: string;
   timeZone?: string | null;
+  /** What an approved request did to the day (57c), such as "Swapped with Carol Henderson". */
+  approvalTitle?: string | null;
 }): string {
-  const { publishDiff, resolvePublisherName, detail } = args;
+  const { publishDiff, resolvePublisherName, detail, approvalTitle } = args;
   const summary = formatPublishedMetadata({
     publishedAt: publishDiff.publishedAt,
     publishedBy: publishDiff.publishedBy,
     resolvePublisherName,
     timeZone: args.timeZone,
+    verb: approvalTitle ? "Approved" : "Published",
   });
 
   // The change is the primary fact. Keep the publication metadata separate so
   // the compact fallback hover card has exactly two readable lines.
-  return detail ? `${detail}\n${summary}` : summary;
+  const lines = approvalTitle ? [approvalTitle, summary, detail] : [detail, summary];
+  return lines.filter((line): line is string => !!line).join("\n");
 }
 
 export function formatPublishedMetadata(args: {
@@ -298,15 +302,18 @@ export function formatPublishedMetadata(args: {
   publishedBy: string | null | undefined;
   resolvePublisherName?: (userId: string) => string | null;
   timeZone?: string | null;
+  /** "Approved" for a change an approved request made (57c). */
+  verb?: "Published" | "Approved";
 }): string {
   const { publishedAt: publishedAtIso, publishedBy, resolvePublisherName, timeZone } = args;
+  const verb = args.verb ?? "Published";
   // A name still loading is left out; a resolver that finds nobody answers
   // "Deleted user". Without a resolver, the viewer isn't shown who published.
   const publisherName = publishedBy ? (resolvePublisherName?.(publishedBy) ?? null) : null;
   const publishedAt = new Date(publishedAtIso);
   const publishedDateTime = Number.isNaN(publishedAt.getTime())
-    ? "Published at an unknown time"
-    : `Published ${publishedAtFormatter(timeZone).format(publishedAt)}`;
+    ? `${verb} at an unknown time`
+    : `${verb} ${publishedAtFormatter(timeZone).format(publishedAt)}`;
   const summary = `${publishedDateTime}${publisherName ? ` by ${publisherName}` : ""}.`;
   return summary;
 }

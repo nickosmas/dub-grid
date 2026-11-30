@@ -622,6 +622,12 @@ describe("GET /api/schedule/publish-history/recent", () => {
       from_custom_end: null,
       to_custom_start: null,
       to_custom_end: null,
+      shift_requests: {
+        type: "pickup",
+        requester_emp_id: "emp-3",
+        target_emp_id: "emp-2",
+        parent_request_id: null,
+      },
     });
     const signedIn = (serviceClient: unknown, scheduleVisibility = ALL_VISIBLE) =>
       requireOrgPermissions.mockResolvedValue({
@@ -663,6 +669,14 @@ describe("GET /api/schedule/publish-history/recent", () => {
         "emp-2",
         "emp-3",
       ]);
+      expect(entries[0].changes[0].approvedRequest).toEqual({
+        requestId: REQUEST_ID,
+        type: "pickup",
+        requesterEmpId: "emp-3",
+        targetEmpId: "emp-2",
+        fromCallOff: false,
+      });
+      expect(entries[1].changes[0].approvedRequest).toBeUndefined();
       expect(approvalChangeFilters).toEqual([["gte", "approved_at", "2026-05-05T00:00:00.000Z"]]);
     });
 

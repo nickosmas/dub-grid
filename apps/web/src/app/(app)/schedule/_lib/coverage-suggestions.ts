@@ -444,6 +444,15 @@ export function availabilityWithPlanned(
     const assignment = input.assignments.find((candidate) => candidate.id === assignmentId);
     return assignment ? assignmentTimeRange(assignment, input.shiftCategories) : null;
   };
+  // A build plans hundreds of days and checks each person many times, so each
+  // check reads only that person's planned days, in plan order.
+  const plannedByEmployee = new Map<string, CoverageDayOverride[]>();
+  for (const day of planned) {
+    if (day.side !== "draft") continue;
+    const days = plannedByEmployee.get(day.employeeId);
+    if (days) days.push(day);
+    else plannedByEmployee.set(day.employeeId, [day]);
+  }
   return (employeeId, dateKey, assignmentId) => {
     const base = availabilityFromShifts(input, employeeId, dateKey, assignmentId);
     if (base.kind !== "free") return base;
@@ -453,8 +462,8 @@ export function availabilityWithPlanned(
       [formatDateKey(addDays(date, -1)), "prev" as const],
       [formatDateKey(addDays(date, 1)), "next" as const],
     ]);
-    for (const day of planned) {
-      if (day.side !== "draft" || day.employeeId !== employeeId) continue;
+    const theirs = plannedByEmployee.get(employeeId) ?? [];
+    for (const day of theirs) {
       const side = sideOf.get(day.dateKey);
       if (day.dateKey !== dateKey && !side) continue;
       if (day.dateKey === dateKey && day.day.absenceTypeId != null) {
@@ -471,7 +480,7 @@ export function availabilityWithPlanned(
         if (overlaps) return { kind: "overlap", dateKey: day.dateKey, assignmentId: plannedId };
       }
     }
-    return overWorkLimits(workedWith(input.shifts, planned, employeeId), dateKey, input) ?? base;
+    return overWorkLimits(workedWith(input.shifts, theirs, employeeId), dateKey, input) ?? base;
   };
 }
 

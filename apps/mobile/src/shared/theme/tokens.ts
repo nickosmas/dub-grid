@@ -120,17 +120,17 @@ const MOBILE_LIGHT = {
    * list sits on, used on Android too. White cards separate from it by fill
    * alone, as native grouped lists do, so cards carry no shadow
    * (`mobileElevation("card")` is flat) and no border (owner, 2026-10-31:
-   * surfaces "fully native"). Lightened from iOS's #F2F2F7, which read too
-   * dark (owner, 2026-11-20), accepting softer card edges over adding a
-   * border or a shadow.
+   * surfaces "fully native"). Between iOS's #F2F2F7, which read too dark
+   * (owner, 2026-11-20), and #F7F7FA, whose white cards barely parted from
+   * it (owner, 2026-11-30); still no border or shadow.
    */
-  background: "#F7F7FA",
+  background: "#F4F4F8",
   /** The one flat gray every empty-state scene is drawn in: iOS's systemGray3. */
   emptySceneInk: "#C7C7CC",
   /**
    * A split's sidebar, beside a white content pane, as Calendar's month sits
    * on the open iPhone Duo: almost off white. iOS's #F2F2F7 and the page's
-   * #F7F7FA both read too gray here (owner, 2026-11-22).
+   * gray both read too gray here (owner, 2026-11-22).
    */
   sidebarBackground: "#FAFAFB",
   /**
