@@ -65,7 +65,6 @@ interface CoveragePanelProps {
   /** Lines naming the draft changes behind a cell; only asked for when editing. */
   describeCellChanges: (row: CoverageMatrixRow, cell: CoverageMatrixCell) => string[];
   onFillSpot: (focusAreaId: number, cell: CoverageMatrixCell) => void;
-  onShowInGrid: (focusAreaId: number, dateKey: string) => void;
   /** Editors only: the engine's suggestions and, per cell (`rowKey|dateKey`), why others were not. */
   suggestions?: {
     items: CoverageSuggestionView[];
@@ -201,7 +200,6 @@ export default function CoveragePanel({
   getCellFill,
   describeCellChanges,
   onFillSpot,
-  onShowInGrid,
   suggestions = null,
   appliedSuggestions = [],
   busySuggestionId = null,
@@ -589,9 +587,6 @@ export default function CoveragePanel({
                         busy={busySuggestionId != null}
                         onApply={onApplySuggestion}
                         onFillSpot={() => onFillSpot(selection.row.focusAreaId, selection.cell)}
-                        onShowInGrid={() =>
-                          onShowInGrid(selection.row.focusAreaId, selection.cell.dateKey)
-                        }
                       />
                     </div>
                   )}

@@ -1211,21 +1211,6 @@
 .dg-cc-change::marker {
   color: var(--dg-color-text-subtle);
 }
-/* Show in grid outlines the cells it scrolled to, then lets them go. */
-[data-coverage-flash="true"] {
-  outline: 2px solid var(--dg-color-brand);
-  outline-offset: -2px;
-  animation: dg-coverage-flash 2.4s ease-out forwards;
-}
-@keyframes dg-coverage-flash {
-  0%,
-  70% {
-    outline-color: var(--dg-color-brand);
-  }
-  100% {
-    outline-color: transparent;
-  }
-}
 .dg-cc-suggestions {
   display: flex;
   flex-direction: column;
