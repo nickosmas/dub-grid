@@ -736,6 +736,31 @@ export async function fetchMobileProfilePlatformRole(
   return (data?.platform_role as PlatformRole | null | undefined) ?? null;
 }
 
+/**
+ * The profile facts every mobile request checks: the platform role, and
+ * whether the account was deactivated or terminated, which the web refuses
+ * and mobile used to let through until the next token refresh (F-205).
+ */
+export async function fetchMobileProfileAccess(
+  serviceClient: SupabaseClient,
+  userId: string,
+): Promise<{ platformRole: PlatformRole | null; accountDisabled: boolean }> {
+  const { data, error } = await serviceClient
+    .from("profiles")
+    .select("platform_role, deactivated_at, terminated_at")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return {
+    platformRole: (data?.platform_role as PlatformRole | null | undefined) ?? null,
+    accountDisabled: data?.deactivated_at != null || data?.terminated_at != null,
+  };
+}
+
 export async function fetchMobileAssignmentSeedRows(
   serviceClient: SupabaseClient,
   orgId: string,

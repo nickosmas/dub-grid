@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMobileOrganizationMembershipRows = vi.fn();
 const fetchMobileOrganizationRowById = vi.fn();
-const fetchMobileProfilePlatformRole = vi.fn();
+const fetchMobileProfileAccess = vi.fn();
 const getServiceClient = vi.fn();
 const createMobileUserClient = vi.fn();
 
 vi.mock("@dubgrid/data-access", () => ({
   fetchMobileOrganizationMembershipRows,
   fetchMobileOrganizationRowById,
-  fetchMobileProfilePlatformRole,
+  fetchMobileProfileAccess,
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -188,7 +188,7 @@ describe("mobile auth server boundaries", () => {
       subscriptionStatus: "active",
       trialEndsAt: null,
     });
-    fetchMobileProfilePlatformRole.mockResolvedValue("none");
+    fetchMobileProfileAccess.mockResolvedValue({ platformRole: "none", accountDisabled: false });
     createMobileUserClient.mockReturnValue({});
   });
 
@@ -282,7 +282,10 @@ describe("mobile auth server boundaries", () => {
   // The membership and organization reads start alongside the platform-role
   // read, so these refusals are proven by their answers, not by reads skipped.
   it("rejects a live Gridmaster account before checking organization membership", async () => {
-    fetchMobileProfilePlatformRole.mockResolvedValue("gridmaster");
+    fetchMobileProfileAccess.mockResolvedValue({
+      platformRole: "gridmaster",
+      accountDisabled: false,
+    });
     getServiceClient.mockReturnValue(
       createServiceClient({
         setupComplete: true,
@@ -302,6 +305,30 @@ describe("mobile auth server boundaries", () => {
     expect(result.response.status).toBe(403);
     expect(await result.response.json()).toEqual({
       error: "Gridmaster mobile access is not supported",
+    });
+  });
+
+  it("refuses a deactivated or terminated account on the token it still holds (F-205)", async () => {
+    fetchMobileProfileAccess.mockResolvedValue({ platformRole: "none", accountDisabled: true });
+    getServiceClient.mockReturnValue(
+      createServiceClient({
+        setupComplete: true,
+        claims: { platform_role: "none" },
+      }),
+    );
+
+    const { requireMobileAuth } = await import("./auth");
+    const result = await requireMobileAuth(
+      new Request("http://localhost/api/mobile/v1/bootstrap", {
+        headers: { authorization: "Bearer disabled-token" },
+      }) as never,
+    );
+
+    expect("response" in result).toBe(true);
+    if (!("response" in result)) return;
+    expect(result.response.status).toBe(403);
+    expect(await result.response.json()).toEqual({
+      error: "Your account has been disabled. Contact your organization admin.",
     });
   });
 

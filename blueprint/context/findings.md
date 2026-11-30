@@ -786,7 +786,7 @@
 
 Traced, not run on a device. Whether `allowBackup` carries the cache into device backups is unchecked.
 **Suggested fix:** Delete `mobile_device_tokens` rows server-side wherever sessions are ended, clear the cache at cold start when the session restores empty, and check account state in mobile auth as web does.
-**Resolution:**
+**Resolution:** Partly fixed on fix/mobile-account-state (2026-11-30): the third point. Every mobile API request now reads `deactivated_at` and `terminated_at` with the platform role it already read (`fetchMobileProfileAccess`, one query) and refuses a disabled account with the web's own message, on the token the phone still holds; tests cover the refusal in `resolveMobileAuthContext` and through `requireMobileAuth`. Still open: push tokens survive a revoked session (`mobile_device_tokens` has no session column, so tying a token to the session that registered it needs a migration and deletion wherever sessions end), and clearing the persisted query cache at cold start when the session restores empty.
 **Update 2026-11-13 (re-check against dev):** still open. 51j already stops delivery to Suspended and Offboarded people; the gap is a revoked session for someone still a member.
 
 ### F-206 [P2] fixed - The mobile API shows staff more than the organization's settings allow
