@@ -48,6 +48,7 @@ import { DEFAULT_SHIFT_JOB_SYSTEM_KEY } from "@/lib/system-jobs";
 import { ARCHIVED_JOB_MESSAGE, ARCHIVED_JOB_REFUSAL } from "@/lib/archived-jobs";
 import type { AuditAction, AuditResourceType } from "@/lib/audit";
 import logger from "@/lib/logger";
+import { saveCellsInTurn } from "./batch-cells";
 import type {
   GridOpenShift,
   ScheduleCellInput,
@@ -1621,15 +1622,13 @@ export async function POST(req: NextRequest) {
 
         // Each cell stands alone: one refused cell must not undo the others,
         // so every outcome is reported rather than the first failure thrown.
-        const outcomes = await Promise.all(
-          data.shifts.map(async (cell) => {
-            try {
-              await upsertShiftCell(auth, data.orgId, cell);
-              return { status: "saved" as const };
-            } catch (error) {
-              return batchCellFailure(error, data.orgId);
-            }
-          }),
+        const outcomes = await saveCellsInTurn(
+          data.shifts,
+          async (cell): Promise<ReturnType<typeof batchCellFailure> | { status: "saved" }> => {
+            await upsertShiftCell(auth, data.orgId, cell);
+            return { status: "saved" };
+          },
+          (error) => batchCellFailure(error, data.orgId),
         );
 
         // Saved cells come back as stored; a conflicted one as the server now holds it.
@@ -1754,19 +1753,11 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        // Parallel, not sequential. Each delete is its own RPC round trip against
-        // a distinct (employee, date) cell, so there is no ordering dependency
-        // between them; awaiting one at a time made a bulk delete N serial round
-        // trips. A single batched RPC would be better still, but that needs a new
-        // database function and the schema is fixed at migrations 001-004.
-        //
-        // Error semantics do shift slightly: the loop stopped at the first
-        // failure, leaving later cells untouched, whereas every delete is now
-        // attempted and the first rejection is what surfaces. For a bulk delete
-        // that is the friendlier half of the trade, and either way the client
-        // sees an optimistic-conflict error and refetches.
-        await Promise.all(
-          data.shifts.map(async (shift) => {
+        // Every delete is attempted, a few at a time, and the first failure is
+        // what surfaces; either way the client sees an error and refetches.
+        const failures = await saveCellsInTurn(
+          data.shifts,
+          async (shift): Promise<unknown> => {
             const before = await readCellStateForAudit(
               auth.serviceClient,
               data.orgId,
@@ -1791,8 +1782,12 @@ export async function POST(req: NextRequest) {
               resourceId: `${shift.employeeId}:${shift.date}`,
               details: { before },
             });
-          }),
+            return null;
+          },
+          (error) => error ?? new Error("Delete failed"),
         );
+        const failure = failures.find((error) => error != null);
+        if (failure) throw failure;
         return NextResponse.json({ success: true, count: data.shifts.length });
       }
 
