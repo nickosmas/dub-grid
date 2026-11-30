@@ -753,9 +753,12 @@ describe("ScheduleScreen", () => {
       );
     });
 
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
-      queryKey: ["mobile", "requests"],
-    });
+    // Leaves the screen's own requests refresh running rather than cancelling
+    // and resending it (F-152).
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith(
+      { queryKey: ["mobile", "requests"] },
+      { cancelRefetch: false },
+    );
     expect(pushToast).toHaveBeenCalledWith({
       tone: "success",
       title: "Claim request sent",
