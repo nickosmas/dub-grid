@@ -134,6 +134,7 @@ export default function AddToScheduleScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load this form"
           variant="centered"

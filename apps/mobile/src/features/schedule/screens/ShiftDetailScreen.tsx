@@ -1011,6 +1011,26 @@ export default function ShiftDetailScreen({
     });
   }
 
+  // An offer is ready as soon as it is one, since Everyone is already picked;
+  // a call-off still needs its reason.
+  const canSubmitCoverageRequest =
+    coverageRequestType === "pickup" ||
+    (coverageRequestType === "calloff" && selectedCalloffAbsenceType != null);
+
+  function handleSubmitCoverageRequest() {
+    if (coverageRequestType === "pickup") {
+      if (selectedTargetedPickupEntry) confirmTargetedPickupRequest(selectedTargetedPickupEntry);
+      else confirmCoverageRequest("pickup");
+      return;
+    }
+    if (coverageRequestType === "calloff" && selectedCalloffAbsenceType) {
+      confirmCoverageRequest("calloff", {
+        absenceTypeId: selectedCalloffAbsenceType.id,
+        absenceTypeLabel: getAbsenceTypeOptionLabel(selectedCalloffAbsenceType),
+      });
+    }
+  }
+
   function handleSubmitRequest() {
     if (!shiftEntry || !selectedTargetShift || !selectedTargetEntry) {
       return;
@@ -1037,7 +1057,10 @@ export default function ShiftDetailScreen({
   // The sheets draw a footer shell (hairline, padding) whenever a footer is
   // passed, so an always-truthy fragment left an empty band under the body
   // until a choice was made. Only hand the footer over when it has content.
-  const hasRequestSheetFooter = !!createRequestError || hasSubmittableRequest;
+  const hasRequestSheetFooter =
+    !!createRequestError ||
+    hasSubmittableRequest ||
+    (requestMode === "coverage" && coverageRequestType != null && !!shiftEntry);
   // Both confirmations a request sheet can raise: the descriptor one from
   // its Submit (call-off), the guard one from Close with a choice made. As
   // an overlay inside the sheet's own Modal, because UIKit refuses to
@@ -1092,50 +1115,25 @@ export default function ShiftDetailScreen({
         </SheetActions>
       ) : null}
 
-      {requestMode === "coverage" &&
-      coverageRequestType === "pickup" &&
-      selectedTargetedPickupEntry &&
-      shiftEntry ? (
+      {requestMode === "coverage" && coverageRequestType && shiftEntry ? (
         <SheetActions
           primaryAction={
             <Button
+              disabled={!canSubmitCoverageRequest || createRequestMutation.isPending}
               label="Submit"
               loading={createRequestMutation.isPending}
-              onPress={() => confirmTargetedPickupRequest(selectedTargetedPickupEntry)}
+              onPress={handleSubmitCoverageRequest}
             />
           }
         >
           <Button
             disabled={createRequestMutation.isPending}
             label="Back"
-            onPress={() => setSelectedTargetedPickupEmployeeId(null)}
-            tone="neutral"
-          />
-        </SheetActions>
-      ) : null}
-
-      {requestMode === "coverage" &&
-      coverageRequestType === "calloff" &&
-      selectedCalloffAbsenceType &&
-      shiftEntry ? (
-        <SheetActions
-          primaryAction={
-            <Button
-              label="Submit"
-              loading={createRequestMutation.isPending}
-              onPress={() =>
-                confirmCoverageRequest("calloff", {
-                  absenceTypeId: selectedCalloffAbsenceType.id,
-                  absenceTypeLabel: getAbsenceTypeOptionLabel(selectedCalloffAbsenceType),
-                })
-              }
-            />
-          }
-        >
-          <Button
-            disabled={createRequestMutation.isPending}
-            label="Back"
-            onPress={() => setSelectedCalloffAbsenceTypeId(null)}
+            onPress={() => {
+              setCoverageRequestType(null);
+              setSelectedTargetedPickupEmployeeId(null);
+              setSelectedCalloffAbsenceTypeId(null);
+            }}
             tone="neutral"
           />
         </SheetActions>
@@ -1158,108 +1156,83 @@ export default function ShiftDetailScreen({
       ) : null}
       {requestMode === "coverage" ? (
         <View style={styles.subsection}>
+          {/* Once one is picked the other steps aside, so the sheet holds
+              only what that choice still asks; Back brings both back. */}
           <View style={styles.coverageOptionList}>
-            <CoverageOptionCard
-              active={coverageRequestType === "pickup"}
-              body="Stays yours until a claim is approved."
-              disabled={createRequestMutation.isPending}
-              onPress={() => {
-                setCoverageRequestType("pickup");
-                setSelectedCalloffAbsenceTypeId(null);
-              }}
-              title="Offer for pickup"
-              tone="neutral"
-            />
-            <CoverageOptionCard
-              active={coverageRequestType === "calloff"}
-              body="You're marked absent once approved, and the shift opens for pickup."
-              disabled={createRequestMutation.isPending || activeAbsenceTypes.length === 0}
-              onPress={() => {
-                setCoverageRequestType("calloff");
-                setSelectedTargetedPickupEmployeeId(null);
-              }}
-              title="Call off"
-              tone="danger"
-            />
+            {coverageRequestType !== "calloff" ? (
+              <CoverageOptionCard
+                active={coverageRequestType === "pickup"}
+                body="Stays yours until a claim is approved."
+                disabled={createRequestMutation.isPending}
+                onPress={() => {
+                  setCoverageRequestType("pickup");
+                  setSelectedCalloffAbsenceTypeId(null);
+                }}
+                title="Offer for pickup"
+                tone="neutral"
+              />
+            ) : null}
+            {coverageRequestType !== "pickup" ? (
+              <CoverageOptionCard
+                active={coverageRequestType === "calloff"}
+                body="You're marked absent once approved, and the shift opens for pickup."
+                disabled={createRequestMutation.isPending || activeAbsenceTypes.length === 0}
+                onPress={() => {
+                  setCoverageRequestType("calloff");
+                  setSelectedTargetedPickupEmployeeId(null);
+                }}
+                title="Call off"
+                tone="danger"
+              />
+            ) : null}
           </View>
-          {activeAbsenceTypes.length === 0 ? (
+          {coverageRequestType == null && activeAbsenceTypes.length === 0 ? (
             <Text style={styles.coverageNotice}>
               {"Calling off isn't set up for your organization yet. Ask an Admin."}
             </Text>
           ) : null}
           {coverageRequestType === "pickup" ? (
-            <View style={styles.modalInlinePanel}>
-              <Text style={styles.subsectionLabel}>Offer for pickup</Text>
-              {selectedTargetedPickupEntry ? null : (
-                <Button
+            // One pick-one list: anyone, or a teammate who is off that day
+            // and so free to take it. It used to be a button and a second
+            // list under two headings, two ways to send from one card.
+            <SelectionSection label="Offer it to">
+              <SelectionRow
+                detail="Anyone who can work it can claim it."
+                disabled={createRequestMutation.isPending}
+                label="Everyone"
+                onPress={() => setSelectedTargetedPickupEmployeeId(null)}
+                selected={selectedTargetedPickupEmployeeId == null}
+              />
+              {targetedPickupOptions.map((entry) => (
+                <SelectionRow
+                  detail={`Off · ${getPickupTargetDetailLabel(activeAbsenceTypes, entry)}`}
                   disabled={createRequestMutation.isPending}
-                  label="Offer to everyone"
-                  onPress={() => confirmCoverageRequest("pickup")}
+                  key={`${entry.employeeId}-${entry.date}`}
+                  label={entry.employeeName}
+                  onPress={() => setSelectedTargetedPickupEmployeeId(entry.employeeId)}
+                  selected={selectedTargetedPickupEmployeeId === entry.employeeId}
                 />
-              )}
-              <Text style={styles.subsectionLabel}>Request specific person</Text>
-              {selectedTargetedPickupEntry ? null : (
-                <Text style={styles.subsectionBody}>
-                  Only teammates with an absence on this date are shown.
-                </Text>
-              )}
-              <View style={styles.swapDateFilteredList}>
-                {targetedPickupOptions.length === 0 ? (
-                  <EmptyStateCard
-                    compact
-                    scene="no-absent"
-                    title="No absent teammates on this date"
-                  />
-                ) : (
-                  <View style={styles.swapOptions}>
-                    {(selectedTargetedPickupEntry
-                      ? [selectedTargetedPickupEntry]
-                      : targetedPickupOptions
-                    ).map((entry, index) => (
-                      <SwapOptionCard
-                        key={`${entry.employeeId}-${entry.date}`}
-                        first={index === 0}
-                        active={selectedTargetedPickupEmployeeId === entry.employeeId}
-                        disabled={createRequestMutation.isPending}
-                        detailLabel={getPickupTargetDetailLabel(activeAbsenceTypes, entry)}
-                        entry={entry}
-                        onPress={() => {
-                          setSelectedTargetedPickupEmployeeId(
-                            selectedTargetedPickupEmployeeId === entry.employeeId
-                              ? null
-                              : entry.employeeId,
-                          );
-                        }}
-                      />
-                    ))}
-                  </View>
-                )}
-              </View>
-            </View>
+              ))}
+            </SelectionSection>
           ) : null}
           {coverageRequestType === "calloff" ? (
-            <View style={styles.subsection}>
-              {/* The same ring-and-check list every other pick-one uses; a
-                  chip cloud read as a different control from the rest of the
-                  sheet. Tapping the chosen reason again clears it. */}
-              <SelectionSection
-                label={selectedCalloffAbsenceType ? "Absence reason" : "Select absence reason"}
-              >
-                {activeAbsenceTypes.map((absenceType) => (
-                  <SelectionRow
-                    disabled={createRequestMutation.isPending}
-                    key={absenceType.id}
-                    label={getAbsenceTypeOptionLabel(absenceType)}
-                    onPress={() =>
-                      setSelectedCalloffAbsenceTypeId(
-                        selectedCalloffAbsenceTypeId === absenceType.id ? null : absenceType.id,
-                      )
-                    }
-                    selected={selectedCalloffAbsenceTypeId === absenceType.id}
-                  />
-                ))}
-              </SelectionSection>
-            </View>
+            // The same ring-and-check list every other pick-one uses. Tapping
+            // the chosen reason again clears it.
+            <SelectionSection label="Absence reason">
+              {activeAbsenceTypes.map((absenceType) => (
+                <SelectionRow
+                  disabled={createRequestMutation.isPending}
+                  key={absenceType.id}
+                  label={getAbsenceTypeOptionLabel(absenceType)}
+                  onPress={() =>
+                    setSelectedCalloffAbsenceTypeId(
+                      selectedCalloffAbsenceTypeId === absenceType.id ? null : absenceType.id,
+                    )
+                  }
+                  selected={selectedCalloffAbsenceTypeId === absenceType.id}
+                />
+              ))}
+            </SelectionSection>
           ) : null}
         </View>
       ) : null}
@@ -1283,129 +1256,133 @@ export default function ShiftDetailScreen({
                   />
                 ) : null}
               </View>
-              <View style={styles.modalInlinePanel}>
-                <Text style={styles.subsectionLabel}>Eligible teammates</Text>
-                {/* The app's only text-based loading state and only
+              {/* Once a teammate's shift is picked, the trade above says it
+                  all; Back reopens the list. */}
+              {selectedTargetEntry ? null : (
+                <View style={styles.modalInlinePanel}>
+                  <Text style={styles.subsectionLabel}>Eligible teammates</Text>
+                  {/* The app's only text-based loading state and only
                     icon-less, retry-less error lived here. Both now read
                     like every other surface. */}
-                {swapOptionsQuery.isLoading ? (
-                  showSwapOptionsSkeleton ? (
-                    <CardRowListSkeleton rows={2} />
-                  ) : null
-                ) : swapOptionsQuery.error ? (
-                  <StatusBanner
-                    actionLabel="Try again"
-                    body={getQueryErrorMessage(
-                      swapOptionsQuery.error,
-                      "We couldn't load teammate shifts.",
-                    )}
-                    title="Couldn't load teammate shifts"
-                    onAction={() => {
-                      void swapOptionsQuery.refetch();
-                    }}
-                  />
-                ) : swapTargetOptions.length === 0 ? (
-                  <EmptyStateCard
-                    compact
-                    scene="no-eligible-swap"
-                    title="No shifts to swap with"
-                    body="Teammates' shifts you could swap with show here once published."
-                  />
-                ) : selectedTargetEntry ? null : (
-                  <View style={styles.swapDateFilteredList}>
-                    <View style={styles.swapWeekNav}>
-                      <Button
-                        accessibilityLabel="Go to previous week"
-                        disabled={previousEligibleSwapWeekStart == null}
-                        icon="chevron-back"
-                        iconOnly
-                        shape="squircle"
-                        tone="secondary"
-                        onPress={() => handleSwapWeek(-1)}
-                      />
-                      <Text style={styles.swapWeekRangeLabel}>
-                        {activeSwapWeekStart ? formatWeekRangeLabel(activeSwapWeekStart) : ""}
-                      </Text>
-                      <Button
-                        accessibilityLabel="Go to next week"
-                        disabled={nextEligibleSwapWeekStart == null}
-                        icon="chevron-forward"
-                        iconOnly
-                        shape="squircle"
-                        tone="secondary"
-                        onPress={() => handleSwapWeek(1)}
-                      />
-                    </View>
-                    <View accessibilityLabel="Eligible swap dates" style={styles.swapDateGrid}>
-                      {swapWeekDates.map((date) => (
-                        <SwapDateChip
-                          key={date}
-                          active={date === activeSwapDate}
-                          count={swapSectionsByDate.get(date)?.entries.length ?? 0}
-                          date={date}
-                          onPress={() => {
-                            setSelectedSwapDate(date);
-                            setSelectedTargetShift(null);
-                          }}
+                  {swapOptionsQuery.isLoading ? (
+                    showSwapOptionsSkeleton ? (
+                      <CardRowListSkeleton rows={2} />
+                    ) : null
+                  ) : swapOptionsQuery.error ? (
+                    <StatusBanner
+                      actionLabel="Try again"
+                      body={getQueryErrorMessage(
+                        swapOptionsQuery.error,
+                        "We couldn't load teammate shifts.",
+                      )}
+                      title="Couldn't load teammate shifts"
+                      onAction={() => {
+                        void swapOptionsQuery.refetch();
+                      }}
+                    />
+                  ) : swapTargetOptions.length === 0 ? (
+                    <EmptyStateCard
+                      compact
+                      scene="no-eligible-swap"
+                      title="No shifts to swap with"
+                      body="Teammates' shifts you could swap with show here once published."
+                    />
+                  ) : (
+                    <View style={styles.swapDateFilteredList}>
+                      <View style={styles.swapWeekNav}>
+                        <Button
+                          accessibilityLabel="Go to previous week"
+                          disabled={previousEligibleSwapWeekStart == null}
+                          icon="chevron-back"
+                          iconOnly
+                          shape="squircle"
+                          tone="secondary"
+                          onPress={() => handleSwapWeek(-1)}
                         />
-                      ))}
-                    </View>
-                    {activeSwapSection ? (
-                      <View style={styles.swapOptions}>
-                        {visibleSwapTargetOptions
-                          .flatMap((entry) => {
-                            const options = getActionSegmentOptions(entry);
-                            const targetOptions =
-                              options.length > 1
-                                ? options.filter(
-                                    (option) =>
-                                      !hasScheduleEntrySegmentStarted(
+                        <Text style={styles.swapWeekRangeLabel}>
+                          {activeSwapWeekStart ? formatWeekRangeLabel(activeSwapWeekStart) : ""}
+                        </Text>
+                        <Button
+                          accessibilityLabel="Go to next week"
+                          disabled={nextEligibleSwapWeekStart == null}
+                          icon="chevron-forward"
+                          iconOnly
+                          shape="squircle"
+                          tone="secondary"
+                          onPress={() => handleSwapWeek(1)}
+                        />
+                      </View>
+                      <View accessibilityLabel="Eligible swap dates" style={styles.swapDateGrid}>
+                        {swapWeekDates.map((date) => (
+                          <SwapDateChip
+                            key={date}
+                            active={date === activeSwapDate}
+                            count={swapSectionsByDate.get(date)?.entries.length ?? 0}
+                            date={date}
+                            onPress={() => {
+                              setSelectedSwapDate(date);
+                              setSelectedTargetShift(null);
+                            }}
+                          />
+                        ))}
+                      </View>
+                      {activeSwapSection ? (
+                        <View style={styles.swapOptions}>
+                          {visibleSwapTargetOptions
+                            .flatMap((entry) => {
+                              const options = getActionSegmentOptions(entry);
+                              const targetOptions =
+                                options.length > 1
+                                  ? options.filter(
+                                      (option) =>
+                                        !hasScheduleEntrySegmentStarted(
+                                          entry,
+                                          timeZone,
+                                          option.segmentIndex,
+                                        ),
+                                    )
+                                  : options[0]
+                                    ? hasScheduleEntrySegmentStarted(
                                         entry,
                                         timeZone,
-                                        option.segmentIndex,
-                                      ),
-                                  )
-                                : options[0]
-                                  ? hasScheduleEntrySegmentStarted(
-                                      entry,
-                                      timeZone,
-                                      options[0].segmentIndex,
-                                    )
-                                    ? []
-                                    : [options[0]]
-                                  : [];
-                            return targetOptions.map((option) => ({
-                              entry,
-                              segmentIndex: option.segmentIndex,
-                              split: options.length > 1,
-                            }));
-                          })
-                          .map(({ entry, segmentIndex, split }, index) => (
-                            <SwapOptionCard
-                              key={`${entry.employeeId}-${entry.date}-${segmentIndex}`}
-                              first={index === 0}
-                              active={
-                                selectedTargetShift?.employeeId === entry.employeeId &&
-                                selectedTargetShift?.date === entry.date &&
-                                (selectedTargetShift.segmentIndex ?? 0) === segmentIndex
-                              }
-                              entry={entry}
-                              segmentIndex={segmentIndex}
-                              split={split}
-                              onPress={() =>
-                                setSelectedTargetShift({
-                                  employeeId: entry.employeeId,
-                                  date: entry.date,
-                                  segmentIndex: split ? segmentIndex : undefined,
-                                })
-                              }
-                            />
-                          ))}
-                      </View>
-                    ) : null}
-                  </View>
-                )}
-              </View>
+                                        options[0].segmentIndex,
+                                      )
+                                      ? []
+                                      : [options[0]]
+                                    : [];
+                              return targetOptions.map((option) => ({
+                                entry,
+                                segmentIndex: option.segmentIndex,
+                                split: options.length > 1,
+                              }));
+                            })
+                            .map(({ entry, segmentIndex, split }, index) => (
+                              <SwapOptionCard
+                                key={`${entry.employeeId}-${entry.date}-${segmentIndex}`}
+                                first={index === 0}
+                                active={
+                                  selectedTargetShift?.employeeId === entry.employeeId &&
+                                  selectedTargetShift?.date === entry.date &&
+                                  (selectedTargetShift.segmentIndex ?? 0) === segmentIndex
+                                }
+                                entry={entry}
+                                segmentIndex={segmentIndex}
+                                split={split}
+                                onPress={() =>
+                                  setSelectedTargetShift({
+                                    employeeId: entry.employeeId,
+                                    date: entry.date,
+                                    segmentIndex: split ? segmentIndex : undefined,
+                                  })
+                                }
+                              />
+                            ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
+              )}
             </>
           ) : (
             <Text style={styles.subsectionBody}>Refreshing shift details.</Text>
@@ -1451,6 +1428,7 @@ export default function ShiftDetailScreen({
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load shift"
           variant="centered"

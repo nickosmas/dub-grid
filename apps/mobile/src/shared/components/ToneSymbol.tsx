@@ -24,7 +24,7 @@ export function ToneSymbol({ tone, offline = false, size, color }: ToneSymbolPro
       accessibilityElementsHidden
       color={color}
       importantForAccessibility="no"
-      name={offline ? "cloud-off" : TONE_ICON[tone]}
+      name={offline ? "wifi-off" : TONE_ICON[tone]}
       size={size}
     />
   );

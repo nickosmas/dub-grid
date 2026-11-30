@@ -346,6 +346,7 @@ export default function ProfileTwoFactorScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load two-factor status"
           variant="centered"
