@@ -38,6 +38,7 @@ import {
   ScheduleNoteShift,
   ShiftJobSegment,
   PublishChange,
+  HighlightedPublishChange,
   ShiftRequest,
 } from "@/types";
 import CustomSelect from "./CustomSelect";
@@ -222,7 +223,7 @@ interface ShiftEditPanelProps {
    * The published change the grid highlights on this day (Highlight changes
    * on), so the panel marks the same shifts and says what changed.
    */
-  publishChange?: (PublishChange & { publishedAt: string; publishedBy: string | null }) | null;
+  publishChange?: HighlightedPublishChange | null;
   /** Archived assignments too, to name what a published snapshot held. */
   historicalAssignments?: AssignmentDefinition[];
   /** Names the publisher; without it the viewer reads the time alone (item 46f). */
@@ -887,12 +888,34 @@ export default function ShiftEditPanel({
     assignableShiftDisplayMap,
     absenceTypes,
   ]);
-  const pillChangeBadges = resolvePillChangeBadges({
-    draftDiff: panelDiff,
-    publishDiff,
-    pillCount: panelPillCount,
-    restOfDayIndex: restOfDayPillIndex,
-  });
+  // An approved request's chip names what it did (57c); a draft still outranks it.
+  const approvalOutcome = shownPublishChange?.approvalOutcome ?? null;
+  const pillChangeBadges =
+    approvalOutcome && approvalOutcome.kind !== "deleted"
+      ? resolvePillChangeBadges({
+          draftDiff: panelDiff,
+          publishDiff: null,
+          pillCount: panelPillCount,
+          restOfDayIndex: restOfDayPillIndex,
+        }).map(
+          (badge, index): CellChangeBadge | null =>
+            badge ??
+            (index === 0
+              ? {
+                  source: "publish",
+                  kind: approvalOutcome.kind,
+                  text: approvalOutcome.label,
+                  label: approvalOutcome.label,
+                  detail: approvalOutcome.title,
+                }
+              : null),
+        )
+      : resolvePillChangeBadges({
+          draftDiff: panelDiff,
+          publishDiff,
+          pillCount: panelPillCount,
+          restOfDayIndex: restOfDayPillIndex,
+        });
   /** The solid ring the grid draws around a shift the highlighted publish changed. */
   function publishRingKindAt(index: number): ShiftDiffBorderKind {
     if (!publishDiff) return null;
@@ -951,6 +974,7 @@ export default function ShiftEditPanel({
         publishedBy: shownPublishChange.publishedBy,
         resolvePublisherName,
         timeZone: publicationTimeZone,
+        verb: shownPublishChange.approvalOutcome ? "Approved" : "Published",
       })
     : null;
   const correctedNotes =
@@ -4847,6 +4871,7 @@ export default function ShiftEditPanel({
               change={publishedChangeView}
               notes={publishedChangeNotes}
               publication={publishedChangeLabel}
+              approvalTitle={shownPublishChange?.approvalOutcome?.title}
             />
           )}
           {pastDayNotice && (
