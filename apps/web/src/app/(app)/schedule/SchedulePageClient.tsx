@@ -129,6 +129,7 @@ import {
   getEmployeeDisplayName,
   iterateDateRange,
 } from "@/lib/utils";
+import { startedShiftsKey } from "@/lib/started-shifts-key";
 import {
   buildCoverageMatrix,
   computeCoverageCategorySnapshots,
@@ -3938,17 +3939,40 @@ function SchedulerContent({
     [coverageShifts],
   );
 
+  // The coverage check reads its own clock, which moves only when one of
+  // today's shifts starts or the day turns, so the 30s tick doesn't rebuild
+  // the matrix and re-run the suggestion engine for nothing (F-136).
+  const coverageRangesByShift = useMemo(
+    () =>
+      Array.from(
+        assignmentById.keys(),
+        (assignmentId) =>
+          [assignmentId, getOpenShiftTimeRanges([assignmentId], null, null)] as const,
+      ),
+    [assignmentById, getOpenShiftTimeRanges],
+  );
+  const [coverageClock, setCoverageClock] = useState(currentTimeTick);
+  useEffect(() => {
+    const keyAt = (now: number) =>
+      startedShiftsKey({ now, timeZone: orgTimeZone, rangesByShift: coverageRangesByShift });
+    setCoverageClock((previous) =>
+      keyAt(previous) === keyAt(currentTimeTick) ? previous : currentTimeTick,
+    );
+  }, [coverageRangesByShift, currentTimeTick, orgTimeZone]);
+
   // Started means every shift that could fill the requirement has begun: the
   // same rule that drops a gap from the toolbar count, so the two agree.
   const isCoverageSnapshotStarted = useCallback(
     (snapshot: CoverageCategorySnapshot): boolean =>
       snapshot.eligibleAssignmentDefinitionIds.every((assignmentId) =>
-        hasDateAndTimeStarted(
-          formatDateKey(snapshot.date),
-          getOpenShiftTimeRanges([assignmentId], null, null),
-        ),
+        hasShiftStartedAtTimeRanges({
+          shiftDate: formatDateKey(snapshot.date),
+          timeRanges: getOpenShiftTimeRanges([assignmentId], null, null),
+          now: new Date(coverageClock),
+          timeZone: orgTimeZone,
+        }),
       ),
-    [getOpenShiftTimeRanges, hasDateAndTimeStarted],
+    [coverageClock, getOpenShiftTimeRanges, orgTimeZone],
   );
 
   const coverageBase = useMemo(
