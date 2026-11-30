@@ -219,7 +219,7 @@ describe("privileged service-role authorization boundaries", () => {
     );
 
     expect(employeeGuard).toMatch(
-      /from\("organization_memberships"\)[\s\S]*?\.is\("archived_at", null\)/,
+      /query\("organization_memberships"[\s\S]*?\.is\("archived_at", null\)/,
     );
     expect(employeeGuard).toMatch(/from\("organizations"\)[\s\S]*?\.is\("archived_at", null\)/);
     expect(employeeGuard).toMatch(/adminPerms\?\.canManageEmployees === true/);
