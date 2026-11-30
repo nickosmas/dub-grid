@@ -1340,19 +1340,14 @@ button.dg-cc-sg-main {
     transform: translateX(290%);
   }
 }
-/* A build working with the Schedule Builder closed: a soft brand glow breathes
-   around the button. Opacity only, so it stays smooth while planning holds the page. */
-.dg-builder-working {
-  border-color: color-mix(in srgb, var(--dg-color-brand) 45%, var(--dg-color-border));
-}
+/* A build working with the Schedule Builder closed: the button's fill breathes
+   a soft brand tint. Opacity only, so it stays smooth while planning holds the page. */
 .dg-builder-working::after {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--dg-color-brand) 22%, transparent),
-    inset 0 0 0 999px color-mix(in srgb, var(--dg-color-brand) 7%, transparent);
+  background: color-mix(in srgb, var(--dg-color-brand) 16%, transparent);
   opacity: 0;
   pointer-events: none;
   animation: dg-builder-glow 1.8s ease-in-out infinite;
