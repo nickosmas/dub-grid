@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { after } from "next/server";
 import { createTokenScopedClient } from "@/lib/api-auth";
 import { verifyAccessToken } from "@/lib/auth/verify-token";
@@ -156,10 +157,8 @@ export async function recordHostOrganizationRefusal(
     if (orgError || !org) return false;
     const [membership, recorded] = await withTimeoutOrThrow(
       Promise.all([
-        service
-          .from("organization_memberships")
-          .select("user_id")
-          .eq("org_id", org.id)
+        orgDb(service, org.id)
+          .query("organization_memberships", (rows) => rows.select("user_id"))
           .eq("user_id", userId)
           .is("archived_at", null)
           .maybeSingle(),

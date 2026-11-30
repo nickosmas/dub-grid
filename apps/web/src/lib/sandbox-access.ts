@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -11,11 +12,9 @@ export async function canUseTestSandbox(
 ): Promise<boolean> {
   const [{ data: membership }, { data: profile }, { data: organization }, employee] =
     await Promise.all([
-      serviceClient
-        .from("organization_memberships")
-        .select("org_role, admin_permissions")
+      orgDb(serviceClient, sourceOrgId)
+        .query("organization_memberships", (rows) => rows.select("org_role, admin_permissions"))
         .eq("user_id", userId)
-        .eq("org_id", sourceOrgId)
         .is("archived_at", null)
         .maybeSingle(),
       serviceClient.from("profiles").select("platform_role").eq("id", userId).maybeSingle(),
@@ -24,11 +23,9 @@ export async function canUseTestSandbox(
         .select("archived_at, suspended_at")
         .eq("id", sourceOrgId)
         .maybeSingle(),
-      serviceClient
-        .from("employees")
-        .select("suspended_at")
+      orgDb(serviceClient, sourceOrgId)
+        .query("employees", (rows) => rows.select("suspended_at"))
         .eq("user_id", userId)
-        .eq("org_id", sourceOrgId)
         .maybeSingle(),
     ]);
   if (profile?.platform_role === "gridmaster") return true;

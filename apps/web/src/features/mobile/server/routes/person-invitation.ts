@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   mobilePersonInvitationActionBodySchema,
@@ -49,10 +50,8 @@ async function findExistingOrganizationMemberByEmail(input: {
   orgId: string;
   email: string;
 }): Promise<{ userId: string; email: string } | null> {
-  const { data: memberships, error } = await input.serviceClient
-    .from("organization_memberships")
-    .select("user_id")
-    .eq("org_id", input.orgId)
+  const { data: memberships, error } = await orgDb(input.serviceClient, input.orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id"))
     .is("archived_at", null);
   if (error) throw error;
 
@@ -109,10 +108,8 @@ async function linkExistingOrganizationMember(input: {
   }
 
   const [{ data: otherEmployees }, profileName] = await Promise.all([
-    input.auth.serviceClient
-      .from("employees")
-      .select("id")
-      .eq("org_id", input.auth.currentOrg.id)
+    orgDb(input.auth.serviceClient, input.auth.currentOrg.id)
+      .query("employees", (rows) => rows.select("id"))
       .eq("user_id", input.memberUserId)
       .neq("id", input.employeeId)
       .limit(1),
@@ -181,11 +178,9 @@ async function linkExistingOrganizationMember(input: {
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await input.auth.serviceClient
-    .from("employees")
-    .update(updatePayload)
-    .eq("id", input.employeeId)
-    .eq("org_id", input.auth.currentOrg.id);
+  const { error } = await orgDb(input.auth.serviceClient, input.auth.currentOrg.id)
+    .query("employees", (rows) => rows.update(updatePayload))
+    .eq("id", input.employeeId);
 
   if (error) throw error;
 

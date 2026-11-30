@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isLiveSubscriptionStatus, needsPaymentAttention } from "@dubgrid/domain";
@@ -352,7 +353,8 @@ export async function upsertStripeSubscriptionToDb(
     return;
   }
 
-  const { error: subError } = await serviceClient.from("subscriptions").upsert(
+  const { error: subError } = await orgDb(serviceClient, orgId).upsert(
+    "subscriptions",
     {
       org_id: orgId,
       stripe_subscription_id: sub.id,
@@ -511,21 +513,20 @@ export async function syncSubscriptionToDb(orgId: string): Promise<void> {
     // A customer with no subscription is usually an abandoned checkout, and the
     // organization is still on its trial. Only a subscription we recorded and
     // Stripe no longer has means billing ended.
-    const { data: recorded, error: recordedError } = await adminClient
-      .from("subscriptions")
-      .select("stripe_subscription_id")
-      .eq("org_id", orgId)
+    const { data: recorded, error: recordedError } = await orgDb(adminClient, orgId)
+      .query("subscriptions", (rows) => rows.select("stripe_subscription_id"))
       .maybeSingle();
     if (recordedError) throw recordedError;
     if (!recorded?.stripe_subscription_id) return;
 
-    const { error: subUpdateError } = await adminClient
-      .from("subscriptions")
-      .update({
-        status: "canceled",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("org_id", orgId);
+    const { error: subUpdateError } = await orgDb(adminClient, orgId).query(
+      "subscriptions",
+      (rows) =>
+        rows.update({
+          status: "canceled",
+          updated_at: new Date().toISOString(),
+        }),
+    );
     if (subUpdateError) throw subUpdateError;
 
     const { error: orgUpdateError } = await adminClient
@@ -584,12 +585,12 @@ async function loadPreviousSubscriptionForAudit(
   orgId: string,
 ): Promise<PreviousSubscriptionRow | null> {
   try {
-    const { data, error } = await serviceClient
-      .from("subscriptions")
-      .select(
-        "stripe_subscription_id, status, quantity, current_period_end, cancel_at, canceled_at, trial_end",
+    const { data, error } = await orgDb(serviceClient, orgId)
+      .query("subscriptions", (rows) =>
+        rows.select(
+          "stripe_subscription_id, status, quantity, current_period_end, cancel_at, canceled_at, trial_end",
+        ),
       )
-      .eq("org_id", orgId)
       .maybeSingle();
     if (error) {
       logger.warn({ error, orgId }, "Could not load previous subscription state for audit");
@@ -607,6 +608,7 @@ async function resolveStripeSubscriptionOrgId(
   input: { subscriptionId: string; customerId: string | null },
 ): Promise<string | null> {
   try {
+    // eslint-disable-next-line design/no-raw-tenant-query -- finds which organization a Stripe subscription belongs to
     const { data: subscription, error: subscriptionError } = await serviceClient
       .from("subscriptions")
       .select("org_id")

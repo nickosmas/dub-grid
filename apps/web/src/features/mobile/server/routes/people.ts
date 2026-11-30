@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest, after } from "next/server";
 import {
   mobilePeopleResponseSchema,
@@ -204,10 +205,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { data: maxSeniorityRow } = await auth.serviceClient
-    .from("employees")
-    .select("seniority")
-    .eq("org_id", auth.currentOrg.id)
+  const { data: maxSeniorityRow } = await orgDb(auth.serviceClient, auth.currentOrg.id)
+    .query("employees", (rows) => rows.select("seniority"))
     .order("seniority", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -215,9 +214,9 @@ export async function POST(req: NextRequest) {
 
   let insertedRow;
   try {
-    const { data: row, error } = await auth.serviceClient
-      .from("employees")
+    const { data: row, error } = await orgDb(auth.serviceClient, auth.currentOrg.id)
       .insert(
+        "employees",
         employeeToRow(
           {
             firstName: parsed.data.firstName,

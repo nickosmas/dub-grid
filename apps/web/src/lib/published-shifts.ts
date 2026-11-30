@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import {
   getShiftRangeMinutes,
   joinAbsenceBesideShifts,
@@ -83,7 +84,7 @@ type PublishedAssignmentDefinition = Pick<
 >;
 
 type PublishedScheduleLoaderArgs = {
-  orgId?: string;
+  orgId: string;
   employeeId?: string;
   employeeIds?: string[];
   startDate?: string;
@@ -239,9 +240,9 @@ async function fetchPublishedSegmentDetailsByOrg(
   orgId: string,
 ): Promise<Map<string, PublishedScheduleSegment>> {
   const [focusAreaResult, shiftResult, jobResult] = await Promise.all([
-    client.from("focus_areas").select(FOCUS_AREA_COLS).eq("org_id", orgId),
-    client.from("shift_categories").select(SHIFT_CATEGORY_COLS).eq("org_id", orgId),
-    client.from("jobs").select(JOB_COLS).eq("org_id", orgId),
+    orgDb(client, orgId).query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS)),
+    orgDb(client, orgId).query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS)),
+    orgDb(client, orgId).query("jobs", (rows) => rows.select(JOB_COLS)),
   ]);
 
   if (focusAreaResult.error) throw focusAreaResult.error;
@@ -263,18 +264,16 @@ async function fetchNormalizedPublishedShiftRows(
   // so ranging the same one twice re-resolves the first response.
   const buildPage = (from: number, to: number) => {
     const ascending = args.orderAscending ?? true;
-    let query = client
-      .from("schedule_cells")
-      .select(buildNormalizedPublishedShiftSelect(args.extraSelects))
+    let query = orgDb(client, args.orgId)
+      .query("schedule_cells", (rows) =>
+        rows.select(buildNormalizedPublishedShiftSelect(args.extraSelects)),
+      )
       .order("date", { ascending })
       // Date alone is not a total order, so two pages of the same day could
       // overlap and drop rows between them; these two settle every tie.
       .order("emp_id", { ascending })
       .order("id", { ascending });
 
-    if (args.orgId) {
-      query = query.eq("org_id", args.orgId);
-    }
     if (args.employeeId) {
       query = query.eq("emp_id", args.employeeId);
     } else if ((args.employeeIds?.length ?? 0) > 0) {

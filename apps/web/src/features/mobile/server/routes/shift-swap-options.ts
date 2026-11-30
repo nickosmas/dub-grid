@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { mobileAbsenceViewer } from "@/features/mobile/server/absence-viewer";
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -157,10 +158,8 @@ export async function fetchActiveEmployeeIds(
   hiddenUserIds: readonly string[],
 ): Promise<Set<string>> {
   const { data, error } = await withoutHiddenStaff(
-    serviceClient
-      .from("employees")
-      .select("id")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id"))
       .eq("status", "active")
       .is("archived_at", null),
     hiddenUserIds,

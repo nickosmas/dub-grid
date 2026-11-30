@@ -154,7 +154,7 @@ vi.mock("@/lib/supabase-service", () => ({
           select: vi.fn(() => ({
             eq: vi.fn(() => ({
               eq: vi.fn(() => ({
-                single: employeeCurrentSingle,
+                maybeSingle: employeeCurrentSingle,
               })),
             })),
           })),
@@ -305,6 +305,20 @@ describe("POST /api/employees/status", () => {
 
     expect(requireSensitiveActionAuth).toHaveBeenCalledTimes(1);
     expect(employeeCurrentSingle).toHaveBeenCalled();
+  });
+
+  it("answers 404, changing nothing, for someone not in this organization (F-202)", async () => {
+    membershipMaybeSingle.mockResolvedValue({
+      data: { org_role: "super_admin", admin_permissions: null },
+      error: null,
+    });
+    profileSingle.mockResolvedValue({ data: { platform_role: "none" }, error: null });
+    employeeCurrentSingle.mockResolvedValue({ data: null, error: null });
+
+    const response = await POST(makeRequest("deactivate"));
+
+    expect(response.status).toBe(404);
+    expect(employeeUpdate).not.toHaveBeenCalled();
   });
 
   it("never asks an organization admin for fresh proof (F-96)", async () => {

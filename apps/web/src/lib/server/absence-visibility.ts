@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbAbsenceType } from "@dubgrid/db-types";
 import {
@@ -23,13 +24,15 @@ export async function resolveAbsenceNameMask(
 ): Promise<AbsenceNameMask | null> {
   if (viewer.showAbsenceNames) return null;
   const [employees, org, absenceTypes] = await Promise.all([
-    serviceClient.from("employees").select("id").eq("org_id", orgId).eq("user_id", viewer.userId),
+    orgDb(serviceClient, orgId)
+      .query("employees", (rows) => rows.select("id"))
+      .eq("user_id", viewer.userId),
     serviceClient
       .from("organizations")
       .select("coverage_rule_config")
       .eq("id", orgId)
       .maybeSingle(),
-    serviceClient.from("absence_types").select(ABSENCE_TYPE_COLS).eq("org_id", orgId),
+    orgDb(serviceClient, orgId).query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS)),
   ]);
   if (employees.error) throw employees.error;
   if (org.error) throw org.error;
