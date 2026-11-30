@@ -1633,6 +1633,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load schedule"
           variant="centered"

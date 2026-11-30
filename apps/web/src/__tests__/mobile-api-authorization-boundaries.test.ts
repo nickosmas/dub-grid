@@ -136,7 +136,7 @@ describe("mobile API authorization boundaries", () => {
     );
 
     expect(authSource).toMatch(/input\.isRevoked\s*\(/);
-    expect(authSource).toMatch(/fetchPlatformRole[\s\S]*?platformRole === "gridmaster"/);
+    expect(authSource).toMatch(/fetchProfileAccess[\s\S]*?platformRole === "gridmaster"/);
     expect(authSource).toMatch(/membership\.organization\.id === currentOrgId/);
     expect(authSource).toMatch(/currentOrg\.archivedAt/);
     expect(dataSource).toMatch(

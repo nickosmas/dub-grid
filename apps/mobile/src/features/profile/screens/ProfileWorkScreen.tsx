@@ -631,6 +631,7 @@ export default function ProfileWorkScreen({
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load profile"
           variant="centered"

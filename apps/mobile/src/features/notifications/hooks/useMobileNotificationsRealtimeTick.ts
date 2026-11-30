@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { subscribeToTableChanges, userTopic } from "@dubgrid/realtime-core";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
 
@@ -18,6 +18,12 @@ export function useMobileNotificationsRealtimeTick({
   disabled?: boolean;
   onChange: () => void;
 }) {
+  // Screens pass a handler made fresh each render; reading it through a ref
+  // keeps the channel joined, where rejoining every render dropped events in
+  // between (F-152).
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   useEffect(() => {
     if (!userId || disabled) return;
 
@@ -30,15 +36,16 @@ export function useMobileNotificationsRealtimeTick({
       return;
     }
 
+    const notify = () => onChangeRef.current();
     return subscribeToTableChanges(
       supabase,
-      [{ table: "notifications", topic: userTopic(userId), onEvent: onChange }],
+      [{ table: "notifications", topic: userTopic(userId), onEvent: notify }],
       {
-        onReconnectAfterError: onChange,
+        onReconnectAfterError: notify,
         onError: (error) => {
           console.error("Mobile notifications realtime channel error", error);
         },
       },
     );
-  }, [disabled, onChange, userId]);
+  }, [disabled, userId]);
 }

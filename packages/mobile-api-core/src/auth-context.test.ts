@@ -93,6 +93,7 @@ function buildServiceClient(input: {
 function buildInput(options: {
   claims?: MobileAuthClaims;
   platformRole?: string | null;
+  accountDisabled?: boolean;
   memberships?: ReturnType<typeof membershipRow>[];
   organization?: OrgRow | null;
   revoked?: boolean;
@@ -109,7 +110,10 @@ function buildInput(options: {
       claims: options.claims ?? { org_id: ORG_ID, aal: "aal1" },
     })),
     isRevoked: vi.fn(async () => options.revoked ?? false),
-    fetchPlatformRole: vi.fn(async () => (options.platformRole ?? "none") as "none"),
+    fetchProfileAccess: vi.fn(async () => ({
+      platformRole: (options.platformRole ?? "none") as "none",
+      accountDisabled: options.accountDisabled ?? false,
+    })),
     fetchMemberships: vi.fn(async () => options.memberships ?? [membershipRow(ORG_ID)]),
     fetchOrganization: vi.fn(async () =>
       options.organization === undefined ? orgRow() : options.organization,
@@ -251,6 +255,14 @@ describe("resolveMobileAuthContext decisions", () => {
     });
   });
 
+  it("refuses a deactivated or terminated account on a token it still holds (F-205)", async () => {
+    const { input } = buildInput({ accountDisabled: true });
+    expect(await refusal(resolveMobileAuthContext(input))).toEqual({
+      status: 403,
+      message: "Your account has been disabled. Contact your organization admin.",
+    });
+  });
+
   it("lets an earlier refusal win over a later read that fails", async () => {
     const { input, deps } = buildInput({ revoked: true });
     deps.fetchOrganization.mockRejectedValue(new Error("organization read failed"));
@@ -283,7 +295,7 @@ describe("resolveMobileAuthContext decisions", () => {
     await vi.waitFor(() => expect(deps.isRevoked).toHaveBeenCalled());
 
     expect(service.getUser).toHaveBeenCalledWith("token");
-    expect(deps.fetchPlatformRole).toHaveBeenCalledWith(service.client, USER_ID);
+    expect(deps.fetchProfileAccess).toHaveBeenCalledWith(service.client, USER_ID);
     expect(deps.fetchMemberships).toHaveBeenCalledWith(service.client, USER_ID);
     expect(deps.fetchOrganization).toHaveBeenCalledWith(service.client, ORG_ID);
     expect(deps.loadPlatformBillingPolicy).toHaveBeenCalled();

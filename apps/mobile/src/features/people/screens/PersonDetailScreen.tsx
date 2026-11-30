@@ -1038,6 +1038,7 @@ export default function PersonDetailScreen({
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load person"
           variant="centered"

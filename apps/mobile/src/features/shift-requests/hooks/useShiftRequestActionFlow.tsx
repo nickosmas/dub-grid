@@ -72,9 +72,13 @@ export function useShiftRequestActionFlow({
     onSuccess: async (data, variables) => {
       await Promise.all([
         onSucceeded(),
-        queryClient.invalidateQueries({
-          queryKey: ["mobile", "requests"],
-        }),
+        // The screen's own refresh is usually already fetching its requests;
+        // without this the invalidation cancelled it and sent the same request
+        // again (F-152).
+        queryClient.invalidateQueries(
+          { queryKey: ["mobile", "requests"] },
+          { cancelRefetch: false },
+        ),
       ]);
       pushToast({
         tone: "success",

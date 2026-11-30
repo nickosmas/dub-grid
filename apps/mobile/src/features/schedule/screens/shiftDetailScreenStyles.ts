@@ -490,8 +490,10 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     swapSummaryList: {
       gap: mobileSpace.md,
     },
+    // White on the sheet's grouped gray, as every card in a sheet is; the
+    // secondary gray sat 1.01:1 against it and the card all but vanished.
     swapSummaryCard: {
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: 12,
