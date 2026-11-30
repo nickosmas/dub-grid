@@ -559,12 +559,14 @@ export function fetchScheduleNotes(
   orgId: string,
   startDate?: string,
   endDate?: string,
+  empId?: string,
 ): Promise<ScheduleNote[]> {
   return requestScheduleManage<{ notes: ScheduleNote[] }>({
     action: "fetchScheduleNotes",
     orgId,
     startDate,
     endDate,
+    ...(empId ? { empId } : {}),
   }).then((data) => data.notes);
 }
 
@@ -748,12 +750,14 @@ export async function fetchCorrections(
   orgId: string,
   startDate: string,
   endDate: string,
+  empId?: string,
 ): Promise<CellCorrection[]> {
   const payload = await requestScheduleManage<{ corrections?: CellCorrection[] }>({
     action: "fetchCorrections",
     orgId,
     startDate,
     endDate,
+    ...(empId ? { empId } : {}),
   });
   return payload.corrections ?? [];
 }

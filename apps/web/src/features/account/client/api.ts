@@ -341,8 +341,13 @@ export function cancelOwnProfileChangeRequest(
 export function fetchPeopleProfileChangeRequests(
   orgId: string,
   status: string | null = "pending",
+  employeeId?: string,
 ): Promise<{ requests: ProfileChangeRequest[] }> {
-  const params = new URLSearchParams({ orgId, ...(status ? { status } : {}) });
+  const params = new URLSearchParams({
+    orgId,
+    ...(status ? { status } : {}),
+    ...(employeeId ? { employeeId } : {}),
+  });
   return requestJson(`/api/people/change-requests?${params}`);
 }
 

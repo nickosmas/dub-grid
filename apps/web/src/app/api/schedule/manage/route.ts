@@ -158,12 +158,14 @@ const requestActionSchema = z.discriminatedUnion("action", [
     orgId: z.guid(),
     startDate: z.string().date().optional(),
     endDate: z.string().date().optional(),
+    empId: z.guid().optional(),
   }),
   z.object({
     action: z.literal("fetchCorrections"),
     orgId: z.guid(),
     startDate: z.string().date(),
     endDate: z.string().date(),
+    empId: z.guid().optional(),
   }),
   z.object({
     action: z.literal("fetchCalloffOpenShifts"),
@@ -1290,16 +1292,19 @@ export async function POST(req: NextRequest) {
           return auth.response;
         }
 
-        const buildCorrectionsPage = (from: number, to: number) =>
-          orgDb(auth.serviceClient, data.orgId)
+        const buildCorrectionsPage = (from: number, to: number) => {
+          let query = orgDb(auth.serviceClient, data.orgId)
             .query("schedule_cell_corrections", (rows) =>
               rows.select("id, emp_id, date, reason, corrected_by, corrected_at, before, after"),
             )
             .gte("date", data.startDate)
-            .lte("date", data.endDate)
+            .lte("date", data.endDate);
+          if (data.empId) query = query.eq("emp_id", data.empId);
+          return query
             .order("corrected_at", { ascending: true })
             .order("id", { ascending: true })
             .range(from, to);
+        };
         const rows = await fetchAllRows<{
           id: string;
           emp_id: string;
@@ -1356,6 +1361,9 @@ export async function POST(req: NextRequest) {
           }
           if (data.endDate) {
             query = query.lte("date", data.endDate);
+          }
+          if (data.empId) {
+            query = query.eq("emp_id", data.empId);
           }
           return query
             .order("date", { ascending: true })

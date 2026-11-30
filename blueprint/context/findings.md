@@ -211,13 +211,14 @@
 - Set `structuralSharing: false` on the schedule cache key.
   **Resolution:**
 
-### F-139 [P2] open - The staff page waterfalls and fetches the whole organization's records for one person
+### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
 **File:** `apps/web/src/components/staff-detail/StaffDetailPage.tsx:291-308` (`fetchEmployeeById`, then `fetchRecurringShifts`), `:976` (every profile change request), `:1014-1033` (org-wide corrections and notes over up to a year, filtered on the client), `:983` (`directory.find` per row)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** `/people/[id]` scores 74 and ships 538 KB gzip of first-load JS. Its data cost grows with the organization rather than the person.
 **Suggested fix:** `Promise.all` the two fetches. Filter corrections, notes and change requests by `emp_id` on the server. Use a Map for the directory.
 **Resolution:** Re-examined 2026-10-30 (second /audit pass) after the staff page rework: shift requests are now filtered by `empId` (`StaffDetailPage.tsx:962`). Still open: the employee-then-recurring waterfall (`:295-318`), organization-wide corrections and notes filtered on the client (`:1002-1019`, `:1038-1056`), every profile change request (`:969-978`) and `directory.find` per row (`:984`). See also F-168.
+**Update 2026-11-30 (fix/staff-page-person-scoped):** fixed. The person's record and their recurring shifts load together rather than one after the other. Corrections and schedule notes take an optional `empId` (`fetchCorrections`, `fetchScheduleNotes` in `schedule/manage`), and `GET /api/people/change-requests` an optional `employeeId` (refused unless a UUID), so the staff page reads only that person's rows for the chosen period; its query keys carry the id. Request rows look names up in a Map built once, not `directory.find` per row. Checked in the browser on a Calm Haven staff page: the recurring fetch starts beside the record, all three requests carry the person's id, and October's three corrected days still read Corrected with their Was text. The first-load JS size the finding cites is not addressed here; F-168 covers the page's rendering cost.
 **Update 2026-11-13 (re-check against dev):** requests are filtered by `empId`, and these queries now load only on the Schedule or Requests tab. The employee-then-recurring waterfall, organization-wide corrections and notes, every profile change request, and `directory.find` per row are still open.
 
 ### F-140 [P3] open - Code splitting gaps across signed-in routes

@@ -1083,6 +1083,26 @@ describe("POST /api/schedule/manage", () => {
     expect(entry.publishedAbsenceTypeId).toBe(5);
   });
 
+  it("reads one person's notes when the staff page names them (F-139)", async () => {
+    const orgId = "11111111-1111-4111-8111-111111111111";
+    const empId = "22222222-2222-4222-8222-222222222222";
+    const query = chainableQuery({ data: [], error: null });
+    serviceFrom.mockReturnValue(query);
+
+    const response = await POST(
+      makeRequest({
+        action: "fetchScheduleNotes",
+        orgId,
+        startDate: "2026-08-01",
+        endDate: "2026-08-31",
+        empId,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(query.eq).toHaveBeenCalledWith("emp_id", empId);
+  });
+
   it("paginates fetchScheduleNotes through the service client", async () => {
     const orgId = "11111111-1111-4111-8111-111111111111";
     const empId = "22222222-2222-4222-8222-222222222222";
