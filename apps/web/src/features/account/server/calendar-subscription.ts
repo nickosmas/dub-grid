@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -49,11 +50,9 @@ async function loadActiveLinkedEmployee(
   client: SupabaseClient,
   input: { userId: string; orgId: string; employeeId?: string },
 ): Promise<CalendarFeedEmployee | null> {
-  let employeeQuery = client
-    .from("employees")
-    .select("id, org_id, user_id, first_name, last_name")
+  let employeeQuery = orgDb(client, input.orgId)
+    .query("employees", (rows) => rows.select("id, org_id, user_id, first_name, last_name"))
     .eq("user_id", input.userId)
-    .eq("org_id", input.orgId)
     .eq("status", "active")
     .is("archived_at", null);
 
@@ -63,11 +62,9 @@ async function loadActiveLinkedEmployee(
 
   const [employeeResult, membershipResult, organizationResult, profileResult] = await Promise.all([
     employeeQuery.maybeSingle(),
-    client
-      .from("organization_memberships")
-      .select("id")
+    orgDb(client, input.orgId)
+      .query("organization_memberships", (rows) => rows.select("id"))
       .eq("user_id", input.userId)
-      .eq("org_id", input.orgId)
       .is("archived_at", null)
       .maybeSingle(),
     client
@@ -115,11 +112,11 @@ async function loadTokenForScope(
   client: SupabaseClient,
   input: { userId: string; orgId: string; employeeId: string },
 ): Promise<CalendarFeedTokenRow | null> {
-  const { data, error } = await client
-    .from("calendar_feed_tokens")
-    .select("id, user_id, org_id, employee_id, token_hash, issued_at, revoked_at")
+  const { data, error } = await orgDb(client, input.orgId)
+    .query("calendar_feed_tokens", (rows) =>
+      rows.select("id, user_id, org_id, employee_id, token_hash, issued_at, revoked_at"),
+    )
     .eq("user_id", input.userId)
-    .eq("org_id", input.orgId)
     .eq("employee_id", input.employeeId)
     .maybeSingle();
   if (error) throw error;
@@ -178,14 +175,15 @@ export async function issueCalendarSubscription(
   const issuedAt = new Date().toISOString();
 
   if (current) {
-    let update = client
-      .from("calendar_feed_tokens")
-      .update({
-        token_hash: tokenHash,
-        issued_at: issuedAt,
-        revoked_at: null,
-        updated_at: issuedAt,
-      })
+    let update = orgDb(client, orgId)
+      .query("calendar_feed_tokens", (rows) =>
+        rows.update({
+          token_hash: tokenHash,
+          issued_at: issuedAt,
+          revoked_at: null,
+          updated_at: issuedAt,
+        }),
+      )
       .eq("user_id", userId)
       .eq("id", current.id)
       .eq("token_hash", current.token_hash);
@@ -196,9 +194,8 @@ export async function issueCalendarSubscription(
     if (error) throw error;
     if (!data) throw new CalendarSubscriptionError("conflict");
   } else {
-    const { error } = await client.from("calendar_feed_tokens").insert({
+    const { error } = await orgDb(client, orgId).insert("calendar_feed_tokens", {
       user_id: userId,
-      org_id: orgId,
       employee_id: employee.id,
       token_hash: tokenHash,
       issued_at: issuedAt,
@@ -217,11 +214,11 @@ export async function revokeCalendarSubscription(userId: string, orgId: string):
   const client = getServiceClient();
   const employee = await requireActiveEmployee(client, userId, orgId);
   const revokedAt = new Date().toISOString();
-  const { data, error } = await client
-    .from("calendar_feed_tokens")
-    .update({ revoked_at: revokedAt, updated_at: revokedAt })
+  const { data, error } = await orgDb(client, orgId)
+    .query("calendar_feed_tokens", (rows) =>
+      rows.update({ revoked_at: revokedAt, updated_at: revokedAt }),
+    )
     .eq("user_id", userId)
-    .eq("org_id", orgId)
     .eq("employee_id", employee.id)
     .is("revoked_at", null)
     .select("id")
@@ -234,6 +231,7 @@ export async function resolveCalendarFeed(rawToken: string): Promise<CalendarFee
   if (!isCalendarFeedToken(rawToken)) return null;
 
   const client = getServiceClient();
+  // eslint-disable-next-line design/no-raw-tenant-query -- the feed token names its organization
   const { data, error } = await client
     .from("calendar_feed_tokens")
     .select("user_id, org_id, employee_id")

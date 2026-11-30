@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { Timer, withTiming } from "@/lib/server-timing";
 import { z } from "zod";
@@ -29,11 +30,11 @@ async function handleGET(req: NextRequest, timer: Timer) {
     }
 
     const supabase = createRequestSupabaseClient(req);
-    const { data, error } = await supabase
-      .from("organization_memberships")
-      .select("onboarding_completed_at, tooltip_tours_completed")
+    const { data, error } = await orgDb(supabase, parsed.data.orgId)
+      .query("organization_memberships", (rows) =>
+        rows.select("onboarding_completed_at, tooltip_tours_completed"),
+      )
       .eq("user_id", user.id)
-      .eq("org_id", parsed.data.orgId)
       .maybeSingle();
 
     if (error) throw error;
@@ -77,11 +78,12 @@ export async function POST(req: NextRequest) {
     });
     if (result.error) throw result.error;
 
-    const { data: membership, error: verificationError } = await orgAuth.serviceClient
-      .from("organization_memberships")
-      .select("onboarding_completed_at")
+    const { data: membership, error: verificationError } = await orgDb(
+      orgAuth.serviceClient,
+      orgAuth.orgId,
+    )
+      .query("organization_memberships", (rows) => rows.select("onboarding_completed_at"))
       .eq("user_id", orgAuth.actor.id)
-      .eq("org_id", orgAuth.orgId)
       .maybeSingle();
     if (verificationError) throw verificationError;
 

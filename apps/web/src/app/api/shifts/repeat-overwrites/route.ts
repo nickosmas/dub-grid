@@ -4,6 +4,8 @@ import { createRequestSupabaseClient, requireAuthenticatedUser } from "@/lib/api
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { orgDb } from "@/lib/db/org-db";
+import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -35,7 +37,9 @@ export async function POST(req: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
-    void auth;
+    if (!auth.sessionOrgId) {
+      return NextResponse.json({ error: API_ERRORS.FORBIDDEN }, { status: 403 });
+    }
 
     let body: unknown;
     try {
@@ -54,10 +58,11 @@ export async function POST(req: NextRequest) {
     const maxDate = dates[dates.length - 1];
     const datesToCheck = new Set(dates);
 
-    const supabase = createRequestSupabaseClient(req);
-    const { data, error } = await supabase
-      .from("schedule_cells")
-      .select("date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind)")
+    const orgId = await resolveEffectiveOrgId(req, auth.user.id, auth.sessionOrgId);
+    const { data, error } = await orgDb(createRequestSupabaseClient(req), orgId)
+      .query("schedule_cells", (rows) =>
+        rows.select("date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind)"),
+      )
       .eq("emp_id", parsed.data.empId)
       .gte("date", minDate)
       .lte("date", maxDate);

@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   addDaysToIsoDate,
@@ -40,9 +41,11 @@ export async function renderPublishedEmployeeCalendar(
       ...range,
     }),
     // Archived types stay: a published day that holds one still names it.
-    client.from("absence_types").select("id, name, label").eq("org_id", employee.orgId),
-    client.from("shift_categories").select("id, focus_area_id").eq("org_id", employee.orgId),
-    client.from("focus_areas").select("id, name").eq("org_id", employee.orgId),
+    orgDb(client, employee.orgId).query("absence_types", (rows) => rows.select("id, name, label")),
+    orgDb(client, employee.orgId).query("shift_categories", (rows) =>
+      rows.select("id, focus_area_id"),
+    ),
+    orgDb(client, employee.orgId).query("focus_areas", (rows) => rows.select("id, name")),
   ]);
   if (absenceTypesResult.error) throw absenceTypesResult.error;
   if (shiftCategoriesResult.error) throw shiftCategoriesResult.error;

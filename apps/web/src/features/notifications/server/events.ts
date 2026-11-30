@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import {
   describeEmploymentStatus,
   orderFocusAreasByDepartment,
@@ -237,17 +238,13 @@ export type NotificationEvent =
 async function getAdminsWithPermission(orgId: string, permission: string): Promise<string[]> {
   const db = getServiceClient();
 
-  const { data: superAdmins } = await db
-    .from("organization_memberships")
-    .select("user_id")
-    .eq("org_id", orgId)
+  const { data: superAdmins } = await orgDb(db, orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id"))
     .eq("org_role", "super_admin")
     .is("archived_at", null);
 
-  const { data: admins } = await db
-    .from("organization_memberships")
-    .select("user_id, admin_permissions")
-    .eq("org_id", orgId)
+  const { data: admins } = await orgDb(db, orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id, admin_permissions"))
     .eq("org_role", "admin")
     .is("archived_at", null);
 
@@ -264,7 +261,10 @@ async function getAdminsWithPermission(orgId: string, permission: string): Promi
   return [...ids];
 }
 
-async function getRequestInfo(requestId: string): Promise<{
+async function getRequestInfo(
+  orgId: string,
+  requestId: string,
+): Promise<{
   requesterUserId: string | null;
   requesterName: string;
   targetUserId: string | null;
@@ -282,11 +282,10 @@ async function getRequestInfo(requestId: string): Promise<{
   absenceTypeId: number | null;
   expiresAt: string | null;
 }> {
-  const db = getServiceClient();
-  const { data } = await db
-    .from("shift_requests")
-    .select(
-      `status,
+  const { data } = await orgDb(getServiceClient(), orgId)
+    .query("shift_requests", (rows) =>
+      rows.select(
+        `status,
        type,
        parent_request_id,
        requester_shift_date,
@@ -297,6 +296,7 @@ async function getRequestInfo(requestId: string): Promise<{
        expires_at,
        requester:employees!shift_requests_requester_emp_id_fkey(user_id, first_name, last_name),
        target:employees!shift_requests_target_emp_id_fkey(user_id, first_name, last_name)`,
+      ),
     )
     .eq("id", requestId)
     .single();
@@ -402,43 +402,44 @@ export const SUSPENDED_ALERT_BODY = "They can't sign in. Their shifts stay on th
 
 async function getOrgSuperAdmins(orgId: string): Promise<string[]> {
   const db = getServiceClient();
-  const { data } = await db
-    .from("organization_memberships")
-    .select("user_id")
-    .eq("org_id", orgId)
+  const { data } = await orgDb(db, orgId)
+    .query("organization_memberships", (rows) => rows.select("user_id"))
     .eq("org_role", "super_admin")
     .is("archived_at", null);
   return (data ?? []).map((row) => row.user_id as string).filter(Boolean);
 }
 
-async function getEmployeeUserId(empId: string): Promise<string | null> {
-  const db = getServiceClient();
-  const { data } = await db.from("employees").select("user_id").eq("id", empId).maybeSingle();
+async function getEmployeeUserId(orgId: string, empId: string): Promise<string | null> {
+  const { data } = await orgDb(getServiceClient(), orgId)
+    .query("employees", (rows) => rows.select("user_id"))
+    .eq("id", empId)
+    .maybeSingle();
   return (data?.user_id as string | null) ?? null;
 }
 
-async function getEmployeeName(empId: string): Promise<string> {
-  const db = getServiceClient();
-  const { data } = await db
-    .from("employees")
-    .select("first_name, last_name")
+async function getEmployeeName(orgId: string, empId: string): Promise<string> {
+  const { data } = await orgDb(getServiceClient(), orgId)
+    .query("employees", (rows) => rows.select("first_name, last_name"))
     .eq("id", empId)
     .maybeSingle();
   if (!data) return "An employee";
   return `${data.first_name ?? ""} ${data.last_name ?? ""}`.trim() || "An employee";
 }
 
-async function getInvitation(invitationId: string): Promise<{
+async function getInvitation(
+  orgId: string,
+  invitationId: string,
+): Promise<{
   invitedBy: string | null;
   email: string | null;
   orgId: string | null;
   roleToAssign: string | null;
   expiresAt: string | null;
 } | null> {
-  const db = getServiceClient();
-  const { data } = await db
-    .from("invitations")
-    .select("invited_by, email, org_id, role_to_assign, expires_at")
+  const { data } = await orgDb(getServiceClient(), orgId)
+    .query("invitations", (rows) =>
+      rows.select("invited_by, email, org_id, role_to_assign, expires_at"),
+    )
     .eq("id", invitationId)
     .maybeSingle();
   if (!data) return null;
@@ -465,13 +466,13 @@ async function getEmployeeEmailDetails(
   try {
     const db = getServiceClient();
     const [{ data: employee }, labels] = await Promise.all([
-      db
-        .from("employees")
-        .select(
-          "email, phone, employment_type, first_day, focus_area_ids, certification_id, away_until, suspended_until",
+      orgDb(db, orgId)
+        .query("employees", (rows) =>
+          rows.select(
+            "email, phone, employment_type, first_day, focus_area_ids, certification_id, away_until, suspended_until",
+          ),
         )
         .eq("id", empId)
-        .eq("org_id", orgId)
         .maybeSingle(),
       getOrgCopyLabels(orgId),
     ]);
@@ -480,22 +481,18 @@ async function getEmployeeEmailDetails(
     const [{ data: focusAreas }, { data: departments }, { data: certification }] =
       await Promise.all([
         focusAreaIds.length > 0
-          ? db
-              .from("focus_areas")
-              .select("name, department_id, sort_order")
-              .eq("org_id", orgId)
+          ? orgDb(db, orgId)
+              .query("focus_areas", (rows) => rows.select("name, department_id, sort_order"))
               .in("id", focusAreaIds)
           : Promise.resolve({
               data: [] as { name: string; department_id: number | null; sort_order: number }[],
             }),
         focusAreaIds.length > 0
-          ? db.from("departments").select("id, type, sort_order").eq("org_id", orgId)
+          ? orgDb(db, orgId).query("departments", (rows) => rows.select("id, type, sort_order"))
           : Promise.resolve({ data: [] as { id: number; type: string; sort_order: number }[] }),
         employee.certification_id != null
-          ? db
-              .from("certifications")
-              .select("name")
-              .eq("org_id", orgId)
+          ? orgDb(db, orgId)
+              .query("certifications", (rows) => rows.select("name"))
               .eq("id", employee.certification_id)
               .maybeSingle()
           : Promise.resolve({ data: null as { name: string } | null }),
@@ -543,10 +540,8 @@ const EMPLOYMENT_LABELS: Record<string, string> = {
 async function getNoteTypeName(orgId: string, noteTypeId: number | undefined) {
   if (noteTypeId == null) return null;
   try {
-    const { data } = await getServiceClient()
-      .from("indicator_types")
-      .select("name")
-      .eq("org_id", orgId)
+    const { data } = await orgDb(getServiceClient(), orgId)
+      .query("indicator_types", (rows) => rows.select("name"))
       .eq("id", noteTypeId)
       .maybeSingle();
     return (data?.name as string | null | undefined) ?? null;
@@ -831,7 +826,7 @@ async function dispatchNotificationEventInternal(
 ): Promise<void> {
   switch (event.action) {
     case "shift_request_created": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const requestType = requestInfo.requestType ?? event.requestType;
       const typeLabel = getShiftRequestTypeLabel(requestType);
       const facts = await getRequestEmailFacts(event.orgId, requestInfo, requestType);
@@ -878,7 +873,7 @@ async function dispatchNotificationEventInternal(
     }
 
     case "shift_request_claimed": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const { requesterName, targetName, status } = requestInfo;
       // Settled on the spot by an approver party: nothing waits on the queue.
       if (status !== "pending_approval") return;
@@ -896,7 +891,7 @@ async function dispatchNotificationEventInternal(
     }
 
     case "shift_request_responded": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const requestType = requestInfo.requestType ?? event.requestType;
       const typeLabel = getShiftRequestTypeLabel(requestType);
       const facts = await getRequestEmailFacts(event.orgId, requestInfo, requestType);
@@ -940,7 +935,7 @@ async function dispatchNotificationEventInternal(
     // requester when a manager cancelled over their head, and the person it
     // was aimed at, whose answer is no longer wanted. The note rides along.
     case "shift_request_cancelled": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const typeLabel = getShiftRequestTypeLabel(requestInfo.requestType ?? "swap");
       const noteText = managerNoteSuffix(event.adminNote);
       const facts = await getRequestEmailFacts(
@@ -992,7 +987,7 @@ async function dispatchNotificationEventInternal(
     }
 
     case "shift_request_resolved": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const requestType = requestInfo.requestType ?? event.requestType;
       const typeLabel = getShiftRequestTypeLabel(requestType);
       const { requesterUserId } = requestInfo;
@@ -1078,7 +1073,7 @@ async function dispatchNotificationEventInternal(
       // requester notification above tells the original poster nothing
       // changed for them; this tells the claimant their claim was declined.
       if (!event.approved && !requestInfo.targetUserId && event.previousTargetEmpId) {
-        const claimantUserId = await getEmployeeUserId(event.previousTargetEmpId);
+        const claimantUserId = await getEmployeeUserId(event.orgId, event.previousTargetEmpId);
         if (claimantUserId && claimantUserId !== actorUserId) {
           const noteText = managerNoteSuffix(event.adminNote);
           await sendNotification(
@@ -1140,7 +1135,7 @@ async function dispatchNotificationEventInternal(
       // Only notify when the resulting note is published — drafts are
       // editor-only state and shouldn't surface in user inboxes.
       if (event.status !== "published") return;
-      const userId = await getEmployeeUserId(event.empId);
+      const userId = await getEmployeeUserId(event.orgId, event.empId);
       if (!userId || userId === actorUserId) return;
       const title = event.mode === "delete" ? "Schedule note removed" : "Schedule note added";
       const noteActor = await getActorName(actorUserId);
@@ -1188,7 +1183,9 @@ async function dispatchNotificationEventInternal(
     case "invitation_accepted": {
       const orgName = await getOrgName(event.orgId);
       const superAdmins = await getOrgSuperAdmins(event.orgId);
-      const invitation = event.invitationId ? await getInvitation(event.invitationId) : null;
+      const invitation = event.invitationId
+        ? await getInvitation(event.orgId, event.invitationId)
+        : null;
       const inviter = invitation?.invitedBy ?? null;
       // Name the person and the role they came in on — "a new member joined"
       // sends the reader to the activity log to find out who and as what.
@@ -1223,7 +1220,7 @@ async function dispatchNotificationEventInternal(
     case "invitation_revoked": {
       const orgName = await getOrgName(event.orgId);
       const revokedByName = await getActorName(actorUserId);
-      const inv = await getInvitation(event.invitationId);
+      const inv = await getInvitation(event.orgId, event.invitationId);
       const superAdmins = await getOrgSuperAdmins(event.orgId);
       const recipients = new Set<string>(superAdmins);
       if (inv?.invitedBy) recipients.add(inv.invitedBy);
@@ -1315,8 +1312,8 @@ async function dispatchNotificationEventInternal(
     case "employee_created": {
       const orgName = await getOrgName(event.orgId);
       const addedByName = await getActorName(actorUserId);
-      const empUserId = await getEmployeeUserId(event.empId);
-      const empName = await getEmployeeName(event.empId);
+      const empUserId = await getEmployeeUserId(event.orgId, event.empId);
+      const empName = await getEmployeeName(event.orgId, event.empId);
       const superAdmins = await getOrgSuperAdmins(event.orgId);
       const recipients = new Set<string>(superAdmins);
       if (empUserId) recipients.add(empUserId);
@@ -1346,8 +1343,8 @@ async function dispatchNotificationEventInternal(
     }
 
     case "employee_status_changed": {
-      const empUserId = await getEmployeeUserId(event.empId);
-      const statusEmpName = await getEmployeeName(event.empId);
+      const empUserId = await getEmployeeUserId(event.orgId, event.empId);
+      const statusEmpName = await getEmployeeName(event.orgId, event.empId);
       const statusActorName = await getActorName(actorUserId);
       const superAdmins = await getOrgSuperAdmins(event.orgId);
       const recipients = new Set<string>(superAdmins);
@@ -1397,8 +1394,8 @@ async function dispatchNotificationEventInternal(
     // email instead (suspension-notice.ts); the other Super Admins get this.
     case "employee_suspended": {
       const [empUserId, empName, superAdmins] = await Promise.all([
-        getEmployeeUserId(event.empId),
-        getEmployeeName(event.empId),
+        getEmployeeUserId(event.orgId, event.empId),
+        getEmployeeName(event.orgId, event.empId),
         getOrgSuperAdmins(event.orgId),
       ]);
       const recipients = superAdmins.filter(
@@ -1428,7 +1425,7 @@ async function dispatchNotificationEventInternal(
     }
 
     case "employee_profile_changed": {
-      const empUserId = await getEmployeeUserId(event.empId);
+      const empUserId = await getEmployeeUserId(event.orgId, event.empId);
       if (!empUserId || empUserId === actorUserId) return;
 
       const labels = await getOrgCopyLabels(event.orgId);
@@ -1639,8 +1636,8 @@ async function dispatchNotificationEventInternal(
     case "employee_email_blocked": {
       const [superAdmins, empName, holderName] = await Promise.all([
         getOrgSuperAdmins(event.orgId),
-        getEmployeeName(event.empId),
-        event.holderEmpId ? getEmployeeName(event.holderEmpId) : null,
+        getEmployeeName(event.orgId, event.empId),
+        event.holderEmpId ? getEmployeeName(event.orgId, event.holderEmpId) : null,
       ]);
       await Promise.all(
         superAdmins.map((userId) =>
@@ -1689,7 +1686,7 @@ async function dispatchNotificationEventInternal(
     // ── Expiry sweepers (cron-driven) ──────────────────────────────────
 
     case "shift_request_expired": {
-      const requestInfo = await getRequestInfo(event.requestId);
+      const requestInfo = await getRequestInfo(event.orgId, event.requestId);
       const { requesterUserId, targetName, hasTarget, parentRequestId } = requestInfo;
       // Dedupe — the cron may re-run; once a row exists for this request the
       // sweeper won't re-fire because it filters on status='expired' already,
@@ -1732,7 +1729,7 @@ async function dispatchNotificationEventInternal(
     }
 
     case "invitation_expired": {
-      const inv = await getInvitation(event.invitationId);
+      const inv = await getInvitation(event.orgId, event.invitationId);
       const inviter = inv?.invitedBy ?? null;
       const superAdmins = await getOrgSuperAdmins(event.orgId);
       const orgName = await getOrgName(event.orgId);

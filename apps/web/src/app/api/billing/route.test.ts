@@ -187,6 +187,7 @@ describe("GET /api/billing", () => {
         id: "user-1",
         user_metadata: { first_name: "Olivia", last_name: "Chen" },
       },
+      orgId: ORG_ID,
       permissions: { isGridmaster: false, isSuperAdmin: true },
       serviceClient: { from: serviceFrom },
       userClient: { from: vi.fn() },

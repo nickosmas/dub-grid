@@ -1,3 +1,4 @@
+import { orgDb } from "@/lib/db/org-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchInternalUserIds } from "@dubgrid/data-access";
 import { isLiveSubscriptionStatus } from "@dubgrid/domain";
@@ -263,14 +264,11 @@ export async function loadSeatBreakdown(
     { data: memberships, error: membershipsError },
     internalUserIds,
   ] = await Promise.all([
-    serviceClient
-      .from("employees")
-      .select("status, archived_at, suspended_at, user_id")
-      .eq("org_id", orgId),
-    serviceClient
-      .from("organization_memberships")
-      .select("user_id, org_role")
-      .eq("org_id", orgId)
+    orgDb(serviceClient, orgId).query("employees", (rows) =>
+      rows.select("status, archived_at, suspended_at, user_id"),
+    ),
+    orgDb(serviceClient, orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id, org_role"))
       .is("archived_at", null),
     fetchInternalUserIds(serviceClient),
   ]);
@@ -340,12 +338,12 @@ export async function loadOrganizationBillingSummary(
       )
       .eq("id", orgId)
       .single(),
-    serviceClient
-      .from("subscriptions")
-      .select(
-        "stripe_subscription_id, stripe_customer_id, status, quantity, current_period_start, current_period_end, cancel_at, canceled_at, trial_end",
+    orgDb(serviceClient, orgId)
+      .query("subscriptions", (rows) =>
+        rows.select(
+          "stripe_subscription_id, stripe_customer_id, status, quantity, current_period_start, current_period_end, cancel_at, canceled_at, trial_end",
+        ),
       )
-      .eq("org_id", orgId)
       .maybeSingle(),
     loadSeatBreakdown(serviceClient, orgId),
     loadRecentBillingOperations(serviceClient, orgId, options.actor ?? null),
