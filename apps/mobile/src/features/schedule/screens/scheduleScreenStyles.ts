@@ -107,6 +107,10 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace["2xl"],
       paddingTop: 8,
     },
+    // The staff Home's glass header, with the page's section gap below it.
+    homeGlassHeader: {
+      marginBottom: mobileSpacing.sectionGap,
+    },
     mePageEmpty: {
       justifyContent: "center",
       paddingTop: 0,
@@ -1234,5 +1238,36 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // badge truncated beside it.
     teamMemberRoleRowStacked: {
       justifyContent: "flex-start",
+    },
+  });
+
+/**
+ * The hero card on Home's glass top (owner, 2026-11-30): the same card and
+ * content, white with dark text in light, the dark surface in dark, layered
+ * over the blue card's own styles.
+ */
+export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: boolean) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: mobileColors.surface,
+      shadowColor: isDark ? "transparent" : "rgba(15, 23, 42, 0.08)",
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: mobileColors.cardBorder,
+    },
+    badgeText: { color: mobileColors.textSecondary },
+    dotActive: { backgroundColor: "#22C55E" },
+    dotScheduled: { backgroundColor: mobileColors.brandLight },
+    dotMuted: { backgroundColor: mobileColors.textSubtle },
+    dateTile: {
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surfaceSecondary,
+    },
+    dateWeekday: { color: mobileColors.textSecondary },
+    primary: { color: mobileColors.textPrimary },
+    secondary: { color: mobileColors.textSecondary },
+    progressTrack: { backgroundColor: mobileColors.surfaceSecondary },
+    collaborators: {
+      borderColor: mobileColors.borderSubtle,
+      backgroundColor: mobileColors.surfaceSecondary,
     },
   });

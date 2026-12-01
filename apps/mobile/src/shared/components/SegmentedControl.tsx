@@ -9,6 +9,7 @@ import { useMotionPreference } from "../motion/useMotionPreference";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
 import {
   mobileElevation,
+  mobileHomeGlass,
   mobileMotion,
   mobilePillOverflow,
   mobileControl,
@@ -73,8 +74,10 @@ export function SegmentedControl<Value extends string>({
    * `"background"` fills the track with the theme's ground (white in light,
    * black in dark) instead of the neutral grey, for a control sitting on a
    * coloured wash where a grey box reads as a patch. The thumb is unchanged.
+   * `"tint"` is for a control on Home's brand-blue top: a frosted track
+   * with white labels and a raised white thumb (dark: a lighter frost).
    */
-  track?: "neutral" | "background";
+  track?: "neutral" | "background" | "tint";
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -140,13 +143,17 @@ export function SegmentedControl<Value extends string>({
         styles.track,
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
+        track === "tint" && styles.trackTint,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
     >
       {/* Hidden via opacity until the selected segment has been measured, so it
           never flashes at zero width on first layout. */}
-      <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.thumb, track === "tint" && styles.thumbTint, thumbStyle]}
+      />
 
       {options.map((option) => {
         const selected = option.value === value;
@@ -180,6 +187,7 @@ export function SegmentedControl<Value extends string>({
                 mobileText[metrics.labelVariant],
                 mobilePillOverflow.interactiveText,
                 selected ? styles.labelSelected : styles.labelIdle,
+                track === "tint" && (selected ? styles.labelSelectedTint : styles.labelIdleTint),
               ]}
             >
               {option.label}
@@ -212,6 +220,19 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     trackBackground: {
       backgroundColor: mobileColors.background,
+    },
+    trackTint: {
+      backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
+      borderColor: mobileHomeGlass[isDark ? "dark" : "light"].frostEdge,
+    },
+    thumbTint: {
+      backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].thumb,
+    },
+    labelIdleTint: {
+      color: mobileHomeGlass.text,
+    },
+    labelSelectedTint: {
+      color: mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel,
     },
     trackStretch: {
       alignSelf: "stretch",
