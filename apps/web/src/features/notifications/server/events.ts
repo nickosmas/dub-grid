@@ -238,15 +238,16 @@ export type NotificationEvent =
 async function getAdminsWithPermission(orgId: string, permission: string): Promise<string[]> {
   const db = getServiceClient();
 
-  const { data: superAdmins } = await orgDb(db, orgId)
-    .query("organization_memberships", (rows) => rows.select("user_id"))
-    .eq("org_role", "super_admin")
-    .is("archived_at", null);
-
-  const { data: admins } = await orgDb(db, orgId)
-    .query("organization_memberships", (rows) => rows.select("user_id, admin_permissions"))
-    .eq("org_role", "admin")
-    .is("archived_at", null);
+  const [{ data: superAdmins }, { data: admins }] = await Promise.all([
+    orgDb(db, orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id"))
+      .eq("org_role", "super_admin")
+      .is("archived_at", null),
+    orgDb(db, orgId)
+      .query("organization_memberships", (rows) => rows.select("user_id, admin_permissions"))
+      .eq("org_role", "admin")
+      .is("archived_at", null),
+  ]);
 
   const ids = new Set<string>();
   for (const row of superAdmins ?? []) {

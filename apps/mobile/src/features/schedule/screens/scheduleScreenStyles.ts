@@ -111,6 +111,10 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     homeGlassHeader: {
       marginBottom: mobileSpacing.sectionGap,
     },
+    // Open on the iPhone Duo, the week's hours over its list.
+    duoWeekFigure: {
+      marginBottom: mobileSpace.sm,
+    },
     mePageEmpty: {
       justifyContent: "center",
       paddingTop: 0,

@@ -4,9 +4,9 @@ import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass } from "../../../shared/theme/tokens";
 
 /**
- * Home's brand-blue top on a phone, fading into the page, fixed behind
- * everything like `PageWash`: pass the same element as `pageBackground`.
- * The open iPhone Duo keeps the softer `HomeWash`.
+ * Home's brand-blue top, fading into the page, fixed behind everything like
+ * `PageWash`: pass the same element as `pageBackground`, or on the open
+ * iPhone Duo as `DuoHomeLayout`'s background behind both panes.
  */
 export function HomeGlassWash({ height }: { height: number }) {
   const glass = mobileHomeGlass[useIsDarkMode() ? "dark" : "light"];

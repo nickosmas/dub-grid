@@ -345,6 +345,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
   **Update 2026-12-01 (fix/p3-small-costs):** (e) is partly fixed: the publish-history route reads the hidden-staff list alongside its history rows instead of after them. The rest is still open.
+  **Update 2026-12-01 (fix/p3-small-costs-2):** (e) is fixed: `getAdminsWithPermission` in `events.ts` reads the Super Admins and the Admins together. (a), (b), (c), (d), (f) and the rest of (g) are still open.
 
 ### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
@@ -630,6 +631,7 @@
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Change (2): the cached reads in `lib/db/config.ts` skip archived rows and use the user client, while the server needs archived rows (117); use an in-process memo instead.
 **Update 2026-12-01 (fix/p3-small-costs):** (3) is fixed: `CacheKey.employees` is gone with its invalidations, and the return-from-away cron no longer spends a Redis round trip per pass deleting it. (1) and (2) are still open.
+**Update 2026-12-01 (fix/schedule-viewer-skips-drafts):** (1) is fixed: for a viewer who can't edit shifts, `fetchShifts` filters the embedded snapshots to the published one (`snapshots.snapshot_kind = published`), so drafts are never read; the cells still come back, and the redaction stays as a second guard. Checked against local PostgREST: the filter empties the embed without dropping the cell. (2) is still open.
 
 ### F-181 [P2] fixed - The mobile app keeps no data between launches, so every cold open waits on a token refresh and bootstrap before anything shows
 

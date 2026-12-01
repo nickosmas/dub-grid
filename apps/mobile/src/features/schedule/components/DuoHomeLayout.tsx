@@ -4,6 +4,7 @@ import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
+import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
@@ -50,6 +51,26 @@ export function useHomeMonth(startDate: string) {
   return { visibleMonth, setVisibleMonth, request, entries, setEntries, goToMonth };
 }
 
+/** Week | Month as a menu button; `onTint` on Home's brand-blue top. */
+export function HomeSpanMenu({
+  span,
+  onTint = false,
+}: {
+  span: { value: HomeSpan; onChange: (next: HomeSpan) => void };
+  onTint?: boolean;
+}) {
+  return (
+    <DropdownPicker
+      accessibilityLabel="View"
+      onTint={onTint}
+      options={SPAN_OPTIONS}
+      size="large"
+      value={span.value}
+      onChange={span.onChange}
+    />
+  );
+}
+
 /** The first of the month `months` from `monthStart`. */
 export function addMonthsToIso(monthStart: string, months: number): string {
   const [year, month] = monthStart.split("-").map(Number);
@@ -60,11 +81,14 @@ export function addMonthsToIso(monthStart: string, months: number): string {
  * Home on an open iPhone Duo: one header across the whole width, the week or
  * month named on the left with its dates and hours under it, My schedule |
  * Team and Week | Month on the right, and the view under it. The arrows and
- * Today stand in the side column.
+ * Today stand in the side column. With `greeting` instead of a title, the
+ * header is Home's blue top (owner, 2026-12-01): today and the greeting on
+ * the left, the switches drawn for the blue, over the wash `background`.
  */
 export function DuoHomeLayout({
   background,
   title,
+  greeting,
   titleYear,
   meta,
   loading = false,
@@ -74,7 +98,9 @@ export function DuoHomeLayout({
   children,
 }: {
   background?: ReactNode;
-  title: string;
+  title?: string;
+  /** Home's blue top: the date and greeting in the title's place. */
+  greeting?: ReactNode;
   /** Month's year after its name, lighter, as in Calendar. */
   titleYear?: string;
   meta: string | null;
@@ -114,32 +140,47 @@ export function DuoHomeLayout({
           },
         ]}
       >
-        <View style={styles.heading}>
-          <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
-            {title}
-            {titleYear ? (
-              <Text fit="fixed" style={styles.titleYear}>
-                {` ${titleYear}`}
-              </Text>
-            ) : null}
-          </Text>
-          <View style={styles.metaRow}>
-            {meta ? (
-              <Text fit="fixed" numberOfLines={1} style={styles.meta}>
-                {meta}
-              </Text>
-            ) : null}
-            {loading ? (
-              <ActivityIndicator
-                accessibilityLabel="Loading"
-                color={mobileColors.textSecondary}
-                size="small"
-              />
-            ) : null}
+        {greeting ? (
+          <View style={styles.heading}>{greeting}</View>
+        ) : (
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
+              {title}
+              {titleYear ? (
+                <Text fit="fixed" style={styles.titleYear}>
+                  {` ${titleYear}`}
+                </Text>
+              ) : null}
+            </Text>
+            <View style={styles.metaRow}>
+              {meta ? (
+                <Text fit="fixed" numberOfLines={1} style={styles.meta}>
+                  {meta}
+                </Text>
+              ) : null}
+              {loading ? (
+                <ActivityIndicator
+                  accessibilityLabel="Loading"
+                  color={mobileColors.textSecondary}
+                  size="small"
+                />
+              ) : null}
+            </View>
           </View>
-        </View>
+        )}
         <View style={styles.switches}>
-          {view ? (
+          {view && greeting ? (
+            <View style={{ width: tall ? 220 : 280 }}>
+              <SegmentedControl
+                accessibilityLabel="Home view"
+                options={view.options}
+                stretch
+                track="tint"
+                value={view.value}
+                onChange={view.onChange}
+              />
+            </View>
+          ) : view ? (
             <SegmentedSwitch
               accessibilityLabel="Home view"
               options={view.options}
@@ -149,15 +190,7 @@ export function DuoHomeLayout({
               size="large"
             />
           ) : null}
-          {span ? (
-            <DropdownPicker
-              accessibilityLabel="View"
-              options={SPAN_OPTIONS}
-              value={span.value}
-              onChange={span.onChange}
-              size="large"
-            />
-          ) : null}
+          {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
         </View>
       </View>
       <SafeAreaInsetsContext.Provider value={bodyInsets}>
