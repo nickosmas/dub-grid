@@ -23,4 +23,9 @@ export type SegmentedSwitchProps<Value extends string> = {
 export type DropdownPickerProps<Value extends string> = SegmentedSwitchProps<Value> & {
   /** On Home's brand-blue top: the glass button takes the dark scheme, so its label is white. iOS only. */
   onTint?: boolean;
+  /**
+   * The label's least width in points, so a menu whose choices differ in
+   * length keeps one size as the choice changes. iOS only.
+   */
+  labelMinWidth?: number;
 };

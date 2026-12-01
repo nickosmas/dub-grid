@@ -12,7 +12,12 @@ import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileSpace, mobileText, type MobileColors } from "../../../shared/theme/tokens";
+import {
+  mobileHomeGlass,
+  mobileSpace,
+  mobileText,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
 
 export type HomeSpan = "week" | "month";
 
@@ -22,6 +27,15 @@ const CORNER_CLEARANCE = mobileSpace["2xl"];
 
 // The day pane's cards stand this far in from its gutter (`HomeDayPane`).
 const DETAIL_CARD_INSET = mobileSpace.md;
+
+// The span menu's label at its widest choice ("Month" and its chevrons).
+const SPAN_LABEL_MIN_WIDTH = 72;
+
+// Week's header: the date line, its gap and the one-line greeting.
+const GREETING_HEIGHT =
+  (mobileHomeGlass.type.eyebrow.lineHeight ?? 16) +
+  mobileSpace.xs +
+  (mobileHomeGlass.type.greeting.lineHeight ?? 36);
 
 const SPAN_OPTIONS = [
   { value: "week", label: "Week" },
@@ -68,6 +82,8 @@ export function HomeSpanMenu({
       accessibilityLabel="View"
       onTint={onTint}
       options={SPAN_OPTIONS}
+      // Fits "Month" as well as "Week", so the menu keeps one size.
+      labelMinWidth={SPAN_LABEL_MIN_WIDTH}
       size="large"
       value={span.value}
       onChange={span.onChange}
@@ -114,7 +130,10 @@ export function DuoHomeLayout({
   loading?: boolean;
   /** Held tall: the switches narrow. */
   tall: boolean;
-  /** Week's day pane sits beside the list: the switches span its cards. */
+  /**
+   * My schedule: the switches span Week's day pane cards, and keep that place
+   * in Month so switching spans changes only their colors.
+   */
   dayPane?: boolean;
   /** My schedule | Team, for someone who has both. */
   view?: {
@@ -280,9 +299,13 @@ const createStyles = (mobileColors: MobileColors) =>
     switchesOverCards: {
       marginRight: DETAIL_CARD_INSET,
     },
+    // As tall as Week's date and greeting and centred in that height, so the
+    // switches sit in the same place under Month's shorter title.
     switches: {
       flexDirection: "row",
       alignItems: "center",
+      alignSelf: "flex-start",
+      minHeight: GREETING_HEIGHT,
       gap: mobileSpace.sm,
     },
     body: {
