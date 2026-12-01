@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:0d3d5200980c4cfc3893f442c7649923e2077172f31b435bade526b2a77d9eb7",
+  "sourceDigest": "sha256:a51f58bb2fe9978270cfd4d54fe5945d4edd03f505ee9e5735bf589571fc08ed",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5413,6 +5413,16 @@
       "sha256": "70b42c6b4cea35b013be3b82dd68de26f6667be2ed785c26e4541f261e2c43fd",
       "source": {
         "path": "supabase/migrations/150_notification_dedupe_index.sql"
+      }
+    },
+    {
+      "id": "migration:151_rls_helpers_once_per_query.sql",
+      "version": "151",
+      "name": "rls_helpers_once_per_query",
+      "file": "151_rls_helpers_once_per_query.sql",
+      "sha256": "7a9cab1890c99c46904b4cbc53c6bd9f7495fd42cef487bbb2a83a928d664873",
+      "source": {
+        "path": "supabase/migrations/151_rls_helpers_once_per_query.sql"
       }
     }
   ],
