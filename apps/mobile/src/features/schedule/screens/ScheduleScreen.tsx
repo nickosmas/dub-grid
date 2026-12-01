@@ -27,7 +27,11 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen, type ScreenScrollHandle } from "../../../shared/components/Screen";
 import { buildHomeWash } from "../../dashboard/lib/home-wash";
-import { HomeGlassHeader } from "../../dashboard/components/HomeGlassHeader";
+import {
+  HomeGlassGreeting,
+  HomeGlassHeader,
+  HomeGlassWeek,
+} from "../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
@@ -820,6 +824,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const [homeSpan, setHomeSpan] = useHomeSpan();
   const homeMonth = useHomeMonth(selectedDate);
   const homeMonthView = homeSplit.split !== null && homeSpan === "month";
+  const homeSpanControl = {
+    value: homeSpan,
+    onChange: (next: typeof homeSpan) => {
+      if (next === "month") {
+        homeMonth.goToMonth(getScheduleMonthStartDate(selectedDate));
+      }
+      setHomeSpan(next);
+    },
+  };
   // The page fades into its new layout when the Duo folds or opens.
   const foldEntering = useFoldEntering((isTeamScope ? split : homeSplit.split) !== null);
   const meHeroTiming = useMemo(
@@ -1829,7 +1842,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
 
   // The staff Home on a phone: the glass header on the brand-blue gradient,
   // scrolling with the page (owner, 2026-11-30). Open on an iPhone Duo the
-  // split keeps its own header.
+  // date and greeting head both panes and the week's hours top its list
+  // (owner, 2026-12-01).
   const homeGlass = !isTeamScope && !homeSplit.split;
   const glassHeader = homeGlass ? (
     <View style={styles.homeGlassHeader}>
@@ -1852,6 +1866,20 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       />
     </View>
   ) : null;
+  const homeFirstName =
+    bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
+  const duoWeekFigure =
+    !isTeamScope && homeSplit.split && !homeMonthView ? (
+      <View style={styles.duoWeekFigure}>
+        <HomeGlassWeek
+          hours={meWeeklyHours?.scheduledHours ?? 0}
+          range={range}
+          shiftCount={countScheduledShifts(activeEntries)}
+          timeZone={timeZone}
+          todayDate={todayDate}
+        />
+      </View>
+    ) : null;
 
   const listScreen = (
     <Screen
@@ -1879,6 +1907,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     >
       <View>
         {glassHeader}
+        {duoWeekFigure}
         {split ? null : dayBody}
         {confirmationModal}
       </View>
@@ -1941,30 +1970,31 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     });
 
   if (homeSplit.split) {
-    const heading = getWeekHeading(range, todayDate, timeZone);
     const homeMonthTitle = getCalendarMonthTitleParts(homeMonth.visibleMonth);
-    const homeTitle = homeMonthView ? homeMonthTitle.month : heading.title;
-    const homeMeta = homeMonthView
-      ? formatScheduledHours(buildWeeklyHoursSummary(homeMonth.entries, 40, timeZone))
-      : [heading.dates, formatScheduledHours(meWeeklyHours)].filter(Boolean).join(" · ") || null;
     return (
       <>
         {sideColumnBar}
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
-            background={homeMonthView ? undefined : pageWash}
-            meta={homeMeta}
-            span={{
-              value: homeSpan,
-              onChange: (next) => {
-                if (next === "month") {
-                  homeMonth.goToMonth(getScheduleMonthStartDate(selectedDate));
-                }
-                setHomeSpan(next);
-              },
-            }}
+            background={homeMonthView ? undefined : <HomeGlassWash height={viewportHeight} />}
+            greeting={
+              homeMonthView ? undefined : (
+                <HomeGlassGreeting
+                  firstName={homeFirstName}
+                  hour={Number(currentTimeValue.slice(0, 2))}
+                  oneLine
+                  todayDate={todayDate}
+                />
+              )
+            }
+            meta={
+              homeMonthView
+                ? formatScheduledHours(buildWeeklyHoursSummary(homeMonth.entries, 40, timeZone))
+                : null
+            }
+            span={homeSpanControl}
             tall={homeSplit.split.tall}
-            title={homeTitle}
+            title={homeMonthView ? homeMonthTitle.month : undefined}
             titleYear={homeMonthView ? homeMonthTitle.year : undefined}
           >
             {homeMonthView ? (
