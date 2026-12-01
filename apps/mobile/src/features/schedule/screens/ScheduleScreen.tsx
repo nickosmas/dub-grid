@@ -154,6 +154,7 @@ import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./sched
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatWeekdayDayTitle, getWeekHeading } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -1882,7 +1883,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
-  const listScreen = (
+  const listScreenBody = (
     <Screen
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
@@ -1913,6 +1914,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         {confirmationModal}
       </View>
     </Screen>
+  );
+  // On the phone's blue wash, text over it follows the wash as the page scrolls.
+  const listScreen = homeGlass ? (
+    <WashInkProvider height={viewportHeight}>{listScreenBody}</WashInkProvider>
+  ) : (
+    listScreenBody
   );
 
   // On an iPhone Duo the arrows and Today stand in the side column, with the

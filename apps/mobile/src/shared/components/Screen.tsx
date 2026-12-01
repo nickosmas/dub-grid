@@ -1,4 +1,5 @@
 import { useTransparentPane } from "../layout/TransparentPaneContext";
+import { useWashInkTick } from "../layout/WashInk";
 import {
   useDetailBarClearance,
   useInDetailPane,
@@ -224,6 +225,15 @@ export function Screen<T = never>({
   // Inside a split view with one background behind both panes, the page
   // keeps no ground of its own so that background shows through.
   const transparentPane = useTransparentPane();
+  // On Home's blue wash each scroll moves text across it, so text that
+  // follows the wash measures itself again.
+  const washTick = useWashInkTick();
+  const handleScroll: ScreenScrollViewProps["onScroll"] = washTick
+    ? (event) => {
+        washTick.value += 1;
+        onScroll?.(event);
+      }
+    : onScroll;
   const hasPageBackground = pageBackground != null || transparentPane;
   const styles = useMemo(
     () => createStyles(mobileColors, isDark, hasPageBackground, transparentPane),
@@ -434,10 +444,10 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={onScroll}
+      onScroll={handleScroll}
       onScrollBeginDrag={onScrollBeginDrag}
       refreshControl={refreshControl}
-      scrollEventThrottle={scrollEventThrottle}
+      scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
       style={styles.scrollView}
@@ -470,7 +480,7 @@ export function Screen<T = never>({
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
-      onScroll={onScroll}
+      onScroll={handleScroll}
       onScrollBeginDrag={onScrollBeginDrag}
       // Mounted for the life of the screen once it can refresh, never only
       // while `scrollEnabled`. On iOS the control is the scroll view's first
@@ -482,7 +492,7 @@ export function Screen<T = never>({
       // stops the pull on iOS; Android's swipe layout owns the gesture and
       // needs `enabled` to stand down.
       refreshControl={refreshControl}
-      scrollEventThrottle={scrollEventThrottle}
+      scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
       style={styles.scrollView}

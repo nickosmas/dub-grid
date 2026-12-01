@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { TransparentPaneContext } from "../../../shared/layout/TransparentPaneContext";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, mobileText, type MobileColors } from "../../../shared/theme/tokens";
@@ -123,76 +124,80 @@ export function DuoHomeLayout({
   const insets = useSafeAreaInsets();
   const gutter = getScreenGutter();
   const bodyInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
+  const { height: windowHeight } = useWindowDimensions();
 
   return (
-    <View style={[styles.page, background == null && styles.plainPage]}>
-      {background ? (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {background}
-        </View>
-      ) : null}
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
-            paddingLeft: insets.left + gutter,
-            paddingRight: insets.right + gutter,
-          },
-        ]}
-      >
-        {greeting ? (
-          <View style={styles.heading}>{greeting}</View>
-        ) : (
-          <View style={styles.heading}>
-            <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
-              {title}
-              {titleYear ? (
-                <Text fit="fixed" style={styles.titleYear}>
-                  {` ${titleYear}`}
-                </Text>
-              ) : null}
-            </Text>
-            <View style={styles.metaRow}>
-              {meta ? (
-                <Text fit="fixed" numberOfLines={1} style={styles.meta}>
-                  {meta}
-                </Text>
-              ) : null}
-              {loading ? (
-                <ActivityIndicator
-                  accessibilityLabel="Loading"
-                  color={mobileColors.textSecondary}
-                  size="small"
-                />
-              ) : null}
-            </View>
+    // The wash runs the window's height, so text on it follows where it sits.
+    <WashInkProvider height={background == null ? 0 : windowHeight}>
+      <View style={[styles.page, background == null && styles.plainPage]}>
+        {background ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {background}
           </View>
-        )}
-        <View style={styles.switches}>
-          {view ? (
-            <View style={{ width: tall ? 220 : 280 }}>
-              <SegmentedControl
-                accessibilityLabel="Home view"
-                options={view.options}
-                stretch
-                track={greeting ? "tint" : "neutral"}
-                value={view.value}
-                onChange={view.onChange}
-              />
+        ) : null}
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
+              paddingLeft: insets.left + gutter,
+              paddingRight: insets.right + gutter,
+            },
+          ]}
+        >
+          {greeting ? (
+            <View style={styles.heading}>{greeting}</View>
+          ) : (
+            <View style={styles.heading}>
+              <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
+                {title}
+                {titleYear ? (
+                  <Text fit="fixed" style={styles.titleYear}>
+                    {` ${titleYear}`}
+                  </Text>
+                ) : null}
+              </Text>
+              <View style={styles.metaRow}>
+                {meta ? (
+                  <Text fit="fixed" numberOfLines={1} style={styles.meta}>
+                    {meta}
+                  </Text>
+                ) : null}
+                {loading ? (
+                  <ActivityIndicator
+                    accessibilityLabel="Loading"
+                    color={mobileColors.textSecondary}
+                    size="small"
+                  />
+                ) : null}
+              </View>
             </View>
-          ) : null}
-          {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
+          )}
+          <View style={styles.switches}>
+            {view ? (
+              <View style={{ width: tall ? 220 : 280 }}>
+                <SegmentedControl
+                  accessibilityLabel="Home view"
+                  options={view.options}
+                  stretch
+                  track={greeting ? "tint" : "neutral"}
+                  value={view.value}
+                  onChange={view.onChange}
+                />
+              </View>
+            ) : null}
+            {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
+          </View>
         </View>
+        <SafeAreaInsetsContext.Provider value={bodyInsets}>
+          <TransparentPaneContext.Provider value={background != null}>
+            <HeaderAbovePanesContext.Provider value={true}>
+              <View style={styles.body}>{children}</View>
+            </HeaderAbovePanesContext.Provider>
+          </TransparentPaneContext.Provider>
+        </SafeAreaInsetsContext.Provider>
       </View>
-      <SafeAreaInsetsContext.Provider value={bodyInsets}>
-        <TransparentPaneContext.Provider value={background != null}>
-          <HeaderAbovePanesContext.Provider value={true}>
-            <View style={styles.body}>{children}</View>
-          </HeaderAbovePanesContext.Provider>
-        </TransparentPaneContext.Provider>
-      </SafeAreaInsetsContext.Provider>
-    </View>
+    </WashInkProvider>
   );
 }
 

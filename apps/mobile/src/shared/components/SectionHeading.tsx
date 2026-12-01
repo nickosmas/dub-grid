@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Platform, StyleSheet, View, type StyleProp, type TextStyle } from "react-native";
+import { Platform, StyleSheet, type StyleProp, type TextStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { useWashInk } from "../layout/WashInk";
 import { useMobileColors } from "../providers/ThemeModeProvider";
-import { MAX_FONT_SCALE, mobileRadii, mobileSpace } from "../theme/tokens";
+import { MAX_FONT_SCALE, mobileHomeGlass, mobileRadii, mobileSpace } from "../theme/tokens";
 import { Pressable } from "./Pressable";
 import { Text } from "./Text";
 
@@ -14,7 +16,8 @@ const IS_ANDROID = Platform.OS === "android";
  * the title itself is the way in, as each platform draws it (owner,
  * 2026-10-31): iOS follows the title with a chevron, as Health and the App
  * Store do; Material puts an arrow at the trailing edge of the row. Neither
- * spells out "See all", which screen readers still hear.
+ * spells out "See all", which screen readers still hear. On Home's blue wash
+ * the title turns white while it sits over the blue.
  */
 export function SectionHeading({
   title,
@@ -29,24 +32,27 @@ export function SectionHeading({
   accessory?: ReactNode;
 }) {
   const mobileColors = useMobileColors();
+  const wash = useWashInk("light");
+  const onBlue = wash.tone === "blue";
+  const ink = onBlue ? styles.titleOnBlue : null;
 
   if (!onOpen) {
     return (
-      <View style={styles.row}>
+      <Animated.View ref={wash.ref} onLayout={wash.onLayout} style={styles.row}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           numberOfLines={1}
-          style={[titleStyle, styles.titleFill]}
+          style={[titleStyle, styles.titleFill, ink]}
         >
           {title}
         </Text>
         {accessory}
-      </View>
+      </Animated.View>
     );
   }
 
   return (
-    <View style={styles.row}>
+    <Animated.View ref={wash.ref} onLayout={wash.onLayout} style={styles.row}>
       <Pressable
         accessibilityLabel={`See all: ${title}`}
         accessibilityRole="button"
@@ -62,22 +68,33 @@ export function SectionHeading({
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           numberOfLines={1}
-          style={[titleStyle, styles.titleShrink]}
+          style={[titleStyle, styles.titleShrink, ink]}
         >
           {title}
         </Text>
         {IS_ANDROID ? (
-          <MaterialIcons color={mobileColors.textSecondary} name="arrow-forward" size={22} />
+          <MaterialIcons
+            color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSecondary}
+            name="arrow-forward"
+            size={22}
+          />
         ) : (
-          <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
+          <Ionicons
+            color={onBlue ? mobileHomeGlass.textSecondary : mobileColors.textSubtle}
+            name="chevron-forward"
+            size={18}
+          />
         )}
       </Pressable>
       {accessory}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  titleOnBlue: {
+    color: mobileHomeGlass.text,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",

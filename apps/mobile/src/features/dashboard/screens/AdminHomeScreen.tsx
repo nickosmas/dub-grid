@@ -47,6 +47,7 @@ import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import { isHomeWeekEmpty } from "../../schedule/lib/home-day";
@@ -252,26 +253,28 @@ export function AdminHomeScreen() {
 
   if (contentState.kind === "loading") {
     return (
-      <Screen
-        bottomPaddingMode="tabbed"
-        pageBackground={!inSplit || duoGlass ? glassWash : undefined}
-        scrollViewRef={scrollViewRef}
-        // A skeleton stands in for content; it must not scroll.
-        scrollEnabled={false}
-        stickyHeader={inSplit && !duoGlass ? header : undefined}
-      >
-        <View style={styles.cards}>
-          {!inSplit ? (
-            glassHeader
-          ) : duoGlass ? (
-            <>
-              {duoGreeting}
-              {duoFigure}
-            </>
-          ) : null}
-          {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
-        </View>
-      </Screen>
+      <WashInkProvider height={inSplit ? 0 : windowHeight}>
+        <Screen
+          bottomPaddingMode="tabbed"
+          pageBackground={!inSplit || duoGlass ? glassWash : undefined}
+          scrollViewRef={scrollViewRef}
+          // A skeleton stands in for content; it must not scroll.
+          scrollEnabled={false}
+          stickyHeader={inSplit && !duoGlass ? header : undefined}
+        >
+          <View style={styles.cards}>
+            {!inSplit ? (
+              glassHeader
+            ) : duoGlass ? (
+              <>
+                {duoGreeting}
+                {duoFigure}
+              </>
+            ) : null}
+            {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
+          </View>
+        </Screen>
+      </WashInkProvider>
     );
   }
 
@@ -450,7 +453,9 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <FoldFade entering={foldEntering}>{page}</FoldFade>
+        <WashInkProvider height={windowHeight}>
+          <FoldFade entering={foldEntering}>{page}</FoldFade>
+        </WashInkProvider>
       </>
     );
   }

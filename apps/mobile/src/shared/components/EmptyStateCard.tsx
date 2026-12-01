@@ -15,8 +15,15 @@ import type { EmptySceneDay } from "./empty-scene/day-scene";
 import type { EmptySceneWeek } from "./empty-scene/week-scene";
 import { fillScreenAnchorStyles } from "./fill-screen-anchor";
 import { useSplitLayout } from "../layout/SplitView";
+import { DEEP_TURN, WashInk } from "../layout/WashInk";
 import { useMobileColors } from "../providers/ThemeModeProvider";
-import { MAX_FONT_SCALE, mobileText, type MobileColors, mobileSpace } from "../theme/tokens";
+import {
+  MAX_FONT_SCALE,
+  mobileHomeGlass,
+  mobileText,
+  type MobileColors,
+  mobileSpace,
+} from "../theme/tokens";
 
 /**
  * Empty states are centred: a scene, then the copy, then the way out.
@@ -116,25 +123,41 @@ export function EmptyStateCard({
       ) : null}
       <View onLayout={onContentLayout} ref={contentRef} style={variant.content}>
         {scene && !compact && fit > 0 ? (
-          <EmptyScene
-            day={sceneDay}
-            fit={fit}
-            kind={scene}
-            tinted={sceneTinted}
-            size={compact ? "card" : "page"}
-            week={sceneWeek}
-          />
+          <WashInk initial="light" turnAt={DEEP_TURN}>
+            {(tone) => (
+              <EmptyScene
+                day={sceneDay}
+                fit={fit}
+                kind={scene}
+                onBlue={tone === "blue"}
+                tinted={sceneTinted}
+                size={compact ? "card" : "page"}
+                week={sceneWeek}
+              />
+            )}
+          </WashInk>
         ) : null}
-        <View style={variant.copy}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={variant.title}>
-            {title}
-          </Text>
-          {body ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={variant.body}>
-              {body}
-            </Text>
-          ) : null}
-        </View>
+        {/* On Home's blue wash the drawing and copy turn white over the blue. */}
+        <WashInk initial="light" style={variant.copy}>
+          {(tone) => (
+            <>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[variant.title, tone === "blue" && washInkStyles.primary]}
+              >
+                {title}
+              </Text>
+              {body ? (
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  style={[variant.body, tone === "blue" && washInkStyles.secondary]}
+                >
+                  {body}
+                </Text>
+              ) : null}
+            </>
+          )}
+        </WashInk>
         {actionLabel && onAction ? (
           <View style={variant.actionRow}>
             {actionVariant === "link" ? (
@@ -160,6 +183,11 @@ export function EmptyStateCard({
     </View>
   );
 }
+
+const washInkStyles = StyleSheet.create({
+  primary: { color: mobileHomeGlass.text },
+  secondary: { color: mobileHomeGlass.textSecondary },
+});
 
 /** The gap between the drawing, the copy and the action, on a page and in a card. */
 const PAGE_CONTENT_GAP = 16;

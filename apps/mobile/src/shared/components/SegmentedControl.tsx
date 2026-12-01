@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { LayoutChangeEvent, StyleSheet } from "react-native";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
 import Animated, { useAnimatedStyle, withSpring, withTiming } from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
 import { useMotionPreference } from "../motion/useMotionPreference";
+import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
 import {
   mobileElevation,
@@ -112,6 +113,11 @@ export function SegmentedControl<Value extends string>({
   }, []);
 
   const selectedLayout = layouts[value];
+  // On Home's wash the tint track stays frosted throughout (owner,
+  // 2026-12-01); its idle labels are white over the blue and take the
+  // theme's ink once it scrolls onto the light.
+  const wash = useWashInk("blue");
+  const onBlue = track === "tint" && wash.tone !== "light";
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
@@ -136,9 +142,11 @@ export function SegmentedControl<Value extends string>({
   }, [reducedDuration, motionEnabled, selectedLayout?.width, selectedLayout?.x]);
 
   return (
-    <View
+    <Animated.View
+      ref={wash.ref}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
+      onLayout={wash.onLayout}
       style={[
         styles.track,
         { minHeight: metrics.height },
@@ -187,7 +195,8 @@ export function SegmentedControl<Value extends string>({
                 mobileText[metrics.labelVariant],
                 mobilePillOverflow.interactiveText,
                 selected ? styles.labelSelected : styles.labelIdle,
-                track === "tint" && (selected ? styles.labelSelectedTint : styles.labelIdleTint),
+                track === "tint" && selected && styles.labelSelectedTint,
+                onBlue && !selected && styles.labelIdleTint,
               ]}
             >
               {option.label}
@@ -196,7 +205,7 @@ export function SegmentedControl<Value extends string>({
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

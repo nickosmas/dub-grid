@@ -1,0 +1,163 @@
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import Animated, {
+  measure,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import { useIsDarkMode } from "../providers/ThemeModeProvider";
+import { mobileHomeGlass } from "../theme/tokens";
+
+/** What a piece of text sits on: Home's blue, or the light the wash fades into. */
+export type WashTone = "blue" | "light";
+
+type WashInkValue = {
+  /** Bumped by every scroll and layout under the wash, so each piece measures again. */
+  tick: SharedValue<number>;
+  /** The wash's height in points, from the top of the window. */
+  height: number;
+  /** How far down the wash, as a fraction, the blue gives way to light. */
+  turn: number;
+};
+
+const WashInkContext = createContext<WashInkValue | null>(null);
+
+// White ink stays until the wash is plainly pale, so everything on Home's
+// blue top keeps it at rest: turning sooner darkened the week's caption and
+// My schedule | Team while they still sat on the blue (owner, 2026-12-01).
+const WHITE_INK_MAX_LUMINANCE = 0.6;
+
+function channel(hex: string, start: number): number {
+  return parseInt(hex.slice(start, start + 2), 16) / 255;
+}
+
+function relativeLuminance([r, g, b]: readonly number[]): number {
+  const linear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+/**
+ * The fraction down a top-to-bottom gradient where its luminance first passes
+ * what white ink can sit on; 1 when it never does.
+ */
+export function washTurn(
+  colors: readonly string[],
+  locations: readonly number[],
+  maxLuminance = WHITE_INK_MAX_LUMINANCE,
+): number {
+  const rgb = colors.map((hex) => [channel(hex, 1), channel(hex, 3), channel(hex, 5)]);
+  for (let step = 0; step <= 400; step += 1) {
+    const at = step / 400;
+    const next = locations.findIndex((location) => location >= at);
+    let color: readonly number[];
+    if (next <= 0) {
+      color = rgb[next === -1 ? rgb.length - 1 : 0];
+    } else {
+      const span = locations[next] - locations[next - 1];
+      const mix = span === 0 ? 1 : (at - locations[next - 1]) / span;
+      color = rgb[next].map((value, i) => rgb[next - 1][i] + (value - rgb[next - 1][i]) * mix);
+    }
+    if (relativeLuminance(color) > maxLuminance) return at;
+  }
+  return 1;
+}
+
+const LIGHT_TURN = washTurn(
+  mobileHomeGlass.light.gradient,
+  mobileHomeGlass.light.gradientLocations,
+);
+
+// Where the wash is still deep blue. A drawing's see-through white layer only
+// reads there; on the paler blue below, white pills faded into the wash
+// (owner, 2026-12-01), and the darker layer reads instead.
+export const DEEP_TURN = washTurn(
+  mobileHomeGlass.light.gradient,
+  mobileHomeGlass.light.gradientLocations,
+  0.25,
+);
+
+/**
+ * Wraps a page drawn on Home's blue wash (`HomeGlassWash`), fixed from the top
+ * of the window down `height` points. Text under it that asks `useWashInk`
+ * turns white over the blue and dark over the light as the page scrolls. In
+ * dark mode the wash stays dark all the way down, so nothing changes.
+ */
+export function WashInkProvider({ height, children }: { height: number; children: ReactNode }) {
+  const isDark = useIsDarkMode();
+  const tick = useSharedValue(0);
+  const value = useMemo(
+    () => (isDark || height <= 0 ? null : { tick, height, turn: LIGHT_TURN }),
+    [isDark, height, tick],
+  );
+  return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
+}
+
+/** The counter a scroll view under the wash bumps as it scrolls, or null off the wash. */
+export function useWashInkTick(): SharedValue<number> | null {
+  return useContext(WashInkContext)?.tick ?? null;
+}
+
+/**
+ * Where this piece sits on Home's wash: attach `ref` and `onLayout` to an
+ * `Animated.View` around it. `tone` is null off the wash (or in dark mode),
+ * so the piece keeps its own colors; otherwise it starts at `initial` until
+ * measured and follows the scroll after that.
+ */
+export function useWashInk(initial: WashTone, turnAt?: number) {
+  const wash = useContext(WashInkContext);
+  const ref = useAnimatedRef<Animated.View>();
+  const [tone, setTone] = useState<WashTone>(initial);
+  const tick = wash?.tick;
+  const height = wash?.height ?? 0;
+  const turn = turnAt ?? wash?.turn ?? 1;
+
+  useAnimatedReaction(
+    () => {
+      if (tick == null || height <= 0) return -1;
+      // Read so a scroll or layout runs this again.
+      tick.value;
+      const frame = measure(ref);
+      if (frame == null) return -1;
+      return (frame.pageY + frame.height / 2) / height > turn ? 1 : 0;
+    },
+    (next, previous) => {
+      if (next >= 0 && next !== previous) runOnJS(setTone)(next === 1 ? "light" : "blue");
+    },
+    [tick, height, turn],
+  );
+
+  return {
+    ref,
+    tone: wash == null ? null : tone,
+    onLayout: () => {
+      if (tick) tick.value += 1;
+    },
+  };
+}
+
+/**
+ * `useWashInk` around its children, for a piece drawn in place: `children`
+ * gets the tone, null off the wash.
+ */
+export function WashInk({
+  initial,
+  turnAt,
+  style,
+  children,
+}: {
+  initial: WashTone;
+  /** A switch point of its own, as a fraction down the wash, such as `DEEP_TURN`. */
+  turnAt?: number;
+  style?: StyleProp<ViewStyle>;
+  children: (tone: WashTone | null) => ReactNode;
+}) {
+  const { ref, tone, onLayout } = useWashInk(initial, turnAt);
+  return (
+    <Animated.View ref={ref} onLayout={onLayout} style={style}>
+      {children(tone)}
+    </Animated.View>
+  );
+}

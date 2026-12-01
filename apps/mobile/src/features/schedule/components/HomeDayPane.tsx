@@ -14,9 +14,11 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen } from "../../../shared/components/Screen";
 import { Text } from "../../../shared/components/Text";
+import { WashInk } from "../../../shared/layout/WashInk";
 import { workingThatDay } from "../lib/home-day";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileHomeGlass,
   mobileRadii,
   mobileSpace,
   mobileText,
@@ -158,9 +160,17 @@ function PeopleList({
   const isDark = useIsDarkMode();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {title}
-      </Text>
+      {/* White while it sits over the blue at the top of the wash. */}
+      <WashInk initial="light">
+        {(tone) => (
+          <Text
+            accessibilityRole="header"
+            style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
+          >
+            {title}
+          </Text>
+        )}
+      </WashInk>
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark);
@@ -247,6 +257,9 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileTextWeighted("sectionTitle", "semibold"),
       paddingHorizontal: mobileSpace.sm,
       color: mobileColors.textPrimary,
+    },
+    sectionTitleOnBlue: {
+      color: mobileHomeGlass.text,
     },
     peopleCard: {
       backgroundColor: mobileColors.surface,

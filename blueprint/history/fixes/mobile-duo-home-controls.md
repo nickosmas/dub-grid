@@ -1,4 +1,4 @@
-# Fix: one switch style and one of each control on the iPhone Duo's Home
+# Fix: one switch style, one of each control, and ink that follows Home's wash
 
 **Type:** Fix
 **Status:** complete
@@ -19,6 +19,16 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
 - **Bell on the blue:** Liquid Glass in the dark scheme, as the Week | Month
   menu, so the white glyph doesn't wash out.
 
+- **Ink that follows the wash:** on Home's blue wash (phone and open Duo,
+  light mode), text measures where it sits as the page scrolls and turns
+  white over the blue and the theme's ink over the light: the greeting and
+  date, the week's label, figure and caption, My schedule | Team's idle
+  labels (its track stays frosted), section titles, the Duo day pane's
+  titles and empty states (copy and drawings; a drawing turns white only over the deep blue, where its white layer reads). The switch point is where the wash's luminance
+  passes 0.6, about halfway down, so everything on the blue top keeps white
+  at rest (owner: turning at equal contrast darkened the caption and Team
+  too soon). Dark mode's wash stays dark, so nothing changes there.
+
 ### Tried and dropped
 
 - iOS's segmented control on the blue (too little contrast).
@@ -29,4 +39,5 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
 
 - [x] Week, Team and Month on the open Duo show the same My schedule | Team control.
 - [x] The closed Duo's Home shows one bell (on the page) and one set of arrows (in the side column).
-- [x] Type-check, lint and the touched tests pass; docs check passes.
+- [x] Scrolled onto the pale part, Home's white text turns dark; over the blue, dark titles turn white.
+- [x] Type-check, lint and the mobile tests pass; docs check passes.
