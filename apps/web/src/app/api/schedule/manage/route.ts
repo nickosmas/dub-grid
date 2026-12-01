@@ -1341,6 +1341,11 @@ export async function POST(req: NextRequest) {
           if (data.endDate) {
             query = query.lte("date", data.endDate);
           }
+          // Filters the embedded snapshots, not the cells: a viewer's drafts
+          // are never read rather than read and redacted.
+          if (!isScheduler) {
+            query = query.eq("snapshots.snapshot_kind", "published");
+          }
           return query
             .order("date", { ascending: true })
             .order("id", { ascending: true })

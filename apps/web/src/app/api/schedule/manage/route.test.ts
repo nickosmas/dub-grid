@@ -1033,7 +1033,8 @@ describe("POST /api/schedule/manage", () => {
       orgId: id,
       permissions: { canEditShifts: false },
     }));
-    serviceFrom.mockReturnValue(draftedCellQuery(orgId, empId));
+    const cellsQuery = draftedCellQuery(orgId, empId);
+    serviceFrom.mockReturnValue(cellsQuery);
 
     const response = await POST(
       makeRequest({
@@ -1057,13 +1058,15 @@ describe("POST /api/schedule/manage", () => {
     expect(entry.publishedAbsenceTypeId).toBe(5);
     expect(entry.absenceTypeId).toBe(5);
     expect(JSON.stringify(entry)).not.toContain("Bereavement");
+    expect(cellsQuery.eq).toHaveBeenCalledWith("snapshots.snapshot_kind", "published");
   });
 
   it("still hands a scheduler both snapshots", async () => {
     const orgId = "11111111-1111-4111-8111-111111111111";
     const empId = "22222222-2222-4222-8222-222222222222";
 
-    serviceFrom.mockReturnValue(draftedCellQuery(orgId, empId));
+    const cellsQuery = draftedCellQuery(orgId, empId);
+    serviceFrom.mockReturnValue(cellsQuery);
 
     const response = await POST(
       makeRequest({
@@ -1081,6 +1084,7 @@ describe("POST /api/schedule/manage", () => {
     expect(entry.draft).not.toBeNull();
     expect(entry.absenceTypeId).toBe(6);
     expect(entry.publishedAbsenceTypeId).toBe(5);
+    expect(cellsQuery.eq).not.toHaveBeenCalledWith("snapshots.snapshot_kind", "published");
   });
 
   it("reads one person's notes when the staff page names them (F-139)", async () => {
