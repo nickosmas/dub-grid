@@ -18,11 +18,4 @@ describe("washTurn", () => {
     expect(turn).toBeGreaterThan(locations[2]);
     expect(turn).toBeLessThan(locations[3]);
   });
-
-  it("finds the deep blue above where text turns", () => {
-    const { gradient, gradientLocations } = mobileHomeGlass.light;
-    expect(washTurn(gradient, gradientLocations, 0.25)).toBeLessThan(
-      washTurn(gradient, gradientLocations),
-    );
-  });
 });

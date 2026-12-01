@@ -168,30 +168,42 @@ export function HomeGlassWeek({
           </WashInk>
         )}
         {steps ? (
-          <View style={styles.steps}>
-            <ChromeIconButton
-              accessibilityLabel="Previous week"
-              onPress={steps.onPreviousWeek}
-              onTint
-            >
-              <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
-            </ChromeIconButton>
-            {heading.isThisWeek ? null : (
-              // The way this week lies: back from a later week, forward from
-              // an earlier one. Ionicons draws only the clockwise arrow.
-              <ChromeIconButton accessibilityLabel="Today" onPress={steps.onToday} onTint>
-                <Ionicons
-                  color={mobileHomeGlass.text}
-                  name="refresh-outline"
-                  size={18}
-                  style={range.startDate > todayDate ? styles.mirrored : undefined}
-                />
-              </ChromeIconButton>
+          <WashInk initial="blue" style={styles.steps}>
+            {(tone) => (
+              <>
+                <ChromeIconButton
+                  accessibilityLabel="Previous week"
+                  onPress={steps.onPreviousWeek}
+                  onTint={tone !== "light"}
+                >
+                  <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
+                </ChromeIconButton>
+                {heading.isThisWeek ? null : (
+                  // The way this week lies: back from a later week, forward from
+                  // an earlier one. Ionicons draws only the clockwise arrow.
+                  <ChromeIconButton
+                    accessibilityLabel="Today"
+                    onPress={steps.onToday}
+                    onTint={tone !== "light"}
+                  >
+                    <Ionicons
+                      color={ink.glyph(tone)}
+                      name="refresh-outline"
+                      size={18}
+                      style={range.startDate > todayDate ? styles.mirrored : undefined}
+                    />
+                  </ChromeIconButton>
+                )}
+                <ChromeIconButton
+                  accessibilityLabel="Next week"
+                  onPress={steps.onNextWeek}
+                  onTint={tone !== "light"}
+                >
+                  <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
+                </ChromeIconButton>
+              </>
             )}
-            <ChromeIconButton accessibilityLabel="Next week" onPress={steps.onNextWeek} onTint>
-              <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
-            </ChromeIconButton>
-          </View>
+          </WashInk>
         ) : null}
       </View>
       {figure ? (
@@ -232,29 +244,32 @@ export function HomeGlassHeader<Value extends string>({
     /** On an iPhone Duo the arrows and Today stand in the side column instead. */
     sideColumn?: boolean;
   }) {
+  const ink = useLightInk();
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
         <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
-        <View style={styles.bell}>
-          <ChromeIconButton
-            accessibilityLabel="Open alerts"
-            badge={
-              <NumericBadge
-                count={unreadCount}
-                label={`${unreadCount} unread alerts`}
-                max={9}
-                size="sm"
-                style={styles.badge}
-                tone="danger"
-              />
-            }
-            onPress={() => router.push("/alerts")}
-            onTint
-          >
-            <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
-          </ChromeIconButton>
-        </View>
+        <WashInk initial="blue" style={styles.bell}>
+          {(tone) => (
+            <ChromeIconButton
+              accessibilityLabel="Open alerts"
+              badge={
+                <NumericBadge
+                  count={unreadCount}
+                  label={`${unreadCount} unread alerts`}
+                  max={9}
+                  size="sm"
+                  style={styles.badge}
+                  tone="danger"
+                />
+              }
+              onPress={() => router.push("/alerts")}
+              onTint={tone !== "light"}
+            >
+              <Ionicons color={ink.glyph(tone)} name="notifications" size={19} />
+            </ChromeIconButton>
+          )}
+        </WashInk>
       </View>
 
       <View style={styles.week}>
@@ -294,6 +309,9 @@ function useLightInk() {
     secondaryColor: (tone: WashTone | null) =>
       onLight(tone) ? mobileColors.textSecondary : mobileHomeGlass.textSecondary,
     faint: (tone: WashTone | null) => (onLight(tone) ? { color: mobileColors.textSubtle } : null),
+    /** A button's glyph: white on the blue's dark glass, ink on the light's. */
+    glyph: (tone: WashTone | null) =>
+      onLight(tone) ? mobileColors.textPrimary : mobileHomeGlass.text,
   };
 }
 

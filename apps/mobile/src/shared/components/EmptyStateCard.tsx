@@ -15,7 +15,7 @@ import type { EmptySceneDay } from "./empty-scene/day-scene";
 import type { EmptySceneWeek } from "./empty-scene/week-scene";
 import { fillScreenAnchorStyles } from "./fill-screen-anchor";
 import { useSplitLayout } from "../layout/SplitView";
-import { DEEP_TURN, WashInk } from "../layout/WashInk";
+import { WashInk, WashInkOff } from "../layout/WashInk";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
@@ -114,7 +114,7 @@ export function EmptyStateCard({
     measureContentTop();
   };
 
-  return (
+  const state = (
     <View style={[variant.card, isFilling ? fillScreenAnchorStyles.fill : null]}>
       {isFilling ? (
         <View
@@ -123,7 +123,7 @@ export function EmptyStateCard({
       ) : null}
       <View onLayout={onContentLayout} ref={contentRef} style={variant.content}>
         {scene && !compact && fit > 0 ? (
-          <WashInk initial="light" turnAt={DEEP_TURN}>
+          <WashInk initial="light">
             {(tone) => (
               <EmptyScene
                 day={sceneDay}
@@ -137,27 +137,32 @@ export function EmptyStateCard({
             )}
           </WashInk>
         ) : null}
-        {/* On Home's blue wash the drawing and copy turn white over the blue. */}
-        <WashInk initial="light" style={variant.copy}>
-          {(tone) => (
-            <>
+        {/* On Home's blue wash the drawing, title and body each turn white
+            over the blue, by where each one sits. */}
+        <View style={variant.copy}>
+          <WashInk initial="light">
+            {(tone) => (
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                 style={[variant.title, tone === "blue" && washInkStyles.primary]}
               >
                 {title}
               </Text>
-              {body ? (
+            )}
+          </WashInk>
+          {body ? (
+            <WashInk initial="light">
+              {(tone) => (
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
                   style={[variant.body, tone === "blue" && washInkStyles.secondary]}
                 >
                   {body}
                 </Text>
-              ) : null}
-            </>
-          )}
-        </WashInk>
+              )}
+            </WashInk>
+          ) : null}
+        </View>
         {actionLabel && onAction ? (
           <View style={variant.actionRow}>
             {actionVariant === "link" ? (
@@ -182,6 +187,9 @@ export function EmptyStateCard({
       ) : null}
     </View>
   );
+  // A compact state sits on a card, whose ground never changes as the page
+  // scrolls, so it keeps its ink on Home's wash.
+  return compact ? <WashInkOff>{state}</WashInkOff> : state;
 }
 
 const washInkStyles = StyleSheet.create({

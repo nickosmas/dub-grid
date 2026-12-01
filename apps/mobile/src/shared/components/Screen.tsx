@@ -234,6 +234,13 @@ export function Screen<T = never>({
         onScroll?.(event);
       }
     : onScroll;
+  // Content that grows or shrinks (a week loading in) moves what sits below it
+  // without a scroll, and without that text laying itself out again.
+  const handleContentSizeChange = washTick
+    ? () => {
+        washTick.value += 1;
+      }
+    : undefined;
   const hasPageBackground = pageBackground != null || transparentPane;
   const styles = useMemo(
     () => createStyles(mobileColors, isDark, hasPageBackground, transparentPane),
@@ -445,6 +452,7 @@ export function Screen<T = never>({
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
       onScroll={handleScroll}
+      onContentSizeChange={handleContentSizeChange}
       onScrollBeginDrag={onScrollBeginDrag}
       refreshControl={refreshControl}
       scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
@@ -481,6 +489,7 @@ export function Screen<T = never>({
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
       keyboardShouldPersistTaps="handled"
       onScroll={handleScroll}
+      onContentSizeChange={handleContentSizeChange}
       onScrollBeginDrag={onScrollBeginDrag}
       // Mounted for the life of the screen once it can refresh, never only
       // while `scrollEnabled`. On iOS the control is the scroll view's first

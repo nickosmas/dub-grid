@@ -28,6 +28,13 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
   passes 0.6, about halfway down, so everything on the blue top keeps white
   at rest (owner: turning at equal contrast darkened the caption and Team
   too soon). Dark mode's wash stays dark, so nothing changes there.
+  The bell and the phone's week arrows follow it too (dark glass and a
+  white glyph over the blue, light glass and ink over the light). An empty
+  state's drawing, title and body each switch by where they sit, so the
+  higher drawing turns first; over the blue the drawing is a strong white
+  layer. A card's own surface never changes, so nothing on it follows the
+  wash. Text re-measures on scroll, on content size changes and on a new
+  window size.
 
 ### Tried and dropped
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import Animated, {
   measure,
@@ -70,15 +70,6 @@ const LIGHT_TURN = washTurn(
   mobileHomeGlass.light.gradientLocations,
 );
 
-// Where the wash is still deep blue. A drawing's see-through white layer only
-// reads there; on the paler blue below, white pills faded into the wash
-// (owner, 2026-12-01), and the darker layer reads instead.
-export const DEEP_TURN = washTurn(
-  mobileHomeGlass.light.gradient,
-  mobileHomeGlass.light.gradientLocations,
-  0.25,
-);
-
 /**
  * Wraps a page drawn on Home's blue wash (`HomeGlassWash`), fixed from the top
  * of the window down `height` points. Text under it that asks `useWashInk`
@@ -88,11 +79,23 @@ export const DEEP_TURN = washTurn(
 export function WashInkProvider({ height, children }: { height: number; children: ReactNode }) {
   const isDark = useIsDarkMode();
   const tick = useSharedValue(0);
+  // A new window size (rotation, the Duo folding) moves everything on the wash.
+  useEffect(() => {
+    tick.value += 1;
+  }, [height, isDark, tick]);
   const value = useMemo(
     () => (isDark || height <= 0 ? null : { tick, height, turn: LIGHT_TURN }),
     [isDark, height, tick],
   );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
+}
+
+/**
+ * A card's own surface over the wash: its ground never changes as the page
+ * scrolls, so nothing inside follows the wash.
+ */
+export function WashInkOff({ children }: { children: ReactNode }) {
+  return <WashInkContext.Provider value={null}>{children}</WashInkContext.Provider>;
 }
 
 /** The counter a scroll view under the wash bumps as it scrolls, or null off the wash. */
@@ -106,13 +109,13 @@ export function useWashInkTick(): SharedValue<number> | null {
  * so the piece keeps its own colors; otherwise it starts at `initial` until
  * measured and follows the scroll after that.
  */
-export function useWashInk(initial: WashTone, turnAt?: number) {
+export function useWashInk(initial: WashTone) {
   const wash = useContext(WashInkContext);
   const ref = useAnimatedRef<Animated.View>();
   const [tone, setTone] = useState<WashTone>(initial);
   const tick = wash?.tick;
   const height = wash?.height ?? 0;
-  const turn = turnAt ?? wash?.turn ?? 1;
+  const turn = wash?.turn ?? 1;
 
   useAnimatedReaction(
     () => {
@@ -144,17 +147,14 @@ export function useWashInk(initial: WashTone, turnAt?: number) {
  */
 export function WashInk({
   initial,
-  turnAt,
   style,
   children,
 }: {
   initial: WashTone;
-  /** A switch point of its own, as a fraction down the wash, such as `DEEP_TURN`. */
-  turnAt?: number;
   style?: StyleProp<ViewStyle>;
   children: (tone: WashTone | null) => ReactNode;
 }) {
-  const { ref, tone, onLayout } = useWashInk(initial, turnAt);
+  const { ref, tone, onLayout } = useWashInk(initial);
   return (
     <Animated.View ref={ref} onLayout={onLayout} style={style}>
       {children(tone)}
