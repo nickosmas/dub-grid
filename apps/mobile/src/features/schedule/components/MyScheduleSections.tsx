@@ -717,6 +717,7 @@ export function MeHeroCard({
       <View style={styles.meSectionBlock} testID="me-empty-schedule-state">
         <EmptyStateCard
           scene={hasWeekItems ? "me-week-done" : "me-week-empty"}
+          sceneTinted={surface}
           sceneWeek={
             weekDays && weekDays.length === 7
               ? {

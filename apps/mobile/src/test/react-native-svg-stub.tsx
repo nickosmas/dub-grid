@@ -19,3 +19,4 @@ export const LinearGradient = stub("LinearGradient");
 export const RadialGradient = stub("RadialGradient");
 export const Pattern = stub("Pattern");
 export const Stop = stub("Stop");
+export const Mask = stub("Mask");
