@@ -345,6 +345,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
   **Update 2026-12-01 (fix/p3-small-costs):** (e) is partly fixed: the publish-history route reads the hidden-staff list alongside its history rows instead of after them. The rest is still open.
+  **Update 2026-12-01 (fix/p3-small-costs-2):** (e) is fixed: `getAdminsWithPermission` in `events.ts` reads the Super Admins and the Admins together. (a), (b), (c), (d), (f) and the rest of (g) are still open.
 
 ### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
