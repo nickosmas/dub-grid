@@ -17,7 +17,7 @@ import {
   type CoverageSkippedRecurring,
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
-import { Loader } from "lucide-react";
+import { CircleCheck, Loader } from "lucide-react";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
@@ -495,7 +495,9 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
 }
 
 /** Shown in place of the points when nothing is short. */
-export const ALL_STAFFED_NOTE = "Every shift is staffed.";
+export const ALL_STAFFED_TITLE = "Every shift is staffed";
+export const ALL_STAFFED_NOTE =
+  "There's nothing for Auto-build to do in this period. To build it again from the start, clear it with bulk delete first.";
 
 /** Under a build's result: a build only fills. */
 export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
@@ -762,7 +764,19 @@ export function ScheduleBuildSection({
           )}
         </>
       ) : allStaffed && state.status === "idle" ? (
-        <p className="dg-cc-detail-line dg-cc-detail-line--muted">{ALL_STAFFED_NOTE}</p>
+        <div className="dg-cc-note" role="status">
+          <CircleCheck
+            size={16}
+            aria-hidden
+            className="mt-px shrink-0 text-[var(--dg-color-success)]"
+          />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold text-[var(--dg-color-text-primary)]">
+              {ALL_STAFFED_TITLE}
+            </span>
+            <span>{ALL_STAFFED_NOTE}</span>
+          </div>
+        </div>
       ) : (
         <>
           {!(state.status === "idle" && state.built) && (
