@@ -208,7 +208,8 @@ export function DuoHomeLayout({
                   fixedLabels
                   options={view.options}
                   stretch
-                  track={greeting ? "tint" : "neutral"}
+                  // Month's plain header keeps the switch quiet: no brand blue.
+                  track={greeting ? "tint" : "plain"}
                   value={view.value}
                   onChange={view.onChange}
                 />
