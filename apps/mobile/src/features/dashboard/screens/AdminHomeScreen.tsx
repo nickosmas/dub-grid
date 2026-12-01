@@ -39,6 +39,9 @@ import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHead
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DashboardHeroCard } from "../components/DashboardHeroCard";
 import { HomeWash } from "../components/HomeWash";
+import { HomeGlassHeader } from "../components/HomeGlassHeader";
+import { HomeGlassWash } from "../components/HomeGlassWash";
+import { countScheduledShifts } from "../lib/home-glass-header";
 import { ActionQueueCard } from "../components/ActionQueueCard";
 import { MyHomeSections } from "../components/MyHomeSections";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
@@ -193,16 +196,59 @@ export function AdminHomeScreen() {
     </View>
   );
 
+  // On a phone, Home's top is the glass header on the brand-blue gradient,
+  // scrolling with the page (owner, 2026-11-30). Open on an iPhone Duo the
+  // split keeps the compact header in `DuoHomeLayout`.
+  const glassHeader = (
+    <HomeGlassHeader
+      firstName={
+        bootstrapQuery.data?.user?.firstName ||
+        bootstrapQuery.data?.linkedEmployee?.firstName ||
+        null
+      }
+      hour={Number(getCurrentTimeValue(now, timeZone).slice(0, 2))}
+      hours={view === "mine" ? weeklyHours.scheduledHours : null}
+      coverage={
+        view === "team" && dashboardQuery.data
+          ? {
+              percent:
+                dashboardQuery.data.metrics.coverageWindow === "unpublished"
+                  ? null
+                  : dashboardQuery.data.metrics.coveragePct,
+              openGaps: dashboardQuery.data.metrics.openGapCount,
+            }
+          : null
+      }
+      loading={isRefetching}
+      range={range}
+      shiftCount={countScheduledShifts(mine.entries)}
+      timeZone={timeZone}
+      todayDate={todayDate}
+      unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
+      viewSwitch={
+        hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
+      }
+      onNextWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7))}
+      onPreviousWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7))}
+      onToday={() => setSelectedDateOverride(null)}
+    />
+  );
+  const glassWash = <HomeGlassWash height={windowHeight} />;
+
   if (contentState.kind === "loading") {
     return (
       <Screen
         bottomPaddingMode="tabbed"
+        pageBackground={inSplit ? undefined : glassWash}
         scrollViewRef={scrollViewRef}
         // A skeleton stands in for content; it must not scroll.
         scrollEnabled={false}
-        stickyHeader={header}
+        stickyHeader={inSplit ? header : undefined}
       >
-        {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
+        <View style={styles.cards}>
+          {inSplit ? null : glassHeader}
+          {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
+        </View>
       </Screen>
     );
   }
@@ -218,6 +264,7 @@ export function AdminHomeScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load dashboard"
           variant="centered"
@@ -331,13 +378,12 @@ export function AdminHomeScreen() {
     <Screen
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
-      pageBackground={inSplit ? undefined : wash}
+      pageBackground={inSplit ? undefined : glassWash}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
-      stickyHeaderBackground={inSplit ? undefined : wash}
-      stickyHeader={inSplit ? undefined : header}
     >
       <View style={styles.cards}>
+        {inSplit ? null : glassHeader}
         {sections.map((section, index) => (
           <AnimatedListItem index={index} key={`${view}-${section.key}`}>
             {section.node}

@@ -66,8 +66,6 @@ const IS_IOS = Platform.OS === "ios";
 const WIDE_SHEET_MIN_WIDTH = 744;
 /** iOS 26 floats a sheet that isn't full height above the screen's foot. */
 const IOS_FLOATING_SHEETS = IS_IOS && Number.parseInt(String(Platform.Version), 10) >= 26;
-/** How far a floating sheet stands in from each side (measured on iOS 27). */
-const IOS_FLOATING_SHEET_INSET = 8;
 
 type SheetClose = {
   onClose: () => void;
@@ -102,7 +100,6 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   const mobileColors = useMobileColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wide = windowWidth >= WIDE_SHEET_MIN_WIDTH;
-  const phoneSheetWidth = windowWidth - (IOS_FLOATING_SHEETS ? 2 * IOS_FLOATING_SHEET_INSET : 0);
   const keyboardHeight = useKeyboardHeight();
   const { bottom: bottomInset, top: topInset } = useSafeAreaInsets();
   const scrollBodyMaxHeight =
@@ -191,14 +188,15 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
           }}
         >
           {/* A sheet sized to its content lays React Native out without a set
-            width, so text in a row never wraps. On a phone the sheet spans
-            the screen, less iOS 26's floating inset. A detent sheet passes
-            its own width on, and a full-height one isn't floating, so setting
-            the floating width there left 16pt more margin on the right. */}
+            width, so text in a row never wraps. SwiftUI fits a content-sized
+            sheet's page to iOS 26's floating sheet, scaled from the screen's
+            width and pinned to its leading edge, so the page is the screen's
+            width: anything narrower left the difference as a wider right
+            margin (measured on iOS 27). A detent sheet passes its own width on. */}
           <BottomSheetView
             style={[
               styles.sheet,
-              !wide && !resizable && { width: phoneSheetWidth },
+              !wide && !resizable && { width: windowWidth },
               resizable && styles.sheetFill,
             ]}
           >

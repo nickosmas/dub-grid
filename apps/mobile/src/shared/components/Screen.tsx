@@ -249,7 +249,12 @@ export function Screen<T = never>({
   const internalScrollViewRef = useRef<KeyboardAwareScrollViewRef>(null);
   const internalListRef = useRef<FlatList<T>>(null);
   const [stickyHeaderHeight, setStickyHeaderHeight] = useState(0);
-  const usesIosNativeInsets = Platform.OS === "ios" && !stickyHeader && !inDetailPane;
+  // A page with its own background and no pinned header (Home's glass top)
+  // has no native bar either: it clears the status bar itself, as a pinned
+  // header does, so offset 0 is the page's top for scroll-to-top.
+  const ownsTopInset = pageBackground != null && !stickyHeader && !inDetailPane;
+  const usesIosNativeInsets =
+    Platform.OS === "ios" && !stickyHeader && !inDetailPane && !ownsTopInset;
   // The height left between the native header and tab bar. Content only fills
   // that much, so a page that fits springs back when dragged, as a short page
   // does in any iOS app. Filling the whole scroll view left the header and tab
@@ -274,15 +279,19 @@ export function Screen<T = never>({
     />
   ) : null;
   const overlay = renderOverlay?.({ stickyHeaderHeight });
-  const useNativeContentInsets = !stickyHeader && !inDetailPane;
-  const shouldExposeNativeScrollRoot = !stickyHeader && !renderOverlay && !footer;
+  const useNativeContentInsets = !stickyHeader && !inDetailPane && !ownsTopInset;
+  // A page background needs the root to paint it behind the scroll view;
+  // such a page (Home) has no native large title to keep collapsing.
+  const shouldExposeNativeScrollRoot =
+    !stickyHeader && !renderOverlay && !footer && pageBackground == null;
   // iOS's native large-title collapse only tracks a scroll view that is a
   // shallow child of the screen, not one nested inside an extra wrapping
   // `View`. A footer alone doesn't need that wrapper — `styles.root`'s only
   // job is stacking children in a flex column, which the screen's own native
   // container already does — so it renders as a sibling of the scroll view
   // instead, keeping the scroll view shallow and the title collapsing.
-  const shouldRenderFooterAsSibling = !stickyHeader && !renderOverlay && Boolean(footer);
+  const shouldRenderFooterAsSibling =
+    !stickyHeader && !renderOverlay && Boolean(footer) && pageBackground == null;
   // A sticky header only exists on a route that hides the native header (the
   // dashboard and the schedule), so nothing above it clears the status bar on
   // its behalf: the shell pads itself by the safe-area inset.
@@ -346,6 +355,7 @@ export function Screen<T = never>({
   const contentContainerStyle = {
     ...sideInsetPadding,
     ...(inDetailPane ? { paddingTop: paneTopPadding } : null),
+    ...(ownsTopInset ? { paddingTop: topRowPadding } : null),
     paddingBottom: contentBottomPadding,
     ...(usesIosNativeInsets && visibleHeight !== null
       ? { minHeight: visibleHeight }

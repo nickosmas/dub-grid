@@ -2461,10 +2461,13 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByText("Emergency · 3:00 PM - 11:00 PM")).toBeInTheDocument();
     expect(screen.queryByLabelText("Eligible swap dates")).not.toBeInTheDocument();
     expect(screen.queryByText("Back to eligible teammates")).not.toBeInTheDocument();
+    // The trade says it all, so the list it came from steps aside.
+    expect(screen.queryByText("Eligible teammates")).not.toBeInTheDocument();
     expect(screen.getAllByText("Back")).toHaveLength(1);
     expect(screen.getByText("Submit")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Back"));
 
+    expect(screen.getByText("Eligible teammates")).toBeInTheDocument();
     expect(screen.getByLabelText("Eligible swap dates")).toBeInTheDocument();
     expect(screen.queryByText("You get")).not.toBeInTheDocument();
     expect(screen.getByText("Chris Hall")).toBeInTheDocument();
@@ -2595,7 +2598,11 @@ describe("ShiftDetailScreen", () => {
 
     fireEvent.click(screen.getByText("Drop shift"));
     fireEvent.click(screen.getByText("Offer for pickup"));
-    fireEvent.click(screen.getByText("Offer to everyone"));
+
+    // The choice not taken steps aside; Everyone is already picked.
+    expect(screen.queryByText("Call off")).not.toBeInTheDocument();
+    expect(screen.getByText("Everyone")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Submit"));
 
     // Offering is a request teammates still have to accept, so the offer
     // itself is the commitment: no second popup.
@@ -2696,7 +2703,7 @@ describe("ShiftDetailScreen", () => {
       }),
     ).toBeDisabled();
     fireEvent.click(screen.getByText("Offer for pickup"));
-    fireEvent.click(screen.getByText("Offer to everyone"));
+    fireEvent.click(screen.getByText("Submit"));
 
     expect(mutate).toHaveBeenCalledWith({
       type: "pickup",
@@ -2885,13 +2892,14 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Drop shift"));
     fireEvent.click(screen.getByText("Offer for pickup"));
 
-    expect(screen.getByText("Request specific person")).toBeInTheDocument();
+    expect(screen.getByText("Offer it to")).toBeInTheDocument();
     expect(screen.queryByText("Previous week")).not.toBeInTheDocument();
     expect(screen.queryByText("Next week")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Eligible pickup dates")).not.toBeInTheDocument();
     expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
     expect(screen.getByText("Zoe Adams")).toBeInTheDocument();
     expect(screen.getAllByText("Sick").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Off · /)).toBeNull();
     expect(screen.queryByText("PTO")).not.toBeInTheDocument();
     expect(screen.queryByText("Sam Worker")).not.toBeInTheDocument();
     const zoeRow = screen.getByText("Zoe Adams");
@@ -2904,8 +2912,6 @@ describe("ShiftDetailScreen", () => {
 
     expect(mutate).not.toHaveBeenCalled();
     expect(screen.queryByText("Send a pickup request?")).not.toBeInTheDocument();
-    expect(screen.queryByText("Zoe Adams")).not.toBeInTheDocument();
-    expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Submit"));
 

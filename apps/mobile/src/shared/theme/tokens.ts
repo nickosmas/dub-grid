@@ -260,6 +260,39 @@ const MOBILE_DARK = {
  * different alphas (0.72 to 0.88 for text alone), which read as noise rather
  * than as steps.
  */
+/**
+ * Home's glass top (owner, 2026-11-30, the "glass hero" canvas): a brand-blue
+ * gradient that fades into the page, white text on it, frosted controls.
+ */
+export const mobileHomeGlass = {
+  light: {
+    gradient: ["#2D5BE3", "#4B76EC", "#A6BDF6", "#E4EBFC", "#F4F4F8"],
+    gradientLocations: [0, 0.28, 0.48, 0.62, 1],
+    frost: "rgba(255, 255, 255, 0.2)",
+    frostEdge: "rgba(255, 255, 255, 0.38)",
+    thumb: "#FFFFFF",
+    thumbLabel: "#1E3A8A",
+  },
+  dark: {
+    gradient: ["#1E3A9E", "#172C78", "#0E1636", "#08090D", "#000000"],
+    gradientLocations: [0, 0.3, 0.56, 0.8, 1],
+    frost: "rgba(255, 255, 255, 0.08)",
+    frostEdge: "rgba(255, 255, 255, 0.16)",
+    thumb: "rgba(255, 255, 255, 0.2)",
+    thumbLabel: "#FFFFFF",
+  },
+  /** Type on the glass top: spaced-caps labels, the two-line greeting, the hours figure. */
+  type: {
+    eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 12, lineHeight: 16, letterSpacing: 1.7 },
+    greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+    figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
+  },
+  /** The light text on the blue: headline, labels a step quieter, the faint decimal. */
+  text: "#FFFFFF",
+  textSecondary: "rgba(255, 255, 255, 0.8)",
+  textFaint: "rgba(255, 255, 255, 0.5)",
+} as const;
+
 export const mobileOnAccent = {
   /** Supporting text and icons beside the white headline. */
   secondary: "rgba(255, 255, 255, 0.84)",

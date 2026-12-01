@@ -520,6 +520,17 @@ export function createReactNativeModule(
       select: (value: Record<string, any>) => value[platformOS] ?? value.default ?? null,
     },
     Pressable,
+    // Drawn by the OS, so nothing in the DOM; `expo-status-bar` sets it through these.
+    StatusBar: Object.assign(() => null, {
+      setBarStyle: () => {},
+      setHidden: () => {},
+      setBackgroundColor: () => {},
+      setTranslucent: () => {},
+      setNetworkActivityIndicatorVisible: () => {},
+      pushStackEntry: () => ({}),
+      popStackEntry: () => {},
+      replaceStackEntry: () => ({}),
+    }),
     RefreshControl: () => null,
     SafeAreaView,
     ScrollView,

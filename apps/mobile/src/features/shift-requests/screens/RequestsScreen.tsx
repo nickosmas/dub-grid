@@ -1159,6 +1159,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load requests"
           variant="centered"
@@ -1265,6 +1266,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
             <StatusBanner
               actionLabel="Try again"
               body={historyContentState.message}
+              cause={historyContentState.reason}
               fillScreen
               title="Couldn't load history"
               variant="centered"

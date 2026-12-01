@@ -447,6 +447,7 @@ export default function NotificationsScreen() {
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
+          cause={contentState.reason}
           fillScreen
           title="Couldn't load alerts"
           variant="centered"

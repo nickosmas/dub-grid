@@ -589,10 +589,12 @@ describe("ScheduleScreen", () => {
       openShiftCarouselText.indexOf("Skilled Nursing"),
     );
 
-    // No "Your week" heading: the header names the week, with its dates and hours.
+    // No "Your week" heading: the glass header names the week, with its hours
+    // as the big figure and the shifts and dates under them.
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
-    expect(screen.getByText("This week")).toBeInTheDocument();
-    expect(screen.getByText(/· 24h scheduled$/)).toBeInTheDocument();
+    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(screen.getByLabelText("24 hours scheduled")).toBeInTheDocument();
+    expect(screen.getByText(/^\d+ SHIFTS? · APR 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
     expect(screen.getByText("FRI")).toBeInTheDocument();
@@ -1853,16 +1855,13 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    // Sunday to Wednesday are free days in a row: one row from the first to
-    // the last. Friday, alone, keeps a row of its own.
-    expect(screen.getByTestId("upcoming-free-days-2026-04-12")).toHaveTextContent("Unscheduled");
-    expect(screen.getByLabelText(/^Unscheduled .* to /)).toBeInTheDocument();
-    ["2026-04-13", "2026-04-14", "2026-04-15"].forEach((date) => {
-      expect(screen.queryByTestId(`upcoming-unscheduled-row-${date}`)).toBeNull();
+    // Every free day is a row of its own, even several in a row.
+    ["2026-04-12", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-17"].forEach((date) => {
+      expect(screen.getByTestId(`upcoming-unscheduled-row-${date}`)).toHaveTextContent(
+        "Unscheduled",
+      );
     });
-    expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-17")).toHaveTextContent(
-      "Unscheduled",
-    );
+    expect(screen.queryByLabelText(/^Unscheduled .* to /)).toBeNull();
     expect(screen.queryByText("No shift scheduled")).not.toBeInTheDocument();
     expect(
       within(screen.getByTestId("upcoming-today-row-2026-04-16")).getByLabelText("Shift edited"),

@@ -8720,56 +8720,6 @@ function SchedulerContent({
     [findCoverageOpenShift, handleOpenShiftClick],
   );
 
-  const coverageFlashRef = useRef<{ cells: HTMLElement[]; timer: number } | null>(null);
-  useEffect(
-    () => () => {
-      if (coverageFlashRef.current) window.clearTimeout(coverageFlashRef.current.timer);
-    },
-    [],
-  );
-
-  const showCoverageInGrid = useCallback(
-    (focusAreaId: number, dateKey: string) => {
-      setShowCoveragePanel(false);
-      if (activeFocusArea !== null && activeFocusArea !== focusAreaId) {
-        setActiveFocusArea(focusAreaId);
-      }
-      const previous = coverageFlashRef.current;
-      if (previous) {
-        window.clearTimeout(previous.timer);
-        for (const cell of previous.cells) cell.removeAttribute("data-coverage-flash");
-      }
-      // Sections mount in idle time, so the cells can take a few frames to appear.
-      let framesLeft = 30;
-      const reveal = () => {
-        const cells = Array.from(
-          document.querySelectorAll<HTMLElement>(
-            `[data-slot="cell"][data-section-id="${focusAreaId}"][data-date-key="${dateKey}"]`,
-          ),
-        );
-        if (cells.length === 0) {
-          if (framesLeft-- > 0) window.requestAnimationFrame(reveal);
-          else
-            toast.info(
-              `No one in that ${singularLabelNoun(org?.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea)} is on the grid to show.`,
-            );
-          return;
-        }
-        cells[0].scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
-        for (const cell of cells) cell.setAttribute("data-coverage-flash", "true");
-        coverageFlashRef.current = {
-          cells,
-          timer: window.setTimeout(() => {
-            for (const cell of cells) cell.removeAttribute("data-coverage-flash");
-            coverageFlashRef.current = null;
-          }, 2400),
-        };
-      };
-      window.requestAnimationFrame(reveal);
-    },
-    [activeFocusArea],
-  );
-
   // The run of whole-day absences the open cell sits in, read the way the
   // Week and 2 Weeks grid draws it (item 52).
   const panelAbsenceRun = useMemo(() => {
@@ -10793,7 +10743,6 @@ function SchedulerContent({
                   : undefined
               }
               onFillSpot={fillCoverageCell}
-              onShowInGrid={showCoverageInGrid}
               onClose={() => setShowCoveragePanel(false)}
             />
           )}
