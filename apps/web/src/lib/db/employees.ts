@@ -189,7 +189,6 @@ async function updateEmployeeStatus(input: {
   await cacheDel(
     CacheKey.employeeDetail(input.empId),
     CacheKey.tenantStats(),
-    CacheKey.employees(input.orgId),
     CacheKey.orgDirectory(input.orgId),
   );
 

@@ -94,6 +94,7 @@ export function HomeDayPane({
                   currentTime={currentTime}
                   featuredItem={item}
                   shiftmates={NO_SHIFTMATES}
+                  surface
                   status={status}
                   timing={getHeroTiming(
                     item.entry,

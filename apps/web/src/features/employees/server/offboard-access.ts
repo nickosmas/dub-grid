@@ -111,10 +111,5 @@ export async function reopenRestoredAccess(
 }
 
 async function clearMembershipCaches(orgId: string): Promise<void> {
-  await cacheDel(
-    CacheKey.orgUsers(orgId),
-    CacheKey.orgDirectory(orgId),
-    CacheKey.employees(orgId),
-    CacheKey.allUsers(),
-  );
+  await cacheDel(CacheKey.orgUsers(orgId), CacheKey.orgDirectory(orgId), CacheKey.allUsers());
 }

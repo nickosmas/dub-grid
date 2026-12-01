@@ -283,7 +283,7 @@
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): `dispatchNotificationEventAfterResponse` (`features/notifications/server/after-response.ts`) hands the send to `after()`. The web requests route uses it for every action, and the mobile routes pass it to `mobile-api-core` as the injected dispatcher, so the package stays free of Next. `settleOrNotify` still settles and picks the alert before answering, since the response reports the settlement. Route tests show the response comes back before the alert is sent.
 **Update 2026-11-13 (re-check against dev):** still open: #286 moved other routes to `after()` but not these. Keep `settleOrNotify`'s choice of event synchronous and defer only the dispatch.
 
-### F-146 [P2] open - Publish alerts fan out with no concurrency limit and a query chain per recipient
+### F-146 [P2] fixed - Publish alerts fan out with no concurrency limit and a query chain per recipient
 
 **File:** `apps/web/src/features/notifications/server/publish-alerts.ts:126-147`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -297,6 +297,7 @@
   **Resolution:**
   **Update 2026-11-28 (fix/publish-alerts-bounded):** concurrency is capped: a publish sends at most 8 people's alerts at once (`mapInBatches`, `PUBLISH_ALERT_CONCURRENCY`), every result still collected and logged. Still open: loading contacts, preferences and throttle counts for all recipients in one query each, and bulk-inserting the in-app rows.
   **Update 2026-11-13 (re-check against dev):** still open; 51j's can-still-sign-in check adds to each recipient's chain. A batched version must keep 51j's gating and 46f's visibility rules.
+  **Update 2026-12-01 (fix/publish-alerts-batched):** fixed. A publish hands every person's alert to `sendNotificationsToMany`, which reads sign-in facts (51j), email preferences, this hour's sent emails and first names with one query each for everyone, writes all in-app rows in one insert and the sent-email records in another, and sends push and email at most 8 people at a time. Each person keeps the same rules as `sendNotification`: no account or a disabled one gets nothing, Suspended gets the in-app row only, preference and the hourly limit gate email, and a failed throttle read lets email go as before. 46f's visibility is still decided per person before the batch. The email itself is rendered by one helper shared with `sendNotification`. Tests: `sender.bulk.test.ts` (fixed query count for 40 people, concurrency, per-person gating) and `publish-alerts.test.ts`.
 
 ### F-147 [P2] unverified - Publish reads every cell in the period, not only the changed ones
 
@@ -342,6 +343,7 @@
 - Use set-based cron updates.
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
+  **Update 2026-12-01 (fix/p3-small-costs):** (e) is partly fixed: the publish-history route reads the hidden-staff list alongside its history rows instead of after them. The rest is still open.
 
 ### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
@@ -601,7 +603,7 @@
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** Memberships, employees, invitations, every shift request and every session are read on each load, memoized per isolate. `selectAllPages` pages by offset with no ORDER BY, so rows can be skipped or repeated. The 30-day `schedule_cells` read is unpaged (stops at 1,000) with no `created_at` index.
 **Suggested fix:** Aggregate in SQL views or RPCs; if paging stays, order by id.
-**Resolution:**
+**Resolution:** Partly fixed on fix/oversight-ordered-paging (2026-12-01): every paged oversight read orders by `id`, so offset pages can no longer skip or repeat rows, pages are 500 rows so a lower production `max_rows` can't end paging early, and the 30-day `schedule_cells` read pages too instead of stopping at the first 1,000. `oversight.test.ts` covers the ordering and the cell count past one page. Still open: reading whole platform tables on each load; aggregating in SQL views or RPCs remains.
 
 ### F-179 [P3] fixed - Realtime publishes 29 tables, most with `REPLICA IDENTITY FULL`
 
@@ -626,6 +628,7 @@
 **Suggested fix:** Skip the draft embed when `!canEditShifts`, use the cached config reads, and delete the unused key's invalidations.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Change (2): the cached reads in `lib/db/config.ts` skip archived rows and use the user client, while the server needs archived rows (117); use an in-process memo instead.
+**Update 2026-12-01 (fix/p3-small-costs):** (3) is fixed: `CacheKey.employees` is gone with its invalidations, and the return-from-away cron no longer spends a Redis round trip per pass deleting it. (1) and (2) are still open.
 
 ### F-181 [P2] fixed - The mobile app keeps no data between launches, so every cold open waits on a token refresh and bootstrap before anything shows
 
@@ -774,6 +777,13 @@
 **Update 2026-11-08 (fix/web-session-idle-limit):** the server now ends idle web sessions: the web reports activity at most every 5 minutes of use (`touch_web_session`), and the token hook refuses to renew a web session with no report for 35 minutes (migration 128). The access token already issued still runs up to an hour. iOS, Android and a session with no recorded platform are never limited: the app stays signed in until the person signs out (owner, 2026-11-08). Still open: cookies readable by script.
 **Resolution:** Accepted by the owner (2026-11-28). The script half was already done on dev (fix/sign-in-page-hardening, 2026-11-08): the sign-in pages take the per-request nonce policy with no `'unsafe-inline'`, `connect-src` names the configured project alone, and session cookies are `SameSite=Lax` and `Secure` over https; the server ends idle web sessions (migration 128). Cookies stay readable by script, which the browser client needs to keep the session; moving tokens out of script reach would move all session handling to the server, and the owner chose not to.
 **Update 2026-11-13 (re-check against dev):** drop the session time-box and inactivity timeout from the suggested fix: they would sign the mobile app out, against the owner decision that it stays signed in (2026-11-08). Only script-readable cookies remain, which the browser client needs.
+**Update 2026-11-30 (owner re-review):** acceptance confirmed. Page data already goes through `/api` routes that read the cookie on the server; what reads it in the browser is auth itself (sign-in, refresh, MFA, recovery, email and password change, sign-out in `features/account/client/auth.ts`), the session readers (`AuthProvider`, `useOrgClaims`, `InactivityGuard`, `SessionList`) and the private Broadcast hooks, whose socket authorizes with the user's JWT. `@supabase/ssr` keeps the access and refresh tokens in one cookie, so the refresh token alone can't be made HttpOnly. Reasons to keep it:
+
+- Every signed-in and sign-in page runs a per-request nonce with `'strict-dynamic'` in production; only the pre-rendered marketing pages keep `'unsafe-inline'`, on another host the host-only cookies don't reach. The only `dangerouslySetInnerHTML` renders our own email CSS and logo markup.
+- HttpOnly helps only after a script already runs on a signed-in page, and even then the script can still act as the user through same-origin API calls. Refresh-token rotation with reuse detection ends a stolen session once the real tab refreshes.
+- The alternative weighed was an HttpOnly cookie with the browser handed only the access token by a server route (about 1.5 to 3 weeks, rewriting sign-in, MFA and recovery): it would cap a stolen session at about an hour (`jwt_expiry = 3600`) instead of until sign-out. Full server-side sessions with per-channel realtime tokens add little beyond that for about twice the work.
+
+Revisit, with the HttpOnly-cookie option rather than full server-side sessions, if the app starts rendering user-supplied HTML or markdown, a new third-party script is added to signed-in pages, or a customer security review asks for HttpOnly session cookies.
 
 ### F-205 [P2] fixed - Mobile access and data outlast a session
 
@@ -1008,7 +1018,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Call `refuse_caller_outside_org(p_org_id)` (or the permission check) at the top of the wrapper, before the two job checks, in the next migration that touches it.
 **Resolution:** Fixed on fix/draft-write-checks-caller-first (2026-11-30). Migration 148 re-creates `write_schedule_cell_snapshot` with `refuse_caller_outside_org(p_org_id)` first, before `adds_shift_without_job` and `adds_archived_job`; the body is otherwise 130's, and the service role and Gridmasters pass that check as before. A live test archives another organization's job and has a caller signed in elsewhere write a cell with it: before 148 the error named the archived job, after it the caller is refused (42501).
 
-### F-236 [P3] open - Two Access suspended answers can show the wrong end date or none
+### F-236 [P3] fixed - Two Access suspended answers can show the wrong end date or none
 
 **File:** `apps/web/src/app/api/auth/organizations/route.ts:75-79`; the access token hook (`supabase/migrations/128_web_session_idle_limit.sql:213-221`)
 **Found:** 2026-11-09 by /audit (scope: re-review of F-224; lens: security, multi-tenancy)
@@ -1017,6 +1027,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. The hook can't know which organization the person asked for, so the login route should look up that organization's `suspended_until` itself.
 **Update 2026-11-13 (fix/p3-quick-wins):** the switch half is fixed: `POST /api/auth/organizations` answers `suspendedUntil` for the organization being switched into, read from `switch_org`'s refusal, which since 127 names that organization's end date (the way the login route reads it); no extra query. `route.test.ts` covers it and fails on the old code. The web switcher doesn't show the date yet. Still open: the sign-in half, where the hook names the default organization's date; the login route, which should look up the requested organization's `suspended_until` itself, was out of this batch's reach.
+**Update 2026-12-01 (fix/sign-in-suspension-date):** the sign-in half is fixed. When the token hook refuses a suspended person, the login route reads the suspension of the organization at the address being signed in to (its suspended staff row whose email matches, 022 keeps it on the login email) and answers that organization's end date, or none when that suspension has no end; elsewhere, or when it can't be read, it keeps the hook's date. `route.test.ts` covers it and fails on the old code, which answered the default organization's date.
 
 ### F-237 [P2] fixed - The People filter sheet doesn't open on Android
 
@@ -1045,7 +1056,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Confirmed by reading dev on 2026-11-28: an Admin with only Edit shifts (through the route) or with no permission key at all (straight to PostgREST) could file a call-off for an approver, and `auto_approve_shift_request` then approved and published it with the approver's rights. Fixed on fix/approver-rights-own-action by migration 144. `create_shift_request`, `volunteer_for_open_shift`, `claim_shift_request` and `respond_to_shift_request` refuse acting for another employee without Edit shifts or Manage staff, as the routes do. Each request records `filed_by_user_id`, and auto-approval uses an approver's rights only when the approver is the caller or the requester who filed it; the branch that used a target's rights when someone else called is gone. `migration-144-approver-rights-own-action.integration.test.ts` covers the refusal, an Admin's call-off for an approver staying in the queue, an approver's own call-off still approving at once, and the system filing nothing.
 **Update 2026-11-13 (re-check against dev):** still unverified. Request functions were rewritten since (121, 126, 129, 135); start any fix from those.
 
-### F-246 [P3] open - Permission counts and change summaries disagree with the editor
+### F-246 [P3] fixed - Permission counts and change summaries disagree with the editor
 
 **File:** `apps/web/src/components/staff-detail/PersonInfoCards.tsx:177, 191`; `access-management.ts:53-63` (`formatAdminPermissionsSummary`); `admin-permission-count.ts`; `access/route.ts:400` and `notifications/server/events.ts:1278`
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: UX, quality)
@@ -1053,6 +1064,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Count with `countPermissionLevels` everywhere, list each flipped area and level in the review and alert ("Staff: Edit on"), diff against `buildInitialPermissions(before)`, and remove the unused raw counter.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** the mobile count and the NULL first-edit diff are fixed (131). The web Access card's raw count, the review summary and alert diffs by raw key remain; drop the unused `adminPermissionCount` contract field.
+**Update 2026-12-01 (fix/permission-levels-everywhere):** fixed. `@dubgrid/authz` lists the levels the editor shows (`permissionLevels`, which `countPermissionLevels` now counts), so the web Access card reads "16 of 16" as the editor does, and the save review names each level the save turns on or off under Before and After ("Staff: Edit: Off" then "On"), compared from the defaults the editor showed for a never-saved set; removing Admin keeps the summary. Alerts already name each change by its editor level ("Staff: Edit"), keys sharing a level collapse into one, and 131 fixed the first-edit diff, so they are unchanged. `adminPermissionCount` stays in the mobile contract: the app no longer reads it, but builds already installed may still parse it. Tests: `access-management.test.ts`, `permission-modules.test.ts`.
 
 ### F-247 [P3] fixed - The editor hides the Recurring dependency, mobile shows no notes, and Select all grants Staff: Edit unchecked
 

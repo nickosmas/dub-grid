@@ -81,7 +81,6 @@ export const CacheKey = {
   allOrganizations: () => `dg:gm:allOrganizations`,
 
   // Moderate
-  employees: (orgId: string) => `dg:org:${orgId}:employees`,
   orgUsers: (orgId: string) => `dg:org:${orgId}:orgUsers`,
   orgDirectory: (orgId: string) => `dg:org:${orgId}:orgDirectory`,
   invitations: (orgId: string) => `dg:org:${orgId}:invitations`,

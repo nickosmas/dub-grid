@@ -528,11 +528,7 @@ export async function updateSelfLinkedEmployeePhone(input: {
 
   const updatedEmployee = rowToEmployee(data as DbEmployee);
   await Promise.all([
-    cacheDel(
-      CacheKey.employees(input.orgId),
-      CacheKey.orgDirectory(input.orgId),
-      CacheKey.tenantStats(),
-    ),
+    cacheDel(CacheKey.orgDirectory(input.orgId), CacheKey.tenantStats()),
     serviceClient.from("audit_log").insert({
       org_id: input.orgId,
       actor_id: input.userId,

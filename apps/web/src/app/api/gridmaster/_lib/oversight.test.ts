@@ -68,6 +68,8 @@ describe("gridmaster platform activity summary", () => {
   });
 });
 
+const orderedBy: string[] = [];
+
 class MockQuery {
   constructor(private readonly rows: Record<string, unknown>[]) {}
 
@@ -83,7 +85,8 @@ class MockQuery {
     return this;
   }
 
-  order() {
+  order(column?: string) {
+    if (column) orderedBy.push(column);
     return this;
   }
 
@@ -299,6 +302,26 @@ describe("gridmaster organization health facts", () => {
 
     expect(summaries[0].supportSnapshot.userCount).toBe(total);
     expect(client.reads.filter((table) => table === "organization_memberships")).toHaveLength(3);
+  });
+
+  it("orders every page by id and pages the 30-day cell count past the cap (F-178)", async () => {
+    orderedBy.length = 0;
+    const total = OVERSIGHT_PAGE_SIZE + 3;
+    const cells = Array.from({ length: total }, () => ({
+      org_id: orgId,
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    }));
+    const client = mockServiceClient({
+      organizations: [organizationRow()],
+      schedule_cells: cells,
+    });
+
+    const summaries = await loadGridmasterOrgHealth(client);
+
+    expect(summaries[0].supportSnapshot.scheduleCellsCreated30d).toBe(total);
+    expect(client.reads.filter((table) => table === "schedule_cells")).toHaveLength(2);
+    expect(orderedBy.filter((column) => column === "id").length).toBeGreaterThan(10);
   });
 
   it("drops the shared facts load when a lifecycle change asks it to", async () => {
