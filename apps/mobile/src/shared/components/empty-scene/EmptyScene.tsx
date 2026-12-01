@@ -11,7 +11,7 @@ import {
 } from "./scenes";
 import { daySceneShapes, type EmptySceneDay } from "./day-scene";
 import { weekSceneShapes, type EmptySceneWeek } from "./week-scene";
-import { circleOutline, fitDash, measurePath, rectOutline } from "./outline";
+import { circleOutline, cornerDash, fitDash, measurePath, rectOutline } from "./outline";
 
 /** Inside a card the scene draws at this share of its page size. */
 const CARD_SCALE = 0.6;
@@ -232,6 +232,8 @@ function dashedOutline(
       : shape.shape === "circle"
         ? circleOutline(shape.cx, shape.cy, shape.r)
         : shape.d;
+  const cornered = shape.shape === "path" ? cornerDash(d, shape.dash) : null;
+  if (cornered) return { ...cornered, linecap: shape.linecap ?? "butt" };
   const measured = measurePath(d);
   const rect = shape.shape === "rect";
   const dash = measured ? fitDash(shape.dash, measured.length, measured.closed, rect) : shape.dash;
