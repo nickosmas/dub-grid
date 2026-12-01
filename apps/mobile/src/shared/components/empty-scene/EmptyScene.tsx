@@ -3,9 +3,9 @@ import Svg, { Circle, Defs, G, Mask, Path, Rect, Text } from "react-native-svg";
 import { useIsDarkMode } from "../../providers/ThemeModeProvider";
 import { mobileTypography } from "../../theme/tokens";
 import {
-  EMPTY_SCENE_HEIGHT,
   EMPTY_SCENE_WIDTH,
   EMPTY_SCENES,
+  getEmptySceneUnits,
   type EmptySceneKind,
   type EmptySceneShape,
 } from "./scenes";
@@ -39,13 +39,17 @@ export function snapEmptySceneScale(scale: number): number {
 }
 
 /** The drawing's height at full size. */
-export function getEmptySceneHeight(size: "page" | "card"): number {
-  return EMPTY_SCENE_HEIGHT * (size === "card" ? CARD_SCALE : 1);
+export function getEmptySceneHeight(kind: EmptySceneKind, size: "page" | "card"): number {
+  return getEmptySceneUnits(kind) * (size === "card" ? CARD_SCALE : 1);
 }
 
 /** The height the drawing takes on screen at this share of its size. */
-export function getShownEmptySceneHeight(size: "page" | "card", fit: number): number {
-  return Math.round(EMPTY_SCENE_HEIGHT * sceneScale(size, fit));
+export function getShownEmptySceneHeight(
+  kind: EmptySceneKind,
+  size: "page" | "card",
+  fit: number,
+): number {
+  return Math.round(getEmptySceneUnits(kind) * sceneScale(size, fit));
 }
 
 function sceneScale(size: "page" | "card", fit: number): number {
@@ -77,13 +81,14 @@ export const EmptyScene = memo(function EmptyScene({
 }) {
   const shade = EMPTY_SCENE_SHADE[useIsDarkMode() ? "dark" : "light"];
   const scale = sceneScale(size, fit);
-  const { cuts, layer } = layerScene(sceneShapes(kind, week, day), shade.color);
+  const units = getEmptySceneUnits(kind);
+  const { cuts, layer } = layerScene(sceneShapes(kind, week, day), shade.color, units);
   return (
     <Svg
       accessibilityElementsHidden
-      height={Math.round(EMPTY_SCENE_HEIGHT * scale)}
+      height={Math.round(units * scale)}
       importantForAccessibility="no-hide-descendants"
-      viewBox={`0 0 ${EMPTY_SCENE_WIDTH} ${EMPTY_SCENE_HEIGHT}`}
+      viewBox={`0 0 ${EMPTY_SCENE_WIDTH} ${units}`}
       width={Math.round(EMPTY_SCENE_WIDTH * scale)}
     >
       <Defs>{cuts}</Defs>
@@ -118,6 +123,7 @@ function sceneShapes(
 function layerScene(
   shapes: readonly EmptySceneShape[],
   color: string,
+  height: number,
 ): { cuts: ReactNode[]; layer: ReactNode[] } {
   const cuts: ReactNode[] = [];
   let layer: ReactNode[] = [];
@@ -127,7 +133,7 @@ function layerScene(
     const id = `cut${cuts.length}`;
     cuts.push(
       <Mask
-        height={EMPTY_SCENE_HEIGHT}
+        height={height}
         id={id}
         key={id}
         maskUnits="userSpaceOnUse"
@@ -135,7 +141,7 @@ function layerScene(
         x={0}
         y={0}
       >
-        <Rect fill="#FFFFFF" height={EMPTY_SCENE_HEIGHT} width={EMPTY_SCENE_WIDTH} />
+        <Rect fill="#FFFFFF" height={height} width={EMPTY_SCENE_WIDTH} />
         <G fill="none" strokeLinecap="round" strokeLinejoin="round">
           {pending.map((shape, index) => renderShape(shape, index, HOLE))}
         </G>

@@ -6,14 +6,25 @@ export type EmptySceneWeek = {
   todayIndex: number;
 };
 
-const BAR_LEFT = 10;
-const BAR_STEP = 27;
+/**
+ * Home's own week, as the Home header canvas draws it (owner, 2026-11-30): a
+ * 22 by 64 pill per day outlined like a 2pt CSS dashed border, its letter in
+ * 12pt bold 6pt below. The seven pills span the scene's width.
+ */
 const BAR_WIDTH = 22;
+const BAR_HEIGHT = 64;
+const BAR_STEP = BAR_WIDTH + (200 - 7 * BAR_WIDTH) / 6;
+const BORDER = 2;
+const LETTER_SIZE = 12;
+/** Inter's ascent puts a 12pt letter's baseline 11.6pt under the top of its line. */
+const LETTER_BASELINE = BAR_HEIGHT + 6 + 11.6;
+
+/** The week scenes are only as tall as the pills and letters, not the 140 of the others. */
+export const WEEK_SCENE_HEIGHT = 86;
 
 /**
- * The canvas's week scenes for the viewer's own week, so the letters follow
- * its first day and the marks fall on the right days. An empty week is all
- * dashed with a dot on today; a finished one fills and checks the days
+ * The week scenes for the viewer's own week, so the letters follow its first
+ * day. An empty week is all dashed; a finished one fills and checks the days
  * before today and leaves the rest dashed.
  */
 export function weekSceneShapes(
@@ -22,41 +33,52 @@ export function weekSceneShapes(
 ): EmptySceneShape[] {
   const shapes: EmptySceneShape[] = [];
   week.letters.slice(0, 7).forEach((letter, index) => {
-    const x = BAR_LEFT + BAR_STEP * index;
+    const x = round(BAR_STEP * index);
     const done = kind === "me-week-done" && index < week.todayIndex;
-    shapes.push(
-      done
-        ? { shape: "rect", x, y: 4, width: BAR_WIDTH, height: 108, rx: 9, fill: "ink" }
-        : {
-            shape: "rect",
-            x: x + 2,
-            y: 6,
-            width: BAR_WIDTH - 4,
-            height: 104,
-            rx: 7,
-            stroke: "ink",
-            strokeWidth: 4,
-            dash: "8 4",
-          },
-    );
     if (done) {
+      shapes.push(
+        {
+          shape: "rect",
+          x,
+          y: 0,
+          width: BAR_WIDTH,
+          height: BAR_HEIGHT,
+          rx: BAR_WIDTH / 2,
+          fill: "ink",
+        },
+        {
+          shape: "path",
+          d: `M${x + 6.5} 32L${x + 9.5} 35L${x + 15.5} 29`,
+          stroke: "ground",
+          strokeWidth: BORDER,
+        },
+      );
+    } else {
+      // A CSS border sits inside its box, so the line runs half its width in.
       shapes.push({
-        shape: "path",
-        d: `M${x + 5} 58L${x + 9.5} 62.5L${x + 17} 55`,
-        stroke: "ground",
-        strokeWidth: 3.5,
+        shape: "rect",
+        x: x + BORDER / 2,
+        y: BORDER / 2,
+        width: BAR_WIDTH - BORDER,
+        height: BAR_HEIGHT - BORDER,
+        rx: (BAR_WIDTH - BORDER) / 2,
+        stroke: "ink",
+        strokeWidth: BORDER,
+        dash: `${2 * BORDER} ${BORDER}`,
       });
     }
-    shapes.push({ shape: "text", x: x + 11, y: 136, text: letter, size: 16, fill: "ink" });
-  });
-  if (kind === "me-week-empty" && week.todayIndex >= 0) {
     shapes.push({
-      shape: "circle",
-      cx: BAR_LEFT + BAR_STEP * week.todayIndex + 11,
-      cy: 22,
-      r: 6,
+      shape: "text",
+      x: x + BAR_WIDTH / 2,
+      y: LETTER_BASELINE,
+      text: letter,
+      size: LETTER_SIZE,
       fill: "ink",
     });
-  }
+  });
   return shapes;
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
 }
