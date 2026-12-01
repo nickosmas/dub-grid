@@ -54,7 +54,9 @@ async function loadActiveLinkedEmployee(
     .query("employees", (rows) => rows.select("id, org_id, user_id, first_name, last_name"))
     .eq("user_id", input.userId)
     .eq("status", "active")
-    .is("archived_at", null);
+    .is("archived_at", null)
+    // Suspension stops schedule mail, and the feed is the same schedule (F-209).
+    .is("suspended_at", null);
 
   if (input.employeeId) {
     employeeQuery = employeeQuery.eq("id", input.employeeId);

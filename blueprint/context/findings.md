@@ -846,6 +846,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Fix alongside the larger findings; scope the idempotency lookups and the email throttle by organization first.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** per item: (2) owner decision (2026-11-13): suspending or offboarding someone ends only their sessions in that organization, as Move email does, replacing 51c and 51k's "everywhere". Fixed on fix/sessions-end-in-one-org: `endUserSessionsInOrganization` ends each session whose `active_org_id` is the organization, and Suspend (web, app, bulk, a planned start), Offboard and removing a member use it; the roster guide says so. (9) `job_shift_overrides` now has composite foreign keys (124). Everything else is still open.
+**Update 2026-12-01 (fix/p3-quick-wins-2):** (4) A Suspended person's calendar feed stops: the feed's staff lookup requires `suspended_at` to be empty, as suspension already stops schedule email. (6) The expiry cron still expires an archived organization's requests and invitations but alerts nobody in it. Tests in `calendar-subscription.test.ts` and the cron's `route.test.ts`. Still open: (1) idempotency keys, (3) the email throttle per organization, (5) the data export's former-organization drafts, (7) `admin_profiles_update`, (8) reset-link origin, slug lookup and reserved slugs (adding `auth`, `mail`, `docs` and `support` needs a production check that no organization uses one, since the login screens refuse a reserved slug), (9) the missing `org_id` indexes and (10) `graphql_public`.
 
 ### F-214 [P2] fixed - An Admin who can edit notes can publish or delete published notes directly
 
@@ -893,7 +894,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Update 2026-11-12 (claude/sandbox-followups):** sign-in no longer deletes every sandbox the person owns, only those whose auth session has ended or idled out (migration 136, `delete_ended_session_sandboxes`), so a second sign-in keeps a sandbox still open elsewhere, and Enter asks before replacing it. Inside a sandbox the header shows billing only to a Super Admin of the source organization (`sandboxSourceRole` on the bootstrap). `e2e/test-sandbox.spec.ts` covers enter, the banner, Exit with User view on, the replace warning and the ended notice.
 **Update 2026-11-07 (review):** this got wider. Refusal now covers a person suspended in the source organization and a source that is archived or suspended, and `api-auth.ts:418` answers 403 on every claims route, bootstrap included, while `proxy.ts:624` doesn't re-check. Enter also checks rights on the session's organization but reuses `existing`, which can be another organization's clone (`test-sandbox/route.ts:99,112,128`), so after a switch it answers 200 and then everything answers 403. Sign-out and `POST /api/auth/organizations` still clear the cookie.
 
-### F-220 [P3] open - Smaller regressions and fail-open checks from the session binding
+### F-220 [P3] fixed - Smaller regressions and fail-fixed checks from the session binding
 
 **File:** see each item
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, quality)
@@ -910,6 +911,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Update 2026-11-07 (review):** `permissions.ts:468` ignores every read error, not only the `employees` one: an `organizations` error skips the sandbox, archived and lock checks, and a `profiles` error skips deactivated. An attacker can't cause these reads to fail. Traced, not run.
 **Update 2026-11-13 (re-check against dev):** (1) is fixed (the header asks billing for the source organization). (2), (3) and (4) are still open.
 **Update 2026-11-13 (fix/p3-quick-wins):** (2) and (3) are fixed. `requireOrgPermissions` answers 503 (`SERVICE_UNAVAILABLE`, as `api-auth.ts` does for a failed read) and logs when the membership, profile, organization or employees read errors, instead of reading it as no row. `readSessionOrgId` returns the token's refusal when the re-verify fails, and `requireOrgPermissions` passes it on rather than skipping the session comparison. Tests in `permissions.test.ts` fail on the old code. (4), the identity route writing `email` on a linked row, is still open.
+**Update 2026-12-01 (fix/p3-quick-wins-2):** (4) is fixed: `PATCH /api/employees/identity` refuses a linked record's email change, or a blank one, with the staff form's own messages, before writing anything, as `employees/manage` does. `route.test.ts` covers it. Every item is now fixed.
 
 ### F-221 [P3] open - Smaller gaps left around the repairs
 
