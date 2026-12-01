@@ -97,6 +97,7 @@ import {
   getOpenShiftPrimarySegment,
   getOpenShiftTimeRange,
 } from "../lib/openShiftPresentation";
+import { visibleDayChange } from "../lib/past-day-changes";
 
 /**
  * Shared by the two personal-scope sections that read the shift-requests query,
@@ -714,6 +715,7 @@ export function MeHeroCard({
   weekDays,
   onPress,
   surface = false,
+  showPastChanges = false,
 }: {
   currentDate: string;
   currentTime: string;
@@ -728,6 +730,8 @@ export function MeHeroCard({
   onPress?: () => void;
   /** White with dark text on Home, phone and iPhone Duo, instead of the blue card. */
   surface?: boolean;
+  /** An Admin still sees a past day's change tags. */
+  showPastChanges?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -778,12 +782,12 @@ export function MeHeroCard({
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
-  // A past day's shifts are done, so whether they were new or edited no
-  // longer matters, as in Your Week.
-  const isPastDay = featuredItem.date < currentDate;
-  const change = isPastDay
-    ? null
-    : getScheduleEntrySegmentChange(featuredItem.entry, featuredItem.segment);
+  // A past day's shifts are done: never New, and to staff not edited either.
+  const heroDay = { date: featuredItem.date, today: currentDate, showPastChanges };
+  const change = visibleDayChange(
+    getScheduleEntrySegmentChange(featuredItem.entry, featuredItem.segment),
+    heroDay,
+  );
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
   // An absence is one fact: the "Away" badge already says the kind, so the
   // card leads with the absence's own name and skips the "Absence" eyebrow
@@ -974,9 +978,9 @@ export function MeHeroCard({
             )?.label ?? null
           }
           getSegmentStatusLabel={(segment) =>
-            isPastDay
-              ? null
-              : getShiftChangeLabel(getScheduleEntrySegmentChange(featuredItem.entry, segment))
+            getShiftChangeLabel(
+              visibleDayChange(getScheduleEntrySegmentChange(featuredItem.entry, segment), heroDay),
+            )
           }
           segmentLabelIndices={heroSplitSegments.segmentLabelIndices}
           segmentLabelTotalCount={splitShiftCount}
@@ -1034,6 +1038,7 @@ export function UpcomingShiftsSection({
   highlightedDate,
   todayDate,
   weekDays,
+  showPastChanges = false,
 }: {
   items: Array<NonNullable<FeaturedMeScheduleSegment["item"]>>;
   onPressEntry: (entry: MobileScheduleEntry) => void;
@@ -1043,10 +1048,13 @@ export function UpcomingShiftsSection({
   highlightedDate?: string | null;
   todayDate: string;
   weekDays: MobileScheduleWeekDay[];
+  /** An Admin still sees a past day's change tags and removed shifts. */
+  showPastChanges?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const dayRule = (date: string) => ({ date, today: todayDate, showPastChanges });
 
   if (weekDays.length === 0) {
     return null;
@@ -1057,8 +1065,9 @@ export function UpcomingShiftsSection({
   items.forEach((item) => {
     const isDeleted = getScheduleEntrySegmentChange(item.entry, item.segment)?.kind === "deleted";
     if (isDeleted) {
-      // A shift taken off a day that has passed is just a day without it.
-      if (item.date < todayDate) return;
+      // To staff, a shift taken off a day that has passed is just a day
+      // without it.
+      if (!visibleDayChange({ kind: "deleted" }, dayRule(item.date))) return;
       const deletedEntries = deletedEntriesByDate.get(item.date) ?? [];
       if (!deletedEntries.includes(item.entry)) {
         deletedEntries.push(item.entry);
@@ -1183,12 +1192,12 @@ export function UpcomingShiftsSection({
                     })}
                     {group.items.map((item, itemIndex) => {
                       const typeChip = getScheduleItemTypeChip(mobileColors, isDark, item);
-                      // A past day's shifts are done, so whether they were new
-                      // or edited no longer matters.
-                      const change =
-                        group.date < todayDate
-                          ? null
-                          : getScheduleEntrySegmentChange(item.entry, item.segment);
+                      // A past day's shifts are done: never New, and to staff
+                      // not edited either.
+                      const change = visibleDayChange(
+                        getScheduleEntrySegmentChange(item.entry, item.segment),
+                        dayRule(group.date),
+                      );
                       const shiftName = getScheduleItemShiftName(item);
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);

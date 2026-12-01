@@ -40,6 +40,23 @@ export type ShiftDiffDescriptorResult = {
   restOfDayDiff?: ShiftPillDiffDescriptor | null;
 };
 
+/**
+ * A past day's published diff without its New marks: that a finished shift
+ * was new means nothing to anyone, Admins included (owner, 2026-12-01).
+ */
+export function withoutNewMarks(result: ShiftDiffDescriptorResult): ShiftDiffDescriptorResult {
+  const pill = (diff: ShiftPillDiffDescriptor): ShiftPillDiffDescriptor =>
+    diff.borderKind === "new" || diff.badge?.kind === "new"
+      ? { borderKind: null, badge: null }
+      : diff;
+  return {
+    ...result,
+    pillDiffs: result.pillDiffs.map(pill),
+    cellBadge: result.cellBadge?.kind === "new" ? null : result.cellBadge,
+    ...(result.restOfDayDiff ? { restOfDayDiff: pill(result.restOfDayDiff) } : {}),
+  };
+}
+
 type BuildShiftDiffDescriptorsInput = {
   before: ShiftDiffState;
   after: ShiftDiffState;

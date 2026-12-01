@@ -157,6 +157,7 @@ import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideC
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatWeekdayDayTitle, getWeekHeading } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { showsPastDayChanges } from "../lib/past-day-changes";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTH_EXPAND_TIMING = {
   duration: 240,
@@ -618,6 +619,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const showRangeSkeleton = useSkeletonGate(isRangeSwitching);
   const linkedEmployee = bootstrapQuery.data?.linkedEmployee ?? null;
   const canManageEmployees = Boolean(bootstrapQuery.data?.permissions.canManageEmployees);
+  const showPastChanges = showsPastDayChanges(bootstrapQuery.data?.effectiveRole);
   const unreadNotificationCount = bootstrapQuery.data?.unreadNotificationCount ?? 0;
   const currentTimeValue = getCurrentTimeValue(now, timeZone);
   // Collapsed, the strip always shows the selected day's month: an anchor left
@@ -1694,6 +1696,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               weekDays={weekDays}
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
+              showPastChanges={showPastChanges}
               surface
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
@@ -1758,6 +1761,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ) : null}
           {hasScheduledWeekDay ? (
             <UpcomingShiftsSection
+              showPastChanges={showPastChanges}
               items={meUpcomingItems}
               onPressEntry={handleOpenShiftDetail}
               onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
@@ -2036,6 +2040,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     range={range}
                     teamEntries={meTeamScheduleQuery.data?.entries ?? []}
                     todayDate={todayDate}
+                    showPastChanges={showPastChanges}
                   />
                 }
               />

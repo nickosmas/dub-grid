@@ -144,6 +144,7 @@ export function MyHomeSections({
           shiftmates={shiftmates}
           weekDays={weekDays}
           status={hero.status}
+          showPastChanges={data.showPastChanges}
           surface
           timing={heroTiming}
           onPress={hero.item ? () => openShiftDetail(hero.item!.entry) : undefined}
@@ -190,6 +191,7 @@ export function MyHomeSections({
       {hasScheduledDay ? (
         <UpcomingShiftsSection
           items={upcomingItems}
+          showPastChanges={data.showPastChanges}
           todayDate={todayDate}
           weekDays={weekDays}
           onPressEntry={openShiftDetail}

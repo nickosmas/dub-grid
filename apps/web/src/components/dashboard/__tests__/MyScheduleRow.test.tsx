@@ -90,7 +90,7 @@ const weekDates = [
 ];
 const twoWeekDates = Array.from({ length: 14 }, (_, index) => new Date(2026, 4, 11 + index));
 
-// The week under test is still ahead, so its published changes show.
+// The week under test is still ahead, so all its published changes show.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-05-10T12:00:00Z"));
@@ -101,8 +101,8 @@ afterEach(() => {
 });
 
 describe("MyScheduleRow", () => {
-  it("leaves a past day's published change unmarked", () => {
-    vi.setSystemTime(new Date("2026-05-12T12:00:00Z"));
+  it("keeps a past day's edit but not that it was new", () => {
+    vi.setSystemTime(new Date("2026-05-13T12:00:00Z"));
     const shift = {
       label: "D",
       assignmentIds: [101],
@@ -111,21 +111,33 @@ describe("MyScheduleRow", () => {
       publishedAssignmentDefinitionIds: [101],
       publishedLabel: "D",
     };
-    const change = (date: string) => ({
-      empId: "emp-1",
-      date,
-      kind: "modified" as const,
-      from: [202],
-      to: [101],
-    });
     render(
       <MyScheduleRow
         currentEmpId="emp-1"
-        currentPeriodShifts={{ "emp-1_2026-05-11": shift, "emp-1_2026-05-13": shift }}
+        currentPeriodShifts={{ "emp-1_2026-05-11": shift, "emp-1_2026-05-12": shift }}
         recentPublishedChanges={
           new Map([
-            ["emp-1_2026-05-11", change("2026-05-11")],
-            ["emp-1_2026-05-13", change("2026-05-13")],
+            [
+              "emp-1_2026-05-11",
+              {
+                empId: "emp-1",
+                date: "2026-05-11",
+                kind: "modified" as const,
+                from: [202],
+                to: [101],
+              },
+            ],
+            [
+              "emp-1_2026-05-12",
+              {
+                empId: "emp-1",
+                date: "2026-05-12",
+                kind: "new" as const,
+                from: [],
+                to: [101],
+                isNewAddition: true,
+              },
+            ],
           ])
         }
         assignmentById={assignmentById}
@@ -136,7 +148,11 @@ describe("MyScheduleRow", () => {
       />,
     );
 
-    expect(screen.getAllByLabelText("Changed shift")).toHaveLength(1);
+    expect(screen.getByLabelText("Changed shift")).toHaveAttribute(
+      "data-publish-badge",
+      "modified",
+    );
+    expect(document.querySelector('[data-publish-badge="new"]')).toBeNull();
   });
 
   it("renders nothing when there is no linked employee", () => {

@@ -174,6 +174,7 @@ import {
   ACTION_SEGMENT_PANEL_RADIUS,
   createStyles,
 } from "./shiftDetailScreenStyles";
+import { showsPastDayChanges, visibleDayChange } from "../lib/past-day-changes";
 
 type CoverageRequestType = "pickup" | "calloff" | null;
 type ShiftDetailConfirmation = {
@@ -507,9 +508,15 @@ export default function ShiftDetailScreen({
     scheduleEntries.find((entry) => {
       return entry.employeeId === employeeId && entry.date === shiftDate;
     }) ?? null;
-  // A past day's shift is done: it shows what it was, not that it was new or
-  // edited. What changed below still keeps the record.
-  const shiftTagChange = shiftEntry && shiftEntry.date >= todayDateKey ? shiftEntry.change : null;
+  // A past day's shift is done: never New, and to staff not edited either.
+  // What changed below still keeps the record.
+  const pastDayRule = {
+    today: todayDateKey,
+    showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
+  };
+  const shiftTagChange = shiftEntry
+    ? visibleDayChange(shiftEntry.change, { date: shiftEntry.date, ...pastDayRule })
+    : null;
   const shouldCheckExistingRequests = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
@@ -1515,7 +1522,7 @@ export default function ShiftDetailScreen({
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
-                  showChangeLabels={shiftTagChange != null}
+                  pastDayRule={pastDayRule}
                   showSegmentLabels={false}
                   suppressCountAccessibilityLabel
                   variant="detail"
@@ -2681,12 +2688,15 @@ function ShiftEntrySegmentList({
    * shiftmate): what matters there is what they work, not what changed.
    */
   showChangeLabels = true,
+  pastDayRule,
   showSegmentLabels = true,
   suppressCountAccessibilityLabel = false,
   variant,
 }: {
   entry: MobileScheduleEntry;
   showChangeLabels?: boolean;
+  /** Today and whether this viewer sees a past day's changes. */
+  pastDayRule?: { today: string; showPastChanges: boolean };
   showSegmentLabels?: boolean;
   suppressCountAccessibilityLabel?: boolean;
   variant: "detail" | "supporting";
@@ -2699,7 +2709,14 @@ function ShiftEntrySegmentList({
     <SplitShiftSegmentList
       getSegmentStatusLabel={
         showChangeLabels
-          ? (segment) => getShiftChangeLabel(getScheduleEntrySegmentChange(entry, segment))
+          ? (segment) => {
+              const change = getScheduleEntrySegmentChange(entry, segment);
+              return getShiftChangeLabel(
+                pastDayRule
+                  ? visibleDayChange(change, { date: entry.date, ...pastDayRule })
+                  : change,
+              );
+            }
           : undefined
       }
       includeSegmentLabelInStatus={variant === "supporting"}

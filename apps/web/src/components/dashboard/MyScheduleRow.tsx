@@ -340,12 +340,10 @@ function buildMyScheduleDay(input: {
   const dateKey = formatDateKey(input.date);
   const { entry } = input;
 
-  // A past day's shifts are done, so whether they were new, edited or
-  // removed no longer matters.
+  const recentChange = input.recentPublishedChanges.get(`${input.currentEmpId}_${dateKey}`);
+  // That a past day's shift was new means nothing; its edits still show.
   const publishedChange =
-    dateKey < input.todayKey
-      ? undefined
-      : input.recentPublishedChanges.get(`${input.currentEmpId}_${dateKey}`);
+    recentChange?.kind === "new" && dateKey < input.todayKey ? undefined : recentChange;
   if (!entry && !publishedChange) {
     return { key: dateKey, dateKey, date: input.date, shifts: [] };
   }

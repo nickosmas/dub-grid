@@ -114,6 +114,7 @@ export function HomeSplitPane({
   currentTime,
   entries,
   teamEntries,
+  showPastChanges = false,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -122,6 +123,8 @@ export function HomeSplitPane({
   currentTime: string;
   entries: readonly MobileScheduleEntry[];
   teamEntries: MobileScheduleEntry[];
+  /** An Admin still sees a past day's change tags. */
+  showPastChanges?: boolean;
 }) {
   if (home.shift) {
     return (
@@ -147,6 +150,7 @@ export function HomeSplitPane({
       teamEntries={teamEntries}
       currentTime={currentTime}
       todayDate={todayDate}
+      showPastChanges={showPastChanges}
       onOpenEntry={home.openShift}
     />
   );
