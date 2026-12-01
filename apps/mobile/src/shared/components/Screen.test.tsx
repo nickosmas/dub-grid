@@ -228,9 +228,17 @@ vi.mock("react-native", async () => {
     },
     Text,
     View,
+    // Reanimated's test stub wraps it; nothing here draws one.
+    Image: View,
     useWindowDimensions: () => ({ width: 402, height: 874, scale: 3, fontScale: 1 }),
   };
 });
+
+// No page here sits on Home's wash.
+vi.mock("../layout/WashInk", () => ({
+  useWashInkTick: () => null,
+  useWashInk: () => ({ ref: undefined, tone: null, onLayout: () => undefined }),
+}));
 
 vi.mock("@expo/vector-icons/Ionicons", () => ({
   default: () => null,

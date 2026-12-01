@@ -154,6 +154,7 @@ import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./sched
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatWeekdayDayTitle, getWeekHeading } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -1042,6 +1043,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         rangeStart: range.startDate,
         rangeEnd: range.endDate,
         source: scope,
+        // Steps back into this page's split if the Duo opens.
+        [PUSHED_BY_FOLD_PARAM]: "1",
       },
     });
   }
@@ -1857,6 +1860,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         hours={meWeeklyHours?.scheduledHours ?? 0}
         range={range}
         shiftCount={countScheduledShifts(activeEntries)}
+        sideColumn={sideColumn}
         timeZone={timeZone}
         todayDate={todayDate}
         unreadCount={unreadNotificationCount}
@@ -1881,7 +1885,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
-  const listScreen = (
+  const listScreenBody = (
     <Screen
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
@@ -1913,8 +1917,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     </Screen>
   );
+  // On the phone's blue wash, text over it follows the wash as the page scrolls.
+  const listScreen = homeGlass ? (
+    <WashInkProvider height={viewportHeight}>{listScreenBody}</WashInkProvider>
+  ) : (
+    listScreenBody
+  );
 
-  // On an iPhone Duo the bell, the arrows and Today stand in the side column.
+  // On an iPhone Duo the arrows and Today stand in the side column, with the
+  // bell unless Home's glass header already shows it.
   const sideColumnStepper: SideColumnStepper | undefined = !sideColumn
     ? undefined
     : isTeamScope
@@ -1946,6 +1957,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           };
   const sideColumnBar = (
     <SideColumnAlertsBar
+      bell={!homeGlass}
       shown={sideColumn}
       stepper={sideColumnStepper}
       unreadCount={unreadNotificationCount}
@@ -1993,6 +2005,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 : null
             }
             span={homeSpanControl}
+            dayPane={!homeMonthView}
             tall={homeSplit.split.tall}
             title={homeMonthView ? homeMonthTitle.month : undefined}
             titleYear={homeMonthView ? homeMonthTitle.year : undefined}

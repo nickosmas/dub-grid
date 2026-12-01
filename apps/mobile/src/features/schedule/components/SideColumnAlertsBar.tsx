@@ -31,14 +31,18 @@ export type SideColumnStepper = {
  * with the tab bar, where the Duo puts a page's bar buttons; that takes a bar
  * of its own, with no title. For a route that otherwise has no bar. A page
  * that steps through weeks or months puts its arrows and Today there too, so
- * no button sits in the page itself.
+ * no button sits in the page itself. Home keeps its bell in the page, beside
+ * the greeting (owner, 2026-12-01), so it passes `bell={false}` there.
  */
 export function SideColumnAlertsBar({
   shown,
   unreadCount,
   stepper,
+  bell = true,
 }: {
   shown: boolean;
+  /** False where the page draws its own bell. */
+  bell?: boolean;
   unreadCount: number;
   stepper?: SideColumnStepper;
 }) {
@@ -48,20 +52,22 @@ export function SideColumnAlertsBar({
       {shown ? (
         <Stack.Toolbar placement="right">
           {/* The bell, the arrows and Today each have a capsule, the arrows side by side. */}
-          <Stack.Toolbar.Button
-            accessibilityLabel={
-              unreadCount > 0 ? `Open alerts, ${unreadCount} unread` : "Open alerts"
-            }
-            onPress={() => router.push("/alerts")}
-            separateBackground={stepper !== undefined}
-          >
-            <Stack.Toolbar.Icon sf="bell" />
-            {unreadCount > 0 ? (
-              <Stack.Toolbar.Badge>
-                {unreadCount > 9 ? "9+" : String(unreadCount)}
-              </Stack.Toolbar.Badge>
-            ) : null}
-          </Stack.Toolbar.Button>
+          {bell ? (
+            <Stack.Toolbar.Button
+              accessibilityLabel={
+                unreadCount > 0 ? `Open alerts, ${unreadCount} unread` : "Open alerts"
+              }
+              onPress={() => router.push("/alerts")}
+              separateBackground={stepper !== undefined}
+            >
+              <Stack.Toolbar.Icon sf="bell" />
+              {unreadCount > 0 ? (
+                <Stack.Toolbar.Badge>
+                  {unreadCount > 9 ? "9+" : String(unreadCount)}
+                </Stack.Toolbar.Badge>
+              ) : null}
+            </Stack.Toolbar.Button>
+          ) : null}
           {stepper?.onPrevious ? (
             <Stack.Toolbar.Button
               accessibilityLabel={stepper.previousLabel}

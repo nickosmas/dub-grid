@@ -7,6 +7,8 @@ import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
+import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
 import {
@@ -60,21 +62,29 @@ export function HomeGlassGreeting({
   oneLine = false,
 }: GreetingProps & { oneLine?: boolean }) {
   const focused = useIsFocused();
+  const ink = useLightInk();
   return (
-    <View style={styles.greetingCopy}>
-      {focused ? <StatusBar style="light" /> : null}
-      <Text fit="fixed" style={styles.eyebrow}>
-        {formatHomeDateLine(todayDate)}
-      </Text>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={oneLine ? 1 : undefined}
-        style={styles.greeting}
-      >
-        {getHomeGreeting(hour)}
-        {firstName ? `${oneLine ? " " : "\n"}${firstName}` : null}
-      </Text>
-    </View>
+    <WashInk initial="blue" style={styles.greetingCopy}>
+      {(tone) => (
+        <>
+          {focused ? <StatusBar style="light" /> : null}
+          <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+            {formatHomeDateLine(todayDate)}
+          </Text>
+          {/* Its designed size at any text size, but free to take two lines:
+              `fit` would also hold it to one. */}
+          <Text
+            accessibilityRole="header"
+            allowFontScaling={false}
+            numberOfLines={oneLine ? 1 : undefined}
+            style={[styles.greeting, ink.primary(tone)]}
+          >
+            {getHomeGreeting(hour)}
+            {firstName ? `${oneLine ? " " : "\n"}${firstName}` : null}
+          </Text>
+        </>
+      )}
+    </WashInk>
   );
 }
 
@@ -113,69 +123,133 @@ export function HomeGlassWeek({
         ? formatHomeCoverageCaption(coverage.openGaps, heading.dates)
         : heading.dates.toUpperCase();
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
+  const ink = useLightInk();
 
   return (
     <View>
-      <View style={styles.weekLabelRow}>
-        <Text fit="fixed" style={styles.eyebrow}>
-          {weekLabel.toUpperCase()}
-        </Text>
-        {loading ? (
-          <ActivityIndicator
-            accessibilityLabel="Loading week"
-            color={mobileHomeGlass.textSecondary}
-            size="small"
-            testID="period-loading"
-          />
-        ) : null}
-      </View>
+      <WashInk initial="blue" style={styles.weekLabelRow}>
+        {(tone) => (
+          <>
+            <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+              {weekLabel.toUpperCase()}
+            </Text>
+            {loading ? (
+              <ActivityIndicator
+                accessibilityLabel="Loading week"
+                color={ink.secondaryColor(tone)}
+                size="small"
+                testID="period-loading"
+              />
+            ) : null}
+          </>
+        )}
+      </WashInk>
       <View style={styles.figureRow}>
         {figure ? (
-          <Text accessibilityLabel={figure.label} fit="fixed" style={styles.figure}>
-            {figure.whole}
-            <Text fit="fixed" style={[styles.figure, styles.figureFaint]}>
-              {figure.rest}
-            </Text>
-          </Text>
+          <WashInk initial="blue">
+            {(tone) => (
+              <Text
+                accessibilityLabel={figure.label}
+                fit="fixed"
+                style={[styles.figure, ink.primary(tone)]}
+              >
+                {figure.whole}
+                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                  {figure.rest}
+                </Text>
+              </Text>
+            )}
+          </WashInk>
         ) : (
           // Nothing to measure: the dates take the figure's place beside the arrows.
-          <Text fit="fixed" style={[styles.caption, styles.figureSpacer]}>
-            {caption}
-          </Text>
+          <WashInk initial="blue" style={styles.figureSpacer}>
+            {(tone) => (
+              <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+                {caption}
+              </Text>
+            )}
+          </WashInk>
         )}
         {steps ? (
-          <View style={styles.steps}>
-            <ChromeIconButton
-              accessibilityLabel="Previous week"
-              onPress={steps.onPreviousWeek}
-              onTint
-            >
-              <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
-            </ChromeIconButton>
-            {heading.isThisWeek ? null : (
-              // The way this week lies: back from a later week, forward from
-              // an earlier one. Ionicons draws only the clockwise arrow.
-              <ChromeIconButton accessibilityLabel="Today" onPress={steps.onToday} onTint>
-                <Ionicons
-                  color={mobileHomeGlass.text}
-                  name="refresh-outline"
-                  size={18}
-                  style={range.startDate > todayDate ? styles.mirrored : undefined}
-                />
-              </ChromeIconButton>
+          <WashInk initial="blue" style={styles.steps}>
+            {(tone) => (
+              <>
+                <ChromeIconButton
+                  accessibilityLabel="Previous week"
+                  onPress={steps.onPreviousWeek}
+                  onTint={tone !== "light"}
+                >
+                  <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
+                </ChromeIconButton>
+                {heading.isThisWeek ? null : (
+                  // The way this week lies: back from a later week, forward from
+                  // an earlier one. Ionicons draws only the clockwise arrow.
+                  <ChromeIconButton
+                    accessibilityLabel="Today"
+                    onPress={steps.onToday}
+                    onTint={tone !== "light"}
+                  >
+                    <Ionicons
+                      color={ink.glyph(tone)}
+                      name="refresh-outline"
+                      size={18}
+                      style={range.startDate > todayDate ? styles.mirrored : undefined}
+                    />
+                  </ChromeIconButton>
+                )}
+                <ChromeIconButton
+                  accessibilityLabel="Next week"
+                  onPress={steps.onNextWeek}
+                  onTint={tone !== "light"}
+                >
+                  <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
+                </ChromeIconButton>
+              </>
             )}
-            <ChromeIconButton accessibilityLabel="Next week" onPress={steps.onNextWeek} onTint>
-              <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
-            </ChromeIconButton>
-          </View>
+          </WashInk>
         ) : null}
       </View>
       {figure ? (
-        <Text fit="fixed" style={styles.caption}>
-          {caption}
-        </Text>
+        <WashInk initial="blue">
+          {(tone) => (
+            <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+              {caption}
+            </Text>
+          )}
+        </WashInk>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * The alerts bell on Home's blue, beside the greeting: on a phone, and on an
+ * open iPhone Duo held tall, which has no side column for it.
+ */
+export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
+  const ink = useLightInk();
+  return (
+    <WashInk initial="blue" style={styles.bell}>
+      {(tone) => (
+        <ChromeIconButton
+          accessibilityLabel="Open alerts"
+          badge={
+            <NumericBadge
+              count={unreadCount}
+              label={`${unreadCount} unread alerts`}
+              max={9}
+              size="sm"
+              style={styles.badge}
+              tone="danger"
+            />
+          }
+          onPress={() => router.push("/alerts")}
+          onTint={tone !== "light"}
+        >
+          <Ionicons color={ink.glyph(tone)} name="notifications" size={19} />
+        </ChromeIconButton>
+      )}
+    </WashInk>
   );
 }
 
@@ -194,42 +268,27 @@ export function HomeGlassHeader<Value extends string>({
   onNextWeek,
   onToday,
   viewSwitch,
+  sideColumn = false,
   ...week
 }: GreetingProps &
   WeekProps &
   StepProps & {
     unreadCount: number;
     viewSwitch?: HomeViewSwitch<Value>;
+    /** On an iPhone Duo the arrows and Today stand in the side column instead. */
+    sideColumn?: boolean;
   }) {
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
         <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
-        <View style={styles.bell}>
-          <ChromeIconButton
-            accessibilityLabel="Open alerts"
-            badge={
-              <NumericBadge
-                count={unreadCount}
-                label={`${unreadCount} unread alerts`}
-                max={9}
-                size="sm"
-                style={styles.badge}
-                tone="danger"
-              />
-            }
-            onPress={() => router.push("/alerts")}
-            onTint
-          >
-            <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
-          </ChromeIconButton>
-        </View>
+        <HomeGlassBell unreadCount={unreadCount} />
       </View>
 
       <View style={styles.week}>
         <HomeGlassWeek
           {...week}
-          steps={{ onPreviousWeek, onNextWeek, onToday }}
+          steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
           todayDate={todayDate}
         />
       </View>
@@ -237,6 +296,7 @@ export function HomeGlassHeader<Value extends string>({
       {viewSwitch ? (
         <SegmentedControl
           accessibilityLabel="Home view"
+          fixedLabels
           options={viewSwitch.options}
           stretch
           track="tint"
@@ -246,6 +306,27 @@ export function HomeGlassHeader<Value extends string>({
       ) : null}
     </View>
   );
+}
+
+/**
+ * Home's white type turned to the theme's ink once it scrolls onto the light
+ * end of the wash; off the wash, or over the blue, nothing is added.
+ */
+function useLightInk() {
+  const mobileColors = useMobileColors();
+  const onLight = (tone: WashTone | null) => tone === "light";
+  return {
+    primary: (tone: WashTone | null) =>
+      onLight(tone) ? { color: mobileColors.textPrimary } : null,
+    secondary: (tone: WashTone | null) =>
+      onLight(tone) ? { color: mobileColors.textSecondary } : null,
+    secondaryColor: (tone: WashTone | null) =>
+      onLight(tone) ? mobileColors.textSecondary : mobileHomeGlass.textSecondary,
+    faint: (tone: WashTone | null) => (onLight(tone) ? { color: mobileColors.textSubtle } : null),
+    /** A button's glyph: white on the blue's dark glass, ink on the light's. */
+    glyph: (tone: WashTone | null) =>
+      onLight(tone) ? mobileColors.textPrimary : mobileHomeGlass.text,
+  };
 }
 
 const EYEBROW = {

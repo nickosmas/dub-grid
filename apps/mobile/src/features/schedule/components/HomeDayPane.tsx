@@ -14,9 +14,11 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen } from "../../../shared/components/Screen";
 import { Text } from "../../../shared/components/Text";
+import { WashInk } from "../../../shared/layout/WashInk";
 import { workingThatDay } from "../lib/home-day";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileHomeGlass,
   mobileRadii,
   mobileSpace,
   mobileText,
@@ -34,9 +36,8 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatSplitDayTitle } from "../lib/week-range-label";
+import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
-
-type HeroStatus = "active" | "upcoming" | "scheduled" | "away";
 
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
@@ -158,9 +159,17 @@ function PeopleList({
   const isDark = useIsDarkMode();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
-        {title}
-      </Text>
+      {/* White while it sits over the blue at the top of the wash. */}
+      <WashInk initial="light">
+        {(tone) => (
+          <Text
+            accessibilityRole="header"
+            style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
+          >
+            {title}
+          </Text>
+        )}
+      </WashInk>
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark);
@@ -200,14 +209,14 @@ function PeopleList({
 
 /** A picked day's card: live today, Upcoming ahead, Scheduled once done, Away for an absence. */
 function heroStatus(item: MeScheduleSegmentItem, todayDate: string, now: string): HeroStatus {
-  if (getScheduleEntryAbsenceTypeId(item.entry) != null) return "away";
-  if (item.date > todayDate) return "upcoming";
-  if (item.date < todayDate) return "scheduled";
-  const start = getSegmentStartTime(item.segment) ?? getScheduleEntryStartTime(item.entry);
-  const end = getSegmentEndTime(item.segment) ?? getScheduleEntryEndTime(item.entry);
-  if (start && now < start) return "upcoming";
-  if (start && end && (end <= start || now < end)) return "active";
-  return "scheduled";
+  return getHeroStatus({
+    isAbsence: getScheduleEntryAbsenceTypeId(item.entry) != null,
+    date: item.date,
+    start: getSegmentStartTime(item.segment) ?? getScheduleEntryStartTime(item.entry),
+    end: getSegmentEndTime(item.segment) ?? getScheduleEntryEndTime(item.entry),
+    todayDate,
+    now,
+  });
 }
 
 function firstItemOf(entry: MobileScheduleEntry): MeScheduleSegmentItem | null {
@@ -247,6 +256,9 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileTextWeighted("sectionTitle", "semibold"),
       paddingHorizontal: mobileSpace.sm,
       color: mobileColors.textPrimary,
+    },
+    sectionTitleOnBlue: {
+      color: mobileHomeGlass.text,
     },
     peopleCard: {
       backgroundColor: mobileColors.surface,

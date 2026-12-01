@@ -47,6 +47,7 @@ import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import { isHomeWeekEmpty } from "../../schedule/lib/home-day";
@@ -115,7 +116,10 @@ export function AdminHomeScreen() {
   });
   // Open on the iPhone Duo, My schedule is the week beside one day of it;
   // Team is its analytics across the whole width.
-  const splitLayout = useSplitLayout();
+  // Held tall, the open Duo is a tall phone: Home lays out as it does on one
+  // (owner, 2026-12-01), with no split.
+  const layout = useSplitLayout();
+  const splitLayout = layout && !layout.tall ? layout : null;
   const inSplit = splitLayout !== null;
   // Week | Month, and the month the grid shows, for My schedule.
   const [span, setSpan] = useHomeSpan();
@@ -234,6 +238,7 @@ export function AdminHomeScreen() {
       {...weekFigure}
       firstName={firstName}
       hour={hour}
+      sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
         hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
@@ -247,30 +252,33 @@ export function AdminHomeScreen() {
     <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
+
   const glassWash = <HomeGlassWash height={windowHeight} />;
 
   if (contentState.kind === "loading") {
     return (
-      <Screen
-        bottomPaddingMode="tabbed"
-        pageBackground={!inSplit || duoGlass ? glassWash : undefined}
-        scrollViewRef={scrollViewRef}
-        // A skeleton stands in for content; it must not scroll.
-        scrollEnabled={false}
-        stickyHeader={inSplit && !duoGlass ? header : undefined}
-      >
-        <View style={styles.cards}>
-          {!inSplit ? (
-            glassHeader
-          ) : duoGlass ? (
-            <>
-              {duoGreeting}
-              {duoFigure}
-            </>
-          ) : null}
-          {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
-        </View>
-      </Screen>
+      <WashInkProvider height={inSplit ? 0 : windowHeight}>
+        <Screen
+          bottomPaddingMode="tabbed"
+          pageBackground={!inSplit || duoGlass ? glassWash : undefined}
+          scrollViewRef={scrollViewRef}
+          // A skeleton stands in for content; it must not scroll.
+          scrollEnabled={false}
+          stickyHeader={inSplit && !duoGlass ? header : undefined}
+        >
+          <View style={styles.cards}>
+            {!inSplit ? (
+              glassHeader
+            ) : duoGlass ? (
+              <>
+                {duoGreeting}
+                {duoFigure}
+              </>
+            ) : null}
+            {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
+          </View>
+        </Screen>
+      </WashInkProvider>
     );
   }
 
@@ -412,11 +420,13 @@ export function AdminHomeScreen() {
     </Screen>
   );
 
-  // On an iPhone Duo the bell, the arrows and Today stand in the side column;
-  // in Month they scroll the grid a month up or down.
+  // On an iPhone Duo the arrows and Today stand in the side column, and in
+  // Month they scroll the grid a month up or down. Closed, the bell stays
+  // beside the greeting; open, it joins them.
   const todayMonth = getScheduleMonthStartDate(todayDate);
   const alertsBar = (
     <SideColumnAlertsBar
+      bell={inSplit}
       shown={sideColumn}
       stepper={
         monthView
@@ -447,7 +457,9 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <FoldFade entering={foldEntering}>{page}</FoldFade>
+        <WashInkProvider height={windowHeight}>
+          <FoldFade entering={foldEntering}>{page}</FoldFade>
+        </WashInkProvider>
       </>
     );
   }
@@ -466,6 +478,7 @@ export function AdminHomeScreen() {
           loading={isRefetching}
           meta={duoMeta}
           span={view === "mine" ? spanControl : undefined}
+          dayPane={view === "mine" && !monthView}
           tall={splitLayout.tall}
           title={monthView ? monthTitle.month : heading.title}
           titleYear={monthView ? monthTitle.year : undefined}

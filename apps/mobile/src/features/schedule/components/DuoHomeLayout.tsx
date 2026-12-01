@@ -1,14 +1,15 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
-import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { TransparentPaneContext } from "../../../shared/layout/TransparentPaneContext";
+import { WashInkProvider } from "../../../shared/layout/WashInk";
+import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, mobileText, type MobileColors } from "../../../shared/theme/tokens";
@@ -18,6 +19,9 @@ export type HomeSpan = "week" | "month";
 // Open, the Duo puts its status bar in the side column and leaves no top
 // inset, so the title would sit in the screen's rounded corner.
 const CORNER_CLEARANCE = mobileSpace["2xl"];
+
+// The day pane's cards stand this far in from its gutter (`HomeDayPane`).
+const DETAIL_CARD_INSET = mobileSpace.md;
 
 const SPAN_OPTIONS = [
   { value: "week", label: "Week" },
@@ -84,6 +88,8 @@ export function addMonthsToIso(monthStart: string, months: number): string {
  * Today stand in the side column. With `greeting` instead of a title, the
  * header is Home's blue top (owner, 2026-12-01): today and the greeting on
  * the left, the switches drawn for the blue, over the wash `background`.
+ * My schedule | Team is DubGrid's own control on both headers, so it looks
+ * the same in Week, Team and Month.
  */
 export function DuoHomeLayout({
   background,
@@ -93,6 +99,7 @@ export function DuoHomeLayout({
   meta,
   loading = false,
   tall,
+  dayPane = false,
   view,
   span,
   children,
@@ -107,6 +114,8 @@ export function DuoHomeLayout({
   loading?: boolean;
   /** Held tall: the switches narrow. */
   tall: boolean;
+  /** Week's day pane sits beside the list: the switches span its cards. */
+  dayPane?: boolean;
   /** My schedule | Team, for someone who has both. */
   view?: {
     value: "mine" | "team";
@@ -122,85 +131,101 @@ export function DuoHomeLayout({
   const insets = useSafeAreaInsets();
   const gutter = getScreenGutter();
   const bodyInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // Over the day pane the switches span exactly its cards' width, edge to
+  // edge, so the header and the cards under it line up (owner, 2026-12-01):
+  // partly folded, that is the half past the fold.
+  const split = useSplitLayout();
+  const switchesWidth =
+    split && dayPane
+      ? windowWidth - split.listWidth - insets.right - 2 * gutter - 2 * DETAIL_CARD_INSET
+      : null;
 
   return (
-    <View style={[styles.page, background == null && styles.plainPage]}>
-      {background ? (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {background}
-        </View>
-      ) : null}
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
-            paddingLeft: insets.left + gutter,
-            paddingRight: insets.right + gutter,
-          },
-        ]}
-      >
-        {greeting ? (
-          <View style={styles.heading}>{greeting}</View>
-        ) : (
-          <View style={styles.heading}>
-            <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
-              {title}
-              {titleYear ? (
-                <Text fit="fixed" style={styles.titleYear}>
-                  {` ${titleYear}`}
-                </Text>
-              ) : null}
-            </Text>
-            <View style={styles.metaRow}>
-              {meta ? (
-                <Text fit="fixed" numberOfLines={1} style={styles.meta}>
-                  {meta}
-                </Text>
-              ) : null}
-              {loading ? (
-                <ActivityIndicator
-                  accessibilityLabel="Loading"
-                  color={mobileColors.textSecondary}
-                  size="small"
-                />
-              ) : null}
-            </View>
+    // The wash runs the window's height, so text on it follows where it sits.
+    <WashInkProvider height={background == null ? 0 : windowHeight}>
+      <View style={[styles.page, background == null && styles.plainPage]}>
+        {background ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            {background}
           </View>
-        )}
-        <View style={styles.switches}>
-          {view && greeting ? (
-            <View style={{ width: tall ? 220 : 280 }}>
-              <SegmentedControl
-                accessibilityLabel="Home view"
-                options={view.options}
-                stretch
-                track="tint"
-                value={view.value}
-                onChange={view.onChange}
-              />
+        ) : null}
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
+              paddingLeft: insets.left + gutter,
+              paddingRight: insets.right + gutter,
+            },
+          ]}
+        >
+          {greeting ? (
+            <View style={styles.heading}>{greeting}</View>
+          ) : (
+            <View style={styles.heading}>
+              <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
+                {title}
+                {titleYear ? (
+                  <Text fit="fixed" style={styles.titleYear}>
+                    {` ${titleYear}`}
+                  </Text>
+                ) : null}
+              </Text>
+              <View style={styles.metaRow}>
+                {meta ? (
+                  <Text fit="fixed" numberOfLines={1} style={styles.meta}>
+                    {meta}
+                  </Text>
+                ) : null}
+                {loading ? (
+                  <ActivityIndicator
+                    accessibilityLabel="Loading"
+                    color={mobileColors.textSecondary}
+                    size="small"
+                  />
+                ) : null}
+              </View>
             </View>
-          ) : view ? (
-            <SegmentedSwitch
-              accessibilityLabel="Home view"
-              options={view.options}
-              style={{ width: tall ? 196 : 240 }}
-              value={view.value}
-              onChange={view.onChange}
-              size="large"
-            />
-          ) : null}
-          {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
+          )}
+          <View
+            style={[
+              styles.switches,
+              dayPane && styles.switchesOverCards,
+              switchesWidth != null && { width: switchesWidth },
+            ]}
+          >
+            {view ? (
+              // Gives way to the room over the pane; its labels keep their size.
+              <View
+                style={[
+                  styles.viewSwitch,
+                  switchesWidth != null ? styles.viewSwitchFill : { width: tall ? 220 : 280 },
+                ]}
+              >
+                <SegmentedControl
+                  accessibilityLabel="Home view"
+                  fixedLabels
+                  options={view.options}
+                  stretch
+                  track={greeting ? "tint" : "neutral"}
+                  value={view.value}
+                  onChange={view.onChange}
+                />
+              </View>
+            ) : null}
+            {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
+          </View>
         </View>
+        <SafeAreaInsetsContext.Provider value={bodyInsets}>
+          <TransparentPaneContext.Provider value={background != null}>
+            <HeaderAbovePanesContext.Provider value={true}>
+              <View style={styles.body}>{children}</View>
+            </HeaderAbovePanesContext.Provider>
+          </TransparentPaneContext.Provider>
+        </SafeAreaInsetsContext.Provider>
       </View>
-      <SafeAreaInsetsContext.Provider value={bodyInsets}>
-        <TransparentPaneContext.Provider value={background != null}>
-          <HeaderAbovePanesContext.Provider value={true}>
-            <View style={styles.body}>{children}</View>
-          </HeaderAbovePanesContext.Provider>
-        </TransparentPaneContext.Provider>
-      </SafeAreaInsetsContext.Provider>
-    </View>
+    </WashInkProvider>
   );
 }
 
@@ -241,6 +266,18 @@ const createStyles = (mobileColors: MobileColors) =>
     meta: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
+    },
+    viewSwitch: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    // Takes the row's width beside the Week | Month menu.
+    viewSwitchFill: {
+      flexGrow: 1,
+    },
+    // The day pane's cards stand in from the gutter; so does the row's end.
+    switchesOverCards: {
+      marginRight: DETAIL_CARD_INSET,
     },
     switches: {
       flexDirection: "row",

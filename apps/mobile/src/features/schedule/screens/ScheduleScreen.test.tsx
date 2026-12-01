@@ -2669,6 +2669,7 @@ describe("ScheduleScreen", () => {
         rangeStart: "2026-04-12",
         rangeEnd: "2026-04-18",
         source: "team",
+        fromSplit: "1",
       },
     });
   });

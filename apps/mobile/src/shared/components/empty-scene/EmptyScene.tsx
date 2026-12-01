@@ -30,6 +30,14 @@ export const EMPTY_SCENE_SHADE = {
 } as const;
 
 /**
+ * Over the blue at the top of Home's wash a darker layer barely shows, so the
+ * drawing turns to a white one there, at the same point as the copy under it.
+ * Strong enough to hold on the paler blue just above that point, where a
+ * half-strength white faded into the wash (owner, 2026-12-01).
+ */
+const ON_BLUE_SHADE = { color: "#FFFFFF", opacity: 0.8 } as const;
+
+/**
  * Scales land on twentieths, where 200 by 140 is still whole points in both
  * directions: the drawing keeps its exact proportions, with no fractional
  * offset from centring it in a box of another shape.
@@ -67,6 +75,7 @@ export const EmptyScene = memo(function EmptyScene({
   day,
   fit = 1,
   tinted = false,
+  onBlue = false,
 }: {
   kind: EmptySceneKind;
   size?: "page" | "card";
@@ -78,8 +87,17 @@ export const EmptyScene = memo(function EmptyScene({
   day?: EmptySceneDay;
   /** Sits on a colored ground, such as Home's blue wash, rather than the page or a card. */
   tinted?: boolean;
+  /** Sits over the blue at the top of Home's wash (see `useWashInk`). */
+  onBlue?: boolean;
 }) {
-  const shade = EMPTY_SCENE_SHADE[useIsDarkMode() ? "dark" : "light"];
+  const themeShade = EMPTY_SCENE_SHADE[useIsDarkMode() ? "dark" : "light"];
+  const shade = onBlue
+    ? {
+        color: ON_BLUE_SHADE.color,
+        opacity: ON_BLUE_SHADE.opacity,
+        tintedOpacity: ON_BLUE_SHADE.opacity,
+      }
+    : themeShade;
   const scale = sceneScale(size, fit);
   const units = getEmptySceneUnits(kind);
   const { cuts, layer } = layerScene(sceneShapes(kind, week, day), shade.color, units);

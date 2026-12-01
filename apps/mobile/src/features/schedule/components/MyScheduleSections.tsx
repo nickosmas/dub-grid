@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
+import { heroStatusLabel, type HeroStatus } from "../lib/hero-status";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -266,7 +267,7 @@ function MentoredPill() {
 
   return (
     <View accessibilityLabel="Mentored assignment" style={styles.mentoredPill}>
-      <Text fit="compact" style={styles.mentoredPillText}>
+      <Text fit="fixed" style={styles.mentoredPillText}>
         Mentored
       </Text>
     </View>
@@ -297,6 +298,35 @@ function MeSectionHeader({
   );
 }
 
+/** A shift card's status line on a white card, as Home's shift card draws it. */
+export function HeroStatusBadge({ status }: { status: HeroStatus }) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const sf = useMemo(() => createHeroSurfaceStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const dot =
+    status === "active"
+      ? [styles.meHeroBadgeDotActive, sf.dotActive]
+      : status === "away"
+        ? [styles.meHeroBadgeDotMuted, sf.dotMuted]
+        : [styles.meHeroBadgeDotScheduled, sf.dotScheduled];
+
+  return (
+    <View style={styles.meHeroBadgeRow}>
+      <View style={styles.meHeroBadge}>
+        <View style={[styles.meHeroBadgeDot, dot]} />
+        <Text fit="compact" style={[styles.meHeroBadgeText, sf.badgeText]}>
+          {heroStatusLabel(status)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A shift's job as a pill, at its designed size whatever the system text
+ * size (owner, 2026-12-01): a grown pill truncated its job beside a name.
+ */
 export function JobPill({
   chip,
   compact,
@@ -335,7 +365,7 @@ export function JobPill({
       {shouldRenderSingleLinePill ? (
         <View style={styles.jobPillInlineTextRow}>
           <Text
-            fit="compact"
+            fit="fixed"
             style={[
               styles.jobPillText,
               compact && styles.jobPillTextCompact,
@@ -346,7 +376,7 @@ export function JobPill({
           </Text>
           {isMentored ? (
             <Text
-              fit="compact"
+              fit="fixed"
               style={[
                 styles.jobPillMentoredInlineText,
                 compact && styles.jobPillMentoredInlineTextCompact,
@@ -361,7 +391,7 @@ export function JobPill({
         <View style={styles.jobPillTextStack}>
           {shouldRenderEyebrowInsidePill ? (
             <Text
-              fit="compact"
+              fit="fixed"
               style={[
                 styles.jobPillEyebrowText,
                 compact && styles.jobPillEyebrowTextCompact,
@@ -372,7 +402,7 @@ export function JobPill({
             </Text>
           ) : null}
           <Text
-            fit="compact"
+            fit="fixed"
             style={[
               styles.jobPillValueText,
               compact && styles.jobPillValueTextCompact,
