@@ -1283,7 +1283,6 @@ export default function ShiftDetailScreen({
                   ) : swapTargetOptions.length === 0 ? (
                     <EmptyStateCard
                       compact
-                      scene="no-eligible-swap"
                       title="No shifts to swap with"
                       body="Teammates' shifts you could swap with show here once published."
                     />
@@ -2278,7 +2277,7 @@ function ShiftmateSegmentGroups({
               ))}
             </View>
           ) : (
-            <EmptyStateCard compact scene="group-empty" title={`No one in ${group.label} yet`} />
+            <EmptyStateCard compact title={`No one in ${group.label} yet`} />
           )}
         </View>
       ))}

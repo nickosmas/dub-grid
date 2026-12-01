@@ -51,10 +51,11 @@ describe("mobile shared state components", () => {
     expect(onExplore).toHaveBeenCalled();
   });
 
-  it("renders the compact empty-state variant without a body", () => {
-    render(<EmptyStateCard compact scene="group-empty" title="No one in ICU yet" />);
+  it("renders the compact empty-state variant as words alone, with no drawing", () => {
+    const { container } = render(<EmptyStateCard compact title="No one in ICU yet" />);
 
     expect(screen.getByText("No one in ICU yet")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBeNull();
   });
 
   it("renders a skeleton under the one testID every screen shares", () => {
