@@ -23,6 +23,7 @@ import { getAvatarTone } from "@dubgrid/design-tokens";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
 import { HeroStatusBadge } from "../components/MyScheduleSections";
 import { getHeroStatus } from "../lib/hero-status";
+import { requestHomePick } from "../lib/home-pick";
 import {
   BottomSheetModal,
   SheetActions,
@@ -293,15 +294,20 @@ export default function ShiftDetailScreen({
     [PUSHED_BY_FOLD_PARAM]?: string;
   }>();
   const params = shift ?? routeParams;
-  // Pushed when an open iPhone Duo was folded closed: opening it again goes
-  // back to Schedule, which still has this shift picked beside the list.
+  // Opened from Home or Schedule on a closed iPhone Duo (or pushed as it
+  // folded closed): opening it goes back to that page's split, which shows
+  // the shift there, never this page across the open screen (owner,
+  // 2026-12-01). Home picks the shift's day beside the week.
   const split = useSplitLayout();
   const pushedByFold = !embedded && routeParams[PUSHED_BY_FOLD_PARAM] === "1";
   useEffect(() => {
     if (shouldReturnToSplit({ isSplit: split !== null, pushedByFold }) && router.canGoBack()) {
+      if (routeParams.employeeId && routeParams.date) {
+        requestHomePick({ employeeId: routeParams.employeeId, date: routeParams.date });
+      }
       router.back();
     }
-  }, [split, pushedByFold]);
+  }, [split, pushedByFold, routeParams.employeeId, routeParams.date]);
   const accessToken = useAccessToken();
   const bootstrapQuery = useBootstrap(accessToken);
   const focusAreaFieldLabel = capitalizeFirst(

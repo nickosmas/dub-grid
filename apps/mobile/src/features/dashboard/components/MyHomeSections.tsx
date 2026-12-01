@@ -1,3 +1,4 @@
+import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -124,6 +125,8 @@ export function MyHomeSections({
         rangeStart: range.startDate,
         rangeEnd: range.endDate,
         source: "mine",
+        // Steps back into Home's split if the Duo opens.
+        [PUSHED_BY_FOLD_PARAM]: "1",
       },
     });
   };

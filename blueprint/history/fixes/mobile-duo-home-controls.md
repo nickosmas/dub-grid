@@ -48,6 +48,10 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
   with no visible labels (still read aloud), the same date tile and card
   shape. The date tile is much smaller on both.
 
+- **The open Duo never shows a shift's page:** a shift opened from Home or
+  Schedule on the closed Duo steps back as the phone opens, and Home picks
+  that shift's day beside the week. One opened from an alert stays.
+
 ### Tried and dropped
 
 - iOS's segmented control on the blue (too little contrast).

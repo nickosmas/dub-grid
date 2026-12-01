@@ -245,6 +245,7 @@ describe("MyHomeSections", () => {
         rangeStart: WEEK.startDate,
         rangeEnd: WEEK.endDate,
         source: "mine",
+        fromSplit: "1",
       },
     });
     expect(setQueryData).toHaveBeenCalledWith(

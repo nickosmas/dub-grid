@@ -1043,6 +1043,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         rangeStart: range.startDate,
         rangeEnd: range.endDate,
         source: scope,
+        // Steps back into this page's split if the Duo opens.
+        [PUSHED_BY_FOLD_PARAM]: "1",
       },
     });
   }
