@@ -777,7 +777,9 @@ describe("CoveragePanel", () => {
         },
       );
 
-      expect(section().getByText("Every shift is staffed.")).toBeInTheDocument();
+      expect(section().getByRole("status")).toHaveTextContent(
+        "Every shift is staffedThere's nothing for Auto-build to do in this period. To build it again from the start, clear it with bulk delete first.",
+      );
       expect(section().queryByRole("button")).not.toBeInTheDocument();
       expect(section().queryByRole("switch")).not.toBeInTheDocument();
       expect(
