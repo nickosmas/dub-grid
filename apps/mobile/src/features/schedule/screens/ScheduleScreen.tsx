@@ -27,6 +27,9 @@ import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { emptySceneDayFromIso } from "../../../shared/components/empty-scene/day-scene";
 import { Screen, type ScreenScrollHandle } from "../../../shared/components/Screen";
 import { buildHomeWash } from "../../dashboard/lib/home-wash";
+import { HomeGlassHeader } from "../../dashboard/components/HomeGlassHeader";
+import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
+import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
 import { PageWash } from "../../../shared/components/PageWash";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
@@ -1675,6 +1678,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               weekDays={weekDays}
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
+              surface={!homeSplit.split}
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
               }
@@ -1823,12 +1827,44 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     </>
   );
 
+  // The staff Home on a phone: the glass header on the brand-blue gradient,
+  // scrolling with the page (owner, 2026-11-30). Open on an iPhone Duo the
+  // split keeps its own header.
+  const homeGlass = !isTeamScope && !homeSplit.split;
+  const glassHeader = homeGlass ? (
+    <View style={styles.homeGlassHeader}>
+      <HomeGlassHeader
+        firstName={
+          bootstrapQuery.data?.user?.firstName ||
+          bootstrapQuery.data?.linkedEmployee?.firstName ||
+          null
+        }
+        hour={Number(getCurrentTimeValue(now, timeZone).slice(0, 2))}
+        hours={meWeeklyHours?.scheduledHours ?? 0}
+        range={range}
+        shiftCount={countScheduledShifts(activeEntries)}
+        timeZone={timeZone}
+        todayDate={todayDate}
+        unreadCount={unreadNotificationCount}
+        onNextWeek={handleNextWeek}
+        onPreviousWeek={handlePreviousWeek}
+        onToday={handleGoToToday}
+      />
+    </View>
+  ) : null;
+
   const listScreen = (
     <Screen
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
-      pageBackground={isSplit || homeSplit.split ? undefined : pageWash}
-      stickyHeaderBackground={isSplit || homeSplit.split ? undefined : pageWash}
+      pageBackground={
+        isSplit || homeSplit.split ? undefined : homeGlass ? (
+          <HomeGlassWash height={viewportHeight} />
+        ) : (
+          pageWash
+        )
+      }
+      stickyHeaderBackground={isSplit || homeSplit.split || homeGlass ? undefined : pageWash}
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
@@ -1839,9 +1875,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       scrollEnabled={contentState.kind !== "loading"}
       scrollViewRef={scrollViewRef}
       // Open on the iPhone Duo, Home's header spans both panes, above them.
-      stickyHeader={homeSplit.split ? undefined : stickyHeader}
+      stickyHeader={homeSplit.split || homeGlass ? undefined : stickyHeader}
     >
       <View>
+        {glassHeader}
         {split ? null : dayBody}
         {confirmationModal}
       </View>

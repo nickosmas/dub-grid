@@ -589,10 +589,12 @@ describe("ScheduleScreen", () => {
       openShiftCarouselText.indexOf("Skilled Nursing"),
     );
 
-    // No "Your week" heading: the header names the week, with its dates and hours.
+    // No "Your week" heading: the glass header names the week, with its hours
+    // as the big figure and the shifts and dates under them.
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
-    expect(screen.getByText("This week")).toBeInTheDocument();
-    expect(screen.getByText(/· 24h scheduled$/)).toBeInTheDocument();
+    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(screen.getByLabelText("24 hours scheduled")).toBeInTheDocument();
+    expect(screen.getByText(/^\d+ SHIFTS? · APR 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
     expect(screen.getByText("FRI")).toBeInTheDocument();

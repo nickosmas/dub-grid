@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { useMobileColors } from "../providers/ThemeModeProvider";
-import { mobileRadii } from "../theme/tokens";
+import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { mobileHomeGlass, mobileRadii } from "../theme/tokens";
 import { ICON_CONTROL_SIZE } from "./icon-control-style";
 import { Pressable } from "./Pressable";
 
@@ -15,6 +15,8 @@ export type ChromeIconButtonProps = {
   badge?: ReactNode;
   /** Kept on screen but inert, such as Close while a request is in flight. */
   disabled?: boolean;
+  /** On Home's brand-blue top: without Liquid Glass, a frosted circle instead of the tonal one. */
+  onTint?: boolean;
 };
 
 // Fixed for the app's run: the glass APIs are a property of the OS version.
@@ -31,8 +33,11 @@ export function ChromeIconButton({
   children,
   badge,
   disabled = false,
+  onTint = false,
 }: ChromeIconButtonProps) {
   const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const glass = mobileHomeGlass[isDark ? "dark" : "light"];
 
   return (
     <View style={styles.frame}>
@@ -49,7 +54,13 @@ export function ChromeIconButton({
         style={
           HAS_LIQUID_GLASS
             ? styles.frame
-            : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
+            : onTint
+              ? [
+                  styles.circle,
+                  styles.tintEdge,
+                  { backgroundColor: glass.frost, borderColor: glass.frostEdge },
+                ]
+              : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
         }
       >
         {HAS_LIQUID_GLASS ? (
@@ -77,5 +88,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+  },
+  tintEdge: {
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });
