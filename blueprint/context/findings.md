@@ -601,7 +601,7 @@
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** Memberships, employees, invitations, every shift request and every session are read on each load, memoized per isolate. `selectAllPages` pages by offset with no ORDER BY, so rows can be skipped or repeated. The 30-day `schedule_cells` read is unpaged (stops at 1,000) with no `created_at` index.
 **Suggested fix:** Aggregate in SQL views or RPCs; if paging stays, order by id.
-**Resolution:**
+**Resolution:** Partly fixed on fix/oversight-ordered-paging (2026-12-01): every paged oversight read orders by `id`, so offset pages can no longer skip or repeat rows, pages are 500 rows so a lower production `max_rows` can't end paging early, and the 30-day `schedule_cells` read pages too instead of stopping at the first 1,000. `oversight.test.ts` covers the ordering and the cell count past one page. Still open: reading whole platform tables on each load; aggregating in SQL views or RPCs remains.
 
 ### F-179 [P3] fixed - Realtime publishes 29 tables, most with `REPLICA IDENTITY FULL`
 
