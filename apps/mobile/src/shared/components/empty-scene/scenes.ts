@@ -645,7 +645,7 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
     {
       shape: "rect",
       x: 4,
-      y: 116,
+      y: 110,
       width: 131,
       height: 12,
       rx: 6,
@@ -659,12 +659,13 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
       y: 24,
       width: 52,
       height: 104,
-      rx: 9,
+      rx: 10,
       stroke: "ink",
       strokeWidth: 2,
       dash: "4 2",
     },
-    { shape: "circle", cx: 170, cy: 38, r: 4.5, fill: "ink" },
+    // A Dynamic Island in an iPhone's proportions: about a third of the width.
+    { shape: "rect", x: 162, y: 29, width: 16, height: 4.5, rx: 2.25, fill: "ink" },
   ],
   "person-not-found": [
     { shape: "rect", x: 10, y: 8, width: 180, height: 34, rx: 17, fill: "ink" },
