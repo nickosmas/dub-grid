@@ -88,7 +88,7 @@ export function EmptyStateCard({
   const contentRef = useRef<View>(null);
   const [contentTop, measureContentTop] = useWindowTop(contentRef, fits);
   const [rest, setRest] = useState<number | null>(null);
-  const sceneHeight = getEmptySceneHeight(scene, compact ? "card" : "page");
+  const sceneHeight = scene ? getEmptySceneHeight(scene, compact ? "card" : "page") : 0;
   const gap = compact ? CARD_CONTENT_GAP : PAGE_CONTENT_GAP;
   const fit = fits
     ? getEmptySceneFit({
@@ -101,7 +101,7 @@ export function EmptyStateCard({
   const onContentLayout = (event: LayoutChangeEvent) => {
     if (!fits) return;
     const shownScene =
-      fit > 0 ? getShownEmptySceneHeight(scene, compact ? "card" : "page", fit) + gap : 0;
+      fit > 0 && scene ? getShownEmptySceneHeight(scene, compact ? "card" : "page", fit) + gap : 0;
     const next = event.nativeEvent.layout.height - shownScene;
     setRest((current) => (current === next ? current : next));
     measureContentTop();
