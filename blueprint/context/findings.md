@@ -1053,7 +1053,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:** Confirmed by reading dev on 2026-11-28: an Admin with only Edit shifts (through the route) or with no permission key at all (straight to PostgREST) could file a call-off for an approver, and `auto_approve_shift_request` then approved and published it with the approver's rights. Fixed on fix/approver-rights-own-action by migration 144. `create_shift_request`, `volunteer_for_open_shift`, `claim_shift_request` and `respond_to_shift_request` refuse acting for another employee without Edit shifts or Manage staff, as the routes do. Each request records `filed_by_user_id`, and auto-approval uses an approver's rights only when the approver is the caller or the requester who filed it; the branch that used a target's rights when someone else called is gone. `migration-144-approver-rights-own-action.integration.test.ts` covers the refusal, an Admin's call-off for an approver staying in the queue, an approver's own call-off still approving at once, and the system filing nothing.
 **Update 2026-11-13 (re-check against dev):** still unverified. Request functions were rewritten since (121, 126, 129, 135); start any fix from those.
 
-### F-246 [P3] open - Permission counts and change summaries disagree with the editor
+### F-246 [P3] fixed - Permission counts and change summaries disagree with the editor
 
 **File:** `apps/web/src/components/staff-detail/PersonInfoCards.tsx:177, 191`; `access-management.ts:53-63` (`formatAdminPermissionsSummary`); `admin-permission-count.ts`; `access/route.ts:400` and `notifications/server/events.ts:1278`
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: UX, quality)
@@ -1061,6 +1061,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Count with `countPermissionLevels` everywhere, list each flipped area and level in the review and alert ("Staff: Edit on"), diff against `buildInitialPermissions(before)`, and remove the unused raw counter.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** the mobile count and the NULL first-edit diff are fixed (131). The web Access card's raw count, the review summary and alert diffs by raw key remain; drop the unused `adminPermissionCount` contract field.
+**Update 2026-12-01 (fix/permission-levels-everywhere):** fixed. `@dubgrid/authz` lists the levels the editor shows (`permissionLevels`, which `countPermissionLevels` now counts), so the web Access card reads "16 of 16" as the editor does, and the save review names each level the save turns on or off under Before and After ("Staff: Edit: Off" then "On"), compared from the defaults the editor showed for a never-saved set; removing Admin keeps the summary. Alerts already name each change by its editor level ("Staff: Edit"), keys sharing a level collapse into one, and 131 fixed the first-edit diff, so they are unchanged. `adminPermissionCount` stays in the mobile contract: the app no longer reads it, but builds already installed may still parse it. Tests: `access-management.test.ts`, `permission-modules.test.ts`.
 
 ### F-247 [P3] fixed - The editor hides the Recurring dependency, mobile shows no notes, and Select all grants Staff: Edit unchecked
 
