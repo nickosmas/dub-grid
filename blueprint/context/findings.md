@@ -530,7 +530,7 @@
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** The Schedule tab loads the period's shifts and the month grid loads the padded month under its own key, the same data twice by default. The person and their recurring shifts sit in `useState`, so previous and next, and Back, repeat F-139's two-step waterfall each time, ignore the roster the People list just loaded, and get no realtime refresh.
 **Suggested fix:** Serve the grid month from the period's data when it falls inside it; move the person into `useQuery` with `placeholderData` from `employees.all`.
-**Resolution:**
+**Resolution:** Partly fixed on fix/staff-page-one-month-fetch (2026-12-01): the Schedule tab loads the period across the whole weeks its month calendar shows (`periodGridRange`), and the calendar reads that load instead of fetching the same days again under its own key; every count still reads only the period's days. `StaffDetailPage.test.tsx` asserts one load. Still open: the person and their recurring shifts in `useState`.
 **Update 2026-11-13 (re-check against dev):** still open. The month grid pads past the period, so widen the period query to the padded grid rather than serving the grid from the period.
 
 ### F-169 [P2] unverified - Every in-app navigation waits on the proxy and a function render, Back included
