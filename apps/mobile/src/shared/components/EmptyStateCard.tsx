@@ -2,7 +2,11 @@ import { useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Text } from "./Text";
 import { Button } from "./Button";
-import { EmptyScene, getEmptySceneHeight } from "./empty-scene/EmptyScene";
+import {
+  EmptyScene,
+  getEmptySceneHeight,
+  getShownEmptySceneHeight,
+} from "./empty-scene/EmptyScene";
 import { getEmptySceneFit } from "./empty-scene/fit";
 import { useScreenVisibleBottom } from "./ScreenVisibleBottom";
 import { useWindowTop } from "../layout/useWindowTop";
@@ -90,7 +94,7 @@ export function EmptyStateCard({
     : 1;
   const onContentLayout = (event: LayoutChangeEvent) => {
     if (!fits) return;
-    const shownScene = fit > 0 ? Math.round(sceneHeight * fit) + gap : 0;
+    const shownScene = fit > 0 ? getShownEmptySceneHeight(compact ? "card" : "page", fit) + gap : 0;
     const next = event.nativeEvent.layout.height - shownScene;
     setRest((current) => (current === next ? current : next));
     measureContentTop();
