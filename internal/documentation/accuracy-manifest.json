@@ -769,7 +769,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4b1345b615c80e0a4f2ceafaba356a2f64e0bea951ad52442a7b687b236ed8f6"
+      "evidenceFingerprint": "sha256:3d0507f7f013f8cc60a686c2316acc7ffed417763d0509058d0492df8a22c074"
     },
     {
       "id": "person-detail",
@@ -1023,7 +1023,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b333fcda7bf7d829a7f56a96209fc1d6d9b081a2ceaf825191049cdaefea838e"
+      "evidenceFingerprint": "sha256:56fd75d94bca9a8fabef5a72cc6cb4c7ca427ea4adf8f077cc0b8d68479eef0c"
     },
     {
       "id": "terminology",
@@ -2001,7 +2001,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0439b74c59fa6117803228b710d1d1d800522e75cbac674020640ffac30fd6a6"
+      "evidenceFingerprint": "sha256:f6e4b3e1feb665181c6b62638a0c12c5cad6ec3c328bac4aaf19e24275b24599"
     },
     {
       "id": "coverage-open-shifts",

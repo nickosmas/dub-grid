@@ -662,7 +662,6 @@ function focusAreaRemovalCacheKeys(orgId: string): string[] {
     CacheKey.assignments(orgId),
     CacheKey.assignments(orgId, true),
     CacheKey.shiftCategories(orgId),
-    CacheKey.employees(orgId),
     CacheKey.coverageReqs(orgId),
   ];
 }

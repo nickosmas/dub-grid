@@ -557,11 +557,7 @@ async function applyProfileUpdateRequest(input: {
   }
 
   await Promise.all([
-    cacheDel(
-      CacheKey.employees(request.orgId),
-      CacheKey.orgDirectory(request.orgId),
-      CacheKey.tenantStats(),
-    ),
+    cacheDel(CacheKey.orgDirectory(request.orgId), CacheKey.tenantStats()),
     input.serviceClient.from("audit_log").insert({
       org_id: request.orgId,
       actor_id: input.actorId,

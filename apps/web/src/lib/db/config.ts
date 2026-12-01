@@ -455,7 +455,6 @@ export async function deleteFocusArea(focusAreaId: number, orgId: string): Promi
     CacheKey.assignments(orgId),
     CacheKey.assignments(orgId, true),
     CacheKey.shiftCategories(orgId),
-    CacheKey.employees(orgId),
     CacheKey.coverageReqs(orgId),
   );
   void logAudit("focus_area.archived", "focus_area", String(focusAreaId), {}, orgId);
