@@ -34,6 +34,7 @@ export function EmptyStateCard({
   scene,
   sceneWeek,
   sceneDay,
+  sceneTinted = false,
   title,
   body,
   actionLabel,
@@ -47,6 +48,8 @@ export function EmptyStateCard({
   sceneWeek?: EmptySceneWeek;
   /** The day the screen is on, so a day scene names it. */
   sceneDay?: EmptySceneDay;
+  /** The drawing sits on a colored ground, such as Home's blue wash. */
+  sceneTinted?: boolean;
   title: string;
   body?: string;
   actionLabel?: string;
@@ -82,7 +85,7 @@ export function EmptyStateCard({
   const contentRef = useRef<View>(null);
   const [contentTop, measureContentTop] = useWindowTop(contentRef, fits);
   const [rest, setRest] = useState<number | null>(null);
-  const sceneHeight = getEmptySceneHeight(compact ? "card" : "page");
+  const sceneHeight = getEmptySceneHeight(scene, compact ? "card" : "page");
   const gap = compact ? CARD_CONTENT_GAP : PAGE_CONTENT_GAP;
   const fit = fits
     ? getEmptySceneFit({
@@ -94,7 +97,8 @@ export function EmptyStateCard({
     : 1;
   const onContentLayout = (event: LayoutChangeEvent) => {
     if (!fits) return;
-    const shownScene = fit > 0 ? getShownEmptySceneHeight(compact ? "card" : "page", fit) + gap : 0;
+    const shownScene =
+      fit > 0 ? getShownEmptySceneHeight(scene, compact ? "card" : "page", fit) + gap : 0;
     const next = event.nativeEvent.layout.height - shownScene;
     setRest((current) => (current === next ? current : next));
     measureContentTop();
@@ -113,6 +117,7 @@ export function EmptyStateCard({
             day={sceneDay}
             fit={fit}
             kind={scene}
+            tinted={sceneTinted}
             size={compact ? "card" : "page"}
             week={sceneWeek}
           />
