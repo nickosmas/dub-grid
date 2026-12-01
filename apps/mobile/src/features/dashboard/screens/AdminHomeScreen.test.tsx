@@ -249,7 +249,7 @@ describe("AdminHomeScreen", () => {
 
     render(<AdminHomeScreen />);
 
-    expect(screen.getByText("Couldn't load dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load page")).toBeInTheDocument();
   });
 
   it("opens on My schedule and switches to the team's cards", () => {
