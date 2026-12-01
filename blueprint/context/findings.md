@@ -781,7 +781,7 @@
 
 Revisit, with the HttpOnly-cookie option rather than full server-side sessions, if the app starts rendering user-supplied HTML or markdown, a new third-party script is added to signed-in pages, or a customer security review asks for HttpOnly session cookies.
 
-### F-205 [P2] open - Mobile access and data outlast a session
+### F-205 [P2] fixed - Mobile access and data outlast a session
 
 **File:** `apps/mobile/src/shared/lib/auth-reset.ts:28`; `apps/mobile/src/features/profile/screens/ProfileScreen.tsx:194`; `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:116`; `apps/mobile/src/shared/lib/query-persistence.ts:22`; `packages/mobile-api-core/src/auth.ts`
 **Found:** 2026-11-06 by /audit (scope: full; lens: security, multi-tenancy)
@@ -795,6 +795,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Delete `mobile_device_tokens` rows server-side wherever sessions are ended, clear the cache at cold start when the session restores empty, and check account state in mobile auth as web does.
 **Resolution:** Partly fixed on fix/mobile-account-state (2026-11-30): the third point. Every mobile API request now reads `deactivated_at` and `terminated_at` with the platform role it already read (`fetchMobileProfileAccess`, one query) and refuses a disabled account with the web's own message, on the token the phone still holds; tests cover the refusal in `resolveMobileAuthContext` and through `requireMobileAuth`. Still open: push tokens survive a revoked session (`mobile_device_tokens` has no session column, so tying a token to the session that registered it needs a migration and deletion wherever sessions end), and clearing the persisted query cache at cold start when the session restores empty.
 **Update 2026-11-13 (re-check against dev):** still open. 51j already stops delivery to Suspended and Offboarded people; the gap is a revoked session for someone still a member.
+**Update 2026-12-01 (fix/mobile-cold-start-cache):** the rest is fixed. A push token records the session that registered it, and migration 149 turns the token off when that session's `auth.sessions` row is deleted, which every way a session ends does (sign-out, a device revoked from elsewhere, suspension, a Gridmaster sign-out, account deletion); the person's other devices keep theirs. Tokens registered before 149 carry no session until the app registers again at its next sign-in. A cold start that finds no session, cleanly rather than through a failed refresh, clears the stored query cache once it has been restored (`warmStartup`). Tests: `migration-149-push-tokens-end-with-their-session.integration.test.ts`, the push-tokens route test and `warm-startup.test.ts`.
 
 ### F-206 [P2] fixed - The mobile API shows staff more than the organization's settings allow
 
@@ -923,13 +924,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Since 136 keeps live sandboxes across sign-ins, a leftover sandbox membership blocks an account delete more often (item 4).
 
-### F-222 [P2] unverified - Id arrays aren't bound to the organization
+### F-222 [P2] fixed - Id arrays aren't bound to the organization
 
 **File:** `jobs.focus_area_ids, department_ids, applicable_shift_ids, eligible_role_ids, required_certification_ids`; `organization_roles.department_ids, required_certification_ids`; `certifications.department_ids`; `employees.role_ids, focus_area_ids`
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
 **Why it matters:** Arrays can't carry a foreign key, so F-192's repair doesn't cover them, and an Admin can write the `jobs` arrays through PostgREST. The eligibility SQL that was read ignores foreign ids, but other readers weren't traced. `employees/manage/route.ts:115-117` showed no organization check by grep. Whether production holds a cross-organization value is unknown.
 **Suggested fix:** Check production with a read-only query, then validate these on write as `validate_department_ids` does.
-**Resolution:**
+**Resolution:** Fixed in #733 (migration 146, applied to production 2026-11-30): the `jobs`, `organization_roles` and `certifications` id arrays are checked on write to name only rows of their own organization. A read-only production query found no existing cross-organization values. The ledger status was left behind when #733 merged and is corrected here.
 **Update 2026-11-13 (re-check against dev):** narrower than written: employees' `role_ids` and `focus_area_ids` are validated by `validateStaffOrgReferences`, and employee writes are server-only (065). The `jobs`, `organization_roles` and `certifications` arrays are still unchecked.
 
 ### F-223 [P3] fixed - Approving a request inside a Test Sandbox is refused

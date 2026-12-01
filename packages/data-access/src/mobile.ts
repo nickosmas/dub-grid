@@ -2363,6 +2363,8 @@ export async function upsertMobilePushTokenRow(
     platform: "ios" | "android";
     expoPushToken: string;
     disabled?: boolean;
+    /** The registering session, so the token ends with it (migration 149). */
+    sessionId?: string | null;
   },
 ): Promise<void> {
   const now = new Date().toISOString();
@@ -2374,6 +2376,7 @@ export async function upsertMobilePushTokenRow(
       expo_push_token: input.expoPushToken,
       last_seen_at: now,
       disabled_at: input.disabled ? now : null,
+      session_id: input.sessionId ?? null,
     },
     {
       onConflict: "expo_push_token",
