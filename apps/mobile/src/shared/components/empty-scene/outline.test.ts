@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circleOutline, fitDash, measurePath, rectOutline } from "./outline";
+import { circleOutline, cornerDash, fitDash, measurePath, rectOutline } from "./outline";
 import { EMPTY_SCENES } from "./scenes";
 import { daySceneShapes } from "./day-scene";
 import { weekSceneShapes } from "./week-scene";
@@ -10,8 +10,8 @@ function period(dash: string, count: number): number {
 }
 
 describe("rectOutline", () => {
-  it("starts on the top edge after the corner, as SVG does", () => {
-    expect(rectOutline(12, 6, 18, 104, 7).startsWith("M19 6H23A7 7")).toBe(true);
+  it("starts at the middle of the top edge", () => {
+    expect(rectOutline(12, 6, 18, 104, 7).startsWith("M21 6H23A7 7")).toBe(true);
   });
 
   it("measures a rounded rect's perimeter", () => {
@@ -50,8 +50,46 @@ describe("fitDash", () => {
     expect(6 * on + 5 * off).toBeCloseTo(90, 2);
   });
 
+  it("takes an even number of repeats when asked, so a rect is symmetric", () => {
+    const length = 2 * 4 + 2 * 90 + 2 * Math.PI * 7;
+    expect(period(fitDash("8 4", length, true, true), 20)).toBeCloseTo(length, 1);
+  });
+
   it("leaves a pattern it can't fit as written", () => {
     expect(fitDash("4 2 1", 50, true)).toBe("4 2 1");
+  });
+});
+
+describe("cornerDash", () => {
+  const bubble =
+    "M116 12H172A16 16 0 0 1 188 28V56A16 16 0 0 1 172 72H130L106 90L116 72A16 16 0 0 1 100 56V28A16 16 0 0 1 116 12Z";
+  const lengths = (dash: string) => dash.split(" ").map(Number);
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+  it("lays one dash pattern exactly once around the outline", () => {
+    const dashed = cornerDash(bubble, "4 2");
+    expect(dashed).not.toBeNull();
+    expect(sum(lengths(dashed!.dash))).toBeCloseTo(measurePath(dashed!.d)!.length, 1);
+    expect(lengths(dashed!.dash).length % 2).toBe(0);
+  });
+
+  it("puts a dash across every sharp corner of the tail", () => {
+    const dashed = cornerDash(bubble, "4 2")!;
+    const pattern = lengths(dashed.dash);
+    const total = sum(pattern);
+    // Distances along the restarted path, which begins halfway along 130,72 to 106,90.
+    const leg = Math.hypot(24, 18) / 2;
+    const corners = [leg, leg + Math.hypot(10, 18)];
+    for (const at of corners) {
+      let position = (at + dashed.offset) % total;
+      let i = 0;
+      while (position >= pattern[i]) position -= pattern[i++];
+      expect(i % 2, `corner at ${at}`).toBe(0);
+    }
+  });
+
+  it("leaves a smooth outline to the even pattern", () => {
+    expect(cornerDash(rectOutline(0, 0, 40, 20, 10), "4 2")).toBeNull();
   });
 });
 
