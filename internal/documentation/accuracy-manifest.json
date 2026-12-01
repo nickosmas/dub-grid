@@ -851,7 +851,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:100b5f944be1d1962dbb3bfe42b9bd2d63199920653190c629823ddbbaadfb7e"
+      "evidenceFingerprint": "sha256:5eeb4387104289b961ec1152a7cce50f80b248155ac5b703676252c3bd23361f"
     },
     {
       "id": "invitations",
@@ -1127,7 +1127,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fee304577970eafd10ec816f48ef4b28b3bf100c28f01e03bda7826c9667e526"
+      "evidenceFingerprint": "sha256:a076199661060bde54b62abe9fbc9d32f910890db63331bee77c6e497e3054ac"
     },
     {
       "id": "admin-permissions",
@@ -1523,7 +1523,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:deecc8ef8f5574882489c7dd2344b4737f0e6d5c0ff48a4511e3261506be3fc4"
+      "evidenceFingerprint": "sha256:bbc3dbed1ea91a5a880223acf4fae45f1becd1e9b700d4233927532deddbd8f5"
     },
     {
       "id": "security-sessions",
