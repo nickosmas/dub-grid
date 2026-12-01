@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:24d1dbdfe85672d12bfc96408f4874fcded39731691a961c1cb81e67401235a3",
+  "sourceDigest": "sha256:c3c37ae04fffd9fa59da33f1e68d64f968d9870abd535ed6e3aaf785932249db",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1247,6 +1247,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/cron/expire-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/cron/prune-notifications",
+      "method": "GET",
+      "path": "/api/cron/prune-notifications",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/prune-notifications/route.ts"
       }
     },
     {
@@ -7780,6 +7789,19 @@
       "category": "repository-maintenance",
       "source": {
         "path": ".github/workflows/e2e.yml"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/prune-notifications",
+      "provider": "vercel",
+      "schedule": "0 10 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/prune-notifications"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
       }
     },
     {

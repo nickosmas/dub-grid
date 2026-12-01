@@ -19,6 +19,7 @@ import {
   sendPendingInvitationEmail,
 } from "@/features/organization/server/invitation-delivery";
 import { cacheDel, CacheKey } from "@/lib/cache";
+import { RESERVED_SUBDOMAINS } from "@/lib/subdomain";
 import { cancelSubscription } from "@/lib/stripe";
 import logger from "@/lib/logger";
 import { writeGridmasterAuditLog } from "@/app/api/gridmaster/_lib/audit";
@@ -358,6 +359,9 @@ export async function POST(req: NextRequest) {
 
         for (let attempt = 1; attempt <= MAX_ORGANIZATION_SLUG_ATTEMPTS; attempt += 1) {
           const slug = organizationSlugCandidate(slugBase, attempt);
+          // Sign-in refuses a reserved subdomain, so an organization named
+          // "Support" becomes support-2.
+          if (RESERVED_SUBDOMAINS.has(slug)) continue;
           const { data, error } = await serviceClient
             .from("organizations")
             .insert({

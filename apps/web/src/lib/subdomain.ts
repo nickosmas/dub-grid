@@ -8,6 +8,10 @@ export const RESERVED_SUBDOMAINS = new Set([
   "admin",
   "status",
   "app",
+  "auth",
+  "mail",
+  "docs",
+  "support",
 ]);
 
 /**
