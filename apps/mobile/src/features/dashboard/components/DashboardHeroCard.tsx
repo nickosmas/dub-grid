@@ -121,14 +121,12 @@ export function DashboardHeroCard({
         <EmptyStateCard
           body="Coverage and open shifts show here once this period is published."
           compact
-          scene="not-published"
           title="Not published yet"
         />
       ) : !configured ? (
         <EmptyStateCard
           body="Set how many people each shift needs in Settings on the web."
           compact
-          scene="staffing-needs"
           title="Set staffing needs"
         />
       ) : (

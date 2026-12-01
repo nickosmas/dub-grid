@@ -72,11 +72,7 @@ export function StaffHoursCard({
           renderItem={(entry) => <StaffHoursRow entry={entry} />}
         />
       ) : (
-        <EmptyStateCard
-          compact
-          scene="hours-clear"
-          title={`No one is over ${thresholdHours}h this period`}
-        />
+        <EmptyStateCard compact title={`No one is over ${thresholdHours}h this period`} />
       )}
     </DashboardCard>
   );

@@ -26,7 +26,9 @@ import { MAX_FONT_SCALE, mobileText, type MobileColors, mobileSpace } from "../t
  * An action belongs only where the next step is on this screen (owner,
  * 2026-11-03): clearing a filter, trying again.
  *
- * `compact` renders inside a card. Neither variant draws a panel of its own:
+ * `compact` renders inside a card or between other content, and draws no
+ * scene: a drawing belongs only to an empty state that is the whole page or
+ * panel (owner, 2026-11-30). Neither variant draws a panel of its own:
  * the card is already a bounded, lifted surface, so a box inside it reads as an
  * outline sticker rather than as structure.
  */
@@ -42,7 +44,8 @@ export function EmptyStateCard({
   compact = false,
   fillScreen = false,
 }: {
-  scene: EmptySceneKind;
+  /** Drawn only on a page or panel's own empty state; `compact` draws none. */
+  scene?: EmptySceneKind;
   /** The viewer's week, so a "this week" scene marks the right days. */
   sceneWeek?: EmptySceneWeek;
   /** The day the screen is on, so a day scene names it. */
@@ -108,7 +111,7 @@ export function EmptyStateCard({
         />
       ) : null}
       <View onLayout={onContentLayout} ref={contentRef} style={variant.content}>
-        {fit > 0 ? (
+        {scene && !compact && fit > 0 ? (
           <EmptyScene
             day={sceneDay}
             fit={fit}
@@ -198,11 +201,10 @@ const createStyles = (mobileColors: MobileColors) =>
 const createCompactStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     card: {
-      // No panel. The card this sits in is already a bounded, lifted surface,
-      // so a second box drawn inside it reads as an outline sticker rather than
-      // as structure. The centring and the symbol carry the shape instead.
+      // No panel and no drawing: it sits among other content, so a quiet,
+      // centred line says what is missing without interrupting the page.
       paddingHorizontal: 4,
-      paddingVertical: 24,
+      paddingVertical: mobileSpace.lg,
       gap: 12,
       alignItems: "center",
     },
@@ -216,7 +218,7 @@ const createCompactStyles = (mobileColors: MobileColors) =>
     },
     title: {
       ...mobileText.bodyStrong,
-      color: mobileColors.textPrimary,
+      color: mobileColors.textSecondary,
       textAlign: "center",
     },
     body: {
