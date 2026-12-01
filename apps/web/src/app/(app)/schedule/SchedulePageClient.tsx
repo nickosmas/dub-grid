@@ -304,6 +304,7 @@ import {
 import { exportScheduleCSV, withOtherFocusAreas, withRestOfDayAbsence } from "@/lib/export-csv";
 import { buildRealtimeDraftDiff } from "@/lib/realtime-draft-utils";
 import {
+  getMonthStartForPeriod,
   getScheduleStartForSpan,
   realignTwoWeekScheduleStart,
   resolveScheduleSpan,
@@ -7070,10 +7071,12 @@ function SchedulerContent({
             payPeriodStartDate,
           }),
         );
+      } else if (spanWeeks !== "month") {
+        setWeekStart((prev) => getMonthStartForPeriod(prev, spanWeeks, todayAnchor));
       }
       setPreferredSpan(next);
     },
-    [payPeriodStartDate],
+    [payPeriodStartDate, spanWeeks, todayAnchor],
   );
 
   const handleOpenWeek = useCallback(
