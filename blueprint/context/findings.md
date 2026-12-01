@@ -282,7 +282,7 @@
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): `dispatchNotificationEventAfterResponse` (`features/notifications/server/after-response.ts`) hands the send to `after()`. The web requests route uses it for every action, and the mobile routes pass it to `mobile-api-core` as the injected dispatcher, so the package stays free of Next. `settleOrNotify` still settles and picks the alert before answering, since the response reports the settlement. Route tests show the response comes back before the alert is sent.
 **Update 2026-11-13 (re-check against dev):** still open: #286 moved other routes to `after()` but not these. Keep `settleOrNotify`'s choice of event synchronous and defer only the dispatch.
 
-### F-146 [P2] open - Publish alerts fan out with no concurrency limit and a query chain per recipient
+### F-146 [P2] fixed - Publish alerts fan out with no concurrency limit and a query chain per recipient
 
 **File:** `apps/web/src/features/notifications/server/publish-alerts.ts:126-147`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -296,6 +296,7 @@
   **Resolution:**
   **Update 2026-11-28 (fix/publish-alerts-bounded):** concurrency is capped: a publish sends at most 8 people's alerts at once (`mapInBatches`, `PUBLISH_ALERT_CONCURRENCY`), every result still collected and logged. Still open: loading contacts, preferences and throttle counts for all recipients in one query each, and bulk-inserting the in-app rows.
   **Update 2026-11-13 (re-check against dev):** still open; 51j's can-still-sign-in check adds to each recipient's chain. A batched version must keep 51j's gating and 46f's visibility rules.
+  **Update 2026-12-01 (fix/publish-alerts-batched):** fixed. A publish hands every person's alert to `sendNotificationsToMany`, which reads sign-in facts (51j), email preferences, this hour's sent emails and first names with one query each for everyone, writes all in-app rows in one insert and the sent-email records in another, and sends push and email at most 8 people at a time. Each person keeps the same rules as `sendNotification`: no account or a disabled one gets nothing, Suspended gets the in-app row only, preference and the hourly limit gate email, and a failed throttle read lets email go as before. 46f's visibility is still decided per person before the batch. The email itself is rendered by one helper shared with `sendNotification`. Tests: `sender.bulk.test.ts` (fixed query count for 40 people, concurrency, per-person gating) and `publish-alerts.test.ts`.
 
 ### F-147 [P2] unverified - Publish reads every cell in the period, not only the changed ones
 
