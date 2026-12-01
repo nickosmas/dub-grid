@@ -38,7 +38,6 @@ interface CoverageCellDetailProps {
   busy: boolean;
   onApply: (suggestion: CoverageSuggestionView["suggestion"]) => void;
   onFillSpot: () => void;
-  onShowInGrid: () => void;
 }
 
 export function stillNeededText(cell: CoverageMatrixCell): string {
@@ -67,7 +66,6 @@ export function CoverageCellDetail({
   busy,
   onApply,
   onFillSpot,
-  onShowInGrid,
 }: CoverageCellDetailProps) {
   const isActionable = canEditShifts && cell.kind === "short" && !cell.past;
   const showFill = isActionable && fill.canFill;
@@ -179,20 +177,11 @@ export function CoverageCellDetail({
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        {showFill && (
-          <Button type="button" className="dg-btn dg-btn-primary" onClick={onFillSpot}>
-            Fill a spot
-          </Button>
-        )}
-        <Button
-          type="button"
-          className={`dg-btn dg-btn-secondary${showFill ? "" : " col-span-2"}`}
-          onClick={onShowInGrid}
-        >
-          Show in grid
+      {showFill && (
+        <Button type="button" className="dg-btn dg-btn-primary w-full" onClick={onFillSpot}>
+          Fill a spot
         </Button>
-      </div>
+      )}
     </section>
   );
 }
