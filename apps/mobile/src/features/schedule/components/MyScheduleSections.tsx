@@ -15,7 +15,6 @@ import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { CardActionRows } from "./CardActionRows";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { WeekDayLabel } from "./WeekDayLabel";
-import { groupFreeDays, type WeekRow } from "../lib/free-days";
 import type {
   PendingRequestAction,
   RequestActionBody,
@@ -90,7 +89,7 @@ import type {
   MobileScheduleEntrySegment,
   MobileShiftRequest,
 } from "@dubgrid/contracts";
-import { createStyles } from "../screens/scheduleScreenStyles";
+import { createHeroSurfaceStyles, createStyles } from "../screens/scheduleScreenStyles";
 import {
   getOpenShiftAbsenceTypeId,
   getOpenShiftFocusAreaName,
@@ -539,14 +538,20 @@ export function PreviousShiftRow({
 function MeHeroShiftmates({
   entries,
   isLast,
+  surface = false,
 }: {
   entries: MobileScheduleEntry[];
   /** Nothing follows it on the card, so it sits on the card's corner curve. */
   isLast: boolean;
+  surface?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const surfaceStyles = useMemo(
+    () => createHeroSurfaceStyles(mobileColors, isDark),
+    [mobileColors, isDark],
+  );
 
   if (entries.length === 0) {
     return null;
@@ -554,11 +559,13 @@ function MeHeroShiftmates({
 
   const visibleEntries = entries.slice(0, 3);
   const overflowCount = entries.length - visibleEntries.length;
-  const collaboratorBackground = {
-    backgroundColor: isDark
-      ? HERO_COLLABORATOR_BACKGROUND_DARK
-      : HERO_COLLABORATOR_BACKGROUND_LIGHT,
-  };
+  const collaboratorBackground = surface
+    ? surfaceStyles.collaborators
+    : {
+        backgroundColor: isDark
+          ? HERO_COLLABORATOR_BACKGROUND_DARK
+          : HERO_COLLABORATOR_BACKGROUND_LIGHT,
+      };
 
   return (
     <View
@@ -569,8 +576,14 @@ function MeHeroShiftmates({
       ]}
     >
       <View style={styles.meHeroCollaboratorLabelRow}>
-        <Ionicons color={mobileOnAccent.tertiary} name="people-outline" size={22} />
-        <Text style={styles.meHeroCollaboratorLabel}>Working with</Text>
+        <Ionicons
+          color={surface ? mobileColors.textSecondary : mobileOnAccent.tertiary}
+          name="people-outline"
+          size={22}
+        />
+        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.secondary]}>
+          Working with
+        </Text>
       </View>
       <View style={styles.meHeroAvatarStack}>
         {visibleEntries.map((entry, index) => {
@@ -670,6 +683,7 @@ export function MeHeroCard({
   hasWeekItems = false,
   weekDays,
   onPress,
+  surface = false,
 }: {
   currentDate: string;
   currentTime: string;
@@ -682,10 +696,19 @@ export function MeHeroCard({
   /** The week on screen, so the empty scene's day letters and marks match it. */
   weekDays?: readonly MobileScheduleWeekDay[];
   onPress?: () => void;
+  /** White with dark text, on Home's glass top, instead of the blue card. */
+  surface?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const surfaceStyles = useMemo(
+    () => createHeroSurfaceStyles(mobileColors, isDark),
+    [mobileColors, isDark],
+  );
+  const sf = surface ? surfaceStyles : null;
+  const inverse = !surface;
+  const rowIconColor = surface ? mobileColors.textSecondary : mobileOnAccent.secondary;
 
   if (!featuredItem) {
     // Late in a week that had shifts, "nothing scheduled this week" sat over
@@ -754,10 +777,10 @@ export function MeHeroCard({
   const heroChangeLabel = getShiftChangeLabel(heroChange);
   const badgeDotStyle =
     status === "active"
-      ? styles.meHeroBadgeDotActive
+      ? [styles.meHeroBadgeDotActive, sf?.dotActive]
       : status === "away" || status === "empty"
-        ? styles.meHeroBadgeDotMuted
-        : styles.meHeroBadgeDotScheduled;
+        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
+        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
 
   const cardContent = (
     <View style={styles.meHeroContent}>
@@ -768,7 +791,7 @@ export function MeHeroCard({
               <View style={styles.meHeroBadgeRow}>
                 <View style={styles.meHeroBadge}>
                   <View style={[styles.meHeroBadgeDot, badgeDotStyle]} />
-                  <Text fit="compact" style={styles.meHeroBadgeText}>
+                  <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
                     {badgeLabel}
                   </Text>
                 </View>
@@ -776,17 +799,19 @@ export function MeHeroCard({
             ) : null}
             {shouldShowShiftName || shouldShowHeroSplitBadge || heroChangeLabel ? (
               <View style={styles.meHeroTitleRow}>
-                {shouldShowShiftName ? <Text style={styles.meHeroTitle}>{heroTitle}</Text> : null}
+                {shouldShowShiftName ? (
+                  <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
+                ) : null}
                 {heroChangeLabel ? (
                   <View style={styles.meHeroTitleBadgeSlot}>
-                    <ShiftChangeBadge change={heroChange} inverse />
+                    <ShiftChangeBadge change={heroChange} inverse={inverse} />
                   </View>
                 ) : null}
                 {shouldShowHeroSplitBadge ? (
                   <View style={styles.meHeroTitleBadgeSlot}>
                     <SplitShiftBadge
                       count={splitShiftCount}
-                      inverse
+                      inverse={inverse}
                       label={
                         heroSplitChangeLabel
                           ? `${heroSplitShiftLabel ?? "Shift"} · ${heroSplitChangeLabel}`
@@ -802,12 +827,17 @@ export function MeHeroCard({
                 <MeTypePill
                   chip={typeChip}
                   compact
-                  inverseLabel
+                  inverseLabel={inverse}
                   isMentored={featuredItem.segment.isMentored === true}
                   titleScale="hero"
                 />
                 {heroRestOfDayChip ? (
-                  <MeTypePill chip={heroRestOfDayChip} compact inverseLabel titleScale="hero" />
+                  <MeTypePill
+                    chip={heroRestOfDayChip}
+                    compact
+                    inverseLabel={inverse}
+                    titleScale="hero"
+                  />
                 ) : null}
               </View>
             ) : featuredItem.segment.isMentored ? (
@@ -815,11 +845,14 @@ export function MeHeroCard({
             ) : null}
           </View>
           {heroDateParts ? (
-            <View accessibilityLabel={heroDateLabel ?? undefined} style={styles.meHeroDateTile}>
-              <Text fit="fixed" style={styles.meHeroDateWeekday}>
+            <View
+              accessibilityLabel={heroDateLabel ?? undefined}
+              style={[styles.meHeroDateTile, sf?.dateTile]}
+            >
+              <Text fit="fixed" style={[styles.meHeroDateWeekday, sf?.dateWeekday]}>
                 {heroDateParts.weekdayLabel}
               </Text>
-              <Text fit="fixed" style={styles.meHeroDateDay}>
+              <Text fit="fixed" style={[styles.meHeroDateDay, sf?.primary]}>
                 {heroDateParts.dayLabel}
               </Text>
             </View>
@@ -830,12 +863,8 @@ export function MeHeroCard({
         <View style={styles.meHeroContextGroup}>
           {focusAreaName ? (
             <View style={styles.meHeroAreaRow}>
-              <Ionicons
-                color={mobileOnAccent.secondary}
-                name="location-outline"
-                size={HERO_ROW_ICON_SIZE}
-              />
-              <Text fit="compact" style={styles.meHeroAreaLabel}>
+              <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
+              <Text fit="compact" style={[styles.meHeroAreaLabel, sf?.secondary]}>
                 {focusAreaName}
               </Text>
             </View>
@@ -843,18 +872,16 @@ export function MeHeroCard({
           {timeRange ? (
             <View style={styles.meHeroScheduleRow}>
               <View style={styles.meHeroTimeRow}>
-                <Ionicons
-                  color={mobileOnAccent.secondary}
-                  name="time-outline"
-                  size={HERO_ROW_ICON_SIZE}
-                />
-                <Text style={styles.meHeroTimeText}>{timeRange}</Text>
+                <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
+                <Text style={[styles.meHeroTimeText, sf?.primary]}>{timeRange}</Text>
               </View>
-              {timing ? <Text style={styles.meHeroProgressLabel}>{timing.label}</Text> : null}
+              {timing ? (
+                <Text style={[styles.meHeroProgressLabel, sf?.secondary]}>{timing.label}</Text>
+              ) : null}
             </View>
           ) : null}
           {timing?.progress != null ? (
-            <View style={styles.meHeroProgressTrack}>
+            <View style={[styles.meHeroProgressTrack, sf?.progressTrack]}>
               <AnimatedMeterFill
                 percent={Math.max(timing.progress, 0.08) * 100}
                 style={styles.meHeroProgressFill}
@@ -867,14 +894,14 @@ export function MeHeroCard({
         <View style={styles.meHeroNotesRow}>
           <MaterialCommunityIcons
             accessibilityElementsHidden
-            color={mobileOnAccent.secondary}
+            color={rowIconColor}
             importantForAccessibility="no-hide-descendants"
             name="note-outline"
             size={HERO_ROW_ICON_SIZE}
             style={styles.meHeroNotesIcon}
           />
           <ScheduleNoteLabels
-            inverse
+            inverse={inverse}
             notes={heroNotes}
             showIcon={false}
             style={styles.meHeroNotesList}
@@ -882,11 +909,15 @@ export function MeHeroCard({
           />
         </View>
       ) : null}
-      <MeHeroShiftmates entries={shiftmates} isLast={heroSplitSegments.segments.length === 0} />
+      <MeHeroShiftmates
+        entries={shiftmates}
+        isLast={heroSplitSegments.segments.length === 0}
+        surface={surface}
+      />
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
-          inverse
+          inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
             <JobPill
@@ -920,11 +951,13 @@ export function MeHeroCard({
     </View>
   );
 
-  const heroGradient = <HeroCardBackdrop isDark={isDark} />;
-  const heroCardThemeStyle = {
-    backgroundColor: isDark ? HERO_CARD_BACKGROUND_DARK : HERO_CARD_BACKGROUND_LIGHT,
-    shadowColor: isDark ? HERO_CARD_SHADOW_DARK : HERO_CARD_SHADOW_LIGHT,
-  };
+  const heroGradient = surface ? null : <HeroCardBackdrop isDark={isDark} />;
+  const heroCardThemeStyle = surface
+    ? surfaceStyles.card
+    : {
+        backgroundColor: isDark ? HERO_CARD_BACKGROUND_DARK : HERO_CARD_BACKGROUND_LIGHT,
+        shadowColor: isDark ? HERO_CARD_SHADOW_DARK : HERO_CARD_SHADOW_LIGHT,
+      };
 
   return (
     <View style={styles.meSectionBlock}>
@@ -1004,31 +1037,13 @@ export function UpcomingShiftsSection({
     items: itemsByDate.get(day.date) ?? [],
     deletedEntries: deletedEntriesByDate.get(day.date) ?? [],
   }));
-  // On the phone free days in a row read as one row. Beside the day on an open
-  // iPhone Duo each day stays its own row, since it's what you tap to see it.
-  const rows: WeekRow[] = inSplit
-    ? groupedItems.map((group) => ({ kind: "day", date: group.date }))
-    : groupFreeDays(
-        groupedItems.map((group) => ({
-          date: group.date,
-          free: group.items.length === 0,
-          changed: group.deletedEntries.length > 0,
-        })),
-        todayDate,
-      );
-  const groupsByDate = new Map(groupedItems.map((group) => [group.date, group]));
 
   return (
     // No heading: Home's title already names the week, and its hours sit
     // under that title.
     <View accessibilityLabel="Your week" style={styles.upcomingSectionBlock}>
       <View style={[styles.upcomingShiftsCard, inSplit && styles.upcomingShiftsCardSplit]}>
-        {rows.map((row, groupIndex) => {
-          if (row.kind !== "day") {
-            return <FreeDaysRow key={row.from} first={groupIndex === 0} row={row} />;
-          }
-          const group = groupsByDate.get(row.date);
-          if (!group) return null;
+        {groupedItems.map((group, groupIndex) => {
           const isToday = group.date === todayDate;
           // Beside the day on an open iPhone Duo the rows are compact, and the
           // picked day's gray, not a tint, marks where you are.
@@ -1038,7 +1053,9 @@ export function UpcomingShiftsSection({
                 styles.upcomingDateGroup,
                 isToday && styles.upcomingShiftRowToday,
                 isToday && groupIndex === 0 && styles.upcomingShiftRowTodayFirst,
-                isToday && groupIndex === rows.length - 1 && styles.upcomingShiftRowTodayLast,
+                isToday &&
+                  groupIndex === groupedItems.length - 1 &&
+                  styles.upcomingShiftRowTodayLast,
               ];
           const besidePick =
             group.date === highlightedDate ||
@@ -1301,35 +1318,6 @@ export function UpcomingShiftsSection({
             </View>
           );
         })}
-      </View>
-    </View>
-  );
-}
-
-/** Free days in a row as one row. */
-function FreeDaysRow({ row, first }: { row: Extract<WeekRow, { kind: "free" }>; first: boolean }) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-
-  return (
-    <View
-      accessibilityLabel={`Unscheduled ${formatCompactScheduleDate(row.from)} to ${formatCompactScheduleDate(row.to)}`}
-      style={styles.upcomingDateGroup}
-      testID={`upcoming-free-days-${row.from}`}
-    >
-      {first ? null : <View style={styles.upcomingDaySeparator} />}
-      <View style={[styles.upcomingDateColumn, styles.upcomingFreeRangeDates]}>
-        <WeekDayLabel date={row.from} />
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.upcomingFreeRangeDash}>
-          -
-        </Text>
-        <WeekDayLabel date={row.to} />
-      </View>
-      <View style={styles.upcomingFreeRangeCopy}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.upcomingUnscheduledTitle}>
-          Unscheduled
-        </Text>
       </View>
     </View>
   );

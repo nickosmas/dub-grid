@@ -11,13 +11,32 @@ import {
 } from "./scenes";
 import { daySceneShapes, type EmptySceneDay } from "./day-scene";
 import { weekSceneShapes, type EmptySceneWeek } from "./week-scene";
+import { circleOutline, fitDash, measurePath, rectOutline } from "./outline";
 
 /** Inside a card the scene draws at this share of its page size. */
 const CARD_SCALE = 0.6;
 
+/**
+ * Scales land on twentieths, where 200 by 140 is still whole points in both
+ * directions: the drawing keeps its exact proportions, with no fractional
+ * offset from centring it in a box of another shape.
+ */
+export function snapEmptySceneScale(scale: number): number {
+  return Math.max(1, Math.floor(scale * 20 + 1e-6)) / 20;
+}
+
 /** The drawing's height at full size. */
 export function getEmptySceneHeight(size: "page" | "card"): number {
   return EMPTY_SCENE_HEIGHT * (size === "card" ? CARD_SCALE : 1);
+}
+
+/** The height the drawing takes on screen at this share of its size. */
+export function getShownEmptySceneHeight(size: "page" | "card", fit: number): number {
+  return Math.round(EMPTY_SCENE_HEIGHT * sceneScale(size, fit));
+}
+
+function sceneScale(size: "page" | "card", fit: number): number {
+  return snapEmptySceneScale((size === "card" ? CARD_SCALE : 1) * fit);
 }
 
 /**
@@ -42,7 +61,7 @@ export const EmptyScene = memo(function EmptyScene({
   day?: EmptySceneDay;
 }) {
   const mobileColors = useMobileColors();
-  const scale = (size === "card" ? CARD_SCALE : 1) * fit;
+  const scale = sceneScale(size, fit);
   const paint = {
     ink: mobileColors.emptySceneInk,
     ground: size === "card" ? mobileColors.surface : mobileColors.background,
@@ -75,14 +94,16 @@ function sceneShapes(
 }
 
 function renderShape(shape: EmptySceneShape, key: number, paint: { ink: string; ground: string }) {
+  const dashed = shape.dash ? dashedOutline(shape) : null;
   const common = {
     fill: shape.fill ? paint[shape.fill] : "none",
     stroke: shape.stroke ? paint[shape.stroke] : undefined,
     strokeWidth: shape.strokeWidth,
-    strokeDasharray: shape.dash,
+    strokeDasharray: dashed?.dash ?? shape.dash,
     strokeLinecap: shape.linecap,
     transform: shape.transform,
   };
+  if (dashed) return <Path {...common} d={dashed.d} key={key} />;
   switch (shape.shape) {
     case "rect":
       return (
@@ -117,4 +138,17 @@ function renderShape(shape: EmptySceneShape, key: number, paint: { ink: string; 
         </Text>
       );
   }
+}
+
+/** A dashed shape as a path that starts where SVG's does, with its dashes evened out. */
+function dashedOutline(shape: EmptySceneShape): { d: string; dash: string } | null {
+  if (!shape.dash || shape.shape === "text") return null;
+  const d =
+    shape.shape === "rect"
+      ? rectOutline(shape.x, shape.y, shape.width, shape.height, shape.rx)
+      : shape.shape === "circle"
+        ? circleOutline(shape.cx, shape.cy, shape.r)
+        : shape.d;
+  const measured = measurePath(d);
+  return { d, dash: measured ? fitDash(shape.dash, measured.length, measured.closed) : shape.dash };
 }

@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import {
   useFonts,
+  Inter_300Light,
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
@@ -254,6 +255,7 @@ export default function RootLayout() {
   // Hold the splash screen until product Inter and the DM Sans wordmark load.
   // If bundled font loading errors, still proceed so the app remains usable.
   const [fontsLoaded, fontsError] = useFonts({
+    Inter_300Light,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,

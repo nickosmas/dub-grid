@@ -38,6 +38,7 @@ vi.mock("@expo-google-fonts/inter", () => ({
     fontState.loadedMaps.push(fonts);
     return fontState.result;
   },
+  Inter_300Light: "Inter_300Light",
   Inter_400Regular: "Inter_400Regular",
   Inter_500Medium: "Inter_500Medium",
   Inter_600SemiBold: "Inter_600SemiBold",
@@ -259,6 +260,7 @@ describe("RootLayout", () => {
       card: "#F4F4F8",
     });
     expect(fontState.loadedMaps.at(-1)).toEqual({
+      Inter_300Light: "Inter_300Light",
       Inter_400Regular: "Inter_400Regular",
       Inter_500Medium: "Inter_500Medium",
       Inter_600SemiBold: "Inter_600SemiBold",
