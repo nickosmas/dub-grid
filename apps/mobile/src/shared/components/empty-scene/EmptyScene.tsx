@@ -21,10 +21,12 @@ const CARD_SCALE = 0.6;
  * on the page it is the scenes' gray (#C7C7CC light, #48484A dark), on a card
  * a step lighter or darker, and on Home's blue a deeper or paler blue, always
  * the same step from its background. Details are cut through it, not painted.
+ * A colored ground, such as Home's blue wash, takes a stronger layer: the same
+ * step reads as much less on a mid-tone blue than on the near-white page.
  */
 export const EMPTY_SCENE_SHADE = {
-  light: { color: "#000000", opacity: 0.18 },
-  dark: { color: "#FFFFFF", opacity: 0.28 },
+  light: { color: "#000000", opacity: 0.18, tintedOpacity: 0.36 },
+  dark: { color: "#FFFFFF", opacity: 0.28, tintedOpacity: 0.36 },
 } as const;
 
 /**
@@ -60,6 +62,7 @@ export const EmptyScene = memo(function EmptyScene({
   week,
   day,
   fit = 1,
+  tinted = false,
 }: {
   kind: EmptySceneKind;
   size?: "page" | "card";
@@ -69,6 +72,8 @@ export const EmptyScene = memo(function EmptyScene({
   week?: EmptySceneWeek;
   /** The day the screen is on, for the day scene's tile. */
   day?: EmptySceneDay;
+  /** Sits on a colored ground, such as Home's blue wash, rather than the page or a card. */
+  tinted?: boolean;
 }) {
   const shade = EMPTY_SCENE_SHADE[useIsDarkMode() ? "dark" : "light"];
   const scale = sceneScale(size, fit);
@@ -82,7 +87,12 @@ export const EmptyScene = memo(function EmptyScene({
       width={Math.round(EMPTY_SCENE_WIDTH * scale)}
     >
       <Defs>{cuts}</Defs>
-      <G fill="none" opacity={shade.opacity} strokeLinecap="round" strokeLinejoin="round">
+      <G
+        fill="none"
+        opacity={tinted ? shade.tintedOpacity : shade.opacity}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         {layer}
       </G>
     </Svg>

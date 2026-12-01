@@ -34,6 +34,7 @@ export function EmptyStateCard({
   scene,
   sceneWeek,
   sceneDay,
+  sceneTinted = false,
   title,
   body,
   actionLabel,
@@ -47,6 +48,8 @@ export function EmptyStateCard({
   sceneWeek?: EmptySceneWeek;
   /** The day the screen is on, so a day scene names it. */
   sceneDay?: EmptySceneDay;
+  /** The drawing sits on a colored ground, such as Home's blue wash. */
+  sceneTinted?: boolean;
   title: string;
   body?: string;
   actionLabel?: string;
@@ -113,6 +116,7 @@ export function EmptyStateCard({
             day={sceneDay}
             fit={fit}
             kind={scene}
+            tinted={sceneTinted}
             size={compact ? "card" : "page"}
             week={sceneWeek}
           />
