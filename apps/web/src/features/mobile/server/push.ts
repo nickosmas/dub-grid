@@ -17,6 +17,7 @@ export async function upsertMobilePushToken(input: {
   platform: MobilePushPlatform;
   expoPushToken: string;
   disabled?: boolean;
+  sessionId?: string | null;
 }): Promise<void> {
   await upsertMobilePushTokenRow(getServiceClient(), input);
 }

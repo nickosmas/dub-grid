@@ -12,6 +12,9 @@ export type MobilePushTokenContext = {
   user: {
     id: string;
   };
+  claims: {
+    session_id?: string;
+  };
 };
 
 export async function markMobileNotificationRead(
@@ -74,6 +77,7 @@ export async function registerMobilePushToken(
       platform: "ios" | "android";
       expoPushToken: string;
       disabled?: boolean;
+      sessionId: string | null;
     }) => Promise<void>;
   },
 ): Promise<{ success: true }> {
@@ -83,6 +87,7 @@ export async function registerMobilePushToken(
     platform: input.platform,
     expoPushToken: input.expoPushToken,
     disabled: input.disabled,
+    sessionId: auth.claims.session_id ?? null,
   });
 
   return { success: true };
