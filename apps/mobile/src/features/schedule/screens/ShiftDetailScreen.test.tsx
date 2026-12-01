@@ -515,12 +515,11 @@ describe("ShiftDetailScreen", () => {
     expect(detailCardText!.indexOf("ICU")).toBeLessThan(
       detailCardText!.indexOf("7:00 AM - 3:00 PM"),
     );
-    expect(
-      within(screen.getByTestId("shift-detail-card")).queryByText("Focus area"),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("shift-detail-card")).queryByText("Shift time"),
-    ).toBeInTheDocument();
+    // As on Home's shift card, the rows show no labels; they are read aloud.
+    const detailCard = within(screen.getByTestId("shift-detail-card"));
+    expect(detailCard.queryByText("Focus area")).not.toBeInTheDocument();
+    expect(detailCard.getByLabelText("Focus area ICU")).toBeInTheDocument();
+    expect(detailCard.getByLabelText("Shift time 7:00 AM - 3:00 PM")).toBeInTheDocument();
     expect(screen.queryByText("Published by")).not.toBeInTheDocument();
     expect(screen.queryByText("Focus Areas")).not.toBeInTheDocument();
     expect(screen.queryByText("Employee")).not.toBeInTheDocument();

@@ -233,8 +233,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       color: mobileColors.textInverse,
       textTransform: "uppercase",
     },
+    // Compact beside the title (owner, 2026-12-01); the detail's tile matches.
     meHeroDateTile: {
-      minWidth: 58,
+      minWidth: 40,
       borderRadius: ME_HERO_DATE_TILE_RADIUS,
       borderCurve: "continuous",
       borderWidth: 1,
@@ -242,16 +243,15 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileOnAccent.fill,
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: 8,
+      paddingHorizontal: mobileSpace.sm,
+      paddingVertical: mobileSpace.xs,
     },
     meHeroDateWeekday: {
-      ...mobileText.label,
+      ...mobileText.micro,
       color: mobileOnAccent.tertiary,
     },
     meHeroDateDay: {
-      ...mobileText.heroMetric,
+      ...mobileText.sectionTitle,
       color: mobileColors.textInverse,
     },
     meHeroTitle: {

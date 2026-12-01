@@ -71,9 +71,11 @@ export function HomeGlassGreeting({
           <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
             {formatHomeDateLine(todayDate)}
           </Text>
+          {/* Its designed size at any text size, but free to take two lines:
+              `fit` would also hold it to one. */}
           <Text
             accessibilityRole="header"
-            fit="fixed"
+            allowFontScaling={false}
             numberOfLines={oneLine ? 1 : undefined}
             style={[styles.greeting, ink.primary(tone)]}
           >

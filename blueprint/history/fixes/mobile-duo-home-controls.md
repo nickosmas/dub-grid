@@ -39,8 +39,14 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
 - **Never cut short, never resized:** a stretched segmented control gives
   each segment at least its widest label's width, so no label truncates
   (the Duo header's width is a minimum). Home's greeting, My schedule | Team
-  and the Week | Month menu keep their designed size whatever the system
+  the Week | Month menu and every job pill keep their designed size whatever the system
   text size, as the hours figure and week caption already did.
+
+- **Shift detail reads like Home's shift card:** the same status line
+  (On duty, Upcoming, Scheduled, Away, from one shared helper), a title that
+  wraps with its Edited pill after it instead of truncating, plain icon rows
+  with no visible labels (still read aloud), the same date tile and card
+  shape. The date tile is much smaller on both.
 
 ### Tried and dropped
 

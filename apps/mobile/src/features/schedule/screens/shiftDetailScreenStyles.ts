@@ -1,7 +1,6 @@
 import { StyleSheet } from "react-native";
 import {
   mobileAvatarText,
-  mobileElevation,
   mobileElevationExtent,
   mobileRadii,
   mobileRadius,
@@ -22,25 +21,36 @@ export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
   Math.max(8, ACTION_SEGMENT_PANEL_RADIUS - ACTION_SEGMENT_PANEL_PADDING / 2),
 );
 
+// Home's shift card geometry (`scheduleScreenStyles`), so the detail matches it.
+const HERO_PADDING = mobileSpace.lg;
+const HERO_DATE_TILE_RADIUS = mobileRadius.md;
+const HERO_CARD_RADIUS = HERO_PADDING + HERO_DATE_TILE_RADIUS;
+
 /**
  * The stylesheet for the shift-detail screen's screen. Split out of the screen file
  * purely for size; this is a move, not a rewrite.
  */
 export const createStyles = (mobileColors: MobileColors, isDark = false) =>
   StyleSheet.create({
+    // Home's shift card on its white surface (`meHeroCard` with the surface
+    // styles): the same corner, padding and soft drop, so the two read as one.
     shiftDetailCard: {
       backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      // Borderless in light mode, hairline in dark: matches the shared Card.
-      borderWidth: isDark ? 1 : 0,
+      borderRadius: HERO_CARD_RADIUS,
+      borderCurve: "continuous",
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
       // The card is the first thing in the scroll view, whose top edge clips;
       // the token's upward reach is the room its shadow needs.
       marginTop: mobileElevationExtent("card", isDark).top,
       marginBottom: 8,
-      padding: mobileSpace.xl,
+      padding: HERO_PADDING,
       gap: mobileSpace.lg,
-      ...mobileElevation("card", isDark),
+      shadowColor: isDark ? "transparent" : "rgba(15, 23, 42, 0.08)",
+      shadowOffset: { width: 0, height: 16 },
+      shadowOpacity: 1,
+      shadowRadius: 20,
+      elevation: 5,
     },
     detailSummaryRow: {
       flexDirection: "row",
@@ -68,6 +78,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       flexDirection: "row",
       alignItems: "center",
+      flexWrap: "wrap",
       gap: mobileSpace.sm,
     },
     detailHeroPillRow: {
@@ -185,19 +196,8 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     // the way the profile rows do. Its bordered predecessor was dropped when
     // the shared Card lost its icon frame; this one carries no stroke.
     detailIconTile: {
-      width: 32,
-      height: 32,
-      // A rounded square, not a circle: the same 10-on-32 the profile rows use,
-      // so the tile reads as a frame the glyph sits in rather than a bubble.
-      borderRadius: mobileRadius.lg,
       alignItems: "center",
       justifyContent: "center",
-    },
-    detailIconTileBlue: {
-      backgroundColor: mobileColors.brandSoft,
-    },
-    detailIconTileGreen: {
-      backgroundColor: mobileColors.successSoft,
     },
     detailInfoCopy: {
       flex: 1,
@@ -208,8 +208,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textMuted,
     },
+    // Home's shift card: the focus area in the row title's size, quieter.
     detailInfoValue: {
-      ...mobileText.body,
+      ...mobileText.rowTitle,
       color: mobileColors.textSecondary,
     },
     detailNoteGroups: {
@@ -222,8 +223,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.bodyStrong,
       color: mobileColors.textSecondary,
     },
+    // Home's shift card: the time is the row that stands out.
     detailTimeValue: {
-      ...mobileText.rowTitle,
+      ...mobileText.sectionTitle,
       color: mobileColors.textPrimary,
     },
     previousShiftSheetDetails: {
@@ -263,26 +265,27 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
+    // Home's shift card's date tile.
     detailDateTile: {
-      alignSelf: "center",
+      alignSelf: "flex-start",
       flexShrink: 0,
-      minWidth: 58,
-      borderRadius: mobileRadii.control,
+      minWidth: 40,
+      borderRadius: HERO_DATE_TILE_RADIUS,
+      borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: mobileColors.borderSubtle,
-      backgroundColor: mobileColors.surfaceMuted,
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surfaceSecondary,
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: 8,
+      paddingHorizontal: mobileSpace.sm,
+      paddingVertical: mobileSpace.xs,
     },
     detailDateWeekday: {
-      ...mobileText.label,
-      color: mobileColors.textPrimary,
+      ...mobileText.micro,
+      color: mobileColors.textSecondary,
     },
     detailDateDay: {
-      ...mobileText.heroMetric,
+      ...mobileText.sectionTitle,
       color: mobileColors.textPrimary,
     },
     detailFootnote: {
