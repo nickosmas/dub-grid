@@ -7,6 +7,7 @@ import {
   formatFirstDay,
   plannedReturn,
 } from "@dubgrid/domain";
+import { buildInitialPermissions, countPermissionLevels } from "@dubgrid/authz";
 import { Button } from "@/components/Button";
 import { MaybeHint } from "@/components/ui/hint";
 import { formatDateTimeLabel } from "@/lib/client-facing";
@@ -174,7 +175,10 @@ export function AccessCard({
   ) : (
     <Missing>None</Missing>
   );
-  const permissionValues = adminPermissions ? Object.values(adminPermissions) : [];
+  // Counted as the editor shows them, not by the stored keys behind them (F-246).
+  const permissionCount = adminPermissions
+    ? countPermissionLevels(buildInitialPermissions(adminPermissions))
+    : null;
   // Inviting lives on the invite card beside the status, not here.
   const action = onEditAccess ? (
     <Button type="button" className="dg-btn dg-btn-secondary dg-btn-sm" onClick={onEditAccess}>
@@ -186,10 +190,10 @@ export function AccessCard({
     <AboutCard title="Access" action={action}>
       <dl className="m-0 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <InfoField label="Access role">{access}</InfoField>
-        {orgRole === "admin" && permissionValues.length > 0 ? (
+        {orgRole === "admin" && permissionCount ? (
           <InfoField label="Permissions">
             <span className="dg-tabular-nums">
-              {permissionValues.filter(Boolean).length} of {permissionValues.length}
+              {permissionCount.enabled} of {permissionCount.total}
             </span>
           </InfoField>
         ) : null}

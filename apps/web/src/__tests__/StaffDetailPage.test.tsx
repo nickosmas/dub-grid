@@ -22,6 +22,7 @@ import {
 } from "@/features/organization/client";
 import { fetchCorrections, fetchRecurringShifts } from "@/features/schedule/client";
 import { resolvePeriodPreset } from "@/lib/period-presets";
+import { periodGridRange } from "@/components/staff-detail/PersonMonthCalendar";
 import {
   formatPersonPeriodLabel,
   localIsoToday,
@@ -456,7 +457,8 @@ describe("StaffDetailPage", () => {
 
   it("loads only the period on Schedule, with no separate week strip", async () => {
     mockSearchParams = new URLSearchParams("tab=schedule");
-    const month = monthPeriod(localIsoToday()).range;
+    // One load: the month's whole weeks, which the calendar reads too (F-168).
+    const month = periodGridRange(monthPeriod(localIsoToday()).range);
     render(<StaffDetailPage employeeId="emp-1" />);
 
     await screen.findByText("Internal notes");
@@ -470,6 +472,7 @@ describe("StaffDetailPage", () => {
         month.endDate,
       ),
     );
+    expect(mockedFetchEmployeeShifts).toHaveBeenCalledTimes(1);
     const week = resolvePeriodPreset("current-week", null)!;
     expect(mockedFetchEmployeeShifts).not.toHaveBeenCalledWith(
       "emp-1",
@@ -485,6 +488,7 @@ describe("StaffDetailPage", () => {
     mockSearchParams = new URLSearchParams("tab=schedule");
     const month = monthPeriod(localIsoToday());
     const previous = stepPersonPeriod(month, -1).range;
+    const previousLoad = periodGridRange(previous);
 
     render(<StaffDetailPage employeeId="emp-1" />);
 
@@ -504,8 +508,8 @@ describe("StaffDetailPage", () => {
         "org-1",
         expect.any(Map),
         expect.any(Map),
-        previous.startDate,
-        previous.endDate,
+        previousLoad.startDate,
+        previousLoad.endDate,
       ),
     );
 

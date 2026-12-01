@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { sharedShiftFocusArea } from "@dubgrid/domain";
@@ -16,19 +15,14 @@ import type { AssignmentDefinition, ShiftMap } from "@/types";
 
 interface PersonMonthCalendarProps {
   employeeId: string;
-  /** The period's shifts; undefined while they load. */
+  /**
+   * The period's shifts across `periodGridRange(range)`, so days around the
+   * period show theirs too; undefined while they load.
+   */
   shifts: ShiftMap | undefined;
   range: { startDate: string; endDate: string };
   today: string;
   lookups: ShiftRecordLookups;
-  /**
-   * Loads the whole month on screen, so days around the period show their
-   * shifts too. Without it only the period's days are filled.
-   */
-  loadMonth?: {
-    key: readonly unknown[];
-    load: (startDate: string, endDate: string) => Promise<ShiftMap>;
-  };
 }
 
 interface CalendarPill {
@@ -73,6 +67,24 @@ export function monthWeeks(month: string): string[][] {
   return weeks;
 }
 
+/**
+ * Every day the calendar can show for a period: whole weeks around each month
+ * the period touches. The page loads the period across these days, so the
+ * calendar needs no load of its own (F-168).
+ */
+export function periodGridRange(range: { startDate: string; endDate: string }): {
+  startDate: string;
+  endDate: string;
+} {
+  const months = monthsInRange(range);
+  const first = monthWeeks(months[0] ?? range.startDate.slice(0, 7));
+  const last = monthWeeks(months.at(-1) ?? range.endDate.slice(0, 7));
+  return {
+    startDate: first[0]?.[0] ?? range.startDate,
+    endDate: last.at(-1)?.[6] ?? range.endDate,
+  };
+}
+
 /** One person's period as a month calendar, in the schedule's own colors. */
 export function PersonMonthCalendar({
   employeeId,
@@ -80,7 +92,6 @@ export function PersonMonthCalendar({
   range,
   today,
   lookups,
-  loadMonth,
 }: PersonMonthCalendarProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -99,14 +110,7 @@ export function PersonMonthCalendar({
   const canStepBack = Boolean(month && month > periodMonths[0]);
   const canStepForward = Boolean(month && month < (periodMonths.at(-1) ?? ""));
   const weeks = useMemo(() => (month ? monthWeeks(month) : []), [month]);
-  const gridStart = weeks[0]?.[0] ?? range.startDate;
-  const gridEnd = weeks.at(-1)?.[6] ?? range.endDate;
-  const monthQuery = useQuery({
-    queryKey: [...(loadMonth?.key ?? ["person-month"]), gridStart, gridEnd],
-    queryFn: () => loadMonth!.load(gridStart, gridEnd),
-    enabled: Boolean(loadMonth && month),
-  });
-  const data = loadMonth ? (monthQuery.data ?? shifts) : shifts;
+  const data = shifts;
 
   const pillsFor = (day: string): CalendarPill[] => {
     const entry = data?.[`${employeeId}_${day}`];
@@ -221,7 +225,7 @@ export function PersonMonthCalendar({
                 const inRange = day >= range.startDate && day <= range.endDate;
                 // The period's days are full strength; the rest of the month shows
                 // what it can, dimmed, so the period stands out in its month.
-                const pills = inMonth && (inRange || loadMonth) ? pillsFor(day) : [];
+                const pills = inMonth ? pillsFor(day) : [];
                 const isToday = day === today;
                 return (
                   <div

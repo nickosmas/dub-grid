@@ -10,6 +10,7 @@ import ProgressBar from "@/components/ProgressBar";
 import { getEmployeeDisplayName } from "@/lib/utils";
 import { PersonPageSkeleton } from "@/components/LoadingSkeletons";
 import { DeleteStaffAccountCard } from "@/components/staff-detail/DeleteStaffAccountCard";
+import { periodGridRange } from "@/components/staff-detail/PersonMonthCalendar";
 import { MoveEmailDialog, canOfferMoveToNewEmail } from "@/components/staff-detail/MoveEmailDialog";
 import { useSkeletonGate } from "@/hooks/useSkeletonGate";
 import { Button } from "@/components/Button";
@@ -883,15 +884,18 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   }, [activeTab, focusEmailOnAccount]);
 
   // The Overview counts the chosen period, loaded on its own so a long custom
-  // range never rides on the page's first load.
+  // range never rides on the page's first load. It spans the whole weeks the
+  // month calendar shows, so that calendar reads it rather than loading the
+  // same days again (F-168); every count reads only the period's own days.
+  const periodFetchRange = useMemo(() => periodGridRange(period.range), [period.range]);
   const periodShiftsQuery = useQuery<ShiftMap>({
     queryKey: orgId
       ? [
           ...queryKeys.shifts.all(orgId),
           "employee",
           employeeId,
-          period.range.startDate,
-          period.range.endDate,
+          periodFetchRange.startDate,
+          periodFetchRange.endDate,
         ]
       : ["shifts", "anon", "employee", employeeId],
     queryFn: () =>
@@ -900,8 +904,8 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         orgId!,
         assignmentLabelMapRef.current,
         absenceTypeMapRef.current,
-        period.range.startDate,
-        period.range.endDate,
+        periodFetchRange.startDate,
+        periodFetchRange.endDate,
       ),
     enabled: Boolean(orgId) && Boolean(employee) && activeTab === "schedule",
   });
@@ -1546,27 +1550,6 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
                       noteCounts={noteCountsByDate}
                       absenceTypes={absenceTypes}
                       dayOffAbsenceTypeId={dayOffAbsenceTypeId}
-                      loadMonth={
-                        orgId
-                          ? {
-                              key: [
-                                ...queryKeys.shifts.all(orgId),
-                                "employee",
-                                employeeId,
-                                "month",
-                              ],
-                              load: (startDate, endDate) =>
-                                fetchEmployeeShifts(
-                                  employeeId,
-                                  orgId,
-                                  assignmentLabelMapRef.current,
-                                  absenceTypeMapRef.current,
-                                  startDate,
-                                  endDate,
-                                ),
-                            }
-                          : undefined
-                      }
                       recurringSchedule={
                         perms.canViewRecurringShifts && orgId && showScheduleDetails
                           ? {

@@ -156,6 +156,10 @@
   `checksums.sha256` and run `npm run db:migrations:check`). Feature flags are
   seeded in `001` and created through the Gridmaster UI; a new switch is one
   INSERT in a forward migration plus a call site
+- In a policy, call `caller_org_id()`, `is_gridmaster()`, `caller_org_role()`,
+  `auth.uid()` and `check_admin_permission('<permission>')` as
+  `(SELECT ...)`, so Postgres runs them once per query rather than once per
+  row (F-141, migration 151); a live-database test fails on a bare call
 - RLS is the real security boundary; JWT verification failures for
   non-Gridmaster users must fall back to unverified decode rather than
   block login (RLS still protects the data either way)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:6da2aa628f8295548500085ea127e08f0369b051125e9799c7f36f86df4d77c7",
+  "sourceDigest": "sha256:a51f58bb2fe9978270cfd4d54fe5945d4edd03f505ee9e5735bf589571fc08ed",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5393,6 +5393,36 @@
       "sha256": "86172095f136b042afdc662dcace4738ba30d323d1eaf88e624230fa6612c7f7",
       "source": {
         "path": "supabase/migrations/148_draft_write_checks_caller_first.sql"
+      }
+    },
+    {
+      "id": "migration:149_push_tokens_end_with_their_session.sql",
+      "version": "149",
+      "name": "push_tokens_end_with_their_session",
+      "file": "149_push_tokens_end_with_their_session.sql",
+      "sha256": "ea07908bf99817cb4fe305fba2e40718fafb77144fdb7ad0928009a19f7af74b",
+      "source": {
+        "path": "supabase/migrations/149_push_tokens_end_with_their_session.sql"
+      }
+    },
+    {
+      "id": "migration:150_notification_dedupe_index.sql",
+      "version": "150",
+      "name": "notification_dedupe_index",
+      "file": "150_notification_dedupe_index.sql",
+      "sha256": "70b42c6b4cea35b013be3b82dd68de26f6667be2ed785c26e4541f261e2c43fd",
+      "source": {
+        "path": "supabase/migrations/150_notification_dedupe_index.sql"
+      }
+    },
+    {
+      "id": "migration:151_rls_helpers_once_per_query.sql",
+      "version": "151",
+      "name": "rls_helpers_once_per_query",
+      "file": "151_rls_helpers_once_per_query.sql",
+      "sha256": "7a9cab1890c99c46904b4cbc53c6bd9f7495fd42cef487bbb2a83a928d664873",
+      "source": {
+        "path": "supabase/migrations/151_rls_helpers_once_per_query.sql"
       }
     }
   ],
