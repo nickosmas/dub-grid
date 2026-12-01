@@ -125,8 +125,6 @@ const MOBILE_LIGHT = {
    * it (owner, 2026-11-30); still no border or shadow.
    */
   background: "#F4F4F8",
-  /** The one flat gray every empty-state scene is drawn in: iOS's systemGray3. */
-  emptySceneInk: "#C7C7CC",
   /**
    * A split's sidebar, beside a white content pane, as Calendar's month sits
    * on the open iPhone Duo: almost off white. iOS's #F2F2F7 and the page's
@@ -218,7 +216,6 @@ const MOBILE_DARK = {
    */
   background: "#000000",
   surface: "#1C1C1E",
-  emptySceneInk: "#48484A",
   /** The dark sidebar: iOS's secondary system background beside a black pane. */
   sidebarBackground: "#1C1C1E",
   controlNeutralBg: "#26262B",
