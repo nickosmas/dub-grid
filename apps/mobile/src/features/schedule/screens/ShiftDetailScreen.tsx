@@ -507,6 +507,9 @@ export default function ShiftDetailScreen({
     scheduleEntries.find((entry) => {
       return entry.employeeId === employeeId && entry.date === shiftDate;
     }) ?? null;
+  // A past day's shift is done: it shows what it was, not that it was new or
+  // edited. What changed below still keeps the record.
+  const shiftTagChange = shiftEntry && shiftEntry.date >= todayDateKey ? shiftEntry.change : null;
   const shouldCheckExistingRequests = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
@@ -1481,11 +1484,11 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
-                        <ShiftChangeBadge change={hasSplitShift ? null : shiftEntry.change} />
+                        <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                       </View>
                     ) : null}
                     {!hasSplitShift &&
-                    (shouldRenderTitlePills || shiftEntry.change || restOfDayChip) ? (
+                    (shouldRenderTitlePills || shiftTagChange || restOfDayChip) ? (
                       <View style={styles.detailHeroPillRow}>
                         {detailTitleChip || primarySegment?.isMentored ? (
                           <DetailHeaderJobPill
@@ -1495,7 +1498,7 @@ export default function ShiftDetailScreen({
                         ) : null}
                         {restOfDayChip ? <DetailJobPill chip={restOfDayChip} /> : null}
                         {!shouldShowDetailTitle ? (
-                          <ShiftChangeBadge change={hasSplitShift ? null : shiftEntry.change} />
+                          <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                         ) : null}
                       </View>
                     ) : null}
@@ -1512,6 +1515,7 @@ export default function ShiftDetailScreen({
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
+                  showChangeLabels={shiftTagChange != null}
                   showSegmentLabels={false}
                   suppressCountAccessibilityLabel
                   variant="detail"

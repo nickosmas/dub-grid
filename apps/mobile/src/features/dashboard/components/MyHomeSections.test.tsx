@@ -175,6 +175,41 @@ describe("MyHomeSections", () => {
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
   });
 
+  it("leaves a shift taken off a past day out of the week, and keeps a later one", () => {
+    const removed = (date: string) => {
+      const base = shift(date);
+      const previousSegments = [
+        base.segments[0],
+        {
+          ...base.segments[0],
+          shiftName: "Evening Shift",
+          startTime: "15:00:00",
+          endTime: "23:00:00",
+        },
+      ];
+      return {
+        ...base,
+        change: {
+          kind: "deleted",
+          isNewAddition: false,
+          previousPresentation: { ...base, segments: previousSegments },
+          shiftChange: null,
+        },
+      };
+    };
+    render(
+      <MyHomeSections
+        data={makeData({
+          entries: [removed("2026-04-14"), removed("2026-04-17"), shift("2026-04-18")],
+        })}
+        range={WEEK}
+        selectedDate="2026-04-16"
+      />,
+    );
+
+    expect(screen.getAllByLabelText(/^Previous shift:/)).toHaveLength(1);
+  });
+
   describe("beside the day on an open iPhone Duo", () => {
     const split = { pickShift: vi.fn(), pickDay: vi.fn(), highlightedDate: "2026-04-16" };
 

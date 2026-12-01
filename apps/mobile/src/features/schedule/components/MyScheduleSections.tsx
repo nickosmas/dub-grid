@@ -778,7 +778,12 @@ export function MeHeroCard({
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
-  const change = getScheduleEntrySegmentChange(featuredItem.entry, featuredItem.segment);
+  // A past day's shifts are done, so whether they were new or edited no
+  // longer matters, as in Your Week.
+  const isPastDay = featuredItem.date < currentDate;
+  const change = isPastDay
+    ? null
+    : getScheduleEntrySegmentChange(featuredItem.entry, featuredItem.segment);
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
   // An absence is one fact: the "Away" badge already says the kind, so the
   // card leads with the absence's own name and skips the "Absence" eyebrow
@@ -969,7 +974,9 @@ export function MeHeroCard({
             )?.label ?? null
           }
           getSegmentStatusLabel={(segment) =>
-            getShiftChangeLabel(getScheduleEntrySegmentChange(featuredItem.entry, segment))
+            isPastDay
+              ? null
+              : getShiftChangeLabel(getScheduleEntrySegmentChange(featuredItem.entry, segment))
           }
           segmentLabelIndices={heroSplitSegments.segmentLabelIndices}
           segmentLabelTotalCount={splitShiftCount}
@@ -1050,6 +1057,8 @@ export function UpcomingShiftsSection({
   items.forEach((item) => {
     const isDeleted = getScheduleEntrySegmentChange(item.entry, item.segment)?.kind === "deleted";
     if (isDeleted) {
+      // A shift taken off a day that has passed is just a day without it.
+      if (item.date < todayDate) return;
       const deletedEntries = deletedEntriesByDate.get(item.date) ?? [];
       if (!deletedEntries.includes(item.entry)) {
         deletedEntries.push(item.entry);

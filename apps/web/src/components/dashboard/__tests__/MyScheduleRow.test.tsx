@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MyScheduleRow from "@/components/dashboard/MyScheduleRow";
 import type {
   AbsenceType,
@@ -90,7 +90,55 @@ const weekDates = [
 ];
 const twoWeekDates = Array.from({ length: 14 }, (_, index) => new Date(2026, 4, 11 + index));
 
+// The week under test is still ahead, so its published changes show.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-05-10T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("MyScheduleRow", () => {
+  it("leaves a past day's published change unmarked", () => {
+    vi.setSystemTime(new Date("2026-05-12T12:00:00Z"));
+    const shift = {
+      label: "D",
+      assignmentIds: [101],
+      isDraft: false,
+      draftKind: null,
+      publishedAssignmentDefinitionIds: [101],
+      publishedLabel: "D",
+    };
+    const change = (date: string) => ({
+      empId: "emp-1",
+      date,
+      kind: "modified" as const,
+      from: [202],
+      to: [101],
+    });
+    render(
+      <MyScheduleRow
+        currentEmpId="emp-1"
+        currentPeriodShifts={{ "emp-1_2026-05-11": shift, "emp-1_2026-05-13": shift }}
+        recentPublishedChanges={
+          new Map([
+            ["emp-1_2026-05-11", change("2026-05-11")],
+            ["emp-1_2026-05-13", change("2026-05-13")],
+          ])
+        }
+        assignmentById={assignmentById}
+        absenceTypeById={absenceTypeById}
+        periodDates={weekDates}
+        periodLabel="this week"
+        orgTimeZone="UTC"
+      />,
+    );
+
+    expect(screen.getAllByLabelText("Changed shift")).toHaveLength(1);
+  });
+
   it("renders nothing when there is no linked employee", () => {
     const { container } = render(
       <MyScheduleRow

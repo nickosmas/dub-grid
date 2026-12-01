@@ -40,7 +40,7 @@ import type {
   ShiftMap,
   ScheduleNoteShift,
 } from "@/types";
-import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
+import { getIsoDateInTimeZone, type ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import {
   buildShiftChangeResolvers,
   describeCellStateChange,
@@ -99,6 +99,8 @@ type MyScheduleRowProps = Pick<
   indicatorTypes?: DashboardContentProps["indicatorTypes"];
   /** Sees draft notes, as on the schedule page. */
   isScheduleEditor?: boolean;
+  /** The organization's time zone, which decides which days have passed. */
+  orgTimeZone?: string | null;
   /** The card's wording when it shows someone else's days, as on the staff page. */
   copy?: { title: string; emptyTitle: string; emptyDescription?: string };
 };
@@ -333,11 +335,17 @@ function buildMyScheduleDay(input: {
   scheduleNotes: DashboardContentProps["scheduleNotes"];
   isScheduleEditor: boolean;
   shiftChangeResolvers: ShiftChangeResolvers;
+  todayKey: string;
 }): MyScheduleDay {
   const dateKey = formatDateKey(input.date);
   const { entry } = input;
 
-  const publishedChange = input.recentPublishedChanges.get(`${input.currentEmpId}_${dateKey}`);
+  // A past day's shifts are done, so whether they were new, edited or
+  // removed no longer matters.
+  const publishedChange =
+    dateKey < input.todayKey
+      ? undefined
+      : input.recentPublishedChanges.get(`${input.currentEmpId}_${dateKey}`);
   if (!entry && !publishedChange) {
     return { key: dateKey, dateKey, date: input.date, shifts: [] };
   }
@@ -515,6 +523,7 @@ function buildMyScheduleDays(input: {
   scheduleNotes: DashboardContentProps["scheduleNotes"];
   isScheduleEditor: boolean;
   shiftChangeResolvers: ShiftChangeResolvers;
+  todayKey: string;
 }): MyScheduleDay[] {
   return input.periodDates.map((date) =>
     buildMyScheduleDay({
@@ -532,6 +541,7 @@ function buildMyScheduleDays(input: {
       scheduleNotes: input.scheduleNotes,
       isScheduleEditor: input.isScheduleEditor,
       shiftChangeResolvers: input.shiftChangeResolvers,
+      todayKey: input.todayKey,
     }),
   );
 }
@@ -912,10 +922,12 @@ export default function MyScheduleRow({
   scheduleNotes = NO_NOTES,
   indicatorTypes = NO_INDICATOR_TYPES,
   isScheduleEditor = false,
+  orgTimeZone = null,
   copy,
 }: MyScheduleRowProps) {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
+  const todayKey = getIsoDateInTimeZone(new Date(), orgTimeZone);
   const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
   const assignmentIdByPair = useMemo(
     () =>
@@ -962,9 +974,11 @@ export default function MyScheduleRow({
             scheduleNotes,
             isScheduleEditor,
             shiftChangeResolvers,
+            todayKey,
           })
         : [],
     [
+      todayKey,
       currentEmpId,
       currentPeriodShifts,
       assignmentById,
