@@ -263,11 +263,12 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
     // L-3: push the 30-day window into the query instead of fetching the entire
     // schedule_cells table and filtering in JS (which both over-fetched and hit
     // PostgREST's silent max-rows truncation).
-    serviceClient
-      .from("schedule_cells")
-      .select("org_id, created_at, updated_at")
-      .gte("created_at", thirtyDaysAgo)
-      .then((res: { data: Array<Record<string, unknown>> | null }) => res.data ?? []),
+    selectAllPages(() =>
+      serviceClient
+        .from("schedule_cells")
+        .select("org_id, created_at, updated_at")
+        .gte("created_at", thirtyDaysAgo),
+    ),
     selectRows(
       serviceClient,
       "shift_requests",
@@ -776,13 +777,18 @@ async function selectRealOrganizations(client: QueryClient): Promise<Organizatio
 
 // PostgREST answers at most `max_rows` (1000 locally) per request and says
 // nothing when it truncates, so a plain select silently under-counts a large
-// tenant (F-89). Page until a short page comes back instead.
-export const OVERSIGHT_PAGE_SIZE = 1000;
+// tenant (F-89). Page until a short page comes back instead, below any
+// plausible cap so a capped page can't pass for the last one.
+export const OVERSIGHT_PAGE_SIZE = 500;
 
 async function selectAllPages(buildQuery: () => any): Promise<Row[]> {
   const rows: Row[] = [];
   for (let offset = 0; ; offset += OVERSIGHT_PAGE_SIZE) {
-    const query = buildQuery();
+    // Offsets without an order can skip or repeat rows between pages (F-178);
+    // every table read here has an id primary key.
+    const built = buildQuery();
+    const query =
+      typeof built.order === "function" ? built.order("id", { ascending: true }) : built;
     const page = toRows(
       await (typeof query.range === "function"
         ? query.range(offset, offset + OVERSIGHT_PAGE_SIZE - 1)
