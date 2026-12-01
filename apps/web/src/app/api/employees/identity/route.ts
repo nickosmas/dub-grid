@@ -15,6 +15,11 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { canManageEmployees } from "@/app/api/employees/shared";
 import { getEmployeeContactConflict } from "@/lib/employee-contact-conflicts";
 import {
+  getLoginEmailChange,
+  LINKED_EMAIL_OWNER_ONLY_MESSAGE,
+  LINKED_EMAIL_REQUIRED_MESSAGE,
+} from "@/features/employees/server/login-email";
+import {
   buildStaffValidationErrorResponse,
   getStaffFieldErrorsFromZod,
 } from "@/lib/staff-validation";
@@ -114,6 +119,23 @@ export async function PATCH(req: NextRequest) {
 
     if (currentEmployee.version !== expectedVersion) {
       return buildConflictResponse(currentEmployee);
+    }
+
+    // The staff email is the sign-in email, so a linked record's changes only
+    // on the person's own profile, as the manage route already refuses (F-220).
+    if (email !== undefined && currentEmployee.userId) {
+      if (!email?.trim()) {
+        return buildStaffValidationErrorResponse({ email: LINKED_EMAIL_REQUIRED_MESSAGE });
+      }
+      if (
+        getLoginEmailChange({
+          userId: currentEmployee.userId,
+          previousEmail: currentEmployee.email,
+          nextEmail: email,
+        })
+      ) {
+        return buildStaffValidationErrorResponse({ email: LINKED_EMAIL_OWNER_ONLY_MESSAGE });
+      }
     }
 
     const update: Record<string, unknown> = {

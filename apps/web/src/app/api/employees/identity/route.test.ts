@@ -271,11 +271,13 @@ describe("PATCH /api/employees/identity", () => {
       }) => ({ error: null }),
     );
     const service = makeServiceClient({
+      // Unlinked: a linked record's email is the sign-in email and is refused below.
       current: dbEmployee({
         first_name: "Old",
         last_name: "Name",
         phone: "",
         email: "old@x.com",
+        user_id: null,
         version: 3,
       }),
       updatedRow: dbEmployee({
@@ -283,6 +285,7 @@ describe("PATCH /api/employees/identity", () => {
         last_name: "Name",
         phone: "",
         email: "new@x.com",
+        user_id: null,
         version: 4,
       }),
       auditInsert,
@@ -313,6 +316,33 @@ describe("PATCH /api/employees/identity", () => {
     expect(auditPayload?.details.changedFields).toEqual(
       expect.arrayContaining(["firstName", "email"]),
     );
+  });
+
+  it("refuses to change a linked record's sign-in email, as the staff form does (F-220)", async () => {
+    const auditInsert = vi.fn(async () => ({ error: null }));
+    const service = makeServiceClient({
+      current: dbEmployee({ email: "old@x.com", version: 3 }),
+      updatedRow: dbEmployee({ email: "new@x.com", version: 4 }),
+      auditInsert,
+    });
+    getServiceClient.mockReturnValue(service);
+
+    const { PATCH } = await importRoute();
+    const res = await PATCH(
+      makeRequest({
+        employeeId: EMPLOYEE_ID,
+        orgId: REAL_ORG_ID,
+        userId: USER_ID,
+        firstName: "New",
+        lastName: "Name",
+        phone: "",
+        email: "new@x.com",
+        expectedVersion: 3,
+      }),
+    );
+
+    expect(res.status).toBe(422);
+    expect(auditInsert).not.toHaveBeenCalled();
   });
 
   describe("the linked account", () => {

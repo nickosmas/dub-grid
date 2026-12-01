@@ -6,6 +6,7 @@ const shiftRequestsSelect = vi.fn();
 const shiftRequestsUpdate = vi.fn();
 const invitationsSelect = vi.fn();
 const invitationCalls: Array<[string, unknown[]]> = [];
+let archivedOrgRows: Array<{ id: string }> = [];
 
 vi.mock("@/features/notifications/server/events", () => ({
   dispatchNotificationEvent: (...args: unknown[]) => dispatchNotificationEvent(...args),
@@ -45,6 +46,13 @@ vi.mock("@/lib/supabase-service", () => ({
         builder.limit = vi.fn(() => invitationsSelect());
         return builder;
       }
+      if (table === "organizations") {
+        const builder: Record<string, unknown> = {};
+        builder.select = vi.fn(() => builder);
+        builder.in = vi.fn(() => builder);
+        builder.not = vi.fn(async () => ({ data: archivedOrgRows, error: null }));
+        return builder;
+      }
       return { select: vi.fn(), update: vi.fn() };
     },
   }),
@@ -73,6 +81,7 @@ describe("GET /api/cron/expire-requests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fromCallIndex = 0;
+    archivedOrgRows = [];
     invitationCalls.length = 0;
     process.env.CRON_SECRET = SECRET;
     isFeatureEnabled.mockResolvedValue(true);
@@ -128,6 +137,31 @@ describe("GET /api/cron/expire-requests", () => {
         requestId: "req-b",
         requestType: "swap",
       }),
+    );
+  });
+
+  it("expires an archived organization's requests and invitations without alerting anyone (F-209)", async () => {
+    archivedOrgRows = [{ id: "org-closed" }];
+    shiftRequestsSelect.mockResolvedValueOnce({
+      data: [
+        { id: "req-open", org_id: "org-1", type: "pickup" },
+        { id: "req-closed", org_id: "org-closed", type: "pickup" },
+      ],
+      error: null,
+    });
+    invitationsSelect.mockResolvedValueOnce({
+      data: [{ id: "inv-closed", org_id: "org-closed", email: "alex@example.com" }],
+      error: null,
+    });
+
+    const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+
+    expect(res.status).toBe(200);
+    expect(shiftRequestsUpdate).toHaveBeenCalledTimes(2);
+    expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchNotificationEvent).toHaveBeenCalledWith(
+      "expire-requests-cron",
+      expect.objectContaining({ requestId: "req-open" }),
     );
   });
 

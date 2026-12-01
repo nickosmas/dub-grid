@@ -60,6 +60,10 @@ export async function GET(req: NextRequest) {
     logger.error({ error: srSelectError }, "expire-requests: shift_requests select failed");
   }
 
+  const closedOrgIds = await archivedOrganizationIds(db, [
+    ...(staleRequests ?? []).map((row) => row.org_id as string),
+  ]);
+
   let shiftRequestsExpired = 0;
   for (const row of staleRequests ?? []) {
     const { error: updateError } = await db
@@ -75,6 +79,9 @@ export async function GET(req: NextRequest) {
       );
       continue;
     }
+    shiftRequestsExpired += 1;
+    // Expired all the same, but nobody in an archived organization is told (F-209).
+    if (closedOrgIds.has(row.org_id as string)) continue;
     const type = row.type as "pickup" | "swap" | "calloff" | string;
     if (type !== "pickup" && type !== "swap" && type !== "calloff") continue;
     await dispatchNotificationEvent("expire-requests-cron", {
@@ -83,7 +90,6 @@ export async function GET(req: NextRequest) {
       requestId: row.id as string,
       requestType: type,
     });
-    shiftRequestsExpired += 1;
   }
 
   // ── Pass 2: invitations ────────────────────────────────────────────────
@@ -103,8 +109,13 @@ export async function GET(req: NextRequest) {
     logger.error({ error: invSelectError }, "expire-requests: invitations select failed");
   }
 
+  const closedInviteOrgIds = await archivedOrganizationIds(db, [
+    ...(staleInvites ?? []).map((row) => row.org_id as string),
+  ]);
+
   let invitationsExpired = 0;
   for (const row of staleInvites ?? []) {
+    if (closedInviteOrgIds.has(row.org_id as string)) continue;
     await dispatchNotificationEvent("expire-requests-cron", {
       action: "invitation_expired",
       orgId: row.org_id as string,
@@ -119,4 +130,23 @@ export async function GET(req: NextRequest) {
     shiftRequestsExpired,
     invitationsExpired,
   });
+}
+
+/** The organizations among `orgIds` that are archived; none when the read fails. */
+async function archivedOrganizationIds(
+  db: ReturnType<typeof getServiceClient>,
+  orgIds: string[],
+): Promise<Set<string>> {
+  const ids = [...new Set(orgIds)];
+  if (ids.length === 0) return new Set();
+  const { data, error } = await db
+    .from("organizations")
+    .select("id")
+    .in("id", ids)
+    .not("archived_at", "is", null);
+  if (error) {
+    logger.warn({ error }, "expire-requests: archived organization read failed");
+    return new Set();
+  }
+  return new Set((data ?? []).map((row) => row.id as string));
 }
