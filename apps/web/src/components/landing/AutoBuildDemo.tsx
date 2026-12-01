@@ -33,7 +33,7 @@ export function AutoBuildDemo() {
     <div
       ref={ref}
       role="img"
-      aria-label="Generate schedule fills next week's open shifts, ready to apply"
+      aria-label="Build schedule fills next week's open shifts, ready to apply"
       className="landing-demo"
     >
       <LandingWindow stageRef={stageRef} className="landing-window-wide">
@@ -45,7 +45,7 @@ export function AutoBuildDemo() {
               data-landing-target="generate"
               data-pressed={step === 2 || undefined}
             >
-              Generate schedule
+              Build schedule
             </span>
           </div>
           <div className="landing-progress">

@@ -331,7 +331,9 @@ export default function CoveragePanel({
   // never compared and an unpublished window has nothing to show them.
   const hidesForViewer = !canEditShifts && isUnpublished;
   const comparable = canEditShifts && !isUnpublished && matrix !== null;
-  const activeView: CoverageCheckView = comparable ? view : "all";
+  // A draft that matches what staff see has nothing to compare or mark.
+  const differs = comparable && totals.opened + totals.closed + totals.changed > 0;
+  const activeView: CoverageCheckView = differs ? view : "all";
   const showsMatrix = matrix !== null && hasRequirements && !hidesForViewer;
 
   // An empty state below says why there's nothing to show, so the header stays quiet.
@@ -397,7 +399,7 @@ export default function CoveragePanel({
 
         {showsMatrix && (
           <div className="flex shrink-0 flex-col gap-2.5 border-b border-[var(--dg-color-border)] px-4 py-3 md:px-5">
-            {comparable && (
+            {differs && (
               <div className="dg-cc-note dg-tabular-nums">
                 <History
                   size={16}
@@ -408,7 +410,7 @@ export default function CoveragePanel({
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              {comparable && (
+              {differs && (
                 <SpanTabs
                   aria-label="Schedule Builder view"
                   items={VIEW_ITEMS}
@@ -503,6 +505,7 @@ export default function CoveragePanel({
                           )}
                           excludeOptions={buildStaff}
                           onExcludedChange={build.onExcludedChange}
+                          allStaffed={totals.short === 0}
                           onSelectCell={(rowKey, dateKey) => {
                             setSelectedDateKey(null);
                             setSelected({ rowKey, dateKey });

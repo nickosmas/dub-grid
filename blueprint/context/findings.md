@@ -998,13 +998,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** One `KEYBOARD_DISMISS_MODE` constant in `screen-layout.ts`, and `SelectionCheck.types.ts` and `SelectionCheckbox.types.ts` like the other variants.
 **Resolution:** Fixed on feature/56d-platform-consolidation (steps 4 and 14, 2026-11-09): one `KEYBOARD_DISMISS_MODE` in `src/shared/components/keyboard-dismiss.ts` serves `Screen`, the drawn sheet and `AuthShell`; the selection controls are single files, so their props can no longer drift. A monospace token and `features/profile/lib/device-copy.ts` took the remaining screen checks, and `design/no-platform-branch-in-mobile-ui` keeps `Platform.OS`, `Platform.select`, `Platform.Version` and platform-suffixed files out of `app/` and feature screens and components.
 
-### F-235 [P3] open - Writing a draft cell answers two job questions before checking who is asking
+### F-235 [P3] fixed - Writing a draft cell answers two job questions before checking who is asking
 
 **File:** `supabase/migrations/130_archived_jobs_stay_on_history.sql:91-105` (`write_schedule_cell_snapshot`)
 **Found:** 2026-11-09 by /audit (scope: re-review of F-194 and F-224; lens: security, multi-tenancy)
 **Why it matters:** `authenticated` can call the wrapper, and it runs `adds_shift_without_job` and `adds_archived_job` with owner rights before `write_schedule_cell_snapshot_any_kind` checks the caller. A signed-in user of any organization can pass another organization's id and a job id and read from the error whether that job is archived, or whether that organization has shifts without a job turned off. It writes nothing and reveals booleans only; job ids are sequential. `volunteer_for_open_shift` runs `refuse_caller_outside_org` first and is not affected. Traced and the grant confirmed on a local stack; not called cross-organization.
 **Suggested fix:** Call `refuse_caller_outside_org(p_org_id)` (or the permission check) at the top of the wrapper, before the two job checks, in the next migration that touches it.
-**Resolution:**
+**Resolution:** Fixed on fix/draft-write-checks-caller-first (2026-11-30). Migration 148 re-creates `write_schedule_cell_snapshot` with `refuse_caller_outside_org(p_org_id)` first, before `adds_shift_without_job` and `adds_archived_job`; the body is otherwise 130's, and the service role and Gridmasters pass that check as before. A live test archives another organization's job and has a caller signed in elsewhere write a cell with it: before 148 the error named the archived job, after it the caller is refused (42501).
 
 ### F-236 [P3] open - Two Access suspended answers can show the wrong end date or none
 
@@ -1088,11 +1088,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Update 2026-11-13 (re-check against dev):** owner decision (2026-11-13): impersonating never narrows a Gridmaster's powers. Remove the narrowing from `buildPermissionContext` rather than applying it on the server, and remove the dead `skip: isImpersonating` branch in the requests route.
 **Resolution:** Fixed on fix/impersonation-keeps-powers (2026-11-13), as decided: `buildPermissionContext` no longer turns off staff, settings, approvals, notes, user management or admin-permission editing while impersonating, so the app shows what the role can do and `isImpersonating` only marks the session. The dead `skip` option is gone from `settleShiftRequestAfterTransition` and the requests route; `auto_approve_shift_request` still never auto-approves for a Gridmaster (135), so "It's sent for approval" stays true.
 
-### F-251 [P3] open - `departments.permissions` is written from client input and read by nothing
+### F-251 [P3] fixed - `departments.permissions` is written from client input and read by nothing
 
 **File:** `supabase/migrations/001_schema.sql:257-262`; `apps/web/src/app/api/settings/config/route.ts:2406`; `apps/web/src/lib/db/employees.ts:71`
 **Found:** 2026-11-10 by /audit (scope: admin permissions; lens: quality)
 **Why it matters:** The column's comment still says it "defines what members can do", the settings route stores whatever the client sends, and nothing reads it. A future change that trusts it would grant permissions from data anyone with Departments: Edit can write. Beside the Access card's "Administrative Teams" line, it also suggests teams grant something.
 **Suggested fix:** Drop the column (or at least stop writing it and fix the comment) in a forward migration.
-**Resolution:**
+**Resolution:** Fixed on fix/draft-write-checks-caller-first (2026-11-30), taking the smaller option. Neither department writer (`settings/config` saveDepartments and `lib/db/employees.ts`) stores the client's `permissions` any more, and `departmentChanged` no longer compares it, so nothing a client sends lands in the column. Migration 148 replaces the column's comment with one saying it is unused and grants nothing. The column itself stays: dropping it is a destructive change for no gain while nothing reads it.
 **Update 2026-11-13 (re-check against dev):** still open; the `mgmt_permissions_only` CHECK constraint goes with the column.

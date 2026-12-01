@@ -40,7 +40,9 @@ interface CoverageMatrixGridProps {
 function cellClassName(cell: CoverageMatrixCell, view: CoverageCheckView, selected: boolean) {
   const change = view === "changes" ? visibleChange(cell) : "none";
   const classes = ["dg-cc-cell", "dg-tabular-nums"];
-  classes.push(change === "closed" ? "dg-cc-cell--closed" : `dg-cc-cell--${cell.kind}`);
+  // A day that has started isn't counted, so it carries no short or over color.
+  if (!cell.past)
+    classes.push(change === "closed" ? "dg-cc-cell--closed" : `dg-cc-cell--${cell.kind}`);
   if (change === "opened") classes.push("dg-cc-cell--opened");
   if (change === "changed") classes.push("dg-cc-cell--changed");
   if (cell.past) classes.push("dg-cc-cell--past");

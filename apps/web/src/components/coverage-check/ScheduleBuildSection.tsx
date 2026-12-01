@@ -474,6 +474,8 @@ interface ScheduleBuildSectionProps {
   onDone?: () => void;
   /** Words for the people a build names; without them those lists are left out. */
   skippedWords?: SkippedWords;
+  /** No shift in scope is short, so there is nothing to build. */
+  allStaffed?: boolean;
   /** Selects a still-short shift's cell in the matrix. */
   onSelectCell?: (rowKey: string, dateKey: string) => void;
   /** Whether a build may give someone a sixth day in a row; the option is left out without a handler. */
@@ -491,6 +493,12 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
   const names = preview.excluded.map((employeeId) => words.personName(employeeId)).sort();
   return <p className="dg-cc-detail-line dg-cc-detail-line--muted">Excluded: {names.join(", ")}</p>;
 }
+
+/** Shown in place of the points when nothing is short. */
+export const ALL_STAFFED_NOTE = "Every shift is staffed.";
+
+/** Under a build's result: a build only fills. */
+export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
 
 /** What a build does, one point each, shown under the title. */
 export const BUILD_POINTS = [
@@ -554,6 +562,7 @@ function PreviewSummary({
         {breakdown && (
           <p className="dg-cc-detail-line dg-cc-detail-line--muted dg-tabular-nums">{breakdown}</p>
         )}
+        <p className="dg-cc-detail-line dg-cc-detail-line--muted">{KEEPS_SCHEDULED}</p>
       </div>
       <dl className="dg-cc-build-counts dg-tabular-nums">
         <BeforeAfter label="Short shifts" before={preview.shortBefore} after={preview.shortAfter} />
@@ -658,6 +667,7 @@ export function ScheduleBuildSection({
   onDone = onCancel,
   skippedWords,
   onSelectCell,
+  allStaffed = false,
   allowSixthDay = false,
   onAllowSixthDayChange,
   excluded = [],
@@ -684,7 +694,7 @@ export function ScheduleBuildSection({
           <PreviewSummary preview={state.preview} />
           {state.saved == null ? (
             <BuildProgress
-              label="Checking for changes made since generating"
+              label="Checking for changes made since building"
               percent={state.checking == null ? null : planningPercent(state.checking)}
             />
           ) : (
@@ -751,6 +761,8 @@ export function ScheduleBuildSection({
             </Button>
           )}
         </>
+      ) : allStaffed && state.status === "idle" ? (
+        <p className="dg-cc-detail-line dg-cc-detail-line--muted">{ALL_STAFFED_NOTE}</p>
       ) : (
         <>
           {!(state.status === "idle" && state.built) && (
@@ -800,7 +812,7 @@ export function ScheduleBuildSection({
           )}
           {state.status === "failed" && (
             <p className="dg-cc-detail-line" role="alert">
-              The schedule couldn&apos;t be generated. Try again.
+              The schedule couldn&apos;t be built. Try again.
             </p>
           )}
           <Button
@@ -809,9 +821,7 @@ export function ScheduleBuildSection({
             onClick={onPreview}
             disabled={busy}
           >
-            {state.status === "idle" && state.built
-              ? "Fill what's still empty"
-              : "Generate schedule"}
+            {state.status === "idle" && state.built ? "Fill what's still empty" : "Build schedule"}
           </Button>
         </>
       )}

@@ -179,10 +179,15 @@ one it names.
   gap, naming each person. Between people for a shift it ranks: days off kept
   in pairs (split only when nobody can fill the shift otherwise), shift
   preference, fewest weekends and nights, fewest hours (2026-10-23).
-- Naming: Auto-build with a short plain description under the title, Generate
-  schedule, Apply and Discard. The day off absence is a Schedule Rules setting
-  pre-detected by name. The Tools item is Fill from Recurring Schedules
-  (2026-10-22).
+- Naming: Auto-build with a short plain description under the title, Build
+  schedule (2026-11-30, replacing Generate schedule), Apply and Discard. The
+  day off absence is a Schedule Rules setting pre-detected by name. The Tools
+  item is Fill from Recurring Schedules (2026-10-22).
+- The Schedule Builder stays quiet when there's nothing to do: no comparison
+  line or Changes since publish while the draft matches what staff see, and
+  with no shift short Auto-build says only "Every shift is staffed." and
+  offers no build. Days that have started carry no short or over color
+  (2026-11-30).
 - Scheduling by hand, a person's shift and job preferences show only in their
   shift editor: an info banner at the top of the picker, a "Preferred" or
   "Only" tag on the shift group, and, once a pick goes outside an Only
