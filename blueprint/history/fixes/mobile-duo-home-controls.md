@@ -62,6 +62,10 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
   labels. Held tall, Home is laid out as on a phone (no split), with its
   own bell, arrows and Today, since that pose has no side column.
 
+- **People held tall:** the split stays (owner, 2026-12-01). With no side
+  column, Add and Filter lead the list's bar, so the list's title no longer
+  settles into that bar under them; it scrolls away with the list.
+
 ### Tried and dropped
 
 - iOS's segmented control on the blue (too little contrast).
