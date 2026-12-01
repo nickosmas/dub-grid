@@ -1205,7 +1205,7 @@ export default function ShiftDetailScreen({
               />
               {targetedPickupOptions.map((entry) => (
                 <SelectionRow
-                  detail={`Off · ${getPickupTargetDetailLabel(activeAbsenceTypes, entry)}`}
+                  detail={getPickupTargetDetailLabel(activeAbsenceTypes, entry)}
                   disabled={createRequestMutation.isPending}
                   key={`${entry.employeeId}-${entry.date}`}
                   label={entry.employeeName}
