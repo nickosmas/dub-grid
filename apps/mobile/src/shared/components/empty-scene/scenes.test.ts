@@ -9,6 +9,16 @@ describe("empty scenes", () => {
     for (const kind of kinds) expect(EMPTY_SCENES[kind].length, kind).toBeGreaterThan(0);
   });
 
+  it("dashes empty outlines like a CSS dashed border: dashes twice the width, gaps as wide", () => {
+    for (const kind of kinds) {
+      for (const shape of EMPTY_SCENES[kind]) {
+        if (!shape.dash || shape.linecap) continue;
+        const width = shape.strokeWidth ?? 1;
+        expect(shape.dash, kind).toBe(`${2 * width} ${width}`);
+      }
+    }
+  });
+
   it("draws every scene in its ink, with the ground only cutting details out", () => {
     for (const kind of kinds) {
       expect(

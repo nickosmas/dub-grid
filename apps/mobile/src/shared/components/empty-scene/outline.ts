@@ -1,26 +1,27 @@
 /**
- * Dashed outlines drawn as the canvas draws them, with dashes spaced evenly.
+ * Dashed outlines with dashes spaced evenly, as a CSS dashed border spaces them.
  *
  * react-native-svg hands a rounded `Rect` to CoreGraphics, whose outline starts
- * at a different point than SVG's, so the dashes fall elsewhere than on the
- * canvas and a half dash or a doubled gap lands in a corner. Dashed rects and
- * circles are drawn as paths that start where SVG starts (the top edge after
- * the corner, the circle's right), and each dash pattern is stretched or
- * shrunk a little so it repeats a whole number of times around a closed
- * outline, or starts and ends on a dash along an open one.
+ * at its own point, so a half dash or a doubled gap lands in a corner. Dashed
+ * rects and circles are drawn as paths with a known start instead, and each
+ * dash pattern is stretched or shrunk a little so it repeats a whole number of
+ * times around a closed outline, or starts and ends on a dash along an open
+ * one. A rect starts at the middle of its top edge, where a dash is centred,
+ * and takes an even number of dashes, so it is symmetric like a CSS border.
  */
 
 type Point = { x: number; y: number };
 
-/** An SVG rect's outline in SVG's own order: from the top edge, clockwise. */
+/** A rect's outline, clockwise from the middle of its top edge. */
 export function rectOutline(x: number, y: number, width: number, height: number, rx = 0): string {
   const r = Math.max(0, Math.min(rx, width / 2, height / 2));
   const right = x + width;
   const bottom = y + height;
-  if (r === 0) return `M${x} ${y}H${right}V${bottom}H${x}Z`;
+  const middle = x + width / 2;
+  if (r === 0) return `M${middle} ${y}H${right}V${bottom}H${x}V${y}Z`;
   const corner = (toX: number, toY: number) => `A${r} ${r} 0 0 1 ${toX} ${toY}`;
   return [
-    `M${x + r} ${y}`,
+    `M${middle} ${y}`,
     `H${right - r}`,
     corner(right, y + r),
     `V${bottom - r}`,
@@ -107,10 +108,10 @@ export function measurePath(d: string): { length: number; closed: boolean } | nu
 
 /**
  * A dash pattern of two lengths, adjusted to fit an outline of this length:
- * a whole number of repeats around a closed one, a dash at each end of an
- * open one. Anything else is left as written.
+ * a whole number of repeats around a closed one (an even number when `even`),
+ * a dash at each end of an open one. Anything else is left as written.
  */
-export function fitDash(dash: string, length: number, closed: boolean): string {
+export function fitDash(dash: string, length: number, closed: boolean, even = false): string {
   const parts = dash
     .trim()
     .split(/[\s,]+/)
@@ -118,8 +119,9 @@ export function fitDash(dash: string, length: number, closed: boolean): string {
   if (parts.length !== 2 || parts.some((part) => !(part > 0)) || !(length > 0)) return dash;
   const [on, off] = parts;
   const period = on + off;
+  const step = even ? 2 : 1;
   const scale = closed
-    ? length / (Math.max(1, Math.round(length / period)) * period)
+    ? length / (Math.max(step, Math.round(length / period / step) * step) * period)
     : length / openSpan(Math.max(1, Math.round((length + off) / period)), on, off);
   return `${round(on * scale)} ${round(off * scale)}`;
 }

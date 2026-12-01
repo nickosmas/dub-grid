@@ -100,7 +100,8 @@ function renderShape(shape: EmptySceneShape, key: number, paint: { ink: string; 
     stroke: shape.stroke ? paint[shape.stroke] : undefined,
     strokeWidth: shape.strokeWidth,
     strokeDasharray: dashed?.dash ?? shape.dash,
-    strokeLinecap: shape.linecap,
+    strokeDashoffset: dashed?.offset,
+    strokeLinecap: dashed?.linecap ?? shape.linecap,
     transform: shape.transform,
   };
   if (dashed) return <Path {...common} d={dashed.d} key={key} />;
@@ -140,8 +141,14 @@ function renderShape(shape: EmptySceneShape, key: number, paint: { ink: string; 
   }
 }
 
-/** A dashed shape as a path that starts where SVG's does, with its dashes evened out. */
-function dashedOutline(shape: EmptySceneShape): { d: string; dash: string } | null {
+/**
+ * A dashed shape as a path that starts where SVG's does, with its dashes evened
+ * out and square ends like a CSS dashed border (owner, 2026-11-30): round ends
+ * soften every dash into its neighbours.
+ */
+function dashedOutline(
+  shape: EmptySceneShape,
+): { d: string; dash: string; offset: number; linecap: "butt" | "round" } | null {
   if (!shape.dash || shape.shape === "text") return null;
   const d =
     shape.shape === "rect"
@@ -150,5 +157,13 @@ function dashedOutline(shape: EmptySceneShape): { d: string; dash: string } | nu
         ? circleOutline(shape.cx, shape.cy, shape.r)
         : shape.d;
   const measured = measurePath(d);
-  return { d, dash: measured ? fitDash(shape.dash, measured.length, measured.closed) : shape.dash };
+  const rect = shape.shape === "rect";
+  const dash = measured ? fitDash(shape.dash, measured.length, measured.closed, rect) : shape.dash;
+  return {
+    d,
+    dash,
+    // A rect's outline starts mid-top; half a dash back centres one there.
+    offset: rect ? Number(dash.split(" ")[0]) / 2 : 0,
+    linecap: shape.linecap ?? "butt",
+  };
 }

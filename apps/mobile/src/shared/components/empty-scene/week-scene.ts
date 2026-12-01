@@ -36,7 +36,7 @@ export function weekSceneShapes(
             rx: 7,
             stroke: "ink",
             strokeWidth: 4,
-            dash: "7 5",
+            dash: "8 4",
           },
     );
     if (done) {

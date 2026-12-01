@@ -10,8 +10,8 @@ function period(dash: string, count: number): number {
 }
 
 describe("rectOutline", () => {
-  it("starts on the top edge after the corner, as SVG does", () => {
-    expect(rectOutline(12, 6, 18, 104, 7).startsWith("M19 6H23A7 7")).toBe(true);
+  it("starts at the middle of the top edge", () => {
+    expect(rectOutline(12, 6, 18, 104, 7).startsWith("M21 6H23A7 7")).toBe(true);
   });
 
   it("measures a rounded rect's perimeter", () => {
@@ -48,6 +48,11 @@ describe("fitDash", () => {
   it("starts and ends an open line on a dash", () => {
     const [on, off] = fitDash("8 7", 90, false).split(" ").map(Number);
     expect(6 * on + 5 * off).toBeCloseTo(90, 2);
+  });
+
+  it("takes an even number of repeats when asked, so a rect is symmetric", () => {
+    const length = 2 * 4 + 2 * 90 + 2 * Math.PI * 7;
+    expect(period(fitDash("8 4", length, true, true), 20)).toBeCloseTo(length, 1);
   });
 
   it("leaves a pattern it can't fit as written", () => {
