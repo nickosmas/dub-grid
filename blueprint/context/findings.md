@@ -1006,7 +1006,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Call `refuse_caller_outside_org(p_org_id)` (or the permission check) at the top of the wrapper, before the two job checks, in the next migration that touches it.
 **Resolution:** Fixed on fix/draft-write-checks-caller-first (2026-11-30). Migration 148 re-creates `write_schedule_cell_snapshot` with `refuse_caller_outside_org(p_org_id)` first, before `adds_shift_without_job` and `adds_archived_job`; the body is otherwise 130's, and the service role and Gridmasters pass that check as before. A live test archives another organization's job and has a caller signed in elsewhere write a cell with it: before 148 the error named the archived job, after it the caller is refused (42501).
 
-### F-236 [P3] open - Two Access suspended answers can show the wrong end date or none
+### F-236 [P3] fixed - Two Access suspended answers can show the wrong end date or none
 
 **File:** `apps/web/src/app/api/auth/organizations/route.ts:75-79`; the access token hook (`supabase/migrations/128_web_session_idle_limit.sql:213-221`)
 **Found:** 2026-11-09 by /audit (scope: re-review of F-224; lens: security, multi-tenancy)
@@ -1015,6 +1015,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. The hook can't know which organization the person asked for, so the login route should look up that organization's `suspended_until` itself.
 **Update 2026-11-13 (fix/p3-quick-wins):** the switch half is fixed: `POST /api/auth/organizations` answers `suspendedUntil` for the organization being switched into, read from `switch_org`'s refusal, which since 127 names that organization's end date (the way the login route reads it); no extra query. `route.test.ts` covers it and fails on the old code. The web switcher doesn't show the date yet. Still open: the sign-in half, where the hook names the default organization's date; the login route, which should look up the requested organization's `suspended_until` itself, was out of this batch's reach.
+**Update 2026-12-01 (fix/sign-in-suspension-date):** the sign-in half is fixed. When the token hook refuses a suspended person, the login route reads the suspension of the organization at the address being signed in to (its suspended staff row whose email matches, 022 keeps it on the login email) and answers that organization's end date, or none when that suspension has no end; elsewhere, or when it can't be read, it keeps the hook's date. `route.test.ts` covers it and fails on the old code, which answered the default organization's date.
 
 ### F-237 [P2] fixed - The People filter sheet doesn't open on Android
 

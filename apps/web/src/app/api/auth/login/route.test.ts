@@ -301,6 +301,45 @@ describe("POST /api/auth/login", () => {
     });
   });
 
+  it("names the date of the organization at this address, not the hook's default one (F-236)", async () => {
+    signInWithPassword.mockResolvedValueOnce({
+      data: null,
+      error: {
+        message:
+          "Your access has been suspended. Contact your organization admin. Until 2026-11-20.",
+        status: 403,
+      },
+    });
+    stubOrgLookup(ORG_ID);
+    const stubbed = serviceFrom.getMockImplementation();
+    const staffRows = (rows: unknown[]) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        not: () => chain,
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve({ data: rows, error: null }).then(resolve),
+      };
+      return chain;
+    };
+    serviceFrom.mockImplementation((table: string) =>
+      table === "employees"
+        ? staffRows([
+            { email: "someone-else@example.com", suspended_until: "2026-12-24" },
+            { email: " User@Example.com", suspended_until: "2026-12-01" },
+          ])
+        : stubbed?.(table),
+    );
+
+    const res = await POST(makeRequest("acme.localhost"));
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({
+      code: "ACCOUNT_SUSPENDED",
+      suspendedUntil: "2026-12-01",
+    });
+  });
+
   it("returns 403 ACCOUNT_SUSPENDED when the JWT hook refuses a suspended employee", async () => {
     signInWithPassword.mockResolvedValueOnce({
       data: null,
