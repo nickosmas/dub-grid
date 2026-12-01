@@ -201,6 +201,32 @@ describe("CoveragePanel", () => {
     expect(screen.getByText("Opened by this draft")).toBeInTheDocument();
   });
 
+  it("says nothing about a draft that matches the published schedule, and offers no changes view", () => {
+    const same = [snapshot(MON, 3, 3), snapshot(TUE, 3, 3)];
+    renderPanel({
+      matrix: buildCoverageMatrix({
+        draft: same,
+        published: same,
+        dates: [MON, TUE],
+        publishedDateKeys: ALL_PUBLISHED,
+        isStarted: () => false,
+      }),
+    });
+
+    expect(screen.queryByText(/matches the published schedule/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Changes since publish" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("All requirements met").length).toBeGreaterThan(0);
+  });
+
+  it("gives a started day no short or over color", () => {
+    renderPanel();
+
+    const monday = cell(/Monday, October 26/);
+    expect(monday).toHaveClass("dg-cc-cell--past");
+    expect(monday).not.toHaveClass("dg-cc-cell--short");
+    expect(cell(/Wednesday, October 28/)).toHaveClass("dg-cc-cell--short");
+  });
+
   it("gives someone who cannot edit shifts no views and no comparison", () => {
     renderPanel({ canEditShifts: false });
 
@@ -732,8 +758,37 @@ describe("CoveragePanel", () => {
         "Starts from recurring schedules and works around absences and waiting requests.",
         "Nothing changes until you apply it.",
       ]);
-      fireEvent.click(section().getByRole("button", { name: "Generate schedule" }));
+      fireEvent.click(section().getByRole("button", { name: "Build schedule" }));
       expect(build.onPreview).toHaveBeenCalledWith(["1:5:1"]);
+    });
+
+    it("offers a build quietly when every shift is staffed", () => {
+      const staffed = [snapshot(TUE, 3, 3), snapshot(WED, 4, 3)];
+      const build = withBuild(
+        { status: "idle" },
+        {
+          matrix: buildCoverageMatrix({
+            draft: staffed,
+            published: staffed,
+            dates: [TUE, WED],
+            publishedDateKeys: ALL_PUBLISHED,
+            isStarted: () => false,
+          }),
+        },
+      );
+
+      expect(
+        section().getByText(
+          "Every shift is staffed. A build keeps everyone already scheduled and only fills empty days: recurring schedules, days off, and up to 5 days a week.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        section().queryByRole("list", { name: "How Auto-build works" }),
+      ).not.toBeInTheDocument();
+      const button = section().getByRole("button", { name: "Build schedule" });
+      expect(button).toHaveClass("dg-btn-secondary");
+      fireEvent.click(button);
+      expect(build.onPreview).toHaveBeenCalled();
     });
 
     it("offers to fill what's still empty once the dates are built", () => {
@@ -741,9 +796,7 @@ describe("CoveragePanel", () => {
       expect(
         section().queryByRole("list", { name: "How Auto-build works" }),
       ).not.toBeInTheDocument();
-      expect(
-        section().queryByRole("button", { name: "Generate schedule" }),
-      ).not.toBeInTheDocument();
+      expect(section().queryByRole("button", { name: "Build schedule" })).not.toBeInTheDocument();
       const again = section().getByRole("button", { name: "Fill what's still empty" });
       expect(again).toHaveClass("dg-btn-secondary");
       fireEvent.click(again);
@@ -808,6 +861,7 @@ describe("CoveragePanel", () => {
 
       expect(section().getByText("3 changes for 3 people")).toBeInTheDocument();
       expect(section().getByText("2 new shifts · 1 restored")).toBeInTheDocument();
+      expect(section().getByText("Everyone already scheduled stays as is.")).toBeInTheDocument();
       expect(section().getByLabelText("2 now, 0 after")).toHaveTextContent("2 → 0");
       expect(section().getByLabelText("4 now, 1 after")).toHaveTextContent("4 → 1");
       fireEvent.click(section().getByRole("button", { name: "Apply" }));
@@ -912,7 +966,7 @@ describe("CoveragePanel", () => {
         const build = withBuild({ status: "previewing", progress: null });
         expect(status()).toHaveTextContent(/^Loading recurring schedules and recent weeks$/);
         expect(bar()).not.toHaveAttribute("aria-valuenow");
-        expect(section().queryByRole("button", { name: /Generate schedule/ })).toBeNull();
+        expect(section().queryByRole("button", { name: /Build schedule/ })).toBeNull();
         expect(section().queryByRole("switch")).toBeNull();
         fireEvent.click(section().getByRole("button", { name: "Stop" }));
         expect(build.onStop).toHaveBeenCalledTimes(1);
@@ -973,7 +1027,7 @@ describe("CoveragePanel", () => {
           saved: null,
           total: 0,
         });
-        expect(status()).toHaveTextContent("Checking for changes made since generating50%");
+        expect(status()).toHaveTextContent("Checking for changes made since building50%");
         expect(section().queryByRole("button", { name: "Apply" })).not.toBeInTheDocument();
         cleanup();
 
@@ -1222,9 +1276,9 @@ describe("CoveragePanel", () => {
       expect(section().getByText(/Nothing to fill\. Nobody qualified is free/)).toBeInTheDocument();
     });
 
-    it("says when the schedule could not be generated", () => {
+    it("says when the schedule could not be built", () => {
       withBuild({ status: "failed" });
-      expect(section().getByRole("alert")).toHaveTextContent("The schedule couldn't be generated.");
+      expect(section().getByRole("alert")).toHaveTextContent("The schedule couldn't be built.");
     });
 
     it("holds Build while another change is being applied", () => {

@@ -474,6 +474,8 @@ interface ScheduleBuildSectionProps {
   onDone?: () => void;
   /** Words for the people a build names; without them those lists are left out. */
   skippedWords?: SkippedWords;
+  /** No shift in scope is short, so a build is offered quietly. */
+  allStaffed?: boolean;
   /** Selects a still-short shift's cell in the matrix. */
   onSelectCell?: (rowKey: string, dateKey: string) => void;
   /** Whether a build may give someone a sixth day in a row; the option is left out without a handler. */
@@ -491,6 +493,13 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
   const names = preview.excluded.map((employeeId) => words.personName(employeeId)).sort();
   return <p className="dg-cc-detail-line dg-cc-detail-line--muted">Excluded: {names.join(", ")}</p>;
 }
+
+/** Shown in place of the points when nothing is short. */
+export const ALL_STAFFED_NOTE =
+  "Every shift is staffed. A build keeps everyone already scheduled and only fills empty days: recurring schedules, days off, and up to 5 days a week.";
+
+/** Under a build's result: a build only fills. */
+export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
 
 /** What a build does, one point each, shown under the title. */
 export const BUILD_POINTS = [
@@ -554,6 +563,7 @@ function PreviewSummary({
         {breakdown && (
           <p className="dg-cc-detail-line dg-cc-detail-line--muted dg-tabular-nums">{breakdown}</p>
         )}
+        <p className="dg-cc-detail-line dg-cc-detail-line--muted">{KEEPS_SCHEDULED}</p>
       </div>
       <dl className="dg-cc-build-counts dg-tabular-nums">
         <BeforeAfter label="Short shifts" before={preview.shortBefore} after={preview.shortAfter} />
@@ -658,6 +668,7 @@ export function ScheduleBuildSection({
   onDone = onCancel,
   skippedWords,
   onSelectCell,
+  allStaffed = false,
   allowSixthDay = false,
   onAllowSixthDayChange,
   excluded = [],
@@ -684,7 +695,7 @@ export function ScheduleBuildSection({
           <PreviewSummary preview={state.preview} />
           {state.saved == null ? (
             <BuildProgress
-              label="Checking for changes made since generating"
+              label="Checking for changes made since building"
               percent={state.checking == null ? null : planningPercent(state.checking)}
             />
           ) : (
@@ -753,14 +764,21 @@ export function ScheduleBuildSection({
         </>
       ) : (
         <>
-          {!(state.status === "idle" && state.built) && (
-            <ul className="dg-cc-changes" aria-label="How Auto-build works">
-              {BUILD_POINTS.map((point) => (
-                <li key={point} className="dg-cc-change dg-cc-detail-line dg-cc-detail-line--muted">
-                  {point}
-                </li>
-              ))}
-            </ul>
+          {state.status === "idle" && !state.built && allStaffed ? (
+            <p className="dg-cc-detail-line dg-cc-detail-line--muted">{ALL_STAFFED_NOTE}</p>
+          ) : (
+            !(state.status === "idle" && state.built) && (
+              <ul className="dg-cc-changes" aria-label="How Auto-build works">
+                {BUILD_POINTS.map((point) => (
+                  <li
+                    key={point}
+                    className="dg-cc-change dg-cc-detail-line dg-cc-detail-line--muted"
+                  >
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            )
           )}
           {onAllowSixthDayChange && (
             <div className="flex flex-col gap-1">
@@ -800,18 +818,16 @@ export function ScheduleBuildSection({
           )}
           {state.status === "failed" && (
             <p className="dg-cc-detail-line" role="alert">
-              The schedule couldn&apos;t be generated. Try again.
+              The schedule couldn&apos;t be built. Try again.
             </p>
           )}
           <Button
             type="button"
-            className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
+            className={`dg-btn ${(state.status === "idle" && state.built) || allStaffed ? "dg-btn-secondary" : "dg-btn-primary"}`}
             onClick={onPreview}
             disabled={busy}
           >
-            {state.status === "idle" && state.built
-              ? "Fill what's still empty"
-              : "Generate schedule"}
+            {state.status === "idle" && state.built ? "Fill what's still empty" : "Build schedule"}
           </Button>
         </>
       )}
