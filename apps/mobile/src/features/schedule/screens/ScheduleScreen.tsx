@@ -5,7 +5,13 @@ import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { FoldFade, useFoldEntering } from "../../../shared/layout/FoldFade";
 import { scheduleNotesForRow } from "../lib/scheduleNotes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import {
+  Animated,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type GestureResponderEvent,
+} from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
@@ -154,9 +160,12 @@ import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./sched
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
-import { PanePushOverlay } from "../../../shared/layout/PaneStack";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
-import { formatWeekdayDayTitle, getWeekHeading } from "../lib/week-range-label";
+import {
+  formatSplitDayTitle,
+  formatWeekdayDayTitle,
+  getWeekHeading,
+} from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTH_EXPAND_TIMING = {
@@ -1966,6 +1975,19 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             };
   const sideColumnBar = (
     <SideColumnAlertsBar
+      back={
+        shownShift
+          ? {
+              label: `Back to ${formatWeekdayDayTitle(selectedDate)}`,
+              onPress: () => setPickedShift(null),
+            }
+          : homeSplit.shift
+            ? {
+                label: `Back to ${formatSplitDayTitle(homeSplit.day, todayDate)}`,
+                onPress: homeSplit.closeShift,
+              }
+            : undefined
+      }
       // Only Home has the bell, in the side column unless its glass header
       // shows it (owner, 2026-12-01).
       bell={!isTeamScope && !homeGlass}
@@ -2079,7 +2101,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         list={listScreen}
         detail={
           <View style={styles.splitDetail}>
-            {/* Hidden, not unmounted, under a pushed shift: back keeps its scroll. */}
+            {/* Hidden, not unmounted, under an open shift: Back keeps its scroll. */}
             <View
               importantForAccessibility={shownShift ? "no-hide-descendants" : "auto"}
               pointerEvents={shownShift ? "none" : "auto"}
@@ -2096,27 +2118,19 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               </DayOverview>
             </View>
             {shownShift ? (
-              <PanePushOverlay
-                id="schedule-day"
-                push={{
-                  id: `${shownShift.employeeId}:${shownShift.date}`,
-                  title: "Shift detail",
-                  backTitle: selectedDayTitle,
-                  onDismissed: () => setPickedShift(null),
-                  children: (
-                    <ShiftDetailScreen
-                      embedded
-                      shift={{
-                        employeeId: shownShift.employeeId,
-                        date: shownShift.date,
-                        rangeStart: range.startDate,
-                        rangeEnd: range.endDate,
-                        source: "team",
-                      }}
-                    />
-                  ),
-                }}
-              />
+              <View style={StyleSheet.absoluteFill}>
+                <ShiftDetailScreen
+                  key={`${shownShift.employeeId}:${shownShift.date}`}
+                  embedded
+                  shift={{
+                    employeeId: shownShift.employeeId,
+                    date: shownShift.date,
+                    rangeStart: range.startDate,
+                    rangeEnd: range.endDate,
+                    source: "team",
+                  }}
+                />
+              </View>
             ) : null}
           </View>
         }

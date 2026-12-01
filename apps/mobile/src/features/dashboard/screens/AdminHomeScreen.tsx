@@ -48,7 +48,7 @@ import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
-import { getWeekHeading } from "../../schedule/lib/week-range-label";
+import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import { isHomeWeekEmpty } from "../../schedule/lib/home-day";
 import {
@@ -426,6 +426,14 @@ export function AdminHomeScreen() {
   const todayMonth = getScheduleMonthStartDate(todayDate);
   const alertsBar = (
     <SideColumnAlertsBar
+      back={
+        homeSplit.shift
+          ? {
+              label: `Back to ${formatSplitDayTitle(homeSplit.day, todayDate)}`,
+              onPress: homeSplit.closeShift,
+            }
+          : undefined
+      }
       bell={inSplit}
       shown={sideColumn}
       stepper={

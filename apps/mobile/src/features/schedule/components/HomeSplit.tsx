@@ -3,13 +3,11 @@ import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PUSHED_BY_FOLD_PARAM, shouldPushPickOnClose } from "../../../shared/layout/fold-rule";
-import { PanePushOverlay } from "../../../shared/layout/PaneStack";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
 import { HomeDayPane } from "./HomeDayPane";
 import { takeHomePick } from "../lib/home-pick";
-import { formatSplitDayTitle } from "../lib/week-range-label";
 
 type OpenShift = { employeeId: string; date: string };
 
@@ -128,8 +126,8 @@ export function HomeSplitPane({
   const shift = home.shift;
   return (
     <View style={styles.fill}>
-      {/* Kept mounted under a pushed shift, so going back keeps its scroll,
-          but hidden: the pushed page is see-through over Home's wash. */}
+      {/* Kept mounted under an open shift, so Back keeps its scroll, but
+          hidden: the shift page is see-through over Home's wash. */}
       <View
         importantForAccessibility={shift ? "no-hide-descendants" : "auto"}
         pointerEvents={shift ? "none" : "auto"}
@@ -146,27 +144,19 @@ export function HomeSplitPane({
         />
       </View>
       {shift ? (
-        <PanePushOverlay
-          id="home-day"
-          push={{
-            id: `${shift.employeeId}:${shift.date}`,
-            title: "Shift detail",
-            backTitle: formatSplitDayTitle(home.day, todayDate),
-            onDismissed: home.closeShift,
-            children: (
-              <ShiftDetailScreen
-                embedded
-                shift={{
-                  employeeId: shift.employeeId,
-                  date: shift.date,
-                  rangeStart: range.startDate,
-                  rangeEnd: range.endDate,
-                  source: "mine",
-                }}
-              />
-            ),
-          }}
-        />
+        <View style={StyleSheet.absoluteFill}>
+          <ShiftDetailScreen
+            key={`${shift.employeeId}:${shift.date}`}
+            embedded
+            shift={{
+              employeeId: shift.employeeId,
+              date: shift.date,
+              rangeStart: range.startDate,
+              rangeEnd: range.endDate,
+              source: "mine",
+            }}
+          />
+        </View>
       ) : null}
     </View>
   );

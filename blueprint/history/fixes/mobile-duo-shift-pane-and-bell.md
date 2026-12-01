@@ -10,10 +10,11 @@ bell stood on Schedule as well as Home (owner, 2026-12-01).
 
 ### Done when
 
-- [x] A shift opened beside Home's week or Schedule's day is pushed as its own
-      page in that pane, titled **Shift detail** in iOS's own bar, with iOS's
-      Back (in the side column) or a swipe to return to the day.
-- [x] While a shift is open there, the side column drops the arrows and Today.
+- [x] A shift opened beside Home's week or Schedule's day opens in that pane
+      with no title or back link over it: its card starts level with the
+      list's title, and the day stays mounted, hidden, under it.
+- [x] While a shift is open there, the side column swaps the arrows and Today
+      for a system **Back** button that returns to the day.
 - [x] Tapping the chosen day on Schedule returns to its overview.
 - [x] Schedule's day no longer lists the day's requests; `buildDayRequests`
       and its tests are gone.

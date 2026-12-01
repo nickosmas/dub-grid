@@ -172,7 +172,6 @@ import {
   ACTION_SEGMENT_PANEL_RADIUS,
   createStyles,
 } from "./shiftDetailScreenStyles";
-import { usePaneHeader } from "../../../shared/layout/paneHeader";
 
 type CoverageRequestType = "pickup" | "calloff" | null;
 type ShiftDetailConfirmation = {
@@ -266,8 +265,9 @@ export type ShiftDetailTarget = {
 /**
  * A shift's page. On its own route it reads the shift from the URL;
  * `embedded` in a split view's detail pane (iPhone Duo open) it takes the
- * shift from the list beside it, which already names its day and leads back
- * to it, so the pane opens straight on the shift card (owner, 2026-12-01).
+ * shift from the list beside it, which already names its day; Back stands in
+ * the side column, so the card opens at the pane's top, level with the list's
+ * title (owner, 2026-12-01).
  */
 export default function ShiftDetailScreen({
   shift,
@@ -294,9 +294,6 @@ export default function ShiftDetailScreen({
   // 2026-12-01). Home picks the shift's day beside the week.
   const split = useSplitLayout();
   const pushedByFold = !embedded && routeParams[PUSHED_BY_FOLD_PARAM] === "1";
-  // In a split's pane, the page names the bar iOS draws over it, as its own
-  // route does.
-  usePaneHeader(embedded ? { title: "Shift detail", large: false } : null);
   useEffect(() => {
     if (shouldReturnToSplit({ isSplit: split !== null, pushedByFold }) && router.canGoBack()) {
       if (routeParams.employeeId && routeParams.date) {
@@ -1452,7 +1449,10 @@ export default function ShiftDetailScreen({
         />
       ) : (
         <>
-          <View style={styles.shiftDetailCard} testID="shift-detail-card">
+          <View
+            style={[styles.shiftDetailCard, embedded && styles.shiftDetailCardFlush]}
+            testID="shift-detail-card"
+          >
             <View style={styles.detailSummaryRow}>
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
