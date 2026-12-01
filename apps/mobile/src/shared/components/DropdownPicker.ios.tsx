@@ -3,6 +3,7 @@ import { HStack, Host, Image, Menu, Picker, Text } from "@expo/ui/swift-ui";
 import {
   buttonStyle,
   controlSize,
+  dynamicTypeSize,
   environment,
   font,
   frame,
@@ -16,7 +17,8 @@ import type { DropdownPickerProps } from "./SegmentedSwitch.types";
  * Calendar's view choice: a glass button naming the chosen view with up and
  * down chevrons, opening a native menu that ticks it. A menu rather than a
  * menu-style picker, whose button ignores the control size, so it can stand
- * as tall as a segmented control beside it.
+ * as tall as a segmented control beside it. It keeps the standard text size
+ * whatever the system's, as the header it sits in does (owner, 2026-12-01).
  */
 export function DropdownPicker<Value extends string>({
   options,
@@ -49,6 +51,7 @@ export function DropdownPicker<Value extends string>({
         modifiers={[
           buttonStyle("glass"),
           controlSize("regular"),
+          dynamicTypeSize("large"),
           environment("colorScheme", onTint ? "dark" : resolvedTheme),
         ]}
       >

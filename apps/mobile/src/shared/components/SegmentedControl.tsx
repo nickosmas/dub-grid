@@ -1,11 +1,12 @@
-import { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
 import Animated, { useAnimatedStyle, withSpring, withTiming } from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
 import { useMotionPreference } from "../motion/useMotionPreference";
+import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
 import {
   mobileElevation,
@@ -63,6 +64,7 @@ export function SegmentedControl<Value extends string>({
   disabled = false,
   track = "neutral",
   stretch = false,
+  fixedLabels = false,
   accessibilityLabel,
 }: {
   options: ReadonlyArray<SegmentedOption<Value>>;
@@ -85,6 +87,8 @@ export function SegmentedControl<Value extends string>({
    * segment, so nothing else changes.
    */
   stretch?: boolean;
+  /** Labels at their designed size whatever the system text size, for a header's switch. */
+  fixedLabels?: boolean;
   accessibilityLabel?: string;
 }) {
   const mobileColors = useMobileColors();
@@ -113,6 +117,27 @@ export function SegmentedControl<Value extends string>({
 
   const selectedLayout = layouts[value];
 
+  // Stretched, every segment gets an equal share but never less than the
+  // widest label needs, so no label is ever cut short (owner, 2026-12-01). The
+  // segments first lay out at their own widths to measure that, once per set
+  // of labels and text size; a share too small makes the track grow instead.
+  const { fontScale } = useWindowDimensions();
+  const fitKey = `${options.map((option) => option.label).join("\u0000")}:${fontScale}:${size}`;
+  const [fit, setFit] = useState<{ key: string; minWidth: number } | null>(null);
+  const measuring = stretch && fit?.key !== fitKey;
+  useEffect(() => {
+    if (!measuring) return;
+    const widths = options.map((option) => layouts[option.value]?.width);
+    if (widths.some((width) => width == null)) return;
+    setFit({ key: fitKey, minWidth: Math.ceil(Math.max(...(widths as number[]))) });
+  }, [fitKey, layouts, measuring, options]);
+
+  // On Home's wash the tint track stays frosted throughout (owner,
+  // 2026-12-01); its idle labels are white over the blue and take the
+  // theme's ink once it scrolls onto the light.
+  const wash = useWashInk("blue");
+  const onBlue = track === "tint" && wash.tone !== "light";
+
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
   // so calling `d()` on the UI thread throws "d is not a function (it is
@@ -136,9 +161,11 @@ export function SegmentedControl<Value extends string>({
   }, [reducedDuration, motionEnabled, selectedLayout?.width, selectedLayout?.x]);
 
   return (
-    <View
+    <Animated.View
+      ref={wash.ref}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
+      onLayout={wash.onLayout}
       style={[
         styles.track,
         { minHeight: metrics.height },
@@ -177,17 +204,21 @@ export function SegmentedControl<Value extends string>({
             onLayout={(event) => handleSegmentLayout(option.value, event)}
             style={[
               styles.segment,
-              stretch && styles.segmentStretch,
-              { paddingHorizontal: metrics.paddingHorizontal },
+              stretch && !measuring && styles.segmentStretch,
+              stretch && !measuring && fit && { minWidth: fit.minWidth },
+              // Stretched, a label is centred in an equal share, so the side
+              // room only sets how narrow a share may go before the track grows.
+              { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
             ]}
           >
             <Text
-              fit="compact"
+              fit={fixedLabels ? "fixed" : "compact"}
               style={[
                 mobileText[metrics.labelVariant],
                 mobilePillOverflow.interactiveText,
                 selected ? styles.labelSelected : styles.labelIdle,
-                track === "tint" && (selected ? styles.labelSelectedTint : styles.labelIdleTint),
+                track === "tint" && selected && styles.labelSelectedTint,
+                onBlue && !selected && styles.labelIdleTint,
               ]}
             >
               {option.label}
@@ -196,7 +227,7 @@ export function SegmentedControl<Value extends string>({
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
+import { WashInkOff } from "../../../shared/layout/WashInk";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -49,7 +50,10 @@ export function DashboardCard({
       </View>
       {surface ? (
         <View style={styles.surface}>
-          <View style={styles.body}>{children}</View>
+          {/* The card's own ground: nothing on it follows Home's wash. */}
+          <WashInkOff>
+            <View style={styles.body}>{children}</View>
+          </WashInkOff>
           {summary ? (
             <View style={styles.summary}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.summaryText}>

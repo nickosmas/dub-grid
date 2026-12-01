@@ -21,6 +21,9 @@ import {
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
+import { HeroStatusBadge } from "../components/MyScheduleSections";
+import { getHeroStatus } from "../lib/hero-status";
+import { requestHomePick } from "../lib/home-pick";
 import {
   BottomSheetModal,
   SheetActions,
@@ -77,7 +80,6 @@ import {
   MAX_FONT_SCALE,
   mobileBorderColorFromText,
   mobileDarkenTone,
-  mobileIconToneColor,
   mobileRadii,
   mobileText,
   mobileVisiblePillBorder,
@@ -292,15 +294,20 @@ export default function ShiftDetailScreen({
     [PUSHED_BY_FOLD_PARAM]?: string;
   }>();
   const params = shift ?? routeParams;
-  // Pushed when an open iPhone Duo was folded closed: opening it again goes
-  // back to Schedule, which still has this shift picked beside the list.
+  // Opened from Home or Schedule on a closed iPhone Duo (or pushed as it
+  // folded closed): opening it goes back to that page's split, which shows
+  // the shift there, never this page across the open screen (owner,
+  // 2026-12-01). Home picks the shift's day beside the week.
   const split = useSplitLayout();
   const pushedByFold = !embedded && routeParams[PUSHED_BY_FOLD_PARAM] === "1";
   useEffect(() => {
     if (shouldReturnToSplit({ isSplit: split !== null, pushedByFold }) && router.canGoBack()) {
+      if (routeParams.employeeId && routeParams.date) {
+        requestHomePick({ employeeId: routeParams.employeeId, date: routeParams.date });
+      }
       router.back();
     }
-  }, [split, pushedByFold]);
+  }, [split, pushedByFold, routeParams.employeeId, routeParams.date]);
   const accessToken = useAccessToken();
   const bootstrapQuery = useBootstrap(accessToken);
   const focusAreaFieldLabel = capitalizeFirst(
@@ -784,6 +791,17 @@ export default function ShiftDetailScreen({
       (needsTeamScheduleForShift ? teamScheduleQuery.error : null),
   });
   const timeRange = shiftEntry ? getScheduleEntryTimeRange(shiftEntry) : null;
+  // The same status line as Home's shift card, so the card reads the same here.
+  const detailStatus = shiftEntry
+    ? getHeroStatus({
+        isAbsence: getScheduleEntryAbsenceTypeId(shiftEntry) != null,
+        date: shiftEntry.date,
+        start: getScheduleEntryStartTime(shiftEntry),
+        end: getScheduleEntryEndTime(shiftEntry),
+        todayDate: todayDateKey,
+        now: getCurrentDateTimeParts(timeZone).timeKey,
+      })
+    : null;
   const shiftSegments = shiftEntry ? getScheduleEntrySegments(shiftEntry) : [];
   const actionSegmentOptions = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
   const firstRequestableRequesterSegmentIndex =
@@ -1453,11 +1471,12 @@ export default function ShiftDetailScreen({
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
                   <View style={styles.detailHeroCopy}>
+                    {detailStatus ? <HeroStatusBadge status={detailStatus} /> : null}
                     {shouldShowDetailTitle ? (
+                      // Wraps rather than truncating, its badge after it, as on Home.
                       <View style={styles.detailHeroTitleRow}>
                         <Text
                           maxFontSizeMultiplier={MAX_FONT_SCALE}
-                          numberOfLines={1}
                           style={[styles.detailHeroTitle, styles.detailHeroTitleInline]}
                         >
                           {detailCardTitle}
@@ -1780,40 +1799,35 @@ function DetailHeaderJobPill({
 
 type DetailIconTone = "blue" | "green";
 
+// Home's shift card draws its row icons at 20.
+const DETAIL_ROW_ICON_SIZE = 20;
+
 /**
- * The tinted tile a detail-card icon sits in. Fill only, like every other
- * mobile badge, and its geometry is fixed so a raised text size grows the
- * copy beside it rather than the tile.
+ * A detail-card row's icon, drawn as Home's shift card draws its rows: a plain
+ * glyph in the secondary ink, no tile, at a fixed size.
  */
 function DetailIconTile({
   iconName,
   materialIconName,
-  tone,
 }: {
   iconName?: keyof typeof Ionicons.glyphMap;
   /** A glyph Ionicons lacks, such as the schedule notes' sticky note. */
   materialIconName?: keyof typeof MaterialCommunityIcons.glyphMap;
-  tone: DetailIconTone;
+  tone?: DetailIconTone;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <View
-      style={[
-        styles.detailIconTile,
-        tone === "blue" ? styles.detailIconTileBlue : styles.detailIconTileGreen,
-      ]}
-    >
+    <View style={styles.detailIconTile}>
       {materialIconName ? (
         <MaterialCommunityIcons
-          color={mobileIconToneColor(tone, isDark)}
+          color={mobileColors.textSecondary}
           name={materialIconName}
-          size={18}
+          size={DETAIL_ROW_ICON_SIZE}
         />
       ) : (
-        <Ionicons color={mobileIconToneColor(tone, isDark)} name={iconName} size={18} />
+        <Ionicons color={mobileColors.textSecondary} name={iconName} size={DETAIL_ROW_ICON_SIZE} />
       )}
     </View>
   );
@@ -1872,12 +1886,11 @@ function DetailInfoRow({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
+    // As on Home's shift card, the glyph says what the row is; the label is
+    // still read aloud.
     <View accessibilityLabel={`${label} ${value}`} style={styles.detailInfoRow}>
       <DetailIconTile iconName={iconName} tone={tone} />
       <View style={styles.detailInfoCopy}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoLabel}>
-          {label}
-        </Text>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.detailInfoValue, prominent && styles.detailTimeValue]}

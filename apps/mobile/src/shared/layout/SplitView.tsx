@@ -10,6 +10,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileElevation, mobileRadii, mobileSpace } from "../theme/tokens";
 import { WindowInsetsContext } from "../navigation/useHasSideColumn";
+import { hasSideColumn } from "../components/screen-layout";
 import { getSplitLayout, getStackedListHeight, type SplitLayout } from "./split-layout";
 import {
   DetailBarClearanceContext,
@@ -167,7 +168,15 @@ export function SplitView({
                   </View>
                 </View>
               ) : listTitle != null && IS_IOS ? (
-                <PaneStack id="split-list" largeTitle={listLargeTitle} title={listTitle}>
+                <PaneStack
+                  // Held tall there is no side column, so the page's bar buttons
+                  // lead the bar the list's title would settle into; it scrolls
+                  // away with the list instead of running under them.
+                  collapsedTitle={hasSideColumn(insets)}
+                  id="split-list"
+                  largeTitle={listLargeTitle}
+                  title={listTitle}
+                >
                   {list}
                 </PaneStack>
               ) : (
@@ -175,7 +184,9 @@ export function SplitView({
               )}
             </SafeAreaInsetsContext.Provider>
           </Animated.View>
-          {listCard ? null : (
+          {/* No rule across a background the page draws behind both panes
+              (Home's blue wash): the panes already part by their content. */}
+          {listCard || inheritedTransparent ? null : (
             <View
               style={[
                 stacked ? styles.dividerStacked : styles.divider,

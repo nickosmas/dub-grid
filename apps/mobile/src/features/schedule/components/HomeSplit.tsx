@@ -7,6 +7,7 @@ import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
 import { formatSplitDayTitle } from "../lib/week-range-label";
 import { HomeDayPane } from "./HomeDayPane";
+import { takeHomePick } from "../lib/home-pick";
 
 type OpenShift = { employeeId: string; date: string };
 
@@ -40,7 +41,9 @@ export function useHomeSplit({
   closeShift: () => void;
 } {
   const layout = useSplitLayout();
-  const split = enabled ? layout : null;
+  // Held tall, the open Duo is a tall phone: Home lays out as it does on one
+  // (owner, 2026-12-01), with no split.
+  const split = enabled && layout && !layout.tall ? layout : null;
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [openShift, setOpenShift] = useState<OpenShift | null>(null);
   const inRange = (date: string) => date >= range.startDate && date <= range.endDate;
@@ -72,6 +75,17 @@ export function useHomeSplit({
       });
     }
   }, [isSplit, isFocused, shift, range.startDate, range.endDate]);
+
+  // A shift page from the closed Duo steps back here as it opens (see
+  // `ShiftDetailScreen`): its day is picked, with the card, not the page.
+  useEffect(() => {
+    if (!isSplit || !isFocused) return;
+    const pick = takeHomePick();
+    if (pick && pick.date >= range.startDate && pick.date <= range.endDate) {
+      setPickedDate(pick.date);
+      setOpenShift(null);
+    }
+  }, [isSplit, isFocused, range.startDate, range.endDate]);
 
   const pickDay = (date: string) => {
     setPickedDate(date);
