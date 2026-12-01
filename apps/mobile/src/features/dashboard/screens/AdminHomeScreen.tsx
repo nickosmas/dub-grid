@@ -295,7 +295,7 @@ export function AdminHomeScreen() {
           body={contentState.message}
           cause={contentState.reason}
           fillScreen
-          title="Couldn't load dashboard"
+          title="Couldn't load page"
           variant="centered"
           onAction={() => {
             void dashboardQuery.refetch();
