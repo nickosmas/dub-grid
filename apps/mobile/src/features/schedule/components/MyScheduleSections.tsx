@@ -696,7 +696,7 @@ export function MeHeroCard({
   /** The week on screen, so the empty scene's day letters and marks match it. */
   weekDays?: readonly MobileScheduleWeekDay[];
   onPress?: () => void;
-  /** White with dark text, on Home's glass top, instead of the blue card. */
+  /** White with dark text on Home, phone and iPhone Duo, instead of the blue card. */
   surface?: boolean;
 }) {
   const mobileColors = useMobileColors();
