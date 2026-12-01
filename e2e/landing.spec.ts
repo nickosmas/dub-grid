@@ -8,7 +8,7 @@ const apexURL = `http://${baseDomain}:${port}/`;
 // Every picture on the page is drawn in code, the hero's schedule included.
 const heroSchedule = "A two-week staff schedule in DubGrid";
 const illustrationSections = [
-  ["Stop building schedules by hand", /Generate schedule fills next week/],
+  ["Stop building schedules by hand", /Build schedule fills next week/],
   ["Never get caught short-staffed", /open evening shift is filled/],
   ["No more swap texts and sticky notes", /Jordan accepts Sam's swap/],
   ["Catch overtime before it happens", /nobody goes over 40/],
