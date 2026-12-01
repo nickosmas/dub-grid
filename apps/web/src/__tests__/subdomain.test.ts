@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSubdomainHost, isApexHost, parseHost } from "@/lib/subdomain";
+import { buildSubdomainHost, isApexHost, isValidOrgSlug, parseHost } from "@/lib/subdomain";
 
 describe("parseHost", () => {
   it("treats localhost as apex", () => {
@@ -87,5 +87,15 @@ describe("parseHost with NEXT_PUBLIC_BASE_DOMAIN anchor", () => {
     expect(parsed.subdomain).toBeNull();
     expect(parsed.rootDomain).toBe("dub-grid.onrender.com");
     process.env.NEXT_PUBLIC_BASE_DOMAIN = originalBaseDomain;
+  });
+});
+
+describe("isValidOrgSlug", () => {
+  it.each(["auth", "mail", "docs", "support", "www", "app"])("refuses the reserved %s", (slug) => {
+    expect(isValidOrgSlug(slug)).toBe(false);
+  });
+
+  it("accepts an ordinary slug", () => {
+    expect(isValidOrgSlug("calmhaven")).toBe(true);
   });
 });
