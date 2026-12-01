@@ -298,7 +298,7 @@
   **Update 2026-11-28 (fix/publish-alerts-bounded):** concurrency is capped: a publish sends at most 8 people's alerts at once (`mapInBatches`, `PUBLISH_ALERT_CONCURRENCY`), every result still collected and logged. Still open: loading contacts, preferences and throttle counts for all recipients in one query each, and bulk-inserting the in-app rows.
   **Update 2026-11-13 (re-check against dev):** still open; 51j's can-still-sign-in check adds to each recipient's chain. A batched version must keep 51j's gating and 46f's visibility rules.
 
-### F-147 [P2] unverified - Publish reads every cell in the period, not only the changed ones
+### F-147 [P3] open - Publish reads every cell in the period, not only the changed ones
 
 **File:** `supabase/migrations/092_absence_times.sql:966-1015` (`publish_schedule_unguarded`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -310,6 +310,7 @@
   **Suggested fix:** EXPLAIN on a month publish in a large org. Restrict to cells with a draft snapshot (`EXISTS`), and build changes with `jsonb_agg` or direct inserts. Check discard for the same shape.
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** still open (latest definition in 092). A rewrite must keep `ORDER BY c.id` (the lock order shared with discard) and the 114/116 organization advisory lock.
+  **Update 2026-12-01 (measured, lowered to P3):** on the seeded database a six-week publish of Calm Haven (643 cells, 22 drafted) took 63 ms in all, and the per-cell draft payload scan 12 ms, about 19 µs a cell. A 150-person organization's month (about 4,650 cells) would spend roughly 90 ms scanning: real but small next to the alert fan-out (F-146) it waits on. Restricting the scan to drafted cells is still the fix, best folded into the next migration that redefines `publish_schedule_unguarded` rather than shipped alone.
 
 ### F-148 [P2] fixed - Batch cell saves query per cell
 
