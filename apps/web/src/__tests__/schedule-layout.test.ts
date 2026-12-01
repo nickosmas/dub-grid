@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getScheduleGridLayout } from "@/lib/schedule-grid-layout";
 import {
   getContainingPayPeriodStart,
+  getMonthStartForPeriod,
   getScheduleStartForSpan,
   realignTwoWeekScheduleStart,
   resolveScheduleSpan,
@@ -94,6 +95,28 @@ describe("schedule view fallback", () => {
 
     expect(realignTwoWeekScheduleStart(currentStart, 1, "2026-04-20")).toBe(currentStart);
     expect(realignTwoWeekScheduleStart(currentStart, "month", "2026-04-20")).toBe(currentStart);
+  });
+
+  it("opens Month view on today's month when today is in the period on screen", () => {
+    const week = new Date(2026, 10, 29);
+    const dec1 = new Date(2026, 11, 1, 9, 30);
+
+    expect(formatDateKey(getMonthStartForPeriod(week, 1, dec1))).toBe("2026-12-01");
+    expect(formatDateKey(getMonthStartForPeriod(week, 2, new Date(2026, 11, 12)))).toBe(
+      "2026-12-01",
+    );
+    expect(formatDateKey(getMonthStartForPeriod(week, 1, new Date(2026, 10, 30)))).toBe(
+      "2026-11-01",
+    );
+  });
+
+  it("opens Month view on the period's first month when today isn't on screen", () => {
+    const week = new Date(2026, 10, 29);
+
+    expect(formatDateKey(getMonthStartForPeriod(week, 1, new Date(2026, 11, 6)))).toBe(
+      "2026-11-01",
+    );
+    expect(formatDateKey(getMonthStartForPeriod(week, 2, new Date(2027, 0, 4)))).toBe("2026-11-01");
   });
 });
 
