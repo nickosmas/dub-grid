@@ -73,7 +73,8 @@ export async function GET(req: NextRequest) {
     if (parsed.data.endDate) {
       query = query.lte("start_date", parsed.data.endDate);
     }
-    const { data, error } = await query;
+    // Independent of the history rows, so read alongside them (F-149).
+    const [{ data, error }, hiddenStaffIds] = await Promise.all([query, fetchHiddenStaffIds(auth)]);
     if (error) {
       throw error;
     }
@@ -87,7 +88,6 @@ export async function GET(req: NextRequest) {
       schedule_publish_changes: ScheduleChangeRow[];
       published_at: string;
     }[];
-    const hiddenStaffIds = await fetchHiddenStaffIds(auth);
     // An approver or staff manager who neither edits nor publishes reads this
     // too, so the organization's choice for staff applies to them (item 46f).
     const { showChangeDetails, showPublisher } = auth.scheduleVisibility;
