@@ -69,3 +69,19 @@ export function realignTwoWeekScheduleStart(
     payPeriodStartDate,
   });
 }
+
+/**
+ * The month Month view opens on from a week or two-week grid: today's month
+ * when today is on screen, so a period that starts in the month before still
+ * opens where today is; otherwise the month the period starts in.
+ */
+export function getMonthStartForPeriod(periodStart: Date, span: 1 | 2, today: Date): Date {
+  const periodEnd = new Date(
+    periodStart.getFullYear(),
+    periodStart.getMonth(),
+    periodStart.getDate() + span * 7 - 1,
+  );
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const anchor = day >= periodStart && day <= periodEnd ? day : periodStart;
+  return new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+}
