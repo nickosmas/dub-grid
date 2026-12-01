@@ -116,7 +116,10 @@ export function AdminHomeScreen() {
   });
   // Open on the iPhone Duo, My schedule is the week beside one day of it;
   // Team is its analytics across the whole width.
-  const splitLayout = useSplitLayout();
+  // Held tall, the open Duo is a tall phone: Home lays out as it does on one
+  // (owner, 2026-12-01), with no split.
+  const layout = useSplitLayout();
+  const splitLayout = layout && !layout.tall ? layout : null;
   const inSplit = splitLayout !== null;
   // Week | Month, and the month the grid shows, for My schedule.
   const [span, setSpan] = useHomeSpan();
@@ -249,6 +252,7 @@ export function AdminHomeScreen() {
     <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
+
   const glassWash = <HomeGlassWash height={windowHeight} />;
 
   if (contentState.kind === "loading") {
@@ -474,6 +478,7 @@ export function AdminHomeScreen() {
           loading={isRefetching}
           meta={duoMeta}
           span={view === "mine" ? spanControl : undefined}
+          dayPane={view === "mine" && !monthView}
           tall={splitLayout.tall}
           title={monthView ? monthTitle.month : heading.title}
           titleYear={monthView ? monthTitle.year : undefined}

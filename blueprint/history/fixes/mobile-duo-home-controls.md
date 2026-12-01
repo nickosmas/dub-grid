@@ -52,6 +52,16 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
   Schedule on the closed Duo steps back as the phone opens, and Home picks
   that shift's day beside the week. One opened from an alert stays.
 
+- **Open Duo Home's seams:** no rule between the panes over the blue wash,
+  and partly folded the switches stay over the day pane, lined up with its
+  cards, instead of crossing the fold.
+
+- **Symmetry, and tall as a phone:** over Week's day pane the switches span
+  exactly the cards' width in the open and partly folded poses, and a
+  stretched segmented control's halves stay equal with room just for their
+  labels. Held tall, Home is laid out as on a phone (no split), with its
+  own bell, arrows and Today, since that pose has no side column.
+
 ### Tried and dropped
 
 - iOS's segmented control on the blue (too little contrast).

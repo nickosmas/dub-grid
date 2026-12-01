@@ -223,6 +223,37 @@ export function HomeGlassWeek({
 }
 
 /**
+ * The alerts bell on Home's blue, beside the greeting: on a phone, and on an
+ * open iPhone Duo held tall, which has no side column for it.
+ */
+export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
+  const ink = useLightInk();
+  return (
+    <WashInk initial="blue" style={styles.bell}>
+      {(tone) => (
+        <ChromeIconButton
+          accessibilityLabel="Open alerts"
+          badge={
+            <NumericBadge
+              count={unreadCount}
+              label={`${unreadCount} unread alerts`}
+              max={9}
+              size="sm"
+              style={styles.badge}
+              tone="danger"
+            />
+          }
+          onPress={() => router.push("/alerts")}
+          onTint={tone !== "light"}
+        >
+          <Ionicons color={ink.glyph(tone)} name="notifications" size={19} />
+        </ChromeIconButton>
+      )}
+    </WashInk>
+  );
+}
+
+/**
  * Home's top on a phone, drawn on the brand-blue gradient: today and the
  * greeting with the alerts bell, then the week with its hours and arrows,
  * then the My schedule | Team switch when there is one. The Team view passes
@@ -247,32 +278,11 @@ export function HomeGlassHeader<Value extends string>({
     /** On an iPhone Duo the arrows and Today stand in the side column instead. */
     sideColumn?: boolean;
   }) {
-  const ink = useLightInk();
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
         <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
-        <WashInk initial="blue" style={styles.bell}>
-          {(tone) => (
-            <ChromeIconButton
-              accessibilityLabel="Open alerts"
-              badge={
-                <NumericBadge
-                  count={unreadCount}
-                  label={`${unreadCount} unread alerts`}
-                  max={9}
-                  size="sm"
-                  style={styles.badge}
-                  tone="danger"
-                />
-              }
-              onPress={() => router.push("/alerts")}
-              onTint={tone !== "light"}
-            >
-              <Ionicons color={ink.glyph(tone)} name="notifications" size={19} />
-            </ChromeIconButton>
-          )}
-        </WashInk>
+        <HomeGlassBell unreadCount={unreadCount} />
       </View>
 
       <View style={styles.week}>

@@ -175,7 +175,9 @@ export function SplitView({
               )}
             </SafeAreaInsetsContext.Provider>
           </Animated.View>
-          {listCard ? null : (
+          {/* No rule across a background the page draws behind both panes
+              (Home's blue wash): the panes already part by their content. */}
+          {listCard || inheritedTransparent ? null : (
             <View
               style={[
                 stacked ? styles.dividerStacked : styles.divider,

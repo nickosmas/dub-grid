@@ -9,6 +9,7 @@ import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { TransparentPaneContext } from "../../../shared/layout/TransparentPaneContext";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
+import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, mobileText, type MobileColors } from "../../../shared/theme/tokens";
@@ -18,6 +19,9 @@ export type HomeSpan = "week" | "month";
 // Open, the Duo puts its status bar in the side column and leaves no top
 // inset, so the title would sit in the screen's rounded corner.
 const CORNER_CLEARANCE = mobileSpace["2xl"];
+
+// The day pane's cards stand this far in from its gutter (`HomeDayPane`).
+const DETAIL_CARD_INSET = mobileSpace.md;
 
 const SPAN_OPTIONS = [
   { value: "week", label: "Week" },
@@ -95,6 +99,7 @@ export function DuoHomeLayout({
   meta,
   loading = false,
   tall,
+  dayPane = false,
   view,
   span,
   children,
@@ -109,6 +114,8 @@ export function DuoHomeLayout({
   loading?: boolean;
   /** Held tall: the switches narrow. */
   tall: boolean;
+  /** Week's day pane sits beside the list: the switches span its cards. */
+  dayPane?: boolean;
   /** My schedule | Team, for someone who has both. */
   view?: {
     value: "mine" | "team";
@@ -124,7 +131,15 @@ export function DuoHomeLayout({
   const insets = useSafeAreaInsets();
   const gutter = getScreenGutter();
   const bodyInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // Over the day pane the switches span exactly its cards' width, edge to
+  // edge, so the header and the cards under it line up (owner, 2026-12-01):
+  // partly folded, that is the half past the fold.
+  const split = useSplitLayout();
+  const switchesWidth =
+    split && dayPane
+      ? windowWidth - split.listWidth - insets.right - 2 * gutter - 2 * DETAIL_CARD_INSET
+      : null;
 
   return (
     // The wash runs the window's height, so text on it follows where it sits.
@@ -173,10 +188,21 @@ export function DuoHomeLayout({
               </View>
             </View>
           )}
-          <View style={styles.switches}>
+          <View
+            style={[
+              styles.switches,
+              dayPane && styles.switchesOverCards,
+              switchesWidth != null && { width: switchesWidth },
+            ]}
+          >
             {view ? (
-              // A minimum, so a longer label (larger text) widens it rather than truncating.
-              <View style={{ minWidth: tall ? 220 : 280 }}>
+              // Gives way to the room over the pane; its labels keep their size.
+              <View
+                style={[
+                  styles.viewSwitch,
+                  switchesWidth != null ? styles.viewSwitchFill : { width: tall ? 220 : 280 },
+                ]}
+              >
                 <SegmentedControl
                   accessibilityLabel="Home view"
                   fixedLabels
@@ -240,6 +266,18 @@ const createStyles = (mobileColors: MobileColors) =>
     meta: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
+    },
+    viewSwitch: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    // Takes the row's width beside the Week | Month menu.
+    viewSwitchFill: {
+      flexGrow: 1,
+    },
+    // The day pane's cards stand in from the gutter; so does the row's end.
+    switchesOverCards: {
+      marginRight: DETAIL_CARD_INSET,
     },
     switches: {
       flexDirection: "row",

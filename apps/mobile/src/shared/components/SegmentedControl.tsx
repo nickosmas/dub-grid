@@ -206,7 +206,9 @@ export function SegmentedControl<Value extends string>({
               styles.segment,
               stretch && !measuring && styles.segmentStretch,
               stretch && !measuring && fit && { minWidth: fit.minWidth },
-              { paddingHorizontal: metrics.paddingHorizontal },
+              // Stretched, a label is centred in an equal share, so the side
+              // room only sets how narrow a share may go before the track grows.
+              { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
             ]}
           >
             <Text

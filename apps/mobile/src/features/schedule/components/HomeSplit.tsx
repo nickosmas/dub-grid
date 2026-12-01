@@ -41,7 +41,9 @@ export function useHomeSplit({
   closeShift: () => void;
 } {
   const layout = useSplitLayout();
-  const split = enabled ? layout : null;
+  // Held tall, the open Duo is a tall phone: Home lays out as it does on one
+  // (owner, 2026-12-01), with no split.
+  const split = enabled && layout && !layout.tall ? layout : null;
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [openShift, setOpenShift] = useState<OpenShift | null>(null);
   const inRange = (date: string) => date >= range.startDate && date <= range.endDate;

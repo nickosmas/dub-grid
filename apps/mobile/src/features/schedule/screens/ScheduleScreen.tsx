@@ -2005,6 +2005,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 : null
             }
             span={homeSpanControl}
+            dayPane={!homeMonthView}
             tall={homeSplit.split.tall}
             title={homeMonthView ? homeMonthTitle.month : undefined}
             titleYear={homeMonthView ? homeMonthTitle.year : undefined}
