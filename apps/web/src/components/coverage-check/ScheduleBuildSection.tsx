@@ -474,7 +474,7 @@ interface ScheduleBuildSectionProps {
   onDone?: () => void;
   /** Words for the people a build names; without them those lists are left out. */
   skippedWords?: SkippedWords;
-  /** No shift in scope is short, so a build is offered quietly. */
+  /** No shift in scope is short, so there is nothing to build. */
   allStaffed?: boolean;
   /** Selects a still-short shift's cell in the matrix. */
   onSelectCell?: (rowKey: string, dateKey: string) => void;
@@ -495,8 +495,7 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
 }
 
 /** Shown in place of the points when nothing is short. */
-export const ALL_STAFFED_NOTE =
-  "Every shift is staffed. Filling what's still empty adds recurring schedules, days off and extra days up to 5 a week, and keeps everyone already scheduled.";
+export const ALL_STAFFED_NOTE = "Every shift is staffed.";
 
 /** Under a build's result: a build only fills. */
 export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
@@ -676,8 +675,6 @@ export function ScheduleBuildSection({
   onExcludedChange,
 }: ScheduleBuildSectionProps) {
   const previewing = state.status === "previewing";
-  // Built, or nothing short: a build can only fill empty days, so it says that.
-  const fillsOnly = (state.status === "idle" && state.built) || allStaffed;
   return (
     <section className="dg-cc-detail" aria-label="Auto-build">
       <div className="min-w-0">
@@ -764,23 +761,18 @@ export function ScheduleBuildSection({
             </Button>
           )}
         </>
+      ) : allStaffed && state.status === "idle" ? (
+        <p className="dg-cc-detail-line dg-cc-detail-line--muted">{ALL_STAFFED_NOTE}</p>
       ) : (
         <>
-          {state.status === "idle" && !state.built && allStaffed ? (
-            <p className="dg-cc-detail-line dg-cc-detail-line--muted">{ALL_STAFFED_NOTE}</p>
-          ) : (
-            !(state.status === "idle" && state.built) && (
-              <ul className="dg-cc-changes" aria-label="How Auto-build works">
-                {BUILD_POINTS.map((point) => (
-                  <li
-                    key={point}
-                    className="dg-cc-change dg-cc-detail-line dg-cc-detail-line--muted"
-                  >
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            )
+          {!(state.status === "idle" && state.built) && (
+            <ul className="dg-cc-changes" aria-label="How Auto-build works">
+              {BUILD_POINTS.map((point) => (
+                <li key={point} className="dg-cc-change dg-cc-detail-line dg-cc-detail-line--muted">
+                  {point}
+                </li>
+              ))}
+            </ul>
           )}
           {onAllowSixthDayChange && (
             <div className="flex flex-col gap-1">
@@ -805,7 +797,7 @@ export function ScheduleBuildSection({
               <span className="dg-cc-detail-line">Exclude staff</span>
               <StaffMultiSelect
                 ariaLabel="Exclude staff"
-                placeholder="Nobody"
+                placeholder="Select staff"
                 options={excludeOptions}
                 value={excluded}
                 onChange={onExcludedChange}
@@ -825,11 +817,11 @@ export function ScheduleBuildSection({
           )}
           <Button
             type="button"
-            className={`dg-btn ${fillsOnly ? "dg-btn-secondary" : "dg-btn-primary"}`}
+            className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
             onClick={onPreview}
             disabled={busy}
           >
-            {fillsOnly ? "Fill what's still empty" : "Build schedule"}
+            {state.status === "idle" && state.built ? "Fill what's still empty" : "Build schedule"}
           </Button>
         </>
       )}

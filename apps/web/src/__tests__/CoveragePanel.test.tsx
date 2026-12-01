@@ -762,9 +762,9 @@ describe("CoveragePanel", () => {
       expect(build.onPreview).toHaveBeenCalledWith(["1:5:1"]);
     });
 
-    it("offers only to fill what's still empty when every shift is staffed", () => {
+    it("offers nothing to build when every shift is staffed", () => {
       const staffed = [snapshot(TUE, 3, 3), snapshot(WED, 4, 3)];
-      const build = withBuild(
+      withBuild(
         { status: "idle" },
         {
           matrix: buildCoverageMatrix({
@@ -777,19 +777,12 @@ describe("CoveragePanel", () => {
         },
       );
 
-      expect(
-        section().getByText(
-          "Every shift is staffed. Filling what's still empty adds recurring schedules, days off and extra days up to 5 a week, and keeps everyone already scheduled.",
-        ),
-      ).toBeInTheDocument();
+      expect(section().getByText("Every shift is staffed.")).toBeInTheDocument();
+      expect(section().queryByRole("button")).not.toBeInTheDocument();
+      expect(section().queryByRole("switch")).not.toBeInTheDocument();
       expect(
         section().queryByRole("list", { name: "How Auto-build works" }),
       ).not.toBeInTheDocument();
-      expect(section().queryByRole("button", { name: "Build schedule" })).not.toBeInTheDocument();
-      const button = section().getByRole("button", { name: "Fill what's still empty" });
-      expect(button).toHaveClass("dg-btn-secondary");
-      fireEvent.click(button);
-      expect(build.onPreview).toHaveBeenCalled();
     });
 
     it("offers to fill what's still empty once the dates are built", () => {
