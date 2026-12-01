@@ -14,7 +14,14 @@ import { sendResendEmail } from "@/lib/resend";
 import type { NotificationType } from "@/types";
 import { getSupabaseSecretKey, getSupabaseUrl } from "@/lib/supabase-keys";
 import { serverEnv } from "@/lib/env.server";
-import { contactChannels, loadContactFacts } from "./contact-eligibility";
+import { mapInBatches } from "@/lib/async-batch";
+import { fetchAllRows } from "@/lib/db/shared";
+import {
+  chunkIds,
+  contactChannels,
+  loadContactFacts,
+  loadContactFactsForUsers,
+} from "./contact-eligibility";
 
 export const NOTIFICATION_CATEGORIES: Record<string, string> = {
   // schedule
@@ -251,30 +258,271 @@ export async function sendNotification(
     if ((alreadySent ?? []).length > 0) return;
   }
 
-  // 4. Get user email
-  const [{ data: authUser }, { data: profile }] = await Promise.all([
-    supabase.auth.admin.getUserById(userId),
-    supabase.from("profiles").select("first_name").eq("id", userId).maybeSingle(),
-  ]);
-  const email = authUser?.user?.email;
-  if (!email) return;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("first_name")
+    .eq("id", userId)
+    .maybeSingle();
+  const record = await sendAlertEmail(supabase, {
+    userId,
+    orgId,
+    type,
+    category,
+    title,
+    message,
+    metadata,
+    email: options.email,
+    dedupeKey: options.dedupeKey,
+    firstName: (profile?.first_name as string | null | undefined) ?? null,
+    context: await getEmailContext(supabase, orgId, category),
+  });
+  if (record) await supabase.from("notifications").insert(record);
+}
 
-  // 5. Send email via Resend
+/** One person's alert in `sendNotificationsToMany`. */
+export interface BulkNotification {
+  userId: string;
+  title: string;
+  message: string;
+  metadata?: Record<string, unknown>;
+  email?: SendNotificationOptions["email"];
+}
+
+/** How many people's push and email go out at once. */
+const BULK_SEND_CONCURRENCY = 8;
+
+/**
+ * `sendNotification` for many people in one organization: the same channels,
+ * preferences and hourly limit, read with one query each rather than a chain
+ * per person, and the in-app rows written in one insert (F-146). Push and the
+ * email itself still go per person, a few at a time. One alert per person;
+ * not for security alerts, which have their own budget and no organization.
+ */
+export async function sendNotificationsToMany(
+  orgId: string,
+  type: NotificationType,
+  items: BulkNotification[],
+): Promise<void> {
+  const category = NOTIFICATION_CATEGORIES[type] ?? "system";
+  if (category === "security") throw new Error("Security alerts are sent one at a time");
+  const userIds = items.map((item) => item.userId);
+  if (new Set(userIds).size !== userIds.length) {
+    throw new Error("sendNotificationsToMany takes one alert per person");
+  }
+  if (items.length === 0) return;
+
+  const supabase = getServiceClient();
+  const facts = await loadContactFactsForUsers(supabase, userIds, orgId);
+  const channelsFor = new Map(
+    userIds.map((id) => [
+      id,
+      contactChannels(facts ? (facts.get(id) ?? null) : null, { orgScoped: true }),
+    ]),
+  );
+
+  const notificationIdFor = await insertInAppRows(
+    supabase,
+    orgId,
+    type,
+    category,
+    items.filter((item) => channelsFor.get(item.userId)?.inApp),
+  );
+
+  const emailUsers = userIds.filter((id) => channelsFor.get(id)?.email);
+  const emailing = await loadEmailReaders(supabase, orgId, category, emailUsers);
+
+  const records = await mapInBatches(items, BULK_SEND_CONCURRENCY, async (item) => {
+    const channels = channelsFor.get(item.userId)!;
+    const metadata = item.metadata ?? {};
+    if (channels.push && isPushEligibleNotificationType(type)) {
+      await sendMobilePushNotifications(
+        item.userId,
+        orgId,
+        {
+          title: item.title,
+          body: item.message,
+          data: { notificationId: notificationIdFor.get(item.userId) ?? null, type, ...metadata },
+        },
+        { accountWide: isAccountWidePushType(type) },
+      );
+    }
+    if (!emailing.readers.has(item.userId)) return null;
+    return sendAlertEmail(supabase, {
+      userId: item.userId,
+      orgId,
+      type,
+      category,
+      title: item.title,
+      message: item.message,
+      metadata,
+      email: item.email,
+      firstName: emailing.firstNames.get(item.userId) ?? null,
+      context: emailing.context,
+    });
+  });
+
+  const sent = records.filter((record): record is Record<string, unknown> => record !== null);
+  if (sent.length > 0) {
+    const { error } = await supabase.from("notifications").insert(sent);
+    if (error) logger.error({ error, orgId, type }, "Failed to record sent alert emails");
+  }
+}
+
+async function insertInAppRows(
+  supabase: ReturnType<typeof getServiceClient>,
+  orgId: string,
+  type: NotificationType,
+  category: string,
+  items: BulkNotification[],
+): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
+  if (items.length === 0) return ids;
+  const { data, error } = await supabase
+    .from("notifications")
+    .insert(
+      items.map((item) => ({
+        user_id: item.userId,
+        org_id: orgId,
+        type,
+        channel: "in_app",
+        category,
+        title: item.title,
+        message: item.message,
+        metadata: item.metadata ?? {},
+      })),
+    )
+    .select("id, user_id");
+  if (error) {
+    logger.error({ error, type, orgId }, "Failed to create notifications");
+    return ids;
+  }
+  for (const row of (data ?? []) as { id: string; user_id: string }[]) ids.set(row.user_id, row.id);
+  return ids;
+}
+
+/**
+ * Who among `userIds` gets this alert by email: their preference allows it
+ * and they are under the hourly limit. With their first names and the
+ * organization's line, read once.
+ */
+async function loadEmailReaders(
+  supabase: ReturnType<typeof getServiceClient>,
+  orgId: string,
+  category: string,
+  userIds: string[],
+): Promise<{
+  readers: Set<string>;
+  firstNames: Map<string, string | null>;
+  context: EmailContext;
+}> {
+  const readers = new Set<string>();
+  const firstNames = new Map<string, string | null>();
+  if (userIds.length === 0) return { readers, firstNames, context: null };
+
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const [prefRows, sentRows, profileRows, context] = await Promise.all([
+    Promise.all(
+      chunkIds(userIds).map((ids) =>
+        supabase.from("notification_preferences").select("user_id, prefs").in("user_id", ids),
+      ),
+    ),
+    Promise.all(
+      chunkIds(userIds).map((ids) =>
+        fetchAllRows<{ user_id: string }>((from, to) =>
+          supabase
+            .from("notifications")
+            .select("id, user_id")
+            .in("user_id", ids)
+            .eq("channel", "email")
+            .eq("metadata->>email_sent", "true")
+            .neq("category", "security")
+            .gte("created_at", oneHourAgo)
+            .order("id")
+            .range(from, to),
+        ).catch((error: unknown) => {
+          // As one at a time: an unread count lets the email go.
+          logger.error({ error, orgId }, "Couldn't read this hour's alert emails");
+          return [];
+        }),
+      ),
+    ),
+    Promise.all(
+      chunkIds(userIds).map((ids) =>
+        supabase.from("profiles").select("id, first_name").in("id", ids),
+      ),
+    ),
+    getEmailContext(supabase, orgId, category),
+  ]);
+
+  const prefsFor = new Map<string, Record<string, { email?: boolean }> | null>();
+  for (const page of prefRows) {
+    for (const row of (page.data ?? []) as { user_id: string; prefs: unknown }[]) {
+      prefsFor.set(row.user_id, row.prefs as Record<string, { email?: boolean }> | null);
+    }
+  }
+  const sentThisHour = new Map<string, number>();
+  for (const row of sentRows.flat()) {
+    sentThisHour.set(row.user_id, (sentThisHour.get(row.user_id) ?? 0) + 1);
+  }
+  for (const page of profileRows) {
+    for (const row of (page.data ?? []) as { id: string; first_name: string | null }[]) {
+      firstNames.set(row.id, row.first_name ?? null);
+    }
+  }
+
+  for (const id of userIds) {
+    const enabled = prefsFor.get(id)?.[category]?.email ?? DEFAULT_EMAIL_ENABLED[category] ?? false;
+    if (!enabled) continue;
+    if ((sentThisHour.get(id) ?? 0) >= MAX_EMAILS_PER_HOUR) {
+      logger.info({ userId: id, category }, "Email throttled — max hourly limit reached");
+      continue;
+    }
+    readers.add(id);
+  }
+  return { readers, firstNames, context };
+}
+
+type EmailContext = Awaited<ReturnType<typeof getEmailContext>>;
+
+/**
+ * Renders and sends one alert email, and returns the row that records it for
+ * the hourly throttle, or null when nothing was sent. Never throws.
+ */
+async function sendAlertEmail(
+  supabase: ReturnType<typeof getServiceClient>,
+  input: {
+    userId: string;
+    orgId: string | null;
+    type: NotificationType;
+    category: string;
+    title: string;
+    message: string;
+    metadata: Record<string, unknown>;
+    email?: SendNotificationOptions["email"];
+    dedupeKey?: string;
+    firstName: string | null;
+    context: EmailContext;
+  },
+): Promise<Record<string, unknown> | null> {
+  const { userId, orgId, type, category, title, message, metadata, context } = input;
   const resendKey = serverEnv?.RESEND_API_KEY;
   if (!resendKey) {
     logger.warn("RESEND_API_KEY not configured — skipping email notification");
-    return;
+    return null;
   }
 
   try {
-    const context = await getEmailContext(supabase, orgId, category);
-    const action = options.email?.action ?? resolveAlertDestination({ type, metadata });
+    const { data: authUser } = await supabase.auth.admin.getUserById(userId);
+    const address = authUser?.user?.email;
+    if (!address) return null;
+
+    const action = input.email?.action ?? resolveAlertDestination({ type, metadata });
     const html = await render(
       createElement(NotificationEmail, {
         title,
-        message: options.email?.intro ?? message,
-        details: options.email?.details,
-        closing: options.email?.closing,
+        message: input.email?.intro ?? message,
+        details: input.email?.details,
+        closing: input.email?.closing,
         logoUrl: emailBaseUrl(),
         context: context?.line,
         alwaysOn: category === "security",
@@ -282,24 +530,22 @@ export async function sendNotification(
           action && context?.slug
             ? { label: action.label, href: `${emailOrgUrl(context.slug)}${action.href}` }
             : undefined,
-        firstName: (profile?.first_name as string | null | undefined) ?? null,
+        firstName: input.firstName,
       }),
     );
 
     await sendResendEmail({
       apiKey: resendKey,
       from: "DubGrid <notifications@dubgrid.com>",
-      to: email,
+      to: address,
       subject: context?.subjectPrefix ? `${context.subjectPrefix}: ${title}` : title,
       html,
     });
 
-    // Record email notification for throttle tracking. Mark it as
-    // already-read and archived so it doesn't surface in the bell or
-    // inbox — the throttle query (per-hour count) doesn't filter by
-    // read/archive, so accounting still works.
+    // Recorded for the throttle, read and archived so it never surfaces in
+    // the bell or inbox; the per-hour count ignores both.
     const nowIso = new Date().toISOString();
-    await supabase.from("notifications").insert({
+    return {
       user_id: userId,
       org_id: orgId,
       type,
@@ -310,13 +556,14 @@ export async function sendNotification(
       metadata: {
         ...metadata,
         email_sent: true,
-        ...(options.dedupeKey ? { dedupe_key: options.dedupeKey } : {}),
+        ...(input.dedupeKey ? { dedupe_key: input.dedupeKey } : {}),
       },
       read_at: nowIso,
       archived_at: nowIso,
-    });
+    };
   } catch (err) {
     logger.error({ error: err, userId, type }, "Failed to send email notification");
+    return null;
   }
 }
 

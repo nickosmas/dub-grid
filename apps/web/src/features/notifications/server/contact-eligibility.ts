@@ -95,3 +95,82 @@ export async function loadContactFacts(
       : null,
   };
 }
+
+/** Ids per `.in()` filter, so a large organization's list stays well inside a URL. */
+const IDS_PER_QUERY = 150;
+
+export function chunkIds<T>(items: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += IDS_PER_QUERY) out.push(items.slice(i, i + IDS_PER_QUERY));
+  return out;
+}
+
+/**
+ * `loadContactFacts` for many people in one organization, one query per table
+ * rather than three per person (F-146). Someone with no profile row reads as
+ * `account: null`, as they do one at a time. Null when any read failed.
+ */
+export async function loadContactFactsForUsers(
+  db: SupabaseClient,
+  userIds: string[],
+  orgId: string,
+): Promise<Map<string, ContactFacts> | null> {
+  try {
+    const pages = await Promise.all(
+      chunkIds(userIds).map(async (ids) => {
+        const [profiles, memberships, employees] = await Promise.all([
+          db
+            .from("profiles")
+            .select("id, platform_role, deactivated_at, terminated_at")
+            .in("id", ids),
+          orgDb(db, orgId)
+            .query("organization_memberships", (rows) => rows.select("user_id"))
+            .in("user_id", ids)
+            .is("archived_at", null),
+          orgDb(db, orgId)
+            .query("employees", (rows) => rows.select("user_id, status, suspended_at"))
+            .in("user_id", ids),
+        ]);
+        const error = profiles.error ?? memberships.error ?? employees.error;
+        if (error) throw error;
+        return {
+          profiles: (profiles.data ?? []) as {
+            id: string;
+            platform_role: string | null;
+            deactivated_at: string | null;
+            terminated_at: string | null;
+          }[],
+          members: (memberships.data ?? []) as { user_id: string }[],
+          employees: (employees.data ?? []) as {
+            user_id: string;
+            status: string | null;
+            suspended_at: string | null;
+          }[],
+        };
+      }),
+    );
+
+    const facts = new Map<string, ContactFacts>(
+      userIds.map((id) => [id, { account: null, membership: false, employee: null }]),
+    );
+    for (const page of pages) {
+      for (const row of page.profiles) {
+        facts.get(row.id)!.account = {
+          platformRole: row.platform_role,
+          disabled: row.deactivated_at != null || row.terminated_at != null,
+        };
+      }
+      for (const row of page.members) facts.get(row.user_id)!.membership = true;
+      for (const row of page.employees) {
+        facts.get(row.user_id)!.employee = {
+          status: row.status,
+          suspended: row.suspended_at != null,
+        };
+      }
+    }
+    return facts;
+  } catch (error) {
+    logger.error({ error, orgId }, "Couldn't read whether alerts' readers can sign in");
+    return null;
+  }
+}
