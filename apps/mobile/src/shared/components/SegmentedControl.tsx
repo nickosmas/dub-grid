@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, StyleSheet } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
@@ -64,6 +64,7 @@ export function SegmentedControl<Value extends string>({
   disabled = false,
   track = "neutral",
   stretch = false,
+  fixedLabels = false,
   accessibilityLabel,
 }: {
   options: ReadonlyArray<SegmentedOption<Value>>;
@@ -86,6 +87,8 @@ export function SegmentedControl<Value extends string>({
    * segment, so nothing else changes.
    */
   stretch?: boolean;
+  /** Labels at their designed size whatever the system text size, for a header's switch. */
+  fixedLabels?: boolean;
   accessibilityLabel?: string;
 }) {
   const mobileColors = useMobileColors();
@@ -113,6 +116,22 @@ export function SegmentedControl<Value extends string>({
   }, []);
 
   const selectedLayout = layouts[value];
+
+  // Stretched, every segment gets an equal share but never less than the
+  // widest label needs, so no label is ever cut short (owner, 2026-12-01). The
+  // segments first lay out at their own widths to measure that, once per set
+  // of labels and text size; a share too small makes the track grow instead.
+  const { fontScale } = useWindowDimensions();
+  const fitKey = `${options.map((option) => option.label).join("\u0000")}:${fontScale}:${size}`;
+  const [fit, setFit] = useState<{ key: string; minWidth: number } | null>(null);
+  const measuring = stretch && fit?.key !== fitKey;
+  useEffect(() => {
+    if (!measuring) return;
+    const widths = options.map((option) => layouts[option.value]?.width);
+    if (widths.some((width) => width == null)) return;
+    setFit({ key: fitKey, minWidth: Math.ceil(Math.max(...(widths as number[]))) });
+  }, [fitKey, layouts, measuring, options]);
+
   // On Home's wash the tint track stays frosted throughout (owner,
   // 2026-12-01); its idle labels are white over the blue and take the
   // theme's ink once it scrolls onto the light.
@@ -185,12 +204,13 @@ export function SegmentedControl<Value extends string>({
             onLayout={(event) => handleSegmentLayout(option.value, event)}
             style={[
               styles.segment,
-              stretch && styles.segmentStretch,
+              stretch && !measuring && styles.segmentStretch,
+              stretch && !measuring && fit && { minWidth: fit.minWidth },
               { paddingHorizontal: metrics.paddingHorizontal },
             ]}
           >
             <Text
-              fit="compact"
+              fit={fixedLabels ? "fixed" : "compact"}
               style={[
                 mobileText[metrics.labelVariant],
                 mobilePillOverflow.interactiveText,

@@ -73,6 +73,7 @@ export function HomeGlassGreeting({
           </Text>
           <Text
             accessibilityRole="header"
+            fit="fixed"
             numberOfLines={oneLine ? 1 : undefined}
             style={[styles.greeting, ink.primary(tone)]}
           >
@@ -283,6 +284,7 @@ export function HomeGlassHeader<Value extends string>({
       {viewSwitch ? (
         <SegmentedControl
           accessibilityLabel="Home view"
+          fixedLabels
           options={viewSwitch.options}
           stretch
           track="tint"

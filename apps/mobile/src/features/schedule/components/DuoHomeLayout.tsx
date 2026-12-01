@@ -175,9 +175,11 @@ export function DuoHomeLayout({
           )}
           <View style={styles.switches}>
             {view ? (
-              <View style={{ width: tall ? 220 : 280 }}>
+              // A minimum, so a longer label (larger text) widens it rather than truncating.
+              <View style={{ minWidth: tall ? 220 : 280 }}>
                 <SegmentedControl
                   accessibilityLabel="Home view"
+                  fixedLabels
                   options={view.options}
                   stretch
                   track={greeting ? "tint" : "neutral"}

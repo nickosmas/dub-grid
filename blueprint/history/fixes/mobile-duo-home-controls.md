@@ -36,6 +36,12 @@ Follow-up to the open iPhone Duo's blue Home (owner, 2026-12-01). Design:
   wash. Text re-measures on scroll, on content size changes and on a new
   window size.
 
+- **Never cut short, never resized:** a stretched segmented control gives
+  each segment at least its widest label's width, so no label truncates
+  (the Duo header's width is a minimum). Home's greeting, My schedule | Team
+  and the Week | Month menu keep their designed size whatever the system
+  text size, as the hours figure and week caption already did.
+
 ### Tried and dropped
 
 - iOS's segmented control on the blue (too little contrast).
