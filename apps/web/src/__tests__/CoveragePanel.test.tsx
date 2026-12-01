@@ -93,7 +93,6 @@ function renderPanel(props: Partial<Parameters<typeof CoveragePanel>[0]> = {}) {
       getCellFill={() => ({ canFill: true, pendingPickups: 0 })}
       describeCellChanges={() => []}
       onFillSpot={() => {}}
-      onShowInGrid={() => {}}
       onClose={() => {}}
       {...props}
     />,
@@ -240,10 +239,9 @@ describe("CoveragePanel", () => {
       return within(screen.getByRole("region", { name: "Selected day" }));
     }
 
-    it("shows a short cell's Before and After, what is still needed, and both actions", () => {
+    it("shows a short cell's Before and After, what is still needed, and Fill a spot", () => {
       const onFillSpot = vi.fn();
-      const onShowInGrid = vi.fn();
-      renderPanel({ onFillSpot, onShowInGrid });
+      renderPanel({ onFillSpot });
 
       fireEvent.click(cell(/Wednesday, October 28/));
 
@@ -259,11 +257,9 @@ describe("CoveragePanel", () => {
         1,
         expect.objectContaining({ dateKey: "2026-10-28" }),
       );
-      fireEvent.click(detail().getByRole("button", { name: "Show in grid" }));
-      expect(onShowInGrid).toHaveBeenCalledWith(1, "2026-10-28");
     });
 
-    it("offers only Show in grid for a staffed or over cell", () => {
+    it("offers no action for a staffed or over cell", () => {
       renderPanel({
         matrix: buildCoverageMatrix({
           draft: [snapshot(MON, 3, 3), snapshot(TUE, 4, 3)],
@@ -280,8 +276,7 @@ describe("CoveragePanel", () => {
 
       fireEvent.click(cell(/Tuesday, October 27/));
       expect(detail().getByText("Over by 1")).toBeInTheDocument();
-      expect(detail().queryByRole("button", { name: "Fill a spot" })).not.toBeInTheDocument();
-      expect(detail().getByRole("button", { name: "Show in grid" })).toBeInTheDocument();
+      expect(detail().queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("never offers to fill a cell that has started", () => {
@@ -327,7 +322,6 @@ describe("CoveragePanel", () => {
       fireEvent.click(cell(/Wednesday, October 28/));
       expect(detail().queryByText("Before")).not.toBeInTheDocument();
       expect(detail().queryByRole("button", { name: "Fill a spot" })).not.toBeInTheDocument();
-      expect(detail().getByRole("button", { name: "Show in grid" })).toBeInTheDocument();
     });
   });
 
