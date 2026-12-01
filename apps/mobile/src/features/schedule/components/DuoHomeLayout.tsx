@@ -5,7 +5,6 @@ import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
-import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { Text } from "../../../shared/components/Text";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { TransparentPaneContext } from "../../../shared/layout/TransparentPaneContext";
@@ -84,6 +83,8 @@ export function addMonthsToIso(monthStart: string, months: number): string {
  * Today stand in the side column. With `greeting` instead of a title, the
  * header is Home's blue top (owner, 2026-12-01): today and the greeting on
  * the left, the switches drawn for the blue, over the wash `background`.
+ * My schedule | Team is DubGrid's own control on both headers, so it looks
+ * the same in Week, Team and Month.
  */
 export function DuoHomeLayout({
   background,
@@ -169,26 +170,17 @@ export function DuoHomeLayout({
           </View>
         )}
         <View style={styles.switches}>
-          {view && greeting ? (
+          {view ? (
             <View style={{ width: tall ? 220 : 280 }}>
               <SegmentedControl
                 accessibilityLabel="Home view"
                 options={view.options}
                 stretch
-                track="tint"
+                track={greeting ? "tint" : "neutral"}
                 value={view.value}
                 onChange={view.onChange}
               />
             </View>
-          ) : view ? (
-            <SegmentedSwitch
-              accessibilityLabel="Home view"
-              options={view.options}
-              style={{ width: tall ? 196 : 240 }}
-              value={view.value}
-              onChange={view.onChange}
-              size="large"
-            />
           ) : null}
           {span ? <HomeSpanMenu onTint={greeting != null} span={span} /> : null}
         </View>

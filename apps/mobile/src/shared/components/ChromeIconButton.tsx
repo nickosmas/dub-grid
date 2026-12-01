@@ -15,7 +15,7 @@ export type ChromeIconButtonProps = {
   badge?: ReactNode;
   /** Kept on screen but inert, such as Close while a request is in flight. */
   disabled?: boolean;
-  /** On Home's brand-blue top: without Liquid Glass, a frosted circle instead of the tonal one. */
+  /** On Home's brand-blue top: dark Liquid Glass, or without it a frosted circle instead of the tonal one. */
   onTint?: boolean;
 };
 
@@ -64,7 +64,14 @@ export function ChromeIconButton({
         }
       >
         {HAS_LIQUID_GLASS ? (
-          <GlassView glassEffectStyle="regular" isInteractive style={styles.circle}>
+          <GlassView
+            // On the blue, the light glass washes out under a white glyph;
+            // the dark glass keeps it legible, as the Week | Month menu does.
+            colorScheme={onTint ? "dark" : "auto"}
+            glassEffectStyle="regular"
+            isInteractive
+            style={styles.circle}
+          >
             {children}
           </GlassView>
         ) : (

@@ -1857,6 +1857,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         hours={meWeeklyHours?.scheduledHours ?? 0}
         range={range}
         shiftCount={countScheduledShifts(activeEntries)}
+        sideColumn={sideColumn}
         timeZone={timeZone}
         todayDate={todayDate}
         unreadCount={unreadNotificationCount}
@@ -1914,7 +1915,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     </Screen>
   );
 
-  // On an iPhone Duo the bell, the arrows and Today stand in the side column.
+  // On an iPhone Duo the arrows and Today stand in the side column, with the
+  // bell unless Home's glass header already shows it.
   const sideColumnStepper: SideColumnStepper | undefined = !sideColumn
     ? undefined
     : isTeamScope
@@ -1946,6 +1948,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           };
   const sideColumnBar = (
     <SideColumnAlertsBar
+      bell={!homeGlass}
       shown={sideColumn}
       stepper={sideColumnStepper}
       unreadCount={unreadNotificationCount}

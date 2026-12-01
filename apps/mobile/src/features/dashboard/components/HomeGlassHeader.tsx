@@ -194,12 +194,15 @@ export function HomeGlassHeader<Value extends string>({
   onNextWeek,
   onToday,
   viewSwitch,
+  sideColumn = false,
   ...week
 }: GreetingProps &
   WeekProps &
   StepProps & {
     unreadCount: number;
     viewSwitch?: HomeViewSwitch<Value>;
+    /** On an iPhone Duo the arrows and Today stand in the side column instead. */
+    sideColumn?: boolean;
   }) {
   return (
     <View style={styles.root}>
@@ -229,7 +232,7 @@ export function HomeGlassHeader<Value extends string>({
       <View style={styles.week}>
         <HomeGlassWeek
           {...week}
-          steps={{ onPreviousWeek, onNextWeek, onToday }}
+          steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
           todayDate={todayDate}
         />
       </View>

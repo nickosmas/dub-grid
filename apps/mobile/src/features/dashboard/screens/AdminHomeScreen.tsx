@@ -234,6 +234,7 @@ export function AdminHomeScreen() {
       {...weekFigure}
       firstName={firstName}
       hour={hour}
+      sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
         hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
@@ -412,11 +413,13 @@ export function AdminHomeScreen() {
     </Screen>
   );
 
-  // On an iPhone Duo the bell, the arrows and Today stand in the side column;
-  // in Month they scroll the grid a month up or down.
+  // On an iPhone Duo the arrows and Today stand in the side column, and in
+  // Month they scroll the grid a month up or down. Closed, the bell stays
+  // beside the greeting; open, it joins them.
   const todayMonth = getScheduleMonthStartDate(todayDate);
   const alertsBar = (
     <SideColumnAlertsBar
+      bell={inSplit}
       shown={sideColumn}
       stepper={
         monthView
