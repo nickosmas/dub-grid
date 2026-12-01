@@ -797,7 +797,7 @@ export function ScheduleBuildSection({
               <span className="dg-cc-detail-line">Exclude staff</span>
               <StaffMultiSelect
                 ariaLabel="Exclude staff"
-                placeholder="Select staff"
+                placeholder="Nobody"
                 options={excludeOptions}
                 value={excluded}
                 onChange={onExcludedChange}
