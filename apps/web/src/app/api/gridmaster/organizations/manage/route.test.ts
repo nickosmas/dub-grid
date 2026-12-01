@@ -619,4 +619,32 @@ describe("POST /api/gridmaster/organizations/manage", () => {
       expect.objectContaining({ slug: "acme-health-2" }),
     );
   });
+  it.each(["Support", "Status"])("skips the reserved subdomain for %s", async (name) => {
+    const response = await POST(
+      makeRequest({
+        action: "createOrganizationSetup",
+        input: {
+          name,
+          addressLine1: "",
+          addressLine2: "",
+          addressCity: "",
+          addressState: "",
+          addressPostalCode: "",
+          addressCountry: "",
+          phone: "",
+          timezone: "America/Los_Angeles",
+          focusAreaLabel: "",
+          certificationLabel: "",
+          roleLabel: "",
+          shiftDisplayMode: "code",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(organizationInsert).toHaveBeenCalledTimes(1);
+    expect(organizationInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: `${name.toLowerCase()}-2` }),
+    );
+  });
 });
