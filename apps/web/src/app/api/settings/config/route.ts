@@ -142,16 +142,14 @@ function namedItemChanged(
   );
 }
 
+// `permissions` is not compared: the column is unused and no longer written (F-251).
 function departmentChanged(
-  existing: Pick<Department, "name" | "abbr" | "type" | "sortOrder"> & {
-    permissions?: unknown;
-  },
+  existing: Pick<Department, "name" | "abbr" | "type" | "sortOrder">,
   next: {
     name: string;
     abbr: string;
     type: Department["type"];
     sortOrder: number;
-    permissions?: unknown;
   },
   sortOrder: number,
 ): boolean {
@@ -159,8 +157,7 @@ function departmentChanged(
     existing.name !== next.name ||
     existing.abbr !== next.abbr ||
     existing.type !== next.type ||
-    existing.sortOrder !== sortOrder ||
-    JSON.stringify(existing.permissions ?? null) !== JSON.stringify(next.permissions ?? null)
+    existing.sortOrder !== sortOrder
   );
 }
 
@@ -2304,7 +2301,6 @@ export async function POST(req: NextRequest) {
             abbr: item.abbr || "",
             type: item.type,
             sort_order: sortOrder,
-            permissions: item.permissions ?? null,
           }),
         });
 
