@@ -88,7 +88,7 @@ export function ActionQueueCard({
           renderItem={(request) => <ActionQueueRow request={request} />}
         />
       ) : (
-        <EmptyStateCard compact scene="approvals-clear" title="No requests are waiting on you" />
+        <EmptyStateCard compact title="No requests are waiting on you" />
       )}
     </DashboardCard>
   );

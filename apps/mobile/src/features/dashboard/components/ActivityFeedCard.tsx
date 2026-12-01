@@ -93,7 +93,6 @@ export function ActivityFeedCard({
         <EmptyStateCard
           body="Publishes, shift changes and requests show here."
           compact
-          scene="activity-empty"
           title="No recent activity"
         />
       )}

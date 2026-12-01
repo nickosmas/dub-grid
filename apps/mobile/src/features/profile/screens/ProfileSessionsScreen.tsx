@@ -230,7 +230,7 @@ export default function ProfileSessionsScreen() {
         <>
           <ProfileSection title="Signed in">
             {active.length === 0 ? (
-              <EmptyStateCard compact scene="no-devices" title="No devices signed in" />
+              <EmptyStateCard compact title="No devices signed in" />
             ) : (
               <ProfileList>
                 {active.map((session, index) => (
