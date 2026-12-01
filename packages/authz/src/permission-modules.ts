@@ -314,21 +314,30 @@ export function togglePermissionModule(
   return next;
 }
 
+/**
+ * Every level the editor shows as on or off, named as the editor names it
+ * ("Staff: Edit"): a switch, or a level another switch includes.
+ */
+export function permissionLevels(perms: AdminPermissions): { label: string; on: boolean }[] {
+  const levels: { label: string; on: boolean }[] = [];
+  for (const mod of PERMISSION_MODULES) {
+    const cells = [
+      ["View", viewCellState(mod, perms)],
+      ["Edit", editCellState(mod, perms)],
+    ] as const;
+    for (const [level, state] of cells) {
+      const label = `${mod.title}: ${level}`;
+      if (state.kind === "switch") levels.push({ label, on: state.on });
+      else if (state.kind === "text" && (state.label === "Included" || state.label === "Off")) {
+        levels.push({ label, on: state.label === "Included" });
+      }
+    }
+  }
+  return levels;
+}
+
 /** Counts what the screen shows, one level per switch, rather than the stored keys behind it. */
 export function countPermissionLevels(perms: AdminPermissions): { enabled: number; total: number } {
-  return PERMISSION_MODULES.reduce(
-    (acc, mod) => {
-      for (const state of [viewCellState(mod, perms), editCellState(mod, perms)]) {
-        if (state.kind === "switch") {
-          acc.total += 1;
-          if (state.on) acc.enabled += 1;
-        } else if (state.kind === "text" && (state.label === "Included" || state.label === "Off")) {
-          acc.total += 1;
-          if (state.label === "Included") acc.enabled += 1;
-        }
-      }
-      return acc;
-    },
-    { enabled: 0, total: 0 },
-  );
+  const levels = permissionLevels(perms);
+  return { enabled: levels.filter((level) => level.on).length, total: levels.length };
 }

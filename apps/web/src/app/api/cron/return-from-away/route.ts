@@ -3,7 +3,6 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import { plannedLastDay } from "@dubgrid/domain";
 import { getServiceClient } from "@/lib/supabase-service";
-import { cacheDel, CacheKey } from "@/lib/db/shared";
 import logger from "@/lib/logger";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { serverEnv } from "@/lib/env.server";
@@ -243,7 +242,6 @@ export async function GET(req: NextRequest) {
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: audit log write failed");
     }
-    await cacheDel(...new Set(returned.map((row) => CacheKey.employees(row.org_id))));
   }
 
   return NextResponse.json({
@@ -351,7 +349,6 @@ async function startPlannedAways(
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: start audit log write failed");
     }
-    await cacheDel(...new Set(startedRows.map((row) => CacheKey.employees(row.org_id))));
   }
   return startedRows.length;
 }
@@ -469,7 +466,6 @@ async function offboardAfterLastDays(
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: offboard audit log write failed");
     }
-    await cacheDel(...new Set(done.map((row) => CacheKey.employees(row.org_id))));
   }
   return done.length;
 }
@@ -536,7 +532,6 @@ async function reinstateEndedSuspensions(
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: reinstate audit log write failed");
     }
-    await cacheDel(...new Set(done.map((row) => CacheKey.employees(row.org_id))));
   }
   return done.length;
 }
@@ -642,7 +637,6 @@ async function startPlannedSuspensions(
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: suspend audit log write failed");
     }
-    await cacheDel(...new Set(done.map((row) => CacheKey.employees(row.org_id))));
   }
   return done.length;
 }
@@ -721,7 +715,6 @@ async function restorePlannedReturns(
     if (auditError) {
       logger.error({ error: auditError }, "return-from-away: restore audit log write failed");
     }
-    await cacheDel(...new Set(done.map((row) => CacheKey.employees(row.org_id))));
   }
   return done.length;
 }

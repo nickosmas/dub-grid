@@ -230,6 +230,12 @@ describe("calendar feed tokens", () => {
       method: "eq",
       args: ["id", "employee-1"],
     });
+    // A Suspended person's feed stops, as their schedule email does (F-209).
+    expect(calls).toContainEqual({
+      table: "employees",
+      method: "is",
+      args: ["suspended_at", null],
+    });
   });
 
   it("does not query account details for malformed or revoked tokens", async () => {

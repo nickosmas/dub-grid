@@ -2,7 +2,12 @@ import { fireEvent, render as baseRender, screen, waitFor, within } from "@testi
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { PersonMonthCalendar, monthWeeks, monthsInRange } from "./PersonMonthCalendar";
+import {
+  PersonMonthCalendar,
+  monthWeeks,
+  monthsInRange,
+  periodGridRange,
+} from "./PersonMonthCalendar";
 import type { AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
 
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
@@ -126,23 +131,29 @@ describe("PersonMonthCalendar", () => {
     expect(screen.queryByRole("button", { name: "Later month in these dates" })).toBeNull();
   });
 
-  it("fills the whole month around a shorter period when it can load it", async () => {
-    const load = vi.fn(async () => shifts);
+  it("fills the whole month around a shorter period from the period's own load (F-168)", async () => {
+    const range = { startDate: "2026-10-25", endDate: "2026-10-31" };
+    expect(periodGridRange(range)).toEqual({ startDate: "2026-09-27", endDate: "2026-10-31" });
     render(
       <PersonMonthCalendar
         employeeId="emp"
-        shifts={{}}
-        range={{ startDate: "2026-10-25", endDate: "2026-10-31" }}
+        shifts={shifts}
+        range={range}
         today="2026-10-29"
         lookups={lookups}
-        loadMonth={{ key: ["test"], load }}
       />,
     );
 
-    await waitFor(() => expect(load).toHaveBeenCalledWith("2026-09-27", "2026-10-31"));
     expect(
       await within(screen.getByRole("gridcell", { name: "2026-10-29" })).findByText("Day Shift"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Later month in these dates" })).toBeNull();
+  });
+
+  it("spans whole weeks from the first month to the last of a longer period", () => {
+    expect(periodGridRange({ startDate: "2026-10-15", endDate: "2026-12-10" })).toEqual({
+      startDate: "2026-09-27",
+      endDate: "2027-01-02",
+    });
   });
 });
