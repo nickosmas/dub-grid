@@ -154,6 +154,7 @@ import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./sched
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
 import { SideColumnAlertsBar, type SideColumnStepper } from "../components/SideColumnAlertsBar";
+import { PanePushOverlay } from "../../../shared/layout/PaneStack";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatWeekdayDayTitle, getWeekHeading } from "../lib/week-range-label";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
@@ -1020,6 +1021,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
 
   function handleSelectDate(nextDate: string) {
     commitSelectedDate(nextDate);
+    // The shift pane has no way back of its own: tapping its day again
+    // returns to the day's overview.
+    setPickedShift(null);
     // Cleared here too: closeCalendarExpansion returns early while collapsed,
     // and a month pinned by a tap would outlive the swipes that leave it.
     setCalendarMonthAnchor(null);
@@ -1924,40 +1928,47 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     listScreenBody
   );
 
-  // On an iPhone Duo the arrows and Today stand in the side column, with the
-  // bell unless Home's glass header already shows it.
-  const sideColumnStepper: SideColumnStepper | undefined = !sideColumn
-    ? undefined
-    : isTeamScope
-      ? {
-          previousLabel: "Previous month",
-          nextLabel: "Next month",
-          onPrevious: isSplit ? () => stepSplitMonth(-1) : null,
-          onNext: isSplit ? () => stepSplitMonth(1) : null,
-          onToday: isSelectedToday ? null : handleGoToToday,
-        }
-      : homeMonthView
+  // On an iPhone Duo the arrows and Today stand in the side column, but not
+  // while a shift is open beside the list: they step the list, not the shift
+  // (owner, 2026-12-01).
+  const shiftOpenInPane = shownShift !== null || homeSplit.shift !== null;
+  const sideColumnStepper: SideColumnStepper | undefined =
+    !sideColumn || shiftOpenInPane
+      ? undefined
+      : isTeamScope
         ? {
             previousLabel: "Previous month",
             nextLabel: "Next month",
-            vertical: true,
-            onPrevious: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, -1)),
-            onNext: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, 1)),
-            onToday:
-              homeMonth.visibleMonth === getScheduleMonthStartDate(todayDate)
-                ? null
-                : () => homeMonth.goToMonth(getScheduleMonthStartDate(todayDate)),
+            onPrevious: isSplit ? () => stepSplitMonth(-1) : null,
+            onNext: isSplit ? () => stepSplitMonth(1) : null,
+            onToday: isSelectedToday ? null : handleGoToToday,
           }
-        : {
-            previousLabel: "Previous week",
-            nextLabel: "Next week",
-            onPrevious: handlePreviousWeek,
-            onNext: handleNextWeek,
-            onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek ? null : handleGoToToday,
-          };
+        : homeMonthView
+          ? {
+              previousLabel: "Previous month",
+              nextLabel: "Next month",
+              vertical: true,
+              onPrevious: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, -1)),
+              onNext: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, 1)),
+              onToday:
+                homeMonth.visibleMonth === getScheduleMonthStartDate(todayDate)
+                  ? null
+                  : () => homeMonth.goToMonth(getScheduleMonthStartDate(todayDate)),
+            }
+          : {
+              previousLabel: "Previous week",
+              nextLabel: "Next week",
+              onPrevious: handlePreviousWeek,
+              onNext: handleNextWeek,
+              onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
+                ? null
+                : handleGoToToday,
+            };
   const sideColumnBar = (
     <SideColumnAlertsBar
-      bell={!homeGlass}
+      // Only Home has the bell, in the side column unless its glass header
+      // shows it (owner, 2026-12-01).
+      bell={!isTeamScope && !homeGlass}
       shown={sideColumn}
       stepper={sideColumnStepper}
       unreadCount={unreadNotificationCount}
@@ -2067,30 +2078,47 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         stackWhenTall
         list={listScreen}
         detail={
-          shownShift ? (
-            <ShiftDetailScreen
-              key={`${shownShift.employeeId}:${shownShift.date}`}
-              back={{ label: selectedDayTitle, onPress: () => setPickedShift(null) }}
-              embedded
-              shift={{
-                employeeId: shownShift.employeeId,
-                date: shownShift.date,
-                rangeStart: range.startDate,
-                rangeEnd: range.endDate,
-                source: "team",
-              }}
-            />
-          ) : (
-            <DayOverview
-              date={selectedDate}
-              entries={scheduleEntries}
-              now={now}
-              range={range}
-              title={selectedDayTitle}
+          <View style={styles.splitDetail}>
+            {/* Hidden, not unmounted, under a pushed shift: back keeps its scroll. */}
+            <View
+              importantForAccessibility={shownShift ? "no-hide-descendants" : "auto"}
+              pointerEvents={shownShift ? "none" : "auto"}
+              style={[styles.splitDetail, shownShift ? styles.splitDetailCovered : null]}
             >
-              <View>{dayBody}</View>
-            </DayOverview>
-          )
+              <DayOverview
+                date={selectedDate}
+                entries={scheduleEntries}
+                now={now}
+                range={range}
+                title={selectedDayTitle}
+              >
+                <View>{dayBody}</View>
+              </DayOverview>
+            </View>
+            {shownShift ? (
+              <PanePushOverlay
+                id="schedule-day"
+                push={{
+                  id: `${shownShift.employeeId}:${shownShift.date}`,
+                  title: "Shift detail",
+                  backTitle: selectedDayTitle,
+                  onDismissed: () => setPickedShift(null),
+                  children: (
+                    <ShiftDetailScreen
+                      embedded
+                      shift={{
+                        employeeId: shownShift.employeeId,
+                        date: shownShift.date,
+                        rangeStart: range.startDate,
+                        rangeEnd: range.endDate,
+                        source: "team",
+                      }}
+                    />
+                  ),
+                }}
+              />
+            ) : null}
+          </View>
         }
       />
     </>
