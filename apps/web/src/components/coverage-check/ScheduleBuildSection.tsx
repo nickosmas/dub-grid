@@ -496,7 +496,7 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
 
 /** Shown in place of the points when nothing is short. */
 export const ALL_STAFFED_NOTE =
-  "Every shift is staffed. A build keeps everyone already scheduled and only fills empty days: recurring schedules, days off, and up to 5 days a week.";
+  "Every shift is staffed. Filling what's still empty adds recurring schedules, days off and extra days up to 5 a week, and keeps everyone already scheduled.";
 
 /** Under a build's result: a build only fills. */
 export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
@@ -676,6 +676,8 @@ export function ScheduleBuildSection({
   onExcludedChange,
 }: ScheduleBuildSectionProps) {
   const previewing = state.status === "previewing";
+  // Built, or nothing short: a build can only fill empty days, so it says that.
+  const fillsOnly = (state.status === "idle" && state.built) || allStaffed;
   return (
     <section className="dg-cc-detail" aria-label="Auto-build">
       <div className="min-w-0">
@@ -823,11 +825,11 @@ export function ScheduleBuildSection({
           )}
           <Button
             type="button"
-            className={`dg-btn ${(state.status === "idle" && state.built) || allStaffed ? "dg-btn-secondary" : "dg-btn-primary"}`}
+            className={`dg-btn ${fillsOnly ? "dg-btn-secondary" : "dg-btn-primary"}`}
             onClick={onPreview}
             disabled={busy}
           >
-            {state.status === "idle" && state.built ? "Fill what's still empty" : "Build schedule"}
+            {fillsOnly ? "Fill what's still empty" : "Build schedule"}
           </Button>
         </>
       )}
