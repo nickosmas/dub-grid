@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
@@ -24,55 +23,77 @@ export type HomeViewSwitch<Value extends string> = {
   onChange: (value: Value) => void;
 };
 
-/**
- * Home's top on a phone, drawn on the brand-blue gradient: today and the
- * greeting with the alerts bell, then the week with its hours and arrows,
- * then the My schedule | Team switch when there is one. The Team view passes
- * `coverage` instead of `hours`: the team's coverage is its big figure, with
- * the open gaps under it, and a week with nothing to measure shows its dates.
- * On an open iPhone Duo the bell and the arrows stand in the side column, so
- * `sideColumn` leaves them out and `corner` takes the bell's place.
- */
-export function HomeGlassHeader<Value extends string>({
-  todayDate,
-  hour,
-  firstName,
-  range,
-  timeZone,
-  hours,
-  coverage = null,
-  shiftCount,
-  unreadCount,
-  loading = false,
-  onPreviousWeek,
-  onNextWeek,
-  onToday,
-  viewSwitch,
-  sideColumn = false,
-  corner,
-}: {
+type GreetingProps = {
   todayDate: string;
   /** The hour of the day in the organization's time zone, for the greeting. */
   hour: number;
   firstName: string | null;
+};
+
+type WeekProps = {
   range: MobileScheduleRange;
+  todayDate: string;
   timeZone?: string | null;
   hours: number | null;
   /** The Team view's figure: coverage as a whole percent, null when unmeasured. */
   coverage?: { percent: number | null; openGaps: number } | null;
   shiftCount: number;
-  unreadCount: number;
   loading?: boolean;
+};
+
+type StepProps = {
   onPreviousWeek: () => void;
   onNextWeek: () => void;
   onToday: () => void;
-  viewSwitch?: HomeViewSwitch<Value>;
-  sideColumn?: boolean;
-  corner?: ReactNode;
-}) {
-  // The status bar sits on the blue, so its text is white while Home shows;
-  // the root layout's own style comes back when another tab is in front.
+};
+
+/**
+ * Today's date over the greeting, on Home's blue. `oneLine` puts the name on
+ * the greeting's line, as the open iPhone Duo's header does. The status bar
+ * sits on the blue too, so its text is white while Home shows; the root
+ * layout's own style comes back when another tab is in front.
+ */
+export function HomeGlassGreeting({
+  todayDate,
+  hour,
+  firstName,
+  oneLine = false,
+}: GreetingProps & { oneLine?: boolean }) {
   const focused = useIsFocused();
+  return (
+    <View style={styles.greetingCopy}>
+      {focused ? <StatusBar style="light" /> : null}
+      <Text fit="fixed" style={styles.eyebrow}>
+        {formatHomeDateLine(todayDate)}
+      </Text>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={oneLine ? 1 : undefined}
+        style={styles.greeting}
+      >
+        {getHomeGreeting(hour)}
+        {firstName ? `${oneLine ? " " : "\n"}${firstName}` : null}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The week by where it lies, its big figure and the caption under it: your
+ * hours, or with `coverage` instead of `hours` the team's coverage with its
+ * open gaps; a week with nothing to measure shows its dates. The phone puts
+ * the arrows beside the figure; the iPhone Duo keeps them in the side column.
+ */
+export function HomeGlassWeek({
+  range,
+  todayDate,
+  timeZone,
+  hours,
+  coverage = null,
+  shiftCount,
+  loading = false,
+  steps,
+}: WeekProps & { steps?: StepProps }) {
   const heading = getWeekHeading(range, todayDate, timeZone);
   const coveragePercent = hours == null ? (coverage?.percent ?? null) : null;
   const figure =
@@ -94,101 +115,123 @@ export function HomeGlassHeader<Value extends string>({
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
 
   return (
-    <View style={styles.root}>
-      {focused && !sideColumn ? <StatusBar style="light" /> : null}
-      <View style={styles.greetingRow}>
-        <View style={styles.greetingCopy}>
-          <Text fit="fixed" style={styles.eyebrow}>
-            {formatHomeDateLine(todayDate)}
+    <View>
+      <View style={styles.weekLabelRow}>
+        <Text fit="fixed" style={styles.eyebrow}>
+          {weekLabel.toUpperCase()}
+        </Text>
+        {loading ? (
+          <ActivityIndicator
+            accessibilityLabel="Loading week"
+            color={mobileHomeGlass.textSecondary}
+            size="small"
+            testID="period-loading"
+          />
+        ) : null}
+      </View>
+      <View style={styles.figureRow}>
+        {figure ? (
+          <Text accessibilityLabel={figure.label} fit="fixed" style={styles.figure}>
+            {figure.whole}
+            <Text fit="fixed" style={[styles.figure, styles.figureFaint]}>
+              {figure.rest}
+            </Text>
           </Text>
-          <Text accessibilityRole="header" style={styles.greeting}>
-            {getHomeGreeting(hour)}
-            {firstName ? `\n${firstName}` : null}
-          </Text>
-        </View>
-        {sideColumn ? (
-          corner ? (
-            <View style={styles.corner}>{corner}</View>
-          ) : null
         ) : (
-          <View style={styles.bell}>
+          // Nothing to measure: the dates take the figure's place beside the arrows.
+          <Text fit="fixed" style={[styles.caption, styles.figureSpacer]}>
+            {caption}
+          </Text>
+        )}
+        {steps ? (
+          <View style={styles.steps}>
             <ChromeIconButton
-              accessibilityLabel="Open alerts"
-              badge={
-                <NumericBadge
-                  count={unreadCount}
-                  label={`${unreadCount} unread alerts`}
-                  max={9}
-                  size="sm"
-                  style={styles.badge}
-                  tone="danger"
-                />
-              }
-              onPress={() => router.push("/alerts")}
+              accessibilityLabel="Previous week"
+              onPress={steps.onPreviousWeek}
               onTint
             >
-              <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
+              <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
+            </ChromeIconButton>
+            {heading.isThisWeek ? null : (
+              // The way this week lies: back from a later week, forward from
+              // an earlier one. Ionicons draws only the clockwise arrow.
+              <ChromeIconButton accessibilityLabel="Today" onPress={steps.onToday} onTint>
+                <Ionicons
+                  color={mobileHomeGlass.text}
+                  name="refresh-outline"
+                  size={18}
+                  style={range.startDate > todayDate ? styles.mirrored : undefined}
+                />
+              </ChromeIconButton>
+            )}
+            <ChromeIconButton accessibilityLabel="Next week" onPress={steps.onNextWeek} onTint>
+              <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
             </ChromeIconButton>
           </View>
-        )}
+        ) : null}
+      </View>
+      {figure ? (
+        <Text fit="fixed" style={styles.caption}>
+          {caption}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Home's top on a phone, drawn on the brand-blue gradient: today and the
+ * greeting with the alerts bell, then the week with its hours and arrows,
+ * then the My schedule | Team switch when there is one. The Team view passes
+ * `coverage` instead of `hours`.
+ */
+export function HomeGlassHeader<Value extends string>({
+  todayDate,
+  hour,
+  firstName,
+  unreadCount,
+  onPreviousWeek,
+  onNextWeek,
+  onToday,
+  viewSwitch,
+  ...week
+}: GreetingProps &
+  WeekProps &
+  StepProps & {
+    unreadCount: number;
+    viewSwitch?: HomeViewSwitch<Value>;
+  }) {
+  return (
+    <View style={styles.root}>
+      <View style={styles.greetingRow}>
+        <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
+        <View style={styles.bell}>
+          <ChromeIconButton
+            accessibilityLabel="Open alerts"
+            badge={
+              <NumericBadge
+                count={unreadCount}
+                label={`${unreadCount} unread alerts`}
+                max={9}
+                size="sm"
+                style={styles.badge}
+                tone="danger"
+              />
+            }
+            onPress={() => router.push("/alerts")}
+            onTint
+          >
+            <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
+          </ChromeIconButton>
+        </View>
       </View>
 
       <View style={styles.week}>
-        <View style={styles.weekLabelRow}>
-          <Text fit="fixed" style={styles.eyebrow}>
-            {weekLabel.toUpperCase()}
-          </Text>
-          {loading ? (
-            <ActivityIndicator
-              accessibilityLabel="Loading week"
-              color={mobileHomeGlass.textSecondary}
-              size="small"
-              testID="period-loading"
-            />
-          ) : null}
-        </View>
-        <View style={styles.figureRow}>
-          {figure ? (
-            <Text accessibilityLabel={figure.label} fit="fixed" style={styles.figure}>
-              {figure.whole}
-              <Text fit="fixed" style={[styles.figure, styles.figureFaint]}>
-                {figure.rest}
-              </Text>
-            </Text>
-          ) : (
-            // Nothing to measure: the dates take the figure's place beside the arrows.
-            <Text fit="fixed" style={[styles.caption, styles.figureSpacer]}>
-              {caption}
-            </Text>
-          )}
-          {sideColumn ? null : (
-            <View style={styles.steps}>
-              <ChromeIconButton accessibilityLabel="Previous week" onPress={onPreviousWeek} onTint>
-                <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
-              </ChromeIconButton>
-              {heading.isThisWeek ? null : (
-                // The way this week lies: back from a later week, forward from
-                // an earlier one. Ionicons draws only the clockwise arrow.
-                <ChromeIconButton accessibilityLabel="Today" onPress={onToday} onTint>
-                  <Ionicons
-                    color={mobileHomeGlass.text}
-                    name="refresh-outline"
-                    size={18}
-                    style={range.startDate > todayDate ? styles.mirrored : undefined}
-                  />
-                </ChromeIconButton>
-              )}
-              <ChromeIconButton accessibilityLabel="Next week" onPress={onNextWeek} onTint>
-                <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
-              </ChromeIconButton>
-            </View>
-          )}
-        </View>
-        {figure ? (
-          <Text fit="fixed" style={styles.caption}>
-            {caption}
-          </Text>
-        ) : null}
+        <HomeGlassWeek
+          {...week}
+          steps={{ onPreviousWeek, onNextWeek, onToday }}
+          todayDate={todayDate}
+        />
       </View>
 
       {viewSwitch ? (
@@ -220,8 +263,11 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: mobileSpace.lg,
   },
+  // Grows beside the bell, but sizes to its lines: `flex: 1` would collapse
+  // it to nothing in a column with no height of its own (the Duo's header).
   greetingCopy: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     minWidth: 0,
     gap: mobileSpace.xs,
   },
@@ -234,10 +280,6 @@ const styles = StyleSheet.create({
   // gap (4) above it, then half the line's 36 less half the button's 44.
   bell: {
     marginTop: mobileSpace.lg,
-  },
-  // The bell's place: a large control, centred on the greeting's first line.
-  corner: {
-    marginTop: mobileSpace.md,
   },
   badge: {
     position: "absolute",
