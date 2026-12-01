@@ -168,11 +168,10 @@ describe("MyHomeSections", () => {
     // The week is the list itself, with no heading; its hours sit in Home's header.
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
     expect(screen.queryByText("Your week")).not.toBeInTheDocument();
-    // Seven days: two with a shift. Tuesday and Wednesday are free days in a
-    // row and read as one row; Sunday, today (Thursday) and Friday each keep
-    // their own.
-    expect(screen.getAllByText("Unscheduled")).toHaveLength(4);
-    expect(screen.getByTestId("upcoming-free-days-2026-04-14")).toBeInTheDocument();
+    // Seven days: two with a shift, and each of the five free days its own row.
+    expect(screen.getAllByText("Unscheduled")).toHaveLength(5);
+    expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-14")).toBeInTheDocument();
+    expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-15")).toBeInTheDocument();
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
   });
 
@@ -204,7 +203,6 @@ describe("MyHomeSections", () => {
       );
 
       expect(screen.getByLabelText("Your week")).toBeInTheDocument();
-      expect(screen.queryByTestId("upcoming-free-days-2026-04-14")).toBeNull();
       expect(screen.getAllByRole("button", { name: /Apr/ }).length).toBeGreaterThanOrEqual(6);
     });
   });

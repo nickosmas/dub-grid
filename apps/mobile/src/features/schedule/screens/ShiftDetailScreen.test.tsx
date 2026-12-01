@@ -2898,7 +2898,8 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByLabelText("Eligible pickup dates")).not.toBeInTheDocument();
     expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
     expect(screen.getByText("Zoe Adams")).toBeInTheDocument();
-    expect(screen.getAllByText("Off · Sick").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Sick").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Off · /)).toBeNull();
     expect(screen.queryByText("PTO")).not.toBeInTheDocument();
     expect(screen.queryByText("Sam Worker")).not.toBeInTheDocument();
     const zoeRow = screen.getByText("Zoe Adams");
