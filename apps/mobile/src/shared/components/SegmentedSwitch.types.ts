@@ -19,3 +19,8 @@ export type SegmentedSwitchProps<Value extends string> = {
   /** iOS's control size, so controls side by side match in height; iOS only. */
   size?: "regular" | "large";
 };
+
+export type DropdownPickerProps<Value extends string> = SegmentedSwitchProps<Value> & {
+  /** On Home's brand-blue top: the glass button takes the dark scheme, so its label is white. iOS only. */
+  onTint?: boolean;
+};

@@ -10,7 +10,7 @@ import {
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { useThemeMode } from "../providers/ThemeModeProvider";
-import type { SegmentedSwitchProps } from "./SegmentedSwitch.types";
+import type { DropdownPickerProps } from "./SegmentedSwitch.types";
 
 /**
  * Calendar's view choice: a glass button naming the chosen view with up and
@@ -25,7 +25,8 @@ export function DropdownPicker<Value extends string>({
   accessibilityLabel,
   style,
   size = "regular",
-}: SegmentedSwitchProps<Value>) {
+  onTint = false,
+}: DropdownPickerProps<Value>) {
   const { resolvedTheme } = useThemeMode();
   const chosen = options.find((option) => option.value === value)?.label ?? value;
 
@@ -48,7 +49,7 @@ export function DropdownPicker<Value extends string>({
         modifiers={[
           buttonStyle("glass"),
           controlSize("regular"),
-          environment("colorScheme", resolvedTheme),
+          environment("colorScheme", onTint ? "dark" : resolvedTheme),
         ]}
       >
         <Picker

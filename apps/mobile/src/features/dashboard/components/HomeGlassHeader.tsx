@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
@@ -29,6 +30,8 @@ export type HomeViewSwitch<Value extends string> = {
  * then the My schedule | Team switch when there is one. The Team view passes
  * `coverage` instead of `hours`: the team's coverage is its big figure, with
  * the open gaps under it, and a week with nothing to measure shows its dates.
+ * On an open iPhone Duo the bell and the arrows stand in the side column, so
+ * `sideColumn` leaves them out and `corner` takes the bell's place.
  */
 export function HomeGlassHeader<Value extends string>({
   todayDate,
@@ -45,6 +48,8 @@ export function HomeGlassHeader<Value extends string>({
   onNextWeek,
   onToday,
   viewSwitch,
+  sideColumn = false,
+  corner,
 }: {
   todayDate: string;
   /** The hour of the day in the organization's time zone, for the greeting. */
@@ -62,6 +67,8 @@ export function HomeGlassHeader<Value extends string>({
   onNextWeek: () => void;
   onToday: () => void;
   viewSwitch?: HomeViewSwitch<Value>;
+  sideColumn?: boolean;
+  corner?: ReactNode;
 }) {
   // The status bar sits on the blue, so its text is white while Home shows;
   // the root layout's own style comes back when another tab is in front.
@@ -88,7 +95,7 @@ export function HomeGlassHeader<Value extends string>({
 
   return (
     <View style={styles.root}>
-      {focused ? <StatusBar style="light" /> : null}
+      {focused && !sideColumn ? <StatusBar style="light" /> : null}
       <View style={styles.greetingRow}>
         <View style={styles.greetingCopy}>
           <Text fit="fixed" style={styles.eyebrow}>
@@ -99,25 +106,31 @@ export function HomeGlassHeader<Value extends string>({
             {firstName ? `\n${firstName}` : null}
           </Text>
         </View>
-        <View style={styles.bell}>
-          <ChromeIconButton
-            accessibilityLabel="Open alerts"
-            badge={
-              <NumericBadge
-                count={unreadCount}
-                label={`${unreadCount} unread alerts`}
-                max={9}
-                size="sm"
-                style={styles.badge}
-                tone="danger"
-              />
-            }
-            onPress={() => router.push("/alerts")}
-            onTint
-          >
-            <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
-          </ChromeIconButton>
-        </View>
+        {sideColumn ? (
+          corner ? (
+            <View style={styles.corner}>{corner}</View>
+          ) : null
+        ) : (
+          <View style={styles.bell}>
+            <ChromeIconButton
+              accessibilityLabel="Open alerts"
+              badge={
+                <NumericBadge
+                  count={unreadCount}
+                  label={`${unreadCount} unread alerts`}
+                  max={9}
+                  size="sm"
+                  style={styles.badge}
+                  tone="danger"
+                />
+              }
+              onPress={() => router.push("/alerts")}
+              onTint
+            >
+              <Ionicons color={mobileHomeGlass.text} name="notifications" size={19} />
+            </ChromeIconButton>
+          </View>
+        )}
       </View>
 
       <View style={styles.week}>
@@ -148,26 +161,28 @@ export function HomeGlassHeader<Value extends string>({
               {caption}
             </Text>
           )}
-          <View style={styles.steps}>
-            <ChromeIconButton accessibilityLabel="Previous week" onPress={onPreviousWeek} onTint>
-              <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
-            </ChromeIconButton>
-            {heading.isThisWeek ? null : (
-              // The way this week lies: back from a later week, forward from
-              // an earlier one. Ionicons draws only the clockwise arrow.
-              <ChromeIconButton accessibilityLabel="Today" onPress={onToday} onTint>
-                <Ionicons
-                  color={mobileHomeGlass.text}
-                  name="refresh-outline"
-                  size={18}
-                  style={range.startDate > todayDate ? styles.mirrored : undefined}
-                />
+          {sideColumn ? null : (
+            <View style={styles.steps}>
+              <ChromeIconButton accessibilityLabel="Previous week" onPress={onPreviousWeek} onTint>
+                <Ionicons color={mobileHomeGlass.text} name="chevron-back" size={18} />
               </ChromeIconButton>
-            )}
-            <ChromeIconButton accessibilityLabel="Next week" onPress={onNextWeek} onTint>
-              <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
-            </ChromeIconButton>
-          </View>
+              {heading.isThisWeek ? null : (
+                // The way this week lies: back from a later week, forward from
+                // an earlier one. Ionicons draws only the clockwise arrow.
+                <ChromeIconButton accessibilityLabel="Today" onPress={onToday} onTint>
+                  <Ionicons
+                    color={mobileHomeGlass.text}
+                    name="refresh-outline"
+                    size={18}
+                    style={range.startDate > todayDate ? styles.mirrored : undefined}
+                  />
+                </ChromeIconButton>
+              )}
+              <ChromeIconButton accessibilityLabel="Next week" onPress={onNextWeek} onTint>
+                <Ionicons color={mobileHomeGlass.text} name="chevron-forward" size={18} />
+              </ChromeIconButton>
+            </View>
+          )}
         </View>
         {figure ? (
           <Text fit="fixed" style={styles.caption}>
@@ -219,6 +234,10 @@ const styles = StyleSheet.create({
   // gap (4) above it, then half the line's 36 less half the button's 44.
   bell: {
     marginTop: mobileSpace.lg,
+  },
+  // The bell's place: a large control, centred on the greeting's first line.
+  corner: {
+    marginTop: mobileSpace.md,
   },
   badge: {
     position: "absolute",

@@ -24,6 +24,7 @@ import {
 } from "@dubgrid/schedule-core";
 import {
   DuoHomeLayout,
+  HomeSpanMenu,
   addMonthsToIso,
   useHomeMonth,
   useHomeSpan,
@@ -122,6 +123,17 @@ export function AdminHomeScreen() {
   const [span, setSpan] = useHomeSpan();
   const monthView = inSplit && view === "mine" && span === "month";
   const month = useHomeMonth(selectedDate);
+  const spanControl = {
+    value: span,
+    onChange: (next: typeof span) => {
+      if (next === "month") month.goToMonth(getScheduleMonthStartDate(selectedDate));
+      setSpan(next);
+    },
+  };
+  // Home's blue top: on a phone, and open on an iPhone Duo over My schedule's
+  // week, in its list pane (owner, 2026-12-01). Team and the month keep the
+  // split's own header.
+  const glassTop = !inSplit || (view === "mine" && !monthView);
   // On an iPhone Duo, open or closed, the bell stands in the side column.
   const sideColumn = useHasSideColumn();
   const foldEntering = useFoldEntering(splitLayout !== null);
@@ -196,9 +208,9 @@ export function AdminHomeScreen() {
     </View>
   );
 
-  // On a phone, Home's top is the glass header on the brand-blue gradient,
-  // scrolling with the page (owner, 2026-11-30). Open on an iPhone Duo the
-  // split keeps the compact header in `DuoHomeLayout`.
+  // Home's top is the glass header on the brand-blue gradient, scrolling with
+  // the page (owner, 2026-11-30). On an iPhone Duo the bell and arrows stand
+  // in the side column and Week | Month takes the bell's place.
   const glassHeader = (
     <HomeGlassHeader
       firstName={
@@ -231,6 +243,8 @@ export function AdminHomeScreen() {
       onNextWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7))}
       onPreviousWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7))}
       onToday={() => setSelectedDateOverride(null)}
+      sideColumn={inSplit}
+      corner={inSplit ? <HomeSpanMenu onTint span={spanControl} /> : undefined}
     />
   );
   const glassWash = <HomeGlassWash height={windowHeight} />;
@@ -239,14 +253,14 @@ export function AdminHomeScreen() {
     return (
       <Screen
         bottomPaddingMode="tabbed"
-        pageBackground={inSplit ? undefined : glassWash}
+        pageBackground={glassTop ? glassWash : undefined}
         scrollViewRef={scrollViewRef}
         // A skeleton stands in for content; it must not scroll.
         scrollEnabled={false}
-        stickyHeader={inSplit ? header : undefined}
+        stickyHeader={glassTop ? undefined : header}
       >
         <View style={styles.cards}>
-          {inSplit ? null : glassHeader}
+          {glassTop ? glassHeader : null}
           {contentState.showSkeleton ? <DashboardSkeleton view={view} /> : null}
         </View>
       </Screen>
@@ -378,12 +392,12 @@ export function AdminHomeScreen() {
     <Screen
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
-      pageBackground={inSplit ? undefined : glassWash}
+      pageBackground={glassTop ? glassWash : undefined}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
       <View style={styles.cards}>
-        {inSplit ? null : glassHeader}
+        {glassTop ? glassHeader : null}
         {sections.map((section, index) => (
           <AnimatedListItem index={index} key={`${view}-${section.key}`}>
             {section.node}
@@ -435,12 +449,9 @@ export function AdminHomeScreen() {
   }
   const heading = getWeekHeading(range, todayDate, timeZone);
   const monthTitle = getCalendarMonthTitleParts(month.visibleMonth);
-  const duoTitle = monthView ? monthTitle.month : heading.title;
   const duoMeta = monthView
     ? formatScheduledHours(buildWeeklyHoursSummary(month.entries, 40, timeZone))
-    : [heading.dates, view === "mine" ? formatScheduledHours(weeklyHours) : null]
-        .filter(Boolean)
-        .join(" · ") || null;
+    : heading.dates;
   return (
     <>
       {alertsBar}
@@ -449,19 +460,9 @@ export function AdminHomeScreen() {
           background={monthView ? undefined : wash}
           loading={isRefetching}
           meta={duoMeta}
-          span={
-            view === "mine"
-              ? {
-                  value: span,
-                  onChange: (next) => {
-                    if (next === "month") month.goToMonth(getScheduleMonthStartDate(selectedDate));
-                    setSpan(next);
-                  },
-                }
-              : undefined
-          }
+          span={monthView ? spanControl : undefined}
           tall={splitLayout.tall}
-          title={duoTitle}
+          title={glassTop ? undefined : monthView ? monthTitle.month : heading.title}
           titleYear={monthView ? monthTitle.year : undefined}
           view={
             hasOwnView

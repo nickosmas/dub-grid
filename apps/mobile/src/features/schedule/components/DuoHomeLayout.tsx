@@ -50,6 +50,26 @@ export function useHomeMonth(startDate: string) {
   return { visibleMonth, setVisibleMonth, request, entries, setEntries, goToMonth };
 }
 
+/** Week | Month as a menu button; `onTint` on Home's brand-blue top. */
+export function HomeSpanMenu({
+  span,
+  onTint = false,
+}: {
+  span: { value: HomeSpan; onChange: (next: HomeSpan) => void };
+  onTint?: boolean;
+}) {
+  return (
+    <DropdownPicker
+      accessibilityLabel="View"
+      onTint={onTint}
+      options={SPAN_OPTIONS}
+      size="large"
+      value={span.value}
+      onChange={span.onChange}
+    />
+  );
+}
+
 /** The first of the month `months` from `monthStart`. */
 export function addMonthsToIso(monthStart: string, months: number): string {
   const [year, month] = monthStart.split("-").map(Number);
@@ -60,7 +80,8 @@ export function addMonthsToIso(monthStart: string, months: number): string {
  * Home on an open iPhone Duo: one header across the whole width, the week or
  * month named on the left with its dates and hours under it, My schedule |
  * Team and Week | Month on the right, and the view under it. The arrows and
- * Today stand in the side column.
+ * Today stand in the side column. Without a `title` there is no header: the
+ * week's list pane carries Home's blue top instead, as a phone's does.
  */
 export function DuoHomeLayout({
   background,
@@ -74,7 +95,7 @@ export function DuoHomeLayout({
   children,
 }: {
   background?: ReactNode;
-  title: string;
+  title?: string;
   /** Month's year after its name, lighter, as in Calendar. */
   titleYear?: string;
   meta: string | null;
@@ -104,65 +125,59 @@ export function DuoHomeLayout({
           {background}
         </View>
       ) : null}
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
-            paddingLeft: insets.left + gutter,
-            paddingRight: insets.right + gutter,
-          },
-        ]}
-      >
-        <View style={styles.heading}>
-          <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
-            {title}
-            {titleYear ? (
-              <Text fit="fixed" style={styles.titleYear}>
-                {` ${titleYear}`}
-              </Text>
-            ) : null}
-          </Text>
-          <View style={styles.metaRow}>
-            {meta ? (
-              <Text fit="fixed" numberOfLines={1} style={styles.meta}>
-                {meta}
-              </Text>
-            ) : null}
-            {loading ? (
-              <ActivityIndicator
-                accessibilityLabel="Loading"
-                color={mobileColors.textSecondary}
-                size="small"
+      {title == null ? null : (
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: Math.max(insets.top + mobileSpace.sm, CORNER_CLEARANCE),
+              paddingLeft: insets.left + gutter,
+              paddingRight: insets.right + gutter,
+            },
+          ]}
+        >
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" fit="fixed" numberOfLines={1} style={styles.title}>
+              {title}
+              {titleYear ? (
+                <Text fit="fixed" style={styles.titleYear}>
+                  {` ${titleYear}`}
+                </Text>
+              ) : null}
+            </Text>
+            <View style={styles.metaRow}>
+              {meta ? (
+                <Text fit="fixed" numberOfLines={1} style={styles.meta}>
+                  {meta}
+                </Text>
+              ) : null}
+              {loading ? (
+                <ActivityIndicator
+                  accessibilityLabel="Loading"
+                  color={mobileColors.textSecondary}
+                  size="small"
+                />
+              ) : null}
+            </View>
+          </View>
+          <View style={styles.switches}>
+            {view ? (
+              <SegmentedSwitch
+                accessibilityLabel="Home view"
+                options={view.options}
+                style={{ width: tall ? 196 : 240 }}
+                value={view.value}
+                onChange={view.onChange}
+                size="large"
               />
             ) : null}
+            {span ? <HomeSpanMenu span={span} /> : null}
           </View>
         </View>
-        <View style={styles.switches}>
-          {view ? (
-            <SegmentedSwitch
-              accessibilityLabel="Home view"
-              options={view.options}
-              style={{ width: tall ? 196 : 240 }}
-              value={view.value}
-              onChange={view.onChange}
-              size="large"
-            />
-          ) : null}
-          {span ? (
-            <DropdownPicker
-              accessibilityLabel="View"
-              options={SPAN_OPTIONS}
-              value={span.value}
-              onChange={span.onChange}
-              size="large"
-            />
-          ) : null}
-        </View>
-      </View>
+      )}
       <SafeAreaInsetsContext.Provider value={bodyInsets}>
         <TransparentPaneContext.Provider value={background != null}>
-          <HeaderAbovePanesContext.Provider value={true}>
+          <HeaderAbovePanesContext.Provider value={title != null}>
             <View style={styles.body}>{children}</View>
           </HeaderAbovePanesContext.Provider>
         </TransparentPaneContext.Provider>

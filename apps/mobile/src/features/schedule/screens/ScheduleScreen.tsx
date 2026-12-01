@@ -60,6 +60,7 @@ import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
 import { isHomeWeekEmpty } from "../lib/home-day";
 import {
   DuoHomeLayout,
+  HomeSpanMenu,
   addMonthsToIso,
   useHomeMonth,
   useHomeSpan,
@@ -820,6 +821,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const [homeSpan, setHomeSpan] = useHomeSpan();
   const homeMonth = useHomeMonth(selectedDate);
   const homeMonthView = homeSplit.split !== null && homeSpan === "month";
+  const homeSpanControl = {
+    value: homeSpan,
+    onChange: (next: typeof homeSpan) => {
+      if (next === "month") {
+        homeMonth.goToMonth(getScheduleMonthStartDate(selectedDate));
+      }
+      setHomeSpan(next);
+    },
+  };
   // The page fades into its new layout when the Duo folds or opens.
   const foldEntering = useFoldEntering((isTeamScope ? split : homeSplit.split) !== null);
   const meHeroTiming = useMemo(
@@ -1827,10 +1837,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     </>
   );
 
-  // The staff Home on a phone: the glass header on the brand-blue gradient,
-  // scrolling with the page (owner, 2026-11-30). Open on an iPhone Duo the
-  // split keeps its own header.
-  const homeGlass = !isTeamScope && !homeSplit.split;
+  // The staff Home: the glass header on the brand-blue gradient, scrolling
+  // with the page (owner, 2026-11-30). Open on an iPhone Duo the week's list
+  // pane carries it, with Week | Month in the bell's place (owner,
+  // 2026-12-01); the month keeps the split's own header.
+  const homeGlass = !isTeamScope && !homeMonthView;
   const glassHeader = homeGlass ? (
     <View style={styles.homeGlassHeader}>
       <HomeGlassHeader
@@ -1849,6 +1860,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         onNextWeek={handleNextWeek}
         onPreviousWeek={handlePreviousWeek}
         onToday={handleGoToToday}
+        sideColumn={homeSplit.split !== null}
+        corner={homeSplit.split ? <HomeSpanMenu onTint span={homeSpanControl} /> : undefined}
       />
     </View>
   ) : null;
@@ -1858,9 +1871,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
-        isSplit || homeSplit.split ? undefined : homeGlass ? (
+        isSplit ? undefined : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
-        ) : (
+        ) : homeSplit.split ? undefined : (
           pageWash
         )
       }
@@ -1941,30 +1954,21 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     });
 
   if (homeSplit.split) {
-    const heading = getWeekHeading(range, todayDate, timeZone);
     const homeMonthTitle = getCalendarMonthTitleParts(homeMonth.visibleMonth);
-    const homeTitle = homeMonthView ? homeMonthTitle.month : heading.title;
-    const homeMeta = homeMonthView
-      ? formatScheduledHours(buildWeeklyHoursSummary(homeMonth.entries, 40, timeZone))
-      : [heading.dates, formatScheduledHours(meWeeklyHours)].filter(Boolean).join(" · ") || null;
     return (
       <>
         {sideColumnBar}
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
             background={homeMonthView ? undefined : pageWash}
-            meta={homeMeta}
-            span={{
-              value: homeSpan,
-              onChange: (next) => {
-                if (next === "month") {
-                  homeMonth.goToMonth(getScheduleMonthStartDate(selectedDate));
-                }
-                setHomeSpan(next);
-              },
-            }}
+            meta={
+              homeMonthView
+                ? formatScheduledHours(buildWeeklyHoursSummary(homeMonth.entries, 40, timeZone))
+                : null
+            }
+            span={homeMonthView ? homeSpanControl : undefined}
             tall={homeSplit.split.tall}
-            title={homeTitle}
+            title={homeMonthView ? homeMonthTitle.month : undefined}
             titleYear={homeMonthView ? homeMonthTitle.year : undefined}
           >
             {homeMonthView ? (
