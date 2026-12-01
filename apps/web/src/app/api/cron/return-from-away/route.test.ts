@@ -5,7 +5,6 @@ const selectLte = vi.fn();
 const updateEmployee = vi.fn();
 const updateMaybeSingle = vi.fn();
 const auditInsert = vi.fn();
-const cacheDel = vi.fn();
 const endOffboardedAccess = vi.fn();
 const reopenRestoredAccess = vi.fn();
 const endUserSessionsInOrganization = vi.fn();
@@ -108,11 +107,6 @@ vi.mock("@/lib/supabase-service", () => ({
       };
     },
   }),
-}));
-
-vi.mock("@/lib/db/shared", () => ({
-  cacheDel: (...keys: string[]) => cacheDel(...keys),
-  CacheKey: { employees: (orgId: string) => `dg:org:${orgId}:employees` },
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -295,7 +289,6 @@ describe("GET /api/cron/return-from-away", () => {
         details: expect.objectContaining({ awayUntil: "2026-10-26" }),
       }),
     ]);
-    expect(cacheDel).toHaveBeenCalledWith("dg:org:org-la:employees");
   });
 
   it("returns someone due tomorrow only where tomorrow has already begun", async () => {
@@ -578,7 +571,6 @@ describe("GET /api/cron/return-from-away", () => {
           }),
         }),
       ]);
-      expect(cacheDel).toHaveBeenCalledWith("dg:org:org-la:employees");
     });
 
     it("waits while their return is still tomorrow in the organization's timezone", async () => {

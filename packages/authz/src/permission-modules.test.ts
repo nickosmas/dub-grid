@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { AdminPermissions } from "@dubgrid/domain";
 import {
+  buildInitialPermissions,
+  countPermissionLevels,
+  permissionLevels,
   permissionModuleNotes,
   grantsAdminPermission,
   PERMISSION_CATEGORY_LABELS,
@@ -77,5 +81,22 @@ describe("grantsAdminPermission (F-249)", () => {
     expect(
       grantsAdminPermission({ canManageOrgSettings: false }, { canManageOrgSettings: true }),
     ).toBe(false);
+  });
+});
+
+describe("permissionLevels", () => {
+  it("counts the levels the editor shows, whatever stored keys sit behind them (F-246)", () => {
+    const everything = Object.fromEntries(
+      PERMISSION_MODULES.flatMap((m) => [...m.viewKeys, ...m.editKeys]).map((key) => [key, true]),
+    ) as unknown as AdminPermissions;
+    const levels = permissionLevels(buildInitialPermissions(everything));
+
+    expect(levels.every((level) => level.on)).toBe(true);
+    expect(new Set(levels.map((level) => level.label)).size).toBe(levels.length);
+    expect(countPermissionLevels(buildInitialPermissions(everything))).toEqual({
+      enabled: levels.length,
+      total: levels.length,
+    });
+    expect(levels.map((level) => level.label)).toContain("Staff: Edit");
   });
 });

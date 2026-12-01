@@ -262,6 +262,37 @@ async function suspendedFromHostOrganization(
   };
 }
 
+/**
+ * The suspension at the address being signed in to, for a sign-in the token
+ * hook refused before any session existed. Read only after the password was
+ * accepted; matched on the staff row's email, which follows the login email
+ * (022). Null when that organization hasn't suspended them or couldn't be read.
+ */
+async function hostSuspensionByEmail(
+  email: string,
+  hostSlug: string,
+): Promise<{ until: string | null } | null> {
+  try {
+    const orgLookup = await lookupOrgBySlug(hostSlug);
+    if (orgLookup.status !== "found") return null;
+    const { data, error } = await getServiceClient()
+      .from("employees")
+      .select("email, suspended_until")
+      .eq("org_id", orgLookup.org.id)
+      .not("user_id", "is", null)
+      .not("suspended_at", "is", null);
+    if (error) return null;
+    const wanted = email.trim().toLowerCase();
+    const row = ((data ?? []) as { email: string | null; suspended_until: string | null }[]).find(
+      (candidate) => (candidate.email ?? "").trim().toLowerCase() === wanted,
+    );
+    return row ? { until: row.suspended_until } : null;
+  } catch {
+    // The hook's own date still answers.
+    return null;
+  }
+}
+
 async function refreshGridmasterSession(
   session: SessionTokens,
 ): Promise<{ ok: true; session: SessionTokens } | Refusal> {
@@ -542,7 +573,13 @@ export async function POST(req: NextRequest) {
     }
     // A suspended employee (101) gets their own code, for "Access suspended".
     if (isAccountSuspendedMessage(error.message)) {
-      const suspendedUntil = suspendedUntilFromMessage(error.message);
+      const hostSlug = parseHost(req.headers.get("host") ?? "").subdomain;
+      const hostSuspension = hostSlug ? await hostSuspensionByEmail(email, hostSlug) : null;
+      // The hook names the default organization's date; at an organization's
+      // own address, that organization's date is the one to show (F-236).
+      const suspendedUntil = hostSuspension
+        ? (hostSuspension.until ?? undefined)
+        : suspendedUntilFromMessage(error.message);
       await writeSecurityAuditEvent({
         event: "security.auth.login",
         outcome: "rejected",

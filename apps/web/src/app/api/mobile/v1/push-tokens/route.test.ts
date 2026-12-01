@@ -21,6 +21,7 @@ describe("POST /api/mobile/v1/push-tokens", () => {
       currentOrg: {
         id: "51808557-b0aa-49e9-96d6-4c1a0df8d91c",
       },
+      claims: { session_id: "7d0c1f3e-2b8a-4c1d-9e6f-0a1b2c3d4e5f" },
     });
 
     const { POST } = await import("./route");
@@ -42,6 +43,7 @@ describe("POST /api/mobile/v1/push-tokens", () => {
       platform: "ios",
       expoPushToken: "ExponentPushToken[test-token]",
       disabled: undefined,
+      sessionId: "7d0c1f3e-2b8a-4c1d-9e6f-0a1b2c3d4e5f",
     });
     expect(payload).toEqual({ success: true });
   });
@@ -54,6 +56,7 @@ describe("POST /api/mobile/v1/push-tokens", () => {
       currentOrg: {
         id: "51808557-b0aa-49e9-96d6-4c1a0df8d91c",
       },
+      claims: {},
     });
 
     const { POST } = await import("./route");

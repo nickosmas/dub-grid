@@ -2,6 +2,7 @@ import type { AdminPermissions, Invitation, OrganizationUser } from "@/types";
 import { PERMISSION_LABELS, uniqueLabels } from "@/lib/permission-labels";
 import type { ReviewChange } from "@/components/review/ChangeReviewModal";
 import { ADMINISTRATIVE_TEAM_LABELS } from "@dubgrid/domain";
+import { buildInitialPermissions, countPermissionLevels, permissionLevels } from "@dubgrid/authz";
 
 export interface AccessReviewChange extends ReviewChange {
   previousValue: unknown;
@@ -61,7 +62,31 @@ export function formatAdminPermissionsSummary(
 
   if (granted.length === 0) return "No extra permissions";
   if (granted.length <= 3) return granted.join(", ");
-  return `${granted.length} permissions enabled`;
+  const { enabled, total } = countPermissionLevels(buildInitialPermissions(permissions));
+  return `${enabled} of ${total} on`;
+}
+
+/**
+ * The editor levels a save turns on or off, each with where it stands before
+ * and after ("Staff: Edit: Off" then "On"), counted as the editor shows them
+ * rather than by the stored keys behind them (F-246).
+ */
+function describeFlippedLevels(
+  previous: AdminPermissions | null | undefined,
+  next: AdminPermissions,
+): { before: string; after: string } | null {
+  const now = new Map(
+    permissionLevels(buildInitialPermissions(next)).map((level) => [level.label, level.on]),
+  );
+  const flipped = permissionLevels(buildInitialPermissions(previous)).filter(
+    (level) => now.has(level.label) && now.get(level.label) !== level.on,
+  );
+  if (flipped.length === 0) return null;
+  const state = (on: boolean) => (on ? "On" : "Off");
+  return {
+    before: flipped.map((level) => `${level.label}: ${state(level.on)}`).join(", "),
+    after: flipped.map((level) => `${level.label}: ${state(!level.on)}`).join(", "),
+  };
 }
 
 /** The permission half of a membership review, for editors that only touch permissions. */
@@ -70,14 +95,16 @@ export function buildAdminPermissionChanges(
   next: AdminPermissions | null | undefined,
 ): AccessReviewChange[] {
   if (permissionsEqual(previous, next)) return [];
+  // Losing Admin clears the set, which reads better as the summary it was.
+  const flipped = next ? describeFlippedLevels(previous, next) : null;
   return [
     {
       key: "adminPermissions",
       label: "Admin Permissions",
       previousValue: previous ?? null,
       nextValue: next ?? null,
-      previousDisplay: formatAdminPermissionsSummary(previous),
-      nextDisplay: formatAdminPermissionsSummary(next),
+      previousDisplay: flipped?.before ?? formatAdminPermissionsSummary(previous),
+      nextDisplay: flipped?.after ?? formatAdminPermissionsSummary(next),
       sensitive: true,
     },
   ];

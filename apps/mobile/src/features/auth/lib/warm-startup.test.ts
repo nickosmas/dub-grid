@@ -7,7 +7,14 @@ const getStoredValue = vi.fn();
 vi.mock("../../../shared/lib/supabase", () => ({
   getSupabaseClient: () => ({ auth: { getSession } }),
 }));
+const clearQueryCache = vi.fn();
+const startQueryPersistence = vi.fn(() => Promise.resolve());
+
 vi.mock("../../../shared/lib/api", () => ({ getBootstrap }));
+vi.mock("../../../shared/lib/query-persistence", () => ({
+  clearQueryCache: () => clearQueryCache(),
+  startQueryPersistence: () => startQueryPersistence(),
+}));
 vi.mock("../../../shared/lib/local-storage", () => ({
   getStoredValue: (key: string) => getStoredValue(key),
   setStoredValue: vi.fn(),
@@ -28,6 +35,8 @@ describe("warmStartup", () => {
     queryClient.clear();
     getSession.mockReset();
     getBootstrap.mockReset();
+    clearQueryCache.mockReset();
+    startQueryPersistence.mockReset().mockResolvedValue(undefined);
     getStoredValue.mockReset().mockResolvedValue(null);
     // Takes any read an earlier case started, so each case starts with none.
     await loadThemePreference();
@@ -51,6 +60,36 @@ describe("warmStartup", () => {
       }),
     );
     expect(getStartupBeganAt()).not.toBeNull();
+    expect(clearQueryCache).not.toHaveBeenCalled();
+  });
+
+  it("clears the stored cache once restored when the session ended while the app was closed", async () => {
+    let finishRestore: () => void = () => undefined;
+    startQueryPersistence.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishRestore = resolve;
+      }),
+    );
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    warmStartup();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(clearQueryCache).not.toHaveBeenCalled();
+
+    finishRestore();
+    await vi.waitFor(() => expect(clearQueryCache).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps the stored cache when the session lookup failed", async () => {
+    getSession.mockResolvedValue({
+      data: { session: null },
+      error: { name: "AuthRetryableFetchError" },
+    });
+
+    warmStartup();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(clearQueryCache).not.toHaveBeenCalled();
   });
 
   it("asks for nothing when no one is signed in", async () => {

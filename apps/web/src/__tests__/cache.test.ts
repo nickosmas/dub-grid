@@ -60,7 +60,6 @@ describe("cache module", () => {
 
     it("builds employee-scoped keys correctly", () => {
       expect(CacheKey.employeeDetail("emp-1")).toBe("dg:emp:emp-1:detail");
-      expect(CacheKey.employees("org-1")).toBe("dg:org:org-1:employees");
     });
 
     it("builds gridmaster keys correctly", () => {
