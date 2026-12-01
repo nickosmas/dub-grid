@@ -141,7 +141,7 @@ export function MyHomeSections({
           shiftmates={shiftmates}
           weekDays={weekDays}
           status={hero.status}
-          surface={!split}
+          surface
           timing={heroTiming}
           onPress={hero.item ? () => openShiftDetail(hero.item!.entry) : undefined}
         />

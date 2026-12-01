@@ -78,7 +78,6 @@ vi.mock("@/lib/cache", () => ({
   CacheKey: {
     orgUsers: (orgId: string) => `dg:org:${orgId}:orgUsers`,
     orgDirectory: (orgId: string) => `dg:org:${orgId}:orgDirectory`,
-    employees: (orgId: string) => `dg:org:${orgId}:employees`,
     allUsers: () => "dg:gm:allUsers",
   },
   cacheThrough: (_key: string, _ttl: number, fetcher: () => unknown) => fetcher(),
@@ -1056,7 +1055,6 @@ describe("POST /api/employees/status", () => {
     expect(cacheDel).toHaveBeenCalledWith(
       `dg:org:${ORG_ID}:orgUsers`,
       `dg:org:${ORG_ID}:orgDirectory`,
-      `dg:org:${ORG_ID}:employees`,
       "dg:gm:allUsers",
     );
   });
@@ -1115,7 +1113,6 @@ describe("POST /api/employees/status", () => {
     expect(cacheDel).toHaveBeenCalledWith(
       `dg:org:${ORG_ID}:orgUsers`,
       `dg:org:${ORG_ID}:orgDirectory`,
-      `dg:org:${ORG_ID}:employees`,
       "dg:gm:allUsers",
     );
   });
@@ -1178,7 +1175,6 @@ describe("POST /api/employees/status", () => {
     expect(cacheDel).toHaveBeenCalledWith(
       `dg:org:${SANDBOX_ORG_ID}:orgUsers`,
       `dg:org:${SANDBOX_ORG_ID}:orgDirectory`,
-      `dg:org:${SANDBOX_ORG_ID}:employees`,
       "dg:gm:allUsers",
     );
     expect(auditInsert).toHaveBeenCalledWith(expect.objectContaining({ org_id: SANDBOX_ORG_ID }));

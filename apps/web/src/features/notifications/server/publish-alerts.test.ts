@@ -1,12 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
 
-const sendNotification = vi.fn();
+interface SentAlert {
+  userId: string;
+  title: string;
+  message: string;
+  metadata?: Record<string, unknown>;
+  email?: { details?: unknown[] };
+}
+const sendNotificationsToMany =
+  vi.fn<(orgId: string, type: string, items: SentAlert[]) => Promise<void>>();
 const loggerError = vi.fn();
 
 vi.mock("./sender", () => ({
-  sendNotification: (...args: unknown[]) => sendNotification(...args),
+  sendNotificationsToMany: (orgId: string, type: string, items: SentAlert[]) =>
+    sendNotificationsToMany(orgId, type, items),
 }));
+
+function sent(): SentAlert[] {
+  return sendNotificationsToMany.mock.calls.flatMap((call) => call[2]);
+}
 vi.mock("@/lib/logger", () => ({
   default: { error: (...args: unknown[]) => loggerError(...args) },
 }));
@@ -100,7 +113,7 @@ const baseTables = {
 
 describe("notifyPublishedShiftChanges", () => {
   beforeEach(() => {
-    sendNotification.mockReset();
+    sendNotificationsToMany.mockReset().mockResolvedValue(undefined);
     loggerError.mockReset();
   });
 
@@ -116,15 +129,12 @@ describe("notifyPublishedShiftChanges", () => {
       ],
     });
 
-    expect(sendNotification).toHaveBeenCalledTimes(1);
-    const [userId, orgId, type, title, message, metadata, options] =
-      sendNotification.mock.calls[0]!;
-    expect([userId, orgId, type, title]).toEqual([
-      "user-staff",
-      ORG,
-      "shift_change",
-      "Your schedule changed on 2 days",
-    ]);
+    expect(sendNotificationsToMany).toHaveBeenCalledTimes(1);
+    const [orgId, type] = sendNotificationsToMany.mock.calls[0]!;
+    expect([orgId, type]).toEqual([ORG, "shift_change"]);
+    expect(sent()).toHaveLength(1);
+    const { userId, title, message, metadata, email } = sent()[0]!;
+    expect([userId, title]).toEqual(["user-staff", "Your schedule changed on 2 days"]);
     expect(message).toMatch(
       /^Tue, Oct 20: Day Shift .* → No shift\nThu, Oct 22: Day Shift .* → Night Shift/,
     );
@@ -133,8 +143,8 @@ describe("notifyPublishedShiftChanges", () => {
       dates: ["2026-10-20", "2026-10-22"],
       publishHistoryId: "history-1",
     });
-    expect(options.email.details).toHaveLength(4);
-    expect(JSON.stringify(sendNotification.mock.calls)).not.toContain(PUBLISHER);
+    expect(email?.details).toHaveLength(4);
+    expect(JSON.stringify(sent())).not.toContain(PUBLISHER);
   });
 
   it("names only the days to staff when the organization hides what changed, but not to an editor", async () => {
@@ -147,20 +157,12 @@ describe("notifyPublishedShiftChanges", () => {
       ],
     });
 
-    const byUser = new Map(sendNotification.mock.calls.map((call) => [call[0], call]));
-    expect(byUser.get("user-staff")?.[4]).toBe("Open the schedule to see what changed.");
-    expect(byUser.get("user-editor")?.[4]).toMatch(/Day Shift .* → Night Shift/);
+    const byUser = new Map(sent().map((alert) => [alert.userId, alert.message]));
+    expect(byUser.get("user-staff")).toBe("Open the schedule to see what changed.");
+    expect(byUser.get("user-editor")).toMatch(/Day Shift .* → Night Shift/);
   });
 
-  it("sends a large publish's alerts at most eight at a time, and every one of them (F-146)", async () => {
-    let inFlight = 0;
-    let peak = 0;
-    sendNotification.mockImplementation(async () => {
-      inFlight += 1;
-      peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      inFlight -= 1;
-    });
+  it("hands a large publish's alerts over in one batch, every one of them (F-146)", async () => {
     const people = Array.from({ length: 30 }, (_, index) => index);
 
     await run({
@@ -176,8 +178,8 @@ describe("notifyPublishedShiftChanges", () => {
       ),
     });
 
-    expect(sendNotification).toHaveBeenCalledTimes(30);
-    expect(peak).toBeLessThanOrEqual(8);
+    expect(sendNotificationsToMany).toHaveBeenCalledTimes(1);
+    expect(sent()).toHaveLength(30);
   });
 
   it("sends nothing for a publish of schedule notes only", async () => {
@@ -201,11 +203,11 @@ describe("notifyPublishedShiftChanges", () => {
       ],
     });
 
-    expect(sendNotification).not.toHaveBeenCalled();
+    expect(sent()).toHaveLength(0);
   });
 
   it("logs a failed send without throwing", async () => {
-    sendNotification.mockRejectedValueOnce(new Error("push down"));
+    sendNotificationsToMany.mockRejectedValueOnce(new Error("push down"));
     await expect(
       run({
         ...baseTables,

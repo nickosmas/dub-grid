@@ -1678,7 +1678,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               weekDays={weekDays}
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
-              surface={!homeSplit.split}
+              surface
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
               }
