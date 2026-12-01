@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d73781ac9953c05bec016a0734f48ad49b88c5eadca9a0b739f5e151c7b06d5f",
+  "sourceDigest": "sha256:0d3d5200980c4cfc3893f442c7649923e2077172f31b435bade526b2a77d9eb7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5403,6 +5403,16 @@
       "sha256": "ea07908bf99817cb4fe305fba2e40718fafb77144fdb7ad0928009a19f7af74b",
       "source": {
         "path": "supabase/migrations/149_push_tokens_end_with_their_session.sql"
+      }
+    },
+    {
+      "id": "migration:150_notification_dedupe_index.sql",
+      "version": "150",
+      "name": "notification_dedupe_index",
+      "file": "150_notification_dedupe_index.sql",
+      "sha256": "70b42c6b4cea35b013be3b82dd68de26f6667be2ed785c26e4541f261e2c43fd",
+      "source": {
+        "path": "supabase/migrations/150_notification_dedupe_index.sql"
       }
     }
   ],

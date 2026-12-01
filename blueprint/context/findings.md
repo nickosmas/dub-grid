@@ -264,7 +264,7 @@
   **Suggested fix:** Bound the window (`expires_at > now() - interval '2 hours'`) or add an `expiry_notified_at`. Add an ORDER BY. Dedupe before the lookups. Set `maxDuration`.
   **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): the invitation pass reads only invitations that lapsed in the last six hours, oldest first. Six hours rather than two because the hourly run comes from GitHub Actions, whose schedules can run late or be skipped, and the dedupe makes the repeats harmless. Every cron route sets `maxDuration = 60`, which the Hobby plan allows with or without Fluid compute. Tested in `expire-requests/route.test.ts`, which fails on the old query. Left alone: dedupe before the lookups, and trial-expiry pass 2, which needs organizations whose trial ended up to the longest grace before it to raise lock alerts, so bounding it is a separate change.
 
-### F-143 [P2] unverified - The notification dedupe has no index to use, and notifications are never pruned
+### F-143 [P2] open - The notification dedupe has no index to use, and notifications are never pruned
 
 **File:** `apps/web/src/features/notifications/server/events.ts:1462-1474` (`hasExistingNotification`: `org_id`, `type`, `metadata->>key`); notifications indexes in `001` all lead with `user_id`; `sender.ts:289` (an email-tracking row per email)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -272,6 +272,7 @@
 **Suggested fix:** EXPLAIN it. Add a partial index on `(org_id, type)` or dedupe per recipient through the `user_id` index. Add retention for read, archived and email-tracking rows.
 **Resolution:** Re-examined 2026-10-30 (second /audit pass): no notifications index leads with `org_id` (`001:1432-1436`), so the dedupe can only filter after reading across organizations; five overlapping `user_id` indexes also slow every insert. Still needs EXPLAIN.
 **Update 2026-11-13 (re-check against dev):** still open. Add the `(org_id, type)` index; don't dedupe per recipient, which would send a duplicate to someone added after the first alert.
+**Update 2026-12-01 (fix/notification-dedupe-index):** confirmed and half fixed. EXPLAIN on the seeded database showed a sequential scan of every notification for the dedupe (cost 166); migration 150 adds `idx_notifications_org_type` on `(org_id, type)` for rows with an organization, and the same lookup becomes an index scan (cost 8). `migration-150-notification-dedupe-index.integration.test.ts` checks the plan. Still open: retention. Pruning read, archived and email-tracking rows deletes people's alert history, which the Privacy Policy covers only under general account data, so how long to keep them waits on an owner decision.
 
 ### F-144 [P2] fixed - Creating or answering a shift request waits for every approver's alert to send
 
