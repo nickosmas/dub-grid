@@ -323,6 +323,8 @@ function HomeBand(props: HomeSideCardProps) {
         display: "flex",
         flexDirection: "column",
         gap: 12,
+        // Nothing on the band may widen the page at narrow, zoomed widths.
+        overflowX: "hidden",
         padding: "18px 16px 14px",
         width: "100%",
       }}
@@ -330,7 +332,15 @@ function HomeBand(props: HomeSideCardProps) {
       <div style={{ alignItems: "flex-start", display: "flex", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, lineHeight: "30px", margin: "2px 0 0" }}>
+          <h1
+            style={{
+              fontSize: 24,
+              fontWeight: 600,
+              lineHeight: "30px",
+              margin: "2px 0 0",
+              overflowWrap: "anywhere",
+            }}
+          >
             {props.greeting}
             {props.name ? ` ${props.name}` : ""}
           </h1>
