@@ -181,7 +181,6 @@ const documentedUppercaseStyleCounts = {
   "components/PillTimeEditor.tsx": 2,
   "components/ScheduleOperationModal.tsx": 1,
   "components/ShiftEditPanel.tsx": 1,
-  "components/dashboard/UserDashboard.tsx": 1,
   "components/dashboard/expanded/ExpandedCoverage.tsx": 1,
   "components/gridmaster/AllUsersView.tsx": 2,
   "components/gridmaster/GridmasterAccountsView.tsx": 2,
@@ -244,8 +243,8 @@ const dashboardHero = readFileSync(
   path.resolve(webSource, "components/dashboard/DashboardHero.tsx"),
   "utf8",
 );
-const userDashboard = readFileSync(
-  path.resolve(webSource, "components/dashboard/UserDashboard.tsx"),
+const homeShiftCard = readFileSync(
+  path.resolve(webSource, "components/dashboard/home/HomeShiftCard.tsx"),
   "utf8",
 );
 const reportsPage = readFileSync(
@@ -340,7 +339,7 @@ describe("productive typography contract", () => {
     expect(scheduleGrid).toContain("dg-grid-slot--tally dg-tabular-nums");
     expect(mobileDayView).toContain('className="dg-tabular-nums"');
     expect(dashboardHero).toContain('className="dg-tabular-nums"');
-    expect(userDashboard).toContain('className="dg-tabular-nums"');
+    expect(homeShiftCard).toContain('className="dg-tabular-nums"');
     expect(reportsPage).toContain('className="dg-tabular-nums"');
     expect(printScheduleView).toContain('fontVariantNumeric: "tabular-nums"');
     expect(globalsCss).not.toMatch(/html,\s*body\s*\{[^}]*font-variant-numeric:/);
