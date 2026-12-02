@@ -8,6 +8,8 @@ const resolveEffectiveOrgId = vi.fn();
 const getServiceClient = vi.fn();
 const canManageEmployees = vi.fn();
 
+const belongsElsewhere = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => false));
+vi.mock("@/features/employees/server/shared-membership", () => ({ belongsElsewhere }));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
@@ -386,6 +388,16 @@ describe("PATCH /api/employees/identity", () => {
 
       expect(res.status).toBe(200);
       expect(ids).toEqual([USER_ID]);
+    });
+
+    it("keeps the rename here when they belong to another organization too", async () => {
+      belongsElsewhere.mockResolvedValueOnce(true);
+      const { profileUpdate } = profileUpdateRecorder();
+
+      const res = await send(dbEmployee({ user_id: USER_ID }), profileUpdate);
+
+      expect(res.status).toBe(200);
+      expect(profileUpdate).not.toHaveBeenCalled();
     });
 
     it("renames no account when the stored row has none", async () => {

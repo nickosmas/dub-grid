@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/api/shared/schedule", () => ({
-  fetchAssignmentLabelMap: vi.fn(async () => new Map([[1, "D"]])),
-  fetchSegmentResolutionMaps: vi.fn(async () => ({
+  assignmentLabelMapFrom: vi.fn(() => new Map([[1, "D"]])),
+  segmentResolutionMapsFrom: vi.fn(() => ({
     assignmentIdByPair: new Map(),
     segmentCompatibility: null,
   })),
-  fetchShiftChangeResolvers: vi.fn(async () => ({
+}));
+vi.mock("@/lib/server/schedule-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/schedule-context")>()),
+  fetchAssignmentContext: vi.fn(async () => ({})),
+  shiftChangeResolversFrom: vi.fn(() => ({
     segment: () => null,
     absenceType: (id: number) => (id === 5 ? { name: "Vacation" } : null),
     focusArea: () => null,
