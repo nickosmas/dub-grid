@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { heroStatusLabel, type HeroStatus } from "../lib/hero-status";
+import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -792,21 +793,27 @@ export function MeHeroCard({
   if (!featuredItem) {
     // Late in a week that had shifts, "nothing scheduled this week" sat over
     // a list of them; what is true is that nothing more is coming.
+    const weekDates = weekDays?.map((day) => day.date) ?? [];
+    const empty = getMeWeekEmptyCopy({
+      weekDates,
+      today: currentDate,
+      hasWeekItems: !!hasWeekItems,
+    });
     return (
       <View style={styles.meSectionBlock} testID="me-empty-schedule-state">
         <EmptyStateCard
-          scene={hasWeekItems ? "me-week-done" : "me-week-empty"}
+          scene={empty.scene}
           sceneTinted={surface}
           sceneWeek={
             weekDays && weekDays.length === 7
               ? {
                   letters: weekDays.map((day) => day.weekdayLabel.charAt(0)),
-                  todayIndex: weekDays.findIndex((day) => day.date === currentDate),
+                  todayIndex: empty.todayIndex,
                 }
               : undefined
           }
-          title={hasWeekItems ? "Nothing more this week" : "Nothing scheduled for you this week"}
-          body={hasWeekItems ? undefined : "Your shifts show here once they're published."}
+          title={empty.title}
+          body={empty.body}
         />
       </View>
     );
