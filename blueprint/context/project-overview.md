@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 93bfe4306fd8150ee4e05e57a6028020b00be93424e2c5be590c7fa2882a43b9 -->
+<!-- blueprint:source-hash 271c756ffca903f07fe0d96d32c7df00878d847a8f80acb678c07bceb7efd03a -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -93,7 +93,7 @@ which are in progress.
 - **58** - The shift picker shows a person's shift and job preferences and warns, without blocking, when a choice goes outside an Only preference.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
-- **61** (in progress) - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen.
+- **61** (in progress) - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -112,8 +112,10 @@ counted.
 ### In progress: item 61
 
 The web Home redesign. 61a, the floating card on the staff Home, has shipped
-(always 2 weeks, full height at the left edge). **61b, the shift card**, is
-next, then 61c to 61e (staff lists, managers on one screen, narrow widths).
+(full height at the left edge), and 61b1, the shift card with every day state
+picked from the card's rows. **61b2, requests and publisher on the shift
+card**, is next, then 61c to 61f (staff lists, managers on one screen, narrow
+widths, Month).
 
 ## Product rules
 
@@ -217,6 +219,17 @@ one it names.
   (owner, 2026-12-01).
 - On the Home shift card, Before opens in a popup and the card itself is the
   after; elsewhere a shift change keeps Before and After (2026-12-01).
+- Staff with nothing scheduled see a full-page empty state with no card, and
+  still see Open shifts for you and Your requests. A manager with nothing
+  scheduled gets no card but keeps the team sections (2026-12-01, 2026-12-02).
+- A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
+  replaces 61a's "always 2 weeks". Month keeps the card (the month's hours;
+  staff see each shift type's count and the next shift, managers Your hours
+  beside Team coverage and Needs you) and fills the page with the month:
+  each day's shifts as cards in their own color, a whole-day absence run as
+  one bar per week, days outside the month shaded. Clicking a day opens its
+  shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
+  Design: M2 on the canvas.
 
 ### Work limits (item 60)
 
