@@ -57,6 +57,13 @@ export interface DashboardContentProps {
   periodEnd: Date;
   periodLabel: string;
   prevPeriodLabel: string;
+  /** The staff Home's card moves the period itself (item 61a). */
+  onPrevPeriod?: () => void;
+  onNextPeriod?: () => void;
+  onThisPeriod?: () => void;
+  onViewModeChange?: (mode: ViewMode) => void;
+  /** First name for the greeting; null while impersonating. */
+  greetingName?: string | null;
 
   // Shift data
   currentPeriodShifts: ShiftMap;

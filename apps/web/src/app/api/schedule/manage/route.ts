@@ -169,6 +169,12 @@ const requestActionSchema = z.discriminatedUnion("action", [
     empId: z.guid().optional(),
   }),
   z.object({
+    action: z.literal("fetchMyCorrectedDates"),
+    orgId: z.guid(),
+    startDate: z.string().date(),
+    endDate: z.string().date(),
+  }),
+  z.object({
     action: z.literal("fetchCalloffOpenShifts"),
     orgId: z.guid(),
     startDate: z.string().date(),
@@ -1432,6 +1438,33 @@ export async function POST(req: NextRequest) {
             after: cellStateFromSnapshotPayload(row.after),
           })),
         });
+      }
+
+      case "fetchMyCorrectedDates": {
+        // Staff see which of their own days were corrected (item 61a), and
+        // nothing else: no reason, no corrector, no one else's days. The
+        // employee comes from the session, never from the request.
+        assertDateRange(data.startDate, data.endDate);
+        const auth = await requireOrgPermissions(req, data.orgId, () => true, { actor });
+        if ("response" in auth) {
+          return auth.response;
+        }
+        const { data: employee, error: employeeError } = await orgDb(auth.serviceClient, auth.orgId)
+          .query("employees", (rows) => rows.select("id"))
+          .eq("user_id", auth.actor.id)
+          .maybeSingle();
+        if (employeeError) throw employeeError;
+        if (!employee) return NextResponse.json({ dates: [] });
+        const { data: rows, error } = await orgDb(auth.serviceClient, auth.orgId)
+          .query("schedule_cell_corrections", (table) => table.select("date"))
+          .eq("emp_id", (employee as { id: string }).id)
+          .gte("date", data.startDate)
+          .lte("date", data.endDate);
+        if (error) throw error;
+        const dates = [
+          ...new Set(((rows ?? []) as Array<{ date: string }>).map((row) => row.date)),
+        ].sort();
+        return NextResponse.json({ dates });
       }
 
       case "fetchScheduleNotes": {
