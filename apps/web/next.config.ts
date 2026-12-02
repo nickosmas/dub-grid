@@ -63,6 +63,7 @@ const nextConfig: NextConfig = {
   // even when the app is started from a workspace subdirectory.
   env: publicEnv,
   experimental: {
+    agentUpgrade: "security",
     // Barrel files: importing one icon from lucide-react pulls the whole index
     // through the bundler unless it is rewritten to a deep import first. 52
     // files import from lucide-react, and the landing page is one of them.
