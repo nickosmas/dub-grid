@@ -229,9 +229,12 @@ describe.runIf(reachable)("invitation role ceiling (F-04, live DB)", () => {
 });
 
 describe.runIf(reachable)("profile lifecycle columns (F-05, live DB)", () => {
-  it("lets a people manager rename a colleague but not touch account controls", async () => {
+  it("lets a people manager neither rename a colleague's account nor touch its controls", async () => {
     await db.query("BEGIN");
     try {
+      // Applied inside the rolled-back transaction, so the shared local
+      // database needn't have it yet.
+      await db.query(readFileSync(migrationPath("153_shared_person_account_name.sql"), "utf8"));
       const fx = await loadFixture();
 
       await asUser(fx.admin, fx.orgId);
@@ -241,7 +244,9 @@ describe.runIf(reachable)("profile lifecycle columns (F-05, live DB)", () => {
         [fx.member.userId, fx.orgId],
       );
       await asSuperuser();
-      expect(renamed.rows).toEqual([{ first_name: "Renamed" }]);
+      // Renames go through the server, which keeps a shared person's account
+      // name theirs (153, F-209); a manager's own token renames nothing.
+      expect(renamed.rows).toEqual([]);
 
       for (const column of ["deactivated_at", "terminated_at", "scheduled_deletion_at"]) {
         await expectRaise(async () => {
