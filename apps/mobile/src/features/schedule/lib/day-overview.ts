@@ -2,10 +2,8 @@ import type {
   MobileDashboardResponse,
   MobileOpenShift,
   MobileScheduleEntry,
-  MobileShiftRequest,
 } from "@dubgrid/contracts";
 import { getScheduleEntryTimeRange, isDeletedScheduleHistory } from "@dubgrid/schedule-core";
-import { REQUEST_TYPE_LABEL } from "../../shift-requests/lib/request-type";
 import {
   getOpenShiftFocusAreaName,
   getOpenShiftPrimarySegment,
@@ -71,55 +69,6 @@ export function buildDayOpenShifts(
         canClaim: viewerEmpId !== null && openShift.canVolunteer,
       };
     });
-}
-
-export type DayRequest = {
-  id: string;
-  who: string;
-  detail: string;
-  /** The Requests tab that lists it for this viewer. */
-  tab: "mine" | "approval" | null;
-};
-
-const ACTIVE_STATUSES = new Set<MobileShiftRequest["status"]>(["open", "pending_approval"]);
-
-function describeStatus(request: MobileShiftRequest, viewerEmpId: string | null): string {
-  if (request.status === "pending_approval") return "Pending approval";
-  if (!request.targetEmpId) return "Open to claim";
-  if (request.targetEmpId === viewerEmpId) return "Waiting on you";
-  return request.targetName ? `Waiting on ${request.targetName}` : "Waiting on a teammate";
-}
-
-/**
- * The requests still waiting that touch one day. An approver sees everyone's;
- * anyone else only the ones they asked or were asked, theirs named "You".
- */
-export function buildDayRequests(
-  requests: readonly MobileShiftRequest[],
-  date: string,
-  { viewerEmpId, canSeeAll }: { viewerEmpId: string | null; canSeeAll: boolean },
-): DayRequest[] {
-  return requests
-    .filter(
-      (request) =>
-        ACTIVE_STATUSES.has(request.status) &&
-        (request.requesterShiftDate === date || request.targetShiftDate === date) &&
-        (canSeeAll ||
-          (viewerEmpId !== null &&
-            (request.requesterEmpId === viewerEmpId || request.targetEmpId === viewerEmpId))),
-    )
-    .map((request) => ({
-      id: request.id,
-      who: request.requesterEmpId === viewerEmpId ? "You" : request.requesterName,
-      detail: `${REQUEST_TYPE_LABEL[request.type]} · ${describeStatus(request, viewerEmpId)}`,
-      tab:
-        viewerEmpId !== null &&
-        (request.requesterEmpId === viewerEmpId || request.targetEmpId === viewerEmpId)
-          ? ("mine" as const)
-          : request.status === "pending_approval"
-            ? ("approval" as const)
-            : null,
-    }));
 }
 
 export type ViewerDay = { title: string; time: string | null };

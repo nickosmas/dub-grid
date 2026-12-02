@@ -38,6 +38,7 @@ export function SideColumnAlertsBar({
   shown,
   unreadCount,
   stepper,
+  back,
   bell = true,
 }: {
   shown: boolean;
@@ -45,6 +46,8 @@ export function SideColumnAlertsBar({
   bell?: boolean;
   unreadCount: number;
   stepper?: SideColumnStepper;
+  /** A shift open beside the list: Back returns to its day, in place of the steps. */
+  back?: { label: string; onPress: () => void };
 }) {
   return (
     <>
@@ -66,6 +69,15 @@ export function SideColumnAlertsBar({
                   {unreadCount > 9 ? "9+" : String(unreadCount)}
                 </Stack.Toolbar.Badge>
               ) : null}
+            </Stack.Toolbar.Button>
+          ) : null}
+          {back ? (
+            <Stack.Toolbar.Button
+              accessibilityLabel={back.label}
+              onPress={back.onPress}
+              separateBackground
+            >
+              <Stack.Toolbar.Icon sf="chevron.backward" />
             </Stack.Toolbar.Button>
           ) : null}
           {stepper?.onPrevious ? (

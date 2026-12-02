@@ -1,11 +1,11 @@
 import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { PUSHED_BY_FOLD_PARAM, shouldPushPickOnClose } from "../../../shared/layout/fold-rule";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
-import { formatSplitDayTitle } from "../lib/week-range-label";
 import { HomeDayPane } from "./HomeDayPane";
 import { takeHomePick } from "../lib/home-pick";
 
@@ -123,31 +123,46 @@ export function HomeSplitPane({
   entries: readonly MobileScheduleEntry[];
   teamEntries: MobileScheduleEntry[];
 }) {
-  if (home.shift) {
-    return (
-      <ShiftDetailScreen
-        key={`${home.shift.employeeId}:${home.shift.date}`}
-        back={{ label: formatSplitDayTitle(home.day, todayDate), onPress: home.closeShift }}
-        embedded
-        shift={{
-          employeeId: home.shift.employeeId,
-          date: home.shift.date,
-          rangeStart: range.startDate,
-          rangeEnd: range.endDate,
-          source: "mine",
-        }}
-      />
-    );
-  }
+  const shift = home.shift;
   return (
-    <HomeDayPane
-      key={home.day}
-      date={home.day}
-      entries={entries}
-      teamEntries={teamEntries}
-      currentTime={currentTime}
-      todayDate={todayDate}
-      onOpenEntry={home.openShift}
-    />
+    <View style={styles.fill}>
+      {/* Kept mounted under an open shift, so Back keeps its scroll, but
+          hidden: the shift page is see-through over Home's wash. */}
+      <View
+        importantForAccessibility={shift ? "no-hide-descendants" : "auto"}
+        pointerEvents={shift ? "none" : "auto"}
+        style={[styles.fill, shift ? styles.covered : null]}
+      >
+        <HomeDayPane
+          key={home.day}
+          date={home.day}
+          entries={entries}
+          teamEntries={teamEntries}
+          currentTime={currentTime}
+          todayDate={todayDate}
+          onOpenEntry={home.openShift}
+        />
+      </View>
+      {shift ? (
+        <View style={StyleSheet.absoluteFill}>
+          <ShiftDetailScreen
+            key={`${shift.employeeId}:${shift.date}`}
+            embedded
+            shift={{
+              employeeId: shift.employeeId,
+              date: shift.date,
+              rangeStart: range.startDate,
+              rangeEnd: range.endDate,
+              source: "mine",
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  covered: { opacity: 0 },
+});

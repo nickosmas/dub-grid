@@ -48,7 +48,7 @@ import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
-import { getWeekHeading } from "../../schedule/lib/week-range-label";
+import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import { isHomeWeekEmpty } from "../../schedule/lib/home-day";
 import {
@@ -426,29 +426,41 @@ export function AdminHomeScreen() {
   const todayMonth = getScheduleMonthStartDate(todayDate);
   const alertsBar = (
     <SideColumnAlertsBar
+      back={
+        homeSplit.shift
+          ? {
+              label: `Back to ${formatSplitDayTitle(homeSplit.day, todayDate)}`,
+              onPress: homeSplit.closeShift,
+            }
+          : undefined
+      }
       bell={inSplit}
       shown={sideColumn}
       stepper={
-        monthView
-          ? {
-              previousLabel: "Previous month",
-              nextLabel: "Next month",
-              vertical: true,
-              onPrevious: () => month.goToMonth(addMonthsToIso(month.visibleMonth, -1)),
-              onNext: () => month.goToMonth(addMonthsToIso(month.visibleMonth, 1)),
-              onToday: month.visibleMonth === todayMonth ? null : () => month.goToMonth(todayMonth),
-            }
-          : sideColumn
+        // Not while a shift is open beside the week: they step the week.
+        homeSplit.shift
+          ? undefined
+          : monthView
             ? {
-                previousLabel: "Previous week",
-                nextLabel: "Next week",
-                onPrevious: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7)),
-                onNext: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7)),
-                onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
-                  ? null
-                  : () => setSelectedDateOverride(null),
+                previousLabel: "Previous month",
+                nextLabel: "Next month",
+                vertical: true,
+                onPrevious: () => month.goToMonth(addMonthsToIso(month.visibleMonth, -1)),
+                onNext: () => month.goToMonth(addMonthsToIso(month.visibleMonth, 1)),
+                onToday:
+                  month.visibleMonth === todayMonth ? null : () => month.goToMonth(todayMonth),
               }
-            : undefined
+            : sideColumn
+              ? {
+                  previousLabel: "Previous week",
+                  nextLabel: "Next week",
+                  onPrevious: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7)),
+                  onNext: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7)),
+                  onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
+                    ? null
+                    : () => setSelectedDateOverride(null),
+                }
+              : undefined
       }
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
     />
