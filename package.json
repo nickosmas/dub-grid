@@ -82,7 +82,7 @@
       "js-yaml": "^3.15.2"
     },
     "@react-email/ui": {
-      "next": "16.4.3"
+      "next": "16.4.6"
     },
     "@sentry/nextjs": {
       "fast-uri": "^3.1.6"
@@ -106,7 +106,7 @@
     "hono": "4.13.8",
     "ip-address": "^10.4.0",
     "js-yaml": "^4.3.2",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "postcss": "8.5.25",
     "posthog-js": {
       "dompurify": "3.4.17"
