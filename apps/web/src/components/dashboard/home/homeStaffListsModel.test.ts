@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { buildHomeStaffLists } from "./homeStaffListsModel";
+
+const own = (overrides: Record<string, unknown>) => ({
+  id: "r1",
+  type: "swap" as const,
+  status: "open",
+  requesterEmpId: "me",
+  requesterShiftDate: "2026-12-11",
+  targetName: "Dana K.",
+  shiftLabel: "Day Shift",
+  ...overrides,
+});
+
+function lists(input: Partial<Parameters<typeof buildHomeStaffLists>[0]> = {}) {
+  return buildHomeStaffLists({
+    viewerId: "me",
+    open: [],
+    asks: [],
+    own: [],
+    periodWords: "these 2 weeks",
+    ...input,
+  });
+}
+
+describe("buildHomeStaffLists", () => {
+  it("lists open shifts by date and time with what to know", () => {
+    const result = lists({
+      open: [
+        {
+          key: "b",
+          dateKey: "2026-12-05",
+          title: "Night Shift",
+          time: "11:00 PM - 7:00 AM",
+          detail: "Memory Care",
+          sortTime: "23:00",
+          payload: 2,
+        },
+        {
+          key: "a",
+          dateKey: "2026-12-03",
+          title: "Evening Shift",
+          time: "3:00 PM - 11:00 PM",
+          detail: null,
+          sortTime: "15:00",
+          payload: 1,
+        },
+      ],
+    });
+    expect(result.open.map((row) => [row.title, row.meta])).toEqual([
+      ["Thu, Dec 3 · Evening Shift", "3:00 PM - 11:00 PM"],
+      ["Sat, Dec 5 · Night Shift", "11:00 PM - 7:00 AM · Memory Care"],
+    ]);
+    expect(result.open[0].kind === "open" && result.open[0].payload).toBe(1);
+  });
+
+  it("puts what teammates ask of you before your own requests", () => {
+    const result = lists({
+      asks: [
+        {
+          key: "ask",
+          dateKey: "2026-12-09",
+          requesterName: "Jordan Lee",
+          type: "swap",
+          shiftLabel: "Day Shift",
+          time: "7:00 AM - 3:00 PM",
+          payload: "x",
+        },
+        {
+          key: "cover",
+          dateKey: "2026-12-08",
+          requesterName: "Maria S.",
+          type: "pickup",
+          shiftLabel: "Evening Shift",
+          time: null,
+          payload: "y",
+        },
+      ],
+      own: [own({})],
+    });
+    expect(result.requests.map((row) => row.title)).toEqual([
+      "Maria S. asks you to cover",
+      "Jordan Lee asks to swap",
+      "Swap Fri, Dec 11 · Day Shift",
+    ]);
+    expect(result.requests[1].meta).toBe("Wed, Dec 9 · Day Shift · 7:00 AM - 3:00 PM");
+  });
+
+  it("says who each of your requests waits on", () => {
+    const result = lists({
+      own: [
+        own({}),
+        own({ id: "r2", status: "pending_approval", requesterShiftDate: "2026-12-12" }),
+        own({ id: "r3", type: "pickup", targetName: null, requesterShiftDate: "2026-12-13" }),
+        own({ id: "r4", type: "calloff", targetName: null, requesterShiftDate: "2026-12-14" }),
+        own({ id: "r5", status: "approved" }),
+        own({ id: "r6", requesterEmpId: "someone-else" }),
+      ],
+    });
+    expect(
+      result.requests.map((row) =>
+        row.kind === "mine" ? [row.title, row.meta, row.pill.label, row.pill.tone] : null,
+      ),
+    ).toEqual([
+      ["Swap Fri, Dec 11 · Day Shift", "With Dana K.", "Waiting for Dana K.", "quiet"],
+      ["Swap Sat, Dec 12 · Day Shift", "With Dana K.", "Waiting for a manager", "amber"],
+      ["Give away Sun, Dec 13 · Day Shift", "", "Waiting for someone to pick it up", "quiet"],
+      ["Call off Mon, Dec 14 · Day Shift", "", "Waiting for a manager", "amber"],
+    ]);
+  });
+
+  it("words the empty lists for the period", () => {
+    const result = lists({ periodWords: "this week" });
+    expect(result.openEmpty).toBe("No open shifts fit you this week");
+    expect(result.requestsEmpty).toBe("You have no open requests");
+  });
+});

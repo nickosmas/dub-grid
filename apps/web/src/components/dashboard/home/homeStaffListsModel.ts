@@ -1,0 +1,135 @@
+import { describeRequest, formatHomeDay, type HomeCardTone } from "./homeShiftCardModel";
+
+/** A shift the viewer can take, as the Home already finds them. */
+export interface HomeOpenShiftInput<Payload> {
+  key: string;
+  dateKey: string;
+  title: string;
+  time: string | null;
+  detail: string | null;
+  sortTime: string;
+  payload: Payload;
+}
+
+/** A teammate's request that waits on the viewer. */
+export interface HomeAskInput<Payload> {
+  key: string;
+  dateKey: string;
+  requesterName: string;
+  type: "pickup" | "swap" | "calloff";
+  shiftLabel: string;
+  time: string | null;
+  payload: Payload;
+}
+
+/** One of the viewer's own requests. */
+export interface HomeOwnRequestInput {
+  id: string;
+  type: "pickup" | "swap" | "calloff";
+  status: string;
+  requesterEmpId: string;
+  requesterShiftDate: string;
+  targetName: string | null;
+  shiftLabel: string;
+}
+
+export type HomeListRow<Payload> =
+  | {
+      kind: "open";
+      key: string;
+      dateKey: string;
+      title: string;
+      meta: string;
+      payload: Payload;
+    }
+  | {
+      kind: "ask";
+      key: string;
+      dateKey: string;
+      title: string;
+      meta: string;
+      payload: Payload;
+    }
+  | {
+      kind: "mine";
+      key: string;
+      dateKey: string;
+      title: string;
+      meta: string;
+      pill: { label: string; tone: HomeCardTone };
+    };
+
+export interface HomeStaffLists<OpenPayload, AskPayload> {
+  open: HomeListRow<OpenPayload>[];
+  requests: HomeListRow<AskPayload>[];
+  openEmpty: string;
+  requestsEmpty: string;
+}
+
+const ACTIVE = new Set(["open", "pending_approval"]);
+
+const OWN_VERB: Record<HomeOwnRequestInput["type"], string> = {
+  swap: "Swap",
+  pickup: "Give away",
+  calloff: "Call off",
+};
+
+/** The two lists under the Home shift card (61c): shifts to take, and requests. */
+export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
+  viewerId: string | null;
+  open: readonly HomeOpenShiftInput<OpenPayload>[];
+  asks: readonly HomeAskInput<AskPayload>[];
+  own: readonly HomeOwnRequestInput[];
+  /** "these 2 weeks", "this week", or "in this period". */
+  periodWords: string;
+}): HomeStaffLists<OpenPayload, AskPayload> {
+  const open = [...input.open]
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime))
+    .map((item) => ({
+      kind: "open" as const,
+      key: item.key,
+      dateKey: item.dateKey,
+      title: `${formatHomeDay(item.dateKey)} · ${item.title}`,
+      meta: [item.time, item.detail].filter(Boolean).join(" · "),
+      payload: item.payload,
+    }));
+
+  const asks = [...input.asks]
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    .map((ask) => ({
+      kind: "ask" as const,
+      key: ask.key,
+      dateKey: ask.dateKey,
+      title:
+        ask.type === "swap"
+          ? `${ask.requesterName} asks to swap`
+          : `${ask.requesterName} asks you to cover`,
+      meta: [`${formatHomeDay(ask.dateKey)} · ${ask.shiftLabel}`, ask.time]
+        .filter(Boolean)
+        .join(" · "),
+      payload: ask.payload,
+    }));
+
+  const mine = input.own
+    .filter((request) => request.requesterEmpId === input.viewerId && ACTIVE.has(request.status))
+    .sort((a, b) => a.requesterShiftDate.localeCompare(b.requesterShiftDate))
+    .map((request) => {
+      const described = describeRequest(request);
+      const toManager = described.waiting === "Waiting for a manager";
+      return {
+        kind: "mine" as const,
+        key: request.id,
+        dateKey: request.requesterShiftDate,
+        title: `${OWN_VERB[request.type]} ${formatHomeDay(request.requesterShiftDate)} · ${request.shiftLabel}`,
+        meta: request.type === "swap" && request.targetName ? `With ${request.targetName}` : "",
+        pill: { label: described.waiting, tone: (toManager ? "amber" : "quiet") as HomeCardTone },
+      };
+    });
+
+  return {
+    open,
+    requests: [...asks, ...mine],
+    openEmpty: `No open shifts fit you ${input.periodWords}`,
+    requestsEmpty: "You have no open requests",
+  };
+}
