@@ -3,6 +3,8 @@
 import type { CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
+import Link from "next/link";
+import type { HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 export type HomeViewMode = "week" | "2weeks";
@@ -25,6 +27,8 @@ export interface HomeSideCardProps {
   onPrev: () => void;
   onNext: () => void;
   onThisWeek: () => void;
+  /** A manager's team coverage, shown beside Your hours (61d). */
+  team?: HomeTeamFigure | null;
   /** The day the shift card shows; its row gets the picked wash. */
   pickedDate?: string | null;
   onPickDate?: (dateKey: string) => void;
@@ -336,14 +340,77 @@ export default function HomeSideCard(props: HomeSideCardProps) {
       <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, marginTop: 14 }}>
         {props.periodLabel}
       </div>
-      <div
-        aria-label={props.hoursLabel}
-        className="dg-tabular-nums"
-        style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: "64px" }}
-      >
-        {props.hoursWhole}
-        <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
-      </div>
+      {props.team ? (
+        <div
+          data-testid="home-side-card-figures"
+          style={{
+            display: "grid",
+            gap: 12,
+            gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+            marginTop: 4,
+          }}
+        >
+          <div>
+            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Your hours</div>
+            <div
+              aria-label={props.hoursLabel}
+              className="dg-tabular-nums"
+              style={{
+                fontSize: 48,
+                fontWeight: 600,
+                letterSpacing: "-0.02em",
+                lineHeight: "56px",
+              }}
+            >
+              {props.hoursWhole}
+              <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+            </div>
+          </div>
+          <div style={{ borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }}>
+            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Team coverage</div>
+            {props.team.value != null ? (
+              <div
+                aria-label={props.team.label}
+                className="dg-tabular-nums"
+                style={{
+                  fontSize: 48,
+                  fontWeight: 600,
+                  letterSpacing: "-0.02em",
+                  lineHeight: "56px",
+                }}
+              >
+                {props.team.value}
+                <span style={{ color: INK_FAINT }}>%</span>
+              </div>
+            ) : (
+              <div style={{ fontSize: 20, fontWeight: 600, lineHeight: "56px" }}>
+                {props.team.setupHref ? (
+                  <Link
+                    href={props.team.setupHref}
+                    style={{ color: "inherit", textDecoration: "underline" }}
+                  >
+                    Set up
+                  </Link>
+                ) : (
+                  "Not set up"
+                )}
+              </div>
+            )}
+            <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
+              {props.team.caption}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          aria-label={props.hoursLabel}
+          className="dg-tabular-nums"
+          style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: "64px" }}
+        >
+          {props.hoursWhole}
+          <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+        </div>
+      )}
       <div className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
         {props.caption}
       </div>

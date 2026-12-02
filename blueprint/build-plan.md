@@ -1407,7 +1407,7 @@
   - [x] 61c. **Staff lists** - Open shifts for you and Your requests beside
         the card, with dashed empty states. Staff with nothing scheduled still
         see both beside the full-page empty state (owner, 2026-12-02).
-  - [ ] 61d. **Managers on one screen** - Team coverage beside Your hours in
+  - [x] 61d. **Managers on one screen** - Team coverage beside Your hours in
         the card; a compact next-shift card, Needs you, Coverage by focus area,
         Open gaps with Fill only when someone fits, and Recent activity. The
         My schedule | Team switch goes. A manager with nothing scheduled gets

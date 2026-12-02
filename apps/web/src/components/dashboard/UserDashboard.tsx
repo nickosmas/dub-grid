@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
@@ -193,6 +193,8 @@ export default function UserDashboard(props: DashboardContentProps) {
     viewMode,
     periodLabel,
     greetingName = null,
+    team = null,
+    teamFigure = null,
     onPrevPeriod,
     onNextPeriod,
     onThisPeriod,
@@ -629,7 +631,71 @@ export default function UserDashboard(props: DashboardContentProps) {
     (item) => !item.isDeletedHistory && !item.segment.isAbsence,
   ).length;
 
+  // A manager with nothing of their own to show: no card, only their team
+  // (owner, 2026-12-01, item 61d).
+  const teamOnly = team ? (
+    <div
+      data-testid="user-dashboard-team-only"
+      style={{
+        display: "flex",
+        flex: 1,
+        flexDirection: "column",
+        gap: "var(--dg-space-xl)",
+        minHeight: 0,
+        overflowY: isMobile || isTablet ? undefined : "auto",
+        paddingBottom: 20,
+      }}
+    >
+      {/* With no card, the period controls sit above the team. */}
+      <div
+        data-testid="user-dashboard-team-period"
+        style={{ alignItems: "center", display: "flex", gap: 8, paddingTop: 8 }}
+      >
+        <button
+          type="button"
+          aria-label="Go to previous period"
+          className="dg-btn dg-btn-secondary"
+          onClick={() => onPrevPeriod?.()}
+          style={{ height: 34, padding: 0, width: 34 }}
+        >
+          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label="Go to next period"
+          className="dg-btn dg-btn-secondary"
+          onClick={() => onNextPeriod?.()}
+          style={{ height: 34, padding: 0, width: 34 }}
+        >
+          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+        {todayKey >= periodStartKey && todayKey <= periodEndKey ? null : (
+          <button
+            type="button"
+            className="dg-btn dg-btn-secondary"
+            onClick={() => onThisPeriod?.()}
+            style={{ height: 34 }}
+          >
+            Current period
+          </button>
+        )}
+        <div
+          className="dg-tabular-nums"
+          style={{ color: "var(--dg-color-text-primary)", fontSize: 15, fontWeight: 600 }}
+        >
+          {describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey)}
+          <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
+            {" · "}
+            {formatCompactRangeLabel({ startDate: periodStartKey, endDate: periodEndKey })}
+          </span>
+        </div>
+      </div>
+      {team}
+    </div>
+  ) : null;
+
   if (!currentEmpId || !currentEmployee) {
+    if (teamOnly) return teamOnly;
     // Impersonation applies the target's permissions to the gridmaster's own
     // account, so there is no staff row to show here. Say that, rather than
     // telling a support engineer their account needs linking.
@@ -802,11 +868,13 @@ export default function UserDashboard(props: DashboardContentProps) {
       onThisWeek={() => onThisPeriod?.()}
       pickedDate={cardDate}
       onPickDate={setPickedDate}
+      team={teamFigure}
     />
   );
 
   // Nothing scheduled at all: no card and the empty state filling the page,
   // with the shifts to take and requests still under it (owner, 2026-12-02).
+  if (!hasScheduleItems && teamOnly) return teamOnly;
   if (!hasScheduleItems) {
     return (
       <div
@@ -839,7 +907,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   const mainContent = (
     <>
       {shiftCard}
-      {staffLists}
+      {team ?? staffLists}
     </>
   );
 
