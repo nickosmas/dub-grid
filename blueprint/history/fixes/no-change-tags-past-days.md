@@ -18,8 +18,9 @@ decides which days have passed.
       leaves out a shift taken off the day; Admins and Super Admins
       (`effectiveRole`) still see **Edited** and removed shifts.
 - [x] Mobile: a past shift's **What changed** stays for everyone.
-- [x] Web: the staff dashboard shows no change chip and no removed shift for
-      a past day; the Admin and Super Admin dashboards' My schedule card and the
+- [x] Web: the staff dashboard, including the new Home card's day list
+      (61a), shows no change tag, request outcome or removed shift for a past
+      day, only **Corrected**; the Admin and Super Admin dashboards' My schedule card and the
       schedule grid's Highlight changes drop only **New** on a past day.
 - [x] `past-day-changes.test.ts`, `MyHomeSections.test.tsx`,
       `MyScheduleRow.test.tsx` and `shift-diff-badges.test.ts` cover a past
