@@ -26,11 +26,15 @@ const PUBLIC_OR_SYSTEM_ROUTE_ALLOWLIST: Record<string, string> = {
     "Public legal-consent capture with CSRF protection and optional verified account attribution.",
   "apps/web/src/app/api/cron/expire-requests/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/return-from-away/route.ts": "System job authenticated by CRON_SECRET.",
+  "apps/web/src/app/api/cron/prune-notifications/route.ts":
+    "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/trial-expiry/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/health/route.ts": "Public liveness probe that returns no tenant data.",
+  "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts":
+    "The live invitation token is the credential, for someone no organization lets sign in; CSRF and rate limits apply.",
   "apps/web/src/app/api/invitations/lookup/route.ts":
     "The live invitation token is the credential and dead tokens receive a uniform response.",
   "apps/web/src/app/api/invitations/register/route.ts":

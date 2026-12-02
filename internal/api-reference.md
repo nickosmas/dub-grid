@@ -42,27 +42,29 @@ The mobile API (`/api/mobile/v1/*`) uses a Bearer token in the `Authorization` h
 | GET    | `/api/cron/trial-expiry`                 | Send trial-ending-soon and trial-expired billing notifications                                                                                | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/sandbox-cleanup`              | Delete abandoned test sandboxes (older than 14 days)                                                                                          | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/purge-archived-organizations` | Delete organizations archived 90 days ago, their activity log and the accounts left with no organization (`purge_archived_organization`, 142) | Daily, `apps/web/vercel.json`                    |
+| GET    | `/api/cron/prune-notifications`          | Delete read and archived alerts after 180 days and email records after 90, keeping unread alerts and the types that stop a repeat (F-143)     | Daily, `apps/web/vercel.json`                    |
 
-Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_purge_archived_orgs`).
+Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; a Gridmaster creates it turned off to stop the job.
 
 ---
 
 ### Auth and Session
 
-| Method | Path                       | Purpose                                                                                                                      |
-| ------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/auth/organizations`  | List organizations the caller belongs to                                                                                     |
-| POST   | `/api/auth/organizations`  | Switch active organization (calls `switch_org` RPC)                                                                          |
-| POST   | `/api/auth/start-trial`    | Start 14-day trial on first super_admin login (calls `start_trial_for_org` RPC)                                              |
-| POST   | `/api/auth/track-session`  | Record per-device session entry                                                                                              |
-| POST   | `/api/auth/sign-out`       | Server-side sign-out: local scope writes the revocation marker; `global`/`others` scope requires fresh sensitive-action auth |
-| GET    | `/api/auth/data-export`    | GDPR personal data export (JSON download); requires fresh sensitive-action auth                                              |
-| POST   | `/api/auth/gdpr-erase`     | GDPR full data anonymization; requires fresh sensitive-action auth                                                           |
-| DELETE | `/api/auth/delete-account` | Delete the authenticated user's account (super admins only; everyone else requests it); requires fresh sensitive-action auth |
-| POST   | `/api/invitations/accept`  | Accept a pending invitation and complete registration                                                                        |
-| GET    | `/api/trial-welcome`       | Check whether to show the trial welcome modal (held until onboarding completes)                                              |
-| POST   | `/api/trial-welcome`       | Send trial welcome email via Resend (claimed atomically, sent once)                                                          |
-| GET    | `/api/feature-flags`       | Client-visible subset of the platform kill switches                                                                          |
+| Method | Path                                       | Purpose                                                                                                                                                                                        |
+| ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/organizations`                  | List organizations the caller belongs to                                                                                                                                                       |
+| POST   | `/api/auth/organizations`                  | Switch active organization (calls `switch_org` RPC)                                                                                                                                            |
+| POST   | `/api/auth/start-trial`                    | Start 14-day trial on first super_admin login (calls `start_trial_for_org` RPC)                                                                                                                |
+| POST   | `/api/auth/track-session`                  | Record per-device session entry                                                                                                                                                                |
+| POST   | `/api/auth/sign-out`                       | Server-side sign-out: local scope writes the revocation marker; `global`/`others` scope requires fresh sensitive-action auth                                                                   |
+| GET    | `/api/auth/data-export`                    | GDPR personal data export (JSON download); requires fresh sensitive-action auth                                                                                                                |
+| POST   | `/api/auth/gdpr-erase`                     | GDPR full data anonymization; requires fresh sensitive-action auth                                                                                                                             |
+| DELETE | `/api/auth/delete-account`                 | Delete the authenticated user's account (super admins only; everyone else requests it); requires fresh sensitive-action auth                                                                   |
+| POST   | `/api/invitations/accept`                  | Accept a pending invitation and complete registration                                                                                                                                          |
+| POST   | `/api/invitations/accept-while-locked-out` | Accept by the link alone for someone the sign-in hook turns away because every organization they belong to has suspended or offboarded them (`accept_invitation_while_locked_out`, 152; F-229) |
+| GET    | `/api/trial-welcome`                       | Check whether to show the trial welcome modal (held until onboarding completes)                                                                                                                |
+| POST   | `/api/trial-welcome`                       | Send trial welcome email via Resend (claimed atomically, sent once)                                                                                                                            |
+| GET    | `/api/feature-flags`                       | Client-visible subset of the platform kill switches                                                                                                                                            |
 
 ---
 

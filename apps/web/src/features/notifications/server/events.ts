@@ -1876,9 +1876,26 @@ export function accessLockedBody(reason: "trial" | "payment"): string {
     : "A payment is overdue, so your organization is on hold. Update your payment details to reopen it.";
 }
 
+/**
+ * Alert types whose earlier row stops the same alert going out again. The
+ * trial cron re-dispatches daily, so alert retention must never delete them.
+ */
+export const REPEAT_GUARD_NOTIFICATION_TYPES = [
+  "billing_payment_failed",
+  "billing_trial_ending_soon",
+  "billing_trial_expired",
+  "billing_access_locked",
+  "shift_request_expired",
+  "invitation_expired",
+] as const;
+
 async function hasExistingNotification(
   orgId: string,
-  input: { type: string; metadataKey: string; metadataValue: string },
+  input: {
+    type: (typeof REPEAT_GUARD_NOTIFICATION_TYPES)[number];
+    metadataKey: string;
+    metadataValue: string;
+  },
 ): Promise<boolean> {
   const db = getServiceClient();
   const { data } = await db

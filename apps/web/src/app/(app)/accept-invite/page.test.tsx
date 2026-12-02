@@ -8,6 +8,7 @@ import AcceptInvitePage from "./page";
 
 const mocks = vi.hoisted(() => ({
   acceptInvitation: vi.fn(),
+  acceptInvitationWhileLockedOut: vi.fn(),
   fetchInvitationLookup: vi.fn(),
   recordCurrentTermsAcceptance: vi.fn(),
   registerInvitedUser: vi.fn(),
@@ -95,7 +96,10 @@ vi.mock("@/features/account/client", () => ({
   signOutFromBrowser: mocks.signOutFromBrowser,
   recordBrowserSignInCompleted: mocks.recordBrowserSignInCompleted,
 }));
-vi.mock("@/features/organization/client", () => ({ acceptInvitation: mocks.acceptInvitation }));
+vi.mock("@/features/organization/client", () => ({
+  acceptInvitation: mocks.acceptInvitation,
+  acceptInvitationWhileLockedOut: mocks.acceptInvitationWhileLockedOut,
+}));
 vi.mock("@/components/profile/MFAVerify", () => ({
   MFAVerify: ({ onVerified, onCancel }: { onVerified: () => void; onCancel: () => void }) => (
     <section>
@@ -357,6 +361,58 @@ describe("AcceptInvitePage", () => {
 
     expect(await screen.findByRole("heading", { name: "Accept invitation" })).toBeInTheDocument();
     expect(mocks.signOutFromBrowser).toHaveBeenCalledWith("local");
+  });
+
+  it("lets the link accept for someone suspended everywhere they belong", async () => {
+    setLocation("?token=invite-token&email=suspended%40example.com");
+    mocks.registerInvitedUser.mockResolvedValue({ status: "existing" });
+    mocks.signInBrowserWithPassword.mockResolvedValue({
+      error: {
+        status: 403,
+        message: "Your access has been suspended. Contact your organization admin.",
+      },
+    });
+    mocks.acceptInvitationWhileLockedOut.mockResolvedValue({ orgSlug: "harbor-health" });
+    render(<AcceptInvitePage />);
+
+    await submitNewPassword();
+
+    expect(await screen.findByRole("heading", { name: "You're all set" })).toBeInTheDocument();
+    expect(mocks.acceptInvitationWhileLockedOut).toHaveBeenCalledWith("invite-token");
+    expect(mocks.acceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("keeps the sign-in's message when the link can't accept either", async () => {
+    setLocation("?token=invite-token&email=disabled%40example.com");
+    mocks.registerInvitedUser.mockResolvedValue({ status: "existing" });
+    mocks.signInBrowserWithPassword.mockResolvedValue({
+      error: {
+        status: 403,
+        message: "Your account has been disabled. Contact your organization admin.",
+      },
+    });
+    mocks.acceptInvitationWhileLockedOut.mockRejectedValue(requestError(404, "INVITATION_INVALID"));
+    render(<AcceptInvitePage />);
+
+    await submitNewPassword();
+
+    expect(await screen.findByRole("heading", { name: "Accept invitation" })).toBeInTheDocument();
+    expect(screen.queryByText(DEAD_INVITATION_MESSAGE)).not.toBeInTheDocument();
+    expect(mocks.acceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("never tries the link for a wrong password", async () => {
+    setLocation("?token=invite-token&email=existing%40example.com");
+    mocks.registerInvitedUser.mockResolvedValue({ status: "existing" });
+    mocks.signInBrowserWithPassword.mockResolvedValue({
+      error: { status: 400, code: "invalid_credentials", message: "Invalid login credentials" },
+    });
+    render(<AcceptInvitePage />);
+
+    await submitNewPassword();
+
+    await waitFor(() => expect(mocks.signInBrowserWithPassword).toHaveBeenCalled());
+    expect(mocks.acceptInvitationWhileLockedOut).not.toHaveBeenCalled();
   });
 
   it("does not call a transient failure a dead invitation", async () => {

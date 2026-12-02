@@ -264,7 +264,7 @@
   **Suggested fix:** Bound the window (`expires_at > now() - interval '2 hours'`) or add an `expiry_notified_at`. Add an ORDER BY. Dedupe before the lookups. Set `maxDuration`.
   **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): the invitation pass reads only invitations that lapsed in the last six hours, oldest first. Six hours rather than two because the hourly run comes from GitHub Actions, whose schedules can run late or be skipped, and the dedupe makes the repeats harmless. Every cron route sets `maxDuration = 60`, which the Hobby plan allows with or without Fluid compute. Tested in `expire-requests/route.test.ts`, which fails on the old query. Left alone: dedupe before the lookups, and trial-expiry pass 2, which needs organizations whose trial ended up to the longest grace before it to raise lock alerts, so bounding it is a separate change.
 
-### F-143 [P2] open - The notification dedupe has no index to use, and notifications are never pruned
+### F-143 [P2] fixed - The notification dedupe has no index to use, and notifications are never pruned
 
 **File:** `apps/web/src/features/notifications/server/events.ts:1462-1474` (`hasExistingNotification`: `org_id`, `type`, `metadata->>key`); notifications indexes in `001` all lead with `user_id`; `sender.ts:289` (an email-tracking row per email)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -273,6 +273,7 @@
 **Resolution:** Re-examined 2026-10-30 (second /audit pass): no notifications index leads with `org_id` (`001:1432-1436`), so the dedupe can only filter after reading across organizations; five overlapping `user_id` indexes also slow every insert. Still needs EXPLAIN.
 **Update 2026-11-13 (re-check against dev):** still open. Add the `(org_id, type)` index; don't dedupe per recipient, which would send a duplicate to someone added after the first alert.
 **Update 2026-12-01 (fix/notification-dedupe-index):** confirmed and half fixed. EXPLAIN on the seeded database showed a sequential scan of every notification for the dedupe (cost 166); migration 150 adds `idx_notifications_org_type` on `(org_id, type)` for rows with an organization, and the same lookup becomes an index scan (cost 8). `migration-150-notification-dedupe-index.integration.test.ts` checks the plan. Still open: retention. Pruning read, archived and email-tracking rows deletes people's alert history, which the Privacy Policy covers only under general account data, so how long to keep them waits on an owner decision.
+**Update 2026-12-01 (fix/alert-retention):** fixed. Owner decision (2026-12-01): read and archived alerts are deleted after 180 days, email records after 90 days, and unread alerts are kept. A daily job, `/api/cron/prune-notifications`, deletes them in batches of 500 behind the `cron_prune_notifications` kill switch. It never deletes the six alert types whose row stops a repeat (`REPEAT_GUARD_NOTIFICATION_TYPES`, which also types `hasExistingNotification`), because the trial cron re-dispatches daily and would alert again. The Privacy Policy and the Alerts page say so. Tests in the route's `route.test.ts`; the filters were checked against the local database.
 
 ### F-144 [P2] fixed - Creating or answering a shift request waits for every approver's alert to send
 
@@ -968,13 +969,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Escape `*` too, or compare `lower(email)` with `.eq`. Validate the email in the mobile check.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `escapeLikePattern` escapes `*` too, so the contact check and the repair job can no longer send a wildcard. PostgREST maps every `*` to `%` without regard to the backslash, so an escaped `*` reaches Postgres as a literal `%`: an address that really contains `*` finds no match in the pre-flight (the unique index still refuses the save) rather than matching every address. The mobile contact check now applies the web check's rule (`z.string().trim().email()`) and skips the email lookup for an address it refuses, still answering the phone check. Tests in `contact-conflicts.test.ts` and `people-contact-check.test.ts` fail on the old code. The PostgREST mapping is from its source, not run on the stack.
 
-### F-229 [P3] open - Someone suspended in their only organization can't accept an invitation to another
+### F-229 [P3] fixed - Someone suspended in their only organization can't accept an invitation to another
 
 **File:** `sign_in_org_instead_of_default` (`127`); `apps/web/src/app/(app)/accept-invite/page.tsx:154`
 **Found:** 2026-11-07 by /audit (scope: #405; lens: security, multi-tenancy)
 **Why it matters:** The new membership doesn't exist until they accept, so the fallback finds nothing, the hook refuses them, and accepting needs a session. Traced, not run.
 **Suggested fix:** Let an invitation's token carry them through acceptance without a session, or have the hook allow a session with no organization for this case.
-**Resolution:**
+**Resolution:** fixed 2026-12-01 (fix/locked-out-invitee-accepts). Owner decision (2026-12-01): the invitation link alone carries them through. When the sign-in on the invitation page is refused as suspended or disabled for an existing account, the page calls `/api/invitations/accept-while-locked-out`, and `accept_invitation_while_locked_out` (migration 152, service role only) accepts as the invited account. It refuses anyone who can still enter an organization (`SIGN_IN_TO_ACCEPT`, so they accept as usual) and any account disabled across the platform. The page then shows the usual success, and their next sign-in lands in the new organization through 127's fallback. Joining grants nothing until they sign in with their password. Tests: `migration-152-locked-out-invitee-accepts.integration.test.ts` (suspended, offboarded, still able to sign in, disabled, spent link, grants), the route's `route.test.ts` and the page's `page.test.tsx`.
 
 ### F-230 [P2] fixed - Android's tab layout drops the tab-level error boundary
 

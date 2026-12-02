@@ -238,7 +238,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7d8a53cfa208b1f91b88ddd66b3b6f34c8c621e17880ef6d8d413259d7bfd88a"
+      "evidenceFingerprint": "sha256:c6ddfce4e2aa3aea61bfc45e7d988a03adcedcc2ff70b3b76ef610a9ef2f2c97"
     },
     {
       "id": "onboarding",
@@ -310,7 +310,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a6096982ac7fc4e0ea7f6cba9080c496d911f4d8e4200df80c6de943558b3490"
+      "evidenceFingerprint": "sha256:b2fbf0512f239507b4d3a810d5a01bb28014b7a8cf0d24bbe0ef06244c4fd877"
     },
     {
       "id": "schedule-grid",
@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e8323c2119167bac2dc68fe2ee2250a0b8a4a8d7b09b60a5ab6e98dd06a168f2"
+      "evidenceFingerprint": "sha256:01b9ac854245a8db2664dffa1300e86e19189e0b66db75633e39fa82e9f6a6a1"
     },
     {
       "id": "draft-publish",
@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:76f627c60eaa7af1a882346b239f266f72615d5b406c0e81584aa6b2e1c4f99d"
+      "evidenceFingerprint": "sha256:ebacaf33fd15d1aee3e7ebaf8e05a0a07ee0bb457c1e524a9346a4bd1b1c12ff"
     },
     {
       "id": "recurring-shifts",
@@ -621,7 +621,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cda832f18ab5c6a39d2038df57535dc6b82be7d8a782301c7dede5077d40b0f0"
+      "evidenceFingerprint": "sha256:2d49621f6713319986b74ba1687e0f0b56079c2292d104d6746267df89ec038c"
     },
     {
       "id": "dashboard",
@@ -1327,7 +1327,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4c8354516f3d15da4be89707a3cc23cb59de31a5e7d273c699e8eadd8cf1b935"
+      "evidenceFingerprint": "sha256:b695c368d9989434ecc9ed59ebf2d059aab95b629bbe190a0be0efaf61fd9f2d"
     },
     {
       "id": "alerts",
@@ -1372,7 +1372,9 @@
             "apps/mobile/src/features/notifications/components/NotificationRow.tsx",
             "apps/mobile/src/features/notifications/lib/openNotificationAction.ts",
             "apps/mobile/src/features/notifications/hooks/usePushResponseHandler.ts",
-            "apps/mobile/src/shared/navigation/AlertsHeaderButton.tsx"
+            "apps/mobile/src/shared/navigation/AlertsHeaderButton.tsx",
+            "apps/web/src/app/api/cron/prune-notifications/route.ts",
+            "apps/web/src/app/api/cron/prune-notifications/route.test.ts"
           ],
           "testFiles": [
             "apps/web/src/features/notifications/server/contact-eligibility.test.ts",
@@ -1393,7 +1395,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:10bab0454b0d109a6758eeb5aa047bac742048010ebf0ee87c03f23f04057938"
+      "evidenceFingerprint": "sha256:f827d199f4866e83b9526c29edbd9469694c98bf9000753d3ebd666dfb5d995d"
     },
     {
       "id": "reports",
@@ -1602,7 +1604,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c3694f32f6d3b81a61f8df3afd5013e5ddd8979834b6c3ac19bf3d908232e42a"
+      "evidenceFingerprint": "sha256:381cd278aab0d32c0d22f27f1ae8a6ffd982b0a292c1cea9d5078df51e15e338"
     },
     {
       "id": "privacy-controls",
@@ -1665,7 +1667,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:e0f3f746e2a9756b23fbec876289a19054f031b5ee32eb319ff877e2d7565649"
+      "evidenceFingerprint": "sha256:432874a85bac3b779a9acd6675409ac4572cb18c5107d32f371c94b0822c9484"
     },
     {
       "id": "schedule-rules-display",
@@ -2107,7 +2109,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:d068fce2342d0356b694e2b82aacdd9da4200f5eac30b24ed453cb39f7118125"
+      "evidenceFingerprint": "sha256:44c9bf72501def46e246deb646dc134f8215a3f160a6551ffda768bc5eefaf01"
     },
     {
       "id": "integrations-exports",
