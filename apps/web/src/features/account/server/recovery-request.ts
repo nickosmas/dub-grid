@@ -11,11 +11,27 @@ import {
   recoverySurgeLimiter,
 } from "@/lib/rate-limit";
 import { writeSecurityAuditEvent } from "@/lib/auth/security-audit";
+import { clientEnv } from "@/lib/env";
 
 const inputSchema = z.object({ email: z.string().trim().email() });
 
 function response(body: unknown, status = 200, headers?: HeadersInit): Response {
   return Response.json(body, { status, headers });
+}
+
+/**
+ * Where the reset link sends someone: the request's own origin when it is
+ * DubGrid's domain or one of its organizations, else the configured site, so
+ * a forged Host header can't aim the link elsewhere (F-209).
+ */
+export function resetLinkOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const base = (clientEnv?.NEXT_PUBLIC_BASE_DOMAIN || "").toLowerCase();
+  if (!base) return url.origin;
+  const host = url.hostname.toLowerCase();
+  if (host === base || host.endsWith(`.${base}`)) return url.origin;
+  const site = clientEnv?.NEXT_PUBLIC_SITE_URL;
+  return site ? new URL(site).origin : `https://${base}`;
 }
 
 function sourceKey(request: Request): string {
@@ -80,7 +96,7 @@ export async function handleRecoveryRequest(request: Request): Promise<Response>
   // address but sends mail for a real one, and only a real account can hit its
   // per-user send interval or a mail failure, so waiting for it, or passing its
   // 429 or 5xx through, would tell the caller the address has an account.
-  const origin = new URL(request.url).origin;
+  const origin = resetLinkOrigin(request);
   after(() => sendRecoveryEmail(parsed.data.email, origin, targetHash));
   return response({ success: true });
 }

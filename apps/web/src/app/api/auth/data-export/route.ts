@@ -88,6 +88,9 @@ export async function GET(req: NextRequest) {
         `,
         )
         .in("emp_id", employeeIds)
+        // A draft is a manager's unpublished work, not the person's data,
+        // and a former organization's drafts least of all (F-209).
+        .eq("snapshots.snapshot_kind", "published")
         .order("date", { ascending: false })
         .limit(5000);
 
