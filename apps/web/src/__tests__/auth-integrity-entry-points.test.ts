@@ -64,6 +64,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/gridmaster/users/[userId]/two-factor-reset/route.ts",
   "apps/web/src/app/api/gridmaster/users/route.ts",
   "apps/web/src/app/api/import/employees/route.ts",
+  "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts",
   "apps/web/src/app/api/invitations/accept/route.ts",
   "apps/web/src/app/api/invitations/register/route.ts",
   "apps/web/src/app/api/notifications/bulk/route.ts",
@@ -134,6 +135,8 @@ const PUBLIC_BROWSER_MUTATIONS: Record<string, string> = {
     "Public credential exchange protected by the browser origin policy and rate limits.",
   "apps/web/src/app/api/consent/route.ts":
     "Public consent capture protected by the browser origin policy.",
+  "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts":
+    "Invitation-token acceptance protected by the browser origin policy and rate limits.",
   "apps/web/src/app/api/invitations/register/route.ts":
     "Invitation-token registration protected by the browser origin policy and rate limits.",
   "apps/web/src/app/api/request-demo/route.ts":
@@ -149,6 +152,8 @@ const SYSTEM_JOB_ROUTES: Record<string, string> = {
   "apps/web/src/app/api/cron/expire-requests/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/return-from-away/route.ts":
+    "Vercel cron authenticates with CRON_SECRET.",
+  "apps/web/src/app/api/cron/prune-notifications/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",

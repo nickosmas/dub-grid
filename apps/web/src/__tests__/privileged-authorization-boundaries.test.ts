@@ -21,12 +21,16 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/return-from-away/route.ts":
     "CRON_SECRET authenticates this system job.",
+  "apps/web/src/app/api/cron/prune-notifications/route.ts":
+    "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts":
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/trial-expiry/route.ts": "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/health/route.ts": "The public liveness probe returns no tenant data.",
+  "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts":
+    "The live invitation token, CSRF protection, rate limits and the locked-out check in 152 authorize acceptance.",
   "apps/web/src/app/api/invitations/lookup/route.ts":
     "The live invitation token authorizes the bounded lookup.",
   "apps/web/src/app/api/invitations/register/route.ts":

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a51f58bb2fe9978270cfd4d54fe5945d4edd03f505ee9e5735bf589571fc08ed",
+  "sourceDigest": "sha256:c3c37ae04fffd9fa59da33f1e68d64f968d9870abd535ed6e3aaf785932249db",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1247,6 +1247,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/cron/expire-requests/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/cron/prune-notifications",
+      "method": "GET",
+      "path": "/api/cron/prune-notifications",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/prune-notifications/route.ts"
       }
     },
     {
@@ -2717,6 +2726,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/invitations/accept/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/invitations/accept-while-locked-out",
+      "method": "POST",
+      "path": "/api/invitations/accept-while-locked-out",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts"
       }
     },
     {
@@ -5424,6 +5442,16 @@
       "source": {
         "path": "supabase/migrations/151_rls_helpers_once_per_query.sql"
       }
+    },
+    {
+      "id": "migration:152_locked_out_invitee_accepts.sql",
+      "version": "152",
+      "name": "locked_out_invitee_accepts",
+      "file": "152_locked_out_invitee_accepts.sql",
+      "sha256": "ef6a4ce746b18599e3c3064c0bbcda9f7d8dfe44132467f11907ce6852bd91fd",
+      "source": {
+        "path": "supabase/migrations/152_locked_out_invitee_accepts.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -7761,6 +7789,19 @@
       "category": "repository-maintenance",
       "source": {
         "path": ".github/workflows/e2e.yml"
+      }
+    },
+    {
+      "id": "schedule:vercel:/api/cron/prune-notifications",
+      "provider": "vercel",
+      "schedule": "0 10 * * *",
+      "target": {
+        "kind": "http",
+        "path": "/api/cron/prune-notifications"
+      },
+      "category": "product",
+      "source": {
+        "path": "apps/web/vercel.json"
       }
     },
     {
