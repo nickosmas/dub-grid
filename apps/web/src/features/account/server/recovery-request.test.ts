@@ -30,11 +30,18 @@ vi.mock("@/lib/api-auth", () => ({
   }),
 }));
 
+const env = vi.hoisted(() => ({
+  clientEnv: {
+    NEXT_PUBLIC_BASE_DOMAIN: "example.com",
+    NEXT_PUBLIC_SITE_URL: "https://www.example.com",
+  },
+}));
+vi.mock("@/lib/env", () => env);
 vi.mock("@/lib/auth/security-audit", () => ({
   writeSecurityAuditEvent: (...args: unknown[]) => mocks.writeSecurityAuditEvent(...args),
 }));
 
-import { handleRecoveryRequest } from "./recovery-request";
+import { handleRecoveryRequest, resetLinkOrigin } from "./recovery-request";
 
 async function runAfterTasks() {
   for (const task of mocks.afterTasks.splice(0)) await task();
@@ -160,4 +167,30 @@ describe("handleRecoveryRequest", () => {
       });
     },
   );
+
+  it("keeps an organization's own origin for the reset link", () => {
+    expect(resetLinkOrigin(new Request("https://calmhaven.example.com/api/x"))).toBe(
+      "https://calmhaven.example.com",
+    );
+    expect(resetLinkOrigin(new Request("https://example.com/api/x"))).toBe("https://example.com");
+  });
+
+  it("sends a forged host's reset link to the configured site (F-209)", async () => {
+    expect(resetLinkOrigin(new Request("https://evil.test/api/x"))).toBe("https://www.example.com");
+    expect(resetLinkOrigin(new Request("https://example.com.evil.test/api/x"))).toBe(
+      "https://www.example.com",
+    );
+
+    await handleRecoveryRequest(
+      new Request("https://evil.test/api/auth/recovery-request", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9" },
+        body: JSON.stringify({ email: "nurse@example.com" }),
+      }),
+    );
+    await runAfterTasks();
+    expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith("nurse@example.com", {
+      redirectTo: "https://www.example.com/reset-password",
+    });
+  });
 });
