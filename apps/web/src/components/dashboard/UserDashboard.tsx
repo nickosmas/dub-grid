@@ -5,6 +5,15 @@ import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
 import HomeStaffLists from "./home/HomeStaffLists";
+import HomeMonthGrid from "./home/HomeMonthGrid";
+import Modal from "@/components/Modal";
+import {
+  buildHomeMonthLegend,
+  buildHomeMonthWeeks,
+  monthName,
+  type HomeMonthItem,
+} from "./home/homeMonthModel";
+import { formatHomeDay } from "./home/homeShiftCardModel";
 import { buildHomeStaffLists } from "./home/homeStaffListsModel";
 import {
   buildHomeShiftCard,
@@ -198,6 +207,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     onPrevPeriod,
     onNextPeriod,
     onThisPeriod,
+    onViewModeChange,
   } = props;
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
   const now = useMinuteNow();
@@ -627,6 +637,83 @@ export default function UserDashboard(props: DashboardContentProps) {
       todayKey,
     ],
   );
+  // Month (61f): the viewer's month in the shifts' own colors, and its legend.
+  const isMonth = viewMode === "month";
+  const [monthDayOpen, setMonthDayOpen] = useState(false);
+  const monthItems = useMemo<HomeMonthItem[]>(
+    () =>
+      myScheduleItems.map((item) => ({
+        key: item.key,
+        dateKey: item.dateKey,
+        isAbsence: item.segment.isAbsence,
+        absenceTypeId:
+          item.segment.isAbsence && item.segment.startTime == null
+            ? (item.entry.absenceTypeId ?? null)
+            : null,
+        title: item.segment.title,
+        startTime: item.segment.startTime,
+        endTime: item.segment.endTime,
+        sortTime: item.segment.sortTime,
+        focusAreaName: item.segment.focusAreaName,
+        fill: item.segment.backgroundColor,
+        ink: item.segment.textColor,
+        isDeletedHistory: item.isDeletedHistory,
+        changeKind:
+          item.changeBadge?.kind === "new"
+            ? "new"
+            : item.changeBadge?.kind === "deleted"
+              ? "deleted"
+              : item.changeBadge
+                ? "modified"
+                : null,
+      })),
+    [myScheduleItems],
+  );
+  const monthAbsenceNames = useMemo(
+    () =>
+      new Map(
+        [...absenceTypeById.values()].map((absence) => [
+          absence.id,
+          absence.name ?? absence.label ?? "",
+        ]),
+      ),
+    [absenceTypeById],
+  );
+  const monthKey = periodStartKey || todayKey;
+  const monthWeeks = useMemo(
+    () =>
+      isMonth
+        ? buildHomeMonthWeeks({
+            monthKey,
+            todayKey,
+            items: monthItems,
+            absenceNameById: monthAbsenceNames,
+          })
+        : [],
+    [isMonth, monthAbsenceNames, monthItems, monthKey, todayKey],
+  );
+  const nextShiftItem = homeCardItems
+    .filter(
+      (item) =>
+        item.employeeId === currentEmpId &&
+        !item.isAbsence &&
+        !item.isDeletedHistory &&
+        item.dateKey > todayKey,
+    )
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime))[0];
+  const monthLegend = isMonth
+    ? {
+        heading: `In ${monthName(monthKey)}`,
+        rows: buildHomeMonthLegend({
+          monthKey,
+          items: monthItems,
+          absenceNameById: monthAbsenceNames,
+        }),
+        next: nextShiftItem
+          ? `${formatHomeDay(nextShiftItem.dateKey)} · ${nextShiftItem.title}`
+          : null,
+      }
+    : null;
   const homeShiftCount = myScheduleItems.filter(
     (item) => !item.isDeletedHistory && !item.segment.isAbsence,
   ).length;
@@ -868,6 +955,8 @@ export default function UserDashboard(props: DashboardContentProps) {
       onThisWeek={() => onThisPeriod?.()}
       pickedDate={cardDate}
       onPickDate={setPickedDate}
+      onViewModeChange={onViewModeChange}
+      legend={monthLegend}
       team={teamFigure}
     />
   );
@@ -904,7 +993,28 @@ export default function UserDashboard(props: DashboardContentProps) {
     );
   }
 
-  const mainContent = (
+  const mainContent = isMonth ? (
+    <>
+      <HomeMonthGrid
+        title={monthName(monthKey)}
+        year={monthKey.slice(0, 4)}
+        weeks={monthWeeks}
+        onPickDay={(dateKey) => {
+          setPickedDate(dateKey);
+          setMonthDayOpen(true);
+        }}
+      />
+      {monthDayOpen ? (
+        <Modal
+          title={formatHomeDay(cardDate)}
+          onClose={() => setMonthDayOpen(false)}
+          style={{ minWidth: 480 }}
+        >
+          {shiftCard}
+        </Modal>
+      ) : null}
+    </>
+  ) : (
     <>
       {shiftCard}
       {team ?? staffLists}

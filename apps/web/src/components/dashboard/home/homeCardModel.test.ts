@@ -175,3 +175,20 @@ describe("toHomeDayTile", () => {
     expect(tile.hasNote).toBe(true);
   });
 });
+
+describe("describeHomePeriod in Month", () => {
+  it("names this, next and last month, else the month and year", () => {
+    expect(describeHomePeriod("month", "2026-12-01", "2026-12-31", "2026-12-02")).toBe(
+      "This month",
+    );
+    expect(describeHomePeriod("month", "2027-01-01", "2027-01-31", "2026-12-02")).toBe(
+      "Next month",
+    );
+    expect(describeHomePeriod("month", "2026-11-01", "2026-11-30", "2026-12-02")).toBe(
+      "Last month",
+    );
+    expect(describeHomePeriod("month", "2027-03-01", "2027-03-31", "2026-12-02")).toBe(
+      "March 2027",
+    );
+  });
+});
