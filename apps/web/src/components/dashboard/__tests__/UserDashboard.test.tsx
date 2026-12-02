@@ -7,10 +7,23 @@ vi.hoisted(() => {
   process.env.TZ = "UTC";
 });
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { buildPerms } from "@dubgrid/authz";
 import UserDashboard from "@/components/dashboard/UserDashboard";
+
+vi.mock("@/features/schedule/client", () => ({
+  fetchMyCorrectedDates: async () => [],
+}));
+
+// The card asks for the viewer's corrected days (item 61a), so every render
+// needs a query client.
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderUi(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 import type { DashboardContentProps } from "@/components/dashboard/DashboardContentProps";
 import {
   getDashboardOvertimeThreshold,
@@ -388,7 +401,7 @@ describe("dashboard user mode selection", () => {
 });
 
 describe("UserDashboard", () => {
-  it("renders the Me-style dashboard with a constrained hero and uses existing actions", async () => {
+  it("renders the Home with the shift card beside the floating card and uses existing actions", async () => {
     const todayKey = formatDateKey(new Date());
     const shiftMap = makeShiftMap(todayKey);
     shiftMap[`emp-4_${todayKey}`] = {
@@ -408,58 +421,14 @@ describe("UserDashboard", () => {
       alignItems: "stretch",
       gridTemplateColumns: "minmax(0, 680px) minmax(320px, 1fr)",
     });
-    expect(screen.getByTestId("user-dashboard-hero-shell")).toHaveStyle({
-      gridRow: "1 / span 2",
-      maxWidth: "680px",
-    });
-    // The card's corner is concentric with the 10px date tile, 24px in, and
-    // takes the continuous (iOS-style) curve.
-    const hero = screen.getByTestId("user-dashboard-hero");
-    expect(hero).toHaveStyle({ height: "100%" });
-    expect(hero).toHaveClass("dg-continuous-corners");
-    expect(hero.style.getPropertyValue("--dg-corner-radius")).toBe("34px");
-    expect(screen.getByText("On duty")).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("user-dashboard-hero")).queryByText("Avery Stone"),
-    ).not.toBeInTheDocument();
-    expect(screen.getAllByText("Day shift").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Mentored").length).toBeGreaterThan(0);
-    expect(screen.getByText("Working with")).toBeInTheDocument();
-    const workingWith = screen.getByTestId("user-dashboard-working-with");
-    const heroBottomStack = screen.getByTestId("user-dashboard-hero-bottom-stack");
-    const shiftmateAvatars = screen.getAllByTestId("user-dashboard-shiftmate-avatar");
-    const shiftmateAvatarFrames = screen.getAllByTestId("user-dashboard-shiftmate-avatar-frame");
-
-    expect(workingWith).toHaveStyle({
-      background: "#3A55CB",
-      justifyContent: "space-between",
-    });
-    expect(workingWith).toHaveClass("dg-continuous-corners");
-    expect(workingWith.style.getPropertyValue("--dg-corner-radius")).toBe("12px");
-    // Last on the card, its 12px corners share the card's curve: 22px from
-    // the sides and the bottom, 2px outside the 24px padding.
-    expect(workingWith).toHaveStyle({
-      marginBottom: "-2px",
-      marginLeft: "-2px",
-      marginRight: "-2px",
-    });
-    expect(heroBottomStack).toHaveStyle({ marginTop: "auto" });
-    expect(shiftmateAvatarFrames[0]).toHaveStyle({
-      height: "42px",
-      padding: "2px",
-      width: "42px",
-    });
-    expect(shiftmateAvatarFrames[1]).toHaveStyle({
-      marginLeft: "-10px",
-    });
-    expect(shiftmateAvatars[0]).toHaveStyle({
-      borderRadius: "19px",
-      height: "38px",
-      width: "38px",
-    });
-    expect(shiftmateAvatars.map((avatar) => avatar.textContent)).toEqual(
-      expect.arrayContaining(["JL", "MR"]),
-    );
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(shiftCard).toHaveStyle({ gridRow: "1 / span 2", maxWidth: "680px" });
+    expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
+    expect(within(shiftCard).queryByText("Avery Stone")).not.toBeInTheDocument();
+    expect(within(shiftCard).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
+    expect(within(shiftCard).getByText("Mentored")).toBeInTheDocument();
+    expect(within(shiftCard).getByText("Working with")).toBeInTheDocument();
+    expect(within(shiftCard).getByText("Jordan Lee")).toBeInTheDocument();
     expect(screen.getByText("Cover requests")).toBeInTheDocument();
     expect(screen.getByText("Available shifts")).toBeInTheDocument();
     expect(screen.getByTestId("user-dashboard-action-rail")).toBeInTheDocument();
@@ -474,24 +443,9 @@ describe("UserDashboard", () => {
         name: "Claim",
       }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Your week")).toBeInTheDocument();
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    const todayDateTile = screen.getByTestId("user-dashboard-date-tile-today");
-    const weekPills = within(myWeek).getAllByTestId("user-dashboard-week-pills");
-
-    expect(todayDateTile.style.width).toBe("60px");
-    expect(todayDateTile.style.height).toBe("68px");
-    expect(todayDateTile.style.alignSelf).toBe("center");
-    expect(todayDateTile.style.borderRadius).toBe("16px");
-    expect(todayDateTile.style.background).toBe("var(--dg-color-bg-secondary)");
-    expect(screen.getByTestId("user-dashboard-date-tile-today-dot")).toBeInTheDocument();
-    expect(
-      Array.from(myWeek.querySelectorAll("svg")).some(
-        (icon) => icon.getAttribute("width") === "20" && icon.getAttribute("height") === "20",
-      ),
-    ).toBe(false);
-    expect(weekPills[0]).toHaveTextContent("Care");
-    expect(weekPills[0]).not.toHaveTextContent("Day shift");
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
@@ -542,12 +496,12 @@ describe("UserDashboard", () => {
     expect(screen.getByTestId("user-dashboard-top-grid")).toHaveStyle({
       gridTemplateColumns: "minmax(0, 1fr)",
     });
-    const heroShell = screen.getByTestId("user-dashboard-hero-shell");
-    expect(heroShell.style.gridRow).toBe("");
-    expect(heroShell).toHaveStyle({ maxWidth: "none" });
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(shiftCard.style.gridRow).toBe("");
+    expect(shiftCard).toHaveStyle({ maxWidth: "none" });
   });
 
-  it("marks a recently published hero shift as edited", () => {
+  it("marks a recently published shift as changed and shows what it was in a popup", () => {
     const todayKey = formatDateKey(new Date());
     render(
       <UserDashboard
@@ -571,16 +525,33 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const heroBadge = within(screen.getByTestId("user-dashboard-hero")).getByLabelText(
-      "Changed shift",
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
+    fireEvent.click(within(shiftCard).getByRole("button", { name: "See before" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM",
     );
-    expect(heroBadge).toHaveAttribute("data-publish-badge", "time");
-    expect(heroBadge).toHaveTextContent("Changed");
+  });
+
+  it("shows the day picked in the floating card's rows", () => {
+    const props = makeProps();
+    const todayKey = formatDateKey(new Date());
+    const otherDay = props.periodDates.find((date) => formatDateKey(date) !== todayKey)!;
+    render(<UserDashboard {...props} />);
+
+    const rows = within(screen.getByTestId("home-side-card")).getAllByRole("button", {
+      pressed: false,
+    });
+    const dayName = `${otherDay.toLocaleDateString("en-US", { month: "long" })} ${otherDay.getDate()}`;
+    const target = rows.find((row) => row.getAttribute("aria-label")?.includes(`, ${dayName},`))!;
+    fireEvent.click(target);
+
+    expect(target).toHaveAttribute("aria-pressed", "true");
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(shiftCard.getAttribute("aria-label")).toContain(dayName);
     expect(
-      within(screen.getByTestId("user-dashboard-hero")).getByLabelText(
-        "Previous shift: Day shift Care · Memory Care · 12:00 AM - 11:59 PM",
-      ),
-    ).toHaveTextContent("Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM");
+      within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps a deleted published shift visible in Your Week history", () => {
@@ -605,14 +576,10 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getAllByText("Unscheduled")).not.toHaveLength(0);
-    expect(within(myWeek).queryByLabelText("deleted shift")).not.toBeInTheDocument();
-    expect(
-      within(myWeek).getByLabelText(
-        "Previous shift: Day shift Care · Memory Care · 12:00 AM - 11:59 PM",
-      ),
-    ).toHaveTextContent("Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM");
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getAllByText("No shift")).not.toHaveLength(0);
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).getByText("Removed:")).toBeInTheDocument();
   });
 
   it("marks a hidden edit without saying what the shift was (46f)", () => {
@@ -636,10 +603,10 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const hero = screen.getByTestId("user-dashboard-hero");
-    expect(within(hero).getByLabelText("Changed shift")).toHaveTextContent("Changed");
-    expect(within(hero).queryByText(/^Was/)).not.toBeInTheDocument();
-    expect(within(hero).queryByLabelText(/Previous shift/)).not.toBeInTheDocument();
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
+    expect(within(shiftCard).queryByRole("button", { name: "See before" })).not.toBeInTheDocument();
+    expect(within(shiftCard).queryByText(/^Was/)).not.toBeInTheDocument();
   });
 
   it("says only that a shift was removed when the details are hidden (46f)", () => {
@@ -666,9 +633,9 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getByText("Shift removed")).toBeInTheDocument();
-    expect(within(myWeek).queryByText(/^Was/)).not.toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Removed:")).not.toBeInTheDocument();
   });
 
   it("shows a removed shift's Was card from its stored state, once", () => {
@@ -702,14 +669,13 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getAllByText("Was")).toHaveLength(1);
-    expect(within(myWeek).getByText("Removed")).toBeInTheDocument();
-    expect(within(myWeek).getByText("Day shift Care")).toBeInTheDocument();
-    expect(within(myWeek).getByText(/12:00 AM - 12:00 PM \(12 hrs\)/)).toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).getAllByText("Removed:")).toHaveLength(1);
+    expect(card).toHaveTextContent("Removed: Day shift");
   });
 
-  it("flows Working with and split follow-up shifts naturally instead of pinning to the hero bottom", () => {
+  it("boxes each shift of a two-shift day with its own Working with", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
 
@@ -808,22 +774,14 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
-      const heroBottomStack = within(hero).getByTestId("user-dashboard-hero-bottom-stack");
-      const secondaryShift = within(heroBottomStack).getByTestId(
-        "user-dashboard-hero-secondary-shift",
-      );
-
-      // Double shift: more content follows, so it flows naturally instead of
-      // being pinned to the bottom of the (possibly much taller) hero card —
-      // relying on the surrounding column's own gap rather than an extra
-      // margin that would crowd the gap below "Working with" out of balance.
-      expect(heroBottomStack).toHaveStyle({ marginTop: "0px" });
-      expect(
-        Array.from(heroBottomStack.children).map((child) => child.getAttribute("data-testid")),
-      ).toEqual(["user-dashboard-working-with", "user-dashboard-hero-secondary-shift"]);
-      expect(within(secondaryShift).getByText("Evening shift")).toBeInTheDocument();
-      expect(within(secondaryShift).getByText("1:00 PM - 5:00 PM")).toBeInTheDocument();
+      const boxes = screen.getAllByTestId("home-shift-card-shift");
+      expect(boxes).toHaveLength(2);
+      expect(within(boxes[0]!).getByText("Shift 1 of 2")).toBeInTheDocument();
+      expect(within(boxes[0]!).getByText("Jordan Lee")).toBeInTheDocument();
+      expect(within(boxes[1]!).getByText("Shift 2 of 2")).toBeInTheDocument();
+      expect(within(boxes[1]!).getByText("Evening shift")).toBeInTheDocument();
+      expect(within(boxes[1]!).getByText("1:00 PM - 5:00 PM")).toBeInTheDocument();
+      expect(within(boxes[1]!).queryByText("Working with")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1075,7 +1033,7 @@ describe("UserDashboard", () => {
     }
   });
 
-  it("holds the hero slot with an empty state when a browsed past week has nothing upcoming", () => {
+  it("shows today with nothing scheduled when a browsed past week has nothing upcoming", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T18:00:00.000Z"));
 
@@ -1095,16 +1053,18 @@ describe("UserDashboard", () => {
         />,
       );
 
-      expect(screen.queryByTestId("user-dashboard-hero")).not.toBeInTheDocument();
-      const heroEmpty = screen.getByTestId("user-dashboard-hero-empty");
-      expect(within(heroEmpty).getByText("No upcoming shifts")).toBeInTheDocument();
+      const shiftCard = screen.getByTestId("home-shift-card");
+      expect(
+        within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
+      ).toBeInTheDocument();
+      expect(within(shiftCard).getByText("No shifts ahead yet")).toBeInTheDocument();
       expect(screen.getByTestId("user-dashboard-cover-requests")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("shows the first future worked shift in the hero before future absences", () => {
+  it("opens the shift card on the first future worked shift, not a future absence", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-08T18:00:00.000Z"));
 
@@ -1155,11 +1115,11 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
+      const shiftCard = screen.getByTestId("home-shift-card");
 
-      expect(within(hero).getByText("Day shift")).toBeInTheDocument();
-      expect(within(hero).queryByText("Paid time off")).not.toBeInTheDocument();
-      expect(within(hero).queryByText("Away")).not.toBeInTheDocument();
+      expect(within(shiftCard).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
+      expect(within(shiftCard).queryByText("Paid time off")).not.toBeInTheDocument();
+      expect(within(shiftCard).queryByText("Away")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1229,13 +1189,12 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
+      const shiftCard = screen.getByTestId("home-shift-card");
 
-      expect(within(hero).getByText("Upcoming")).toBeInTheDocument();
-      expect(within(hero).getByText(/Starts in/)).toBeInTheDocument();
-      // The earlier, already-finished shift must never be the featured hero.
-      expect(within(hero).queryByText("Completed")).not.toBeInTheDocument();
-      expect(within(hero).queryByText("Scheduled")).not.toBeInTheDocument();
+      // The earlier, already-finished shift must never be the card's day.
+      expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
+      expect(within(shiftCard).queryByText(/^Ended at/)).not.toBeInTheDocument();
+      expect(within(shiftCard).getByText(/^(Tomorrow at|In \d+ days)/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1299,18 +1258,18 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
+      const shiftCard = screen.getByTestId("home-shift-card");
 
       // Org-local 1:00 PM → mid-shift. Browser-UTC math would mark it finished.
-      expect(within(hero).getByText("On duty")).toBeInTheDocument();
-      expect(within(hero).getByText(/Ends in/)).toBeInTheDocument();
-      expect(within(hero).queryByText("Completed")).not.toBeInTheDocument();
+      expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
+      expect(within(shiftCard).getByText(/Ends in/)).toBeInTheDocument();
+      expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("does not repeat a general shift label or show Working with in the hero card", () => {
+  it("does not repeat a general shift label or show Working with in the shift card", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-08T14:00:00.000Z"));
 
@@ -1386,17 +1345,16 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
+      const shiftCard = screen.getByTestId("home-shift-card");
 
-      expect(within(hero).getAllByText("General shift")).toHaveLength(1);
-      expect(within(hero).queryByTestId("user-dashboard-working-with")).not.toBeInTheDocument();
-      expect(within(hero).queryByText("Working with")).not.toBeInTheDocument();
+      expect(within(shiftCard).getAllByText("General shift")).toHaveLength(1);
+      expect(within(shiftCard).queryByText("Working with")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("spells out code-only shift labels in the hero card", () => {
+  it("spells out code-only shift labels in the shift card", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-08T14:00:00.000Z"));
 
@@ -1450,11 +1408,11 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const hero = screen.getByTestId("user-dashboard-hero");
+      const shiftCard = screen.getByTestId("home-shift-card");
 
-      expect(within(hero).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
-      expect(within(hero).queryByText(/^D$/)).not.toBeInTheDocument();
-      expect(within(hero).queryByText("General shift")).not.toBeInTheDocument();
+      expect(within(shiftCard).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
+      expect(within(shiftCard).queryByText(/^D$/)).not.toBeInTheDocument();
+      expect(within(shiftCard).queryByText("General shift")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1603,17 +1561,15 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
+    const card = screen.getByTestId("home-side-card");
 
-    expect(within(myWeek).getAllByText("General shift")).toHaveLength(1);
-    // Absence rows show "Absence" as the row title with the specific absence
-    // type (e.g. "Off") in a pill below, matching the mobile app's treatment.
-    expect(within(myWeek).getByText("Absence")).toBeInTheDocument();
-    expect(within(myWeek).getAllByText("Off")).toHaveLength(1);
-    expect(within(myWeek).queryAllByTestId("user-dashboard-week-pills")).toHaveLength(1);
+    expect(within(card).getAllByText("General shift")).toHaveLength(1);
+    // "Off" is detected as the day off absence, so it reads as a quiet day.
+    expect(within(card).getAllByText("Off")).toHaveLength(1);
+    expect(within(card).queryByText("All day")).not.toBeInTheDocument();
   });
 
-  it("lists the absence for the rest of the day after the shift and keeps the shift in the hero", () => {
+  it("lists the absence for the rest of the day after the shift, in the card's shift box too", () => {
     const sick = {
       id: 5,
       orgId: "org-1",
@@ -1643,13 +1599,13 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    const weekText = myWeek.textContent ?? "";
+    const card = screen.getByTestId("home-side-card");
+    const weekText = card.textContent ?? "";
     expect(weekText.indexOf("Sick")).toBeGreaterThan(weekText.indexOf("Day shift"));
-    expect(within(myWeek).getAllByText("Sick")).toHaveLength(1);
-    const hero = screen.getByTestId("user-dashboard-hero");
-    expect(within(hero).getByText("Day shift")).toBeInTheDocument();
-    expect(within(hero).queryByText("Sick")).not.toBeInTheDocument();
+    expect(within(card).getAllByText("Sick")).toHaveLength(1);
+    const shiftCard = screen.getByTestId("home-shift-card");
+    expect(within(shiftCard).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
+    expect(within(shiftCard).getAllByText("Sick")).toHaveLength(1);
   });
 
   it("names a removed shift's absence in its Your Week history line", () => {
@@ -1692,13 +1648,9 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(
-      within(myWeek).getByLabelText(
-        "Previous shift: Day shift Care · Memory Care · 12:00 AM - 11:59 PM; Sick for part of the day",
-      ),
-    ).toBeInTheDocument();
-    expect(within(myWeek).queryByText("Sick")).not.toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Sick")).not.toBeInTheDocument();
   });
 
   it("shows only the empty state in a brand-new published week", () => {
@@ -1731,14 +1683,15 @@ describe("UserDashboard", () => {
       textAlign: "center",
     });
     expect(screen.queryByTestId("user-dashboard-top-grid")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("user-dashboard-hero")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("user-dashboard-hero-shell")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-shift-card")).not.toBeInTheDocument();
     expect(screen.queryByTestId("user-dashboard-cover-requests")).not.toBeInTheDocument();
     expect(screen.queryByTestId("user-dashboard-available-shifts")).not.toBeInTheDocument();
     expect(emptyState).not.toHaveTextContent("No Shift");
     expect(emptyState).not.toHaveTextContent("No shift scheduled");
     expect(emptyState).not.toHaveTextContent("Published shifts for this week will appear here.");
     expect(screen.queryByTestId("user-dashboard-my-week")).not.toBeInTheDocument();
+    // Nothing scheduled at all: no blue card, only the empty state.
+    expect(screen.queryByTestId("home-side-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByText("No shifts this week")).not.toBeInTheDocument();
     expect(screen.queryByText("Published shifts will appear here.")).not.toBeInTheDocument();
@@ -1843,27 +1796,22 @@ describe("UserDashboard schedule notes", () => {
     );
   }
 
-  it("lists every note of the day in the hero and splits a double shift's week rows", () => {
+  it("lists each shift's notes in its own box and splits a double shift's week rows", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
     try {
       renderDashboard([note(1, "", { shiftId: 11 }), note(2, "")]);
 
-      expect(screen.getByTestId("user-dashboard-hero-notes")).toHaveTextContent(
-        "Schedule notes: Training, Float",
-      );
-      const weekRows = within(screen.getByTestId("user-dashboard-my-week")).getAllByTestId(
-        "user-dashboard-week-notes",
-      );
-      // Each note sits on the half it belongs to.
-      expect(weekRows.map((row) => row.textContent)).toEqual([
-        "Schedule notes: Training",
-        "Schedule notes: Float",
-      ]);
+      const noteLines = screen.getAllByTestId("home-shift-card-notes");
+      expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Training/);
+      expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Float/);
+      expect(
+        within(screen.getByTestId("home-side-card")).getAllByLabelText("Has a schedule note"),
+      ).toHaveLength(1);
       // A dot in each note's colour, no sticky-note icon.
-      const hero = screen.getByTestId("user-dashboard-hero-notes");
-      expect(hero.querySelectorAll("[data-note-mark]")).toHaveLength(2);
-      expect(hero.querySelector("svg")).toBeNull();
+      const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
+      expect(marks).toHaveLength(2);
+      expect(noteLines.some((line) => line.querySelector("svg"))).toBe(false);
     } finally {
       vi.useRealTimers();
     }
@@ -1879,16 +1827,16 @@ describe("UserDashboard schedule notes", () => {
       const { unmount } = renderDashboard(notes, {
         permissions: { ...base.permissions, canEditNotes: true },
       });
-      expect(screen.getByTestId("user-dashboard-hero-notes")).toHaveTextContent(
+      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
         "Float (added, not published), Training",
       );
       unmount();
 
       renderDashboard(notes);
-      expect(screen.getByTestId("user-dashboard-hero-notes")).toHaveTextContent(
+      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
         "Schedule notes: Training",
       );
-      expect(screen.getByTestId("user-dashboard-hero-notes")).not.toHaveTextContent("Float");
+      expect(screen.getByTestId("home-shift-card-notes")).not.toHaveTextContent("Float");
     } finally {
       vi.useRealTimers();
     }
@@ -1900,7 +1848,7 @@ describe("UserDashboard schedule notes", () => {
     try {
       renderDashboard([]);
 
-      expect(screen.queryByTestId("user-dashboard-hero-notes")).toBeNull();
+      expect(screen.queryByTestId("home-shift-card-notes")).toBeNull();
       expect(screen.queryByTestId("user-dashboard-week-notes")).toBeNull();
     } finally {
       vi.useRealTimers();

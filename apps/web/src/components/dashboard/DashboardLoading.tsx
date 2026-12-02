@@ -49,8 +49,8 @@ function CardSkeleton({
  *
  * A manager's page is four full-width bands: the action queue, their own
  * schedule row, then coverage beside open shifts and activity beside overtime.
- * A staff member's page is a tall hero beside two short cards, their week
- * under it, and a rail of open shifts and requests down the right. One
+ * A staff member's page is the floating week card on the left, then the shift
+ * card beside two short cards and a rail of open shifts and requests. One
  * silhouette for both promised each viewer cards the other one has.
  */
 export default function DashboardLoading({
@@ -82,19 +82,54 @@ export default function DashboardLoading({
             minHeight: isMobile ? 220 : 320,
           }}
         >
-          <Skeleton className="dg-skeleton" style={{ width: 96, height: 24, borderRadius: 999 }} />
+          {/* The shift card (61b1): date tile and badge, then the shift. */}
+          <div data-testid="dashboard-loading-shift-card" style={{ display: "flex", gap: 16 }}>
+            <Skeleton className="dg-skeleton" style={{ width: 54, height: 58, borderRadius: 12 }} />
+            <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8 }}>
+              <Skeleton
+                className="dg-skeleton"
+                style={{ width: 88, height: 22, borderRadius: 999 }}
+              />
+              <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "40%" }} />
+            </div>
+          </div>
           <Skeleton
             className="dg-skeleton dg-skeleton--heading"
-            style={{ width: "58%", height: 32 }}
+            style={{ width: "46%", height: 28 }}
           />
-          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "44%" }} />
-          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "36%" }} />
+          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "38%" }} />
+          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "62%" }} />
         </div>
         <CardSkeleton rows={1} rowHeight={40} />
         <CardSkeleton rows={2} rowHeight={40} />
       </div>
     );
-    const myWeek = <CardSkeleton rows={7} rowHeight={56} />;
+    // The Home's floating card (item 61a): greeting, hours, then the week.
+    const sideCard = (
+      <div
+        data-testid="dashboard-loading-side-card"
+        style={{
+          ...cardStyle,
+          borderRadius: 20,
+          gap: 14,
+          padding: 24,
+          width: stacked ? "100%" : 336,
+          boxSizing: "border-box",
+          flexShrink: 0,
+        }}
+      >
+        <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "48%" }} />
+        <Skeleton
+          className="dg-skeleton dg-skeleton--heading"
+          style={{ width: "72%", height: 32 }}
+        />
+        <Skeleton className="dg-skeleton" style={{ width: "100%", height: 34 }} />
+        <Skeleton className="dg-skeleton" style={{ width: "40%", height: 64 }} />
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton className="dg-skeleton" key={index} style={{ height: 36, width: "100%" }} />
+        ))}
+      </div>
+    );
     const rail = (
       <CardSkeleton rows={3} rowHeight={88} style={stacked ? undefined : { width: 360 }} />
     );
@@ -102,20 +137,20 @@ export default function DashboardLoading({
     if (stacked) {
       return (
         <div style={{ display: "grid", gap: "var(--dg-space-xl)" }}>
+          {sideCard}
           {topGrid}
           {rail}
-          {myWeek}
         </div>
       );
     }
 
     return (
       <div style={{ display: "flex", columnGap: "var(--dg-space-xl)", alignItems: "flex-start" }}>
+        {sideCard}
         <div style={{ display: "grid", flex: 1, gap: "var(--dg-space-xl)", minWidth: 0 }}>
           {topGrid}
-          {myWeek}
+          {rail}
         </div>
-        {rail}
       </div>
     );
   }

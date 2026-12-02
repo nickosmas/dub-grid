@@ -746,6 +746,21 @@ export interface CellCorrection {
 }
 
 /** The latest correction of each corrected day in a date range, for editors. */
+/** The viewer's own corrected days in a range (item 61a): dates only. */
+export async function fetchMyCorrectedDates(
+  orgId: string,
+  startDate: string,
+  endDate: string,
+): Promise<string[]> {
+  const payload = await requestScheduleManage<{ dates?: string[] }>({
+    action: "fetchMyCorrectedDates",
+    orgId,
+    startDate,
+    endDate,
+  });
+  return payload.dates ?? [];
+}
+
 export async function fetchCorrections(
   orgId: string,
   startDate: string,

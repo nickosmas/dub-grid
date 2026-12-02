@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash d1409fcd111f2f8fbb97aae43140e190d680865f813bba63144a41e75549076a -->
+<!-- blueprint:source-hash 271c756ffca903f07fe0d96d32c7df00878d847a8f80acb678c07bceb7efd03a -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 61,
+which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -93,6 +93,7 @@ in progress.
 - **58** - The shift picker shows a person's shift and job preferences and warns, without blocking, when a choice goes outside an Only preference.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
+- **61** (in progress) - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -107,6 +108,14 @@ physical-device pass**, is planned: it needs a physical iPhone and Android
 phone (Android evidence is mandatory) and is the only mobile evidence the 40e
 gate accepts. Simulator and emulator evidence (40e4a) is recorded but not
 counted.
+
+### In progress: item 61
+
+The web Home redesign. 61a, the floating card on the staff Home, has shipped
+(full height at the left edge), and 61b1, the shift card with every day state
+picked from the card's rows. **61b2, requests and publisher on the shift
+card**, is next, then 61c to 61f (staff lists, managers on one screen, narrow
+widths, Month).
 
 ## Product rules
 
@@ -196,6 +205,31 @@ one it names.
   Absences and shiftless work never warn. Anyone who can edit shifts sees
   them. Not on the grid, the open-shift picker or the Staffing check
   (2026-11-15). Design: "Shift preferences in the picker" canvas.
+
+### Web Home (item 61)
+
+- Staff see which of their own days were corrected; nothing else about a
+  correction (2026-12-01).
+- The web Home is direction C of the "Web Home harmonized with mobile"
+  canvas: a floating blue card on the left (date, greeting, week controls,
+  the week's hours, the week day by day) and the shift card beside it. The
+  shift card shows everything the phone's shift detail does and has no
+  Details view. Managers see their own week and their team's on one screen,
+  with Team coverage beside Your hours and no My schedule | Team switch
+  (owner, 2026-12-01).
+- On the Home shift card, Before opens in a popup and the card itself is the
+  after; elsewhere a shift change keeps Before and After (2026-12-01).
+- Staff with nothing scheduled see a full-page empty state with no card, and
+  still see Open shifts for you and Your requests. A manager with nothing
+  scheduled gets no card but keeps the team sections (2026-12-01, 2026-12-02).
+- A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
+  replaces 61a's "always 2 weeks". Month keeps the card (the month's hours;
+  staff see each shift type's count and the next shift, managers Your hours
+  beside Team coverage and Needs you) and fills the page with the month:
+  each day's shifts as cards in their own color, a whole-day absence run as
+  one bar per week, days outside the month shaded. Clicking a day opens its
+  shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
+  Design: M2 on the canvas.
 
 ### Work limits (item 60)
 

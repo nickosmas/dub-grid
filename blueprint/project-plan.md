@@ -195,6 +195,11 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   more than 5 days in a row (across weeks and periods), more than 5 days in
   a Sunday-to-Saturday week, or more than 40 hours in that week. On screen
   only (owner, 2026-11-27).
+- Web Home like the phone's: a floating card with the greeting, the week's
+  hours and the week day by day, beside a shift card that holds everything
+  the shift detail does. Managers see their own week and their team's on one
+  screen. A 2 Weeks | Month switch shows the month as the open iPhone Duo
+  does, with a day's shift card in a popup (owner, 2026-12-02).
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their
@@ -300,7 +305,9 @@ does.
   and totals.
 - Times shown to people are 12-hour (`7:00 AM - 3:00 PM`); a shift crossing
   midnight names both days. A shift change shows Before and After with every
-  field that tells them apart; the arrow is only for compact spaces.
+  field that tells them apart; the arrow is only for compact spaces. On the web
+  Home shift card, Before opens in a popup and the card itself is the after
+  (owner, 2026-12-01).
 - Neutral grays carry a deliberate tint: light-mode grays are slate
   (blue-tinted), dark-mode grays are zinc; any new gray must match
 - Terminology is customizable per organization (e.g. "Wings" can be

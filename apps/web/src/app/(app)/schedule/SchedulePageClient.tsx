@@ -441,7 +441,7 @@ import {
   buildRequestMarks,
   foldWaitingOn,
   type RequestCellMark,
-} from "./_lib/request-marks";
+} from "@/lib/request-marks";
 import { describeRequestMark } from "./_lib/request-mark-text";
 import type { PanelRequestCard } from "@/components/shift-panel/ShiftPanelView";
 import { loadApprovalDraftWarning } from "@/components/shift-requests/approval-draft-warning";

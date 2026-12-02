@@ -1,0 +1,375 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
+import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
+
+export type HomeViewMode = "week" | "2weeks";
+
+export interface HomeSideCardProps {
+  dateLine: string;
+  greeting: string;
+  name: string | null;
+  periodLabel: string;
+  hoursWhole: string;
+  hoursRest: string;
+  hoursLabel: string;
+  caption: string;
+  rows: readonly HomeWeekRow[];
+  isCurrentPeriod: boolean;
+  viewMode: HomeViewMode;
+  isDark: boolean;
+  /** Stacked above the page on a narrow screen instead of floating beside it. */
+  stacked?: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onThisWeek: () => void;
+  /** The day the shift card shows; its row gets the picked wash. */
+  pickedDate?: string | null;
+  onPickDate?: (dateKey: string) => void;
+}
+
+const WASH_LIGHT = getHeroBackgroundCss(false);
+const WASH_DARK = getHeroBackgroundCss(true);
+const INK_MUTED = "rgba(255, 255, 255, 0.78)";
+const INK_FAINT = "rgba(255, 255, 255, 0.5)";
+const CONTROL_BORDER = "1px solid rgba(255, 255, 255, 0.28)";
+const CONTROL_FILL = "rgba(255, 255, 255, 0.12)";
+const TAG_DOT: Record<HomeWeekRowTone, string> = {
+  green: "#4ADE80",
+  amber: "#FBBF24",
+  red: "#F87171",
+  slate: INK_FAINT,
+  white: "var(--dg-color-on-brand-text)",
+};
+
+const controlStyle: CSSProperties = {
+  alignItems: "center",
+  background: CONTROL_FILL,
+  border: CONTROL_BORDER,
+  borderRadius: 6,
+  color: "var(--dg-color-on-brand-text)",
+  display: "inline-flex",
+  font: "500 13px var(--font-sans)",
+  height: 34,
+  justifyContent: "center",
+};
+
+function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
+  if (line.kind === "absence") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+        <span
+          style={{
+            alignSelf: "flex-start",
+            alignItems: "center",
+            border: "1px solid rgba(255, 255, 255, 0.4)",
+            borderRadius: 10,
+            display: "inline-flex",
+            fontSize: 12,
+            fontWeight: 600,
+            height: 19,
+            padding: "0 8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {line.title}
+        </span>
+        {line.time ? (
+          <span className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 12 }}>
+            {line.time}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+  if (line.kind === "empty") {
+    return <span style={{ color: INK_MUTED, fontSize: 14 }}>{line.title}</span>;
+  }
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        textDecoration: line.struck ? "line-through" : undefined,
+      }}
+    >
+      <span
+        style={{
+          fontSize: 14,
+          fontWeight: 600,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {line.struck ? <span className="sr-only">Removed: </span> : null}
+        {line.title}
+      </span>
+      <span
+        className="dg-tabular-nums"
+        style={{ color: INK_MUTED, fontSize: 12, whiteSpace: "nowrap" }}
+      >
+        {line.time}
+      </span>
+    </div>
+  );
+}
+
+const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "Thursday, December 3, Evening Shift, Changed" for the row's button. */
+function rowLabel(row: HomeWeekRow): string {
+  const date = new Date(`${row.dateKeys[0]}T00:00:00Z`);
+  const day = `${LONG_DAYS[date.getUTCDay()]}, ${LONG_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const more = row.dateKeys.length > 1 ? ` to ${row.head.split(" - ")[1] ?? ""}` : "";
+  return [day + more, ...row.lines.map((line) => line.title), ...row.tags.map((tag) => tag.label)]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function WeekRow({
+  row,
+  picked,
+  onPick,
+}: {
+  row: HomeWeekRow;
+  picked: boolean;
+  onPick?: (dateKey: string) => void;
+}) {
+  const wash = picked
+    ? "rgba(255, 255, 255, 0.24)"
+    : row.isToday
+      ? "rgba(255, 255, 255, 0.12)"
+      : "transparent";
+  return (
+    <li
+      aria-current={row.isToday ? "date" : undefined}
+      data-testid={row.isToday ? "home-week-row-today" : "home-week-row"}
+      style={{
+        display: "flex",
+        // Each row is as tall as its content and takes an equal share of
+        // what is left, so the period fills the card.
+        flex: "1 1 0",
+        margin: "1px -10px",
+      }}
+    >
+      <button
+        type="button"
+        aria-label={rowLabel(row)}
+        aria-pressed={picked}
+        className="dg-home-week-row"
+        onClick={() => onPick?.(row.dateKeys[0])}
+        style={{
+          alignItems: "flex-start",
+          background: wash,
+          border: row.claimOutline
+            ? "1.5px dashed rgba(251, 191, 36, 0.85)"
+            : picked
+              ? "1.5px solid rgba(255, 255, 255, 0.45)"
+              : "1.5px solid transparent",
+          borderRadius: 8,
+          color: "inherit",
+          cursor: onPick ? "pointer" : "default",
+          display: "flex",
+          flex: 1,
+          font: "inherit",
+          gap: 12,
+          opacity: row.isPast && !picked ? 0.6 : 1,
+          padding: "3px 10px",
+          textAlign: "left",
+        }}
+      >
+        <div
+          className="dg-tabular-nums"
+          style={{
+            color: INK_MUTED,
+            flexShrink: 0,
+            fontSize: 12,
+            fontWeight: 600,
+            lineHeight: "15px",
+            paddingTop: 2,
+            width: 50,
+          }}
+        >
+          {row.head}
+        </div>
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
+          {row.lines.map((line, index) => (
+            <RowLine key={index} line={line} />
+          ))}
+          {row.tags.length > 0 ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+              {row.tags.map((tag) => (
+                <span
+                  key={tag.label}
+                  style={{
+                    alignItems: "center",
+                    background: "rgba(255, 255, 255, 0.16)",
+                    borderRadius: 10,
+                    display: "inline-flex",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    gap: 5,
+                    height: 20,
+                    padding: "0 8px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    style={{ background: TAG_DOT[tag.tone], borderRadius: 3, height: 6, width: 6 }}
+                  />
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {row.hasNote ? (
+          <span
+            role="img"
+            aria-label="Has a schedule note"
+            style={{
+              background: "var(--dg-color-on-brand-text)",
+              borderRadius: 4,
+              flexShrink: 0,
+              height: 7,
+              marginTop: 6,
+              width: 7,
+            }}
+          />
+        ) : null}
+      </button>
+    </li>
+  );
+}
+
+/** The Home's floating card: the phone's header and the week, beside the page. */
+export default function HomeSideCard(props: HomeSideCardProps) {
+  const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
+  return (
+    <aside
+      aria-label="Your week"
+      data-testid="home-side-card"
+      style={{
+        ...wash,
+        borderRadius: 20,
+        boxShadow: props.isDark
+          ? "0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.55)"
+          : "0 2px 6px rgba(29, 59, 168, 0.12), 0 18px 40px rgba(29, 59, 168, 0.22)",
+        boxSizing: "border-box",
+        color: "var(--dg-color-on-brand-text)",
+        display: "flex",
+        flexDirection: "column",
+        // Beside the page it fills the full height and scrolls inside.
+        flex: props.stacked ? undefined : 1,
+        flexShrink: props.stacked ? 0 : 1,
+        minHeight: 0,
+        overflowY: props.stacked ? undefined : "auto",
+        padding: "24px 24px 18px",
+        width: props.stacked ? "100%" : 336,
+      }}
+    >
+      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
+      <h1
+        style={{
+          fontSize: 32,
+          fontWeight: 600,
+          letterSpacing: "-0.01em",
+          lineHeight: "38px",
+          margin: "4px 0 0",
+        }}
+      >
+        {props.greeting}
+        {props.name ? (
+          <>
+            <br />
+            {props.name}
+          </>
+        ) : null}
+      </h1>
+
+      <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 16 }}>
+        <button
+          type="button"
+          aria-label="Go to previous period"
+          onClick={props.onPrev}
+          style={{ ...controlStyle, width: 34 }}
+        >
+          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label="Go to next period"
+          onClick={props.onNext}
+          style={{ ...controlStyle, width: 34 }}
+        >
+          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+        </button>
+        {props.isCurrentPeriod ? null : (
+          <button
+            type="button"
+            onClick={props.onThisWeek}
+            style={{ ...controlStyle, padding: "0 12px" }}
+          >
+            {props.viewMode === "week" ? "This week" : "Current period"}
+          </button>
+        )}
+      </div>
+
+      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, marginTop: 14 }}>
+        {props.periodLabel}
+      </div>
+      <div
+        aria-label={props.hoursLabel}
+        className="dg-tabular-nums"
+        style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: "64px" }}
+      >
+        {props.hoursWhole}
+        <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+      </div>
+      <div className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
+        {props.caption}
+      </div>
+
+      <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1, margin: "14px 0 6px" }} />
+      {/* The period's rows share the rest of the card's height. */}
+      <ul
+        style={{
+          display: "flex",
+          flex: props.stacked ? undefined : "1 0 auto",
+          gap: 0,
+          flexDirection: "column",
+          listStyle: "none",
+          margin: 0,
+          padding: 0,
+        }}
+      >
+        {props.rows.map((row) => (
+          <WeekRow
+            key={row.key}
+            row={row}
+            picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
+            onPick={props.onPickDate}
+          />
+        ))}
+      </ul>
+    </aside>
+  );
+}

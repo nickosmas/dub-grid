@@ -3,7 +3,7 @@ title: "Dashboard"
 description: "What the Dashboard shows each role, on the web and in the DubGrid app."
 ---
 
-The **Dashboard** is a summary of the schedule for the period you choose. What it shows depends on your role. Use **This week** or the arrows at the top to look at another period.
+The **Dashboard** is a summary of the schedule for the period you choose. What it shows depends on your role. Use **This week** or the arrows to look at another period: at the top for Super Admins and Admins, and on the card for Users.
 
 ## For Super Admins and Admins
 
@@ -24,7 +24,28 @@ While your organization is being set up, a checklist on the Dashboard tracks wha
 
 ## For Users
 
-A User's Dashboard shows **Your week** (or your schedule for the period), cover requests from teammates, shifts available to pick up, and your open requests. When a published change touched one of your days, it shows what that day was before, with its job, schedule area, times and hours. See [Shift requests](/features/shift-requests).
+A User's Dashboard opens on a blue card beside the page with today's date and a greeting by name. It always shows two weeks. The arrows step two weeks back or ahead, and **Current period** returns to the current two weeks once you leave them. The card names the period (**These 2 weeks**, **Next 2 weeks**, **Last 2 weeks**, or its dates) and shows your scheduled hours in large type, with your shift count and the dates under them.
+
+Below that, the card lists each day of the two weeks, filling the card's height:
+
+- Your shifts and their times. A shift past midnight names both days, and two shifts on one day share a row.
+- An absence beside a shift with the time it covers, and a whole-day absence. The same absence on days in a row reads as one row, such as **Vacation ×3**.
+- Days you're Away read as one row with the day you're back. Days before your first day read as one quiet row.
+- A tag for each change: **New**, **Changed**, **Removed** (the shift crossed out), **Picked up**, **Called off**, **Given away**, **Swapped**, or **Corrected** when a manager fixed a past day. A request still waiting shows who answers next, and a pickup you're waiting on is outlined.
+- A dot marks a day with a schedule note.
+
+Past days are dimmed and today is highlighted. When you have nothing scheduled at all, the card is hidden and the page says so.
+
+Beside the card, a shift card shows one day in full: the shift you're on or have later today, otherwise your next shift. Select a day on the blue card to see that day instead. The shift card shows:
+
+- Whether you're on duty, later today, tomorrow, upcoming, or done, with the time left or until the shift starts, and a bar while you're on duty.
+- Each shift's time, with your job, schedule area, and hours under it. On a day with two shifts, each shift has its own box.
+- **Mentored**, **Changed**, or **New** beside the shift, and **See before** on a changed shift to see what it was, unless your organization hides change details.
+- An absence beside a shift with the time it covers, and the shift's schedule notes.
+- **Working with**: everyone on the same shift and schedule area, with their job, and their own time when it differs from yours.
+- On a day with no shift: the absence and the days it runs, **Day off**, **Away** with the day you're back, your first day, or **Nothing scheduled** with your next shift.
+
+Beside them are cover requests from teammates, shifts available to pick up, and your open requests. See [Shift requests](/features/shift-requests).
 
 A User on an administrative team who isn't on the schedule themselves goes straight to the **Schedule** instead of the Dashboard.
 
