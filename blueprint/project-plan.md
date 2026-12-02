@@ -198,7 +198,8 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
 - Web Home like the phone's: a floating card with the greeting, the week's
   hours and the week day by day, beside a shift card that holds everything
   the shift detail does. Managers see their own week and their team's on one
-  screen.
+  screen. A 2 Weeks | Month switch shows the month as the open iPhone Duo
+  does, with a day's shift card in a popup (owner, 2026-12-02).
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their
