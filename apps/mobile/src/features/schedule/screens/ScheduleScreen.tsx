@@ -2038,7 +2038,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 : null
             }
             span={homeSpanControl}
-            dayPane={!homeMonthView}
+            // Week and Month keep the switches where they are; only their colors change.
+            dayPane
             tall={homeSplit.split.tall}
             title={homeMonthView ? homeMonthTitle.month : undefined}
             titleYear={homeMonthView ? homeMonthTitle.year : undefined}
