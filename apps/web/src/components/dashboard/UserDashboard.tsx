@@ -733,9 +733,27 @@ export default function UserDashboard(props: DashboardContentProps) {
     />
   );
 
-  const mainContent = !hasScheduleItems ? (
-    <ScheduleEmptyState isMobile={isMobile} periodLabel={periodLabel} />
-  ) : (
+  // Nothing scheduled at all: no card, only the empty state filling the page.
+  if (!hasScheduleItems) {
+    return (
+      <div
+        data-testid="user-dashboard-me-layout"
+        style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}
+      >
+        <ScheduleEmptyState
+          isMobile={isMobile}
+          periodLabel={periodLabel}
+          style={{
+            flex: 1,
+            marginBottom: stackLayout ? 0 : 20,
+            minHeight: stackLayout ? "calc(100dvh - var(--dg-app-shell-header-height) - 48px)" : 0,
+          }}
+        />
+      </div>
+    );
+  }
+
+  const mainContent = (
     <>
       {topGrid}
       {railSection}
