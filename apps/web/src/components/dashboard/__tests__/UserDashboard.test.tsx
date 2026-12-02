@@ -1726,6 +1726,8 @@ describe("UserDashboard", () => {
     expect(emptyState).not.toHaveTextContent("No shift scheduled");
     expect(emptyState).not.toHaveTextContent("Published shifts for this week will appear here.");
     expect(screen.queryByTestId("user-dashboard-my-week")).not.toBeInTheDocument();
+    // Nothing scheduled at all: no blue card, only the empty state.
+    expect(screen.queryByTestId("home-side-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByText("No shifts this week")).not.toBeInTheDocument();
     expect(screen.queryByText("Published shifts will appear here.")).not.toBeInTheDocument();
