@@ -15,16 +15,16 @@ beforeAll(async () => {
 });
 
 describe("DashboardHeroCard", () => {
-  it("shows the coverage percentage with its meter when configured", () => {
+  it("leaves the percentage and its meter to Home's header", () => {
     render(
       <DashboardHeroCard
         metrics={{ coveragePct: 86, openGapCount: 0, pendingApprovalsCount: 0, draftSummary: null }}
       />,
     );
 
-    expect(screen.getByText("86%")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toBeInTheDocument();
     expect(screen.getByText("Coverage")).toBeInTheDocument();
+    expect(screen.queryByText("86%")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   it("routes the gap and approval stats only when there is something to open", () => {
@@ -103,7 +103,7 @@ describe("DashboardHeroCard", () => {
     expect(gaps).toBeDisabled();
   });
 
-  it("qualifies a partly published period's figure", () => {
+  it("says a partly published period counts only its published dates", () => {
     render(
       <DashboardHeroCard
         metrics={{
@@ -116,8 +116,8 @@ describe("DashboardHeroCard", () => {
       />,
     );
 
-    expect(screen.getByText("80%")).toBeInTheDocument();
-    expect(screen.getByText("covered on published dates")).toBeInTheDocument();
+    expect(screen.queryByText("80%")).not.toBeInTheDocument();
+    expect(screen.getByText("Counts the published dates only.")).toBeInTheDocument();
   });
 
   it("previews the first three focus areas above the stats", () => {
