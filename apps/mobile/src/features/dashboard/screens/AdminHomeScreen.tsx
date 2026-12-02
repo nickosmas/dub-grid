@@ -478,7 +478,8 @@ export function AdminHomeScreen() {
           loading={isRefetching}
           meta={duoMeta}
           span={view === "mine" ? spanControl : undefined}
-          dayPane={view === "mine" && !monthView}
+          // Week and Month keep the switches where they are; only their colors change.
+          dayPane={view === "mine"}
           tall={splitLayout.tall}
           title={monthView ? monthTitle.month : heading.title}
           titleYear={monthView ? monthTitle.year : undefined}
