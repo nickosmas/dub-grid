@@ -559,7 +559,7 @@ function publishedLine(input: HomeShiftCardInput<unknown, unknown>): string | nu
   return `Published ${day} at ${time}${name ? ` by ${name}` : ""}`;
 }
 
-function describeRequest(request: HomeCardRequestInput): HomeCardRequest {
+export function describeRequest(request: HomeCardRequestInput): HomeCardRequest {
   const partner = request.targetName;
   const waitingOnManager = request.status === "pending_approval" || request.type === "calloff";
   if (request.type === "swap") {

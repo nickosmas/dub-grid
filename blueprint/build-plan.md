@@ -1404,7 +1404,7 @@
           Schedule page's request flows, a request already open with Cancel
           request and View in Requests, and the called off, picked up and
           swapped states.
-  - [ ] 61c. **Staff lists** - Open shifts for you and Your requests beside
+  - [x] 61c. **Staff lists** - Open shifts for you and Your requests beside
         the card, with dashed empty states. Staff with nothing scheduled still
         see both beside the full-page empty state (owner, 2026-12-02).
   - [ ] 61d. **Managers on one screen** - Team coverage beside Your hours in
