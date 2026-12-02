@@ -2,7 +2,9 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
+import Link from "next/link";
 import Modal from "@/components/Modal";
+import { shiftRequestHref } from "@/app/(app)/schedule/_lib/shift-request-link";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import { getAvatarInitials } from "@/lib/utils";
 import type {
@@ -340,14 +342,68 @@ function ShiftBlock({
 }
 
 /** The day's shift card beside the Home's floating card (61b1). */
+function RequestBlock({
+  request,
+  onCancel,
+}: {
+  request: NonNullable<HomeShiftCardModel["request"]>;
+  onCancel?: (requestId: string) => Promise<boolean>;
+}) {
+  const [canceling, setCanceling] = useState(false);
+  return (
+    <div
+      data-testid="home-shift-card-request"
+      style={{
+        background: "var(--dg-color-bg-secondary)",
+        border: "1px solid var(--dg-color-border)",
+        borderRadius: 12,
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        padding: 14,
+      }}
+    >
+      <div>
+        <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
+          {request.text}
+        </div>
+        <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>{request.waiting}</div>
+      </div>
+      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+        <button
+          type="button"
+          className="dg-btn dg-btn-secondary"
+          disabled={canceling || !onCancel}
+          onClick={async () => {
+            if (!onCancel) return;
+            setCanceling(true);
+            try {
+              await onCancel(request.id);
+            } finally {
+              setCanceling(false);
+            }
+          }}
+        >
+          Cancel request
+        </button>
+        <Link className="dg-btn dg-btn-ghost" href="/schedule?requests=mine">
+          View in Requests
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export default function HomeShiftCard({
   card,
   todayKey,
   renderNotes,
+  onCancelRequest,
   style,
 }: {
   card: HomeShiftCardModel<ShiftChange | null, unknown>;
   todayKey: string;
+  onCancelRequest?: (requestId: string) => Promise<boolean>;
   renderNotes?: (notes: readonly unknown[]) => ReactNode;
   style?: CSSProperties;
 }) {
@@ -437,21 +493,52 @@ export default function HomeShiftCard({
         </div>
       ) : null}
 
-      {card.kind === "shifts" && card.next ? (
+      {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
+      {card.actions.drop || card.actions.swap ? (
+        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+          {card.actions.drop ? (
+            <Link className="dg-btn dg-btn-secondary" href={shiftRequestHref(card.dateKey, "drop")}>
+              Drop shift
+            </Link>
+          ) : null}
+          {card.actions.swap ? (
+            <Link className="dg-btn dg-btn-primary" href={shiftRequestHref(card.dateKey, "swap")}>
+              Swap
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {card.kind === "shifts" && (card.next || card.published || card.approvedBy) ? (
         <div
           className="dg-tabular-nums"
           style={{
             borderTop: "1px solid var(--dg-color-border)",
             color: "var(--dg-color-text-muted)",
+            display: "flex",
+            flexWrap: "wrap",
             fontSize: 13,
+            gap: "4px 16px",
+            justifyContent: "space-between",
             marginTop: "auto",
             paddingTop: 12,
           }}
         >
-          Next:{" "}
-          <span style={{ color: "var(--dg-color-text-secondary)", fontWeight: 500 }}>
-            {card.next}
-          </span>
+          {card.published || card.approvedBy ? (
+            <span data-testid="home-shift-card-published">
+              {[card.published, card.approvedBy ? `Approved by ${card.approvedBy}` : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          ) : null}
+          {card.next ? (
+            <span>
+              Next:{" "}
+              <span style={{ color: "var(--dg-color-text-secondary)", fontWeight: 500 }}>
+                {card.next}
+              </span>
+            </span>
+          ) : null}
         </div>
       ) : null}
     </section>

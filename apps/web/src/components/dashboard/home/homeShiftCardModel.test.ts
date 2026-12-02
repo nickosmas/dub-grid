@@ -301,3 +301,127 @@ describe("defaultHomeCardDate", () => {
     ).toBe(TODAY);
   });
 });
+
+describe("buildHomeShiftCard: requests, publisher and actions", () => {
+  const tomorrow = "2026-12-02";
+  const shift = () => item({ dateKey: tomorrow });
+  const publishes = [
+    {
+      startDate: "2026-11-29",
+      endDate: "2026-12-12",
+      publishedAt: "2026-11-28T23:30:00Z",
+      publishedBy: "p1",
+    },
+    {
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      publishedAt: "2026-11-20T17:00:00Z",
+      publishedBy: "p2",
+    },
+  ];
+  const base = { publishes, timeZone: "America/Los_Angeles", canRequest: true };
+
+  it("names the latest publish that covers the day, without a name when hidden", () => {
+    const named = card([shift()], tomorrow, at(9), {
+      ...base,
+      nameById: new Map([["p1", "Marcus Lee"]]),
+    });
+    expect(named.published).toBe("Published Nov 28 at 3:30 PM by Marcus Lee");
+    const hidden = card([shift()], tomorrow, at(9), {
+      ...base,
+      publishes: publishes.map((range) => ({ ...range, publishedBy: null })),
+    });
+    expect(hidden.published).toBe("Published Nov 28 at 3:30 PM");
+    expect(card([shift()], tomorrow, at(9), { ...base, publishes: [] }).published).toBeNull();
+    expect(card([], tomorrow, at(9), base).published).toBeNull();
+  });
+
+  it("offers Drop shift and Swap only on a shift that can still be worked", () => {
+    expect(card([shift()], tomorrow, at(9), base).actions).toEqual({ drop: true, swap: true });
+    expect(card([item({})], TODAY, at(8), base).actions).toEqual({ drop: false, swap: false });
+    expect(card([item({})], TODAY, at(16), base).actions.drop).toBe(false);
+    expect(card([shift()], tomorrow, at(9), { ...base, canRequest: false }).actions.swap).toBe(
+      false,
+    );
+    expect(card([], tomorrow, at(9), base).actions.drop).toBe(false);
+    expect(
+      card(
+        [item({ dateKey: tomorrow, isDeletedHistory: true, changeKind: "deleted" })],
+        tomorrow,
+        at(9),
+        base,
+      ).actions.drop,
+    ).toBe(false);
+  });
+
+  it("shows a waiting request in place of the actions", () => {
+    const request = (
+      type: "pickup" | "swap" | "calloff",
+      status = "open",
+      targetName: string | null = null,
+    ) => ({
+      id: "r1",
+      type,
+      status,
+      requesterEmpId: ME,
+      requesterShiftDate: tomorrow,
+      targetName,
+    });
+    const swap = card([shift()], tomorrow, at(9), {
+      ...base,
+      requests: [request("swap", "open", "Dana K.")],
+    });
+    expect(swap.actions).toEqual({ drop: false, swap: false });
+    expect(swap.request).toEqual({
+      id: "r1",
+      kind: "swap",
+      text: "You asked Dana K. to swap this shift.",
+      waiting: "Waiting for Dana K.",
+    });
+    expect(
+      card([shift()], tomorrow, at(9), {
+        ...base,
+        requests: [request("swap", "pending_approval", "Dana K.")],
+      }).request?.waiting,
+    ).toBe("Waiting for a manager");
+    const drop = card([shift()], tomorrow, at(9), { ...base, requests: [request("pickup")] });
+    expect(drop.request?.text).toBe("You offered this shift to your team.");
+    expect(drop.request?.waiting).toBe("Waiting for someone to pick it up");
+    const calloff = card([shift()], tomorrow, at(9), { ...base, requests: [request("calloff")] });
+    expect(calloff.badge).toEqual({ label: "Call-off waiting", tone: "amber" });
+    expect(calloff.request?.kind).toBe("calloff");
+    expect(
+      card([shift()], tomorrow, at(9), { ...base, requests: [request("swap", "approved")] })
+        .request,
+    ).toBeNull();
+    expect(
+      card([shift()], tomorrow, at(9), {
+        ...base,
+        requests: [{ ...request("swap"), requesterEmpId: "someone-else" }],
+      }).request,
+    ).toBeNull();
+  });
+
+  it("marks what an approved request did", () => {
+    const pickedUp = card([shift()], tomorrow, at(9), {
+      ...base,
+      outcome: { label: "Picked up", kind: "new", approvedBy: "Marcus Lee" },
+    });
+    expect(pickedUp.shifts[0].change).toEqual({ label: "Picked up", tone: "green" });
+    expect(pickedUp.approvedBy).toBe("Marcus Lee");
+    const swapped = card([shift()], tomorrow, at(9), {
+      ...base,
+      outcome: { label: "Swapped", kind: "modified" },
+    });
+    expect(swapped.shifts[0].change).toEqual({ label: "Swapped", tone: "amber" });
+    const calledOff = card(
+      [item({ dateKey: tomorrow, isDeletedHistory: true, changeKind: "deleted" })],
+      tomorrow,
+      at(9),
+      { ...base, outcome: { label: "Called off", kind: "deleted" } },
+    );
+    expect(calledOff.badge).toEqual({ label: "Called off", tone: "red" });
+    expect(calledOff.shifts[0].change).toEqual({ label: "Called off", tone: "red" });
+    expect(calledOff.shifts[0].removed).toBe(true);
+  });
+});
