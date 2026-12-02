@@ -1,10 +1,10 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
-import type { HomeTeamFigure } from "./homeCardModel";
+import { toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 export type HomeViewMode = "week" | "2weeks";
@@ -264,8 +264,244 @@ function WeekRow({
   );
 }
 
+function Figure({
+  label,
+  whole,
+  rest,
+  aria,
+  size,
+}: {
+  label: string;
+  whole: string;
+  rest: string;
+  aria: string;
+  size: number;
+}) {
+  return (
+    <div>
+      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{label}</div>
+      <div
+        aria-label={aria}
+        className="dg-tabular-nums"
+        style={{ fontSize: size, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.15 }}
+      >
+        {whole}
+        <span style={{ color: INK_FAINT }}>{rest}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Below 1024px the card is a band across the top, like the phone's header (61e). */
+function HomeBand(props: HomeSideCardProps) {
+  const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
+  const strip = useRef<HTMLUListElement>(null);
+  const todayKey = props.rows.find((row) => row.isToday)?.key;
+  useEffect(() => {
+    const today = strip.current?.querySelector<HTMLElement>('[data-today="true"]');
+    if (today && strip.current) {
+      strip.current.scrollLeft = Math.max(0, today.offsetLeft - 8);
+    }
+  }, [todayKey]);
+  return (
+    <section
+      aria-label="Your week"
+      data-testid="home-side-card"
+      style={{
+        ...wash,
+        borderRadius: 16,
+        boxSizing: "border-box",
+        color: "var(--dg-color-on-brand-text)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+        padding: "18px 16px 14px",
+        width: "100%",
+      }}
+    >
+      <div style={{ alignItems: "flex-start", display: "flex", gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
+          <h1 style={{ fontSize: 24, fontWeight: 600, lineHeight: "30px", margin: "2px 0 0" }}>
+            {props.greeting}
+            {props.name ? ` ${props.name}` : ""}
+          </h1>
+        </div>
+        <div style={{ display: "flex", flexShrink: 0, gap: 6 }}>
+          <button
+            type="button"
+            aria-label="Go to previous period"
+            onClick={props.onPrev}
+            style={{ ...controlStyle, width: 34 }}
+          >
+            <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+          <button
+            type="button"
+            aria-label="Go to next period"
+            onClick={props.onNext}
+            style={{ ...controlStyle, width: 34 }}
+          >
+            <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+        </div>
+      </div>
+      <div style={{ alignItems: "flex-end", display: "flex", flexWrap: "wrap", gap: "8px 24px" }}>
+        <Figure
+          label={props.team ? "Your hours" : props.periodLabel}
+          whole={props.hoursWhole}
+          rest={props.hoursRest}
+          aria={props.hoursLabel}
+          size={40}
+        />
+        {props.team ? (
+          props.team.value != null ? (
+            <Figure
+              label="Team coverage"
+              whole={props.team.value}
+              rest="%"
+              aria={props.team.label}
+              size={40}
+            />
+          ) : (
+            <div>
+              <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Team coverage</div>
+              <div style={{ fontSize: 18, fontWeight: 600, lineHeight: "46px" }}>
+                {props.team.setupHref ? (
+                  <Link
+                    href={props.team.setupHref}
+                    style={{ color: "inherit", textDecoration: "underline" }}
+                  >
+                    Set up
+                  </Link>
+                ) : (
+                  "Not set up"
+                )}
+              </div>
+            </div>
+          )
+        ) : null}
+        <div
+          className="dg-tabular-nums"
+          style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, paddingBottom: 6 }}
+        >
+          {props.team ? `${props.periodLabel} · ` : ""}
+          {props.caption}
+          {props.team ? ` · ${props.team.caption}` : ""}
+        </div>
+        {props.isCurrentPeriod ? null : (
+          <button
+            type="button"
+            onClick={props.onThisWeek}
+            style={{ ...controlStyle, marginBottom: 2, padding: "0 12px" }}
+          >
+            Current period
+          </button>
+        )}
+      </div>
+      <ul
+        ref={strip}
+        aria-label="Days"
+        className="dg-no-scrollbar"
+        style={{
+          display: "flex",
+          gap: 6,
+          listStyle: "none",
+          margin: "0 -16px",
+          overflowX: "auto",
+          padding: "0 16px 2px",
+          scrollbarWidth: "none",
+        }}
+      >
+        {props.rows.map((row) => {
+          const tile = toHomeDayTile(row);
+          const picked = props.pickedDate != null && row.dateKeys.includes(props.pickedDate);
+          return (
+            <li
+              key={tile.key}
+              data-today={tile.isToday ? "true" : undefined}
+              style={{ flexShrink: 0 }}
+            >
+              <button
+                type="button"
+                aria-label={rowLabel(row)}
+                aria-pressed={picked}
+                className="dg-home-week-row"
+                onClick={() => props.onPickDate?.(tile.dateKey)}
+                style={{
+                  alignItems: "flex-start",
+                  background: picked
+                    ? "rgba(255, 255, 255, 0.26)"
+                    : tile.isToday
+                      ? "rgba(255, 255, 255, 0.14)"
+                      : "rgba(255, 255, 255, 0.06)",
+                  border: picked
+                    ? "1.5px solid rgba(255, 255, 255, 0.5)"
+                    : "1.5px solid transparent",
+                  borderRadius: 10,
+                  color: "inherit",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  font: "inherit",
+                  gap: 2,
+                  height: 64,
+                  opacity: tile.isPast && !picked ? 0.6 : 1,
+                  padding: "7px 8px",
+                  textAlign: "left",
+                  width: tile.wide ? 132 : 76,
+                }}
+              >
+                <span
+                  className="dg-tabular-nums"
+                  style={{ color: INK_MUTED, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}
+                >
+                  {tile.head}
+                </span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    maxWidth: "100%",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {tile.title}
+                </span>
+                {tile.dots.length > 0 || tile.hasNote ? (
+                  <span aria-hidden style={{ display: "flex", gap: 3 }}>
+                    {tile.dots.map((tone) => (
+                      <span
+                        key={tone}
+                        style={{ background: TAG_DOT[tone], borderRadius: 3, height: 6, width: 6 }}
+                      />
+                    ))}
+                    {tile.hasNote ? (
+                      <span
+                        style={{
+                          background: "var(--dg-color-on-brand-text)",
+                          borderRadius: 3,
+                          height: 6,
+                          width: 6,
+                        }}
+                      />
+                    ) : null}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** The Home's floating card: the phone's header and the week, beside the page. */
 export default function HomeSideCard(props: HomeSideCardProps) {
+  if (props.stacked) return <HomeBand {...props} />;
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
   return (
     <aside

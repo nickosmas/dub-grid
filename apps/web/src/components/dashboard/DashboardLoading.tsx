@@ -108,9 +108,18 @@ export default function DashboardLoading({
       <Skeleton className="dg-skeleton dg-skeleton--heading" style={{ width: "72%", height: 32 }} />
       <Skeleton className="dg-skeleton" style={{ width: "100%", height: 34 }} />
       <Skeleton className="dg-skeleton" style={{ width: "40%", height: 64 }} />
-      {Array.from({ length: 7 }, (_, index) => (
-        <Skeleton className="dg-skeleton" key={index} style={{ height: 36, width: "100%" }} />
-      ))}
+      {stacked ? (
+        // The band's day tiles (61e).
+        <div style={{ display: "flex", gap: 6 }}>
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton className="dg-skeleton" key={index} style={{ height: 64, width: 76 }} />
+          ))}
+        </div>
+      ) : (
+        Array.from({ length: 7 }, (_, index) => (
+          <Skeleton className="dg-skeleton" key={index} style={{ height: 36, width: "100%" }} />
+        ))
+      )}
     </div>
   );
   if (stacked) {
