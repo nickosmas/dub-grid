@@ -121,7 +121,13 @@ function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
       </span>
       <span
         className="dg-tabular-nums"
-        style={{ color: INK_MUTED, fontSize: 12, whiteSpace: "nowrap" }}
+        style={{
+          color: INK_MUTED,
+          fontSize: 12,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
       >
         {line.time}
       </span>
@@ -198,6 +204,8 @@ function WeekRow({
           borderRadius: 8,
           color: "inherit",
           cursor: onPick ? "pointer" : "default",
+          minWidth: 0,
+          overflow: "hidden",
           display: "flex",
           flex: 1,
           font: "inherit",
@@ -421,6 +429,8 @@ function HomeBand(props: HomeSideCardProps) {
         display: "flex",
         flexDirection: "column",
         gap: 12,
+        // Nothing on the band may widen the page at narrow, zoomed widths.
+        overflowX: "hidden",
         padding: "18px 16px 14px",
         width: "100%",
       }}
@@ -428,7 +438,15 @@ function HomeBand(props: HomeSideCardProps) {
       <div style={{ alignItems: "flex-start", display: "flex", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, lineHeight: "30px", margin: "2px 0 0" }}>
+          <h1
+            style={{
+              fontSize: 24,
+              fontWeight: 600,
+              lineHeight: "30px",
+              margin: "2px 0 0",
+              overflowWrap: "anywhere",
+            }}
+          >
             {props.greeting}
             {props.name ? ` ${props.name}` : ""}
           </h1>
@@ -641,6 +659,8 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         flexShrink: props.stacked ? 0 : 1,
         minHeight: 0,
         overflowY: props.stacked ? undefined : "auto",
+        // Nothing on the stacked card may widen the page at narrow, zoomed widths.
+        overflowX: props.stacked ? "hidden" : undefined,
         padding: "24px 24px 18px",
         width: props.stacked ? "100%" : 336,
       }}
@@ -648,10 +668,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
       <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
       <h1
         style={{
-          fontSize: 32,
+          // Narrow screens get the phone header's size, so the greeting never
+          // pushes the page wider than the window.
+          fontSize: props.stacked ? 24 : 32,
           fontWeight: 600,
           letterSpacing: "-0.01em",
-          lineHeight: "38px",
+          lineHeight: props.stacked ? "30px" : "38px",
           margin: "4px 0 0",
         }}
       >
@@ -703,12 +725,16 @@ export default function HomeSideCard(props: HomeSideCardProps) {
       {props.team ? (
         <div
           data-testid="home-side-card-figures"
-          style={{
-            display: "grid",
-            gap: 12,
-            gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-            marginTop: 4,
-          }}
+          style={
+            props.stacked
+              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 4 }
+              : {
+                  display: "grid",
+                  gap: 12,
+                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+                  marginTop: 4,
+                }
+          }
         >
           <div>
             <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Your hours</div>
@@ -716,27 +742,33 @@ export default function HomeSideCard(props: HomeSideCardProps) {
               aria-label={props.hoursLabel}
               className="dg-tabular-nums"
               style={{
-                fontSize: 48,
+                fontSize: props.stacked ? 40 : 48,
                 fontWeight: 600,
                 letterSpacing: "-0.02em",
-                lineHeight: "56px",
+                lineHeight: props.stacked ? "46px" : "56px",
               }}
             >
               {props.hoursWhole}
               <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
             </div>
           </div>
-          <div style={{ borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }}>
+          <div
+            style={
+              props.stacked
+                ? undefined
+                : { borderLeft: "1px solid rgba(255, 255, 255, 0.18)", paddingLeft: 14 }
+            }
+          >
             <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Team coverage</div>
             {props.team.value != null ? (
               <div
                 aria-label={props.team.label}
                 className="dg-tabular-nums"
                 style={{
-                  fontSize: 48,
+                  fontSize: props.stacked ? 40 : 48,
                   fontWeight: 600,
                   letterSpacing: "-0.02em",
-                  lineHeight: "56px",
+                  lineHeight: props.stacked ? "46px" : "56px",
                 }}
               >
                 {props.team.value}
