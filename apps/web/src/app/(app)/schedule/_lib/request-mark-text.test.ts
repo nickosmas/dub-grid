@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import type { ScheduleCellState, ShiftRequest } from "@/types";
-import { buildRequestMarks } from "./request-marks";
+import { buildRequestMarks } from "@/lib/request-marks";
 import { describeRequestMark } from "./request-mark-text";
 
 const resolvers: ShiftChangeResolvers = {

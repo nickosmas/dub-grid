@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { describeHomePeriod, toHomeWaitingMark } from "./homeCardModel";
+
+const TODAY = "2026-12-01";
+
+describe("describeHomePeriod", () => {
+  it("names this, next and last week", () => {
+    expect(describeHomePeriod("week", "2026-11-29", "2026-12-05", TODAY)).toBe("This week");
+    expect(describeHomePeriod("week", "2026-12-06", "2026-12-12", TODAY)).toBe("Next week");
+    expect(describeHomePeriod("week", "2026-11-22", "2026-11-28", TODAY)).toBe("Last week");
+  });
+
+  it("names 2 weeks the same way", () => {
+    expect(describeHomePeriod("2weeks", "2026-11-29", "2026-12-12", TODAY)).toBe("These 2 weeks");
+    expect(describeHomePeriod("2weeks", "2026-12-13", "2026-12-26", TODAY)).toBe("Next 2 weeks");
+    expect(describeHomePeriod("2weeks", "2026-11-15", "2026-11-28", TODAY)).toBe("Last 2 weeks");
+  });
+
+  it("falls back to the dates further away", () => {
+    expect(describeHomePeriod("week", "2026-12-13", "2026-12-19", TODAY)).toBe("Dec 13 - Dec 19");
+    expect(describeHomePeriod("week", "2026-11-15", "2026-11-21", TODAY)).toBe("Nov 15 - Nov 21");
+  });
+});
+
+describe("toHomeWaitingMark", () => {
+  it("keeps who acts next and describes the shift a claimer would get", () => {
+    const mark = toHomeWaitingMark(
+      {
+        requestId: "r1",
+        type: "pickup",
+        role: "claimer",
+        waitingOn: "manager",
+        wouldGet: {
+          kind: "worked",
+          segments: [{ shiftId: 4, jobId: 1, position: 0 }],
+          absenceTypeId: null,
+          customStartTime: null,
+          customEndTime: null,
+          seriesId: null,
+          fromRecurring: false,
+        },
+      },
+      () => ({ title: "Night Shift", startTime: "23:00", endTime: "07:00" }),
+    );
+    expect(mark).toEqual({
+      type: "pickup",
+      role: "claimer",
+      waitingOn: "manager",
+      wouldGet: { title: "Night Shift", startTime: "23:00", endTime: "07:00" },
+    });
+  });
+});

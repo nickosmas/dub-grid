@@ -969,13 +969,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Escape `*` too, or compare `lower(email)` with `.eq`. Validate the email in the mobile check.
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `escapeLikePattern` escapes `*` too, so the contact check and the repair job can no longer send a wildcard. PostgREST maps every `*` to `%` without regard to the backslash, so an escaped `*` reaches Postgres as a literal `%`: an address that really contains `*` finds no match in the pre-flight (the unique index still refuses the save) rather than matching every address. The mobile contact check now applies the web check's rule (`z.string().trim().email()`) and skips the email lookup for an address it refuses, still answering the phone check. Tests in `contact-conflicts.test.ts` and `people-contact-check.test.ts` fail on the old code. The PostgREST mapping is from its source, not run on the stack.
 
-### F-229 [P3] open - Someone suspended in their only organization can't accept an invitation to another
+### F-229 [P3] fixed - Someone suspended in their only organization can't accept an invitation to another
 
 **File:** `sign_in_org_instead_of_default` (`127`); `apps/web/src/app/(app)/accept-invite/page.tsx:154`
 **Found:** 2026-11-07 by /audit (scope: #405; lens: security, multi-tenancy)
 **Why it matters:** The new membership doesn't exist until they accept, so the fallback finds nothing, the hook refuses them, and accepting needs a session. Traced, not run.
 **Suggested fix:** Let an invitation's token carry them through acceptance without a session, or have the hook allow a session with no organization for this case.
-**Resolution:**
+**Resolution:** fixed 2026-12-01 (fix/locked-out-invitee-accepts). Owner decision (2026-12-01): the invitation link alone carries them through. When the sign-in on the invitation page is refused as suspended or disabled for an existing account, the page calls `/api/invitations/accept-while-locked-out`, and `accept_invitation_while_locked_out` (migration 152, service role only) accepts as the invited account. It refuses anyone who can still enter an organization (`SIGN_IN_TO_ACCEPT`, so they accept as usual) and any account disabled across the platform. The page then shows the usual success, and their next sign-in lands in the new organization through 127's fallback. Joining grants nothing until they sign in with their password. Tests: `migration-152-locked-out-invitee-accepts.integration.test.ts` (suspended, offboarded, still able to sign in, disabled, spent link, grants), the route's `route.test.ts` and the page's `page.test.tsx`.
 
 ### F-230 [P2] fixed - Android's tab layout drops the tab-level error boundary
 

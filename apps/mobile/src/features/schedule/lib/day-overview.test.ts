@@ -2,15 +2,9 @@ import type {
   MobileDashboardResponse,
   MobileOpenShift,
   MobileScheduleEntry,
-  MobileShiftRequest,
 } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import {
-  buildDayCoverage,
-  buildDayOpenShifts,
-  buildDayRequests,
-  findViewerDay,
-} from "./day-overview";
+import { buildDayCoverage, buildDayOpenShifts, findViewerDay } from "./day-overview";
 
 const DATE = "2026-11-19";
 
@@ -122,55 +116,6 @@ describe("buildDayOpenShifts", () => {
     expect(buildDayOpenShifts([openShift, other, blocked], DATE, null)).toEqual([
       expect.objectContaining({ id: "open-1", canClaim: false }),
       expect.objectContaining({ id: "open-3", canClaim: false }),
-    ]);
-  });
-});
-
-describe("buildDayRequests", () => {
-  const request = (overrides: Partial<MobileShiftRequest>) =>
-    ({
-      id: "r",
-      type: "pickup",
-      status: "pending_approval",
-      requesterEmpId: "marcus",
-      requesterName: "Marcus Lee",
-      requesterShiftDate: DATE,
-      targetEmpId: null,
-      targetName: null,
-      targetShiftDate: null,
-      ...overrides,
-    }) as MobileShiftRequest;
-
-  const requests = [
-    request({ id: "pickup" }),
-    request({
-      id: "swap",
-      type: "swap",
-      status: "open",
-      requesterEmpId: "grace",
-      requesterName: "Grace Kim",
-      requesterShiftDate: "2026-11-18",
-      targetEmpId: "lena",
-      targetName: "Lena Novak",
-      targetShiftDate: DATE,
-    }),
-    request({ id: "done", status: "approved" }),
-    request({ id: "elsewhere", requesterShiftDate: "2026-11-21" }),
-  ];
-
-  it("shows an approver every request still waiting that touches the day", () => {
-    expect(buildDayRequests(requests, DATE, { viewerEmpId: null, canSeeAll: true })).toEqual([
-      { id: "pickup", who: "Marcus Lee", detail: "Pickup · Pending approval", tab: "approval" },
-      { id: "swap", who: "Grace Kim", detail: "Swap · Waiting on Lena Novak", tab: null },
-    ]);
-  });
-
-  it("shows staff only their own, named You", () => {
-    expect(buildDayRequests(requests, DATE, { viewerEmpId: "marcus", canSeeAll: false })).toEqual([
-      { id: "pickup", who: "You", detail: "Pickup · Pending approval", tab: "mine" },
-    ]);
-    expect(buildDayRequests(requests, DATE, { viewerEmpId: "lena", canSeeAll: false })).toEqual([
-      { id: "swap", who: "Grace Kim", detail: "Swap · Waiting on you", tab: "mine" },
     ]);
   });
 });

@@ -34,6 +34,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
   StyleSheet.create({
     // Home's shift card on its white surface (`meHeroCard` with the surface
     // styles): the same corner, padding and soft drop, so the two read as one.
+    // In a split's pane the page already pads its top to the list's title,
+    // which leaves the shadow room, so the card starts level with that title.
+    shiftDetailCardFlush: {
+      marginTop: 0,
+    },
     shiftDetailCard: {
       backgroundColor: mobileColors.surface,
       borderRadius: HERO_CARD_RADIUS,

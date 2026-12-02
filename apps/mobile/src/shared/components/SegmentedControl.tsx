@@ -78,8 +78,11 @@ export function SegmentedControl<Value extends string>({
    * coloured wash where a grey box reads as a patch. The thumb is unchanged.
    * `"tint"` is for a control on Home's brand-blue top: a frosted track
    * with white labels and a raised white thumb (dark: a lighter frost).
+   * `"plain"` is the quiet one: the gray track with the chosen segment raised
+   * in the surface color and dark ink, as iOS draws it, for a header that
+   * wants no brand color (Home's Month on an open iPhone Duo).
    */
-  track?: "neutral" | "background" | "tint";
+  track?: "neutral" | "background" | "tint" | "plain";
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -179,7 +182,12 @@ export function SegmentedControl<Value extends string>({
           never flashes at zero width on first layout. */}
       <Animated.View
         pointerEvents="none"
-        style={[styles.thumb, track === "tint" && styles.thumbTint, thumbStyle]}
+        style={[
+          styles.thumb,
+          track === "tint" && styles.thumbTint,
+          track === "plain" && styles.thumbPlain,
+          thumbStyle,
+        ]}
       />
 
       {options.map((option) => {
@@ -218,6 +226,7 @@ export function SegmentedControl<Value extends string>({
                 mobilePillOverflow.interactiveText,
                 selected ? styles.labelSelected : styles.labelIdle,
                 track === "tint" && selected && styles.labelSelectedTint,
+                track === "plain" && (selected ? styles.labelSelectedPlain : styles.labelIdlePlain),
                 onBlue && !selected && styles.labelIdleTint,
               ]}
             >
@@ -251,6 +260,15 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     trackBackground: {
       backgroundColor: mobileColors.background,
+    },
+    thumbPlain: {
+      backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
+    },
+    labelSelectedPlain: {
+      color: mobileColors.textPrimary,
+    },
+    labelIdlePlain: {
+      color: mobileColors.textSecondary,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,

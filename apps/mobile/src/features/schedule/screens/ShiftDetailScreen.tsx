@@ -20,8 +20,8 @@ import {
   formatShiftRequestNote,
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
-import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
-import { HeroStatusBadge } from "../components/MyScheduleSections";
+import { HeroStatusBadge, HeroTimeAndProgress } from "../components/MyScheduleSections";
+import { getHeroTiming } from "../lib/scheduleScreenHelpers";
 import { getHeroStatus } from "../lib/hero-status";
 import { requestHomePick } from "../lib/home-pick";
 import {
@@ -40,7 +40,6 @@ import { SelectionRow, SelectionSection } from "../../../shared/components/Filte
 import { InlineError } from "../../../shared/components/InlineError";
 import { Card, Screen } from "../../../shared/components/Screen";
 import { AppText } from "../../../shared/components/AppText";
-import { PaneTitle, type PaneBack } from "../../../shared/layout/PaneTitle";
 import { PUSHED_BY_FOLD_PARAM, shouldReturnToSplit } from "../../../shared/layout/fold-rule";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { SkeletonCardSurface, SkeletonLine } from "../../../shared/components/skeleton";
@@ -267,20 +266,16 @@ export type ShiftDetailTarget = {
 /**
  * A shift's page. On its own route it reads the shift from the URL;
  * `embedded` in a split view's detail pane (iPhone Duo open) it takes the
- * shift from the list, which already shows its day; `showDate` puts the day
- * over its title where the list doesn't, and `back` leads back to the pane it
- * replaced.
+ * shift from the list beside it, which already names its day; Back stands in
+ * the side column, so the card opens at the pane's top, level with the list's
+ * title (owner, 2026-12-01).
  */
 export default function ShiftDetailScreen({
   shift,
   embedded = false,
-  showDate = false,
-  back,
 }: {
   shift?: ShiftDetailTarget;
   embedded?: boolean;
-  showDate?: boolean;
-  back?: PaneBack;
 } = {}) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -802,6 +797,17 @@ export default function ShiftDetailScreen({
         now: getCurrentDateTimeParts(timeZone).timeKey,
       })
     : null;
+  const detailTiming =
+    shiftEntry && detailStatus
+      ? getHeroTiming(
+          shiftEntry,
+          getScheduleEntryStartTime(shiftEntry),
+          getScheduleEntryEndTime(shiftEntry),
+          detailStatus,
+          todayDateKey,
+          getCurrentDateTimeParts(timeZone).timeKey,
+        )
+      : null;
   const shiftSegments = shiftEntry ? getScheduleEntrySegments(shiftEntry) : [];
   const actionSegmentOptions = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
   const firstRequestableRequesterSegmentIndex =
@@ -1419,17 +1425,6 @@ export default function ShiftDetailScreen({
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
     >
-      {embedded ? (
-        <PaneTitle
-          back={back}
-          eyebrow={
-            showDate && shiftDate
-              ? formatScheduleDayLabel(shiftDate, new Date(), timeZone)
-              : undefined
-          }
-          title={employeeId === linkedEmployeeId ? "Your shift" : "Shift detail"}
-        />
-      ) : null}
       {contentState.kind === "loading" ? (
         contentState.showSkeleton ? (
           // Drop and Swap belong to the viewer's own shift, and "Working
@@ -1466,7 +1461,10 @@ export default function ShiftDetailScreen({
         />
       ) : (
         <>
-          <View style={styles.shiftDetailCard} testID="shift-detail-card">
+          <View
+            style={[styles.shiftDetailCard, embedded && styles.shiftDetailCardFlush]}
+            testID="shift-detail-card"
+          >
             <View style={styles.detailSummaryRow}>
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
@@ -1526,13 +1524,11 @@ export default function ShiftDetailScreen({
                 />
               ) : null}
               {!hasMultipleSegments && timeRange ? (
-                <DetailInfoRow
-                  iconName="time-outline"
-                  label="Shift time"
-                  tone="blue"
-                  value={timeRange}
-                  prominent
-                />
+                // Home's shift card's own row: the time, its countdown or time
+                // left, and the progress bar while it runs.
+                <View accessibilityLabel={`Shift time ${timeRange}`}>
+                  <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
+                </View>
               ) : null}
               {restOfDayChip ? (
                 <DetailInfoRow

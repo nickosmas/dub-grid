@@ -5,7 +5,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { publishedAtFormatter } from "@/components/schedule-grid/gridHelpers";
 import type { ShiftRequest } from "@/types";
-import type { RequestCellMark } from "./request-marks";
+import type { RequestCellMark } from "@/lib/request-marks";
 
 export type RequestMarkText = RequestText;
 

@@ -49,8 +49,8 @@ function CardSkeleton({
  *
  * A manager's page is four full-width bands: the action queue, their own
  * schedule row, then coverage beside open shifts and activity beside overtime.
- * A staff member's page is a tall hero beside two short cards, their week
- * under it, and a rail of open shifts and requests down the right. One
+ * A staff member's page is the floating week card on the left, then the hero
+ * beside two short cards and a rail of open shifts and requests. One
  * silhouette for both promised each viewer cards the other one has.
  */
 export default function DashboardLoading({
@@ -94,7 +94,32 @@ export default function DashboardLoading({
         <CardSkeleton rows={2} rowHeight={40} />
       </div>
     );
-    const myWeek = <CardSkeleton rows={7} rowHeight={56} />;
+    // The Home's floating card (item 61a): greeting, hours, then the week.
+    const sideCard = (
+      <div
+        data-testid="dashboard-loading-side-card"
+        style={{
+          ...cardStyle,
+          borderRadius: 20,
+          gap: 14,
+          padding: 24,
+          width: stacked ? "100%" : 336,
+          boxSizing: "border-box",
+          flexShrink: 0,
+        }}
+      >
+        <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "48%" }} />
+        <Skeleton
+          className="dg-skeleton dg-skeleton--heading"
+          style={{ width: "72%", height: 32 }}
+        />
+        <Skeleton className="dg-skeleton" style={{ width: "100%", height: 34 }} />
+        <Skeleton className="dg-skeleton" style={{ width: "40%", height: 64 }} />
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton className="dg-skeleton" key={index} style={{ height: 36, width: "100%" }} />
+        ))}
+      </div>
+    );
     const rail = (
       <CardSkeleton rows={3} rowHeight={88} style={stacked ? undefined : { width: 360 }} />
     );
@@ -102,20 +127,20 @@ export default function DashboardLoading({
     if (stacked) {
       return (
         <div style={{ display: "grid", gap: "var(--dg-space-xl)" }}>
+          {sideCard}
           {topGrid}
           {rail}
-          {myWeek}
         </div>
       );
     }
 
     return (
       <div style={{ display: "flex", columnGap: "var(--dg-space-xl)", alignItems: "flex-start" }}>
+        {sideCard}
         <div style={{ display: "grid", flex: 1, gap: "var(--dg-space-xl)", minWidth: 0 }}>
           {topGrid}
-          {myWeek}
+          {rail}
         </div>
-        {rail}
       </div>
     );
   }
