@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
 import { CalendarDays } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
+import HomeStaffLists from "./home/HomeStaffLists";
+import { buildHomeStaffLists } from "./home/homeStaffListsModel";
 import {
   buildHomeShiftCard,
   defaultHomeCardDate,
@@ -151,25 +153,6 @@ type AvailableShiftItem =
       title: string;
     };
 
-type DashboardActionItem =
-  | {
-      date: Date;
-      dateKey: string;
-      id: string;
-      kind: "request";
-      request: ShiftRequest;
-      sortTime: string;
-    }
-  | {
-      date: Date;
-      dateKey: string;
-      id: string;
-      item: AvailableShiftItem;
-      kind: "available-shift";
-      sortTime: string;
-    };
-
-const HERO_MAX_WIDTH = 680;
 const NO_PUBLISHED_RANGES: NonNullable<DashboardContentProps["publishedDateRanges"]> = [];
 // Padding lives inside the desktop scroll panes (not on the outer area) so the
 // panes run edge-to-edge under the sticky header and to the bottom of the
@@ -179,7 +162,6 @@ const PANE_SCROLL_PADDING = 32;
 // Horizontal inset inside the scroll panes so card borders/shadows clear the
 // container's clipping edge (a vertical scroll container also clips the x-axis).
 const PANE_SCROLL_GUTTER = 16;
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function UserDashboard(props: DashboardContentProps) {
   const { resolvedTheme } = useTheme();
@@ -398,15 +380,6 @@ export default function UserDashboard(props: DashboardContentProps) {
       shiftRequests.openPickups,
       todayKey,
     ],
-  );
-  const dashboardActionItems = useMemo(
-    () =>
-      buildDashboardActionItems({
-        availableShiftItems,
-        coverRequests,
-        currentEmpId,
-      }),
-    [availableShiftItems, coverRequests, currentEmpId],
   );
 
   const homePeriodStart = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
@@ -699,58 +672,101 @@ export default function UserDashboard(props: DashboardContentProps) {
   // itself never scrolls.
   const stackLayout = isMobile || isTablet;
 
-  // The top grid follows the same breakpoint as the shell: a tablet used to
-  // stack the page but keep the two-column hero/requests composition (F-45).
-  const topGrid = (
-    <div
-      data-testid="user-dashboard-top-grid"
-      style={{
-        alignItems: "stretch",
-        columnGap: "var(--dg-space-xl)",
-        display: "grid",
-        gridTemplateColumns: stackLayout
-          ? "minmax(0, 1fr)"
-          : `minmax(0, ${HERO_MAX_WIDTH}px) minmax(320px, 1fr)`,
-        rowGap: "var(--dg-space-lg)",
-      }}
-    >
-      <HomeShiftCard
-        card={homeCard}
-        todayKey={todayKey}
-        onCancelRequest={(requestId) =>
-          currentEmpId ? shiftRequests.cancel(requestId, currentEmpId) : Promise.resolve(false)
-        }
-        renderNotes={(notes) => (
-          <ScheduleNotesLine
-            marks={notes as ScheduleNoteMark[]}
-            indicatorTypes={indicatorTypes}
-            testId="home-shift-card-notes"
-          />
-        )}
-        style={{
-          gridColumn: stackLayout ? undefined : "1",
-          gridRow: stackLayout ? undefined : "1 / span 2",
-          maxWidth: stackLayout ? "none" : `${HERO_MAX_WIDTH}px`,
-          width: "100%",
-        }}
-      />
+  const shiftCard = (
+    <HomeShiftCard
+      card={homeCard}
+      todayKey={todayKey}
+      onCancelRequest={(requestId) =>
+        currentEmpId ? shiftRequests.cancel(requestId, currentEmpId) : Promise.resolve(false)
+      }
+      renderNotes={(notes) => (
+        <ScheduleNotesLine
+          marks={notes as ScheduleNoteMark[]}
+          indicatorTypes={indicatorTypes}
+          testId="home-shift-card-notes"
+        />
+      )}
+      style={{ width: "100%" }}
+    />
+  );
 
-      <CoverRequestsSection
-        requests={coverRequests}
-        style={{
-          gridColumn: stackLayout ? undefined : "2",
-          gridRow: stackLayout ? undefined : "1",
-        }}
-      />
-      <AvailableShiftsSection
-        periodLabel={periodLabel}
-        items={availableShiftItems}
-        style={{
-          gridColumn: stackLayout ? undefined : "2",
-          gridRow: stackLayout ? undefined : "2",
-        }}
-      />
-    </div>
+  const periodHeading = describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey);
+  const staffLists = (
+    <HomeStaffLists
+      stacked={stackLayout}
+      lists={buildHomeStaffLists({
+        viewerId: currentEmpId,
+        open: availableShiftItems.map((item) => ({
+          key: item.id,
+          dateKey: item.dateKey,
+          title: item.title,
+          time: item.timeRange,
+          detail: item.subtitle,
+          sortTime: getAvailableShiftSortTime(item),
+          payload: item,
+        })),
+        asks: coverRequests.map((request) => ({
+          key: request.id,
+          dateKey: getRelevantRequestDateKey(request, currentEmpId),
+          requesterName: request.requesterName,
+          type: request.type,
+          shiftLabel: formatRequestShiftLabel(request, shiftById),
+          time: formatRequestTimeRange(request),
+          payload: request,
+        })),
+        own: shiftRequests.myRequests.map((request) => ({
+          id: request.id,
+          type: request.type,
+          status: request.status,
+          requesterEmpId: request.requesterEmpId,
+          requesterShiftDate: request.requesterShiftDate,
+          targetName: request.targetName,
+          shiftLabel: formatRequestShiftLabel(request, shiftById),
+        })),
+        periodWords: /^(This|These|Next|Last) /.test(periodHeading)
+          ? periodHeading.toLowerCase()
+          : "in this period",
+      })}
+      renderOpenAction={(item) => {
+        const volunteerInput =
+          item.kind === "coverage"
+            ? buildVolunteerInput(item.assignment, item.openShift.focusAreaId)
+            : null;
+        return (
+          <AsyncActionButton
+            disabled={item.kind === "coverage" && !volunteerInput}
+            label="Claim"
+            onClick={() =>
+              item.kind === "pickup"
+                ? shiftRequests.claim(item.request.id, currentEmpId)
+                : volunteerInput
+                  ? shiftRequests.volunteer(
+                      currentEmpId,
+                      item.dateKey,
+                      volunteerInput,
+                      item.openShift.focusAreaId,
+                    )
+                  : Promise.resolve(false)
+            }
+            variant="secondary"
+          />
+        );
+      }}
+      renderAskActions={(request) => (
+        <>
+          <AsyncActionButton
+            label="Accept"
+            onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
+            variant="primary"
+          />
+          <AsyncActionButton
+            label="Decline"
+            onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
+            variant="secondary"
+          />
+        </>
+      )}
+    />
   );
 
   const periodStartKeyForCard = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
@@ -789,42 +805,41 @@ export default function UserDashboard(props: DashboardContentProps) {
     />
   );
 
-  const railSection = (
-    <ActionRailSection
-      currentEmpId={currentEmpId}
-      items={dashboardActionItems}
-      onClaim={shiftRequests.claim}
-      onRespond={shiftRequests.respond}
-      onVolunteer={shiftRequests.volunteer}
-      scrollable={false}
-      shiftById={shiftById}
-    />
-  );
-
-  // Nothing scheduled at all: no card, only the empty state filling the page.
+  // Nothing scheduled at all: no card and the empty state filling the page,
+  // with the shifts to take and requests still under it (owner, 2026-12-02).
   if (!hasScheduleItems) {
     return (
       <div
         data-testid="user-dashboard-me-layout"
-        style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}
+        style={{
+          display: "flex",
+          flex: 1,
+          flexDirection: "column",
+          gap: "var(--dg-space-xl)",
+          minHeight: 0,
+          overflowY: stackLayout ? undefined : "auto",
+          paddingBottom: 20,
+        }}
       >
         <ScheduleEmptyState
           isMobile={isMobile}
           periodLabel={periodLabel}
           style={{
             flex: 1,
-            marginBottom: stackLayout ? 0 : 20,
-            minHeight: stackLayout ? "calc(100dvh - var(--dg-app-shell-header-height) - 48px)" : 0,
+            minHeight: stackLayout
+              ? "calc(100dvh - var(--dg-app-shell-header-height) - 48px)"
+              : 320,
           }}
         />
+        {staffLists}
       </div>
     );
   }
 
   const mainContent = (
     <>
-      {topGrid}
-      {railSection}
+      {shiftCard}
+      {staffLists}
     </>
   );
 
@@ -1773,42 +1788,6 @@ function buildAvailableShiftItems(input: {
   });
 }
 
-function buildDashboardActionItems(input: {
-  availableShiftItems: AvailableShiftItem[];
-  coverRequests: ShiftRequest[];
-  currentEmpId: string | null;
-}): DashboardActionItem[] {
-  const requestItems: DashboardActionItem[] = input.coverRequests.map((request) => {
-    const dateKey = getRelevantRequestDateKey(request, input.currentEmpId);
-    return {
-      date: new Date(`${dateKey}T00:00:00`),
-      dateKey,
-      id: `request-${request.id}`,
-      kind: "request" as const,
-      request,
-      sortTime: getRequestStartTime(request),
-    };
-  });
-  const shiftItems: DashboardActionItem[] = input.availableShiftItems.map((item) => ({
-    date: item.date,
-    dateKey: item.dateKey,
-    id: item.id,
-    item,
-    kind: "available-shift" as const,
-    sortTime: getAvailableShiftSortTime(item),
-  }));
-
-  return [...requestItems, ...shiftItems].sort((left, right) => {
-    if (left.dateKey !== right.dateKey) {
-      return left.dateKey.localeCompare(right.dateKey);
-    }
-    if (left.sortTime !== right.sortTime) {
-      return left.sortTime.localeCompare(right.sortTime);
-    }
-    return left.id.localeCompare(right.id);
-  });
-}
-
 function hasDashboardOpenShiftStarted(input: {
   assignmentById: Map<number, AssignmentDefinition>;
   now: Date;
@@ -1928,475 +1907,6 @@ function ScheduleEmptyState({
   );
 }
 
-function CoverRequestsSection({
-  requests,
-  style,
-}: {
-  requests: ShiftRequest[];
-  style?: CSSProperties;
-}) {
-  return (
-    <section
-      className="dg-card"
-      data-testid="user-dashboard-cover-requests"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-        ...style,
-      }}
-    >
-      <SectionHeader
-        subtitle={
-          requests.length > 0
-            ? `${requests.length} request${requests.length === 1 ? "" : "s"} needing a response`
-            : undefined
-        }
-        title="Cover requests"
-      />
-      <div
-        className="dg-card-body"
-        style={{
-          display: "flex",
-          flex: 1,
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "16px 18px",
-        }}
-      >
-        {requests.length === 0 ? (
-          <EmptyState size="inline" title="No requests for you" />
-        ) : (
-          <SummaryMetricPanel label="Need response" value={requests.length} />
-        )}
-      </div>
-    </section>
-  );
-}
-
-function AvailableShiftsSection({
-  periodLabel,
-  items,
-  style,
-}: {
-  periodLabel: string;
-  items: AvailableShiftItem[];
-  style?: CSSProperties;
-}) {
-  const pickupCount = items.filter((item) => item.kind === "pickup").length;
-  const coverageCount = items.length - pickupCount;
-  const summaryParts = [
-    pickupCount > 0 ? `${pickupCount} pickup${pickupCount === 1 ? "" : "s"}` : null,
-    coverageCount > 0 ? `${coverageCount} coverage gap${coverageCount === 1 ? "" : "s"}` : null,
-  ].filter(Boolean);
-
-  return (
-    <section
-      className="dg-card"
-      data-testid="user-dashboard-available-shifts"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        minWidth: 0,
-        ...style,
-      }}
-    >
-      <SectionHeader
-        subtitle={items.length > 0 ? `${items.length} available ${periodLabel}` : undefined}
-        title="Available shifts"
-      />
-      <div
-        className="dg-card-body"
-        style={{
-          display: "flex",
-          flex: 1,
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "16px 18px",
-        }}
-      >
-        {items.length === 0 ? (
-          <EmptyState size="inline" title="No open shifts" />
-        ) : (
-          <SummaryMetricPanel
-            body={summaryParts.length > 0 ? summaryParts.join(" · ") : "Upcoming open shifts"}
-            label="Open to you"
-            value={items.length}
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-
-function ActionRailSection({
-  currentEmpId,
-  items,
-  onClaim,
-  onRespond,
-  onVolunteer,
-  scrollable = false,
-  shiftById,
-  style,
-}: {
-  currentEmpId: string;
-  items: DashboardActionItem[];
-  onClaim: (requestId: string, empId: string) => Promise<boolean>;
-  onRespond: (requestId: string, empId: string, accept: boolean) => Promise<boolean>;
-  onVolunteer: (
-    empId: string,
-    shiftDate: string,
-    input: ScheduleCellInput,
-    focusAreaId: number,
-  ) => Promise<boolean>;
-  scrollable?: boolean;
-  shiftById: Map<number, { abbr?: string | null; name: string }>;
-  style?: CSSProperties;
-}) {
-  return (
-    <section
-      data-testid="user-dashboard-action-rail-section"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-        minHeight: 0,
-        minWidth: 0,
-        overflow: scrollable ? "hidden" : undefined,
-        ...style,
-      }}
-    >
-      <div
-        style={{
-          flexShrink: 0,
-          paddingLeft: scrollable ? PANE_SCROLL_GUTTER : undefined,
-          paddingRight: scrollable ? PANE_SCROLL_GUTTER : undefined,
-        }}
-      >
-        <div className="dg-card-title">Open shifts &amp; requests</div>
-        {items.length > 0 ? (
-          <div className="dg-card-subtitle">
-            {`${items.length} upcoming item${items.length === 1 ? "" : "s"}`}
-          </div>
-        ) : null}
-      </div>
-      {items.length === 0 ? (
-        <EmptyState size="inline" title="Nothing to pick up" />
-      ) : (
-        <div
-          aria-label="Upcoming open shifts and requests"
-          className={scrollable ? "dg-no-scrollbar" : undefined}
-          data-testid="user-dashboard-action-rail"
-          role="list"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            minHeight: 0,
-            minWidth: 0,
-            overflowY: scrollable ? "auto" : undefined,
-            paddingBottom: scrollable ? PANE_SCROLL_PADDING : undefined,
-            paddingLeft: scrollable ? PANE_SCROLL_GUTTER : undefined,
-            paddingRight: scrollable ? PANE_SCROLL_GUTTER : undefined,
-            scrollbarWidth: scrollable ? "none" : undefined,
-          }}
-        >
-          {items.map((item) =>
-            item.kind === "request" ? (
-              <RequestActionCard
-                key={item.id}
-                currentEmpId={currentEmpId}
-                date={item.date}
-                request={item.request}
-                onRespond={onRespond}
-                shiftById={shiftById}
-              />
-            ) : (
-              <AvailableShiftActionCard
-                key={item.id}
-                currentEmpId={currentEmpId}
-                item={item.item}
-                onClaim={onClaim}
-                onVolunteer={onVolunteer}
-              />
-            ),
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function SectionHeader({ subtitle, title }: { subtitle?: string; title: string }) {
-  return (
-    <div className="dg-card-header">
-      <div>
-        <div className="dg-card-title">{title}</div>
-        {subtitle ? <div className="dg-card-subtitle">{subtitle}</div> : null}
-      </div>
-    </div>
-  );
-}
-
-function SummaryMetricPanel({
-  body,
-  label,
-  value,
-}: {
-  body?: string;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div
-      data-testid="user-dashboard-summary-panel"
-      style={{
-        alignItems: "flex-start",
-        background: "var(--dg-color-bg)",
-        border: "1px solid var(--dg-color-border-light)",
-        borderRadius: "var(--dg-radius-md)",
-        display: "flex",
-        gap: 12,
-        padding: "14px 16px",
-      }}
-    >
-      <div
-        style={{
-          alignItems: "center",
-          background: "var(--dg-color-brand-bg)",
-          border: "1px solid var(--dg-color-brand-border)",
-          borderRadius: "var(--dg-radius-xl)",
-          color: "var(--dg-color-brand)",
-          display: "flex",
-          flexShrink: 0,
-          fontSize: 22,
-          fontWeight: 780,
-          height: 52,
-          justifyContent: "center",
-          lineHeight: 1,
-          width: 52,
-        }}
-      >
-        {value}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            color: "var(--dg-color-text-primary)",
-            fontSize: 13,
-            fontWeight: 700,
-          }}
-        >
-          {label}
-        </div>
-        {body ? (
-          <div
-            style={{
-              color: "var(--dg-color-text-muted)",
-              fontSize: 12,
-              lineHeight: 1.4,
-              marginTop: 3,
-            }}
-          >
-            {body}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function ActionCardShell({
-  actions,
-  date,
-  eyebrow,
-  subtitle,
-  title,
-}: {
-  actions: ReactNode;
-  date: Date;
-  eyebrow: string;
-  subtitle: string;
-  title: string;
-}) {
-  return (
-    <article
-      role="listitem"
-      style={{
-        background: "var(--dg-color-bg)",
-        border: "1px solid var(--dg-color-border)",
-        borderRadius: "var(--dg-radius-lg)",
-        boxShadow: "var(--shadow-sm)",
-        boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0,
-        gap: 14,
-        padding: 16,
-        width: "100%",
-      }}
-    >
-      <div
-        style={{
-          alignItems: "flex-start",
-          display: "flex",
-          gap: 12,
-          minWidth: 0,
-        }}
-      >
-        <DateTile compact date={date} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              color: "var(--dg-color-text-muted)",
-              fontSize: "var(--dg-type-field-title-size)",
-              fontWeight: "var(--dg-type-field-title-weight)",
-              letterSpacing: "var(--dg-type-field-title-letter-spacing)",
-              lineHeight: 1.2,
-              marginBottom: 6,
-              textTransform: "none",
-            }}
-          >
-            {eyebrow}
-          </div>
-          <div
-            style={{
-              color: "var(--dg-color-text-primary)",
-              fontSize: 15,
-              fontWeight: 760,
-              lineHeight: 1.25,
-              overflowWrap: "anywhere",
-            }}
-          >
-            {title}
-          </div>
-          <div
-            style={{
-              color: "var(--dg-color-text-muted)",
-              fontSize: 12,
-              lineHeight: 1.4,
-              marginTop: 5,
-            }}
-          >
-            {subtitle}
-          </div>
-        </div>
-      </div>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 8,
-          marginTop: "auto",
-        }}
-      >
-        {actions}
-      </div>
-    </article>
-  );
-}
-
-function RequestActionCard({
-  currentEmpId,
-  date,
-  onRespond,
-  request,
-  shiftById,
-}: {
-  currentEmpId: string;
-  date: Date;
-  onRespond: (requestId: string, empId: string, accept: boolean) => Promise<boolean>;
-  request: ShiftRequest;
-  shiftById: Map<number, { abbr?: string | null; name: string }>;
-}) {
-  const title =
-    request.type === "swap" && request.targetName
-      ? `${request.requesterName} wants to swap`
-      : `${request.requesterName} requested coverage`;
-  const subtitle = [formatRequestShiftLabel(request, shiftById), formatRequestTimeRange(request)]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <ActionCardShell
-      actions={
-        <>
-          <AsyncActionButton
-            label="Accept"
-            onClick={() => onRespond(request.id, currentEmpId, true)}
-            variant="primary"
-          />
-          <AsyncActionButton
-            label="Decline"
-            onClick={() => onRespond(request.id, currentEmpId, false)}
-            variant="secondary"
-          />
-        </>
-      }
-      date={date}
-      eyebrow="Request"
-      subtitle={subtitle || "Coverage request"}
-      title={title}
-    />
-  );
-}
-
-function AvailableShiftActionCard({
-  currentEmpId,
-  item,
-  onClaim,
-  onVolunteer,
-}: {
-  currentEmpId: string;
-  item: AvailableShiftItem;
-  onClaim: (requestId: string, empId: string) => Promise<boolean>;
-  onVolunteer: (
-    empId: string,
-    shiftDate: string,
-    input: ScheduleCellInput,
-    focusAreaId: number,
-  ) => Promise<boolean>;
-}) {
-  const volunteerInput =
-    item.kind === "coverage"
-      ? buildVolunteerInput(item.assignment, item.openShift.focusAreaId)
-      : null;
-
-  return (
-    <ActionCardShell
-      actions={
-        item.kind === "pickup" ? (
-          <AsyncActionButton
-            label="Claim"
-            onClick={() => onClaim(item.request.id, currentEmpId)}
-            variant="primary"
-          />
-        ) : (
-          <AsyncActionButton
-            disabled={!volunteerInput}
-            label="Claim"
-            onClick={() =>
-              volunteerInput
-                ? onVolunteer(
-                    currentEmpId,
-                    item.dateKey,
-                    volunteerInput,
-                    item.openShift.focusAreaId,
-                  )
-                : Promise.resolve(false)
-            }
-            variant="primary"
-          />
-        )
-      }
-      date={item.date}
-      eyebrow={item.kind === "pickup" ? "Pickup" : "Open shift"}
-      subtitle={[item.subtitle, item.timeRange].filter(Boolean).join(" · ")}
-      title={item.title}
-    />
-  );
-}
-
 /** Notes spelled out, each name after its dot; wraps rather than truncates. */
 function ScheduleNotesLine({
   indicatorTypes,
@@ -2485,84 +1995,6 @@ function AsyncActionButton({
     >
       {isRunning ? "Working" : label}
     </Button>
-  );
-}
-
-function DateTile({
-  compact = false,
-  date,
-  isToday = false,
-}: {
-  compact?: boolean;
-  date: Date;
-  isToday?: boolean;
-}) {
-  const parts = getDateParts(date);
-  const tileSizeStyle = compact
-    ? {
-        minWidth: 46,
-        padding: "6px 8px",
-      }
-    : {
-        height: 68,
-        width: 60,
-      };
-
-  return (
-    <div
-      aria-label={parts.fullLabel}
-      data-testid={isToday ? "user-dashboard-date-tile-today" : undefined}
-      style={{
-        alignSelf: compact ? undefined : "center",
-        alignItems: "center",
-        background: compact ? "var(--dg-color-bg)" : "var(--dg-color-bg-secondary)",
-        border: compact
-          ? "1px solid var(--dg-color-border)"
-          : "1px solid var(--dg-color-border-light)",
-        borderRadius: compact ? 10 : 16,
-        display: "flex",
-        flexDirection: "column",
-        flexShrink: 0,
-        gap: compact ? 0 : 6,
-        justifyContent: "center",
-        ...tileSizeStyle,
-      }}
-    >
-      <span
-        style={{
-          color: compact ? "var(--dg-color-text-muted)" : "var(--dg-color-text-subtle)",
-          fontSize: "var(--dg-type-metadata-size)",
-          fontWeight: 600,
-          textTransform: "uppercase",
-        }}
-      >
-        {parts.weekday}
-      </span>
-      <span
-        className="dg-tabular-nums"
-        style={{
-          color: compact ? "var(--dg-color-text-primary)" : "var(--dg-color-text-secondary)",
-          fontSize: compact ? 17 : 20,
-          fontWeight: 600,
-          lineHeight: compact ? 1 : "24px",
-        }}
-      >
-        {parts.day}
-      </span>
-      {isToday && !compact ? (
-        <span
-          aria-hidden
-          data-testid="user-dashboard-date-tile-today-dot"
-          style={{
-            background: "var(--dg-color-danger)",
-            borderRadius: 999,
-            height: 5,
-            marginTop: 1,
-            width: 5,
-          }}
-        />
-      ) : null}
-    </div>
   );
 }
 
@@ -2712,22 +2144,6 @@ function formatTime12h(time: string): string {
 function parseTimeToMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + (minutes || 0);
-}
-
-function getDateParts(date: Date): {
-  day: number;
-  fullLabel: string;
-  month: string;
-  weekday: string;
-} {
-  return {
-    day: date.getDate(),
-    fullLabel: new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-    }).format(date),
-    month: new Intl.DateTimeFormat("en-US", { month: "short" }).format(date),
-    weekday: DAY_NAMES[date.getDay()],
-  };
 }
 
 function formatEmployeeName(employee: Employee): string {
