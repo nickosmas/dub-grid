@@ -49,8 +49,8 @@ function CardSkeleton({
  *
  * A manager's page is four full-width bands: the action queue, their own
  * schedule row, then coverage beside open shifts and activity beside overtime.
- * A staff member's page is the floating week card on the left, then the hero
- * beside two short cards and a rail of open shifts and requests. One
+ * A staff member's page is the floating week card on the left, then the shift
+ * card beside two short cards and a rail of open shifts and requests. One
  * silhouette for both promised each viewer cards the other one has.
  */
 export default function DashboardLoading({
@@ -82,13 +82,23 @@ export default function DashboardLoading({
             minHeight: isMobile ? 220 : 320,
           }}
         >
-          <Skeleton className="dg-skeleton" style={{ width: 96, height: 24, borderRadius: 999 }} />
+          {/* The shift card (61b1): date tile and badge, then the shift. */}
+          <div data-testid="dashboard-loading-shift-card" style={{ display: "flex", gap: 16 }}>
+            <Skeleton className="dg-skeleton" style={{ width: 54, height: 58, borderRadius: 12 }} />
+            <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8 }}>
+              <Skeleton
+                className="dg-skeleton"
+                style={{ width: 88, height: 22, borderRadius: 999 }}
+              />
+              <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "40%" }} />
+            </div>
+          </div>
           <Skeleton
             className="dg-skeleton dg-skeleton--heading"
-            style={{ width: "58%", height: 32 }}
+            style={{ width: "46%", height: 28 }}
           />
-          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "44%" }} />
-          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "36%" }} />
+          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "38%" }} />
+          <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "62%" }} />
         </div>
         <CardSkeleton rows={1} rowHeight={40} />
         <CardSkeleton rows={2} rowHeight={40} />

@@ -25,6 +25,11 @@
 .dg-tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+/* A day row on the Home's floating card picks the day the shift card shows. */
+.dg-home-week-row:focus-visible {
+  outline: 2px solid var(--dg-color-on-brand-text);
+  outline-offset: 1px;
+}
 /* iOS-style continuous corners. The element sets its round radius in
    --dg-corner-radius. Where the browser can shape corners, the curve starts
    1.528 radii along each edge, as UIKit's continuous corner does, and

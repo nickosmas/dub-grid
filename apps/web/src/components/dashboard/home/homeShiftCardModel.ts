@@ -1,0 +1,485 @@
+import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
+
+export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
+
+/** One pill of a person's schedule as the Home resolves it, the viewer's or a teammate's. */
+export interface HomeCardItem<Change = unknown, Note = unknown> {
+  key: string;
+  employeeId: string;
+  employeeName: string;
+  dateKey: string;
+  isAbsence: boolean;
+  /** Set on a whole-day absence; null on a shift or an absence beside one. */
+  absenceTypeId: number | null;
+  title: string;
+  startTime: string | null;
+  endTime: string | null;
+  sortTime: string;
+  shiftId: number | null;
+  focusAreaId: number | null;
+  focusAreaName: string | null;
+  jobName: string | null;
+  isMentored: boolean;
+  isGeneral: boolean;
+  isDeletedHistory: boolean;
+  removalHidden?: boolean;
+  changeKind: "new" | "modified" | "deleted" | null;
+  /** What the shift was before the latest publish; absent when Settings hides it. */
+  previous: Change | null;
+  /** The older one-line "Was ..." for changes stored without their states. */
+  previousText?: string | null;
+  notes: readonly Note[];
+}
+
+export interface HomeCardMate {
+  key: string;
+  name: string;
+  job: string | null;
+  /** Only when it differs from this shift's time. */
+  time: string | null;
+}
+
+export interface HomeCardShift<Change = unknown, Note = unknown> {
+  key: string;
+  /** "Shift 1 of 2" on a two-shift day. */
+  label: string | null;
+  name: string;
+  time: string;
+  countdown: string | null;
+  countdownTone: HomeCardTone;
+  /** 0 to 1 while on duty. */
+  progress: number | null;
+  /** "Certified Nursing Assistant · East Wing · 8h" */
+  detail: string;
+  mentored: boolean;
+  change: { label: string; tone: HomeCardTone } | null;
+  removed: boolean;
+  previous: Change | null;
+  previousText: string | null;
+  absences: Array<{ name: string; time: string }>;
+  notes: readonly Note[];
+  workingWith: HomeCardMate[];
+}
+
+export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFirstDay" | "empty";
+
+export interface HomeShiftCard<Change = unknown, Note = unknown> {
+  dateKey: string;
+  dateTile: { weekday: string; day: string };
+  badge: { label: string; tone: HomeCardTone };
+  kind: HomeCardKind;
+  shifts: HomeCardShift<Change, Note>[];
+  summary: { title: string; line: string } | null;
+  next: string | null;
+}
+
+export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
+  dateKey: string;
+  todayKey: string;
+  /** Minutes since today's midnight in the organization's timezone. */
+  nowMinutes: number;
+  viewerId: string | null;
+  /** Every loaded pill, the viewer's and the team's. */
+  items: readonly HomeCardItem<Change, Note>[];
+  absenceNameById: ReadonlyMap<number, string>;
+  dayOffAbsenceTypeId?: number | null;
+  person?: HomeWeekPerson | null;
+}
+
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_TILE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const DAY_MINUTES = 24 * 60;
+
+function utc(dateKey: string): Date {
+  return new Date(`${dateKey}T00:00:00Z`);
+}
+
+function dayDelta(from: string, to: string): number {
+  return Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000);
+}
+
+function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+/** "Thu, Dec 3" */
+export function formatHomeDay(dateKey: string): string {
+  const date = utc(dateKey);
+  return `${DAY_SHORT[date.getUTCDay()]}, ${MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}
+
+function formatClock(time: string): string {
+  const total = minutesOf(time);
+  const hours = Math.floor(total / 60) % 24;
+  const minutes = total % 60;
+  const suffix = hours < 12 ? "AM" : "PM";
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+}
+
+function formatDuration(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.ceil(totalMinutes));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+function formatHours(minutes: number): string {
+  const hours = minutes / 60;
+  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)}h`;
+}
+
+/** A shift's start and end in minutes from today's midnight; the end follows the start. */
+function span(item: HomeCardItem, todayKey: string): { start: number; end: number } | null {
+  if (!item.startTime || !item.endTime) return null;
+  const offset = dayDelta(todayKey, item.dateKey) * DAY_MINUTES;
+  const start = offset + minutesOf(item.startTime);
+  let end = offset + minutesOf(item.endTime);
+  if (end <= start) end += DAY_MINUTES;
+  return { start, end };
+}
+
+function isWorked(item: HomeCardItem): boolean {
+  return !item.isAbsence && !item.isDeletedHistory;
+}
+
+function sameShift(a: HomeCardItem, b: HomeCardItem): boolean {
+  if (a.focusAreaId !== b.focusAreaId) return false;
+  if (a.shiftId != null || b.shiftId != null) return a.shiftId === b.shiftId;
+  return a.title === b.title && a.startTime === b.startTime && a.endTime === b.endTime;
+}
+
+function byTime(a: HomeCardItem, b: HomeCardItem): number {
+  return a.sortTime.localeCompare(b.sortTime);
+}
+
+function timing(
+  item: HomeCardItem,
+  todayKey: string,
+  nowMinutes: number,
+): {
+  countdown: string | null;
+  tone: HomeCardTone;
+  progress: number | null;
+  state: "on" | "ahead" | "done" | null;
+} {
+  const times = span(item, todayKey);
+  if (!times) return { countdown: null, tone: "quiet", progress: null, state: null };
+  if (nowMinutes >= times.start && nowMinutes < times.end) {
+    return {
+      countdown: `Ends in ${formatDuration(times.end - nowMinutes)}`,
+      tone: "green",
+      progress: Math.min(1, Math.max(0.04, (nowMinutes - times.start) / (times.end - times.start))),
+      state: "on",
+    };
+  }
+  if (nowMinutes >= times.end) {
+    return {
+      countdown: `Ended at ${formatClock(item.endTime!)}`,
+      tone: "quiet",
+      progress: null,
+      state: "done",
+    };
+  }
+  const days = dayDelta(todayKey, item.dateKey);
+  const countdown =
+    days === 0
+      ? `Starts in ${formatDuration(times.start - nowMinutes)}`
+      : days === 1
+        ? `Tomorrow at ${formatClock(item.startTime!)}`
+        : `In ${days} days`;
+  return { countdown, tone: "blue", progress: null, state: "ahead" };
+}
+
+function workingWith(
+  shift: HomeCardItem,
+  items: readonly HomeCardItem[],
+  viewerId: string | null,
+): HomeCardMate[] {
+  if (shift.isGeneral) return [];
+  const seen = new Set<string>();
+  const mates: HomeCardMate[] = [];
+  for (const item of [...items].sort((a, b) => a.employeeName.localeCompare(b.employeeName))) {
+    if (
+      item.dateKey !== shift.dateKey ||
+      item.employeeId === viewerId ||
+      !isWorked(item) ||
+      seen.has(item.employeeId) ||
+      !sameShift(shift, item)
+    ) {
+      continue;
+    }
+    seen.add(item.employeeId);
+    const differs = item.startTime !== shift.startTime || item.endTime !== shift.endTime;
+    mates.push({
+      key: item.employeeId,
+      name: item.employeeName,
+      job: item.jobName,
+      time: differs
+        ? formatHomeShiftTime(item.dateKey, item.startTime, item.endTime) || null
+        : null,
+    });
+  }
+  return mates;
+}
+
+/** Puts each absence beside a shift in the box of the shift it meets or overlaps. */
+function boxOfAbsence(absence: HomeCardItem, shifts: readonly HomeCardItem[]): number {
+  if (!absence.startTime || !absence.endTime || shifts.length === 0) return 0;
+  const exact = shifts.findIndex(
+    (shift) => shift.endTime === absence.startTime || shift.startTime === absence.endTime,
+  );
+  if (exact >= 0) return exact;
+  const start = minutesOf(absence.startTime);
+  const overlap = shifts.findIndex((shift) => {
+    if (!shift.startTime || !shift.endTime) return false;
+    const from = minutesOf(shift.startTime);
+    let to = minutesOf(shift.endTime);
+    if (to <= from) to += DAY_MINUTES;
+    return start >= from && start < to;
+  });
+  return overlap >= 0 ? overlap : 0;
+}
+
+const CHANGE: Record<"new" | "modified", { label: string; tone: HomeCardTone }> = {
+  new: { label: "New", tone: "green" },
+  modified: { label: "Changed", tone: "amber" },
+};
+
+function nextShiftLine(mine: readonly HomeCardItem[], afterDateKey: string): string | null {
+  const next = mine
+    .filter((item) => isWorked(item) && item.dateKey > afterDateKey)
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || byTime(a, b))[0];
+  return next ? `${formatHomeDay(next.dateKey)} · ${next.title}` : null;
+}
+
+function addDays(dateKey: string, days: number): string {
+  const date = utc(dateKey);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** "All day", or "All day · Dec 2 - 4" when the same absence runs across days. */
+function absenceRunLine(mine: readonly HomeCardItem[], dateKey: string, typeId: number): string {
+  const dates = new Set(
+    mine
+      .filter((item) => item.isAbsence && item.absenceTypeId === typeId)
+      .map((item) => item.dateKey),
+  );
+  let firstKey = dateKey;
+  while (dates.has(addDays(firstKey, -1))) firstKey = addDays(firstKey, -1);
+  let lastKey = dateKey;
+  while (dates.has(addDays(lastKey, 1))) lastKey = addDays(lastKey, 1);
+  if (firstKey === lastKey) return "All day";
+  const first = utc(firstKey);
+  const last = utc(lastKey);
+  const lastLabel =
+    first.getUTCMonth() === last.getUTCMonth()
+      ? String(last.getUTCDate())
+      : `${MONTH_SHORT[last.getUTCMonth()]} ${last.getUTCDate()}`;
+  return `All day · ${MONTH_SHORT[first.getUTCMonth()]} ${first.getUTCDate()} - ${lastLabel}`;
+}
+
+function tile(dateKey: string): { weekday: string; day: string } {
+  const date = utc(dateKey);
+  return { weekday: DAY_TILE[date.getUTCDay()], day: String(date.getUTCDate()) };
+}
+
+function shiftBadge(
+  states: Array<"on" | "ahead" | "done" | null>,
+  dateKey: string,
+  todayKey: string,
+): { label: string; tone: HomeCardTone } {
+  if (states.includes("on")) return { label: "On duty", tone: "green" };
+  if (states.includes("ahead")) {
+    const days = dayDelta(todayKey, dateKey);
+    if (days === 0) return { label: "Later today", tone: "blue" };
+    if (days === 1) return { label: "Tomorrow", tone: "blue" };
+    return { label: "Upcoming", tone: "blue" };
+  }
+  if (states.length === 0) return { label: "Nothing scheduled", tone: "quiet" };
+  return { label: "Done", tone: "quiet" };
+}
+
+/** The Home shift card for one day of the viewer's schedule. */
+export function buildHomeShiftCard<Change, Note>(
+  input: HomeShiftCardInput<Change, Note>,
+): HomeShiftCard<Change, Note> {
+  const { dateKey, todayKey, nowMinutes, viewerId, items, person } = input;
+  const mine = items.filter((item) => item.employeeId === viewerId);
+  const day = mine.filter((item) => item.dateKey === dateKey).sort(byTime);
+  const shiftItems = day.filter((item) => !item.isAbsence);
+  const timed = (item: HomeCardItem) => Boolean(item.startTime && item.endTime);
+  // An absence beside a shift; an older one stored without times covers the rest of the day.
+  const beside = day.filter(
+    (item) =>
+      item.isAbsence && (timed(item) || (shiftItems.length > 0 && item.absenceTypeId == null)),
+  );
+  const whole = day.find((item) => item.isAbsence && !beside.includes(item));
+  const next = nextShiftLine(mine, dateKey);
+  const base = { dateKey, dateTile: tile(dateKey), next };
+
+  if (shiftItems.length > 0) {
+    const live = shiftItems.filter(isWorked);
+    const placed = live.length > 0 ? live : shiftItems;
+    const absencesByBox = new Map<number, Array<{ name: string; time: string }>>();
+    for (const absence of beside) {
+      const box = timed(absence) ? boxOfAbsence(absence, placed) : placed.length - 1;
+      const list = absencesByBox.get(box) ?? [];
+      list.push({
+        name: absence.title,
+        time: timed(absence)
+          ? formatHomeShiftTime(absence.dateKey, absence.startTime, absence.endTime)
+          : "Rest of the day",
+      });
+      absencesByBox.set(box, list);
+    }
+    const states: Array<"on" | "ahead" | "done" | null> = [];
+    const shifts = shiftItems.map((item, index) => {
+      const removed = item.isDeletedHistory;
+      const when = removed
+        ? { countdown: null, tone: "quiet" as HomeCardTone, progress: null, state: null }
+        : timing(item, todayKey, nowMinutes);
+      if (!removed) states.push(when.state);
+      const hidden = removed && Boolean(item.removalHidden);
+      const times = span(item, todayKey);
+      const detail = hidden
+        ? ""
+        : [item.jobName, item.focusAreaName, times ? formatHours(times.end - times.start) : null]
+            .filter(Boolean)
+            .join(" · ");
+      const placedIndex = placed.indexOf(item);
+      return {
+        key: item.key,
+        label: shiftItems.length > 1 ? `Shift ${index + 1} of ${shiftItems.length}` : null,
+        name: hidden ? "Shift removed" : item.title,
+        time: hidden ? "" : formatHomeShiftTime(item.dateKey, item.startTime, item.endTime),
+        countdown: when.countdown,
+        countdownTone: when.tone,
+        progress: when.progress,
+        detail,
+        mentored: item.isMentored,
+        change: removed
+          ? { label: "Removed", tone: "red" as HomeCardTone }
+          : item.changeKind === "new" || item.changeKind === "modified"
+            ? CHANGE[item.changeKind]
+            : null,
+        removed,
+        previous: removed ? null : item.previous,
+        previousText: removed ? null : (item.previousText ?? null),
+        absences: placedIndex >= 0 ? (absencesByBox.get(placedIndex) ?? []) : [],
+        notes: item.notes,
+        workingWith: removed ? [] : workingWith(item, items, viewerId),
+      };
+    });
+    return {
+      ...base,
+      kind: "shifts",
+      badge: shiftBadge(states, dateKey, todayKey),
+      shifts,
+      summary: null,
+    };
+  }
+
+  if (person && isAwayOn(person, dateKey)) {
+    const until = awayReturn(person);
+    return {
+      ...base,
+      kind: "away",
+      badge: { label: "Away", tone: "quiet" },
+      shifts: [],
+      summary: {
+        title: until ? `Away until ${formatHomeDay(until)}` : "Away",
+        line: "No shifts while you're away",
+      },
+    };
+  }
+
+  if (person?.firstDay && dateKey < person.firstDay) {
+    return {
+      ...base,
+      kind: "beforeFirstDay",
+      badge: { label: "First day ahead", tone: "blue" },
+      shifts: [],
+      summary: {
+        title: `Your first day is ${formatHomeDay(person.firstDay)}`,
+        line: "Your schedule starts then",
+      },
+    };
+  }
+
+  if (whole && whole.absenceTypeId != null) {
+    const isDayOff = whole.absenceTypeId === input.dayOffAbsenceTypeId;
+    const name = isDayOff
+      ? "Day off"
+      : (input.absenceNameById.get(whole.absenceTypeId) ?? whole.title);
+    return {
+      ...base,
+      kind: isDayOff ? "dayOff" : "absence",
+      badge: { label: name, tone: "quiet" },
+      shifts: [],
+      summary: { title: name, line: absenceRunLine(mine, dateKey, whole.absenceTypeId) },
+    };
+  }
+
+  if (whole) {
+    return {
+      ...base,
+      kind: "absence",
+      badge: { label: whole.title, tone: "quiet" },
+      shifts: [],
+      summary: { title: whole.title, line: "All day" },
+    };
+  }
+
+  return {
+    ...base,
+    kind: "empty",
+    badge: { label: "Nothing scheduled", tone: "quiet" },
+    shifts: [],
+    summary: { title: "Nothing scheduled", line: next ? `Next: ${next}` : "No shifts ahead yet" },
+  };
+}
+
+/**
+ * The day the card opens on: today while a shift is on or still ahead, else the
+ * next day with a shift, else today.
+ */
+export function defaultHomeCardDate(
+  items: readonly HomeCardItem[],
+  viewerId: string | null,
+  todayKey: string,
+  nowMinutes: number,
+): string {
+  const mine = items.filter((item) => item.employeeId === viewerId && isWorked(item));
+  const open = mine
+    .filter((item) => item.dateKey <= todayKey)
+    .find((item) => {
+      const times = span(item, todayKey);
+      return times
+        ? nowMinutes < times.end && (item.dateKey === todayKey || nowMinutes >= times.start)
+        : false;
+    });
+  if (open) return open.dateKey;
+  const ahead = mine
+    .map((item) => item.dateKey)
+    .filter((date) => date > todayKey)
+    .sort()[0];
+  return ahead ?? todayKey;
+}
