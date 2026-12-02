@@ -25,7 +25,10 @@ export function countScheduledShifts(entries: ReadonlyArray<MobileScheduleEntry>
   ).length;
 }
 
-/** The line under the hours: "4 SHIFTS · NOV 29 - DEC 5", or "NOTHING SCHEDULED · …". */
+/**
+ * The line under the hours: "4 SHIFTS · NOV 29 - DEC 5". An empty week shows
+ * only its dates; the empty card below already says nothing is scheduled.
+ */
 export function formatHomeWeekCaption(shiftCount: number, dates: string): string {
   return formatWeekCaption(shiftCount, dates).toUpperCase();
 }

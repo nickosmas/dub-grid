@@ -42,7 +42,7 @@ describe("formatHomeWeekCaption", () => {
   it("counts the shifts before the dates", () => {
     expect(formatHomeWeekCaption(4, "Nov 29 - Dec 5")).toBe("4 shifts · Nov 29 - Dec 5");
     expect(formatHomeWeekCaption(1, "Dec 6 - 12")).toBe("1 shift · Dec 6 - 12");
-    expect(formatHomeWeekCaption(0, "Dec 6 - 12")).toBe("Nothing scheduled · Dec 6 - 12");
+    expect(formatHomeWeekCaption(0, "Dec 6 - 12")).toBe("Dec 6 - 12");
   });
 });
 

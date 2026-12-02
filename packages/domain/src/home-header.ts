@@ -27,13 +27,13 @@ export function splitHoursFigure(hours: number): { whole: string; rest: string }
   return { whole, rest: decimal ? `.${decimal}h` : "h" };
 }
 
-/** The line under the hours: "4 shifts · Nov 29 - Dec 5", or "Nothing scheduled · …". */
+/**
+ * The line under the hours: "4 shifts · Nov 29 - Dec 5". An empty week shows
+ * only its dates; the empty state beside it already says nothing is scheduled.
+ */
 export function formatHomeWeekCaption(shiftCount: number, dates: string): string {
-  const shifts =
-    shiftCount === 0
-      ? "Nothing scheduled"
-      : `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"}`;
-  return `${shifts} · ${dates}`;
+  if (shiftCount === 0) return dates;
+  return `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"} · ${dates}`;
 }
 
 /** The line under coverage: "3 open gaps · Nov 29 - Dec 5". */

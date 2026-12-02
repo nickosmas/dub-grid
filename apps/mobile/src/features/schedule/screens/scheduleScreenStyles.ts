@@ -100,6 +100,13 @@ const meGroupTitle = IS_NATIVE_LIST ? mobileText.cardTitle : mobileTextWeighted(
 
 export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
+    // The day pane with a shift pushed over it on the open iPhone Duo.
+    splitDetail: {
+      flex: 1,
+    },
+    splitDetailCovered: {
+      opacity: 0,
+    },
     stickyControlsSection: {
       gap: 16,
     },
