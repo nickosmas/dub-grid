@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays, Check, Clock3, Layers, MapPin, UserRound, Users } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
+import HomeShiftCard from "./home/HomeShiftCard";
+import {
+  buildHomeShiftCard,
+  defaultHomeCardDate,
+  type HomeCardItem,
+} from "./home/homeShiftCardModel";
 import {
   buildHomeWeekRows,
   type HomeApprovedOutcome,
@@ -27,20 +33,17 @@ import { EmptyState } from "@/components/EmptyState";
 import { NoteDot, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import { scheduleNoteMarksBySegment, scheduleNoteMarksLabel } from "./dashboardScheduleNotes";
 import { noteShiftOf } from "@/app/(app)/schedule/_lib/editor-session";
-import { PublishDiffPill } from "@/components/schedule-grid/publishDiffPill";
 import {
   resolveCellChangeBadges,
   type CellChangeBadge,
 } from "@/components/schedule-grid/cellChangeBadges";
 import { Button } from "@/components/Button";
-import { MaybeHint } from "@/components/ui/hint";
-import { formatDateKey, getAvatarInitials } from "@/lib/utils";
-import { FILLED_PILL_BORDER, resolveShiftPillColors } from "@/lib/colors";
+import { formatDateKey } from "@/lib/utils";
+import { resolveShiftPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
 import type { ShiftChange, ShiftChangeResolvers } from "@dubgrid/schedule-core";
-import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import {
   buildShiftChangeResolvers,
   describeCellStateChange,
@@ -52,16 +55,9 @@ import {
   getIsoDateInTimeZone,
   hasShiftRequestStarted,
   hasShiftStartedAtTimeRanges,
-  formatHoursLabel,
 } from "@dubgrid/schedule-core";
 import type { OpenShiftVisibility } from "@dubgrid/domain";
-import {
-  getAvatarTypography,
-  getAvatarTone,
-  getHeroBackgroundCss,
-  heroGradientTokens,
-  resolveAvatarSeed,
-} from "@dubgrid/design-tokens";
+import { resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { isEmployeeEligibleForOpenShift } from "@/app/(app)/schedule/_lib/open-shifts";
 import type {
   AbsenceType,
@@ -132,13 +128,6 @@ type DashboardScheduleItem = {
   dayNoteMarks: ScheduleNoteMark[];
 };
 
-type HeroStatus = "active" | "upcoming" | "scheduled" | "away" | "empty";
-
-type HeroTiming = {
-  label: string;
-  progress: number | null;
-};
-
 type AvailableShiftItem =
   | {
       date: Date;
@@ -190,26 +179,6 @@ const PANE_SCROLL_PADDING = 32;
 // container's clipping edge (a vertical scroll container also clips the x-axis).
 const PANE_SCROLL_GUTTER = 16;
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-// The mesh gradient and dot screen the mobile hero card draws with SVG.
-const DASHBOARD_HERO_BG_LIGHT = getHeroBackgroundCss(false);
-const DASHBOARD_HERO_BG_DARK = getHeroBackgroundCss(true);
-// The card's corners curve around the same centres as the date tile's and the
-// Working with pill's: card radius = padding + tile radius, and the pill sits
-// (pill radius - tile radius) further out than the padding.
-const HERO_DATE_TILE_RADIUS = 10;
-const HERO_WORKING_WITH_RADIUS = 12;
-const HERO_WORKING_WITH_EDGE = HERO_DATE_TILE_RADIUS - HERO_WORKING_WITH_RADIUS;
-// The hero's rounded parts take iOS-style continuous corners
-// (`.dg-continuous-corners`), which read their round radius from this variable.
-function continuousCorners(radius: number): CSSProperties {
-  return { "--dg-corner-radius": `${radius}px` } as CSSProperties;
-}
-// Matches the mobile hero card's "Working with" pill (ScheduleScreen.tsx
-// ME_HERO_COLLABORATOR_BACKGROUND_LIGHT/_DARK) — a solid navy fill, not a
-// translucent white overlay, so the pill reads as a distinct block on the gradient.
-const DASHBOARD_HERO_COLLABORATOR_BG_LIGHT = heroGradientTokens.collaboratorLight;
-const DASHBOARD_HERO_COLLABORATOR_BG_DARK = heroGradientTokens.collaboratorDark;
-const DASHBOARD_HERO_AVATAR_OVERLAP = -10;
 
 export default function UserDashboard(props: DashboardContentProps) {
   const { resolvedTheme } = useTheme();
@@ -245,7 +214,6 @@ export default function UserDashboard(props: DashboardContentProps) {
     onThisPeriod,
   } = props;
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
-  const isTwoWeekView = viewMode === "2weeks";
   const now = useMinuteNow();
   // "Today" and the current clock are evaluated in the organization's timezone,
   // not the viewer's browser timezone, so the hero highlights the right day and
@@ -368,28 +336,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     () => (currentEmpId ? upcomingAllItems.filter((item) => item.employeeId === currentEmpId) : []),
     [upcomingAllItems, currentEmpId],
   );
-  const hero = useMemo(
-    () => getFeaturedHeroItem(heroItems, todayKey, nowMinutes),
-    [heroItems, nowMinutes, todayKey],
-  );
   const hasScheduleItems = myScheduleItems.length > 0 || heroItems.length > 0;
-  const heroTiming = useMemo(
-    () => getHeroTiming(hero.item, todayKey, nowMinutes),
-    [hero.item, nowMinutes, todayKey],
-  );
-  const heroShiftmates = useMemo(
-    () => getHeroShiftmates(hero.item, upcomingAllItems, currentEmpId),
-    [upcomingAllItems, currentEmpId, hero.item],
-  );
-  const heroFollowUpItems = useMemo(
-    () => getHeroFollowUpItems(hero.item, heroItems),
-    [hero.item, heroItems],
-  );
-  const heroFollowUpTimings = useMemo(
-    () => heroFollowUpItems.map((item) => getHeroTiming(item, todayKey, nowMinutes)),
-    [heroFollowUpItems, nowMinutes, todayKey],
-  );
-  const heroSegmentCount = hero.item ? getWorkedSegments(hero.item.entry).length : 0;
   const weeklyHours = useMemo(
     () => currentHours.find((row) => row.empId === currentEmpId)?.totalHours ?? 0,
     [currentEmpId, currentHours],
@@ -570,6 +517,87 @@ export default function UserDashboard(props: DashboardContentProps) {
     shiftRequests.allRequests,
     todayKey,
   ]);
+  // The card's pool: the browsed period, plus the days ahead it can open on.
+  const homeCardItems = useMemo(() => {
+    const seen = new Set<string>();
+    const pool: HomeCardItem<ShiftChange | null, ScheduleNoteMark>[] = [];
+    for (const item of [...allScheduleItems, ...upcomingAllItems]) {
+      if (seen.has(item.key)) continue;
+      seen.add(item.key);
+      pool.push({
+        key: item.key,
+        employeeId: item.employeeId,
+        employeeName: item.employeeName,
+        dateKey: item.dateKey,
+        isAbsence: item.segment.isAbsence,
+        absenceTypeId:
+          item.segment.isAbsence && item.segment.startTime == null
+            ? (item.entry.absenceTypeId ?? null)
+            : null,
+        title: item.segment.title,
+        startTime: item.segment.startTime,
+        endTime: item.segment.endTime,
+        sortTime: item.segment.sortTime,
+        shiftId: item.segment.shiftId,
+        focusAreaId: item.segment.focusAreaId,
+        focusAreaName: item.segment.focusAreaName,
+        jobName: item.segment.jobName,
+        isMentored: item.segment.isMentored,
+        isGeneral: item.segment.isGeneral,
+        isDeletedHistory: item.isDeletedHistory,
+        removalHidden: item.removalHidden,
+        changeKind:
+          item.changeBadge?.kind === "new"
+            ? "new"
+            : item.changeBadge?.kind === "deleted"
+              ? "deleted"
+              : item.changeBadge
+                ? "modified"
+                : null,
+        previous: item.previousChange,
+        previousText:
+          !item.previousChange && showsPreviousLabel(item) ? `Was ${item.previousLabel}` : null,
+        notes: item.noteMarks,
+      });
+    }
+    return pool;
+  }, [allScheduleItems, upcomingAllItems]);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
+  const cardDate =
+    pickedDate && periodDateKeys.includes(pickedDate)
+      ? pickedDate
+      : defaultHomeCardDate(homeCardItems, currentEmpId, todayKey, nowMinutes);
+  const homeCard = useMemo(
+    () =>
+      buildHomeShiftCard({
+        dateKey: cardDate,
+        todayKey,
+        nowMinutes,
+        viewerId: currentEmpId,
+        items: homeCardItems,
+        absenceNameById: new Map(
+          [...absenceTypeById.values()].map((absence) => [
+            absence.id,
+            absence.name ?? absence.label ?? "",
+          ]),
+        ),
+        dayOffAbsenceTypeId:
+          resolveDayOffAbsenceType(org.coverageRuleConfig, [...absenceTypeById.values()])
+            ?.absenceType.id ?? null,
+        person: currentEmployee ?? null,
+      }),
+    [
+      absenceTypeById,
+      cardDate,
+      currentEmpId,
+      currentEmployee,
+      homeCardItems,
+      nowMinutes,
+      org.coverageRuleConfig,
+      todayKey,
+    ],
+  );
   const homeShiftCount = myScheduleItems.filter(
     (item) => !item.isDeletedHistory && !item.segment.isAbsence,
   ).length;
@@ -632,42 +660,23 @@ export default function UserDashboard(props: DashboardContentProps) {
         rowGap: "var(--dg-space-lg)",
       }}
     >
-      {hero.item ? (
-        <div
-          data-testid="user-dashboard-hero-shell"
-          style={{
-            gridColumn: stackLayout ? undefined : "1",
-            gridRow: stackLayout ? undefined : "1 / span 2",
-            maxWidth: stackLayout ? "none" : `${HERO_MAX_WIDTH}px`,
-            width: "100%",
-          }}
-        >
-          <MeHeroCard
-            isCompact={isTablet}
-            isDarkTheme={isDarkTheme}
-            followUpItems={heroFollowUpItems}
-            followUpTimings={heroFollowUpTimings}
+      <HomeShiftCard
+        card={homeCard}
+        todayKey={todayKey}
+        renderNotes={(notes) => (
+          <ScheduleNotesLine
+            marks={notes as ScheduleNoteMark[]}
             indicatorTypes={indicatorTypes}
-            item={hero.item}
-            segmentCount={heroSegmentCount}
-            shiftmates={heroShiftmates}
-            status={hero.status}
-            timing={heroTiming}
-            stretch={!stackLayout}
+            testId="home-shift-card-notes"
           />
-        </div>
-      ) : (
-        // The hero looks ahead from today, not at the browsed period, so a past
-        // week with shifts can still have nothing upcoming (the next period is
-        // not published yet). Hold its slot rather than leave a blank column.
-        <HeroEmptyState
-          style={{
-            gridColumn: stackLayout ? undefined : "1",
-            gridRow: stackLayout ? undefined : "1 / span 2",
-            maxWidth: stackLayout ? "none" : `${HERO_MAX_WIDTH}px`,
-          }}
-        />
-      )}
+        )}
+        style={{
+          gridColumn: stackLayout ? undefined : "1",
+          gridRow: stackLayout ? undefined : "1 / span 2",
+          maxWidth: stackLayout ? "none" : `${HERO_MAX_WIDTH}px`,
+          width: "100%",
+        }}
+      />
 
       <CoverRequestsSection
         requests={coverRequests}
@@ -718,6 +727,8 @@ export default function UserDashboard(props: DashboardContentProps) {
       onPrev={() => onPrevPeriod?.()}
       onNext={() => onNextPeriod?.()}
       onThisWeek={() => onThisPeriod?.()}
+      pickedDate={cardDate}
+      onPickDate={setPickedDate}
     />
   );
 
@@ -1203,24 +1214,6 @@ function getWorkedSegments(entry: ScheduleCellStateEntry): Array<Partial<ShiftJo
   }));
 }
 
-function ChangeBadgePill({ badge }: { badge: CellChangeBadge }) {
-  const dataAttributes =
-    badge.source === "publish"
-      ? { "data-publish-badge": badge.kind }
-      : { "data-draft-badge": badge.kind };
-  return (
-    <PublishDiffPill
-      aria-label={`${badge.label} shift`}
-      title={badge.detail}
-      {...dataAttributes}
-      kind={badge.kind}
-      style={{ padding: "2px 6px" }}
-    >
-      {badge.label}
-    </PublishDiffPill>
-  );
-}
-
 // "Was …" explains a chip; a pill the change left alone has nothing to explain.
 function showsPreviousLabel(item: DashboardScheduleItem): boolean {
   if (item.previousChange?.kind === "none") return false;
@@ -1577,214 +1570,9 @@ function labelsEqual(left: string | null | undefined, right: string | null | und
   );
 }
 
-function getFeaturedHeroItem(
-  items: DashboardScheduleItem[],
-  todayKey: string,
-  nowMinutes: number,
-): { item: DashboardScheduleItem | null; status: HeroStatus } {
-  const todayItems = items.filter((item) => item.dateKey === todayKey);
-  const activeItem =
-    todayItems.find(
-      (item) => !item.segment.isAbsence && isItemActiveAt(item, todayKey, nowMinutes),
-    ) ?? null;
-
-  if (activeItem) {
-    return { item: activeItem, status: "active" };
-  }
-
-  const upcomingTodayItem =
-    todayItems.find(
-      (item) =>
-        !item.segment.isAbsence &&
-        item.segment.startTime != null &&
-        toRelativeMinutes(item.dateKey, item.segment.startTime, todayKey) > nowMinutes,
-    ) ?? null;
-
-  if (upcomingTodayItem) {
-    return { item: upcomingTodayItem, status: "upcoming" };
-  }
-
-  const awayTodayItem = todayItems.find((item) => item.segment.isAbsence) ?? null;
-  if (awayTodayItem) {
-    return { item: awayTodayItem, status: "away" };
-  }
-
-  const nextWorkedItem =
-    items.find((item) => item.dateKey.localeCompare(todayKey) > 0 && !item.segment.isAbsence) ??
-    null;
-  if (nextWorkedItem) {
-    return {
-      item: nextWorkedItem,
-      status: "upcoming",
-    };
-  }
-
-  const nextItem = items.find((item) => item.dateKey.localeCompare(todayKey) > 0) ?? null;
-  if (nextItem) {
-    return { item: nextItem, status: "away" };
-  }
-
-  const firstItem = items.find((item) => !item.segment.isAbsence) ?? items[0] ?? null;
-  return {
-    item: firstItem,
-    status: firstItem ? (firstItem.segment.isAbsence ? "away" : "scheduled") : "empty",
-  };
-}
-
-function isItemActiveAt(
-  item: DashboardScheduleItem,
-  todayKey: string,
-  nowMinutes: number,
-): boolean {
-  const start = item.segment.startTime;
-  const end = item.segment.endTime;
-  if (!start || !end) {
-    return false;
-  }
-
-  const startMinutes = toRelativeMinutes(item.dateKey, start, todayKey);
-  let endMinutes = toRelativeMinutes(item.dateKey, end, todayKey);
-  if (endMinutes <= startMinutes) {
-    endMinutes += 24 * 60;
-  }
-
-  return nowMinutes >= startMinutes && nowMinutes < endMinutes;
-}
-
-function getHeroTiming(
-  item: DashboardScheduleItem | null,
-  todayKey: string,
-  nowMinutes: number,
-): HeroTiming | null {
-  if (!item || item.segment.isAbsence) {
-    return null;
-  }
-
-  const start = item.segment.startTime;
-  const end = item.segment.endTime;
-  if (!start || !end) {
-    return null;
-  }
-
-  const startMinutes = toRelativeMinutes(item.dateKey, start, todayKey);
-  let endMinutes = toRelativeMinutes(item.dateKey, end, todayKey);
-  if (endMinutes <= startMinutes) {
-    endMinutes += 24 * 60;
-  }
-
-  const totalMinutes = Math.max(1, endMinutes - startMinutes);
-
-  if (nowMinutes >= startMinutes && nowMinutes < endMinutes) {
-    return {
-      label: `Ends in ${formatDurationLabel(endMinutes - nowMinutes)}`,
-      progress: Math.min(1, Math.max(0.08, (nowMinutes - startMinutes) / totalMinutes)),
-    };
-  }
-
-  if (nowMinutes < startMinutes) {
-    return {
-      label: `Starts in ${formatDurationLabel(startMinutes - nowMinutes)}`,
-      progress: null,
-    };
-  }
-
-  return { label: "Completed", progress: 1 };
-}
-
-// Minutes relative to today's midnight in the organization's timezone. The
-// shift's calendar day (dateKey) and the current day (todayKey) are both org-tz
-// dates, so the day delta plus the shift's wall-clock time yields a value
-// comparable to the org-tz "now" minutes — no browser-timezone contamination.
-function toRelativeMinutes(dateKey: string, time: string, todayKey: string): number {
-  return isoDayDelta(todayKey, dateKey) * 24 * 60 + hhmmToMinutes(time);
-}
-
 function hhmmToMinutes(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return (hours || 0) * 60 + (minutes || 0);
-}
-
-function isoDayDelta(fromKey: string, toKey: string): number {
-  const from = Date.parse(`${fromKey}T00:00:00Z`);
-  const to = Date.parse(`${toKey}T00:00:00Z`);
-  if (Number.isNaN(from) || Number.isNaN(to)) {
-    return 0;
-  }
-  return Math.round((to - from) / 86_400_000);
-}
-
-function formatDurationLabel(totalMinutes: number): string {
-  const minutes = Math.max(0, Math.ceil(totalMinutes));
-  if (minutes < 60) {
-    return `${minutes}m`;
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return remainder > 0 ? `${hours}h ${remainder}m` : `${hours}h`;
-}
-
-function getHeroShiftmates(
-  heroItem: DashboardScheduleItem | null,
-  allItems: DashboardScheduleItem[],
-  currentEmpId: string | null,
-): DashboardScheduleItem[] {
-  if (!heroItem || heroItem.segment.isAbsence || heroItem.segment.isGeneral) {
-    return [];
-  }
-
-  const seen = new Set<string>();
-  return allItems.filter((item) => {
-    if (
-      item.dateKey !== heroItem.dateKey ||
-      item.employeeId === currentEmpId ||
-      item.segment.isAbsence ||
-      seen.has(item.employeeId) ||
-      !segmentsShareShiftAndFocusArea(heroItem.segment, item.segment)
-    ) {
-      return false;
-    }
-
-    seen.add(item.employeeId);
-    return true;
-  });
-}
-
-function getHeroFollowUpItems(
-  heroItem: DashboardScheduleItem | null,
-  myItems: DashboardScheduleItem[],
-): DashboardScheduleItem[] {
-  if (!heroItem || heroItem.segment.isAbsence) {
-    return [];
-  }
-
-  return myItems.filter(
-    (item) =>
-      item.employeeId === heroItem.employeeId &&
-      item.dateKey === heroItem.dateKey &&
-      item.segmentIndex > heroItem.segmentIndex &&
-      !item.segment.isAbsence,
-  );
-}
-
-function segmentsShareShiftAndFocusArea(
-  source: DashboardScheduleSegment,
-  candidate: DashboardScheduleSegment,
-): boolean {
-  if (source.focusAreaId !== candidate.focusAreaId) {
-    return false;
-  }
-
-  if (source.shiftId != null || candidate.shiftId != null) {
-    return source.shiftId === candidate.shiftId;
-  }
-
-  return (
-    source.title === candidate.title &&
-    source.chipLabel === candidate.chipLabel &&
-    source.startTime === candidate.startTime &&
-    source.endTime === candidate.endTime
-  );
 }
 
 function buildAvailableShiftItems(input: {
@@ -2058,271 +1846,6 @@ function isDateInCurrentOrFutureRange(
   return dateKey >= todayKey && isDateInRange(dateKey, startKey, endKey);
 }
 
-function MeHeroCard({
-  followUpItems,
-  followUpTimings,
-  indicatorTypes,
-  isCompact,
-  isDarkTheme,
-  item,
-  segmentCount,
-  shiftmates,
-  status,
-  stretch,
-  timing,
-}: {
-  followUpItems: DashboardScheduleItem[];
-  followUpTimings: Array<HeroTiming | null>;
-  indicatorTypes: DashboardContentProps["indicatorTypes"];
-  isCompact: boolean;
-  isDarkTheme: boolean;
-  item: DashboardScheduleItem;
-  segmentCount: number;
-  shiftmates: DashboardScheduleItem[];
-  status: HeroStatus;
-  stretch: boolean;
-  timing: HeroTiming | null;
-}) {
-  const dateParts = getDateParts(item.date);
-  const badgeLabel = getHeroStatusLabel(status);
-  const padding = isCompact ? 20 : 24;
-
-  return (
-    <section
-      className="dg-continuous-corners"
-      data-testid="user-dashboard-hero"
-      style={{
-        ...(isDarkTheme ? DASHBOARD_HERO_BG_DARK : DASHBOARD_HERO_BG_LIGHT),
-        ...continuousCorners(padding + HERO_DATE_TILE_RADIUS),
-        boxShadow: "var(--shadow-md)",
-        color: "var(--dg-color-text-inverse)",
-        boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        height: stretch ? "100%" : undefined,
-        overflow: "hidden",
-        padding,
-      }}
-    >
-      <div
-        style={{
-          alignItems: "flex-start",
-          display: "flex",
-          gap: 16,
-          justifyContent: "space-between",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              alignItems: "center",
-              display: "inline-flex",
-              gap: 8,
-              marginBottom: 18,
-            }}
-          >
-            <span
-              style={{
-                background: status === "active" ? "#86efac" : "#bfdbfe",
-                borderRadius: 999,
-                display: "inline-block",
-                height: 9,
-                width: 9,
-              }}
-            />
-            <span
-              style={{
-                color: "rgba(255,255,255,0.82)",
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
-              }}
-            >
-              {badgeLabel}
-            </span>
-          </div>
-          <div
-            style={{
-              alignItems: "center",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 10,
-            }}
-          >
-            <h2
-              style={{
-                color: "var(--dg-color-text-inverse)",
-                fontSize: isCompact ? "1.55rem" : "1.9rem",
-                fontWeight: 600,
-                letterSpacing: 0,
-                lineHeight: 1.08,
-                margin: 0,
-              }}
-            >
-              {item.segment.title}
-            </h2>
-            {item.changeBadge ? <ChangeBadgePill badge={item.changeBadge} /> : null}
-            {segmentCount > 1 ? (
-              <SplitShiftBadge inverse label={`Shift ${item.segmentIndex + 1}`} />
-            ) : null}
-          </div>
-        </div>
-
-        <div
-          aria-label={dateParts.fullLabel}
-          className="dg-continuous-corners"
-          style={{
-            ...continuousCorners(HERO_DATE_TILE_RADIUS),
-            alignItems: "center",
-            background: "rgba(255,255,255,0.14)",
-            border: "1px solid rgba(255,255,255,0.22)",
-            display: "flex",
-            flexDirection: "column",
-            flexShrink: 0,
-            minWidth: 58,
-            padding: "9px 10px",
-          }}
-        >
-          <span
-            style={{
-              color: "rgba(255,255,255,0.72)",
-              fontSize: "var(--dg-type-badge-size)",
-              fontWeight: 600,
-              textTransform: "uppercase",
-            }}
-          >
-            {dateParts.weekday}
-          </span>
-          <span
-            style={{
-              color: "var(--dg-color-text-inverse)",
-              fontSize: 24,
-              fontWeight: 600,
-              lineHeight: 1,
-            }}
-          >
-            {dateParts.day}
-          </span>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          gap: 14,
-          marginTop: 22,
-          minHeight: 0,
-        }}
-      >
-        <HeroPillRow segment={item.segment} inverse />
-        {item.segment.focusAreaName ? (
-          <HeroInfoRow icon={<MapPin size={18} />} text={item.segment.focusAreaName} />
-        ) : null}
-        <ScheduleNotesLine
-          marks={item.dayNoteMarks}
-          indicatorTypes={indicatorTypes}
-          testId="user-dashboard-hero-notes"
-          inverse
-        />
-        {showsPreviousLabel(item) ? (
-          <div
-            aria-label={`Previous shift: ${item.previousText ?? item.previousLabel}`}
-            style={{
-              color: "rgba(255,255,255,0.82)",
-              fontSize: "var(--dg-type-metadata-size)",
-              whiteSpace: "pre-line",
-            }}
-          >
-            {item.previousText ?? `Was ${item.previousLabel}`}
-          </div>
-        ) : null}
-        {formatSegmentTimeRange(item.segment) ? (
-          <div
-            style={{
-              alignItems: "center",
-              display: "flex",
-              gap: 12,
-              justifyContent: "space-between",
-            }}
-          >
-            <HeroInfoRow
-              icon={<Clock3 size={20} />}
-              text={formatSegmentTimeRange(item.segment) ?? ""}
-            />
-            {timing ? (
-              <span
-                style={{
-                  color: "rgba(255,255,255,0.78)",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {timing.label}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-        {timing?.progress != null ? (
-          <div
-            aria-hidden
-            style={{
-              background: "rgba(255,255,255,0.2)",
-              borderRadius: 999,
-              height: 6,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                background: "var(--dg-color-text-inverse)",
-                borderRadius: 999,
-                height: "100%",
-                width: `${Math.round(timing.progress * 100)}%`,
-              }}
-            />
-          </div>
-        ) : null}
-        <div
-          data-testid="user-dashboard-hero-bottom-stack"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            // Pinning to the bottom only reads right for a single shift — with
-            // a double shift there's more content to show, so let it flow
-            // naturally (the surrounding column's own gap:14 already spaces it
-            // from the progress bar above) instead of stacking an extra margin
-            // on top of that gap, which left far more space above the
-            // "Working with" pill than the gap:12 below it to the next segment.
-            marginTop: followUpItems.length > 0 ? 0 : "auto",
-          }}
-        >
-          <ShiftmatesRow
-            items={shiftmates}
-            inverse
-            style={{
-              marginLeft: HERO_WORKING_WITH_EDGE,
-              marginRight: HERO_WORKING_WITH_EDGE,
-              ...(followUpItems.length === 0 ? { marginBottom: HERO_WORKING_WITH_EDGE } : {}),
-            }}
-          />
-          {followUpItems.map((followUpItem, index) => (
-            <HeroSplitShiftSegment
-              item={followUpItem}
-              key={followUpItem.key}
-              timing={followUpTimings[index] ?? null}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function ScheduleEmptyState({
   isMobile,
   periodLabel,
@@ -2345,445 +1868,6 @@ function ScheduleEmptyState({
         ...style,
       }}
     />
-  );
-}
-
-function HeroEmptyState({ style }: { style?: CSSProperties }) {
-  return (
-    <section
-      className="dg-card"
-      data-testid="user-dashboard-hero-empty"
-      style={{ display: "flex", flexDirection: "column", minWidth: 0, width: "100%", ...style }}
-    >
-      <SectionHeader title="Up next" />
-      <div
-        className="dg-card-body"
-        style={{
-          display: "flex",
-          flex: 1,
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "16px 18px",
-        }}
-      >
-        <EmptyState
-          size="inline"
-          title="No upcoming shifts"
-          description="Your next shift will show up here once it's published."
-          style={{ flex: 1 }}
-        />
-      </div>
-    </section>
-  );
-}
-
-function HeroInfoRow({ icon, text }: { icon: ReactNode; text: string }) {
-  return (
-    <div
-      style={{
-        alignItems: "center",
-        color: "rgba(255,255,255,0.82)",
-        display: "flex",
-        gap: 8,
-        minWidth: 0,
-      }}
-    >
-      {/* lucide glyphs (MapPin especially) draw with a few px of empty margin
-          inside their own viewBox, so a flush icon reads as inset compared to
-          the solid-edged text/pills/bar above and below it in this column —
-          nudge left to compensate. */}
-      <span style={{ display: "inline-flex", flexShrink: 0, marginLeft: -2 }}>{icon}</span>
-      <span
-        style={{
-          fontSize: 15,
-          fontWeight: 600,
-          minWidth: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {text}
-      </span>
-    </div>
-  );
-}
-
-function HeroPillRow({
-  segment,
-  inverse = false,
-}: {
-  segment: DashboardScheduleSegment;
-  inverse?: boolean;
-}) {
-  const showShiftPill = shouldShowShiftPill(segment);
-  const showTypeLabel =
-    Boolean(segment.typeLabel) &&
-    normalizeDisplayLabel(segment.typeLabel) !== normalizeDisplayLabel(segment.title);
-
-  if (!showTypeLabel && !showShiftPill && !segment.isMentored) {
-    return null;
-  }
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {showTypeLabel ? (
-        <div
-          style={{
-            color: inverse ? "var(--dg-color-text-inverse)" : "var(--dg-color-text-primary)",
-            fontSize: inverse ? 20 : 15,
-            fontWeight: 600,
-            lineHeight: 1.1,
-          }}
-        >
-          {segment.typeLabel}
-        </div>
-      ) : null}
-      <div
-        style={{
-          alignItems: "center",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 8,
-        }}
-      >
-        {showShiftPill ? <ShiftPill segment={segment} /> : null}
-        {segment.isMentored ? <MentoredPill inverse={inverse} /> : null}
-      </div>
-    </div>
-  );
-}
-
-function ShiftPill({ segment }: { segment: DashboardScheduleSegment }) {
-  return (
-    <span
-      style={{
-        background: segment.backgroundColor,
-        border: FILLED_PILL_BORDER,
-        borderRadius: 7,
-        color: segment.textColor,
-        display: "inline-flex",
-        fontSize: 12,
-        fontWeight: 600,
-        lineHeight: 1.3,
-        maxWidth: "100%",
-        padding: "7px 10px",
-      }}
-    >
-      <span
-        style={{
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {segment.chipLabel}
-      </span>
-    </span>
-  );
-}
-
-function MentoredPill({ inverse = false }: { inverse?: boolean }) {
-  return (
-    <span
-      style={{
-        background: inverse ? "rgba(255,255,255,0.16)" : "var(--dg-color-bg-secondary)",
-        border: inverse ? "1px solid rgba(255,255,255,0.24)" : "1px solid var(--dg-color-border)",
-        borderRadius: 7,
-        color: inverse ? "var(--dg-color-text-inverse)" : "var(--dg-color-text-secondary)",
-        display: "inline-flex",
-        fontSize: 12,
-        fontWeight: 600,
-        lineHeight: 1,
-        padding: "7px 10px",
-      }}
-    >
-      Mentored
-    </span>
-  );
-}
-
-// A "Shift N" position label — inspired by the mobile split-shift badge
-// (SplitShiftBadge in apps/mobile/src/features/schedule/components/SplitShift.tsx),
-// but spelling out each segment's position instead of just a "N shifts"
-// count. `inverse` for the hero's gradient background; the default
-// (brand-token) styling matches mobile's own non-inverse badge for use on a
-// normal card surface (e.g. the "Your Week" list).
-function SplitShiftBadge({ inverse = false, label }: { inverse?: boolean; label: string }) {
-  return (
-    <span
-      style={{
-        alignItems: "center",
-        background: inverse ? "rgba(255,255,255,0.16)" : "var(--dg-color-brand-bg)",
-        border: inverse
-          ? "1px solid rgba(255,255,255,0.28)"
-          : "1px solid var(--dg-color-brand-border)",
-        borderRadius: 999,
-        color: inverse ? "var(--dg-color-text-inverse)" : "var(--dg-color-brand)",
-        display: "inline-flex",
-        flexShrink: 0,
-        fontSize: 13,
-        fontWeight: 700,
-        gap: 5,
-        padding: "6px 12px",
-      }}
-    >
-      <Layers size={14} />
-      {label}
-    </span>
-  );
-}
-
-// A same-day, later-segment shift (a "double shift"). Sits directly on the
-// hero gradient with a dashed divider above it, matching the mobile hero's
-// inline SplitShiftSegmentList (variant="hero") instead of a boxed sub-card.
-// Sized close to the featured segment above it (not a small caption) so the
-// card reads as one continuous shift, not a big headline plus fine print.
-function HeroSplitShiftSegment({
-  item,
-  timing,
-}: {
-  item: DashboardScheduleItem;
-  timing: HeroTiming | null;
-}) {
-  const timeRange = formatSegmentTimeRange(item.segment);
-
-  return (
-    <div
-      data-testid="user-dashboard-hero-secondary-shift"
-      style={{
-        borderTop: "1px dashed rgba(255,255,255,0.24)",
-        color: "rgba(255,255,255,0.86)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-        paddingTop: 16,
-      }}
-    >
-      <div
-        style={{
-          alignItems: "flex-start",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          justifyContent: "space-between",
-          minWidth: 0,
-        }}
-      >
-        <div
-          style={{
-            alignItems: "center",
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            minWidth: 0,
-          }}
-        >
-          <span
-            style={{
-              color: "var(--dg-color-text-inverse)",
-              fontSize: 20,
-              fontWeight: 600,
-              lineHeight: 1.15,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {item.segment.title}
-          </span>
-          <SplitShiftBadge inverse label={`Shift ${item.segmentIndex + 1}`} />
-        </div>
-        {timeRange || timing ? (
-          <div style={{ display: "flex", flexDirection: "column", flexShrink: 0, gap: 3 }}>
-            {timeRange ? (
-              <span
-                style={{
-                  color: "var(--dg-color-text-inverse)",
-                  fontSize: 16,
-                  fontWeight: 700,
-                  textAlign: "right",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {timeRange}
-              </span>
-            ) : null}
-            {timing ? (
-              <span
-                style={{
-                  color: "rgba(255,255,255,0.78)",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  textAlign: "right",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {timing.label}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <HeroPillRow segment={item.segment} inverse />
-      {item.segment.focusAreaName ? (
-        <HeroInfoRow icon={<MapPin size={18} />} text={item.segment.focusAreaName} />
-      ) : null}
-    </div>
-  );
-}
-
-function ShiftmatesRow({
-  inverse = false,
-  items,
-  style,
-}: {
-  inverse?: boolean;
-  items: DashboardScheduleItem[];
-  style?: CSSProperties;
-}) {
-  const { resolvedTheme } = useTheme();
-  const isDarkTheme = resolvedTheme === "dark";
-
-  if (items.length === 0) {
-    return null;
-  }
-
-  const visibleItems = items.slice(0, 3);
-  const overflowCount = items.length - visibleItems.length;
-  const collaboratorBackground = inverse
-    ? isDarkTheme
-      ? DASHBOARD_HERO_COLLABORATOR_BG_DARK
-      : DASHBOARD_HERO_COLLABORATOR_BG_LIGHT
-    : "var(--dg-color-bg-secondary)";
-
-  return (
-    <div
-      className="dg-continuous-corners"
-      data-testid="user-dashboard-working-with"
-      style={{
-        ...continuousCorners(HERO_WORKING_WITH_RADIUS),
-        alignItems: "center",
-        background: collaboratorBackground,
-        border: inverse
-          ? "1px solid rgba(255,255,255,0.14)"
-          : "1px solid var(--dg-color-border-light)",
-        color: inverse ? "rgba(255,255,255,0.84)" : "var(--dg-color-text-secondary)",
-        display: "flex",
-        gap: 10,
-        justifyContent: "space-between",
-        marginBottom: 6,
-        marginTop: 6,
-        padding: "9px 14px",
-        ...style,
-      }}
-    >
-      <div
-        style={{
-          alignItems: "center",
-          display: "flex",
-          flex: 1,
-          gap: 9,
-          minWidth: 0,
-        }}
-      >
-        <Users color={inverse ? "rgba(255,255,255,0.76)" : undefined} size={22} />
-        <span
-          style={{
-            flexShrink: 1,
-            fontSize: 15,
-            fontWeight: 600,
-            lineHeight: "21px",
-          }}
-        >
-          Working with
-        </span>
-      </div>
-      <div
-        data-testid="user-dashboard-shiftmate-avatar-stack"
-        style={{
-          alignItems: "center",
-          display: "flex",
-          flexShrink: 0,
-          minWidth: 0,
-        }}
-      >
-        {visibleItems.map((item, index) => {
-          const avatarTone = getAvatarTone(item.avatarSeed, isDarkTheme);
-
-          return (
-            <MaybeHint key={item.employeeId} content={item.employeeName}>
-              <span
-                data-testid="user-dashboard-shiftmate-avatar-frame"
-                style={{
-                  background: collaboratorBackground,
-                  borderRadius: 999,
-                  display: "inline-flex",
-                  flexShrink: 0,
-                  height: 42,
-                  marginLeft: index === 0 ? 0 : DASHBOARD_HERO_AVATAR_OVERLAP,
-                  padding: 2,
-                  width: 42,
-                }}
-              >
-                <span
-                  data-testid="user-dashboard-shiftmate-avatar"
-                  style={{
-                    ...getAvatarTypography(38),
-                    alignItems: "center",
-                    background: avatarTone.backgroundColor,
-                    border: `1px solid ${avatarTone.borderColor}`,
-                    borderRadius: 19,
-                    color: avatarTone.textColor,
-                    display: "inline-flex",
-                    height: 38,
-                    justifyContent: "center",
-                    width: 38,
-                  }}
-                >
-                  {getAvatarInitials(item.employeeName)}
-                </span>
-              </span>
-            </MaybeHint>
-          );
-        })}
-        {overflowCount > 0 ? (
-          <span
-            data-testid="user-dashboard-shiftmate-overflow-frame"
-            style={{
-              alignItems: "center",
-              background: collaboratorBackground,
-              borderRadius: 999,
-              display: "inline-flex",
-              flexShrink: 0,
-              height: 42,
-              marginLeft: visibleItems.length > 0 ? DASHBOARD_HERO_AVATAR_OVERLAP : 0,
-              padding: 2,
-              width: 42,
-            }}
-          >
-            <span
-              data-testid="user-dashboard-shiftmate-overflow"
-              style={{
-                alignItems: "center",
-                background: "#DBEAFE",
-                border: "1px solid #93C5FD",
-                borderRadius: 19,
-                color: "#1D4ED8",
-                display: "inline-flex",
-                fontSize: 14,
-                fontWeight: 600,
-                height: 38,
-                justifyContent: "center",
-                width: 38,
-              }}
-            >
-              +{overflowCount}
-            </span>
-          </span>
-        ) : null}
-      </div>
-    </div>
   );
 }
 
@@ -3256,116 +2340,6 @@ function AvailableShiftActionCard({
   );
 }
 
-function WeekShiftRow({
-  indicatorTypes,
-  item,
-  showSegmentLabel = false,
-}: {
-  indicatorTypes: DashboardContentProps["indicatorTypes"];
-  item: DashboardScheduleItem;
-  showSegmentLabel?: boolean;
-}) {
-  const timeRange = formatSegmentTimeRange(item.segment);
-  return (
-    <div
-      style={{
-        alignItems: "center",
-        display: "flex",
-        gap: 12,
-        minWidth: 0,
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            alignItems: "center",
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            style={{
-              alignItems: "center",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 8,
-              minWidth: 0,
-            }}
-          >
-            <div
-              style={{
-                color: "var(--dg-color-text-primary)",
-                fontSize: 15,
-                fontWeight: 600,
-                minWidth: 0,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {item.segment.isAbsence
-                ? (item.segment.typeLabel ?? item.segment.title)
-                : item.segment.title}
-            </div>
-            {item.changeBadge ? <ChangeBadgePill badge={item.changeBadge} /> : null}
-            {showSegmentLabel && !item.segment.isAbsence ? (
-              <SplitShiftBadge label={`Shift ${item.segmentIndex + 1}`} />
-            ) : null}
-          </div>
-          {timeRange ? (
-            <div
-              className="dg-tabular-nums"
-              style={{
-                alignItems: "center",
-                color: "var(--dg-color-text-muted)",
-                display: "flex",
-                flexShrink: 0,
-                fontSize: 12,
-                fontWeight: 600,
-                gap: 5,
-              }}
-            >
-              <Clock3 size={15} />
-              {timeRange}
-            </div>
-          ) : null}
-        </div>
-        <WeekPillRow segment={item.segment} />
-        {item.segment.focusAreaName ? (
-          <div
-            style={{
-              color: "var(--dg-color-text-muted)",
-              fontSize: 12,
-              marginTop: 4,
-            }}
-          >
-            {item.segment.focusAreaName}
-          </div>
-        ) : null}
-        <ScheduleNotesLine
-          marks={item.noteMarks}
-          indicatorTypes={indicatorTypes}
-          testId="user-dashboard-week-notes"
-        />
-        {showsPreviousLabel(item) ? (
-          item.previousChange ? (
-            <ShiftChangeWas change={item.previousChange} className="mt-1" />
-          ) : (
-            <div
-              aria-label={`Previous shift: ${item.previousLabel}`}
-              style={{ color: "var(--dg-color-text-muted)", fontSize: 12, marginTop: 4 }}
-            >
-              Was {item.previousLabel}
-            </div>
-          )
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 /** Notes spelled out, each name after its dot; wraps rather than truncates. */
 function ScheduleNotesLine({
   indicatorTypes,
@@ -3418,49 +2392,6 @@ function ScheduleNotesLine({
       })}
     </div>
   );
-}
-
-function WeekPillRow({ segment }: { segment: DashboardScheduleSegment }) {
-  // Absence rows show "Absence" as the title above (see WeekShiftRow) and always
-  // pair it with the specific colored pill (e.g. "Sick") below, matching the
-  // mobile app's Absence-eyebrow-then-pill treatment.
-  const showShiftPill = segment.isAbsence || shouldShowShiftPill(segment);
-
-  if (!showShiftPill && !segment.isMentored) {
-    return null;
-  }
-
-  return (
-    <div
-      data-testid="user-dashboard-week-pills"
-      style={{
-        alignItems: "center",
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 8,
-        marginTop: 8,
-      }}
-    >
-      {showShiftPill ? <ShiftPill segment={segment} /> : null}
-      {segment.isMentored ? <MentoredPill /> : null}
-    </div>
-  );
-}
-
-function shouldShowShiftPill(segment: DashboardScheduleSegment): boolean {
-  const chipLabel = normalizeDisplayLabel(segment.chipLabel);
-  if (!chipLabel) {
-    return false;
-  }
-
-  return (
-    chipLabel !== normalizeDisplayLabel(segment.title) &&
-    chipLabel !== normalizeDisplayLabel(segment.typeLabel)
-  );
-}
-
-function normalizeDisplayLabel(value: string | null | undefined): string {
-  return value?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
 }
 
 function AsyncActionButton({
@@ -3605,12 +2536,6 @@ function buildVolunteerInput(
   };
 }
 
-function formatSegmentTimeRange(segment: DashboardScheduleSegment): string | null {
-  return segment.startTime && segment.endTime
-    ? `${formatTime12h(segment.startTime)} - ${formatTime12h(segment.endTime)}`
-    : null;
-}
-
 function formatAssignmentTimeRange(assignment: AssignmentDefinition | null): string | null {
   return assignment?.defaultStartTime && assignment.defaultEndTime
     ? `${formatTime12h(assignment.defaultStartTime)} - ${formatTime12h(assignment.defaultEndTime)}`
@@ -3746,14 +2671,6 @@ function getDateParts(date: Date): {
     month: new Intl.DateTimeFormat("en-US", { month: "short" }).format(date),
     weekday: DAY_NAMES[date.getDay()],
   };
-}
-
-function getHeroStatusLabel(status: HeroStatus): string {
-  if (status === "active") return "On duty";
-  if (status === "away") return "Away";
-  if (status === "upcoming") return "Upcoming";
-  if (status === "scheduled") return "Scheduled";
-  return "Scheduled";
 }
 
 function formatEmployeeName(employee: Employee): string {

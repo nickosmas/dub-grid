@@ -1383,6 +1383,7 @@
         hours figure, and two weeks of rows (always 2 weeks, no toggle) in
         every state: past, today, two shifts, overnight, absences and runs of
         days, Away, first day, corrected, changed, new, and request marks.
+        61f brings back a 2 Weeks | Month switch (owner, 2026-12-02).
   - [ ] 61b. **The shift card** - every state from the canvas: on duty, later,
         tomorrow, done, two shifts, overnight, left early, arrived late,
         whole-day absence, day off, called off, Away, first day, nothing
@@ -1391,11 +1392,34 @@
         and Hours sit under each shift, not in a strip, and each shift of a
         two-shift day is its own box with its own Working with (owner,
         2026-12-01).
+    - [x] 61b1. **The card and every day state** - a plain card beside the
+          floating card for the day picked in the rows (today's or the next
+          shift until one is clicked): on duty, later, tomorrow, done, two
+          shifts boxed, overnight, left early, arrived late, whole-day
+          absence, day off, Away, first day, nothing scheduled. The detail
+          line under each shift, Mentored, notes, Working with per shift,
+          Changed and New, and See before in a popup.
+    - [ ] 61b2. **Requests and publisher** - Published by (the name left out
+          when Settings > Display hides it), Drop shift and Swap through the
+          Schedule page's request flows, a request already open with Cancel
+          request and View in Requests, and the called off, picked up and
+          swapped states.
   - [ ] 61c. **Staff lists** - Open shifts for you and Your requests beside
-        the card, with dashed empty states.
+        the card, with dashed empty states. Staff with nothing scheduled still
+        see both beside the full-page empty state (owner, 2026-12-02).
   - [ ] 61d. **Managers on one screen** - Team coverage beside Your hours in
         the card; a compact next-shift card, Needs you, Coverage by focus area,
         Open gaps with Fill only when someone fits, and Recent activity. The
-        My schedule | Team switch goes.
+        My schedule | Team switch goes. A manager with nothing scheduled gets
+        no card but keeps the team sections (owner, 2026-12-01).
   - [ ] 61e. **Narrow widths** - on a tablet or phone browser the card becomes
         a band above the page.
+  - [ ] 61f. **Month** - a 2 Weeks | Month switch in the card, as the open
+        iPhone Duo has. Month keeps the floating card (the month's hours; for
+        staff each shift type's count and the next shift, for managers Your
+        hours beside Team coverage and Needs you) and fills the page with the
+        month: each day's shifts as cards in their own color with name, time
+        and focus area, a run of whole-day absence days as one bar per week,
+        days outside the month shaded. Clicking a day opens its shift card in
+        a popup. Coverage by focus area, Open gaps and Recent activity stay in
+        2 Weeks. Design: M2 on the canvas (owner, 2026-12-02).
