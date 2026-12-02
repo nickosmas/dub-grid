@@ -28,6 +28,7 @@ export function DropdownPicker<Value extends string>({
   style,
   size = "regular",
   onTint = false,
+  labelMinWidth,
 }: DropdownPickerProps<Value>) {
   const { resolvedTheme } = useThemeMode();
   const chosen = options.find((option) => option.value === value)?.label ?? value;
@@ -37,7 +38,10 @@ export function DropdownPicker<Value extends string>({
       <Menu
         label={
           <HStack
-            modifiers={size === "large" ? [frame({ height: LARGE_LABEL_HEIGHT })] : []}
+            modifiers={[
+              ...(size === "large" ? [frame({ height: LARGE_LABEL_HEIGHT })] : []),
+              ...(labelMinWidth != null ? [frame({ minWidth: labelMinWidth })] : []),
+            ]}
             spacing={6}
           >
             {/* A large segmented control's own label: 16pt medium. SwiftUI's
