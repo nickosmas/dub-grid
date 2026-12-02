@@ -78,7 +78,10 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
     await db.query("BEGIN");
     await db.query(migration("140_realtime_private_broadcast.sql"));
     await db.query(migration("141_postgres_changes_publication_empty.sql"));
-    await db.query(`CREATE TEMP TABLE seen ON COMMIT DROP AS SELECT id FROM realtime.messages`);
+    // A keyed table and NOT EXISTS: NOT IN against a large realtime.messages spills past
+    // work_mem into a per-row scan that ran for an hour while holding 140's locks.
+    await db.query(`CREATE TEMP TABLE seen (id uuid PRIMARY KEY) ON COMMIT DROP`);
+    await db.query(`INSERT INTO seen SELECT id FROM realtime.messages`);
   });
   afterEach(async () => {
     await db.query("RESET ROLE").catch(() => undefined);
@@ -87,8 +90,8 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
 
   async function sent() {
     const { rows } = await db.query<{ topic: string; payload: Record<string, unknown> }>(
-      `SELECT topic, payload FROM realtime.messages
-        WHERE id NOT IN (SELECT id FROM seen) ORDER BY topic`,
+      `SELECT topic, payload FROM realtime.messages m
+        WHERE NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) ORDER BY topic`,
     );
     await db.query(`INSERT INTO seen SELECT id FROM realtime.messages ON CONFLICT DO NOTHING`);
     return rows.map(({ topic, payload }) => ({
@@ -129,8 +132,8 @@ describe.runIf(reachable)("private Broadcast topics (140 and 141, live DB)", () 
       [viewer, calmHaven],
     );
     const { rows } = await db.query<{ payload: { view_stamps?: { user_id: string }[] } }>(
-      `SELECT payload FROM realtime.messages
-        WHERE id NOT IN (SELECT id FROM seen) AND topic = $1`,
+      `SELECT payload FROM realtime.messages m
+        WHERE NOT EXISTS (SELECT 1 FROM seen s WHERE s.id = m.id) AND topic = $1`,
       [`org:${calmHaven}`],
     );
     expect(rows[0]?.payload.view_stamps?.map((stamp) => stamp.user_id)).toEqual([viewer]);
