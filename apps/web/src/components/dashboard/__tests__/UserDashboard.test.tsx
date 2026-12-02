@@ -554,6 +554,80 @@ describe("UserDashboard", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers Drop shift and Swap on a shift ahead, or the request already made", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
+    try {
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const tomorrowKey = formatDateKey(tomorrow);
+      const shiftMap = makeShiftMap(tomorrowKey);
+      const base = makeProps({
+        allShifts: shiftMap,
+        currentPeriodShifts: shiftMap,
+        periodDates: [today, tomorrow],
+        periodEnd: tomorrow,
+        periodStart: today,
+        publishedDateRanges: [
+          {
+            startDate: tomorrowKey,
+            endDate: tomorrowKey,
+            publishedAt: "2026-05-01T22:30:00.000Z",
+            publishedBy: null,
+          },
+        ],
+      });
+
+      const { unmount } = render(<UserDashboard {...base} />);
+      let shiftCard = screen.getByTestId("home-shift-card");
+      expect(within(shiftCard).getByRole("link", { name: "Drop shift" })).toHaveAttribute(
+        "href",
+        `/schedule?date=${tomorrowKey}&request=drop`,
+      );
+      expect(within(shiftCard).getByRole("link", { name: "Swap" })).toHaveAttribute(
+        "href",
+        `/schedule?date=${tomorrowKey}&request=swap`,
+      );
+      expect(within(shiftCard).getByTestId("home-shift-card-published")).toHaveTextContent(
+        /^Published May 1 at/,
+      );
+      unmount();
+
+      const props = {
+        ...base,
+        shiftRequests: {
+          ...base.shiftRequests,
+          myRequests: [
+            makeShiftRequest({
+              id: "my-swap",
+              requesterEmpId: "emp-1",
+              requesterShiftDate: tomorrowKey,
+              targetEmpId: "emp-2",
+              targetName: "Jordan Lee",
+            }),
+          ],
+        },
+      };
+      render(<UserDashboard {...props} />);
+      shiftCard = screen.getByTestId("home-shift-card");
+      expect(within(shiftCard).queryByRole("link", { name: "Drop shift" })).not.toBeInTheDocument();
+      const request = within(shiftCard).getByTestId("home-shift-card-request");
+      expect(request).toHaveTextContent("You asked Jordan Lee to swap this shift.");
+      expect(request).toHaveTextContent("Waiting for Jordan Lee");
+      expect(within(request).getByRole("link", { name: "View in Requests" })).toHaveAttribute(
+        "href",
+        "/schedule?requests=mine",
+      );
+      fireEvent.click(within(request).getByRole("button", { name: "Cancel request" }));
+      await waitFor(() => {
+        expect(props.shiftRequests.cancel).toHaveBeenCalledWith("my-swap", "emp-1");
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps a deleted published shift visible in Your Week history", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);

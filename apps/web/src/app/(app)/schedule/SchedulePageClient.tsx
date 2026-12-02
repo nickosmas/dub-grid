@@ -1,5 +1,6 @@
 "use client";
 
+import { parseShiftRequestParam, type ShiftRequestParam } from "./_lib/shift-request-link";
 import {
   entryAbsenceSpan,
   layoutEntryAbsence,
@@ -594,10 +595,13 @@ function parseDateParam(value: string | null): string | null {
 function SchedulerContent({
   initialDate,
   openRequests,
+  openShiftRequest = null,
   onDeepLinkHandled,
 }: {
   /** A `YYYY-MM-DD` the page should open on, from an alert or a link. */
   initialDate: string | null;
+  /** Open the viewer's own cell on `initialDate` in this request panel. */
+  openShiftRequest?: ShiftRequestParam | null;
   /** Open the request board on this tab on arrival. */
   openRequests: RequestsParam | null;
   /** Called once the parameters were applied, so the caller can clear them. */
@@ -914,6 +918,11 @@ function SchedulerContent({
   // from the schedule itself) moves the grid and opens the board the same way
   // a fresh load does; the caller then clears the parameters from the URL.
   const deepLinkKey = `${initialDate ?? ""}|${openRequests ?? ""}`;
+  // Applied once the week, the staff and the requests have loaded (see below).
+  const [pendingShiftRequest, setPendingShiftRequest] = useState<{
+    date: string;
+    mode: ShiftRequestParam;
+  } | null>(initialDate && openShiftRequest ? { date: initialDate, mode: openShiftRequest } : null);
   const handledDeepLinkRef = useRef(deepLinkKey);
   useEffect(() => {
     if (deepLinkKey === "|") {
@@ -923,13 +932,16 @@ function SchedulerContent({
     if (handledDeepLinkRef.current !== deepLinkKey) {
       handledDeepLinkRef.current = deepLinkKey;
       if (initialDate) setWeekStart(getWeekStart(parseLocalDateKey(initialDate)));
+      if (initialDate && openShiftRequest) {
+        setPendingShiftRequest({ date: initialDate, mode: openShiftRequest });
+      }
       if (openRequests) {
         setRequestBoardTab(openRequests);
         setShowRequestBoard(true);
       }
     }
     onDeepLinkHandled();
-  }, [deepLinkKey, initialDate, openRequests, onDeepLinkHandled]);
+  }, [deepLinkKey, initialDate, openRequests, openShiftRequest, onDeepLinkHandled]);
 
   const currentEmpId = useMemo(
     () => (authUser ? (employees.find((e) => e.userId === authUser.id)?.id ?? null) : null),
@@ -9291,6 +9303,35 @@ function SchedulerContent({
   // ── Loading / error states ───────────────────────────────────────────────────
 
   const isLoading = orgLoading || empLoading || scheduleLoading;
+
+  // The Home's Drop shift and Swap land here: open the viewer's own cell in
+  // that request panel once everything it checks has loaded. A shift that can
+  // no longer be requested just shows the day.
+  useEffect(() => {
+    if (!pendingShiftRequest || isLoading || shiftRequests.loading) return;
+    setPendingShiftRequest(null);
+    const emp = currentEmpId ? scheduleEmployees.find((e) => e.id === currentEmpId) : null;
+    const date = parseLocalDateKey(pendingShiftRequest.date);
+    if (!emp || shiftRequestMenuStateFor(emp.id, date) !== "request") return;
+    startEditSession({
+      empId: emp.id,
+      empName: getEmployeeDisplayName(emp),
+      date,
+      empFocusAreaIds: emp.focusAreaIds,
+      empCertificationId: emp.certificationId,
+      empRoleIds: emp.roleIds,
+      activeFocusAreaId: emp.focusAreaIds[0] ?? null,
+      requestMode: pendingShiftRequest.mode === "drop" ? "coverage" : "swap",
+    });
+  }, [
+    currentEmpId,
+    isLoading,
+    pendingShiftRequest,
+    scheduleEmployees,
+    shiftRequestMenuStateFor,
+    shiftRequests.loading,
+    startEditSession,
+  ]);
   // Settings that disagree with the staff and shifts loaded beside them reload
   // once, then show the recovery screen rather than an empty or "?" grid.
   const referencedAssignmentIds = useMemo(
@@ -11015,7 +11056,8 @@ export default function SchedulerPageClient() {
   const searchParams = useSearchParams();
   const initialDate = parseDateParam(searchParams.get("date"));
   const openRequests = parseRequestsParam(searchParams.get("requests"));
-  const hasDeepLink = initialDate !== null || openRequests !== null;
+  const openShiftRequest = parseShiftRequestParam(searchParams.get("request"));
+  const hasDeepLink = initialDate !== null || openRequests !== null || openShiftRequest !== null;
   // Once applied, the parameters leave the URL so a later navigation or a
   // refresh does not replay them.
   const clearDeepLink = useCallback(() => {
@@ -11028,6 +11070,7 @@ export default function SchedulerPageClient() {
         <SchedulerContent
           initialDate={initialDate}
           openRequests={openRequests}
+          openShiftRequest={openShiftRequest}
           onDeepLinkHandled={clearDeepLink}
         />
       </SetupGuard>
