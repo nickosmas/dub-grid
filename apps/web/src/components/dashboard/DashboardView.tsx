@@ -315,7 +315,9 @@ export default function DashboardView({
   }, [isUserDashboardMode]);
 
   // ─── View mode + period navigation ─────────────────────
-  const [viewMode, setViewMode] = useState<ViewMode>("week");
+  // The staff Home always shows 2 weeks (owner, 2026-12-01); managers choose.
+  const [chosenViewMode, setViewMode] = useState<ViewMode>("week");
+  const viewMode: ViewMode = isUserDashboardMode ? "2weeks" : chosenViewMode;
   const periodDays = viewMode === "2weeks" ? 14 : 7;
   const overtimeThreshold = getDashboardOvertimeThreshold(periodDays);
 
@@ -951,9 +953,11 @@ export default function DashboardView({
     paddingBottom: userLockLayout ? 0 : isMobile ? 16 : isTablet ? 24 : 32,
     // The canonical page gutter, shared with the header logo and every other
     // page so the logo stays put across routes (see globals.css).
-    paddingLeft: "var(--dg-page-gutter)",
+    // The staff Home's card sits at the window's left edge, inset like the
+    // canvas, rather than inside the centered page column (item 61a).
+    paddingLeft: userLockLayout ? 20 : "var(--dg-page-gutter)",
     paddingRight: "var(--dg-page-gutter)",
-    maxWidth: 1560,
+    maxWidth: userLockLayout ? "none" : 1560,
     margin: "0 auto",
     width: "100%" as const,
     boxSizing: "border-box" as const,
@@ -977,11 +981,13 @@ export default function DashboardView({
   if (shiftsLoading) {
     return (
       <div style={{ fontFamily: "var(--font-sans)" }}>
-        <div className="no-print" style={stickyBarStyle}>
-          <div style={toolbarContainerStyle}>
-            <DashboardHeader {...headerProps} />
+        {isUserDashboardMode ? null : (
+          <div className="no-print" style={stickyBarStyle}>
+            <div style={toolbarContainerStyle}>
+              <DashboardHeader {...headerProps} />
+            </div>
           </div>
-        </div>
+        )}
         <div style={contentStyle}>
           <DashboardLoading
             isMobile={isMobile}
@@ -994,6 +1000,12 @@ export default function DashboardView({
   }
 
   // ─── Shared props for role-specific dashboards ─────────
+  // Impersonation keeps the gridmaster's identity under the target's
+  // permissions, so a personal greeting would name the wrong person. The
+  // banner above says whose view this is.
+  const greetingName = permissions.isImpersonating
+    ? null
+    : currentEmployee?.firstName?.trim() || authUser?.email?.split("@")[0] || null;
   const contentProps = {
     org,
     focusAreas,
@@ -1040,6 +1052,11 @@ export default function DashboardView({
     isMobile,
     isTablet,
     onExpandPanel: handleExpandPanel,
+    onPrevPeriod: handlePrev,
+    onNextPeriod: handleNext,
+    onThisPeriod: handleToday,
+    onViewModeChange: handleViewModeChange,
+    greetingName,
   };
 
   let DashboardContent;
@@ -1065,37 +1082,27 @@ export default function DashboardView({
           : {}),
       }}
     >
-      {/* Sticky toolbar */}
-      <div
-        className="no-print"
-        style={userLockLayout ? { ...toolbarContainerStyle, flexShrink: 0 } : stickyBarStyle}
-      >
-        {userLockLayout ? (
-          <DashboardHeader {...headerProps} />
-        ) : (
+      {/* The staff Home's card carries the period controls (item 61a). */}
+      {isUserDashboardMode ? null : (
+        <div className="no-print" style={stickyBarStyle}>
           <div style={toolbarContainerStyle}>
             <DashboardHeader {...headerProps} />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Content */}
       <div data-tour="dashboard-cards" style={contentStyle}>
-        <DashboardGreeting
-          // Impersonation keeps the gridmaster's identity under the target's
-          // permissions, so a personal greeting here would name the wrong
-          // person. The banner above says whose view this is.
-          name={
-            permissions.isImpersonating
-              ? null
-              : currentEmployee?.firstName?.trim() || authUser?.email?.split("@")[0] || null
-          }
-          now={currentTime}
-          userId={authUser?.id ?? null}
-          orgTimezone={org.timezone ?? null}
-          hasIncompleteWork={draftTotal > 0 || needsOrgSetup}
-          needsSetup={needsOrgSetup}
-        />
+        {isUserDashboardMode ? null : (
+          <DashboardGreeting
+            name={greetingName}
+            now={currentTime}
+            userId={authUser?.id ?? null}
+            orgTimezone={org.timezone ?? null}
+            hasIncompleteWork={draftTotal > 0 || needsOrgSetup}
+            needsSetup={needsOrgSetup}
+          />
+        )}
 
         {!isUserDashboardMode && (
           <DashboardHero

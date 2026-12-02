@@ -1372,3 +1372,30 @@
         over a limit, counted on the server from the published schedule.
   - [x] 60c2. **Request approval on mobile** - the mobile app's approval
         warns the same way, from the same server check.
+- [ ] 61. **Web Home like the phone's** - the web Home follows direction C
+      from the "Web Home harmonized with mobile" canvas: a floating blue card
+      on the left holds the date, the greeting, the week controls, the week's
+      hours and the week day by day; beside it the shift card shows everything
+      the phone's shift detail holds, with no Details view. Managers see their
+      own week and their team's on one screen, with no My schedule | Team
+      switch. Owner decisions, 2026-12-01.
+  - [x] 61a. **The floating card** - date, greeting, period arrows, the
+        hours figure, and two weeks of rows (always 2 weeks, no toggle) in
+        every state: past, today, two shifts, overnight, absences and runs of
+        days, Away, first day, corrected, changed, new, and request marks.
+  - [ ] 61b. **The shift card** - every state from the canvas: on duty, later,
+        tomorrow, done, two shifts, overnight, left early, arrived late,
+        whole-day absence, day off, called off, Away, first day, nothing
+        scheduled. Mentored, notes, Working with, Published by, Drop shift and
+        Swap, a request already open, and Before in a popup. Job, Focus area
+        and Hours sit under each shift, not in a strip, and each shift of a
+        two-shift day is its own box with its own Working with (owner,
+        2026-12-01).
+  - [ ] 61c. **Staff lists** - Open shifts for you and Your requests beside
+        the card, with dashed empty states.
+  - [ ] 61d. **Managers on one screen** - Team coverage beside Your hours in
+        the card; a compact next-shift card, Needs you, Coverage by focus area,
+        Open gaps with Fill only when someone fits, and Recent activity. The
+        My schedule | Team switch goes.
+  - [ ] 61e. **Narrow widths** - on a tablet or phone browser the card becomes
+        a band above the page.

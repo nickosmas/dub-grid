@@ -1,30 +1,18 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
+import {
+  formatHomeCoverageCaption as formatCoverageCaption,
+  formatHomeDateLine as formatDateLine,
+  formatHomeWeekCaption as formatWeekCaption,
+} from "@dubgrid/domain";
 import { getScheduleEntryAbsenceTypeId, isDeletedScheduleHistory } from "@dubgrid/schedule-core";
-import { formatHoursValue } from "../../schedule/lib/scheduleScreenHelpers";
 
-/** The greeting's first line for the hour of the day (0 to 23), in the organization's time zone. */
-export function getHomeGreeting(hour: number): string {
-  if (hour < 12) return "Good morning,";
-  if (hour < 18) return "Good afternoon,";
-  return "Good evening,";
-}
+export { getHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
+
+// The phone's header sets these lines as uppercase eyebrows; the wording is shared with web.
 
 /** Today as the line above the greeting: "MONDAY, NOV 30". */
 export function formatHomeDateLine(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const weekday = date.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  const monthName = date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
-  return `${weekday}, ${monthName} ${day}`.toUpperCase();
-}
-
-/**
- * The week's hours split for the big figure: the whole hours at full
- * strength, the decimal and "h" fainter ("32" and ".5h").
- */
-export function splitHoursFigure(hours: number): { whole: string; rest: string } {
-  const [whole, decimal] = formatHoursValue(Math.max(hours, 0)).split(".");
-  return { whole, rest: decimal ? `.${decimal}h` : "h" };
+  return formatDateLine(isoDate).toUpperCase();
 }
 
 /**
@@ -39,14 +27,10 @@ export function countScheduledShifts(entries: ReadonlyArray<MobileScheduleEntry>
 
 /** The line under the hours: "4 SHIFTS · NOV 29 - DEC 5", or "NOTHING SCHEDULED · …". */
 export function formatHomeWeekCaption(shiftCount: number, dates: string): string {
-  const shifts =
-    shiftCount === 0
-      ? "Nothing scheduled"
-      : `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"}`;
-  return `${shifts} · ${dates}`.toUpperCase();
+  return formatWeekCaption(shiftCount, dates).toUpperCase();
 }
 
 /** The Team view's line under coverage: "3 OPEN GAPS · NOV 29 - DEC 5". */
 export function formatHomeCoverageCaption(openGaps: number, dates: string): string {
-  return `${openGaps} ${openGaps === 1 ? "open gap" : "open gaps"} · ${dates}`.toUpperCase();
+  return formatCoverageCaption(openGaps, dates).toUpperCase();
 }
