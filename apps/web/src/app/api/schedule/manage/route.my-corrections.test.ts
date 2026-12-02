@@ -14,7 +14,10 @@ vi.mock("@/lib/api-auth", () => ({
 }));
 vi.mock("@/app/api/shared/schedule", () => ({
   fetchAssignmentIdByPairMap: vi.fn(),
-  fetchAssignmentLabelMap: vi.fn(),
+  fetchAssignmentIdAndLabelMaps: vi.fn(async () => ({
+    assignmentIdByPair: new Map(),
+    assignmentLabelMap: new Map(),
+  })),
 }));
 
 import { POST } from "./route";

@@ -2,11 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DbRecurringShift, DbScheduleCell } from "@/lib/db/types";
 import { scheduleStateLabel } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
+import { assignmentLabelMapFrom, segmentResolutionMapsFrom } from "@/app/api/shared/schedule";
 import {
-  fetchAssignmentLabelMap,
-  fetchSegmentResolutionMaps,
-  fetchShiftChangeResolvers,
-} from "@/app/api/shared/schedule";
+  fetchAbsenceTypes,
+  fetchAssignmentContext,
+  shiftChangeResolversFrom,
+} from "@/lib/server/schedule-context";
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import {
   cellStateToChangeDay,
@@ -46,16 +47,17 @@ function rowsOrThrow<T>(result: { data: unknown; error: unknown }): T[] {
 }
 
 async function loadLabelMaps(client: SupabaseClient, orgId: string) {
-  const [codeMap, resolution, absenceResult, shiftChangeResolvers] = await Promise.all([
-    fetchAssignmentLabelMap(client, orgId),
-    fetchSegmentResolutionMaps(client, orgId),
-    client.from("absence_types").select("id, name").eq("org_id", orgId),
-    fetchShiftChangeResolvers(client, orgId),
+  // One read of each, every lookup built from it.
+  const [context, absenceTypes] = await Promise.all([
+    fetchAssignmentContext(client, orgId),
+    fetchAbsenceTypes(client, orgId),
   ]);
-  const absenceTypeMap = new Map(
-    rowsOrThrow<{ id: number; name: string }>(absenceResult).map((row) => [row.id, row.name]),
-  );
-  return { codeMap, absenceTypeMap, shiftChangeResolvers, ...resolution };
+  return {
+    codeMap: assignmentLabelMapFrom(context),
+    absenceTypeMap: new Map(absenceTypes.map((type) => [type.id, type.name])),
+    shiftChangeResolvers: shiftChangeResolversFrom(context, absenceTypes),
+    ...segmentResolutionMapsFrom(context),
+  };
 }
 
 type LabelMaps = Awaited<ReturnType<typeof loadLabelMaps>>;

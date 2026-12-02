@@ -14,6 +14,8 @@ import {
 } from "@/lib/staff-validation";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import logger from "@/lib/logger";
+import { SHARED_ACCOUNT_NAME_MESSAGE } from "@/features/employees/server/account-name";
+import { belongsElsewhere } from "@/features/employees/server/shared-membership";
 
 const patchSchema = z.object({
   orgId: z.guid(),
@@ -96,6 +98,23 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (firstName !== undefined || lastName !== undefined) {
+      // With no staff record here, their name lives only on the account,
+      // which another organization shares; only they change it then
+      // (owner, 2026-12-02; F-209).
+      if (await belongsElsewhere(serviceClient, userId, orgId)) {
+        const { data: current, error: currentError } = await serviceClient
+          .from("profiles")
+          .select("first_name, last_name")
+          .eq("id", userId)
+          .maybeSingle();
+        if (currentError) throw currentError;
+        const renamed =
+          (firstName !== undefined && firstName !== (current?.first_name ?? "")) ||
+          (lastName !== undefined && lastName !== (current?.last_name ?? ""));
+        if (renamed) {
+          return buildStaffValidationErrorResponse({ firstName: SHARED_ACCOUNT_NAME_MESSAGE });
+        }
+      }
       const profileUpdate: Record<string, unknown> = {
         updated_at: new Date().toISOString(),
       };

@@ -13,6 +13,8 @@ const rowToEmployee = vi.fn();
 const validateStaffOrgReferences = vi.fn();
 
 const checkEmployeeEmailConflict = vi.fn();
+const mirrorManagerRenameToAccount = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => true));
+vi.mock("@/features/employees/server/account-name", () => ({ mirrorManagerRenameToAccount }));
 vi.mock("@/features/employees/server/contact-conflicts", () => ({
   checkEmployeeEmailConflict: (...args: unknown[]) => checkEmployeeEmailConflict(...args),
 }));
@@ -445,6 +447,28 @@ describe("mobile person route", () => {
       });
 
       expect(response.status).toBe(200);
+    });
+
+    it("carries a rename to the account through the shared rule, and leaves it alone otherwise", async () => {
+      requireMobileAuth.mockResolvedValue(makeAuth());
+      mockManagementMemberships([{ user_id: PERSON_USER_ID, department_ids: [8] }]);
+      updateMobileEmployeeDetailsRow.mockResolvedValue({ id: "row-1" });
+      const { PATCH } = await import("./person");
+      const params = { params: Promise.resolve({ id: "d660d308-4e0d-4daf-84fd-6753405e6740" }) };
+
+      await PATCH(patchRequest(), params);
+      expect(mirrorManagerRenameToAccount).not.toHaveBeenCalled();
+
+      const response = await PATCH(patchRequest({ firstName: "Minerva" }), {
+        params: Promise.resolve({ id: "d660d308-4e0d-4daf-84fd-6753405e6740" }),
+      });
+      expect(response.status).toBe(200);
+      expect(mirrorManagerRenameToAccount).toHaveBeenCalledWith(expect.anything(), {
+        userId: PERSON_USER_ID,
+        orgId: expect.any(String),
+        firstName: "Minerva",
+        lastName: "Diaz",
+      });
     });
 
     describe("focus area shifts (51i)", () => {

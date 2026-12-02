@@ -61,21 +61,39 @@ export async function fetchAssignmentContext(serviceClient: SupabaseClient, orgI
   };
 }
 
-/** Name lookups for describing shift changes, archived definitions included. */
-export async function fetchShiftChangeResolvers(
-  serviceClient: SupabaseClient,
-  orgId: string,
-): Promise<ShiftChangeResolvers> {
-  const [context, absenceResult] = await Promise.all([
-    fetchAssignmentContext(serviceClient, orgId),
-    orgDb(serviceClient, orgId).query("absence_types", (rows) => rows.select(ABSENCE_TYPE_COLS)),
-  ]);
-  if (absenceResult.error) throw absenceResult.error;
+export type AssignmentContext = Awaited<ReturnType<typeof fetchAssignmentContext>>;
+
+/** An organization's absence types, archived included. */
+export async function fetchAbsenceTypes(serviceClient: SupabaseClient, orgId: string) {
+  const { data, error } = await orgDb(serviceClient, orgId).query("absence_types", (rows) =>
+    rows.select(ABSENCE_TYPE_COLS),
+  );
+  if (error) throw error;
+  return ((data ?? []) as DbAbsenceType[]).map(rowToAbsenceType);
+}
+
+/** Shift-change name lookups from a context and absence types already read. */
+export function shiftChangeResolversFrom(
+  context: AssignmentContext,
+  absenceTypes: ReturnType<typeof rowToAbsenceType>[],
+): ShiftChangeResolvers {
   return buildShiftChangeResolvers({
     assignments: context.assignments,
     shiftCategories: context.shiftCategories,
     jobs: context.jobs,
     focusAreas: context.focusAreas,
-    absenceTypes: ((absenceResult.data ?? []) as DbAbsenceType[]).map(rowToAbsenceType),
+    absenceTypes,
   });
+}
+
+/** Name lookups for describing shift changes, archived definitions included. */
+export async function fetchShiftChangeResolvers(
+  serviceClient: SupabaseClient,
+  orgId: string,
+): Promise<ShiftChangeResolvers> {
+  const [context, absenceTypes] = await Promise.all([
+    fetchAssignmentContext(serviceClient, orgId),
+    fetchAbsenceTypes(serviceClient, orgId),
+  ]);
+  return shiftChangeResolversFrom(context, absenceTypes);
 }
