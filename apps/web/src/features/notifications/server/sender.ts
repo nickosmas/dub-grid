@@ -238,9 +238,14 @@ export async function sendNotification(
     .eq("channel", "email")
     .eq("metadata->>email_sent", "true")
     .gte("created_at", oneHourAgo);
+  // Security emails are about the account, so their cap spans organizations;
+  // any other cap is per organization, so a busy one can't silence another's
+  // emails to someone in both (F-209).
   const { count } = await (isSecurity
     ? sentThisHour.eq("category", "security")
-    : sentThisHour.neq("category", "security"));
+    : orgId
+      ? sentThisHour.neq("category", "security").eq("org_id", orgId)
+      : sentThisHour.neq("category", "security").is("org_id", null));
 
   if ((count ?? 0) >= (isSecurity ? MAX_SECURITY_EMAILS_PER_HOUR : MAX_EMAILS_PER_HOUR)) {
     logger.info({ userId, type }, "Email throttled — max hourly limit reached");
@@ -436,6 +441,7 @@ async function loadEmailReaders(
             .eq("channel", "email")
             .eq("metadata->>email_sent", "true")
             .neq("category", "security")
+            .eq("org_id", orgId)
             .gte("created_at", oneHourAgo)
             .order("id")
             .range(from, to),
