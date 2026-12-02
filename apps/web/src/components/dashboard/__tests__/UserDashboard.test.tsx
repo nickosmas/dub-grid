@@ -7,10 +7,23 @@ vi.hoisted(() => {
   process.env.TZ = "UTC";
 });
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { buildPerms } from "@dubgrid/authz";
 import UserDashboard from "@/components/dashboard/UserDashboard";
+
+vi.mock("@/features/schedule/client", () => ({
+  fetchMyCorrectedDates: async () => [],
+}));
+
+// The card asks for the viewer's corrected days (item 61a), so every render
+// needs a query client.
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderUi(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 import type { DashboardContentProps } from "@/components/dashboard/DashboardContentProps";
 import {
   getDashboardOvertimeThreshold,
@@ -474,24 +487,9 @@ describe("UserDashboard", () => {
         name: "Claim",
       }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Your week")).toBeInTheDocument();
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    const todayDateTile = screen.getByTestId("user-dashboard-date-tile-today");
-    const weekPills = within(myWeek).getAllByTestId("user-dashboard-week-pills");
-
-    expect(todayDateTile.style.width).toBe("60px");
-    expect(todayDateTile.style.height).toBe("68px");
-    expect(todayDateTile.style.alignSelf).toBe("center");
-    expect(todayDateTile.style.borderRadius).toBe("16px");
-    expect(todayDateTile.style.background).toBe("var(--dg-color-bg-secondary)");
-    expect(screen.getByTestId("user-dashboard-date-tile-today-dot")).toBeInTheDocument();
-    expect(
-      Array.from(myWeek.querySelectorAll("svg")).some(
-        (icon) => icon.getAttribute("width") === "20" && icon.getAttribute("height") === "20",
-      ),
-    ).toBe(false);
-    expect(weekPills[0]).toHaveTextContent("Care");
-    expect(weekPills[0]).not.toHaveTextContent("Day shift");
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
@@ -605,14 +603,10 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getAllByText("Unscheduled")).not.toHaveLength(0);
-    expect(within(myWeek).queryByLabelText("deleted shift")).not.toBeInTheDocument();
-    expect(
-      within(myWeek).getByLabelText(
-        "Previous shift: Day shift Care · Memory Care · 12:00 AM - 11:59 PM",
-      ),
-    ).toHaveTextContent("Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM");
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getAllByText("No shift")).not.toHaveLength(0);
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).getByText("Removed:")).toBeInTheDocument();
   });
 
   it("marks a hidden edit without saying what the shift was (46f)", () => {
@@ -666,9 +660,9 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getByText("Shift removed")).toBeInTheDocument();
-    expect(within(myWeek).queryByText(/^Was/)).not.toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Removed:")).not.toBeInTheDocument();
   });
 
   it("shows a removed shift's Was card from its stored state, once", () => {
@@ -702,11 +696,10 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(within(myWeek).getAllByText("Was")).toHaveLength(1);
-    expect(within(myWeek).getByText("Removed")).toBeInTheDocument();
-    expect(within(myWeek).getByText("Day shift Care")).toBeInTheDocument();
-    expect(within(myWeek).getByText(/12:00 AM - 12:00 PM \(12 hrs\)/)).toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).getAllByText("Removed:")).toHaveLength(1);
+    expect(card).toHaveTextContent("Removed: Day shift");
   });
 
   it("flows Working with and split follow-up shifts naturally instead of pinning to the hero bottom", () => {
@@ -1603,14 +1596,12 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
+    const card = screen.getByTestId("home-side-card");
 
-    expect(within(myWeek).getAllByText("General shift")).toHaveLength(1);
-    // Absence rows show "Absence" as the row title with the specific absence
-    // type (e.g. "Off") in a pill below, matching the mobile app's treatment.
-    expect(within(myWeek).getByText("Absence")).toBeInTheDocument();
-    expect(within(myWeek).getAllByText("Off")).toHaveLength(1);
-    expect(within(myWeek).queryAllByTestId("user-dashboard-week-pills")).toHaveLength(1);
+    expect(within(card).getAllByText("General shift")).toHaveLength(1);
+    // "Off" is detected as the day off absence, so it reads as a quiet day.
+    expect(within(card).getAllByText("Off")).toHaveLength(1);
+    expect(within(card).queryByText("All day")).not.toBeInTheDocument();
   });
 
   it("lists the absence for the rest of the day after the shift and keeps the shift in the hero", () => {
@@ -1643,10 +1634,10 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    const weekText = myWeek.textContent ?? "";
+    const card = screen.getByTestId("home-side-card");
+    const weekText = card.textContent ?? "";
     expect(weekText.indexOf("Sick")).toBeGreaterThan(weekText.indexOf("Day shift"));
-    expect(within(myWeek).getAllByText("Sick")).toHaveLength(1);
+    expect(within(card).getAllByText("Sick")).toHaveLength(1);
     const hero = screen.getByTestId("user-dashboard-hero");
     expect(within(hero).getByText("Day shift")).toBeInTheDocument();
     expect(within(hero).queryByText("Sick")).not.toBeInTheDocument();
@@ -1692,13 +1683,9 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const myWeek = screen.getByTestId("user-dashboard-my-week");
-    expect(
-      within(myWeek).getByLabelText(
-        "Previous shift: Day shift Care · Memory Care · 12:00 AM - 11:59 PM; Sick for part of the day",
-      ),
-    ).toBeInTheDocument();
-    expect(within(myWeek).queryByText("Sick")).not.toBeInTheDocument();
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Sick")).not.toBeInTheDocument();
   });
 
   it("shows only the empty state in a brand-new published week", () => {
@@ -1852,14 +1839,9 @@ describe("UserDashboard schedule notes", () => {
       expect(screen.getByTestId("user-dashboard-hero-notes")).toHaveTextContent(
         "Schedule notes: Training, Float",
       );
-      const weekRows = within(screen.getByTestId("user-dashboard-my-week")).getAllByTestId(
-        "user-dashboard-week-notes",
-      );
-      // Each note sits on the half it belongs to.
-      expect(weekRows.map((row) => row.textContent)).toEqual([
-        "Schedule notes: Training",
-        "Schedule notes: Float",
-      ]);
+      expect(
+        within(screen.getByTestId("home-side-card")).getAllByLabelText("Has a schedule note"),
+      ).toHaveLength(1);
       // A dot in each note's colour, no sticky-note icon.
       const hero = screen.getByTestId("user-dashboard-hero-notes");
       expect(hero.querySelectorAll("[data-note-mark]")).toHaveLength(2);

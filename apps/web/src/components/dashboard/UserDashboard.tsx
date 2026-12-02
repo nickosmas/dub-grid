@@ -2,6 +2,27 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { useTheme } from "next-themes";
 import { CalendarDays, Check, Clock3, Layers, MapPin, UserRound, Users } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
+import HomeSideCard from "./home/HomeSideCard";
+import {
+  buildHomeWeekRows,
+  type HomeApprovedOutcome,
+  type HomeWaitingMark,
+  type HomeWeekItem,
+} from "./home/homeWeekRows";
+import { describeHomePeriod, toHomeWaitingMark } from "./home/homeCardModel";
+import { buildRequestMarks } from "@/lib/request-marks";
+import { useQuery } from "@tanstack/react-query";
+import { fetchMyCorrectedDates } from "@/features/schedule/client";
+import { queryKeys } from "@/lib/query-keys";
+import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
+import { formatCompactRangeLabel } from "@/lib/period-presets";
+import {
+  formatHomeDateLine,
+  formatHomeWeekCaption,
+  getHomeGreeting,
+  splitHoursFigure,
+} from "@dubgrid/domain";
+import { resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
 import { NoteDot, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import { scheduleNoteMarksBySegment, scheduleNoteMarksLabel } from "./dashboardScheduleNotes";
@@ -218,6 +239,10 @@ export default function UserDashboard(props: DashboardContentProps) {
     absenceTypeById,
     viewMode,
     periodLabel,
+    greetingName = null,
+    onPrevPeriod,
+    onNextPeriod,
+    onThisPeriod,
   } = props;
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
   const isTwoWeekView = viewMode === "2weeks";
@@ -438,6 +463,120 @@ export default function UserDashboard(props: DashboardContentProps) {
     [availableShiftItems, coverRequests, currentEmpId],
   );
 
+  const homePeriodStart = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
+  const homePeriodEnd = periodDates.length
+    ? formatDateKey(periodDates[periodDates.length - 1])
+    : todayKey;
+  const correctedDatesQuery = useQuery({
+    queryKey: [
+      ...queryKeys.shifts.all(org.id),
+      "my-corrected-dates",
+      homePeriodStart,
+      homePeriodEnd,
+    ],
+    queryFn: () => fetchMyCorrectedDates(org.id, homePeriodStart, homePeriodEnd),
+    enabled: Boolean(currentEmpId) && homePeriodStart <= todayKey,
+    staleTime: 60_000,
+  });
+  const correctedDates = useMemo(
+    () => new Set(correctedDatesQuery.data ?? []),
+    [correctedDatesQuery.data],
+  );
+  const homeRows = useMemo(() => {
+    const absenceNameById = new Map(
+      [...absenceTypeById.values()].map((absence) => [
+        absence.id,
+        absence.name ?? absence.label ?? "",
+      ]),
+    );
+    const items: HomeWeekItem[] = myScheduleItems.map((item) => ({
+      dateKey: item.dateKey,
+      isAbsence: item.segment.isAbsence,
+      absenceTypeId:
+        item.segment.isAbsence && item.segment.startTime == null
+          ? (item.entry.absenceTypeId ?? null)
+          : null,
+      title: item.segment.title,
+      startTime: item.segment.startTime,
+      endTime: item.segment.endTime,
+      sortTime: item.segment.sortTime,
+      isDeletedHistory: item.isDeletedHistory,
+      removalHidden: item.removalHidden,
+      changeKind:
+        item.changeBadge?.kind === "new"
+          ? "new"
+          : item.changeBadge?.kind === "deleted"
+            ? "deleted"
+            : item.changeBadge
+              ? "modified"
+              : null,
+      hasNotes: item.noteMarks.length > 0,
+    }));
+    const approvedByDate = new Map<string, HomeApprovedOutcome>();
+    if (currentEmpId) {
+      for (const [key, change] of recentPublishedChanges) {
+        if (!key.startsWith(`${currentEmpId}_`)) continue;
+        const outcome = approvedRequestOutcome(change, () => null);
+        if (outcome) approvedByDate.set(change.date, { label: outcome.label, kind: outcome.kind });
+      }
+    }
+    const waitingByDate = new Map<string, HomeWaitingMark[]>();
+    const marks = buildRequestMarks(shiftRequests.allRequests);
+    const describeWouldGet = (state: {
+      segments: Array<{ shiftId: number | null }>;
+      customStartTime: string | null;
+      customEndTime: string | null;
+    }) => {
+      const shift =
+        state.segments[0]?.shiftId != null
+          ? shiftCategories.find((item) => item.id === state.segments[0].shiftId)
+          : undefined;
+      if (!shift) return null;
+      return {
+        title: shift.name,
+        startTime: state.customStartTime ?? shift.startTime ?? null,
+        endTime: state.customEndTime ?? shift.endTime ?? null,
+      };
+    };
+    for (const dateKey of periodDates.map(formatDateKey)) {
+      const cellMarks = currentEmpId ? marks.byCell.get(`${currentEmpId}_${dateKey}`) : undefined;
+      if (cellMarks?.length) {
+        waitingByDate.set(
+          dateKey,
+          cellMarks.map((mark) => toHomeWaitingMark(mark, describeWouldGet)),
+        );
+      }
+    }
+    return buildHomeWeekRows({
+      dateKeys: periodDates.map(formatDateKey),
+      todayKey,
+      items,
+      absenceNameById,
+      dayOffAbsenceTypeId:
+        resolveDayOffAbsenceType(org.coverageRuleConfig, [...absenceTypeById.values()])?.absenceType
+          .id ?? null,
+      person: currentEmployee ?? null,
+      approvedByDate,
+      waitingByDate,
+      correctedDates,
+    });
+  }, [
+    absenceTypeById,
+    correctedDates,
+    currentEmpId,
+    currentEmployee,
+    myScheduleItems,
+    org.coverageRuleConfig,
+    periodDates,
+    recentPublishedChanges,
+    shiftCategories,
+    shiftRequests.allRequests,
+    todayKey,
+  ]);
+  const homeShiftCount = myScheduleItems.filter(
+    (item) => !item.isDeletedHistory && !item.segment.isAbsence,
+  ).length;
+
   if (!currentEmpId || !currentEmployee) {
     // Impersonation applies the target's permissions to the gridmaster's own
     // account, so there is no staff row to show here. Say that, rather than
@@ -551,15 +690,37 @@ export default function UserDashboard(props: DashboardContentProps) {
     </div>
   );
 
-  const myWeek = (
-    <MyWeekSection
-      indicatorTypes={indicatorTypes}
-      items={myScheduleItems}
-      isTwoWeekView={isTwoWeekView}
-      periodDates={periodDates}
-      periodLabel={periodLabel}
-      todayKey={todayKey}
-      weeklyHours={weeklyHours}
+  const periodStartKeyForCard = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
+  const periodEndKeyForCard = periodDates.length
+    ? formatDateKey(periodDates[periodDates.length - 1])
+    : todayKey;
+  const hoursFigure = splitHoursFigure(weeklyHours);
+  const sideCard = (
+    <HomeSideCard
+      dateLine={formatHomeDateLine(todayKey, "long")}
+      greeting={getHomeGreeting(Math.floor(nowMinutes / 60))}
+      name={greetingName}
+      periodLabel={describeHomePeriod(
+        viewMode,
+        periodStartKeyForCard,
+        periodEndKeyForCard,
+        todayKey,
+      )}
+      hoursWhole={hoursFigure.whole}
+      hoursRest={hoursFigure.rest}
+      hoursLabel={`${hoursFigure.whole}${hoursFigure.rest === "h" ? "" : hoursFigure.rest.slice(0, -1)} hours scheduled`}
+      caption={formatHomeWeekCaption(
+        homeShiftCount,
+        formatCompactRangeLabel({ startDate: periodStartKeyForCard, endDate: periodEndKeyForCard }),
+      )}
+      rows={homeRows}
+      isCurrentPeriod={todayKey >= periodStartKeyForCard && todayKey <= periodEndKeyForCard}
+      viewMode={viewMode}
+      isDark={isDarkTheme}
+      stacked={stackLayout}
+      onPrev={() => onPrevPeriod?.()}
+      onNext={() => onNextPeriod?.()}
+      onThisWeek={() => onThisPeriod?.()}
     />
   );
 
@@ -570,19 +731,18 @@ export default function UserDashboard(props: DashboardContentProps) {
       onClaim={shiftRequests.claim}
       onRespond={shiftRequests.respond}
       onVolunteer={shiftRequests.volunteer}
-      scrollable={!stackLayout}
+      scrollable={false}
       shiftById={shiftById}
-      style={
-        stackLayout
-          ? undefined
-          : {
-              flexShrink: 0,
-              minHeight: 0,
-              paddingTop: PANE_SCROLL_PADDING,
-              width: 360,
-            }
-      }
     />
+  );
+
+  const mainContent = !hasScheduleItems ? (
+    <ScheduleEmptyState isMobile={isMobile} periodLabel={periodLabel} />
+  ) : (
+    <>
+      {topGrid}
+      {railSection}
+    </>
   );
 
   return (
@@ -590,39 +750,35 @@ export default function UserDashboard(props: DashboardContentProps) {
       data-testid="user-dashboard-me-layout"
       style={
         stackLayout
-          ? {
-              display: "flex",
-              flexDirection: "column",
-              gap: "var(--dg-space-xl)",
-            }
-          : { display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }
+          ? { display: "flex", flexDirection: "column", gap: "var(--dg-space-xl)" }
+          : { display: "flex", flex: 1, gap: "var(--dg-space-xl)", minHeight: 0 }
       }
     >
-      {!hasScheduleItems ? (
-        <ScheduleEmptyState isMobile={isMobile} periodLabel={periodLabel} />
-      ) : stackLayout ? (
-        <div
-          data-testid="user-dashboard-content-grid"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--dg-space-xl)",
-          }}
-        >
-          {topGrid}
-          {railSection}
-          {myWeek}
-        </div>
+      {stackLayout ? (
+        <>
+          {sideCard}
+          <div
+            data-testid="user-dashboard-content-grid"
+            style={{ display: "flex", flexDirection: "column", gap: "var(--dg-space-xl)" }}
+          >
+            {mainContent}
+          </div>
+        </>
       ) : (
-        <div
-          data-testid="user-dashboard-content-grid"
-          style={{
-            columnGap: "var(--dg-space-xl)",
-            display: "flex",
-            flex: 1,
-            minHeight: 0,
-          }}
-        >
+        <>
+          <div
+            data-testid="user-dashboard-card-pane"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              flexShrink: 0,
+              minHeight: 0,
+              paddingBottom: 20,
+              paddingTop: 8,
+            }}
+          >
+            {sideCard}
+          </div>
           <div
             className="dg-no-scrollbar"
             data-testid="user-dashboard-main-pane"
@@ -630,14 +786,6 @@ export default function UserDashboard(props: DashboardContentProps) {
               flex: 1,
               minHeight: 0,
               minWidth: 0,
-              // Horizontal padding keeps card borders/shadows off the scroll
-              // container's clipping edge (overflow-y:auto also clips x).
-              // The left side cancels its own padding with a matching
-              // negative margin (same trick as mobile's MyScheduleCard
-              // scrollView/scrollContent split) so the pane's content still
-              // lands flush with DashboardGreeting above it, which sits
-              // outside this pane and only gets contentStyle's own 16px —
-              // without the cancel, the hero card sat 16px further right.
               overflowY: "auto",
               marginLeft: -PANE_SCROLL_GUTTER,
               paddingLeft: PANE_SCROLL_GUTTER,
@@ -647,24 +795,21 @@ export default function UserDashboard(props: DashboardContentProps) {
           >
             {/* An inner block flex column so children keep their natural
                 height; the scroll container itself must not be the flex
-                parent, or its children shrink to fit instead of overflowing.
-                Top/bottom padding give breathing room at the start and end of
-                the scroll while the pane stays flush to the screen edges. */}
+                parent, or its children shrink to fit instead of overflowing. */}
             <div
+              data-testid="user-dashboard-content-grid"
               style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: "var(--dg-space-xl)",
                 paddingBottom: PANE_SCROLL_PADDING,
-                paddingTop: PANE_SCROLL_PADDING,
+                paddingTop: 8,
               }}
             >
-              {topGrid}
-              {myWeek}
+              {mainContent}
             </div>
           </div>
-          {railSection}
-        </div>
+        </>
       )}
     </div>
   );
@@ -2831,134 +2976,6 @@ function ActionRailSection({
   );
 }
 
-function MyWeekSection({
-  indicatorTypes,
-  items,
-  isTwoWeekView = false,
-  periodDates,
-  periodLabel,
-  style,
-  todayKey,
-  weeklyHours,
-}: {
-  indicatorTypes: DashboardContentProps["indicatorTypes"];
-  items: DashboardScheduleItem[];
-  isTwoWeekView?: boolean;
-  periodDates: Date[];
-  periodLabel: string;
-  style?: CSSProperties;
-  todayKey: string;
-  weeklyHours: number;
-}) {
-  const groups = groupScheduleItemsByDate(items, periodDates);
-  const hoursLabel = weeklyHours > 0 ? `${formatHoursLabel(weeklyHours)}h ${periodLabel}` : null;
-
-  if (groups.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className="dg-card" data-testid="user-dashboard-my-week" style={style}>
-      <div className="dg-card-header">
-        <div>
-          <div className="dg-card-title">{isTwoWeekView ? "Your schedule" : "Your week"}</div>
-          <div className="dg-card-subtitle">
-            {hoursLabel ? (
-              <span className="dg-tabular-nums">{hoursLabel}</span>
-            ) : (
-              `Your published shifts for ${periodLabel}`
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="dg-card-body" style={{ padding: 0 }}>
-        {groups.map((group, index) => {
-          const isToday = group.dateKey === todayKey;
-          const activeItems = group.items.filter((item) => !item.isDeletedHistory);
-          const deletedItems = group.items.filter((item) => item.isDeletedHistory);
-          return (
-            <div
-              key={group.dateKey}
-              data-testid={isToday ? "user-dashboard-my-week-today" : undefined}
-              style={{
-                background: isToday ? "var(--dg-color-brand-bg)" : "transparent",
-                borderBottom:
-                  index < groups.length - 1 ? "1px solid var(--dg-color-border-light)" : "none",
-                display: "grid",
-                gap: 14,
-                gridTemplateColumns: "72px minmax(0, 1fr)",
-                padding: "16px 18px",
-              }}
-            >
-              <DateTile date={group.date} isToday={isToday} />
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: activeItems.length > 1 ? 12 : 0,
-                  minWidth: 0,
-                }}
-              >
-                {activeItems.length === 0 ? (
-                  <div
-                    style={{ color: "var(--dg-color-text-muted)", fontSize: 15, fontWeight: 600 }}
-                  >
-                    Unscheduled
-                  </div>
-                ) : null}
-                {activeItems.map((item, itemIndex) => (
-                  <div key={item.key}>
-                    {itemIndex > 0 ? <DashedDivider /> : null}
-                    <WeekShiftRow
-                      indicatorTypes={indicatorTypes}
-                      item={item}
-                      showSegmentLabel={group.items.length > 1}
-                    />
-                  </div>
-                ))}
-                {deletedItems
-                  .filter((item, index) => !item.previousChange || index === 0)
-                  .map((item) =>
-                    item.removalHidden ? (
-                      <div
-                        key={item.key}
-                        style={{
-                          color: "var(--dg-color-text-muted)",
-                          fontSize: 12,
-                          marginTop: activeItems.length > 0 ? 8 : 4,
-                        }}
-                      >
-                        Shift removed
-                      </div>
-                    ) : item.previousChange && item.previousChange.kind !== "none" ? (
-                      <ShiftChangeWas
-                        key={item.key}
-                        change={item.previousChange}
-                        className={activeItems.length > 0 ? "mt-2" : "mt-1"}
-                      />
-                    ) : (
-                      <div
-                        key={item.key}
-                        aria-label={`Previous shift: ${item.previousLabel ?? item.segment.title}`}
-                        style={{
-                          color: "var(--dg-color-text-muted)",
-                          fontSize: 12,
-                          marginTop: activeItems.length > 0 ? 8 : 4,
-                        }}
-                      >
-                        Was {item.previousLabel ?? item.segment.title}
-                      </div>
-                    ),
-                  )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function SectionHeader({ subtitle, title }: { subtitle?: string; title: string }) {
   return (
     <div className="dg-card-header">
@@ -3549,36 +3566,6 @@ function DateTile({
       ) : null}
     </div>
   );
-}
-
-function DashedDivider() {
-  return (
-    <div
-      aria-hidden
-      style={{
-        borderTop: "1px dashed var(--dg-color-border)",
-        height: 1,
-        margin: "0 0 12px",
-      }}
-    />
-  );
-}
-
-function groupScheduleItemsByDate(items: DashboardScheduleItem[], periodDates: Date[]) {
-  const itemsByDate = new Map<string, DashboardScheduleItem[]>();
-  for (const item of items) {
-    const dayItems = itemsByDate.get(item.dateKey) ?? [];
-    dayItems.push(item);
-    itemsByDate.set(item.dateKey, dayItems);
-  }
-
-  // The published period determines the visible rows. A just-published period
-  // can have no cells at all, yet every date should still explicitly say
-  // "Unscheduled" rather than disappearing.
-  return periodDates.map((date) => {
-    const dateKey = formatDateKey(date);
-    return { date, dateKey, items: itemsByDate.get(dateKey) ?? [] };
-  });
 }
 
 function buildVolunteerInput(
