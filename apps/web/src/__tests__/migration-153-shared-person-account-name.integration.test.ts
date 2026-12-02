@@ -1,10 +1,10 @@
 // @vitest-environment node
 
 /**
- * Migration 153: an organization's admins write a person's account name only
- * while that organization is their one (F-209; owner, 2026-12-02). Acts as a
- * signed-in Super Admin, the way PostgREST does, inside a rolled-back
- * transaction.
+ * Migration 153: an admin's own token no longer writes profiles; the server
+ * renames the account under the shared-person rule (F-209; owner,
+ * 2026-12-02). Acts as a signed-in Super Admin, the way PostgREST does,
+ * inside a rolled-back transaction.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
  */
@@ -112,11 +112,11 @@ describe.runIf(reachable)("a shared person's account name (153, live DB)", () =>
     return result.rowCount ?? 0;
   }
 
-  it("lets the organization's Super Admin rename someone who belongs only there", async () => {
-    expect(await renameAsAdmin()).toBe(1);
+  it("doesn't let an organization's Super Admin rename a profile with their own token", async () => {
+    expect(await renameAsAdmin()).toBe(0);
   });
 
-  it("leaves the account name alone once another organization shares them", async () => {
+  it("doesn't let them rename a shared person either", async () => {
     await db.query(
       `INSERT INTO public.organization_memberships (user_id, org_id, org_role) VALUES ($1, $2, 'user')`,
       [personId, otherOrgId],
@@ -130,13 +130,16 @@ describe.runIf(reachable)("a shared person's account name (153, live DB)", () =>
     expect(rows[0]!.first_name).toBe("Rosa");
   });
 
-  it("goes back to the organization's to rename once the other membership is archived", async () => {
-    await db.query(
-      `INSERT INTO public.organization_memberships (user_id, org_id, org_role, archived_at)
-       VALUES ($1, $2, 'user', now())`,
-      [personId, otherOrgId],
+  it("drops only the admin policy", async () => {
+    const { rows } = await db.query<{ policyname: string }>(
+      `SELECT policyname FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'profiles' AND cmd IN ('UPDATE', 'ALL')
+        ORDER BY policyname`,
     );
-
-    expect(await renameAsAdmin()).toBe(1);
+    expect(rows.map((row) => row.policyname)).toEqual([
+      "gridmaster_all_profiles",
+      "gridmaster_fresh_update",
+      "own_profile_update",
+    ]);
   });
 });
