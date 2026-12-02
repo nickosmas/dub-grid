@@ -25,12 +25,7 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { isAdminHomeRole } from "../../auth/hooks/useTabsGate";
 import { coverageColor } from "../../dashboard/lib/coverage";
 import { getAdminDashboardQueryKey } from "../../dashboard/hooks/useAdminDashboard";
-import {
-  buildDayCoverage,
-  buildDayOpenShifts,
-  buildDayRequests,
-  findViewerDay,
-} from "../lib/day-overview";
+import { buildDayCoverage, buildDayOpenShifts, findViewerDay } from "../lib/day-overview";
 import { buildDayRoster } from "../../shift-requests/lib/day-roster";
 
 const NO_ENTRIES: readonly MobileScheduleEntry[] = [];
@@ -38,8 +33,8 @@ const NO_ENTRIES: readonly MobileScheduleEntry[] = [];
 /**
  * One day at a glance, the Schedule split view's right pane on an open
  * iPhone Duo. Admins see each area's coverage (Home's own numbers), everyone
- * the day's open shifts and requests; staff see their own day first and no
- * coverage numbers.
+ * the day's open shifts; staff see their own day first and no coverage
+ * numbers. Requests live on the Requests tab, not here (owner, 2026-12-01).
  */
 export function DayOverview({
   date,
@@ -80,11 +75,6 @@ export function DayOverview({
   const timeZone = bootstrap?.currentOrg.timezone;
   const viewerEmpId = bootstrap?.linkedEmployee?.id ?? null;
   const permissions = bootstrap?.permissions;
-  const canSeeAllRequests = Boolean(
-    permissions?.canApproveShiftRequests ||
-    permissions?.canEditShifts ||
-    permissions?.canManageEmployees,
-  );
   const showsCoverage = isAdminHomeRole(bootstrap?.effectiveRole);
 
   const requestsQuery = useQuery({
@@ -121,14 +111,6 @@ export function DayOverview({
     () => buildDayOpenShifts(requestsData?.openShifts ?? [], date, viewerEmpId),
     [requestsData, date, viewerEmpId],
   );
-  const requests = useMemo(
-    () =>
-      buildDayRequests(requestsData?.requests ?? [], date, {
-        viewerEmpId,
-        canSeeAll: canSeeAllRequests,
-      }),
-    [requestsData, date, viewerEmpId, canSeeAllRequests],
-  );
   const viewerDay = useMemo(
     () => findViewerDay(entries, date, viewerEmpId),
     [entries, date, viewerEmpId],
@@ -147,7 +129,6 @@ export function DayOverview({
     !showsViewerDay &&
     coverage.length === 0 &&
     openShifts.length === 0 &&
-    requests.length === 0 &&
     roster.length === 0;
 
   return (
@@ -243,31 +224,6 @@ export function DayOverview({
             ))}
           </Section>
         ) : null}
-        {requests.length > 0 ? (
-          <Section title="Requests this day" styles={styles}>
-            {requests.map((request, index) => (
-              <PressableRow
-                key={request.id}
-                accessibilityLabel={`${request.who}, ${request.detail}`}
-                onPress={() =>
-                  router.push({
-                    pathname: "/(tabs)/requests",
-                    params: {
-                      requestId: request.id,
-                      ...(request.tab ? { tab: request.tab } : {}),
-                    },
-                  })
-                }
-                style={[styles.row, index > 0 && styles.rowDivider]}
-              >
-                <AppText variant="rowTitle">{request.who}</AppText>
-                <AppText tone="secondary" variant="meta">
-                  {request.detail}
-                </AppText>
-              </PressableRow>
-            ))}
-          </Section>
-        ) : null}
         {roster.length > 0 ? (
           <Section title="Working" styles={styles}>
             {roster.map((shift, index) => (
@@ -291,7 +247,7 @@ export function DayOverview({
         {children}
         {isEmpty && children == null ? (
           <AppText tone="secondary" variant="body">
-            {showRoster ? "Nobody works this day." : "No open shifts or requests this day."}
+            {showRoster ? "Nobody works this day." : "No open shifts this day."}
           </AppText>
         ) : null}
       </View>
