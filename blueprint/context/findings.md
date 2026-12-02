@@ -618,7 +618,7 @@
 **Update 2026-11-13 (re-check against dev):** still open. Do it with F-199 so the publication is reworked once.
 **Resolution:** Fixed on fix/realtime-private-broadcast (2026-11-13) with F-199: migration 141 takes every table out of the publication and sets each `REPLICA IDENTITY FULL` table back to its primary key, and the per-user channels share one `user:<id>` topic.
 
-### F-180 [P3] open - Smaller schedule read costs
+### F-180 [P3] fixed - Smaller schedule read costs
 
 **File:** `apps/web/src/app/api/schedule/manage/route.ts:1140-1176`; `apps/web/src/lib/server/schedule-context.ts:20-37`; `CacheKey.employees` in `apps/web/src/lib/cache.ts`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -633,6 +633,7 @@
 **Update 2026-11-13 (re-check against dev):** still open. Change (2): the cached reads in `lib/db/config.ts` skip archived rows and use the user client, while the server needs archived rows (117); use an in-process memo instead.
 **Update 2026-12-01 (fix/p3-small-costs):** (3) is fixed: `CacheKey.employees` is gone with its invalidations, and the return-from-away cron no longer spends a Redis round trip per pass deleting it. (1) and (2) are still open.
 **Update 2026-12-01 (fix/schedule-viewer-skips-drafts):** (1) is fixed: for a viewer who can't edit shifts, `fetchShifts` filters the embedded snapshots to the published one (`snapshots.snapshot_kind = published`), so drafts are never read; the cells still come back, and the redaction stays as a second guard. Checked against local PostgREST: the filter empties the embed without dropping the cell. (2) is still open.
+**Update 2026-12-02 (perf/assignment-context-memo):** (2) fixed without a memo. A memo across requests would serve another instance's stale shifts and jobs for a while after an admin adds one, and a save naming the new one could then fail, so each request still reads the organization's assignments fresh. What it no longer does is read them more than once: the recurring fill reads the ids and labels from one read (`fetchAssignmentIdAndLabelMaps`) instead of two, and a Gridmaster's person activity builds its labels, segment maps and shift-change names from one assignment read and one absence-type read (`assignmentLabelMapFrom`, `segmentResolutionMapsFrom`, `shiftChangeResolversFrom`) instead of three and two. Tests: `shared/schedule.test.ts`, the manage route's tests and `person-activity.test.ts`.
 
 ### F-181 [P2] fixed - The mobile app keeps no data between launches, so every cold open waits on a token refresh and bootstrap before anything shows
 
