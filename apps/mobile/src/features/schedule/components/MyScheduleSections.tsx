@@ -299,6 +299,55 @@ function MeSectionHeader({
   );
 }
 
+/**
+ * A shift card's time, its countdown or time left, and the progress bar while
+ * it runs: Home's shift card and the shift's detail draw the same row.
+ */
+export function HeroTimeAndProgress({
+  timeRange,
+  timing,
+  surface = false,
+}: {
+  timeRange: string | null;
+  timing: HeroTiming | null;
+  /** On a white card, as on Home and in the detail; otherwise the blue card. */
+  surface?: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const surfaceStyles = useMemo(
+    () => createHeroSurfaceStyles(mobileColors, isDark),
+    [mobileColors, isDark],
+  );
+  const sf = surface ? surfaceStyles : null;
+  const rowIconColor = surface ? mobileColors.textSecondary : mobileOnAccent.secondary;
+
+  return (
+    <>
+      {timeRange ? (
+        <View style={styles.meHeroScheduleRow}>
+          <View style={styles.meHeroTimeRow}>
+            <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
+            <Text style={[styles.meHeroTimeText, sf?.primary]}>{timeRange}</Text>
+          </View>
+          {timing ? (
+            <Text style={[styles.meHeroProgressLabel, sf?.secondary]}>{timing.label}</Text>
+          ) : null}
+        </View>
+      ) : null}
+      {timing?.progress != null ? (
+        <View style={[styles.meHeroProgressTrack, sf?.progressTrack]}>
+          <AnimatedMeterFill
+            percent={Math.max(timing.progress, 0.08) * 100}
+            style={styles.meHeroProgressFill}
+          />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 /** A shift card's status line on a white card, as Home's shift card draws it. */
 export function HeroStatusBadge({ status }: { status: HeroStatus }) {
   const mobileColors = useMobileColors();
@@ -909,25 +958,7 @@ export function MeHeroCard({
               </Text>
             </View>
           ) : null}
-          {timeRange ? (
-            <View style={styles.meHeroScheduleRow}>
-              <View style={styles.meHeroTimeRow}>
-                <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
-                <Text style={[styles.meHeroTimeText, sf?.primary]}>{timeRange}</Text>
-              </View>
-              {timing ? (
-                <Text style={[styles.meHeroProgressLabel, sf?.secondary]}>{timing.label}</Text>
-              ) : null}
-            </View>
-          ) : null}
-          {timing?.progress != null ? (
-            <View style={[styles.meHeroProgressTrack, sf?.progressTrack]}>
-              <AnimatedMeterFill
-                percent={Math.max(timing.progress, 0.08) * 100}
-                style={styles.meHeroProgressFill}
-              />
-            </View>
-          ) : null}
+          <HeroTimeAndProgress surface={surface} timeRange={timeRange} timing={timing} />
         </View>
       ) : null}
       {heroNotes.length > 0 ? (

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:139c7059dbd4d55408fe9b53c56a51ca78301cfed32e238fc46e2f941c9f7b7c",
+  "sourceDigest": "sha256:c3c37ae04fffd9fa59da33f1e68d64f968d9870abd535ed6e3aaf785932249db",
   "webRoutes": [
     {
       "id": "web:/",
@@ -2729,6 +2729,15 @@
       }
     },
     {
+      "id": "http:POST:/api/invitations/accept-while-locked-out",
+      "method": "POST",
+      "path": "/api/invitations/accept-while-locked-out",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/invitations/register",
       "method": "POST",
       "path": "/api/invitations/register",
@@ -5432,6 +5441,16 @@
       "sha256": "7a9cab1890c99c46904b4cbc53c6bd9f7495fd42cef487bbb2a83a928d664873",
       "source": {
         "path": "supabase/migrations/151_rls_helpers_once_per_query.sql"
+      }
+    },
+    {
+      "id": "migration:152_locked_out_invitee_accepts.sql",
+      "version": "152",
+      "name": "locked_out_invitee_accepts",
+      "file": "152_locked_out_invitee_accepts.sql",
+      "sha256": "ef6a4ce746b18599e3c3064c0bbcda9f7d8dfe44132467f11907ce6852bd91fd",
+      "source": {
+        "path": "supabase/migrations/152_locked_out_invitee_accepts.sql"
       }
     }
   ],

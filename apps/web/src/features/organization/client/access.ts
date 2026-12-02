@@ -218,6 +218,17 @@ export async function acceptInvitation(
   });
 }
 
+/** For someone the sign-in hook turns away: the link alone accepts (F-229). */
+export async function acceptInvitationWhileLockedOut(
+  token: string,
+): Promise<{ status: string; orgId: string; role: string; orgSlug: string | null }> {
+  return requestOrganizationJson("/api/invitations/accept-while-locked-out", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
 export async function updateOrganizationSettings(
   input: UpdateOrganizationSettingsInput,
 ): Promise<Organization> {

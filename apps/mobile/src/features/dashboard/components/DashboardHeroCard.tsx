@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { useAnimatedCount } from "../../../shared/motion/useAnimatedCount";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
@@ -15,7 +14,6 @@ import {
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import { coverageColor } from "../lib/coverage";
 import { createToneTextColors } from "../lib/tone-text";
 import { CoverageSectionRow } from "./CoverageSectionRow";
 import { DashboardCard } from "./DashboardCard";
@@ -73,9 +71,9 @@ function MetricStat({
 }
 
 /**
- * The coverage card: the period's one big figure over its meter, the same
- * figure broken down by focus area, and at the foot the two counts that
- * need a hand. One card for all of it; a second "Coverage by wings" card
+ * The coverage card: the period's coverage broken down by focus area, and
+ * at the foot the two counts that need a hand. The period's one big figure
+ * and its meter are Home's header, just above (owner, 2026-12-01). One card for all of it; a second "Coverage by wings" card
  * said the same thing twice, and "See all" opens the full breakdown, but
  * only while there are more focus areas than the card previews.
  *
@@ -108,9 +106,12 @@ export function DashboardHeroCard({
   const coverageWindow = metrics.coverageWindow ?? "published";
   const unpublished = coverageWindow === "unpublished";
   const configured = coverage != null;
-  const meterColor = configured ? coverageColor(mobileColors, coverage) : mobileColors.textMuted;
-  const displayedCoverage = useAnimatedCount(coverage ?? 0);
   const showGaps = configured || unpublished;
+  // The figure and its meter live in Home's header above this card, so a
+  // configured, fully published period opens straight on its breakdown.
+  const hasLead = unpublished || !configured || coverageWindow === "partial";
+  const leadsWithBreakdown = !hasLead && sections.length > 0;
+  const leadsWithStats = !hasLead && sections.length === 0;
 
   return (
     <DashboardCard
@@ -129,34 +130,15 @@ export function DashboardHeroCard({
           compact
           title="Set staffing needs"
         />
-      ) : (
-        <View style={styles.coverage}>
-          <View style={styles.coverageFigureRow}>
-            <Text
-              accessibilityLabel={`Coverage ${coverage} percent`}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={styles.coverageFigure}
-            >
-              {displayedCoverage}%
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.coverageLabel}>
-              {coverageWindow === "partial" ? "covered on published dates" : "covered"}
-            </Text>
-          </View>
-          <View
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: coverage }}
-            style={styles.track}
-          >
-            <AnimatedMeterFill
-              percent={coverage}
-              style={[styles.fill, { backgroundColor: meterColor }]}
-            />
-          </View>
-        </View>
-      )}
+      ) : coverageWindow === "partial" ? (
+        // Home's header carries the figure, but not that it counts only the
+        // published dates.
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.partialNote}>
+          Counts the published dates only.
+        </Text>
+      ) : null}
       {sections.length > 0 ? (
-        <View style={styles.breakdown}>
+        <View style={[styles.breakdown, leadsWithBreakdown && styles.firstSection]}>
           <DashboardRowList
             items={sections}
             keyExtractor={(section) => String(section.focusAreaId)}
@@ -166,7 +148,7 @@ export function DashboardHeroCard({
         </View>
       ) : null}
       {showGaps || showPendingApprovals ? (
-        <View style={styles.statRow}>
+        <View style={[styles.statRow, leadsWithStats && styles.firstSection]}>
           {showGaps ? (
             <MetricStat
               label={!unpublished && metrics.openGapCount === 1 ? "open gap" : "open gaps"}
@@ -192,31 +174,14 @@ export function DashboardHeroCard({
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    coverage: {
-      gap: mobileSpace.sm,
-    },
-    coverageFigureRow: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: mobileSpace.sm,
-    },
-    coverageFigure: {
-      ...mobileText.display,
-      color: mobileColors.textPrimary,
-    },
-    coverageLabel: {
+    partialNote: {
       ...mobileText.meta,
       color: mobileColors.textMuted,
     },
-    track: {
-      height: 8,
-      borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.borderSubtle,
-      overflow: "hidden",
-    },
-    fill: {
-      height: "100%",
-      borderRadius: mobileRadii.pill,
+    // The section that opens the card needs no hairline under the title.
+    firstSection: {
+      borderTopWidth: 0,
+      paddingTop: 0,
     },
     // A hairline above the stats so they read as the card's closing section
     // rather than another line of it.

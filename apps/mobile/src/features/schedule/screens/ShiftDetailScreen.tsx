@@ -21,7 +21,8 @@ import {
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
-import { HeroStatusBadge } from "../components/MyScheduleSections";
+import { HeroStatusBadge, HeroTimeAndProgress } from "../components/MyScheduleSections";
+import { getHeroTiming } from "../lib/scheduleScreenHelpers";
 import { getHeroStatus } from "../lib/hero-status";
 import { requestHomePick } from "../lib/home-pick";
 import {
@@ -812,6 +813,17 @@ export default function ShiftDetailScreen({
         now: getCurrentDateTimeParts(timeZone).timeKey,
       })
     : null;
+  const detailTiming =
+    shiftEntry && detailStatus
+      ? getHeroTiming(
+          shiftEntry,
+          getScheduleEntryStartTime(shiftEntry),
+          getScheduleEntryEndTime(shiftEntry),
+          detailStatus,
+          todayDateKey,
+          getCurrentDateTimeParts(timeZone).timeKey,
+        )
+      : null;
   const shiftSegments = shiftEntry ? getScheduleEntrySegments(shiftEntry) : [];
   const actionSegmentOptions = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
   const firstRequestableRequesterSegmentIndex =
@@ -1537,13 +1549,11 @@ export default function ShiftDetailScreen({
                 />
               ) : null}
               {!hasMultipleSegments && timeRange ? (
-                <DetailInfoRow
-                  iconName="time-outline"
-                  label="Shift time"
-                  tone="blue"
-                  value={timeRange}
-                  prominent
-                />
+                // Home's shift card's own row: the time, its countdown or time
+                // left, and the progress bar while it runs.
+                <View accessibilityLabel={`Shift time ${timeRange}`}>
+                  <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
+                </View>
               ) : null}
               {restOfDayChip ? (
                 <DetailInfoRow
