@@ -25,6 +25,7 @@ import {
   validateStaffOrgReferences,
 } from "@/lib/staff-validation";
 import { changedElsewhereMessage } from "@dubgrid/domain";
+import { mirrorManagerRenameToAccount } from "@/features/employees/server/account-name";
 
 export const dynamic = "force-dynamic";
 
@@ -320,6 +321,15 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       },
       { status: 409 },
     );
+  }
+
+  if (currentPerson.firstName !== update.firstName || currentPerson.lastName !== update.lastName) {
+    await mirrorManagerRenameToAccount(auth.serviceClient, {
+      userId: currentPerson.userId,
+      orgId: auth.currentOrg.id,
+      firstName: update.firstName,
+      lastName: update.lastName,
+    });
   }
 
   const focusAreaShiftsResult = await clearFocusAreaShiftsAfterSave(auth.serviceClient, {
