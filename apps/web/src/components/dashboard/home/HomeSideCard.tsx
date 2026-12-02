@@ -25,6 +25,9 @@ export interface HomeSideCardProps {
   onPrev: () => void;
   onNext: () => void;
   onThisWeek: () => void;
+  /** The day the shift card shows; its row gets the picked wash. */
+  pickedDate?: string | null;
+  onPickDate?: (dateKey: string) => void;
 }
 
 const WASH_LIGHT = getHeroBackgroundCss(false);
@@ -114,88 +117,145 @@ function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
   );
 }
 
-function WeekRow({ row }: { row: HomeWeekRow }) {
+const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "Thursday, December 3, Evening Shift, Changed" for the row's button. */
+function rowLabel(row: HomeWeekRow): string {
+  const date = new Date(`${row.dateKeys[0]}T00:00:00Z`);
+  const day = `${LONG_DAYS[date.getUTCDay()]}, ${LONG_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const more = row.dateKeys.length > 1 ? ` to ${row.head.split(" - ")[1] ?? ""}` : "";
+  return [day + more, ...row.lines.map((line) => line.title), ...row.tags.map((tag) => tag.label)]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function WeekRow({
+  row,
+  picked,
+  onPick,
+}: {
+  row: HomeWeekRow;
+  picked: boolean;
+  onPick?: (dateKey: string) => void;
+}) {
+  const wash = picked
+    ? "rgba(255, 255, 255, 0.24)"
+    : row.isToday
+      ? "rgba(255, 255, 255, 0.12)"
+      : "transparent";
   return (
     <li
       aria-current={row.isToday ? "date" : undefined}
       data-testid={row.isToday ? "home-week-row-today" : "home-week-row"}
       style={{
-        alignItems: "flex-start",
-        background: row.isToday ? "rgba(255, 255, 255, 0.16)" : "transparent",
-        border: row.claimOutline
-          ? "1.5px dashed rgba(251, 191, 36, 0.85)"
-          : "1.5px solid transparent",
-        borderRadius: 8,
         display: "flex",
         // Each row is as tall as its content and takes an equal share of
         // what is left, so the period fills the card.
         flex: "1 1 0",
-        gap: 12,
         margin: "1px -10px",
-        opacity: row.isPast ? 0.6 : 1,
-        padding: "3px 10px",
       }}
     >
-      <div
-        className="dg-tabular-nums"
+      <button
+        type="button"
+        aria-label={rowLabel(row)}
+        aria-pressed={picked}
+        className="dg-home-week-row"
+        onClick={() => onPick?.(row.dateKeys[0])}
         style={{
-          color: INK_MUTED,
-          flexShrink: 0,
-          fontSize: 12,
-          fontWeight: 600,
-          lineHeight: "15px",
-          paddingTop: 2,
-          width: 50,
+          alignItems: "flex-start",
+          background: wash,
+          border: row.claimOutline
+            ? "1.5px dashed rgba(251, 191, 36, 0.85)"
+            : picked
+              ? "1.5px solid rgba(255, 255, 255, 0.45)"
+              : "1.5px solid transparent",
+          borderRadius: 8,
+          color: "inherit",
+          cursor: onPick ? "pointer" : "default",
+          display: "flex",
+          flex: 1,
+          font: "inherit",
+          gap: 12,
+          opacity: row.isPast && !picked ? 0.6 : 1,
+          padding: "3px 10px",
+          textAlign: "left",
         }}
       >
-        {row.head}
-      </div>
-      <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
-        {row.lines.map((line, index) => (
-          <RowLine key={index} line={line} />
-        ))}
-        {row.tags.length > 0 ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
-            {row.tags.map((tag) => (
-              <span
-                key={tag.label}
-                style={{
-                  alignItems: "center",
-                  background: "rgba(255, 255, 255, 0.16)",
-                  borderRadius: 10,
-                  display: "inline-flex",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  gap: 5,
-                  height: 20,
-                  padding: "0 8px",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span
-                  aria-hidden
-                  style={{ background: TAG_DOT[tag.tone], borderRadius: 3, height: 6, width: 6 }}
-                />
-                {tag.label}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      {row.hasNote ? (
-        <span
-          role="img"
-          aria-label="Has a schedule note"
+        <div
+          className="dg-tabular-nums"
           style={{
-            background: "var(--dg-color-on-brand-text)",
-            borderRadius: 4,
+            color: INK_MUTED,
             flexShrink: 0,
-            height: 7,
-            marginTop: 6,
-            width: 7,
+            fontSize: 12,
+            fontWeight: 600,
+            lineHeight: "15px",
+            paddingTop: 2,
+            width: 50,
           }}
-        />
-      ) : null}
+        >
+          {row.head}
+        </div>
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
+          {row.lines.map((line, index) => (
+            <RowLine key={index} line={line} />
+          ))}
+          {row.tags.length > 0 ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+              {row.tags.map((tag) => (
+                <span
+                  key={tag.label}
+                  style={{
+                    alignItems: "center",
+                    background: "rgba(255, 255, 255, 0.16)",
+                    borderRadius: 10,
+                    display: "inline-flex",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    gap: 5,
+                    height: 20,
+                    padding: "0 8px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    style={{ background: TAG_DOT[tag.tone], borderRadius: 3, height: 6, width: 6 }}
+                  />
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {row.hasNote ? (
+          <span
+            role="img"
+            aria-label="Has a schedule note"
+            style={{
+              background: "var(--dg-color-on-brand-text)",
+              borderRadius: 4,
+              flexShrink: 0,
+              height: 7,
+              marginTop: 6,
+              width: 7,
+            }}
+          />
+        ) : null}
+      </button>
     </li>
   );
 }
@@ -302,7 +362,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         }}
       >
         {props.rows.map((row) => (
-          <WeekRow key={row.key} row={row} />
+          <WeekRow
+            key={row.key}
+            row={row}
+            picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
+            onPick={props.onPickDate}
+          />
         ))}
       </ul>
     </aside>

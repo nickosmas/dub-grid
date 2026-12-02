@@ -181,7 +181,7 @@ const documentedUppercaseStyleCounts = {
   "components/PillTimeEditor.tsx": 2,
   "components/ScheduleOperationModal.tsx": 1,
   "components/ShiftEditPanel.tsx": 1,
-  "components/dashboard/UserDashboard.tsx": 3,
+  "components/dashboard/UserDashboard.tsx": 1,
   "components/dashboard/expanded/ExpandedCoverage.tsx": 1,
   "components/gridmaster/AllUsersView.tsx": 2,
   "components/gridmaster/GridmasterAccountsView.tsx": 2,
