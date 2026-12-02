@@ -417,45 +417,33 @@ describe("UserDashboard", () => {
     render(<UserDashboard {...props} />);
 
     expect(screen.getByTestId("user-dashboard-me-layout")).toBeInTheDocument();
-    expect(screen.getByTestId("user-dashboard-top-grid")).toHaveStyle({
-      alignItems: "stretch",
-      gridTemplateColumns: "minmax(0, 680px) minmax(320px, 1fr)",
+    expect(screen.getByTestId("home-staff-lists")).toHaveStyle({
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     });
     const shiftCard = screen.getByTestId("home-shift-card");
-    expect(shiftCard).toHaveStyle({ gridRow: "1 / span 2", maxWidth: "680px" });
     expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
     expect(within(shiftCard).queryByText("Avery Stone")).not.toBeInTheDocument();
     expect(within(shiftCard).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
     expect(within(shiftCard).getByText("Mentored")).toBeInTheDocument();
     expect(within(shiftCard).getByText("Working with")).toBeInTheDocument();
     expect(within(shiftCard).getByText("Jordan Lee")).toBeInTheDocument();
-    expect(screen.getByText("Cover requests")).toBeInTheDocument();
-    expect(screen.getByText("Available shifts")).toBeInTheDocument();
-    expect(screen.getByTestId("user-dashboard-action-rail")).toBeInTheDocument();
-    expect(screen.queryByText(/carousel below/i)).not.toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("user-dashboard-cover-requests")).queryByRole("button", {
-        name: "Accept",
-      }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("user-dashboard-available-shifts")).queryByRole("button", {
-        name: "Claim",
-      }),
-    ).not.toBeInTheDocument();
+    const openShifts = screen.getByTestId("home-open-shifts");
+    const yourRequests = screen.getByTestId("home-your-requests");
+    expect(within(openShifts).getByText("Open shifts for you")).toBeInTheDocument();
+    expect(within(yourRequests).getByText("Jordan Lee asks to swap")).toBeInTheDocument();
     const card = screen.getByTestId("home-side-card");
     expect(within(card).getAllByRole("listitem")).toHaveLength(7);
     expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(within(yourRequests).getByRole("button", { name: "Accept" }));
     await waitFor(() => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", true);
     });
 
-    // A posted pickup and a coverage gap share the one Claim label; the
-    // coverage gap leads the rail, the pickup follows.
-    const claimButtons = screen.getAllByRole("button", { name: "Claim" });
+    // A posted pickup and a coverage gap share the one Claim label, in date
+    // and time order: the coverage gap, then the pickup.
+    const claimButtons = within(openShifts).getAllByRole("button", { name: "Claim" });
     fireEvent.click(claimButtons[1]!);
     await waitFor(() => {
       expect(props.shiftRequests.claim).toHaveBeenCalledWith("pickup-request", "emp-1");
@@ -480,7 +468,7 @@ describe("UserDashboard", () => {
     });
   });
 
-  it("stacks the top grid at tablet width, matching the stacked shell", () => {
+  it("stacks the lists at tablet width, matching the stacked shell", () => {
     const todayKey = formatDateKey(new Date());
     const shiftMap = makeShiftMap(todayKey);
     const props = makeProps({
@@ -493,12 +481,10 @@ describe("UserDashboard", () => {
 
     render(<UserDashboard {...props} />);
 
-    expect(screen.getByTestId("user-dashboard-top-grid")).toHaveStyle({
+    expect(screen.getByTestId("home-staff-lists")).toHaveStyle({
       gridTemplateColumns: "minmax(0, 1fr)",
     });
-    const shiftCard = screen.getByTestId("home-shift-card");
-    expect(shiftCard.style.gridRow).toBe("");
-    expect(shiftCard).toHaveStyle({ maxWidth: "none" });
+    expect(screen.getByTestId("home-shift-card")).toBeInTheDocument();
   });
 
   it("marks a recently published shift as changed and shows what it was in a popup", () => {
@@ -552,6 +538,80 @@ describe("UserDashboard", () => {
     expect(
       within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers Drop shift and Swap on a shift ahead, or the request already made", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
+    try {
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const tomorrowKey = formatDateKey(tomorrow);
+      const shiftMap = makeShiftMap(tomorrowKey);
+      const base = makeProps({
+        allShifts: shiftMap,
+        currentPeriodShifts: shiftMap,
+        periodDates: [today, tomorrow],
+        periodEnd: tomorrow,
+        periodStart: today,
+        publishedDateRanges: [
+          {
+            startDate: tomorrowKey,
+            endDate: tomorrowKey,
+            publishedAt: "2026-05-01T22:30:00.000Z",
+            publishedBy: null,
+          },
+        ],
+      });
+
+      const { unmount } = render(<UserDashboard {...base} />);
+      let shiftCard = screen.getByTestId("home-shift-card");
+      expect(within(shiftCard).getByRole("link", { name: "Drop shift" })).toHaveAttribute(
+        "href",
+        `/schedule?date=${tomorrowKey}&request=drop`,
+      );
+      expect(within(shiftCard).getByRole("link", { name: "Swap" })).toHaveAttribute(
+        "href",
+        `/schedule?date=${tomorrowKey}&request=swap`,
+      );
+      expect(within(shiftCard).getByTestId("home-shift-card-published")).toHaveTextContent(
+        /^Published May 1 at/,
+      );
+      unmount();
+
+      const props = {
+        ...base,
+        shiftRequests: {
+          ...base.shiftRequests,
+          myRequests: [
+            makeShiftRequest({
+              id: "my-swap",
+              requesterEmpId: "emp-1",
+              requesterShiftDate: tomorrowKey,
+              targetEmpId: "emp-2",
+              targetName: "Jordan Lee",
+            }),
+          ],
+        },
+      };
+      render(<UserDashboard {...props} />);
+      shiftCard = screen.getByTestId("home-shift-card");
+      expect(within(shiftCard).queryByRole("link", { name: "Drop shift" })).not.toBeInTheDocument();
+      const request = within(shiftCard).getByTestId("home-shift-card-request");
+      expect(request).toHaveTextContent("You asked Jordan Lee to swap this shift.");
+      expect(request).toHaveTextContent("Waiting for Jordan Lee");
+      expect(within(request).getByRole("link", { name: "View in Requests" })).toHaveAttribute(
+        "href",
+        "/schedule?requests=mine",
+      );
+      fireEvent.click(within(request).getByRole("button", { name: "Cancel request" }));
+      await waitFor(() => {
+        expect(props.shiftRequests.cancel).toHaveBeenCalledWith("my-swap", "emp-1");
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps a deleted published shift visible in Your Week history", () => {
@@ -787,7 +847,7 @@ describe("UserDashboard", () => {
     }
   });
 
-  it("keeps the action carousel limited to upcoming open shifts and requests", () => {
+  it("keeps the lists to upcoming open shifts and requests", () => {
     const today = new Date();
     const todayKey = formatDateKey(today);
     const yesterday = new Date(today);
@@ -855,15 +915,14 @@ describe("UserDashboard", () => {
       />,
     );
 
-    const carousel = screen.getByTestId("user-dashboard-action-rail");
+    const lists = screen.getByTestId("home-staff-lists");
 
-    expect(within(carousel).queryByText(/Past request/)).not.toBeInTheDocument();
-    expect(within(carousel).queryByText(/Past pickup/)).not.toBeInTheDocument();
-    expect(within(carousel).queryByText(/Past gap/)).not.toBeInTheDocument();
-    expect(within(carousel).getAllByText(/Future request/).length).toBeGreaterThan(0);
-    expect(within(carousel).getAllByText(/Future pickup/).length).toBeGreaterThan(0);
-    expect(within(carousel).getAllByText(/Future gap/).length).toBeGreaterThan(0);
-    expect(screen.getByText("3 upcoming items")).toBeInTheDocument();
+    expect(within(lists).queryByText(/Past request/)).not.toBeInTheDocument();
+    expect(within(lists).queryByText(/Past pickup/)).not.toBeInTheDocument();
+    expect(within(lists).queryByText(/Past gap/)).not.toBeInTheDocument();
+    expect(within(lists).getAllByText(/Future request/).length).toBeGreaterThan(0);
+    expect(within(lists).getAllByText(/Future pickup/).length).toBeGreaterThan(0);
+    expect(within(lists).getAllByText(/Future gap/).length).toBeGreaterThan(0);
   });
 
   // Coverage is required per shift and job, so two gaps on one shift arrive
@@ -911,12 +970,12 @@ describe("UserDashboard", () => {
 
     render(<UserDashboard {...props} />);
 
-    const rail = screen.getByTestId("user-dashboard-action-rail");
-    expect(within(rail).getByText("Day shift · Care")).toBeInTheDocument();
-    expect(within(rail).getByText("Day shift · Nurse")).toBeInTheDocument();
+    const rail = screen.getByTestId("home-open-shifts");
+    expect(within(rail).getByText(/· Day shift · Care$/)).toBeInTheDocument();
+    expect(within(rail).getByText(/· Day shift · Nurse$/)).toBeInTheDocument();
     expect(within(rail).getByText(/2 teammates needed/)).toBeInTheDocument();
 
-    // Two coverage gaps lead the rail, then the posted pickup; all say Claim.
+    // Two coverage gaps and the posted pickup; all say Claim.
     const volunteerButtons = within(rail).getAllByRole("button", { name: "Claim" });
     expect(volunteerButtons).toHaveLength(3);
     fireEvent.click(volunteerButtons[1]!);
@@ -1022,7 +1081,7 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const carousel = screen.getByTestId("user-dashboard-action-rail");
+      const carousel = screen.getByTestId("home-staff-lists");
 
       expect(within(carousel).queryByText(/Started gap/)).not.toBeInTheDocument();
       expect(within(carousel).queryByText(/Started pickup/)).not.toBeInTheDocument();
@@ -1058,7 +1117,7 @@ describe("UserDashboard", () => {
         within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
       ).toBeInTheDocument();
       expect(within(shiftCard).getByText("No shifts ahead yet")).toBeInTheDocument();
-      expect(screen.getByTestId("user-dashboard-cover-requests")).toBeInTheDocument();
+      expect(screen.getByTestId("home-your-requests")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1682,15 +1741,15 @@ describe("UserDashboard", () => {
       justifyContent: "center",
       textAlign: "center",
     });
-    expect(screen.queryByTestId("user-dashboard-top-grid")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-shift-card")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("user-dashboard-cover-requests")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("user-dashboard-available-shifts")).not.toBeInTheDocument();
+    // Nothing scheduled still shows what can be taken and asked (owner, 2026-12-02).
+    expect(screen.getByTestId("home-open-shifts")).toHaveTextContent("No open shifts fit you");
+    expect(screen.getByTestId("home-your-requests")).toHaveTextContent("You have no open requests");
     expect(emptyState).not.toHaveTextContent("No Shift");
     expect(emptyState).not.toHaveTextContent("No shift scheduled");
     expect(emptyState).not.toHaveTextContent("Published shifts for this week will appear here.");
     expect(screen.queryByTestId("user-dashboard-my-week")).not.toBeInTheDocument();
-    // Nothing scheduled at all: no blue card, only the empty state.
+    // Nothing scheduled at all: no blue card.
     expect(screen.queryByTestId("home-side-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByText("No shifts this week")).not.toBeInTheDocument();

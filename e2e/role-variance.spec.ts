@@ -27,10 +27,10 @@ test.describe("role variance: route entry contract", () => {
 
     await walkRoutes(page, [
       {
-        // getDashboardRoleVariant() -> "user": the UserDashboard cards.
+        // getDashboardRoleVariant() -> "user": the staff Home lists (61c).
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByText(/Available shifts|Cover requests/),
+        marker: (p) => p.getByRole("heading", { name: "Open shifts for you" }),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       { path: "/people", finalUrl: /\/people$/, marker: (p) => p.getByText("Directory") },
@@ -74,7 +74,7 @@ test.describe("role variance: route entry contract", () => {
       {
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByText(/Available shifts|Cover requests/),
+        marker: (p) => p.getByRole("heading", { name: "Open shifts for you" }),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       {

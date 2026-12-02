@@ -1384,7 +1384,7 @@
         every state: past, today, two shifts, overnight, absences and runs of
         days, Away, first day, corrected, changed, new, and request marks.
         61f brings back a 2 Weeks | Month switch (owner, 2026-12-02).
-  - [ ] 61b. **The shift card** - every state from the canvas: on duty, later,
+  - [x] 61b. **The shift card** - every state from the canvas: on duty, later,
         tomorrow, done, two shifts, overnight, left early, arrived late,
         whole-day absence, day off, called off, Away, first day, nothing
         scheduled. Mentored, notes, Working with, Published by, Drop shift and
@@ -1399,12 +1399,12 @@
           absence, day off, Away, first day, nothing scheduled. The detail
           line under each shift, Mentored, notes, Working with per shift,
           Changed and New, and See before in a popup.
-    - [ ] 61b2. **Requests and publisher** - Published by (the name left out
+    - [x] 61b2. **Requests and publisher** - Published by (the name left out
           when Settings > Display hides it), Drop shift and Swap through the
           Schedule page's request flows, a request already open with Cancel
           request and View in Requests, and the called off, picked up and
           swapped states.
-  - [ ] 61c. **Staff lists** - Open shifts for you and Your requests beside
+  - [x] 61c. **Staff lists** - Open shifts for you and Your requests beside
         the card, with dashed empty states. Staff with nothing scheduled still
         see both beside the full-page empty state (owner, 2026-12-02).
   - [ ] 61d. **Managers on one screen** - Team coverage beside Your hours in

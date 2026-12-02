@@ -50,7 +50,7 @@ function CardSkeleton({
  * A manager's page is four full-width bands: the action queue, their own
  * schedule row, then coverage beside open shifts and activity beside overtime.
  * A staff member's page is the floating week card on the left, then the shift
- * card beside two short cards and a rail of open shifts and requests. One
+ * card above two lists: open shifts and requests. One
  * silhouette for both promised each viewer cards the other one has.
  */
 export default function DashboardLoading({
@@ -69,16 +69,15 @@ export default function DashboardLoading({
       <div
         style={{
           display: "grid",
-          columnGap: "var(--dg-space-xl)",
+          columnGap: 20,
           rowGap: "var(--dg-space-lg)",
-          gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 680px) minmax(320px, 1fr)",
+          gridTemplateColumns: stacked ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
         }}
       >
         <div
           style={{
             ...cardStyle,
-            gridColumn: isMobile ? undefined : "1",
-            gridRow: isMobile ? undefined : "1 / span 2",
+            gridColumn: stacked ? undefined : "1 / -1",
             minHeight: isMobile ? 220 : 320,
           }}
         >
@@ -100,8 +99,9 @@ export default function DashboardLoading({
           <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "38%" }} />
           <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "62%" }} />
         </div>
-        <CardSkeleton rows={1} rowHeight={40} />
-        <CardSkeleton rows={2} rowHeight={40} />
+        {/* Open shifts for you and Your requests (61c). */}
+        <CardSkeleton rows={2} rowHeight={44} />
+        <CardSkeleton rows={2} rowHeight={44} />
       </div>
     );
     // The Home's floating card (item 61a): greeting, hours, then the week.
@@ -130,16 +130,11 @@ export default function DashboardLoading({
         ))}
       </div>
     );
-    const rail = (
-      <CardSkeleton rows={3} rowHeight={88} style={stacked ? undefined : { width: 360 }} />
-    );
-
     if (stacked) {
       return (
         <div style={{ display: "grid", gap: "var(--dg-space-xl)" }}>
           {sideCard}
           {topGrid}
-          {rail}
         </div>
       );
     }
@@ -149,7 +144,6 @@ export default function DashboardLoading({
         {sideCard}
         <div style={{ display: "grid", flex: 1, gap: "var(--dg-space-xl)", minWidth: 0 }}>
           {topGrid}
-          {rail}
         </div>
       </div>
     );
