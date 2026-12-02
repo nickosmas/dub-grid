@@ -1,0 +1,303 @@
+import { describe, expect, it } from "vitest";
+import { buildHomeShiftCard, defaultHomeCardDate, type HomeCardItem } from "./homeShiftCardModel";
+
+const ME = "me";
+const TODAY = "2026-12-01";
+
+let seq = 0;
+function item(overrides: Partial<HomeCardItem>): HomeCardItem {
+  seq += 1;
+  return {
+    key: `k${seq}`,
+    employeeId: ME,
+    employeeName: "Aisha Rahman",
+    dateKey: TODAY,
+    isAbsence: false,
+    absenceTypeId: null,
+    title: "Day Shift",
+    startTime: "07:00",
+    endTime: "15:00",
+    sortTime: overrides.startTime ?? "07:00",
+    shiftId: 1,
+    focusAreaId: 10,
+    focusAreaName: "East Wing",
+    jobName: "Certified Nursing Assistant",
+    isMentored: false,
+    isGeneral: false,
+    isDeletedHistory: false,
+    changeKind: null,
+    previous: null,
+    notes: [],
+    ...overrides,
+  };
+}
+
+const at = (hour: number, minute = 0) => hour * 60 + minute;
+
+function card(items: HomeCardItem[], dateKey = TODAY, nowMinutes = at(14, 40), extra = {}) {
+  return buildHomeShiftCard({
+    dateKey,
+    todayKey: TODAY,
+    nowMinutes,
+    viewerId: ME,
+    items,
+    absenceNameById: new Map([
+      [5, "Vacation"],
+      [6, "Day off"],
+      [7, "Sick"],
+    ]),
+    dayOffAbsenceTypeId: 6,
+    ...extra,
+  });
+}
+
+describe("buildHomeShiftCard: shifts", () => {
+  it("shows a shift on duty with its countdown, progress and detail line", () => {
+    const result = card([item({})]);
+    expect(result.kind).toBe("shifts");
+    expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
+    expect(result.badge).toEqual({ label: "On duty", tone: "green" });
+    const [shift] = result.shifts;
+    expect(shift.label).toBeNull();
+    expect(shift.time).toBe("7:00 AM - 3:00 PM");
+    expect(shift.countdown).toBe("Ends in 20 min");
+    expect(shift.countdownTone).toBe("green");
+    expect(shift.progress).toBeCloseTo(460 / 480);
+    expect(shift.detail).toBe("Certified Nursing Assistant · East Wing · 8h");
+  });
+
+  it("reads later today, tomorrow, upcoming and done", () => {
+    expect(card([item({})], TODAY, at(5, 0)).badge.label).toBe("Later today");
+    expect(card([item({})], TODAY, at(5, 0)).shifts[0].countdown).toBe("Starts in 2h");
+    expect(card([item({})], TODAY, at(4, 50)).shifts[0].countdown).toBe("Starts in 2h 10m");
+    const tomorrow = card([item({ dateKey: "2026-12-02" })], "2026-12-02");
+    expect(tomorrow.badge).toEqual({ label: "Tomorrow", tone: "blue" });
+    expect(tomorrow.shifts[0].countdown).toBe("Tomorrow at 7:00 AM");
+    const later = card([item({ dateKey: "2026-12-06" })], "2026-12-06");
+    expect(later.badge.label).toBe("Upcoming");
+    expect(later.shifts[0].countdown).toBe("In 5 days");
+    const done = card([item({})], TODAY, at(16, 0));
+    expect(done.badge).toEqual({ label: "Done", tone: "quiet" });
+    expect(done.shifts[0].countdown).toBe("Ended at 3:00 PM");
+    expect(card([item({ dateKey: "2026-11-30" })], "2026-11-30").badge.label).toBe("Done");
+  });
+
+  it("boxes each shift of a two-shift day", () => {
+    const result = card(
+      [
+        item({}),
+        item({
+          title: "Evening Shift",
+          shiftId: 2,
+          startTime: "15:00",
+          endTime: "23:00",
+          focusAreaName: "Memory Care",
+          focusAreaId: 11,
+        }),
+      ],
+      TODAY,
+      at(10, 0),
+    );
+    expect(result.shifts.map((shift) => shift.label)).toEqual(["Shift 1 of 2", "Shift 2 of 2"]);
+    expect(result.shifts[1].detail).toBe("Certified Nursing Assistant · Memory Care · 8h");
+    expect(result.shifts[1].countdown).toBe("Starts in 5h");
+    expect(result.badge.label).toBe("On duty");
+  });
+
+  it("names both days for an overnight shift and keeps it on duty after midnight", () => {
+    const night = item({
+      dateKey: "2026-11-30",
+      title: "Night Shift",
+      shiftId: 3,
+      startTime: "23:00",
+      endTime: "07:00",
+    });
+    const result = card([night], "2026-11-30", at(2, 0));
+    expect(result.shifts[0].time).toBe("Mon 11:00 PM - Tue 7:00 AM");
+    expect(result.badge.label).toBe("On duty");
+    expect(result.shifts[0].countdown).toBe("Ends in 5h");
+    expect(defaultHomeCardDate([night], ME, TODAY, at(2, 0))).toBe("2026-11-30");
+  });
+
+  it("marks mentored, changed, new and removed shifts", () => {
+    const previous = { before: "Day Shift" };
+    const changed = card([item({ changeKind: "modified", previous, isMentored: true })]).shifts[0];
+    expect(changed.change).toEqual({ label: "Changed", tone: "amber" });
+    expect(changed.previous).toBe(previous);
+    expect(changed.mentored).toBe(true);
+    expect(card([item({ changeKind: "new" })]).shifts[0].change).toEqual({
+      label: "New",
+      tone: "green",
+    });
+    const removed = card([
+      item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true }),
+    ]).shifts[0];
+    expect(removed.removed).toBe(true);
+    expect(removed.name).toBe("Shift removed");
+    expect(removed.change).toEqual({ label: "Removed", tone: "red" });
+    expect(removed.countdown).toBeNull();
+    expect(removed.time).toBe("");
+    expect(removed.detail).toBe("");
+    expect(
+      card([item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true })]).badge
+        .label,
+    ).toBe("Nothing scheduled");
+    const shown = card([item({ isDeletedHistory: true, changeKind: "deleted" })]).shifts[0];
+    expect(shown.name).toBe("Day Shift");
+    expect(shown.time).toBe("7:00 AM - 3:00 PM");
+  });
+
+  it("places an absence beside a shift in the box it meets", () => {
+    const leftEarly = card(
+      [
+        item({}),
+        item({
+          title: "Sick",
+          isAbsence: true,
+          startTime: "11:00",
+          endTime: "15:00",
+          sortTime: "11:00",
+        }),
+      ],
+      TODAY,
+      at(9, 0),
+    );
+    expect(leftEarly.shifts).toHaveLength(1);
+    expect(leftEarly.shifts[0].absences).toEqual([{ name: "Sick", time: "11:00 AM - 3:00 PM" }]);
+
+    const twoShifts = card(
+      [
+        item({ startTime: "07:00", endTime: "11:00", sortTime: "07:00" }),
+        item({
+          title: "Evening Shift",
+          shiftId: 2,
+          startTime: "15:00",
+          endTime: "23:00",
+          sortTime: "15:00",
+        }),
+        item({
+          title: "Personal",
+          isAbsence: true,
+          startTime: "15:00",
+          endTime: "17:00",
+          sortTime: "15:00",
+        }),
+      ],
+      TODAY,
+      at(9, 0),
+    );
+    expect(twoShifts.shifts[0].absences).toEqual([]);
+    expect(twoShifts.shifts[1].absences).toEqual([{ name: "Personal", time: "3:00 PM - 5:00 PM" }]);
+
+    const restOfDay = card([
+      item({}),
+      item({ title: "Sick", isAbsence: true, startTime: null, endTime: null, sortTime: "99:99" }),
+    ]);
+    expect(restOfDay.kind).toBe("shifts");
+    expect(restOfDay.shifts[0].absences).toEqual([{ name: "Sick", time: "Rest of the day" }]);
+  });
+
+  it("lists who works the same shift and focus area, with their own time when it differs", () => {
+    const result = card([
+      item({}),
+      item({ employeeId: "b", employeeName: "Maria S.", jobName: "Registered Nurse" }),
+      item({ employeeId: "a", employeeName: "Jordan P.", startTime: "07:00", endTime: "11:00" }),
+      item({ employeeId: "c", employeeName: "Other Wing", focusAreaId: 99 }),
+      item({ employeeId: "d", employeeName: "Sick Sam", isAbsence: true }),
+      item({ employeeId: "b", employeeName: "Maria S." }),
+    ]);
+    expect(result.shifts[0].workingWith).toEqual([
+      {
+        key: "a",
+        name: "Jordan P.",
+        job: "Certified Nursing Assistant",
+        time: "7:00 AM - 11:00 AM",
+      },
+      { key: "b", name: "Maria S.", job: "Registered Nurse", time: null },
+    ]);
+  });
+
+  it("names the next shift after the day", () => {
+    const result = card([item({}), item({ dateKey: "2026-12-03", title: "Evening Shift" })]);
+    expect(result.next).toBe("Thu, Dec 3 · Evening Shift");
+  });
+});
+
+describe("buildHomeShiftCard: days with no shift", () => {
+  it("shows a whole-day absence with its run", () => {
+    const vacation = ["2026-12-02", "2026-12-03", "2026-12-04"].map((dateKey) =>
+      item({
+        dateKey,
+        title: "Vacation",
+        isAbsence: true,
+        absenceTypeId: 5,
+        startTime: null,
+        endTime: null,
+      }),
+    );
+    const result = card(vacation, "2026-12-03");
+    expect(result.kind).toBe("absence");
+    expect(result.badge).toEqual({ label: "Vacation", tone: "quiet" });
+    expect(result.summary).toEqual({ title: "Vacation", line: "All day · Dec 2 - 4" });
+    expect(card([vacation[0]], "2026-12-02").summary?.line).toBe("All day");
+  });
+
+  it("reads the day off absence as Day off", () => {
+    const result = card(
+      [
+        item({
+          dateKey: "2026-12-02",
+          title: "OFF",
+          isAbsence: true,
+          absenceTypeId: 6,
+          startTime: null,
+          endTime: null,
+        }),
+      ],
+      "2026-12-02",
+    );
+    expect(result.kind).toBe("dayOff");
+    expect(result.summary?.title).toBe("Day off");
+  });
+
+  it("shows Away with and without a return date", () => {
+    const until = card([], "2026-12-02", at(9), {
+      person: { status: "inactive", awayUntil: "2026-12-14" },
+    });
+    expect(until.kind).toBe("away");
+    expect(until.summary?.title).toBe("Away until Mon, Dec 14");
+    const open = card([], "2026-12-02", at(9), { person: { status: "inactive" } });
+    expect(open.summary?.title).toBe("Away");
+  });
+
+  it("shows the first day ahead", () => {
+    const result = card([], "2026-12-02", at(9), {
+      person: { status: "active", firstDay: "2026-12-07" },
+    });
+    expect(result.kind).toBe("beforeFirstDay");
+    expect(result.badge).toEqual({ label: "First day ahead", tone: "blue" });
+    expect(result.summary?.title).toBe("Your first day is Mon, Dec 7");
+  });
+
+  it("says nothing is scheduled, with the next shift when there is one", () => {
+    const withNext = card([item({ dateKey: "2026-12-03", title: "Evening Shift" })], "2026-12-02");
+    expect(withNext.kind).toBe("empty");
+    expect(withNext.summary).toEqual({
+      title: "Nothing scheduled",
+      line: "Next: Thu, Dec 3 · Evening Shift",
+    });
+    expect(card([], "2026-12-02").summary?.line).toBe("No shifts ahead yet");
+  });
+});
+
+describe("defaultHomeCardDate", () => {
+  it("opens on today while a shift is on or ahead, else the next day with a shift", () => {
+    const items = [item({}), item({ dateKey: "2026-12-03" })];
+    expect(defaultHomeCardDate(items, ME, TODAY, at(6))).toBe(TODAY);
+    expect(defaultHomeCardDate(items, ME, TODAY, at(16))).toBe("2026-12-03");
+    expect(defaultHomeCardDate([], ME, TODAY, at(16))).toBe(TODAY);
+    expect(
+      defaultHomeCardDate([item({ dateKey: "2026-12-05", employeeId: "other" })], ME, TODAY, at(9)),
+    ).toBe(TODAY);
+  });
+});

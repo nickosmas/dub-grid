@@ -132,7 +132,7 @@ export function formatHomeShiftTime(
   return `${DAY_SHORT[day]} ${from} - ${DAY_SHORT[(day + 1) % 7]} ${to}`;
 }
 
-function isAwayOn(person: HomeWeekPerson | null | undefined, dateKey: string): boolean {
+export function isAwayOn(person: HomeWeekPerson | null | undefined, dateKey: string): boolean {
   if (!person) return false;
   if (person.status === "inactive" && (!person.awayUntil || dateKey < person.awayUntil)) {
     return true;
@@ -145,7 +145,7 @@ function isAwayOn(person: HomeWeekPerson | null | undefined, dateKey: string): b
   );
 }
 
-function awayReturn(person: HomeWeekPerson): string | null {
+export function awayReturn(person: HomeWeekPerson): string | null {
   if (person.status === "inactive") return person.awayUntil ?? null;
   return person.plannedStatus === "away" ? (person.plannedUntil ?? null) : null;
 }

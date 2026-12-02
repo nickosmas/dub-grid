@@ -1,0 +1,459 @@
+"use client";
+
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
+import Modal from "@/components/Modal";
+import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
+import { getAvatarInitials } from "@/lib/utils";
+import type {
+  HomeCardShift,
+  HomeCardTone,
+  HomeShiftCard as HomeShiftCardModel,
+} from "./homeShiftCardModel";
+
+const TONE: Record<HomeCardTone, { bg: string; fg: string; dot: string }> = {
+  green: {
+    bg: "var(--dg-color-success-bg)",
+    fg: "var(--dg-color-success-text)",
+    dot: "var(--dg-color-success)",
+  },
+  blue: {
+    bg: "var(--dg-color-info-bg)",
+    fg: "var(--dg-color-info-text)",
+    dot: "var(--dg-color-info)",
+  },
+  amber: {
+    bg: "var(--dg-color-warning-bg)",
+    fg: "var(--dg-color-status-warning-text)",
+    dot: "var(--dg-color-warning)",
+  },
+  red: {
+    bg: "var(--dg-color-danger-bg)",
+    fg: "var(--dg-color-danger-text)",
+    dot: "var(--dg-color-danger)",
+  },
+  quiet: {
+    bg: "var(--dg-color-bg-secondary)",
+    fg: "var(--dg-color-text-secondary)",
+    dot: "var(--dg-color-text-faint)",
+  },
+};
+
+const COUNTDOWN: Record<HomeCardTone, string> = {
+  green: "var(--dg-color-success-text)",
+  blue: "var(--dg-color-info-text)",
+  amber: "var(--dg-color-status-warning-text)",
+  red: "var(--dg-color-danger-text)",
+  quiet: "var(--dg-color-text-muted)",
+};
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function dayHeading(dateKey: string, todayKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  const delta = Math.round((date.getTime() - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000);
+  const long = `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  if (delta === 0) return `Today · ${long}`;
+  if (delta === 1) return `Tomorrow · ${long}`;
+  return long;
+}
+
+function hasBefore(change: ShiftChange | null): change is ShiftChange {
+  return (
+    change != null &&
+    change.kind !== "none" &&
+    !isNewShiftChange(change) &&
+    change.before.items.some((item) => item.status !== "same")
+  );
+}
+
+function Pill({
+  tone,
+  label,
+  style,
+}: {
+  tone: HomeCardTone;
+  label: string;
+  style?: CSSProperties;
+}) {
+  const colors = TONE[tone];
+  return (
+    <span
+      style={{
+        alignItems: "center",
+        background: colors.bg,
+        borderRadius: 999,
+        color: colors.fg,
+        display: "inline-flex",
+        fontSize: 12,
+        fontWeight: 600,
+        gap: 6,
+        height: 22,
+        padding: "0 9px",
+        whiteSpace: "nowrap",
+        ...style,
+      }}
+    >
+      <span
+        aria-hidden
+        style={{ background: colors.dot, borderRadius: 999, height: 7, width: 7 }}
+      />
+      {label}
+    </span>
+  );
+}
+
+function ShiftBlock({
+  shift,
+  boxed,
+  renderNotes,
+}: {
+  shift: HomeCardShift<ShiftChange | null, unknown>;
+  boxed: boolean;
+  renderNotes?: (notes: readonly unknown[]) => ReactNode;
+}) {
+  const [beforeOpen, setBeforeOpen] = useState(false);
+  const beforeButton = useRef<HTMLButtonElement>(null);
+  const previous = shift.previous;
+  return (
+    <div
+      data-testid="home-shift-card-shift"
+      style={{
+        border: boxed ? "1px solid var(--dg-color-border)" : "none",
+        borderRadius: boxed ? 12 : 0,
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        padding: boxed ? 16 : 0,
+      }}
+    >
+      {shift.label ? (
+        <div style={{ color: "var(--dg-color-text-muted)", fontSize: 12, fontWeight: 600 }}>
+          {shift.label}
+        </div>
+      ) : null}
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <h3
+          style={{
+            color: shift.removed ? "var(--dg-color-text-muted)" : "var(--dg-color-text-primary)",
+            fontSize: boxed ? 18 : 22,
+            fontWeight: 600,
+            lineHeight: 1.25,
+            margin: 0,
+            textDecoration: shift.removed ? "line-through" : "none",
+          }}
+        >
+          {shift.name}
+        </h3>
+        {shift.change ? <Pill tone={shift.change.tone} label={shift.change.label} /> : null}
+        {shift.mentored ? <Pill tone="quiet" label="Mentored" /> : null}
+      </div>
+      {shift.time ? (
+        <div
+          style={{
+            alignItems: "baseline",
+            display: "flex",
+            gap: 12,
+            justifyContent: "space-between",
+          }}
+        >
+          <span
+            className="dg-tabular-nums"
+            style={{
+              color: "var(--dg-color-text-primary)",
+              fontSize: 15,
+              fontWeight: 500,
+              textDecoration: shift.removed ? "line-through" : "none",
+            }}
+          >
+            {shift.time}
+          </span>
+          {shift.countdown ? (
+            <span
+              className="dg-tabular-nums"
+              style={{
+                color: COUNTDOWN[shift.countdownTone],
+                fontSize: 13,
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {shift.countdown}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {shift.progress != null ? (
+        <div
+          aria-hidden
+          style={{
+            background: "var(--dg-color-border)",
+            borderRadius: 999,
+            height: 6,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              background: "var(--dg-color-success)",
+              borderRadius: 999,
+              height: "100%",
+              width: `${Math.round(shift.progress * 100)}%`,
+            }}
+          />
+        </div>
+      ) : null}
+      {shift.detail ? (
+        <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>{shift.detail}</div>
+      ) : null}
+      {shift.absences.length > 0 ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {shift.absences.map((absence) => (
+            <span
+              key={`${absence.name}-${absence.time}`}
+              className="dg-tabular-nums"
+              style={{
+                background: "var(--dg-color-bg-secondary)",
+                border: "1px solid var(--dg-color-border)",
+                borderRadius: 8,
+                color: "var(--dg-color-text-secondary)",
+                fontSize: 13,
+                padding: "4px 10px",
+              }}
+            >
+              <strong style={{ fontWeight: 600 }}>{absence.name}</strong> · {absence.time}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {renderNotes && shift.notes.length > 0 ? renderNotes(shift.notes) : null}
+      {hasBefore(previous) || shift.previousText ? (
+        <div>
+          <button
+            ref={beforeButton}
+            type="button"
+            className="dg-btn dg-btn-secondary"
+            onClick={() => setBeforeOpen(true)}
+          >
+            See before
+          </button>
+          {beforeOpen ? (
+            <Modal
+              title="Before"
+              subtitle={shift.name}
+              onClose={() => setBeforeOpen(false)}
+              returnFocus={beforeButton}
+              style={{ minWidth: 480 }}
+            >
+              {hasBefore(previous) ? (
+                <ShiftChangeWas change={previous} />
+              ) : (
+                <p style={{ color: "var(--dg-color-text-secondary)", fontSize: 14, margin: 0 }}>
+                  {shift.previousText}
+                </p>
+              )}
+            </Modal>
+          ) : null}
+        </div>
+      ) : null}
+      {shift.workingWith.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ color: "var(--dg-color-text-primary)", fontSize: 13, fontWeight: 600 }}>
+            Working with
+          </div>
+          <ul
+            style={{
+              display: "grid",
+              gap: "8px 16px",
+              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+              listStyle: "none",
+              margin: 0,
+              padding: 0,
+            }}
+          >
+            {shift.workingWith.map((mate) => (
+              <li
+                key={mate.key}
+                style={{ alignItems: "center", display: "flex", gap: 9, minWidth: 0 }}
+              >
+                <span
+                  aria-hidden
+                  style={{
+                    alignItems: "center",
+                    background: "var(--dg-color-bg-secondary)",
+                    border: "1px solid var(--dg-color-border)",
+                    borderRadius: 999,
+                    color: "var(--dg-color-text-secondary)",
+                    display: "flex",
+                    flexShrink: 0,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    height: 28,
+                    justifyContent: "center",
+                    width: 28,
+                  }}
+                >
+                  {getAvatarInitials(mate.name)}
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      color: "var(--dg-color-text-primary)",
+                      display: "block",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {mate.name}
+                  </span>
+                  <span
+                    className="dg-tabular-nums"
+                    style={{ color: "var(--dg-color-text-muted)", display: "block", fontSize: 12 }}
+                  >
+                    {[mate.job, mate.time].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The day's shift card beside the Home's floating card (61b1). */
+export default function HomeShiftCard({
+  card,
+  todayKey,
+  renderNotes,
+  style,
+}: {
+  card: HomeShiftCardModel<ShiftChange | null, unknown>;
+  todayKey: string;
+  renderNotes?: (notes: readonly unknown[]) => ReactNode;
+  style?: CSSProperties;
+}) {
+  const boxed = card.shifts.length > 1;
+  return (
+    <section
+      aria-label={dayHeading(card.dateKey, todayKey)}
+      data-testid="home-shift-card"
+      style={{
+        background: "var(--dg-color-surface)",
+        border: "1px solid var(--dg-color-border)",
+        borderRadius: 16,
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        gap: 18,
+        padding: "22px 24px",
+        ...style,
+      }}
+    >
+      <div style={{ alignItems: "flex-start", display: "flex", gap: 16 }}>
+        <div
+          aria-hidden
+          style={{
+            alignItems: "center",
+            background: "var(--dg-color-bg-secondary)",
+            border: "1px solid var(--dg-color-border)",
+            borderRadius: 12,
+            display: "flex",
+            flexDirection: "column",
+            flexShrink: 0,
+            height: 58,
+            justifyContent: "center",
+            width: 54,
+          }}
+        >
+          <span style={{ color: "var(--dg-color-text-muted)", fontSize: 12, fontWeight: 600 }}>
+            {card.dateTile.weekday}
+          </span>
+          <span
+            className="dg-tabular-nums"
+            style={{
+              color: "var(--dg-color-text-primary)",
+              fontSize: 22,
+              fontWeight: 600,
+              lineHeight: 1.1,
+            }}
+          >
+            {card.dateTile.day}
+          </span>
+        </div>
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 6, minWidth: 0 }}>
+          <div>
+            <Pill tone={card.badge.tone} label={card.badge.label} />
+          </div>
+          <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>
+            {dayHeading(card.dateKey, todayKey)}
+          </div>
+        </div>
+      </div>
+
+      {card.shifts.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: boxed ? 12 : 16 }}>
+          {card.shifts.map((shift) => (
+            <ShiftBlock key={shift.key} shift={shift} boxed={boxed} renderNotes={renderNotes} />
+          ))}
+        </div>
+      ) : card.summary ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <h3
+            style={{
+              color: "var(--dg-color-text-primary)",
+              fontSize: 22,
+              fontWeight: 600,
+              lineHeight: 1.25,
+              margin: 0,
+            }}
+          >
+            {card.summary.title}
+          </h3>
+          <div
+            className="dg-tabular-nums"
+            style={{ color: "var(--dg-color-text-muted)", fontSize: 14 }}
+          >
+            {card.summary.line}
+          </div>
+        </div>
+      ) : null}
+
+      {card.kind === "shifts" && card.next ? (
+        <div
+          className="dg-tabular-nums"
+          style={{
+            borderTop: "1px solid var(--dg-color-border)",
+            color: "var(--dg-color-text-muted)",
+            fontSize: 13,
+            marginTop: "auto",
+            paddingTop: 12,
+          }}
+        >
+          Next:{" "}
+          <span style={{ color: "var(--dg-color-text-secondary)", fontWeight: 500 }}>
+            {card.next}
+          </span>
+        </div>
+      ) : null}
+    </section>
+  );
+}
