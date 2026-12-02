@@ -71,6 +71,48 @@ export interface HomeShiftCard<Change = unknown, Note = unknown> {
   shifts: HomeCardShift<Change, Note>[];
   summary: { title: string; line: string } | null;
   next: string | null;
+  /** "Published Nov 28 at 3:30 PM by Marcus Lee"; no name when the organization hides it. */
+  published: string | null;
+  /** The viewer's waiting request on this day, in place of the actions. */
+  request: HomeCardRequest | null;
+  /** Drop shift and Swap, on a day whose shifts can still be requested. */
+  actions: { drop: boolean; swap: boolean };
+  /** Who approved the request that changed this day, when the organization shows it. */
+  approvedBy: string | null;
+}
+
+export interface HomeCardRequest {
+  id: string;
+  kind: "drop" | "swap" | "calloff";
+  /** "You asked Dana K. to swap this shift." */
+  text: string;
+  /** "Waiting for Dana K." or "Waiting for a manager" */
+  waiting: string;
+}
+
+/** A publish of a date range, the publisher id null when hidden from the viewer. */
+export interface HomeCardPublish {
+  startDate: string;
+  endDate: string;
+  publishedAt?: string | null;
+  publishedBy?: string | null;
+}
+
+/** The fields of a shift request the card reads. */
+export interface HomeCardRequestInput {
+  id: string;
+  type: "pickup" | "swap" | "calloff";
+  status: string;
+  requesterEmpId: string;
+  requesterShiftDate: string;
+  targetName: string | null;
+}
+
+/** What an approved request did to the day (the 61a row outcome), with its approver. */
+export interface HomeCardOutcome {
+  label: string;
+  kind: "new" | "modified" | "deleted";
+  approvedBy?: string | null;
 }
 
 export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
@@ -84,6 +126,15 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   absenceNameById: ReadonlyMap<number, string>;
   dayOffAbsenceTypeId?: number | null;
   person?: HomeWeekPerson | null;
+  publishes?: readonly HomeCardPublish[];
+  /** Profile names by id, for the publisher; empty when the organization hides them. */
+  nameById?: ReadonlyMap<string, string>;
+  /** The organization's timezone, for the publish time. */
+  timeZone?: string | null;
+  requests?: readonly HomeCardRequestInput[];
+  outcome?: HomeCardOutcome | null;
+  /** The viewer may ask for cover or a swap on their own published shifts. */
+  canRequest?: boolean;
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -317,10 +368,14 @@ function shiftBadge(
   return { label: "Done", tone: "quiet" };
 }
 
-/** The Home shift card for one day of the viewer's schedule. */
-export function buildHomeShiftCard<Change, Note>(
+type BaseCard<Change, Note> = Omit<
+  HomeShiftCard<Change, Note>,
+  "published" | "request" | "actions" | "approvedBy"
+>;
+
+function buildBaseCard<Change, Note>(
   input: HomeShiftCardInput<Change, Note>,
-): HomeShiftCard<Change, Note> {
+): BaseCard<Change, Note> {
   const { dateKey, todayKey, nowMinutes, viewerId, items, person } = input;
   const mine = items.filter((item) => item.employeeId === viewerId);
   const day = mine.filter((item) => item.dateKey === dateKey).sort(byTime);
@@ -482,4 +537,115 @@ export function defaultHomeCardDate(
     .filter((date) => date > todayKey)
     .sort()[0];
   return ahead ?? todayKey;
+}
+
+const ACTIVE_REQUEST = new Set(["open", "pending_approval"]);
+
+function publishedLine(input: HomeShiftCardInput<unknown, unknown>): string | null {
+  const covering = (input.publishes ?? [])
+    .filter((range) => range.startDate <= input.dateKey && input.dateKey <= range.endDate)
+    .filter((range) => range.publishedAt)
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))[0];
+  if (!covering?.publishedAt) return null;
+  const at = new Date(covering.publishedAt);
+  const zone = input.timeZone ?? undefined;
+  const day = at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: zone });
+  const time = at.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: zone,
+  });
+  const name = covering.publishedBy ? input.nameById?.get(covering.publishedBy) : undefined;
+  return `Published ${day} at ${time}${name ? ` by ${name}` : ""}`;
+}
+
+function describeRequest(request: HomeCardRequestInput): HomeCardRequest {
+  const partner = request.targetName;
+  const waitingOnManager = request.status === "pending_approval" || request.type === "calloff";
+  if (request.type === "swap") {
+    return {
+      id: request.id,
+      kind: "swap",
+      text: waitingOnManager
+        ? `${partner ?? "Your teammate"} agreed to swap. A manager approves it next.`
+        : `You asked ${partner ?? "a teammate"} to swap this shift.`,
+      waiting: waitingOnManager
+        ? "Waiting for a manager"
+        : `Waiting for ${partner ?? "your teammate"}`,
+    };
+  }
+  if (request.type === "calloff") {
+    return {
+      id: request.id,
+      kind: "calloff",
+      text: "You called off this shift.",
+      waiting: "Waiting for a manager",
+    };
+  }
+  return {
+    id: request.id,
+    kind: "drop",
+    text: waitingOnManager
+      ? `${partner ?? "A teammate"} offered to take this shift.`
+      : "You offered this shift to your team.",
+    waiting: waitingOnManager ? "Waiting for a manager" : "Waiting for someone to pick it up",
+  };
+}
+
+const OUTCOME_TONE: Record<HomeCardOutcome["kind"], HomeCardTone> = {
+  new: "green",
+  modified: "amber",
+  deleted: "red",
+};
+
+/** The Home shift card for one day of the viewer's schedule. */
+export function buildHomeShiftCard<Change, Note>(
+  input: HomeShiftCardInput<Change, Note>,
+): HomeShiftCard<Change, Note> {
+  const card = buildBaseCard(input);
+  const active = (input.requests ?? []).find(
+    (request) =>
+      request.requesterEmpId === input.viewerId &&
+      request.requesterShiftDate === input.dateKey &&
+      ACTIVE_REQUEST.has(request.status),
+  );
+  const request = active ? describeRequest(active) : null;
+
+  let { badge, shifts } = card;
+  const outcome = input.outcome;
+  if (outcome && card.kind === "shifts") {
+    const tone = OUTCOME_TONE[outcome.kind];
+    const change = { label: outcome.label, tone };
+    shifts = shifts.map((shift) =>
+      outcome.kind === "deleted"
+        ? shift.removed
+          ? { ...shift, change }
+          : shift
+        : shift.removed
+          ? shift
+          : { ...shift, change },
+    );
+    if (outcome.kind === "deleted" && shifts.every((shift) => shift.removed)) {
+      badge = { label: outcome.label, tone };
+    }
+  }
+  if (request?.kind === "calloff") badge = { label: "Call-off waiting", tone: "amber" };
+
+  const worked = shifts.filter((shift) => !shift.removed);
+  const requestable =
+    Boolean(input.canRequest) &&
+    card.kind === "shifts" &&
+    !request &&
+    worked.length > 0 &&
+    worked.every((shift) => shift.countdownTone === "blue");
+  return {
+    ...card,
+    badge,
+    shifts,
+    published:
+      card.kind === "shifts" ? publishedLine(input as HomeShiftCardInput<unknown, unknown>) : null,
+    request,
+    actions: { drop: requestable, swap: requestable },
+    approvedBy: outcome?.approvedBy ?? null,
+  };
 }

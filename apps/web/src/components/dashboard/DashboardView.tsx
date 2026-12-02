@@ -1030,6 +1030,7 @@ export default function DashboardView({
     currentPeriodShifts,
     allShifts,
     recentPublishedChanges,
+    publishedDateRanges,
     periodStats,
     sectionCoverage,
     openShifts,

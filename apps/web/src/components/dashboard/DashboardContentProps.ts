@@ -70,6 +70,13 @@ export interface DashboardContentProps {
   allShifts: ShiftMap;
   /** Latest published change for each affected employee/date cell. */
   recentPublishedChanges?: Map<string, PublishChange>;
+  /** Each publish that covers the loaded dates, for the Home shift card's Published line. */
+  publishedDateRanges?: ReadonlyArray<{
+    startDate: string;
+    endDate: string;
+    publishedAt?: string;
+    publishedBy?: string | null;
+  }>;
 
   // Computed stats
   periodStats: WeeklyStats;
