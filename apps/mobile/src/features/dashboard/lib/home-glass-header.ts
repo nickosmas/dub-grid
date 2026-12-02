@@ -37,13 +37,13 @@ export function countScheduledShifts(entries: ReadonlyArray<MobileScheduleEntry>
   ).length;
 }
 
-/** The line under the hours: "4 SHIFTS · NOV 29 - DEC 5", or "NOTHING SCHEDULED · …". */
+/**
+ * The line under the hours: "4 SHIFTS · NOV 29 - DEC 5". An empty week shows
+ * only its dates; the empty card below already says nothing is scheduled.
+ */
 export function formatHomeWeekCaption(shiftCount: number, dates: string): string {
-  const shifts =
-    shiftCount === 0
-      ? "Nothing scheduled"
-      : `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"}`;
-  return `${shifts} · ${dates}`.toUpperCase();
+  if (shiftCount === 0) return dates.toUpperCase();
+  return `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"} · ${dates}`.toUpperCase();
 }
 
 /** The Team view's line under coverage: "3 OPEN GAPS · NOV 29 - DEC 5". */
