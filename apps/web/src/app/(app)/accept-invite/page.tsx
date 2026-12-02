@@ -10,7 +10,12 @@ import { ApexLandingLink } from "@/components/auth/ApexLandingLink";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { getPasswordMismatchError, isPasswordAcceptable } from "@dubgrid/domain";
+import {
+  getPasswordMismatchError,
+  isAccountDisabledMessage,
+  isAccountSuspendedMessage,
+  isPasswordAcceptable,
+} from "@dubgrid/domain";
 import { describeSignInFailure, EXISTING_ACCOUNT_MESSAGE } from "./signInFailure";
 import {
   classifyAcceptFailure,
@@ -28,7 +33,7 @@ import {
   signInBrowserWithPassword,
   signOutFromBrowser,
 } from "@/features/account/client";
-import { acceptInvitation } from "@/features/organization/client";
+import { acceptInvitation, acceptInvitationWhileLockedOut } from "@/features/organization/client";
 import { scrubBrowserSecretQuery } from "@/lib/auth/browser-secret-query";
 import { formatInvitationExpiry } from "@/emails/invitation-expiry";
 
@@ -156,6 +161,14 @@ function AcceptInviteContent() {
         password,
       });
       if (signInError) {
+        if (
+          status === "existing" &&
+          (isAccountSuspendedMessage(signInError.message) ||
+            isAccountDisabledMessage(signInError.message)) &&
+          (await acceptWhileLockedOut())
+        ) {
+          return;
+        }
         // Only a rejected credential means "wrong password for an existing
         // account" — switch the form over for that case alone, so a throttle
         // or an outage doesn't relabel a first-time signup as a returning user.
@@ -174,6 +187,22 @@ function AcceptInviteContent() {
       }
     } catch (err: unknown) {
       failAcceptance(err);
+    }
+  }
+
+  // The sign-in hook turned them away because every organization they belong
+  // to has suspended or offboarded them, so no session can accept. The link
+  // accepts instead, and their next sign-in lands in the new organization
+  // (F-229). Any refusal, such as an account disabled everywhere, leaves the
+  // sign-in's own message to explain it.
+  async function acceptWhileLockedOut(): Promise<boolean> {
+    try {
+      const accepted = await acceptInvitationWhileLockedOut(token!);
+      setOrgSlug(accepted.orgSlug);
+      setState("success");
+      return true;
+    } catch {
+      return false;
     }
   }
 

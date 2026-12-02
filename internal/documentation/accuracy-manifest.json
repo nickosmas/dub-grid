@@ -238,7 +238,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7d8a53cfa208b1f91b88ddd66b3b6f34c8c621e17880ef6d8d413259d7bfd88a"
+      "evidenceFingerprint": "sha256:c6ddfce4e2aa3aea61bfc45e7d988a03adcedcc2ff70b3b76ef610a9ef2f2c97"
     },
     {
       "id": "onboarding",
@@ -310,7 +310,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a6096982ac7fc4e0ea7f6cba9080c496d911f4d8e4200df80c6de943558b3490"
+      "evidenceFingerprint": "sha256:b2fbf0512f239507b4d3a810d5a01bb28014b7a8cf0d24bbe0ef06244c4fd877"
     },
     {
       "id": "schedule-grid",
