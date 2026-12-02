@@ -18,7 +18,7 @@ import {
 import { describeHomePeriod, toHomeWaitingMark } from "./home/homeCardModel";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
-import { fetchMyCorrectedDates } from "@/features/schedule/client";
+import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
 import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
 import { formatCompactRangeLabel } from "@/lib/period-presets";
@@ -170,6 +170,7 @@ type DashboardActionItem =
     };
 
 const HERO_MAX_WIDTH = 680;
+const NO_PUBLISHED_RANGES: NonNullable<DashboardContentProps["publishedDateRanges"]> = [];
 // Padding lives inside the desktop scroll panes (not on the outer area) so the
 // panes run edge-to-edge under the sticky header and to the bottom of the
 // screen, while their scrollable content still has breathing room at the very
@@ -191,6 +192,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     currentHours,
     currentPeriodShifts,
     recentPublishedChanges = new Map(),
+    publishedDateRanges = NO_PUBLISHED_RANGES,
     publishedAssignmentIdByPair,
     permissions,
     employees,
@@ -568,6 +570,39 @@ export default function UserDashboard(props: DashboardContentProps) {
     pickedDate && periodDateKeys.includes(pickedDate)
       ? pickedDate
       : defaultHomeCardDate(homeCardItems, currentEmpId, todayKey, nowMinutes);
+  // The card's day: an approved request's outcome and who approved it (57b).
+  const cardOutcome = useMemo(() => {
+    if (!currentEmpId) return null;
+    const change = recentPublishedChanges.get(`${currentEmpId}_${cardDate}`);
+    if (!change) return null;
+    const outcome = approvedRequestOutcome(change, () => null);
+    if (!outcome) return null;
+    const approverId =
+      "publishedBy" in change
+        ? ((change as { publishedBy?: string | null }).publishedBy ?? null)
+        : null;
+    return { label: outcome.label, kind: outcome.kind, approverId };
+  }, [cardDate, currentEmpId, recentPublishedChanges]);
+  const actorIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const range of publishedDateRanges) {
+      if (range.publishedBy && range.startDate <= cardDate && cardDate <= range.endDate) {
+        ids.add(range.publishedBy);
+      }
+    }
+    if (cardOutcome?.approverId) ids.add(cardOutcome.approverId);
+    return [...ids].sort();
+  }, [cardDate, cardOutcome, publishedDateRanges]);
+  const actorNamesQuery = useQuery({
+    queryKey: [...queryKeys.shifts.all(org.id), "home-card-actor-names", actorIds],
+    queryFn: () => fetchScheduleActorNames({ ids: actorIds, orgId: org.id }),
+    enabled: actorIds.length > 0,
+    staleTime: 5 * 60_000,
+  });
+  const actorNames = useMemo(
+    () => new Map(Object.entries(actorNamesQuery.data?.names ?? {})),
+    [actorNamesQuery.data],
+  );
   const homeCard = useMemo(
     () =>
       buildHomeShiftCard({
@@ -586,9 +621,28 @@ export default function UserDashboard(props: DashboardContentProps) {
           resolveDayOffAbsenceType(org.coverageRuleConfig, [...absenceTypeById.values()])
             ?.absenceType.id ?? null,
         person: currentEmployee ?? null,
+        publishes: publishedDateRanges,
+        nameById: actorNames,
+        timeZone: org.timezone ?? null,
+        requests: shiftRequests.myRequests,
+        outcome: cardOutcome
+          ? {
+              label: cardOutcome.label,
+              kind: cardOutcome.kind,
+              approvedBy: cardOutcome.approverId
+                ? (actorNames.get(cardOutcome.approverId) ?? null)
+                : null,
+            }
+          : null,
+        canRequest: Boolean(currentEmpId),
       }),
     [
       absenceTypeById,
+      actorNames,
+      cardOutcome,
+      publishedDateRanges,
+      org.timezone,
+      shiftRequests.myRequests,
       cardDate,
       currentEmpId,
       currentEmployee,
@@ -663,6 +717,9 @@ export default function UserDashboard(props: DashboardContentProps) {
       <HomeShiftCard
         card={homeCard}
         todayKey={todayKey}
+        onCancelRequest={(requestId) =>
+          currentEmpId ? shiftRequests.cancel(requestId, currentEmpId) : Promise.resolve(false)
+        }
         renderNotes={(notes) => (
           <ScheduleNotesLine
             marks={notes as ScheduleNoteMark[]}
