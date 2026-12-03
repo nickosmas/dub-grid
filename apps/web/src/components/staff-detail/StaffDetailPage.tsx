@@ -152,6 +152,11 @@ const LEGACY_TABS: Record<string, StaffPageTab> = {
 };
 
 /** The tab an old `?section=` link meant, from before the page had tabs. */
+const NO_RECURRING_SHIFTS: RecurringShift[] = [];
+
+/** The record is gone or never existed; the page says so rather than retrying. */
+class PersonNotFoundError extends Error {}
+
 function tabForLegacySection(section: string): StaffPageTab {
   return section === "activity" ? "activity" : "account";
 }
@@ -177,10 +182,6 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     loading: orgLoading,
   } = useOrganizationData();
 
-  const [employee, setEmployee] = useState<Employee | null>(null);
-  const [recurringShifts, setRecurringShifts] = useState<RecurringShift[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [isEditingManagementAccess, setIsEditingManagementAccess] = useState(false);
   const [managementAccessDirty, setManagementAccessDirty] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -228,6 +229,78 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
   const assignmentLabelMapRef = useLatestRef(assignmentLabelMap);
   const absenceTypeMapRef = useLatestRef(absenceTypeMap);
   const currentUserIdRef = useLatestRef(currentUser?.id ?? null);
+
+  // The person and their recurring shifts live in the query cache (F-168), so
+  // stepping back to someone is instant and realtime changes refresh them.
+  const canLoadPerson =
+    !perms.isLoading && perms.canViewEmployeeDetails && Boolean(orgId) && !orgLoading;
+  const personKey = useMemo(
+    () => [...queryKeys.employees.all(orgId ?? ""), "person", employeeId] as const,
+    [employeeId, orgId],
+  );
+  const personQuery = useQuery<Employee>({
+    queryKey: personKey,
+    queryFn: async () => {
+      const emp = await fetchEmployeeById(employeeId, orgId!);
+      if (!emp) throw new PersonNotFoundError();
+      return emp;
+    },
+    enabled: canLoadPerson,
+    retry: (failures, err) =>
+      !(err instanceof PersonNotFoundError || err instanceof EmployeeAccessDeniedError) &&
+      failures < 1,
+  });
+  const recurringQuery = useQuery<RecurringShift[]>({
+    queryKey: [...queryKeys.recurringShifts.all(orgId ?? ""), "person", employeeId],
+    // Label maps are read through refs: the org bootstrap rebuilding them in
+    // the background must not refetch this person.
+    queryFn: () =>
+      fetchRecurringShifts(
+        orgId!,
+        employeeId,
+        assignmentLabelMapRef.current,
+        false,
+        absenceTypeMapRef.current,
+      ),
+    enabled: canLoadPerson && perms.canViewRecurringShifts,
+  });
+
+  // Your own record lives at /profile. In-app links already go there; this
+  // covers a typed URL, and the record never shows here meanwhile.
+  const isOwnRecord = Boolean(
+    personQuery.data && isCurrentUsersEmployee(personQuery.data.userId, currentUserIdRef.current),
+  );
+  const employee = isOwnRecord ? null : (personQuery.data ?? null);
+  const recurringShifts = recurringQuery.data ?? NO_RECURRING_SHIFTS;
+  const loading = canLoadPerson && personQuery.isPending;
+  const personError = personQuery.error;
+  const error =
+    personError instanceof PersonNotFoundError
+      ? "Employee not found"
+      : personError && !(personError instanceof EmployeeAccessDeniedError)
+        ? formatClientErrorMessage(personError, "We couldn't load this employee right now.")
+        : null;
+
+  useEffect(() => {
+    if (isOwnRecord) router.replace("/profile");
+  }, [isOwnRecord, router]);
+
+  useEffect(() => {
+    if (!(personError instanceof EmployeeAccessDeniedError)) return;
+    // Same treatment as the canViewEmployeeDetails gate: nothing to show here.
+    toast.info("You don't have access to that profile.");
+    router.replace("/people");
+  }, [personError, router]);
+
+  const setEmployee = useCallback(
+    (next: Employee | null | ((current: Employee | null) => Employee | null)) => {
+      queryClient.setQueryData<Employee>(personKey, (current) => {
+        const value = typeof next === "function" ? next(current ?? null) : next;
+        return value ?? current;
+      });
+    },
+    [personKey, queryClient],
+  );
 
   // Employee-scoped invitation list. Key is a sub-prefix of
   // `queryKeys.org.invitations(orgId)` so realtime invalidation of the
@@ -296,82 +369,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     return map;
   }, [shiftCategories]);
 
-  // Fetch employee data once we have orgId
   useEffect(() => {
-    if (perms.isLoading || !perms.canViewEmployeeDetails) return;
-    if (!orgId || orgLoading) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    (async () => {
-      try {
-        // The recurring shifts need only the id, so they load beside the record.
-        const recurringPromise = perms.canViewRecurringShifts
-          ? fetchRecurringShifts(
-              orgId,
-              employeeId,
-              assignmentLabelMapRef.current,
-              false,
-              absenceTypeMapRef.current,
-            )
-          : Promise.resolve([]);
-        recurringPromise.catch(() => {});
-        const emp = await fetchEmployeeById(employeeId, orgId);
-        if (cancelled) return;
-        if (!emp) {
-          setError("Employee not found");
-          setLoading(false);
-          return;
-        }
-        // Your own record lives at /profile. In-app links already go there;
-        // this covers a typed URL without a separate lookup in front of the page.
-        if (isCurrentUsersEmployee(emp.userId, currentUserIdRef.current)) {
-          router.replace("/profile");
-          return;
-        }
-        setEmployee(emp);
-
-        const recShifts = await recurringPromise;
-
-        if (cancelled) return;
-        setRecurringShifts(recShifts);
-      } catch (err: unknown) {
-        if (!cancelled) {
-          if (err instanceof EmployeeAccessDeniedError) {
-            // Same treatment as the canViewEmployeeDetails gate above:
-            // there's nothing to show here, so bounce back to People.
-            toast.info("You don't have access to that profile.");
-            router.replace("/people");
-            return;
-          }
-          setError(formatClientErrorMessage(err, "We couldn't load this employee right now."));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    employeeId,
-    orgId,
-    orgLoading,
-    absenceTypeMapRef,
-    assignmentLabelMapRef,
-    currentUserIdRef,
-    perms.canViewEmployeeDetails,
-    perms.canViewRecurringShifts,
-    perms.isGridmaster,
-    perms.isLoading,
-    router,
-  ]);
-
-  useEffect(() => {
-    setEmployee(null);
     setIsEditingManagementAccess(false);
     setShowInviteModal(false);
     setShowAddToScheduleModal(false);
