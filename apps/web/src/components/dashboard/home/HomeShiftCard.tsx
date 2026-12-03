@@ -172,13 +172,15 @@ function ShiftBlock({
           style={{
             alignItems: "baseline",
             display: "flex",
-            gap: 12,
+            flexWrap: "wrap",
+            gap: "2px 12px",
             justifyContent: "space-between",
           }}
         >
           <span
             className="dg-tabular-nums"
             style={{
+              minWidth: 0,
               color: "var(--dg-color-text-primary)",
               fontSize: 15,
               fontWeight: 500,
@@ -194,7 +196,8 @@ function ShiftBlock({
                 color: COUNTDOWN[shift.countdownTone],
                 fontSize: 13,
                 fontWeight: 600,
-                whiteSpace: "nowrap",
+                minWidth: 0,
+                overflowWrap: "anywhere",
               }}
             >
               {shift.countdown}
