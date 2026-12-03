@@ -172,13 +172,14 @@
 **Suggested fix:** Pass `useDeferredValue(staffSearch)` (or a 150ms debounce) to the grid. Compare `highlightEmpIds` by membership for the section's own employees. Wrap `MonthView` in `memo`.
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13), as suggested: the grid and Month view highlight from `useDeferredValue(staffSearch)`, so the field updates at once and the grid follows in a render React can interrupt. `sectionBlockPropsAreEqual` compares the highlight with `sameSearchHighlight` (whether anyone matched, and which of the section's own people did), and `MonthView` is memoized. Tested in `schedule-grid/searchHighlight.test.ts`; the INP change is not measured.
 
-### F-136 [P2] open - The Schedule Builder's suggestion engine re-runs synchronously in render every 30s and on every edit
+### F-136 [P2] fixed - The Schedule Builder's suggestion engine re-runs synchronously in render every 30s and on every edit
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:651-654` (30s `setCurrentTimeTick`), `:3474-3480`, `:7134-7158` (`suggestCoverageFixes` in `useMemo`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** While the panel is open, the clock tick changes `hasDateAndTimeStarted`. That rebuilds `coverageMatrix` and re-runs the whole engine every 30s even when nothing changed, and again on every save and peer broadcast. Its own speed test measures about 40ms on a laptop for 40 people over 14 days, so a slower device lands a long task on whatever the user clicks.
 **Suggested fix:** Round the tick to the next shift start or keep it in a ref, so it changes only when a shift actually starts. Compute suggestions in a transition or a Web Worker (the input is plain data), and debounce after edits.
 **Resolution:** Partly fixed on perf/coverage-clock (2026-11-30): the coverage check reads its own clock, which moves only when `startedShiftsKey` changes (the organization's day and which of its shifts have started), so the 30-second tick no longer rebuilds `coverageMatrix` or re-runs `suggestCoverageFixes` while nothing starts; the clock still ticks every 30s for the time-zone clocks and the grid's own started checks. Still open: the engine still runs synchronously in render on every save and peer broadcast; moving it to a transition or a Web Worker and debouncing after edits remain. Not exercised in a browser: no local organization has coverage requirements, so the panel showed its empty state.
+**Update 2026-12-02 (perf/coverage-suggestions-off-render):** fixed. `suggestCoverageFixes` no longer runs in render after an edit. The page builds the engine input in render (cheap), and `useSettledComputation` runs the engine at once only when the panel opens or its period or rows change. Otherwise it keeps the last suggestions until edits and peer updates stop for 250ms, then runs once in a timer as a transition, so a burst of saves costs one run instead of one per save. Build, Apply all and the counts read the current input, and Apply already checks the live draft ("no longer free"). A Web Worker was ruled out: the engine carries closures (availability, work limits) that can't be sent to one. Tests in `useSettledComputation.test.ts`. Checked in a browser against Calm Haven with temporary requirements, removed afterwards: the panel opened with 76 suggestions for Dec 3, applying one left 74 with the person's other suggestion gone, and Undo restored 76.
 
 ### F-137 [P2] unverified - Per-save grid commit cost grows with cells
 
@@ -590,6 +591,7 @@
 **Suggested fix:** Bounded concurrency (keep Super Admin offboards serial for the last-Super-Admin check) and a `maxDuration`.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open, with less to gain: Offboard and Away with no return take the organization publish lock (114/116), so they run one at a time anyway. Cap concurrency for the rest and add `maxDuration`.
+**Update 2026-12-02 (re-check against dev):** `maxDuration = 60` landed in #534. Still open: the people still run one at a time.
 **Update 2026-11-13 (fix/p3-quick-wins):** the route sets `maxDuration = 60`, the Hobby plan's ceiling without fluid compute, matching the cron routes. Still open: bounded concurrency for the actions that don't take the publish lock.
 
 ### F-176 [P2] fixed - The hidden-people filter scans every profile on the platform, unindexed, before most schedule and people reads
