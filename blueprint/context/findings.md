@@ -948,6 +948,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Fix alongside F-198 and F-214.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Since 136 keeps live sandboxes across sign-ins, a leftover sandbox membership blocks an account delete more often (item 4).
+**Update 2026-12-03 (fix/sandbox-membership-not-elsewhere):** (4) in part. A Test Sandbox clone no longer counts as another organization: `belongsElsewhere` counts only memberships in real organizations, and both account-deletion paths (a Super Admin's delete and an approved deletion request) now use it instead of their own copies. So a leftover sandbox membership no longer blocks a delete, and it no longer stops a manager's rename reaching a single-organization person's account (the F-209 name rule). Test: `shared-membership.integration.test.ts`, which fails on the old count. Still open in (4), for the owner: deleting an account offboarded in another organization also clears that organization's staff link, since the account itself goes. Blocking it would leave anyone who ever worked at two organizations undeletable. Items (1), (2), (3) and (5) are unchanged.
 
 ### F-222 [P2] fixed - Id arrays aren't bound to the organization
 
