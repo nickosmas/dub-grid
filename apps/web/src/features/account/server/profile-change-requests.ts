@@ -19,6 +19,7 @@ import { rowToEmployee } from "@/lib/db/mappers";
 import logger from "@/lib/logger";
 import type { DbEmployee } from "@/lib/db/types";
 import type { AdminPermissions, OrganizationRole } from "@/types";
+import { belongsElsewhere } from "@/features/employees/server/shared-membership";
 
 export const profileRequestedChangesSchema = z
   .object({
@@ -574,22 +575,6 @@ async function applyProfileUpdateRequest(input: {
   ]);
 }
 
-async function usedInAnotherOrganization(
-  serviceClient: SupabaseClient,
-  userId: string,
-  orgId: string,
-): Promise<boolean> {
-  // eslint-disable-next-line design/no-raw-tenant-query -- this looks for the person in every other organization
-  const { count, error } = await serviceClient
-    .from("organization_memberships")
-    .select("user_id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .neq("org_id", orgId)
-    .is("archived_at", null);
-  if (error) throw error;
-  return (count ?? 0) > 0;
-}
-
 /**
  * One organization's Super Admin can't end a sign-in another organization relies
  * on, so an approval there ends this organization's part: they're offboarded the
@@ -682,9 +667,7 @@ export async function resolveProfileChangeRequest(input: {
       if (!request.requesterUserId) {
         throw new Error("This account deletion request no longer has a user.");
       }
-      if (
-        await usedInAnotherOrganization(input.serviceClient, request.requesterUserId, input.orgId)
-      ) {
+      if (await belongsElsewhere(input.serviceClient, request.requesterUserId, input.orgId)) {
         await offboardHereOnly({
           serviceClient: input.serviceClient,
           orgId: input.orgId,
