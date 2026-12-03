@@ -199,7 +199,7 @@
 - give each section only its slice of `cellEditors`.
   **Resolution:**
 
-### F-138 [P2] open - Returning to the Schedule tab refetches and replaces the whole ±90-day window
+### F-138 [P2] fixed - Returning to the Schedule tab refetches and replaces the whole ±90-day window
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:2660-2661`, `:1308-1366` (`refetchScheduleData`), `:2323-2335` (publish and discard broadcasts); `_lib/schedule-cache.ts:42`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -210,6 +210,7 @@
 - Keep entry identity when unchanged.
 - Set `structuralSharing: false` on the schedule cache key.
   **Resolution:** Partly fixed on perf/schedule-refetch-identity (2026-11-30). `replaceWithinWindow` keeps the object the grid already holds for every cell and note a refetch returns unchanged, and returns the current map itself when nothing changed, so returning to the tab re-renders only what moved (and nothing when nothing did); the schedule window cache sets `structuralSharing: false`, since the merge already keeps identity. Checked in the browser: a simulated return to the tab refetched shifts, notes and published ranges, and the grid kept its 469 cells with no errors. Still open: the refetch still asks for the whole loaded window; fetching the visible period first and backfilling on idle remains.
+  **Update 2026-12-02 (perf/schedule-visible-first):** fixed. Returning to the tab and a peer's publish or discard refresh the dates on screen first: the visible period padded a week each side (`splitVisibleFirst`), then the rest of the loaded window before and after it when the browser is idle, each part replacing only its own dates. A newer refresh drops a pending backfill. Reconnects, request reloads and window changes keep the single refresh. Checked in the browser on Calm Haven's week of Nov 29: a simulated return to the tab fetched Nov 22 to Dec 12 first, then Sep 3 to Nov 21 and Dec 13 to Mar 2, with no errors and the grid and other-week draft banner unchanged. Tests in `schedule-window.test.ts`.
 
 ### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
