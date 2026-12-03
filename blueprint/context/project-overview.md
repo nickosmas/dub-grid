@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash d2d7d43634bb32452337fca75a63442485acdef8fc690f06f94aa9ecf9d067c9 -->
+<!-- blueprint:source-hash f96461ebdecd48e666d72716ec2c5a981344b23170fc1c383e11475aa295b560 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -111,10 +111,9 @@ counted.
 
 ### In progress: item 61
 
-The web Home redesign. 61a (the floating card), 61b (the shift card), 61c
-(staff lists) and 61d (managers on one screen: Your hours beside Team
-coverage, their team's sections under their shift card) have shipped. **61e,
-narrow widths**, is next, then 61f (Month).
+The web Home redesign. 61a to 61e have shipped: the floating card, the shift
+card, the staff lists, managers on one screen, and the band across the top on
+narrow widths. **61f, Month**, is next.
 
 ## Product rules
 

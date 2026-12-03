@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeHomePeriod, describeHomeTeamFigure, toHomeWaitingMark } from "./homeCardModel";
+import {
+  describeHomePeriod,
+  describeHomeTeamFigure,
+  toHomeDayTile,
+  toHomeWaitingMark,
+} from "./homeCardModel";
+import type { HomeWeekRow } from "./homeWeekRows";
 
 const TODAY = "2026-12-01";
 
@@ -106,5 +112,66 @@ describe("describeHomeTeamFigure", () => {
         canManageCoverage: false,
       }).setupHref,
     ).toBeNull();
+  });
+});
+
+describe("toHomeDayTile", () => {
+  const row = (overrides: Partial<HomeWeekRow>): HomeWeekRow => ({
+    key: "r",
+    head: "TUE 1",
+    dateKeys: ["2026-12-01"],
+    isPast: false,
+    isToday: false,
+    lines: [{ kind: "shift", title: "Day Shift", time: "7:00 AM - 3:00 PM", struck: false }],
+    tags: [],
+    hasNote: false,
+    claimOutline: false,
+    ...overrides,
+  });
+
+  it("names the day and its first line", () => {
+    expect(toHomeDayTile(row({ isToday: true }))).toMatchObject({
+      dateKey: "2026-12-01",
+      head: "TUE 1",
+      title: "Day Shift",
+      wide: false,
+      isToday: true,
+    });
+  });
+
+  it("counts a second shift and widens a run", () => {
+    expect(
+      toHomeDayTile(
+        row({
+          lines: [
+            { kind: "shift", title: "Day Shift", time: "", struck: false },
+            { kind: "shift", title: "Evening Shift", time: "", struck: false },
+          ],
+        }),
+      ).title,
+    ).toBe("Day Shift +1");
+    const run = toHomeDayTile(
+      row({
+        head: "WED 2 - FRI 4",
+        dateKeys: ["2026-12-02", "2026-12-03", "2026-12-04"],
+        lines: [{ kind: "absence", title: "Vacation ×3", time: null }],
+      }),
+    );
+    expect(run).toMatchObject({ wide: true, title: "Vacation ×3", dateKey: "2026-12-02" });
+  });
+
+  it("keeps one dot per tag tone and the note dot", () => {
+    const tile = toHomeDayTile(
+      row({
+        tags: [
+          { label: "Changed", tone: "amber" },
+          { label: "Swap waiting", tone: "amber" },
+          { label: "New", tone: "green" },
+        ],
+        hasNote: true,
+      }),
+    );
+    expect(tile.dots).toEqual(["amber", "green"]);
+    expect(tile.hasNote).toBe(true);
   });
 });

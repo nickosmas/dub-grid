@@ -614,6 +614,25 @@ describe("UserDashboard", () => {
     }
   });
 
+  it("draws the card as a band of day tiles on narrow widths that still pick the day (61e)", () => {
+    const props = makeProps({ isMobile: true });
+    const todayKey = formatDateKey(new Date());
+    const otherDay = props.periodDates.find((date) => formatDateKey(date) !== todayKey)!;
+    render(<UserDashboard {...props} />);
+
+    const band = screen.getByTestId("home-side-card");
+    expect(band.tagName).toBe("SECTION");
+    const tiles = within(within(band).getByRole("list", { name: "Days" })).getAllByRole("button");
+    expect(tiles).toHaveLength(props.periodDates.length);
+    const dayName = `${otherDay.toLocaleDateString("en-US", { month: "long" })} ${otherDay.getDate()}`;
+    const target = tiles.find((tile) =>
+      tile.getAttribute("aria-label")?.includes(`, ${dayName},`),
+    )!;
+    fireEvent.click(target);
+    expect(target).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("home-shift-card").getAttribute("aria-label")).toContain(dayName);
+  });
+
   it("keeps a deleted published shift visible in Your Week history", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);

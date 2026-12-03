@@ -468,7 +468,7 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
             });
 
             if (route.homeGreeting) {
-              // The floating card's greeting; below 1024px the card stacks above the page.
+              // The floating card's greeting; below 1024px the card is a band (61e).
               expect(hierarchy.titleFontSize).toBe(effectiveWidth <= 1024 ? "24px" : "32px");
               expect(hierarchy.titleWeight).toBe("600");
             } else if (route.expectsPageTitle) {

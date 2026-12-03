@@ -1412,7 +1412,7 @@
         Open gaps with Fill only when someone fits, and Recent activity. The
         My schedule | Team switch goes. A manager with nothing scheduled gets
         no card but keeps the team sections (owner, 2026-12-01).
-  - [ ] 61e. **Narrow widths** - on a tablet or phone browser the card becomes
+  - [x] 61e. **Narrow widths** - on a tablet or phone browser the card becomes
         a band above the page.
   - [ ] 61f. **Month** - a 2 Weeks | Month switch in the card, as the open
         iPhone Duo has. Month keeps the floating card (the month's hours; for
