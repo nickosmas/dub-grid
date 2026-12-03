@@ -1823,6 +1823,29 @@ describe("UserDashboard", () => {
     expect(screen.queryByText("Published shifts will appear here.")).not.toBeInTheDocument();
   });
 
+  it("keeps the card on an empty period stepped to, so its arrows stay", () => {
+    const props = makeProps();
+    const later = new Date();
+    later.setDate(later.getDate() + 14);
+    const laterDates = getDatesInRange(later, 7);
+
+    render(
+      <UserDashboard
+        {...props}
+        allShifts={{}}
+        currentHours={[]}
+        currentPeriodShifts={{}}
+        periodDates={laterDates}
+        periodStart={later}
+        periodEnd={laterDates[6]}
+        periodLabel="Dec 13 - Dec 19"
+      />,
+    );
+
+    expect(screen.queryByTestId("user-dashboard-empty-schedule")).not.toBeInTheDocument();
+    expect(screen.getByTestId("home-side-card")).toBeInTheDocument();
+  });
+
   it("shows a manager's team beside their own week, with team coverage on the card (61d)", () => {
     const todayKey = formatDateKey(new Date());
     const shiftMap = makeShiftMap(todayKey);

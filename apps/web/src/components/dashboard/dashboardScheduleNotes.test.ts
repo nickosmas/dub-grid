@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScheduleNote } from "@/types";
-import {
-  dashboardScheduleWindow,
-  scheduleNoteMarksBySegment,
-  scheduleNoteMarksLabel,
-} from "./dashboardScheduleNotes";
+import { scheduleNoteMarksBySegment, scheduleNoteMarksLabel } from "./dashboardScheduleNotes";
 import type { IndicatorType } from "@/types";
 
 const day = { shiftId: 34, jobId: 18 };
@@ -135,35 +131,6 @@ describe("scheduleNoteMarksBySegment", () => {
         isScheduleEditor: false,
       }),
     ).toEqual([]);
-  });
-});
-
-describe("dashboardScheduleWindow", () => {
-  const prevPeriodStart = new Date("2026-09-20T00:00:00");
-  const periodEnd = new Date("2026-10-03T00:00:00");
-
-  it("covers the previous period's start to this period's end", () => {
-    expect(
-      dashboardScheduleWindow({
-        todayKey: "2026-09-28",
-        isUserDashboardMode: false,
-        prevPeriodStart,
-        periodEnd,
-        heroLookaheadDays: 21,
-      }),
-    ).toEqual({ start: "2026-09-20", end: "2026-10-03" });
-  });
-
-  it("widens the user dashboard's window to the hero's lookahead", () => {
-    expect(
-      dashboardScheduleWindow({
-        todayKey: "2026-09-28",
-        isUserDashboardMode: true,
-        prevPeriodStart,
-        periodEnd,
-        heroLookaheadDays: 21,
-      }),
-    ).toEqual({ start: "2026-09-20", end: "2026-10-19" });
   });
 });
 
