@@ -369,7 +369,7 @@ export default function ShiftDetailScreen({
   }, [range, requestMode]);
 
   const myScheduleQuery = useQuery({
-    queryKey: mobileQueryKeys.schedule(accessToken, "mine", myScheduleRange),
+    queryKey: mobileQueryKeys.mySchedule(accessToken, myScheduleRange),
     queryFn: ({ signal }) => getMySchedule(accessToken!, myScheduleRange, signal),
     enabled:
       Boolean(accessToken) &&

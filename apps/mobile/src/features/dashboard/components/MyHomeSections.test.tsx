@@ -296,7 +296,8 @@ describe("MyHomeSections", () => {
     });
   });
 
-  it("opens a tapped shift's detail with this period's schedule already cached", () => {
+  // Shift detail reads `mySchedule` for the same range, the entry Home already holds.
+  it("opens a tapped shift's detail for this period without copying the schedule", () => {
     const scheduleResponse = { range: WEEK, entries: [shift("2026-04-18")] };
     render(
       <MyHomeSections
@@ -319,10 +320,7 @@ describe("MyHomeSections", () => {
         fromSplit: "1",
       },
     });
-    expect(setQueryData).toHaveBeenCalledWith(
-      expect.arrayContaining(["mobile", "schedule", "mine", WEEK.startDate, WEEK.endDate]),
-      scheduleResponse,
-    );
+    expect(setQueryData).not.toHaveBeenCalled();
   });
 });
 
