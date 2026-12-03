@@ -243,7 +243,7 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(restOfDay.shifts[0].absences).toEqual([{ name: "Sick", time: "Rest of the day" }]);
   });
 
-  it("lists who works the same shift and focus area, with their own time when it differs", () => {
+  it("lists who works the same shift and focus area, with only their job", () => {
     const result = card([
       item({}),
       item({
@@ -263,10 +263,9 @@ describe("buildHomeShiftCard: shifts", () => {
         userId: null,
         name: "Jordan P.",
         job: "Certified Nursing Assistant",
-        time: "7:00 AM - 11:00 AM",
       },
       // The account seeds the avatar's tint, as everywhere else in the app.
-      { key: "b", userId: "user-b", name: "Maria S.", job: "Registered Nurse", time: null },
+      { key: "b", userId: "user-b", name: "Maria S.", job: "Registered Nurse" },
     ]);
   });
 
@@ -352,6 +351,19 @@ describe("defaultHomeCardDate", () => {
     expect(
       defaultHomeCardDate([item({ dateKey: "2026-12-05", employeeId: "other" })], ME, TODAY, at(9)),
     ).toBe(TODAY);
+  });
+
+  it("opens on today's absence rather than skipping to the next shift", () => {
+    const vacation = item({
+      isAbsence: true,
+      absenceTypeId: 5,
+      title: "Vacation",
+      startTime: null,
+      endTime: null,
+    });
+    const nextShift = item({ dateKey: "2026-12-03" });
+    expect(defaultHomeCardDate([vacation, nextShift], ME, TODAY, at(9))).toBe(TODAY);
+    expect(defaultHomeCardDate([nextShift], ME, TODAY, at(9))).toBe("2026-12-03");
   });
 });
 

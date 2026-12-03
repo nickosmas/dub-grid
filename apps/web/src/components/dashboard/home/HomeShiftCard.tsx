@@ -339,7 +339,7 @@ function ShiftBody({
 }
 
 function MateRow({ mate }: { mate: HomeCardMate }) {
-  const line = [mate.job, mate.time].filter(Boolean).join(" · ");
+  const line = mate.job;
   return (
     <li
       style={{
