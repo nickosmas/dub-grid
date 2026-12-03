@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
@@ -51,6 +51,39 @@ const INK_MUTED = "rgba(255, 255, 255, 0.78)";
 const INK_FAINT = "rgba(255, 255, 255, 0.5)";
 const CONTROL_BORDER = "1px solid rgba(255, 255, 255, 0.28)";
 const CONTROL_FILL = "rgba(255, 255, 255, 0.12)";
+/** A changed or new day reads as a dot in the Month legend's colors, not a chip. */
+const CHANGE_TAGS = new Set(["Changed", "New"]);
+
+function NoteMark({ size }: { size: number }) {
+  return (
+    <StickyNote
+      role="img"
+      aria-label="Has a schedule note"
+      color="var(--dg-color-on-brand-text)"
+      size={size}
+      strokeWidth={2}
+      style={{ flexShrink: 0 }}
+    />
+  );
+}
+
+function ChangeDot({ label, tone }: { label: string; tone: HomeWeekRowTone }) {
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      style={{
+        background: TAG_DOT[tone],
+        borderRadius: 999,
+        boxShadow: "0 0 0 2px rgba(255, 255, 255, 0.9)",
+        flexShrink: 0,
+        height: 8,
+        width: 8,
+      }}
+    />
+  );
+}
+
 const TAG_DOT: Record<HomeWeekRowTone, string> = {
   green: "#4ADE80",
   amber: "#FBBF24",
@@ -260,47 +293,50 @@ function WeekRow({
           {row.lines.map((line, index) => (
             <RowLine key={index} line={line} />
           ))}
-          {row.tags.length > 0 ? (
+          {row.tags.some((tag) => !CHANGE_TAGS.has(tag.label)) ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
-              {row.tags.map((tag) => (
-                <span
-                  key={tag.label}
-                  style={{
-                    alignItems: "center",
-                    background: "rgba(255, 255, 255, 0.16)",
-                    borderRadius: 10,
-                    display: "inline-flex",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    gap: 5,
-                    height: 20,
-                    padding: "0 8px",
-                    whiteSpace: "nowrap",
-                  }}
-                >
+              {row.tags
+                .filter((tag) => !CHANGE_TAGS.has(tag.label))
+                .map((tag) => (
                   <span
-                    aria-hidden
-                    style={{ background: TAG_DOT[tag.tone], borderRadius: 3, height: 6, width: 6 }}
-                  />
-                  {tag.label}
-                </span>
-              ))}
+                    key={tag.label}
+                    style={{
+                      alignItems: "center",
+                      background: "rgba(255, 255, 255, 0.16)",
+                      borderRadius: 10,
+                      display: "inline-flex",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      gap: 5,
+                      height: 20,
+                      padding: "0 8px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <span
+                      aria-hidden
+                      style={{
+                        background: TAG_DOT[tag.tone],
+                        borderRadius: 3,
+                        height: 6,
+                        width: 6,
+                      }}
+                    />
+                    {tag.label}
+                  </span>
+                ))}
             </div>
           ) : null}
         </div>
-        {row.hasNote ? (
-          <span
-            role="img"
-            aria-label="Has a schedule note"
-            style={{
-              background: "var(--dg-color-on-brand-text)",
-              borderRadius: 4,
-              flexShrink: 0,
-              height: 7,
-              marginTop: 6,
-              width: 7,
-            }}
-          />
+        {row.hasNote || row.tags.some((tag) => CHANGE_TAGS.has(tag.label)) ? (
+          <span style={{ alignItems: "center", display: "flex", gap: 8, marginTop: 4 }}>
+            {row.tags
+              .filter((tag) => CHANGE_TAGS.has(tag.label))
+              .map((tag) => (
+                <ChangeDot key={tag.label} label={tag.label} tone={tag.tone} />
+              ))}
+            {row.hasNote ? <NoteMark size={15} /> : null}
+          </span>
         ) : null}
       </button>
     </li>
@@ -639,16 +675,7 @@ function HomeBand(props: HomeSideCardProps) {
                           }}
                         />
                       ))}
-                      {tile.hasNote ? (
-                        <span
-                          style={{
-                            background: "var(--dg-color-on-brand-text)",
-                            borderRadius: 3,
-                            height: 6,
-                            width: 6,
-                          }}
-                        />
-                      ) : null}
+                      {tile.hasNote ? <NoteMark size={12} /> : null}
                     </span>
                   ) : null}
                 </button>

@@ -49,9 +49,11 @@ export interface HomeCardShift<Change = unknown, Note = unknown> {
   countdownTone: HomeCardTone;
   /** 0 to 1 while on duty. */
   progress: number | null;
-  /** "Certified Nursing Assistant · East Wing · 8h" */
-  detail: string;
-  mentored: boolean;
+  /**
+   * Job, Focus area, Hours and Training, each only when it says something:
+   * a shift on its default job names no job.
+   */
+  facts: HomeCardFact[];
   change: { label: string; tone: HomeCardTone } | null;
   removed: boolean;
   previous: Change | null;
@@ -59,6 +61,11 @@ export interface HomeCardShift<Change = unknown, Note = unknown> {
   absences: Array<{ name: string; time: string }>;
   notes: readonly Note[];
   workingWith: HomeCardMate[];
+}
+
+export interface HomeCardFact {
+  label: string;
+  value: string;
 }
 
 export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFirstDay" | "empty";
@@ -70,6 +77,8 @@ export interface HomeShiftCard<Change = unknown, Note = unknown> {
   badge: { label: string; tone: HomeCardTone };
   kind: HomeCardKind;
   shifts: HomeCardShift<Change, Note>[];
+  /** A two-shift day's span and total hours: "7:00 AM - Sun 12:00 AM · 17h". */
+  daySpan: string | null;
   summary: { title: string; line: string } | null;
   next: string | null;
   /** "Published Nov 28 at 3:30 PM by Marcus Lee"; no name when the organization hides it. */
@@ -130,6 +139,8 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   nameById?: ReadonlyMap<string, string>;
   /** The organization's timezone, for the publish time. */
   timeZone?: string | null;
+  /** The organization's own name for a focus area, as a fact's label: "Wing". */
+  areaLabel: string;
   requests?: readonly HomeCardRequestInput[];
   outcome?: HomeCardOutcome | null;
   /** Leave out shifts already done: the card shows what's on or ahead unless a day was picked. */
@@ -374,6 +385,21 @@ function shiftBadge(
   return { label: "Done", tone: "quiet" };
 }
 
+/** First start to last end, with the day's worked hours. */
+function daySpanLine(shifts: readonly HomeCardItem[], todayKey: string): string | null {
+  const spans = shifts
+    .map((item) => ({ item, times: span(item, todayKey) }))
+    .filter((entry): entry is { item: HomeCardItem; times: { start: number; end: number } } =>
+      Boolean(entry.times),
+    );
+  if (spans.length === 0) return null;
+  const first = spans.reduce((a, b) => (b.times.start < a.times.start ? b : a));
+  const last = spans.reduce((a, b) => (b.times.end > a.times.end ? b : a));
+  const total = spans.reduce((sum, entry) => sum + entry.times.end - entry.times.start, 0);
+  const time = formatHomeShiftTime(first.item.dateKey, first.item.startTime, last.item.endTime);
+  return time ? `${time} · ${formatHours(total)}` : formatHours(total);
+}
+
 type BaseCard<Change, Note> = Omit<
   HomeShiftCard<Change, Note>,
   "published" | "request" | "approvedBy"
@@ -398,7 +424,7 @@ function buildBaseCard<Change, Note>(
   );
   const whole = day.find((item) => item.isAbsence && !beside.includes(item));
   const next = nextShiftLine(mine, dateKey);
-  const base = { dateKey, dateTile: tile(dateKey), next };
+  const base = { dateKey, dateTile: tile(dateKey), next, daySpan: null };
 
   if (shiftItems.length > 0) {
     const live = shiftItems.filter(isWorked);
@@ -424,11 +450,14 @@ function buildBaseCard<Change, Note>(
       if (!removed) states.push(when.state);
       const hidden = removed && Boolean(item.removalHidden);
       const times = span(item, todayKey);
-      const detail = hidden
-        ? ""
-        : [item.jobName, item.focusAreaName, times ? formatHours(times.end - times.start) : null]
-            .filter(Boolean)
-            .join(" · ");
+      const facts: HomeCardFact[] = hidden
+        ? []
+        : [
+            item.jobName ? { label: "Job", value: item.jobName } : null,
+            item.focusAreaName ? { label: input.areaLabel, value: item.focusAreaName } : null,
+            times ? { label: "Hours", value: formatHours(times.end - times.start) } : null,
+            item.isMentored ? { label: "Training", value: "Mentored" } : null,
+          ].filter((fact): fact is HomeCardFact => fact != null);
       const placedIndex = placed.indexOf(item);
       return {
         key: item.key,
@@ -438,8 +467,7 @@ function buildBaseCard<Change, Note>(
         countdown: when.countdown,
         countdownTone: when.tone,
         progress: when.progress,
-        detail,
-        mentored: item.isMentored,
+        facts,
         change: removed
           ? { label: "Removed", tone: "red" as HomeCardTone }
           : item.changeKind === "new" || item.changeKind === "modified"
@@ -458,6 +486,7 @@ function buildBaseCard<Change, Note>(
       kind: "shifts",
       badge: shiftBadge(states, dateKey, todayKey),
       shifts,
+      daySpan: shiftItems.length > 1 ? daySpanLine(live, todayKey) : null,
       summary: null,
     };
   }
