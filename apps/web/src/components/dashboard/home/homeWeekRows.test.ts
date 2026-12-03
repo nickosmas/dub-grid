@@ -268,11 +268,59 @@ describe("buildHomeWeekRows: runs and spans", () => {
 });
 
 describe("buildHomeWeekRows: requests and corrections", () => {
+  it("shows no change on a day that has passed, only that it was corrected", () => {
+    const result = rows(
+      [
+        shift("2026-11-29", "Day Shift", "07:00", "15:00", { changeKind: "new" }),
+        shift("2026-11-30", "Evening Shift", "15:00", "23:00", { changeKind: "modified" }),
+        shift("2026-11-30", "Day Shift", "07:00", "15:00", {
+          isDeletedHistory: true,
+          changeKind: "deleted",
+        }),
+      ],
+      {
+        approvedByDate: new Map([["2026-11-29", { label: "Picked up", kind: "new" as const }]]),
+        correctedDates: new Set(["2026-11-30"]),
+      },
+    );
+    expect(result[0].tags).toEqual([]);
+    expect(result[1].tags).toEqual([{ label: "Corrected", tone: "white" }]);
+    expect(result[1].lines).toEqual([
+      expect.objectContaining({ kind: "shift", title: "Evening Shift", struck: false }),
+    ]);
+  });
+
+  it("shows a manager a past day's edits and removals, never New", () => {
+    const result = rows(
+      [
+        shift("2026-11-29", "Day Shift", "07:00", "15:00", { changeKind: "new" }),
+        shift("2026-11-30", "Evening Shift", "15:00", "23:00", { changeKind: "modified" }),
+        shift("2026-11-30", "Day Shift", "07:00", "15:00", {
+          isDeletedHistory: true,
+          changeKind: "deleted",
+        }),
+      ],
+      {
+        approvedByDate: new Map([["2026-11-29", { label: "Picked up", kind: "new" as const }]]),
+        showPastChanges: true,
+      },
+    );
+    expect(result[0].tags).toEqual([]);
+    expect(result[1].tags).toEqual([
+      { label: "Changed", tone: "amber" },
+      { label: "Removed", tone: "red" },
+    ]);
+    expect(result[1].lines).toEqual([
+      expect.objectContaining({ kind: "shift", title: "Evening Shift", struck: false }),
+      expect.objectContaining({ kind: "shift", title: "Day Shift", struck: true }),
+    ]);
+  });
+
   it("names what an approved request did, coloured by what the day gained or lost", () => {
     const result = rows(
       [
-        shift("2026-11-29", "Night Shift", "23:00", "07:00", { changeKind: "new" }),
-        shift("2026-11-30", "Day Shift", "07:00", "15:00", {
+        shift("2026-12-02", "Night Shift", "23:00", "07:00", { changeKind: "new" }),
+        shift("2026-12-03", "Day Shift", "07:00", "15:00", {
           isDeletedHistory: true,
           changeKind: "deleted",
         }),
@@ -280,15 +328,15 @@ describe("buildHomeWeekRows: requests and corrections", () => {
       ],
       {
         approvedByDate: new Map([
-          ["2026-11-29", { label: "Picked up", kind: "new" as const }],
-          ["2026-11-30", { label: "Called off", kind: "deleted" as const }],
+          ["2026-12-02", { label: "Picked up", kind: "new" as const }],
+          ["2026-12-03", { label: "Called off", kind: "deleted" as const }],
           ["2026-12-04", { label: "Swapped", kind: "modified" as const }],
         ]),
       },
     );
-    expect(result[0].tags).toEqual([{ label: "Picked up", tone: "green" }]);
-    expect(result[1].tags).toEqual([{ label: "Called off", tone: "red" }]);
-    expect(result[1].lines[0]).toMatchObject({ struck: true });
+    expect(result[3].tags).toEqual([{ label: "Picked up", tone: "green" }]);
+    expect(result[4].tags).toEqual([{ label: "Called off", tone: "red" }]);
+    expect(result[4].lines[0]).toMatchObject({ struck: true });
     expect(result[5].tags).toEqual([{ label: "Swapped", tone: "amber" }]);
   });
 

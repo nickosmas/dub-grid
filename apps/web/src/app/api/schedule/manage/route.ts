@@ -37,7 +37,10 @@ import {
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { apiErrorResponse } from "@/lib/error-handling";
-import { fetchAssignmentIdByPairMap, fetchAssignmentLabelMap } from "@/app/api/shared/schedule";
+import {
+  fetchAssignmentIdAndLabelMaps,
+  fetchAssignmentIdByPairMap,
+} from "@/app/api/shared/schedule";
 import { rowToShiftRequest } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { formatDateKey, iterateDateRange } from "@/lib/utils";
@@ -2624,10 +2627,10 @@ export async function POST(req: NextRequest) {
             row.name,
           ]),
         );
-        const [assignmentIdByPair, assignmentLabelMap] = await Promise.all([
-          fetchAssignmentIdByPairMap(auth.serviceClient, data.orgId),
-          fetchAssignmentLabelMap(auth.serviceClient, data.orgId),
-        ]);
+        const { assignmentIdByPair, assignmentLabelMap } = await fetchAssignmentIdAndLabelMaps(
+          auth.serviceClient,
+          data.orgId,
+        );
 
         const generated: Array<{
           empId: string;

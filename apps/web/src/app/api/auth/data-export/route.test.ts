@@ -38,4 +38,34 @@ describe("GET /api/auth/data-export", () => {
     await expect(response.json()).resolves.toMatchObject({ code: "STEP_UP_REQUIRED" });
     expect(getServiceClient).not.toHaveBeenCalled();
   });
+
+  it("exports published schedule snapshots only, never drafts (F-209)", async () => {
+    requireSensitiveActionAuth.mockResolvedValue({
+      user: { id: "user-1", email: "nurse@example.com" },
+    });
+    const cellFilters: unknown[][] = [];
+    getServiceClient.mockReturnValue({
+      from: (table: string) => {
+        const rows = table === "employees" ? [{ id: "employee-1" }] : [];
+        const query: Record<string, unknown> = {};
+        for (const method of ["select", "eq", "gte", "in", "order", "limit", "insert"]) {
+          query[method] = (...args: unknown[]) => {
+            if (table === "schedule_cells") cellFilters.push([method, ...args]);
+            return query;
+          };
+        }
+        query.single = () => Promise.resolve({ data: {}, error: null });
+        query.then = (resolve: (value: unknown) => unknown) =>
+          Promise.resolve({ data: rows, error: null }).then(resolve);
+        return query;
+      },
+    });
+
+    const { GET } = await import("./route");
+    const response = await GET(new NextRequest("https://app.test/api/auth/data-export"));
+
+    expect(response.status).toBe(200);
+    expect(cellFilters).toContainEqual(["in", "emp_id", ["employee-1"]]);
+    expect(cellFilters).toContainEqual(["eq", "snapshots.snapshot_kind", "published"]);
+  });
 });

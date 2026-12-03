@@ -40,7 +40,9 @@ function resolve(table: string, ops: Op[]) {
     return {
       count: has(ops, "eq", "category", "security")
         ? state.securityEmailsThisHour
-        : state.otherEmailsThisHour,
+        : has(ops, "eq", "org_id", "org-1")
+          ? state.otherEmailsThisHour
+          : 0,
     };
   }
   if (table === "notification_preferences") {
@@ -296,6 +298,24 @@ describe("sendNotification email", () => {
     await send("billing_payment_failed");
 
     expect(sendResendEmail).not.toHaveBeenCalled();
+  });
+
+  it("counts an organization's mail against its own cap, not another's (F-209)", async () => {
+    state.otherEmailsThisHour = 10;
+
+    await sendNotification(
+      "user-1",
+      "org-2",
+      "billing_payment_failed" as never,
+      "Title",
+      "Message",
+      {},
+      {
+        writeInApp: false,
+      },
+    );
+
+    expect(sendResendEmail).toHaveBeenCalledOnce();
   });
 
   it("caps security alerts on their own budget", async () => {

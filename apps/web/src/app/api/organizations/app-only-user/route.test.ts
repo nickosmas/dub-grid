@@ -10,6 +10,8 @@ const validateStaffOrgReferences = vi.fn();
 const requireSensitiveActionAuth = vi.fn();
 const isGridmasterActor = vi.fn();
 
+const belongsElsewhere = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => false));
+vi.mock("@/features/employees/server/shared-membership", () => ({ belongsElsewhere }));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));
@@ -41,6 +43,8 @@ vi.mock("@dubgrid/contracts", async () => {
   };
 });
 
+const profileUpdate = vi.fn();
+
 const REAL_ORG_ID = "11111111-1111-1111-1111-111111111111";
 const SANDBOX_ORG_ID = "22222222-2222-2222-2222-222222222222";
 const USER_ID = "33333333-3333-3333-3333-333333333333";
@@ -71,7 +75,20 @@ function buildServiceClient(opts: { targetIsMember?: boolean; departmentIds?: nu
   return {
     from: (table: string) => {
       if (table === "profiles") {
-        return { update: () => ({ eq: async () => ({ error: null }) }) };
+        return {
+          update: (...args: unknown[]) => {
+            profileUpdate(...args);
+            return { eq: async () => ({ error: null }) };
+          },
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { first_name: "Jane", last_name: "Doe" },
+                error: null,
+              }),
+            }),
+          }),
+        };
       }
       if (table === "organization_memberships") {
         return { update, select };
@@ -223,5 +240,30 @@ describe("a Gridmaster's management-department change (41d3, F-68)", () => {
 
     expect(res.status).toBe(200);
     expect(requireSensitiveActionAuth).not.toHaveBeenCalled();
+  });
+
+  it("refuses to rename someone another organization shares, and saves nothing", async () => {
+    resolveEffectiveOrgId.mockResolvedValue(REAL_ORG_ID);
+    belongsElsewhere.mockResolvedValueOnce(true);
+
+    const { PATCH } = await import("./route");
+    const res = await PATCH(
+      makeRequest({ orgId: REAL_ORG_ID, userId: USER_ID, firstName: "Janet", lastName: "Doe" }),
+    );
+
+    expect(res.status).toBe(422);
+    expect(profileUpdate).not.toHaveBeenCalled();
+  });
+
+  it("still saves a shared person's other details when the name is unchanged", async () => {
+    resolveEffectiveOrgId.mockResolvedValue(REAL_ORG_ID);
+    belongsElsewhere.mockResolvedValueOnce(true);
+
+    const { PATCH } = await import("./route");
+    const res = await PATCH(
+      makeRequest({ orgId: REAL_ORG_ID, userId: USER_ID, firstName: "Jane", lastName: "Doe" }),
+    );
+
+    expect(res.status).toBe(200);
   });
 });

@@ -30,6 +30,7 @@ import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { changedElsewhereMessage } from "@dubgrid/domain";
+import { mirrorManagerRenameToAccount } from "@/features/employees/server/account-name";
 
 export const dynamic = "force-dynamic";
 
@@ -169,19 +170,12 @@ export async function PATCH(req: NextRequest) {
 
     const updatedEmployee = rowToEmployee(updatedRow as DbEmployee);
 
-    // Mirror first/last name to the linked profile so display names stay in
-    // sync across the app (people list, schedule chips, audit log actor labels).
-    if (currentEmployee.userId) {
-      const { error: profileError } = await serviceClient
-        .from("profiles")
-        .update({
-          first_name: firstName,
-          last_name: lastName,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", currentEmployee.userId);
-      if (profileError) throw profileError;
-    }
+    await mirrorManagerRenameToAccount(serviceClient, {
+      userId: currentEmployee.userId,
+      orgId,
+      firstName,
+      lastName,
+    });
 
     const changedFields: string[] = [];
     if (currentEmployee.firstName !== firstName) changedFields.push("firstName");

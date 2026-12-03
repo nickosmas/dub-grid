@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildShiftDiffDescriptors } from "./shift-diff-badges";
+import { buildShiftDiffDescriptors, withoutNewMarks } from "./shift-diff-badges";
 
 const resolveAssignmentDefinitionLabel = (id: number) =>
   ({ 1: "DAY", 2: "NIGHT", 3: "SWING" })[id] ?? `?${id}`;
@@ -297,5 +297,27 @@ describe("rest-of-day absence diffs (item 45)", () => {
     });
     expect(result.restOfDayDiff).toBeNull();
     expect(result.cellBadge).toBeNull();
+  });
+});
+
+describe("withoutNewMarks", () => {
+  it("drops New from a past day's diff and keeps its edits", () => {
+    const added = { kind: "new" as const, text: "New", detail: "Added." };
+    const edited = { kind: "modified" as const, text: "Changed", detail: "Was Day." };
+    const result = withoutNewMarks({
+      pillDiffs: [
+        { borderKind: "new", badge: added },
+        { borderKind: "modified", badge: edited },
+      ],
+      cellBadge: added,
+      restOfDayDiff: { borderKind: "new", badge: added },
+    });
+
+    expect(result.pillDiffs).toEqual([
+      { borderKind: null, badge: null },
+      { borderKind: "modified", badge: edited },
+    ]);
+    expect(result.cellBadge).toBeNull();
+    expect(result.restOfDayDiff).toEqual({ borderKind: null, badge: null });
   });
 });

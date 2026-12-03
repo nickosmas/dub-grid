@@ -19,6 +19,8 @@ const fetchOrgToday = vi.fn();
 const membershipReads: Array<Array<[string, unknown]>> = [];
 let membershipJoinedAt: string | null = null;
 
+const belongsElsewhere = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => false));
+vi.mock("@/features/employees/server/shared-membership", () => ({ belongsElsewhere }));
 vi.mock("@/lib/csrf", () => ({
   validateCsrfOrigin: (req: NextRequest) => validateCsrfOrigin(req),
 }));

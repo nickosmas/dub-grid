@@ -67,7 +67,7 @@
   "devDependencies": {
     "@next/bundle-analyzer": "^16.4.5",
     "@next/env": "^16.4.5",
-    "@react-email/ui": "^6.11.8",
-    "react-email": "^6.11.8"
+    "@react-email/ui": "^6.11.16",
+    "react-email": "^6.11.16"
   }
 }

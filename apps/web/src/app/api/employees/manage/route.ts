@@ -73,6 +73,7 @@ import {
   type EmployeeActivitySubject,
   type EmployeeInvitationRow,
 } from "@/lib/audit/employee-activity";
+import { mirrorManagerRenameToAccount } from "@/features/employees/server/account-name";
 
 export const dynamic = "force-dynamic";
 
@@ -529,30 +530,6 @@ async function fetchLatestEmployee(
   return data ? rowToEmployee(data as DbEmployee) : null;
 }
 
-async function syncLinkedProfileName(
-  serviceClient: SupabaseClient,
-  userId: string | null,
-  firstName: string,
-  lastName: string,
-): Promise<void> {
-  if (!userId) {
-    return;
-  }
-
-  const { error } = await serviceClient
-    .from("profiles")
-    .update({
-      first_name: firstName,
-      last_name: lastName,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", userId);
-
-  if (error) {
-    throw error;
-  }
-}
-
 export async function POST(req: NextRequest) {
   const csrfError = validateCsrfOrigin(req);
   if (csrfError) return csrfError;
@@ -916,12 +893,12 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        await syncLinkedProfileName(
-          auth.serviceClient,
-          linkedUserId,
-          nextEmployee.firstName,
-          nextEmployee.lastName,
-        );
+        await mirrorManagerRenameToAccount(auth.serviceClient, {
+          userId: linkedUserId,
+          orgId: data.orgId,
+          firstName: nextEmployee.firstName,
+          lastName: nextEmployee.lastName,
+        });
 
         if (previousRow) {
           if (previousRow.status !== nextEmployee.status) {
