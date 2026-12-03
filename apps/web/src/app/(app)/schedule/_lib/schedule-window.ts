@@ -250,3 +250,42 @@ export function reconcileFetchedWindow<Shift>(input: {
   }
   return { shifts, notes };
 }
+
+interface DateWindow {
+  start: string;
+  end: string;
+}
+
+function shiftDateKey(key: string, days: number): string {
+  const date = new Date(`${key}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * A refresh of the loaded window split so the dates on screen come first
+ * (F-138): the visible period padded a week each side, clamped to what is
+ * loaded, then what is left before and after it. A visible period outside the
+ * loaded window gives back the whole window to fetch at once.
+ */
+export function splitVisibleFirst(
+  loaded: DateWindow,
+  visible: DateWindow,
+  padDays = 7,
+): { first: DateWindow; rest: DateWindow[] } {
+  const start = shiftDateKey(visible.start, -padDays);
+  const end = shiftDateKey(visible.end, padDays);
+  const first = {
+    start: start < loaded.start ? loaded.start : start,
+    end: end > loaded.end ? loaded.end : end,
+  };
+  if (first.start > first.end) return { first: loaded, rest: [] };
+  const rest: DateWindow[] = [];
+  if (first.start > loaded.start) {
+    rest.push({ start: loaded.start, end: shiftDateKey(first.start, -1) });
+  }
+  if (first.end < loaded.end) {
+    rest.push({ start: shiftDateKey(first.end, 1), end: loaded.end });
+  }
+  return { first, rest };
+}

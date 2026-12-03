@@ -51,6 +51,7 @@ export function HomeDayPane({
   entries,
   teamEntries,
   onOpenEntry,
+  showPastChanges = false,
 }: {
   date: string;
   todayDate: string;
@@ -61,6 +62,8 @@ export function HomeDayPane({
   /** The team's week, for who works beside them. */
   teamEntries: MobileScheduleEntry[];
   onOpenEntry: (entry: MobileScheduleEntry) => void;
+  /** An Admin still sees a past day's change tags. */
+  showPastChanges?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -95,6 +98,7 @@ export function HomeDayPane({
                   currentTime={currentTime}
                   featuredItem={item}
                   shiftmates={NO_SHIFTMATES}
+                  showPastChanges={showPastChanges}
                   surface
                   status={status}
                   timing={getHeroTiming(

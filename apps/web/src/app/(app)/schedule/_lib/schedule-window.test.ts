@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NotePublishChange, ScheduleNote } from "@/types";
 import {
+  splitVisibleFirst,
   buildScheduleNoteMap,
   buildScheduleNoteMarks,
   createLocalWriteLedger,
@@ -429,5 +430,33 @@ describe("replaceWithinWindow", () => {
 
   it("replaces a key without a date, as a full replace did", () => {
     expect(replaceWithinWindow({ unexpected: 1 }, {}, window)).toEqual({});
+  });
+});
+
+describe("splitVisibleFirst", () => {
+  const loaded = { start: "2026-09-01", end: "2027-02-28" };
+
+  it("fetches the visible period padded a week first, then the rest before and after", () => {
+    expect(splitVisibleFirst(loaded, { start: "2026-12-06", end: "2026-12-19" })).toEqual({
+      first: { start: "2026-11-29", end: "2026-12-26" },
+      rest: [
+        { start: "2026-09-01", end: "2026-11-28" },
+        { start: "2026-12-27", end: "2027-02-28" },
+      ],
+    });
+  });
+
+  it("clamps the padding to the loaded window, leaving nothing on that side", () => {
+    expect(splitVisibleFirst(loaded, { start: "2026-09-02", end: "2026-09-15" })).toEqual({
+      first: { start: "2026-09-01", end: "2026-09-22" },
+      rest: [{ start: "2026-09-23", end: "2027-02-28" }],
+    });
+  });
+
+  it("fetches the whole window at once when the visible period lies outside it", () => {
+    expect(splitVisibleFirst(loaded, { start: "2027-06-01", end: "2027-06-14" })).toEqual({
+      first: loaded,
+      rest: [],
+    });
   });
 });
