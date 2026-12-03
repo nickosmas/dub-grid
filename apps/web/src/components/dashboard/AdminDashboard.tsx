@@ -15,7 +15,6 @@ export default function AdminDashboard(props: DashboardContentProps) {
     sectionCoverage,
     openShifts,
     publishedWindowState,
-    publishHistory,
     activityItems,
     currentHours,
     activeEmployees,
@@ -110,8 +109,6 @@ export default function AdminDashboard(props: DashboardContentProps) {
             hasRequirements={hasCoverageRequirements}
             canManageCoverageRequirements={permissions.canManageCoverageRequirements}
             publishedWindowState={publishedWindowState}
-            publishHistory={publishHistory}
-            orgTimeZone={org.timezone}
             periodLabel={periodLabel}
             onExpand={() => onExpandPanel("coverage")}
           />
@@ -119,8 +116,6 @@ export default function AdminDashboard(props: DashboardContentProps) {
         <OpenShiftsCard
           openShifts={openShifts}
           publishedWindowState={publishedWindowState}
-          publishHistory={publishHistory}
-          orgTimeZone={org.timezone}
           maxVisible={5}
           periodLabel={periodLabel}
           onExpand={() => onExpandPanel("openShifts")}

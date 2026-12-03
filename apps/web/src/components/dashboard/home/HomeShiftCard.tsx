@@ -461,6 +461,7 @@ function WorkingWith({
           maxHeight: stacked ? 360 : undefined,
           minHeight: 0,
           overflowY: "auto",
+          overscrollBehavior: "contain",
           ...(crowd
             ? {
                 alignContent: "start",

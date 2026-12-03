@@ -12,8 +12,42 @@ function canScrollVertically(element: HTMLElement) {
   return overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
 }
 
+/** The last child that takes up room: not the cue itself, nor anything floated over the content. */
+function lastInFlow(container: Element): Element | null {
+  for (let child = container.lastElementChild; child; child = child.previousElementSibling) {
+    if (child.classList.contains("dg-scroll-overflow-marker")) continue;
+    if (child.classList.contains("dg-scroll-overflow-cue")) continue;
+    const position = window.getComputedStyle(child).position;
+    if (position === "absolute" || position === "fixed") continue;
+    return child;
+  }
+  return null;
+}
+
+/**
+ * Where the content ends, in the scroller's own coordinates: the bottom of its
+ * last item, not the padding or empty space after it. Wrappers holding a single
+ * child are looked through so a padded inner list still counts its last item.
+ */
+function contentEnd(element: HTMLElement) {
+  const padding = Number.parseFloat(window.getComputedStyle(element).paddingBottom) || 0;
+  let end = element.scrollHeight - padding;
+  let container: Element = element;
+  for (let depth = 0; depth < 4 && container.childElementCount === 1; depth += 1) {
+    container = container.firstElementChild as Element;
+  }
+  const last = lastInFlow(container);
+  const lastRect = last?.getBoundingClientRect();
+  if (last && lastRect && lastRect.height > 0) {
+    const top = element.getBoundingClientRect().top;
+    end = Math.min(end, lastRect.bottom - top + element.scrollTop);
+  }
+  return end;
+}
+
+/** True while some of the content still sits below the visible part. */
 function hasMoreBelow(element: HTMLElement) {
-  return element.scrollHeight - element.clientHeight - element.scrollTop > OVERFLOW_TOLERANCE;
+  return contentEnd(element) - element.clientHeight - element.scrollTop > OVERFLOW_TOLERANCE;
 }
 
 function findScrollableTarget(root: HTMLElement) {

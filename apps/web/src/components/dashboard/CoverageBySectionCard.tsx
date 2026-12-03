@@ -1,10 +1,8 @@
-import { capitalizeFirst, singularLabelNoun } from "@dubgrid/domain";
+import { singularLabelNoun } from "@dubgrid/domain";
 import React from "react";
 import Link from "next/link";
-import { formatPublishedAt, formatPublishedSummary } from "@dubgrid/schedule-core";
 import type { SectionCoverage } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
-import type { PublishHistoryEntryWithName } from "@/types";
 import ExpandButton from "./ExpandButton";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -29,8 +27,6 @@ interface CoverageBySectionCardProps {
   canManageCoverageRequirements?: boolean;
   publishedWindowState?: PublishedWindowState;
   /** Most recent publish for the current period — who and when. */
-  publishHistory?: PublishHistoryEntryWithName | null;
-  orgTimeZone?: string | null;
   periodLabel?: string;
   onExpand?: () => void;
 }
@@ -41,8 +37,6 @@ export default function CoverageBySectionCard({
   hasRequirements,
   canManageCoverageRequirements = false,
   publishedWindowState = "published",
-  publishHistory,
-  orgTimeZone,
   periodLabel = "this week",
   onExpand,
 }: CoverageBySectionCardProps) {
@@ -53,15 +47,8 @@ export default function CoverageBySectionCard({
     : isUnpublished
       ? null
       : isPartial
-        ? "Published dates only · required vs scheduled"
-        : `${capitalizeFirst(periodLabel)} · required vs scheduled`;
-  const publishSummary =
-    hasRequirements && !isUnpublished && publishHistory
-      ? formatPublishedSummary(
-          publishHistory.publishedByName,
-          formatPublishedAt(publishHistory.publishedAt, orgTimeZone),
-        )
-      : null;
+        ? "Published dates only"
+        : null;
 
   if (sections.length === 0) {
     return (
@@ -70,17 +57,6 @@ export default function CoverageBySectionCard({
           <div>
             <div className="dg-card-title">Coverage by {focusAreaLabel.toLowerCase()}</div>
             {subtitle ? <div className="dg-card-subtitle">{subtitle}</div> : null}
-            {publishSummary && (
-              <div
-                style={{
-                  fontSize: "var(--dg-type-metadata-size)",
-                  color: "var(--dg-color-text-subtle)",
-                  marginTop: 2,
-                }}
-              >
-                {publishSummary}
-              </div>
-            )}
           </div>
         </div>
         <div className="dg-card-body">
@@ -127,17 +103,6 @@ export default function CoverageBySectionCard({
         <div>
           <div className="dg-card-title">Coverage by {focusAreaLabel.toLowerCase()}</div>
           {subtitle ? <div className="dg-card-subtitle">{subtitle}</div> : null}
-          {publishSummary && (
-            <div
-              style={{
-                fontSize: "var(--dg-type-metadata-size)",
-                color: "var(--dg-color-text-subtle)",
-                marginTop: 2,
-              }}
-            >
-              {publishSummary}
-            </div>
-          )}
         </div>
         {onExpand && !isUnpublished && <ExpandButton onClick={onExpand} label="Expand coverage" />}
       </div>

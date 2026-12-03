@@ -757,6 +757,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         gap: "var(--dg-space-xl)",
         minHeight: 0,
         overflowY: isMobile || isTablet ? undefined : "auto",
+        overscrollBehavior: "contain",
         paddingBottom: 20,
       }}
     >
@@ -1068,6 +1069,7 @@ export default function UserDashboard(props: DashboardContentProps) {
           gap: "var(--dg-space-xl)",
           minHeight: 0,
           overflowY: stackLayout ? undefined : "auto",
+          overscrollBehavior: "contain",
           paddingBottom: 20,
         }}
       >
@@ -1157,6 +1159,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               minHeight: 0,
               minWidth: 0,
               overflowY: "auto",
+              overscrollBehavior: "contain",
               marginLeft: -PANE_SCROLL_GUTTER,
               paddingLeft: PANE_SCROLL_GUTTER,
               paddingRight: PANE_SCROLL_GUTTER,
