@@ -12,9 +12,8 @@ import {
  * one week and 2 Weeks shows two; without one the API answers with its own
  * forward-looking window.
  *
- * The `["mobile", "dashboard", ...]` prefix is load-bearing: manual
- * pull-to-refresh, realtime invalidation and the other period's prefetch all
- * target that prefix.
+ * Keyed as every other read of `/me/schedule` (`mySchedule`), so Home,
+ * Schedule and the calendars share one entry per range.
  */
 export function useMyScheduleQuery(
   accessToken: string | null,
@@ -22,7 +21,7 @@ export function useMyScheduleQuery(
 ) {
   const range = options?.range;
   return useQuery({
-    queryKey: mobileQueryKeys.dashboardSchedule(accessToken, range),
+    queryKey: mobileQueryKeys.mySchedule(accessToken, range),
     queryFn: ({ signal }) => getMySchedule(accessToken!, range, signal),
     enabled: Boolean(accessToken) && (options?.enabled ?? true),
     // The range is part of the key, so a period change would otherwise drop

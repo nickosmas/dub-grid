@@ -57,11 +57,16 @@ export const mobileQueryKeys = {
       range?.startDate,
       range?.endDate,
     ] as const,
-  dashboardSchedule: (accessToken: string | null, range?: MobileScheduleRange) =>
+  /**
+   * The person's own `/me/schedule`, one entry per range wherever it is read
+   * (Home, Schedule, calendars, shift detail, request availability), so one
+   * change refetches it once (F-152). The same key as `schedule(..., "mine", range)`.
+   */
+  mySchedule: (accessToken: string | null, range?: MobileScheduleRange) =>
     [
       "mobile",
-      "dashboard",
-      "my-schedule",
+      "schedule",
+      "mine",
       getMobileAuthIdentityKey(accessToken),
       range?.startDate,
       range?.endDate,
@@ -85,15 +90,6 @@ export const mobileQueryKeys = {
     ] as const,
   shiftRequestHistory: (accessToken: string | null, pageSize: number) =>
     ["mobile", "requests", "history", getMobileAuthIdentityKey(accessToken), pageSize] as const,
-  shiftRequestAvailability: (accessToken: string | null, range: MobileScheduleRange) =>
-    [
-      "mobile",
-      "requests",
-      "availability",
-      getMobileAuthIdentityKey(accessToken),
-      range.startDate,
-      range.endDate,
-    ] as const,
   shiftSwapOptions: (
     accessToken: string | null,
     input: MobileScheduleRange & {

@@ -49,7 +49,7 @@ export function prefetchHomeQueries(
         });
       }
       void queryClient.prefetchQuery({
-        queryKey: mobileQueryKeys.dashboardSchedule(accessToken, range),
+        queryKey: mobileQueryKeys.mySchedule(accessToken, range),
         queryFn: ({ signal }) => getMySchedule(accessToken, range, signal),
       });
       void queryClient.prefetchQuery({

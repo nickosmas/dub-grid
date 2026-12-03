@@ -31,17 +31,24 @@ describe("mobileQueryKeys", () => {
     mobileQueryKeys.managementUsers(token),
   ];
 
+  it("reads the person's own schedule under one key wherever it is shown", () => {
+    const token = tokenFor("user-1", "org-1", "first");
+    expect(mobileQueryKeys.mySchedule(token, RANGE)).toEqual(
+      mobileQueryKeys.schedule(token, "mine", RANGE),
+    );
+  });
+
   it("keeps every core read key stable across token rotation", () => {
     const first = tokenFor("user-1", "org-1", "first");
     const rotated = tokenFor("user-1", "org-1", "rotated");
     const keysFor = (token: string) => [
       mobileQueryKeys.dashboard(token, RANGE),
-      mobileQueryKeys.dashboardSchedule(token),
+      mobileQueryKeys.mySchedule(token),
       mobileQueryKeys.schedule(token, "mine", RANGE),
       mobileQueryKeys.schedule(token, "team", RANGE),
       mobileQueryKeys.shiftRequests(token, RANGE),
       mobileQueryKeys.shiftRequestHistory(token, 25),
-      mobileQueryKeys.shiftRequestAvailability(token, RANGE),
+      mobileQueryKeys.mySchedule(token, RANGE),
       mobileQueryKeys.shiftSwapOptions(token, {
         ...RANGE,
         requesterEmpId: "employee-1",

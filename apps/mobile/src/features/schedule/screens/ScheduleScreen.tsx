@@ -688,7 +688,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   const scheduledDates = useQueries({
     queries: dotRanges.map((dotRange) => ({
-      queryKey: mobileQueryKeys.dashboardSchedule(accessToken, dotRange),
+      queryKey: mobileQueryKeys.mySchedule(accessToken, dotRange),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         getMySchedule(accessToken!, dotRange, signal),
       enabled: isTeamScope && Boolean(accessToken) && linkedEmployee !== null,

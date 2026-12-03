@@ -111,7 +111,7 @@ describe("usePrefetchAdjacentDashboardWeeks", () => {
       { startDate: "2026-11-01", endDate: "2026-11-07" },
     ]);
     expect(keys[0]).toEqual(expect.arrayContaining(["mobile", "dashboard"]));
-    expect(keys[1]).toEqual(expect.arrayContaining(["my-schedule"]));
+    expect(keys[1]).toEqual(expect.arrayContaining(["mobile", "schedule", "mine"]));
 
     // Each prefetch requests exactly its own range.
     const signal = new AbortController().signal;

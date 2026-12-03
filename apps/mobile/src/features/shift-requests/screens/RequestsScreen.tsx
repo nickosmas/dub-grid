@@ -473,7 +473,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
   const canLoadAvailabilitySchedule =
     Boolean(accessToken) && Boolean(linkedEmployeeId) && !canViewAllRequests;
   const availabilityScheduleQuery = useQuery({
-    queryKey: mobileQueryKeys.shiftRequestAvailability(accessToken, requestRange),
+    queryKey: mobileQueryKeys.mySchedule(accessToken, requestRange),
     queryFn: ({ signal }) => getMySchedule(accessToken!, requestRange, signal),
     enabled: canLoadAvailabilitySchedule,
   });
@@ -546,7 +546,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
     invalidateKeys: [
       requestsQueryKey,
       historyQueryKey,
-      mobileQueryKeys.shiftRequestAvailability(accessToken, requestRange),
+      mobileQueryKeys.mySchedule(accessToken, requestRange),
     ],
   });
   const runRequestAction = useCallback(
