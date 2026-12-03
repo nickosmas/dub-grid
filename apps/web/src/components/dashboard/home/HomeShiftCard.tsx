@@ -284,13 +284,11 @@ function Facts({ facts }: { facts: CardShift["facts"] }) {
     <dl
       data-testid="home-shift-card-facts"
       style={{
-        borderBottom: "1px solid var(--dg-color-border-light)",
-        borderTop: "1px solid var(--dg-color-border-light)",
         display: "grid",
         gap: 16,
         gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
         margin: 0,
-        padding: "14px 0",
+        padding: "2px 0",
       }}
     >
       {facts.map((fact) => (
@@ -361,7 +359,6 @@ function MateRow({ mate }: { mate: HomeCardMate }) {
     <li
       style={{
         alignItems: "center",
-        borderTop: "1px solid var(--dg-color-border-light)",
         display: "flex",
         gap: 12,
         minWidth: 0,
@@ -441,19 +438,10 @@ function useMoreBelow<T extends HTMLElement>() {
 }
 
 /**
- * The teammates on a shift, in a card of their own beside it (a panel within
- * the day's card on a two-shift day). Side by side it takes its shift's height
- * and scrolls; stacked it grows to a cap.
+ * The teammates on a shift, in a card of their own beside it. Side by side it
+ * takes its shift card's height and scrolls; stacked it grows to a cap.
  */
-function WorkingWith({
-  shift,
-  stacked,
-  inset,
-}: {
-  shift: CardShift;
-  stacked: boolean;
-  inset: boolean;
-}) {
+function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean }) {
   const count = shift.workingWith.length;
   // A fade, not a floating button, so no name is ever covered.
   const { ref: listRef, more } = useMoreBelow<HTMLUListElement>();
@@ -502,7 +490,7 @@ function WorkingWith({
         <div
           aria-hidden
           style={{
-            background: `linear-gradient(to bottom, transparent, ${inset ? "var(--dg-color-bg)" : "var(--dg-color-surface)"})`,
+            background: `linear-gradient(to bottom, transparent, var(--dg-color-surface))`,
             bottom: 0,
             height: 36,
             left: 0,
@@ -520,13 +508,6 @@ function WorkingWith({
       data-testid="home-shift-card-working-with"
       style={{
         ...CARD,
-        ...(inset
-          ? {
-              background: "var(--dg-color-bg)",
-              border: "1px solid var(--dg-color-border-light)",
-              borderRadius: 10,
-            }
-          : {}),
         flex: stacked ? undefined : "1 1 0",
         overflow: "hidden",
         position: "relative",
@@ -548,12 +529,10 @@ function WorkingWith({
 function ShiftRow({
   shift,
   stacked,
-  inset = false,
   children,
 }: {
   shift: CardShift | null;
   stacked: boolean;
-  inset?: boolean;
   children: ReactNode;
 }) {
   const mates = shift && shift.workingWith.length > 0;
@@ -568,7 +547,7 @@ function ShiftRow({
       }}
     >
       {children}
-      {mates ? <WorkingWith shift={shift} stacked={stacked} inset={inset} /> : null}
+      {mates ? <WorkingWith shift={shift} stacked={stacked} /> : null}
     </div>
   );
 }
@@ -783,8 +762,8 @@ export default function HomeShiftCard({
       </ShiftRow>
     );
   } else if (multi) {
-    // One card for the day: its header, then a card per shift with that
-    // shift's Working with beside it.
+    // One card for the day: its header, then each shift's card with its
+    // Working with card beside it.
     body = (
       <div style={cardStyle}>
         {header(
@@ -792,20 +771,17 @@ export default function HomeShiftCard({
           card.daySpan ? <TimeLine time={card.daySpan} /> : null,
         )}
         {card.shifts.map((shift) => (
-          <div
-            key={shift.key}
-            data-testid="home-shift-card-section"
-            style={{ ...CARD, padding: 18 }}
-          >
-            <ShiftRow shift={shift} stacked={below} inset>
+          <div key={shift.key} data-testid="home-shift-card-section">
+            <ShiftRow shift={shift} stacked={below}>
               <div
                 data-testid="home-shift-card-shift"
                 style={{
+                  ...CARD,
                   display: "flex",
                   flex: below ? undefined : "1.75 1 0",
                   flexDirection: "column",
                   gap: 14,
-                  minWidth: 0,
+                  padding: 18,
                 }}
               >
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
