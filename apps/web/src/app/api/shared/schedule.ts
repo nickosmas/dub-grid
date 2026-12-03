@@ -1,4 +1,4 @@
-import { fetchAssignmentContext } from "@/lib/server/schedule-context";
+import { type AssignmentContext, fetchAssignmentContext } from "@/lib/server/schedule-context";
 import {
   createAssignmentDefinitionIdByPairMap,
   createShiftJobCompatibilityMaps,
@@ -26,6 +26,21 @@ export async function fetchAssignmentLabelMap(
   );
 }
 
+/** Both maps from one read, for a path that needs the ids and the labels. */
+export async function fetchAssignmentIdAndLabelMaps(
+  serviceClient: ReturnType<typeof getServiceClient>,
+  orgId: string,
+): Promise<{ assignmentIdByPair: Map<string, number>; assignmentLabelMap: Map<number, string> }> {
+  const { assignments } = await fetchAssignmentContext(serviceClient, orgId);
+
+  return {
+    assignmentIdByPair: createAssignmentDefinitionIdByPairMap(assignments),
+    assignmentLabelMap: new Map(
+      assignments.map((assignment) => [assignment.id, assignment.label || assignment.name]),
+    ),
+  };
+}
+
 /**
  * Pair map plus the compatibility maps that spell shift/job names onto a
  * stored cell's segments. Read paths that only need assignment IDs can stay on
@@ -39,8 +54,18 @@ export async function fetchSegmentResolutionMaps(
   assignmentIdByPair: Map<string, number>;
   segmentCompatibility: SegmentCompatibilityMaps;
 }> {
-  const { assignments, shiftCategories, jobs } = await fetchAssignmentContext(serviceClient, orgId);
+  return segmentResolutionMapsFrom(await fetchAssignmentContext(serviceClient, orgId));
+}
 
+/** {@link fetchSegmentResolutionMaps} from a context already read. */
+export function segmentResolutionMapsFrom({
+  assignments,
+  shiftCategories,
+  jobs,
+}: AssignmentContext): {
+  assignmentIdByPair: Map<string, number>;
+  segmentCompatibility: SegmentCompatibilityMaps;
+} {
   return {
     assignmentIdByPair: createAssignmentDefinitionIdByPairMap(assignments),
     segmentCompatibility: createShiftJobCompatibilityMaps({
@@ -53,3 +78,10 @@ export async function fetchSegmentResolutionMaps(
 }
 
 export { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
+
+/** Assignment id to label, from a context already read. */
+export function assignmentLabelMapFrom({ assignments }: AssignmentContext): Map<number, string> {
+  return new Map(
+    assignments.map((assignment) => [assignment.id, assignment.label || assignment.name]),
+  );
+}

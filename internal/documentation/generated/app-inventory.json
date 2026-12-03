@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:c3c37ae04fffd9fa59da33f1e68d64f968d9870abd535ed6e3aaf785932249db",
+  "sourceDigest": "sha256:04a246aa3613471ec32145a83c01a3de795b1eae3dda2f50fbb66d5c717069e2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5451,6 +5451,16 @@
       "sha256": "ef6a4ce746b18599e3c3064c0bbcda9f7d8dfe44132467f11907ce6852bd91fd",
       "source": {
         "path": "supabase/migrations/152_locked_out_invitee_accepts.sql"
+      }
+    },
+    {
+      "id": "migration:153_shared_person_account_name.sql",
+      "version": "153",
+      "name": "shared_person_account_name",
+      "file": "153_shared_person_account_name.sql",
+      "sha256": "e2583447d0c809032723f7c7d696d8155fc9d7109f3e052b04df8df7cf293e0c",
+      "source": {
+        "path": "supabase/migrations/153_shared_person_account_name.sql"
       }
     }
   ],
