@@ -1,7 +1,7 @@
 import { addDaysToIsoDate } from "@dubgrid/schedule-core";
 import { formatCompactRangeLabel } from "@/lib/period-presets";
 import type { RequestCellMark } from "@/lib/request-marks";
-import type { HomeWaitingMark } from "./homeWeekRows";
+import type { HomeWaitingMark, HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 /** The card's name for the period: "This week", "Next week", "Last week", or its dates. */
 export function describeHomePeriod(
@@ -68,5 +68,37 @@ export function describeHomeTeamFigure(input: {
     caption: gaps === 0 ? "No open gaps" : `${gaps} open ${gaps === 1 ? "gap" : "gaps"}`,
     setupHref: null,
     label: `Team coverage ${value} percent`,
+  };
+}
+
+/** A day of the narrow-width band's strip (61e): the day, its first line, and dots. */
+export interface HomeDayTile {
+  key: string;
+  dateKey: string;
+  head: string;
+  title: string;
+  wide: boolean;
+  dots: HomeWeekRowTone[];
+  hasNote: boolean;
+  isToday: boolean;
+  isPast: boolean;
+}
+
+export function toHomeDayTile(row: HomeWeekRow): HomeDayTile {
+  const first = row.lines[0];
+  const title =
+    row.lines.length > 1 ? `${first?.title ?? ""} +${row.lines.length - 1}` : (first?.title ?? "");
+  const dots: HomeWeekRowTone[] = [];
+  for (const tag of row.tags) if (!dots.includes(tag.tone)) dots.push(tag.tone);
+  return {
+    key: row.key,
+    dateKey: row.dateKeys[0],
+    head: row.head,
+    title,
+    wide: row.dateKeys.length > 1,
+    dots,
+    hasNote: row.hasNote,
+    isToday: row.isToday,
+    isPast: row.isPast,
   };
 }
