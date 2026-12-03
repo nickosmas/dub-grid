@@ -18,6 +18,7 @@ import { resolveEffectiveOrgId } from "@/app/api/shared/permissions";
 import { canManageEmployees, isOrgSuperAdminOrGridmaster } from "@/app/api/employees/shared";
 import { deleteUserAccountWithCleanup } from "@/features/account/server/account-deletion";
 import { getRequestIp } from "@/features/mobile/server/management-roster";
+import { belongsElsewhere } from "@/features/employees/server/shared-membership";
 
 export const dynamic = "force-dynamic";
 
@@ -48,21 +49,6 @@ async function canManageSuperAdminOnly(
     isOrgSuperAdminOrGridmaster(serviceClient, actorId, orgId),
   ]);
   return canManage && isSuperAdmin;
-}
-
-async function usedInAnotherOrganization(
-  serviceClient: ServiceClient,
-  userId: string,
-  orgId: string,
-): Promise<boolean> {
-  const { count, error } = await serviceClient
-    .from("organization_memberships")
-    .select("user_id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .neq("org_id", orgId)
-    .is("archived_at", null);
-  if (error) throw error;
-  return (count ?? 0) > 0;
 }
 
 async function fetchEmployee(serviceClient: ServiceClient, orgId: string, empId: string) {
@@ -101,7 +87,7 @@ export async function GET(req: NextRequest) {
     if (!employee) return refuse("We couldn't find that person.", 404);
     return NextResponse.json({
       usedElsewhere: employee.userId
-        ? await usedInAnotherOrganization(serviceClient, employee.userId, orgId)
+        ? await belongsElsewhere(serviceClient, employee.userId, orgId)
         : false,
     });
   } catch (error) {
@@ -173,7 +159,7 @@ export async function POST(req: NextRequest) {
     if (profileError) throw profileError;
     if (profile?.platform_role === "gridmaster") return refuse(API_ERRORS.FORBIDDEN, 403);
 
-    if (await usedInAnotherOrganization(serviceClient, userId, orgId)) {
+    if (await belongsElsewhere(serviceClient, userId, orgId)) {
       return refuse(USED_ELSEWHERE_MESSAGE, 409);
     }
 
