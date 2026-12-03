@@ -114,3 +114,12 @@ export function toHomeDayTile(row: HomeWeekRow): HomeDayTile {
     isPast: row.isPast,
   };
 }
+
+/** The day a click on a row picks: its first day from today on, none once it has passed. */
+export function pickableHomeDate(
+  dateKeys: readonly string[],
+  todayKey: string | undefined,
+): string | null {
+  if (!todayKey) return dateKeys[0] ?? null;
+  return dateKeys.find((key) => key >= todayKey) ?? null;
+}

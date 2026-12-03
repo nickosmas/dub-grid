@@ -563,7 +563,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
   const cardDate =
-    pickedDate && periodDateKeys.includes(pickedDate)
+    pickedDate && pickedDate >= todayKey && periodDateKeys.includes(pickedDate)
       ? pickedDate
       : defaultHomeCardDate(homeCardItems, currentEmpId, todayKey, nowMinutes);
   // The card's day: an approved request's outcome and who approved it (57b).
@@ -965,6 +965,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       onNext={() => onNextPeriod?.()}
       onThisWeek={() => onThisPeriod?.()}
       pickedDate={cardDate}
+      todayKey={todayKey}
       onPickDate={setPickedDate}
       onViewModeChange={onViewModeChange}
       legend={monthLegend}

@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
-import { toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 export type HomeViewMode = "week" | "2weeks" | "month";
@@ -29,8 +29,10 @@ export interface HomeSideCardProps {
   onThisWeek: () => void;
   /** A manager's team coverage, shown beside Your hours (61d). */
   team?: HomeTeamFigure | null;
-  /** The day the shift card shows; its row gets the picked wash. */
+  /** The day the shift card shows; its row gets the only wash. */
   pickedDate?: string | null;
+  /** Days before it can't be picked: the card shows today and what's ahead. */
+  todayKey?: string;
   onPickDate?: (dateKey: string) => void;
   /** The 2 Weeks | Month switch (61f). */
   onViewModeChange?: (mode: "2weeks" | "month") => void;
@@ -164,17 +166,18 @@ function rowLabel(row: HomeWeekRow): string {
 function WeekRow({
   row,
   picked,
+  pickDate,
   onPick,
 }: {
   row: HomeWeekRow;
   picked: boolean;
+  /** The day a click picks; null on a row that has passed. */
+  pickDate: string | null;
   onPick?: (dateKey: string) => void;
 }) {
-  const wash = picked
-    ? "rgba(255, 255, 255, 0.24)"
-    : row.isToday
-      ? "rgba(255, 255, 255, 0.12)"
-      : "transparent";
+  // Only the shift the card shows is lit: the current or next one by default.
+  const wash = picked ? "rgba(255, 255, 255, 0.24)" : "transparent";
+  const pickable = Boolean(onPick && pickDate);
   return (
     <li
       aria-current={row.isToday ? "date" : undefined}
@@ -190,9 +193,10 @@ function WeekRow({
       <button
         type="button"
         aria-label={rowLabel(row)}
-        aria-pressed={picked}
+        aria-pressed={pickable ? picked : undefined}
         className="dg-home-week-row"
-        onClick={() => onPick?.(row.dateKeys[0])}
+        disabled={!pickable}
+        onClick={() => pickDate && onPick?.(pickDate)}
         style={{
           alignItems: "flex-start",
           background: wash,
@@ -203,7 +207,7 @@ function WeekRow({
               : "1.5px solid transparent",
           borderRadius: 8,
           color: "inherit",
-          cursor: onPick ? "pointer" : "default",
+          cursor: pickable ? "pointer" : "default",
           minWidth: 0,
           overflow: "hidden",
           display: "flex",
@@ -218,10 +222,10 @@ function WeekRow({
         <div
           className="dg-tabular-nums"
           style={{
-            color: INK_MUTED,
+            color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
             flexShrink: 0,
             fontSize: 12,
-            fontWeight: 600,
+            fontWeight: row.isToday ? 700 : 600,
             lineHeight: "15px",
             paddingTop: 2,
             width: 50,
@@ -542,6 +546,7 @@ function HomeBand(props: HomeSideCardProps) {
           {props.rows.map((row) => {
             const tile = toHomeDayTile(row);
             const picked = props.pickedDate != null && row.dateKeys.includes(props.pickedDate);
+            const pickDate = pickableHomeDate(row.dateKeys, props.todayKey);
             return (
               <li
                 key={tile.key}
@@ -551,22 +556,19 @@ function HomeBand(props: HomeSideCardProps) {
                 <button
                   type="button"
                   aria-label={rowLabel(row)}
-                  aria-pressed={picked}
+                  aria-pressed={pickDate ? picked : undefined}
                   className="dg-home-week-row"
-                  onClick={() => props.onPickDate?.(tile.dateKey)}
+                  disabled={!pickDate}
+                  onClick={() => pickDate && props.onPickDate?.(pickDate)}
                   style={{
                     alignItems: "flex-start",
-                    background: picked
-                      ? "rgba(255, 255, 255, 0.26)"
-                      : tile.isToday
-                        ? "rgba(255, 255, 255, 0.14)"
-                        : "rgba(255, 255, 255, 0.06)",
+                    background: picked ? "rgba(255, 255, 255, 0.26)" : "rgba(255, 255, 255, 0.06)",
                     border: picked
                       ? "1.5px solid rgba(255, 255, 255, 0.5)"
                       : "1.5px solid transparent",
                     borderRadius: 10,
                     color: "inherit",
-                    cursor: "pointer",
+                    cursor: pickDate ? "pointer" : "default",
                     display: "flex",
                     flexDirection: "column",
                     font: "inherit",
@@ -581,9 +583,9 @@ function HomeBand(props: HomeSideCardProps) {
                   <span
                     className="dg-tabular-nums"
                     style={{
-                      color: INK_MUTED,
+                      color: tile.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
                       fontSize: 12,
-                      fontWeight: 600,
+                      fontWeight: tile.isToday ? 700 : 600,
                       whiteSpace: "nowrap",
                     }}
                   >
@@ -828,6 +830,7 @@ export default function HomeSideCard(props: HomeSideCardProps) {
               key={row.key}
               row={row}
               picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
+              pickDate={pickableHomeDate(row.dateKeys, props.todayKey)}
               onPick={props.onPickDate}
             />
           ))}

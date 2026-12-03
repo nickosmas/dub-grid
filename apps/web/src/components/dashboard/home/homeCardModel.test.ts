@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  pickableHomeDate,
   describeHomePeriod,
   describeHomeTeamFigure,
   toHomeDayTile,
@@ -190,5 +191,19 @@ describe("describeHomePeriod in Month", () => {
     expect(describeHomePeriod("month", "2027-03-01", "2027-03-31", "2026-12-02")).toBe(
       "March 2027",
     );
+  });
+});
+
+describe("pickableHomeDate", () => {
+  it("picks today and days ahead, never a day that has passed", () => {
+    expect(pickableHomeDate(["2026-12-01"], "2026-12-02")).toBeNull();
+    expect(pickableHomeDate(["2026-12-02"], "2026-12-02")).toBe("2026-12-02");
+    expect(pickableHomeDate(["2026-12-05"], "2026-12-02")).toBe("2026-12-05");
+  });
+
+  it("picks the first day from today on in a run that started before it", () => {
+    expect(
+      pickableHomeDate(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"], "2026-12-02"),
+    ).toBe("2026-12-02");
   });
 });
