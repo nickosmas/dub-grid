@@ -5,6 +5,15 @@ import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
 import HomeStaffLists from "./home/HomeStaffLists";
+import HomeMonthGrid from "./home/HomeMonthGrid";
+import Modal from "@/components/Modal";
+import {
+  buildHomeMonthLegend,
+  buildHomeMonthWeeks,
+  monthName,
+  type HomeMonthItem,
+} from "./home/homeMonthModel";
+import { formatHomeDay } from "./home/homeShiftCardModel";
 import { buildHomeStaffLists } from "./home/homeStaffListsModel";
 import {
   buildHomeShiftCard,
@@ -17,19 +26,14 @@ import {
   type HomeWaitingMark,
   type HomeWeekItem,
 } from "./home/homeWeekRows";
-import { describeHomePeriod, toHomeWaitingMark } from "./home/homeCardModel";
+import { describeHomePeriod, formatHomeShiftCount, toHomeWaitingMark } from "./home/homeCardModel";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
 import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
 import { formatCompactRangeLabel } from "@/lib/period-presets";
-import {
-  formatHomeDateLine,
-  formatHomeWeekCaption,
-  getHomeGreeting,
-  splitHoursFigure,
-} from "@dubgrid/domain";
+import { formatHomeDateLine, getHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
 import { resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
 import { NoteDot, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
@@ -198,6 +202,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     onPrevPeriod,
     onNextPeriod,
     onThisPeriod,
+    onViewModeChange,
   } = props;
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
   const now = useMinuteNow();
@@ -552,8 +557,11 @@ export default function UserDashboard(props: DashboardContentProps) {
   }, [allScheduleItems, upcomingAllItems]);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
+  // The card opens on the current or next shift; a day someone picks, past
+  // days included, shows in full.
+  const cardIsPicked = Boolean(pickedDate && periodDateKeys.includes(pickedDate));
   const cardDate =
-    pickedDate && periodDateKeys.includes(pickedDate)
+    pickedDate && cardIsPicked
       ? pickedDate
       : defaultHomeCardDate(homeCardItems, currentEmpId, todayKey, nowMinutes);
   // The card's day: an approved request's outcome and who approved it (57b).
@@ -593,6 +601,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     () =>
       buildHomeShiftCard({
         dateKey: cardDate,
+        hideDone: !cardIsPicked,
         todayKey,
         nowMinutes,
         viewerId: currentEmpId,
@@ -630,6 +639,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       org.timezone,
       shiftRequests.myRequests,
       cardDate,
+      cardIsPicked,
       currentEmpId,
       currentEmployee,
       homeCardItems,
@@ -638,12 +648,94 @@ export default function UserDashboard(props: DashboardContentProps) {
       todayKey,
     ],
   );
+  // Month (61f): the viewer's month in the shifts' own colors, and its legend.
+  const isMonth = viewMode === "month";
+  const [monthDayOpen, setMonthDayOpen] = useState(false);
+  const monthItems = useMemo<HomeMonthItem[]>(
+    () =>
+      myScheduleItems.map((item) => ({
+        key: item.key,
+        dateKey: item.dateKey,
+        isAbsence: item.segment.isAbsence,
+        absenceTypeId:
+          item.segment.isAbsence && item.segment.startTime == null
+            ? (item.entry.absenceTypeId ?? null)
+            : null,
+        title: item.segment.title,
+        startTime: item.segment.startTime,
+        endTime: item.segment.endTime,
+        sortTime: item.segment.sortTime,
+        focusAreaName: item.segment.focusAreaName,
+        fill: item.segment.backgroundColor,
+        ink: item.segment.textColor,
+        isDeletedHistory: item.isDeletedHistory,
+        changeKind:
+          item.changeBadge?.kind === "new"
+            ? "new"
+            : item.changeBadge?.kind === "deleted"
+              ? "deleted"
+              : item.changeBadge
+                ? "modified"
+                : null,
+      })),
+    [myScheduleItems],
+  );
+  const monthAbsenceNames = useMemo(
+    () =>
+      new Map(
+        [...absenceTypeById.values()].map((absence) => [
+          absence.id,
+          absence.name ?? absence.label ?? "",
+        ]),
+      ),
+    [absenceTypeById],
+  );
+  const monthKey = periodStartKey || todayKey;
+  const monthWeeks = useMemo(
+    () =>
+      isMonth
+        ? buildHomeMonthWeeks({
+            monthKey,
+            todayKey,
+            items: monthItems,
+            absenceNameById: monthAbsenceNames,
+          })
+        : [],
+    [isMonth, monthAbsenceNames, monthItems, monthKey, todayKey],
+  );
+  const nextShiftItem = homeCardItems
+    .filter(
+      (item) =>
+        item.employeeId === currentEmpId &&
+        !item.isAbsence &&
+        !item.isDeletedHistory &&
+        item.dateKey > todayKey,
+    )
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime))[0];
+  const monthLegend = isMonth
+    ? {
+        heading: `In ${monthName(monthKey)}`,
+        rows: buildHomeMonthLegend({
+          monthKey,
+          items: monthItems,
+          absenceNameById: monthAbsenceNames,
+        }),
+        next: nextShiftItem
+          ? `${formatHomeDay(nextShiftItem.dateKey)} · ${nextShiftItem.title}`
+          : null,
+      }
+    : null;
   const homeShiftCount = myScheduleItems.filter(
     (item) => !item.isDeletedHistory && !item.segment.isAbsence,
   ).length;
 
   // A manager with nothing of their own to show: no card, only their team
   // (owner, 2026-12-01, item 61d).
+  const teamPeriodName = describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey);
+  const teamPeriodDates = formatCompactRangeLabel({
+    startDate: periodStartKey,
+    endDate: periodEndKey,
+  });
   const teamOnly = team ? (
     <div
       data-testid="user-dashboard-team-only"
@@ -687,18 +779,21 @@ export default function UserDashboard(props: DashboardContentProps) {
             onClick={() => onThisPeriod?.()}
             style={{ height: 34 }}
           >
-            Current period
+            Today
           </button>
         )}
         <div
           className="dg-tabular-nums"
           style={{ color: "var(--dg-color-text-primary)", fontSize: 15, fontWeight: 600 }}
         >
-          {describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey)}
-          <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
-            {" · "}
-            {formatCompactRangeLabel({ startDate: periodStartKey, endDate: periodEndKey })}
-          </span>
+          {teamPeriodName}
+          {/* The dates follow a name such as "These 2 weeks", never themselves. */}
+          {teamPeriodName === teamPeriodDates ? null : (
+            <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
+              {" · "}
+              {teamPeriodDates}
+            </span>
+          )}
         </div>
       </div>
       {team}
@@ -763,6 +858,8 @@ export default function UserDashboard(props: DashboardContentProps) {
           testId="home-shift-card-notes"
         />
       )}
+      // In Month the card is a popup titled with the day: the popup is the card.
+      bare={isMonth}
       style={{ width: "100%" }}
     />
   );
@@ -865,10 +962,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       hoursWhole={hoursFigure.whole}
       hoursRest={hoursFigure.rest}
       hoursLabel={`${hoursFigure.whole}${hoursFigure.rest === "h" ? "" : hoursFigure.rest.slice(0, -1)} hours scheduled`}
-      caption={formatHomeWeekCaption(
-        homeShiftCount,
-        formatCompactRangeLabel({ startDate: periodStartKeyForCard, endDate: periodEndKeyForCard }),
-      )}
+      caption={formatHomeShiftCount(homeShiftCount)}
       rows={homeRows}
       isCurrentPeriod={todayKey >= periodStartKeyForCard && todayKey <= periodEndKeyForCard}
       viewMode={viewMode}
@@ -878,7 +972,10 @@ export default function UserDashboard(props: DashboardContentProps) {
       onNext={() => onNextPeriod?.()}
       onThisWeek={() => onThisPeriod?.()}
       pickedDate={cardDate}
+      todayKey={todayKey}
       onPickDate={setPickedDate}
+      onViewModeChange={onViewModeChange}
+      legend={monthLegend}
       team={teamFigure}
     />
   );
@@ -915,7 +1012,29 @@ export default function UserDashboard(props: DashboardContentProps) {
     );
   }
 
-  const mainContent = (
+  const mainContent = isMonth ? (
+    <>
+      <HomeMonthGrid
+        style={{ flex: 1 }}
+        title={monthName(monthKey)}
+        year={monthKey.slice(0, 4)}
+        weeks={monthWeeks}
+        onPickDay={(dateKey) => {
+          setPickedDate(dateKey);
+          setMonthDayOpen(true);
+        }}
+      />
+      {monthDayOpen ? (
+        <Modal
+          title={formatHomeDay(cardDate)}
+          onClose={() => setMonthDayOpen(false)}
+          style={{ minWidth: 480 }}
+        >
+          {shiftCard}
+        </Modal>
+      ) : null}
+    </>
+  ) : (
     <>
       {shiftCard}
       {team ?? staffLists}
@@ -976,10 +1095,13 @@ export default function UserDashboard(props: DashboardContentProps) {
             <div
               data-testid="user-dashboard-content-grid"
               style={{
+                boxSizing: "border-box",
                 display: "flex",
                 flexDirection: "column",
                 gap: "var(--dg-space-xl)",
-                paddingBottom: PANE_SCROLL_PADDING,
+                // Month fills the page: its weeks share the pane's height.
+                minHeight: isMonth ? "100%" : undefined,
+                paddingBottom: isMonth ? 20 : PANE_SCROLL_PADDING,
                 paddingTop: 8,
               }}
             >

@@ -104,6 +104,21 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(result.badge.label).toBe("On duty");
   });
 
+  it("leaves out a shift already done unless the day was picked", () => {
+    const day = [
+      item({}),
+      item({ title: "Evening Shift", shiftId: 2, startTime: "15:00", endTime: "23:00" }),
+    ];
+    const opened = card(day, TODAY, at(16, 0), { hideDone: true });
+    expect(opened.shifts.map((shift) => [shift.name, shift.label])).toEqual([
+      ["Evening Shift", null],
+    ]);
+    const picked = card(day, TODAY, at(16, 0));
+    expect(picked.shifts.map((shift) => shift.name)).toEqual(["Day Shift", "Evening Shift"]);
+    const allDone = card(day, TODAY, at(23, 30), { hideDone: true });
+    expect(allDone.shifts).toHaveLength(2);
+  });
+
   it("names both days for an overnight shift and keeps it on duty after midnight", () => {
     const night = item({
       dateKey: "2026-11-30",

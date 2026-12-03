@@ -1372,7 +1372,7 @@
         over a limit, counted on the server from the published schedule.
   - [x] 60c2. **Request approval on mobile** - the mobile app's approval
         warns the same way, from the same server check.
-- [ ] 61. **Web Home like the phone's** - the web Home follows direction C
+- [x] 61. **Web Home like the phone's** - the web Home follows direction C
       from the "Web Home harmonized with mobile" canvas: a floating blue card
       on the left holds the date, the greeting, the week controls, the week's
       hours and the week day by day; beside it the shift card shows everything
@@ -1414,7 +1414,7 @@
         no card but keeps the team sections (owner, 2026-12-01).
   - [x] 61e. **Narrow widths** - on a tablet or phone browser the card becomes
         a band above the page.
-  - [ ] 61f. **Month** - a 2 Weeks | Month switch in the card, as the open
+  - [x] 61f. **Month** - a 2 Weeks | Month switch in the card, as the open
         iPhone Duo has. Month keeps the floating card (the month's hours; for
         staff each shift type's count and the next shift, for managers Your
         hours beside Team coverage and Needs you) and fills the page with the

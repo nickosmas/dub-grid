@@ -5,11 +5,23 @@ import type { HomeWaitingMark, HomeWeekRow, HomeWeekRowTone } from "./homeWeekRo
 
 /** The card's name for the period: "This week", "Next week", "Last week", or its dates. */
 export function describeHomePeriod(
-  viewMode: "week" | "2weeks",
+  viewMode: "week" | "2weeks" | "month",
   startKey: string,
   endKey: string,
   todayKey: string,
 ): string {
+  if (viewMode === "month") {
+    const month = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7));
+    const delta = month(startKey) - month(todayKey);
+    if (delta === 0) return "This month";
+    if (delta === 1) return "Next month";
+    if (delta === -1) return "Last month";
+    return new Date(`${startKey}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
   const length = viewMode === "2weeks" ? 14 : 7;
   if (todayKey >= startKey && todayKey <= endKey) {
     return viewMode === "2weeks" ? "These 2 weeks" : "This week";
@@ -101,4 +113,19 @@ export function toHomeDayTile(row: HomeWeekRow): HomeDayTile {
     isToday: row.isToday,
     isPast: row.isPast,
   };
+}
+
+/** The day a click on a row picks: a run that reaches today picks today, else its first day. */
+export function pickableHomeDate(
+  dateKeys: readonly string[],
+  todayKey: string | undefined,
+): string | null {
+  const ahead = todayKey ? dateKeys.find((key) => key >= todayKey) : undefined;
+  return ahead && ahead !== dateKeys[0] ? ahead : (dateKeys[0] ?? null);
+}
+
+/** The figure's caption under Your hours: the period's shift count. */
+export function formatHomeShiftCount(count: number): string {
+  if (count === 0) return "No shifts";
+  return `${count} ${count === 1 ? "shift" : "shifts"}`;
 }

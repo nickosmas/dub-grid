@@ -633,6 +633,60 @@ describe("UserDashboard", () => {
     expect(screen.getByTestId("home-shift-card").getAttribute("aria-label")).toContain(dayName);
   });
 
+  it("switches between 2 Weeks and Month on the card (61f)", () => {
+    const onViewModeChange = vi.fn();
+    render(
+      <UserDashboard {...makeProps({ viewMode: "2weeks" })} onViewModeChange={onViewModeChange} />,
+    );
+    const card = screen.getByTestId("home-side-card");
+    expect(within(card).getByRole("radio", { name: "2 Weeks" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.click(within(card).getByRole("radio", { name: "Month" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("month");
+  });
+
+  it("shows the month as a grid with the legend on the card, and a day opens its shift card (61f)", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
+    try {
+      const monthDates = Array.from({ length: 31 }, (_, i) => new Date(2026, 4, i + 1));
+      const shiftDay = formatDateKey(monthDates[11]!);
+      const shiftMap = makeShiftMap(shiftDay);
+      render(
+        <UserDashboard
+          {...makeProps({
+            allShifts: shiftMap,
+            currentPeriodShifts: shiftMap,
+            periodDates: monthDates,
+            periodStart: monthDates[0],
+            periodEnd: monthDates[30],
+            viewMode: "month",
+          })}
+          onViewModeChange={vi.fn()}
+        />,
+      );
+
+      const grid = screen.getByTestId("home-month-grid");
+      expect(within(grid).getByRole("heading", { name: "May 2026" })).toBeInTheDocument();
+      expect(screen.queryByTestId("home-shift-card")).not.toBeInTheDocument();
+      expect(
+        within(screen.getByTestId("home-month-legend")).getByText("In May"),
+      ).toBeInTheDocument();
+      const day = within(grid)
+        .getAllByRole("button")
+        .find((cell) => cell.getAttribute("aria-label")?.startsWith(`${shiftDay},`))!;
+      expect(day).toHaveTextContent("Day shift");
+      fireEvent.click(day);
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByTestId("home-shift-card")).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { name: "Day shift" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps a deleted published shift visible in Your Week history", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);

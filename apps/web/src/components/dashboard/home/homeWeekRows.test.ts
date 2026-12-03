@@ -187,8 +187,8 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
   });
 });
 
-describe("buildHomeWeekRows: runs and spans", () => {
-  it("reads a whole-day absence on days in a row as one row", () => {
+describe("buildHomeWeekRows: one row per day", () => {
+  it("gives each day of an absence in a row its own row, by the absence's name", () => {
     const result = rows([
       absence("2026-12-02", VACATION),
       absence("2026-12-03", VACATION),
@@ -198,47 +198,32 @@ describe("buildHomeWeekRows: runs and spans", () => {
       "SUN 29",
       "MON 30",
       "TUE 1",
-      "WED 2 - FRI 4",
+      "WED 2",
+      "THU 3",
+      "FRI 4",
       "SAT 5",
     ]);
     expect(result[3]).toMatchObject({
-      dateKeys: ["2026-12-02", "2026-12-03", "2026-12-04"],
-      lines: [{ kind: "absence", title: "Vacation ×3", time: "All day" }],
+      weekday: "WED",
+      day: "2",
+      dateKeys: ["2026-12-02"],
+      lines: [{ kind: "absence", title: "Vacation", time: "All day" }],
     });
   });
 
-  it("ends a run at Saturday in 2 weeks", () => {
-    const result = buildHomeWeekRows({
-      dateKeys: [...WEEK, ...NEXT_WEEK],
-      todayKey: TODAY,
-      items: ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"].map((date) =>
-        absence(date, VACATION),
-      ),
-      absenceNameById: NAMES,
-    });
-    const heads = result.map((row) => row.head);
-    expect(heads).toContain("FRI 4 - SAT 5");
-    expect(heads).toContain("SUN 6 - MON 7");
+  it("reads each day off plainly, by its name", () => {
+    const result = rows([absence("2026-12-02", DAY_OFF), absence("2026-12-03", DAY_OFF)]);
+    expect(result[3].lines).toEqual([{ kind: "empty", title: NAMES.get(DAY_OFF) }]);
+    expect(result[4].lines).toEqual([{ kind: "empty", title: NAMES.get(DAY_OFF) }]);
   });
 
-  it("breaks a run at a different absence or a worked day", () => {
-    const result = rows([
-      absence("2026-12-01", VACATION),
-      absence("2026-12-02", SICK),
-      absence("2026-12-03", VACATION),
-      shift("2026-12-04", "Day Shift", "07:00", "15:00"),
-      absence("2026-12-05", VACATION),
-    ]);
-    expect(result).toHaveLength(7);
-  });
-
-  it("reads Away as one row until the return day", () => {
+  it("reads Away on each day until the return day", () => {
     const result = rows([], {
       person: { status: "inactive", awayUntil: "2026-12-14" },
     });
-    expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({
-      head: "SUN 29 - SAT 5",
+    expect(result).toHaveLength(7);
+    expect(result[2]).toMatchObject({
+      head: "TUE 1",
       isToday: true,
       lines: [{ kind: "absence", title: "Away", time: "Until Mon, Dec 14" }],
     });
@@ -248,8 +233,9 @@ describe("buildHomeWeekRows: runs and spans", () => {
     const result = rows([shift("2026-11-29", "Day Shift", "07:00", "15:00")], {
       person: { status: "active", plannedStatus: "away", plannedFrom: "2026-12-02" },
     });
-    expect(result.map((row) => row.head)).toEqual(["SUN 29", "MON 30", "TUE 1", "WED 2 - SAT 5"]);
+    expect(result.map((row) => row.head)).toHaveLength(7);
     expect(result[3].lines).toEqual([{ kind: "absence", title: "Away", time: null }]);
+    expect(result[6].lines).toEqual([{ kind: "absence", title: "Away", time: null }]);
   });
 
   it("keeps the days before a first day quiet, then tags the first day", () => {
@@ -257,10 +243,10 @@ describe("buildHomeWeekRows: runs and spans", () => {
       person: { status: "active", firstDay: "2026-12-03" },
     });
     expect(result[0]).toMatchObject({
-      head: "SUN 29 - WED 2",
+      head: "SUN 29",
       lines: [{ kind: "empty", title: "Before your first day" }],
     });
-    expect(result[1]).toMatchObject({
+    expect(result[4]).toMatchObject({
       head: "THU 3",
       tags: [{ label: "First day", tone: "white" }],
     });
