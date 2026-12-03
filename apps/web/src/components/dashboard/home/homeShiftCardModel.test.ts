@@ -82,6 +82,26 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(card([item({ dateKey: "2026-11-30" })], "2026-11-30").badge.label).toBe("Done");
   });
 
+  it("reads a shift with no times by its date", () => {
+    const general = (dateKey: string) =>
+      card(
+        [
+          item({
+            dateKey,
+            title: "General shift",
+            isGeneral: true,
+            startTime: null,
+            endTime: null,
+          }),
+        ],
+        dateKey,
+      ).badge;
+    expect(general(TODAY)).toEqual({ label: "Today", tone: "blue" });
+    expect(general("2026-12-02")).toEqual({ label: "Tomorrow", tone: "blue" });
+    expect(general("2026-12-05")).toEqual({ label: "Upcoming", tone: "blue" });
+    expect(general("2026-11-30")).toEqual({ label: "Done", tone: "quiet" });
+  });
+
   it("boxes each shift of a two-shift day", () => {
     const result = card(
       [
