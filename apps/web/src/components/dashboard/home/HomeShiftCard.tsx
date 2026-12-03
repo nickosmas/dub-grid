@@ -507,8 +507,9 @@ function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean })
       aria-label={`Working with on ${shift.name}`}
       data-testid="home-shift-card-working-with"
       style={{
-        ...CARD,
+        [stacked ? "borderTop" : "borderLeft"]: "1px solid var(--dg-color-border-light)",
         flex: stacked ? undefined : "1 1 0",
+        minWidth: 0,
         overflow: "hidden",
         position: "relative",
       }}
@@ -525,24 +526,30 @@ function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean })
   );
 }
 
-/** A shift card with its Working with beside it, or under it when stacked. */
+/**
+ * A shift's card with its Working with joined on by a rule: beside it, or under
+ * it when stacked. Unframed in the Month popup, which is the card itself.
+ */
 function ShiftRow({
   shift,
   stacked,
+  framed,
   children,
 }: {
   shift: CardShift | null;
   stacked: boolean;
+  framed: boolean;
   children: ReactNode;
 }) {
   const mates = shift && shift.workingWith.length > 0;
   return (
     <div
       style={{
+        ...(framed ? { ...CARD, overflow: "hidden" } : {}),
         alignItems: "stretch",
         display: "flex",
         flexDirection: stacked ? "column" : "row",
-        gap: 16,
+        gap: framed ? 0 : 16,
         minWidth: 0,
       }}
     >
@@ -735,10 +742,17 @@ export default function HomeShiftCard({
   let body: ReactNode;
   if (single) {
     body = (
-      <ShiftRow shift={single} stacked={below}>
+      <ShiftRow shift={single} stacked={below} framed={!bare}>
         <div
           data-testid="home-shift-card-shift"
-          style={{ ...cardStyle, flex: below ? undefined : "1.75 1 0" }}
+          style={{
+            display: "flex",
+            flex: below ? undefined : "1.75 1 0",
+            flexDirection: "column",
+            gap: 16,
+            minWidth: 0,
+            padding: bare ? 0 : "22px 24px",
+          }}
         >
           {header(
             <Heading>
@@ -774,15 +788,15 @@ export default function HomeShiftCard({
         )}
         {card.shifts.map((shift) => (
           <div key={shift.key} data-testid="home-shift-card-section">
-            <ShiftRow shift={shift} stacked={below}>
+            <ShiftRow shift={shift} stacked={below} framed>
               <div
                 data-testid="home-shift-card-shift"
                 style={{
-                  ...CARD,
                   display: "flex",
                   flex: below ? undefined : "1.75 1 0",
                   flexDirection: "column",
                   gap: 14,
+                  minWidth: 0,
                   padding: 18,
                 }}
               >
