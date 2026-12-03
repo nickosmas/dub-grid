@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
@@ -67,20 +67,26 @@ function NoteMark({ size }: { size: number }) {
   );
 }
 
-function ChangeDot({ label, tone }: { label: string; tone: HomeWeekRowTone }) {
+/** "New" or "Changed" in the Month legend's colors: a word, never a dot a note could be. */
+function ChangeTag({ label, tone }: { label: string; tone: HomeWeekRowTone }) {
+  const colors =
+    tone === "green" ? { bg: "#BBF7D0", ink: "#14532D" } : { bg: "#FDE68A", ink: "#78350F" };
   return (
     <span
-      role="img"
-      aria-label={label}
       style={{
-        background: TAG_DOT[tone],
-        borderRadius: 999,
-        boxShadow: "0 0 0 2px rgba(255, 255, 255, 0.9)",
+        background: colors.bg,
+        borderRadius: 6,
+        color: colors.ink,
         flexShrink: 0,
-        height: 8,
-        width: 8,
+        fontSize: 12,
+        fontWeight: 600,
+        lineHeight: "18px",
+        padding: "0 7px",
+        whiteSpace: "nowrap",
       }}
-    />
+    >
+      {label}
+    </span>
   );
 }
 
@@ -104,7 +110,14 @@ const controlStyle: CSSProperties = {
   justifyContent: "center",
 };
 
-function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
+function RowLine({
+  line,
+  tag,
+}: {
+  line: HomeWeekRow["lines"][number];
+  /** The row's New or Changed, after the shift's name. */
+  tag?: ReactNode;
+}) {
   if (line.kind === "absence") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -143,17 +156,20 @@ function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
         textDecoration: line.struck ? "line-through" : undefined,
       }}
     >
-      <span
-        style={{
-          fontSize: 14,
-          fontWeight: 600,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {line.struck ? <span className="sr-only">Removed: </span> : null}
-        {line.title}
+      <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
+        <span
+          style={{
+            fontSize: 14,
+            fontWeight: 600,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {line.struck ? <span className="sr-only">Removed: </span> : null}
+          {line.title}
+        </span>
+        {tag}
       </span>
       <span
         className="dg-tabular-nums"
@@ -209,6 +225,17 @@ function WeekRow({
   pickDate: string | null;
   onPick?: (dateKey: string) => void;
 }) {
+  const changes = row.tags.filter((tag) => CHANGE_TAGS.has(tag.label));
+  const changeTags =
+    changes.length > 0 ? (
+      <>
+        {changes.map((tag) => (
+          <ChangeTag key={tag.label} label={tag.label} tone={tag.tone} />
+        ))}
+      </>
+    ) : null;
+  // The tag follows the first shift's name; a day of absences only shows it with the other tags.
+  const changeLine = changeTags ? row.lines.findIndex((line) => line.kind === "shift") : -1;
   // Only the shift the card shows is lit: the current or next one by default.
   const wash = picked ? "rgba(255, 255, 255, 0.24)" : "transparent";
   const pickable = Boolean(onPick && pickDate);
@@ -291,10 +318,11 @@ function WeekRow({
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
-            <RowLine key={index} line={line} />
+            <RowLine key={index} line={line} tag={index === changeLine ? changeTags : undefined} />
           ))}
-          {row.tags.some((tag) => !CHANGE_TAGS.has(tag.label)) ? (
+          {row.tags.some((tag) => !CHANGE_TAGS.has(tag.label)) || (changeTags && changeLine < 0) ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+              {changeLine < 0 ? changeTags : null}
               {row.tags
                 .filter((tag) => !CHANGE_TAGS.has(tag.label))
                 .map((tag) => (
@@ -328,14 +356,9 @@ function WeekRow({
             </div>
           ) : null}
         </div>
-        {row.hasNote || row.tags.some((tag) => CHANGE_TAGS.has(tag.label)) ? (
-          <span style={{ alignItems: "center", display: "flex", gap: 8, marginTop: 4 }}>
-            {row.tags
-              .filter((tag) => CHANGE_TAGS.has(tag.label))
-              .map((tag) => (
-                <ChangeDot key={tag.label} label={tag.label} tone={tag.tone} />
-              ))}
-            {row.hasNote ? <NoteMark size={15} /> : null}
+        {row.hasNote ? (
+          <span style={{ display: "flex", marginTop: 4 }}>
+            <NoteMark size={15} />
           </span>
         ) : null}
       </button>
