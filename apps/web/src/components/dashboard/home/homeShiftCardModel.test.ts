@@ -317,7 +317,7 @@ describe("defaultHomeCardDate", () => {
   });
 });
 
-describe("buildHomeShiftCard: requests, publisher and actions", () => {
+describe("buildHomeShiftCard: requests and publisher", () => {
   const tomorrow = "2026-12-02";
   const shift = () => item({ dateKey: tomorrow });
   const publishes = [
@@ -334,7 +334,7 @@ describe("buildHomeShiftCard: requests, publisher and actions", () => {
       publishedBy: "p2",
     },
   ];
-  const base = { publishes, timeZone: "America/Los_Angeles", canRequest: true };
+  const base = { publishes, timeZone: "America/Los_Angeles" };
 
   it("names the latest publish that covers the day, without a name when hidden", () => {
     const named = card([shift()], tomorrow, at(9), {
@@ -351,25 +351,7 @@ describe("buildHomeShiftCard: requests, publisher and actions", () => {
     expect(card([], tomorrow, at(9), base).published).toBeNull();
   });
 
-  it("offers Drop shift and Swap only on a shift that can still be worked", () => {
-    expect(card([shift()], tomorrow, at(9), base).actions).toEqual({ drop: true, swap: true });
-    expect(card([item({})], TODAY, at(8), base).actions).toEqual({ drop: false, swap: false });
-    expect(card([item({})], TODAY, at(16), base).actions.drop).toBe(false);
-    expect(card([shift()], tomorrow, at(9), { ...base, canRequest: false }).actions.swap).toBe(
-      false,
-    );
-    expect(card([], tomorrow, at(9), base).actions.drop).toBe(false);
-    expect(
-      card(
-        [item({ dateKey: tomorrow, isDeletedHistory: true, changeKind: "deleted" })],
-        tomorrow,
-        at(9),
-        base,
-      ).actions.drop,
-    ).toBe(false);
-  });
-
-  it("shows a waiting request in place of the actions", () => {
+  it("shows a waiting request", () => {
     const request = (
       type: "pickup" | "swap" | "calloff",
       status = "open",
@@ -386,7 +368,6 @@ describe("buildHomeShiftCard: requests, publisher and actions", () => {
       ...base,
       requests: [request("swap", "open", "Dana K.")],
     });
-    expect(swap.actions).toEqual({ drop: false, swap: false });
     expect(swap.request).toEqual({
       id: "r1",
       kind: "swap",
