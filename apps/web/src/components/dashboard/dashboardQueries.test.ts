@@ -77,10 +77,10 @@ describe("dashboardWindows", () => {
         periodDays: 7,
       }),
     ).toEqual({
-      schedule: { start: "2026-10-04", end: "2026-10-17" },
+      schedule: [{ start: "2026-10-04", end: "2026-10-17" }],
       period: { start: "2026-10-11", end: "2026-10-17" },
       publishedRanges: { start: "2026-10-04", end: "2026-10-17" },
-      recentChanges: { start: "2026-10-11", end: "2026-10-17" },
+      recentChanges: [{ start: "2026-10-11", end: "2026-10-17" }],
     });
   });
 
@@ -91,9 +91,26 @@ describe("dashboardWindows", () => {
       periodStart,
       periodDays: 7,
     });
-    expect(windows.schedule).toEqual({ start: "2026-10-04", end: "2026-11-04" });
-    expect(windows.recentChanges).toEqual({ start: "2026-10-11", end: "2026-11-04" });
+    expect(windows.schedule).toEqual([{ start: "2026-10-04", end: "2026-11-04" }]);
+    expect(windows.recentChanges).toEqual([{ start: "2026-10-11", end: "2026-11-04" }]);
     expect(windows.period).toEqual({ start: "2026-10-11", end: "2026-10-17" });
+  });
+
+  it("loads a period far from today apart from today's lookahead", () => {
+    const windows = dashboardWindows({
+      todayKey: "2026-12-03",
+      isUserDashboardMode: true,
+      periodStart: new Date(2027, 11, 1),
+      periodDays: 31,
+    });
+    expect(windows.schedule).toEqual([
+      { start: "2027-10-31", end: "2027-12-31" },
+      { start: "2026-12-03", end: "2026-12-24" },
+    ]);
+    expect(windows.recentChanges).toEqual([
+      { start: "2027-12-01", end: "2027-12-31" },
+      { start: "2026-12-03", end: "2026-12-24" },
+    ]);
   });
 });
 
