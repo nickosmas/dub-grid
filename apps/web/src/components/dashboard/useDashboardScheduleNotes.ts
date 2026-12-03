@@ -1,4 +1,4 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries } from "@tanstack/react-query";
 
 import { fetchScheduleNotes } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
@@ -18,16 +18,26 @@ export function dashboardScheduleNotesQueryOptions(
 }
 
 /**
- * The window's schedule notes, requested beside the dashboard's shifts rather
+ * The windows' schedule notes, requested beside the dashboard's shifts rather
  * than after them. Keyed under the organization's shifts so the realtime
  * `schedule_notes` invalidation refreshes it. A failed request shows no notes
  * and leaves the schedule as it is.
  */
 export function useDashboardScheduleNotes(
   orgId: string,
-  window: { start: string; end: string },
+  windows: readonly { start: string; end: string }[],
 ): ScheduleNote[] {
-  const query = useQuery(dashboardScheduleNotesQueryOptions(orgId, window));
+  return useQueries({
+    queries: windows.map((window) => dashboardScheduleNotesQueryOptions(orgId, window)),
+    combine: combineNotes,
+  });
+}
 
-  return query.data ?? NO_NOTES;
+function combineNotes(results: readonly { data?: ScheduleNote[] }[]): ScheduleNote[] {
+  if (results.length === 1) return results[0].data ?? NO_NOTES;
+  const byId = new Map<string, ScheduleNote>();
+  for (const result of results) {
+    for (const note of result.data ?? []) byId.set(String(note.id), note);
+  }
+  return byId.size === 0 ? NO_NOTES : [...byId.values()];
 }

@@ -3,34 +3,7 @@ import {
   type ScheduleNoteMap,
 } from "@/app/(app)/schedule/_lib/schedule-window";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
-import { addDays } from "@/lib/dashboard-stats";
-import { formatDateKey } from "@/lib/utils";
 import type { IndicatorType, ScheduleNote, ScheduleNoteShift } from "@/types";
-
-/**
- * The dates the dashboard loads shifts for: the previous period's start to the
- * current period's end, widened on the user dashboard to cover today through
- * the hero's lookahead so the next shift is found outside the browsed period.
- * Its schedule notes load for the same window.
- */
-export function dashboardScheduleWindow(input: {
-  todayKey: string;
-  isUserDashboardMode: boolean;
-  prevPeriodStart: Date;
-  periodEnd: Date;
-  heroLookaheadDays: number;
-}): { start: string; end: string } {
-  const today = new Date(`${input.todayKey}T00:00:00`);
-  const lookaheadEnd = addDays(today, input.heroLookaheadDays);
-  return {
-    start: formatDateKey(
-      input.isUserDashboardMode && today < input.prevPeriodStart ? today : input.prevPeriodStart,
-    ),
-    end: formatDateKey(
-      input.isUserDashboardMode && lookaheadEnd > input.periodEnd ? lookaheadEnd : input.periodEnd,
-    ),
-  };
-}
 
 /** One shift of a person's day, as the dashboard matches notes to it. */
 export interface DashboardNoteShift {

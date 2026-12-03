@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import { useAuth } from "@/components/AuthProvider";
@@ -99,6 +99,23 @@ const NO_SHIFTS: ShiftMap = {};
 const NO_RANGES: { startDate: string; endDate: string }[] = [];
 const NO_PUBLISHES: PublishHistoryEntryWithName[] = [];
 const NO_CHANGES = new Map<string, PublishChange>();
+
+/** The windows' shifts as one map; a far period and today's lookahead load apart. */
+function combineShiftMaps(results: readonly { data?: ShiftMap; isPending: boolean }[]) {
+  const isPending = results.some((result) => result.isPending);
+  if (results.length === 1) return { data: results[0].data, isPending };
+  const loaded = results.filter((result) => result.data);
+  if (loaded.length === 0) return { data: undefined, isPending };
+  return { data: Object.assign({}, ...loaded.map((result) => result.data)) as ShiftMap, isPending };
+}
+
+function combineChangeMaps(results: readonly { data?: Map<string, PublishChange> }[]) {
+  if (results.length === 1) return { data: results[0].data };
+  const merged = new Map<string, PublishChange>();
+  for (const result of results)
+    for (const [key, change] of result.data ?? []) merged.set(key, change);
+  return { data: merged };
+}
 
 interface DashboardViewProps {
   org: Organization;
@@ -385,23 +402,25 @@ export default function DashboardView({
     () => dashboardWindows({ todayKey, isUserDashboardMode: true, periodStart, periodDays }),
     [periodDays, periodStart, todayKey],
   );
-  const scheduleWindow = windows.schedule;
-  const scheduleNotes = useDashboardScheduleNotes(orgId, scheduleWindow);
+  const scheduleNotes = useDashboardScheduleNotes(orgId, windows.schedule);
 
   const labelsKey = useMemo(
     () => dashboardLabelsKey(assignmentLabelMap, absenceTypeMap),
     [assignmentLabelMap, absenceTypeMap],
   );
-  const shiftsQuery = useQuery(
-    dashboardShiftsQueryOptions({
-      orgId,
-      isScheduler,
-      window: scheduleWindow,
-      assignmentLabelMap,
-      absenceTypeMap,
-      labelsKey,
-    }),
-  );
+  const shiftsQuery = useQueries({
+    queries: windows.schedule.map((window) =>
+      dashboardShiftsQueryOptions({
+        orgId,
+        isScheduler,
+        window,
+        assignmentLabelMap,
+        absenceTypeMap,
+        labelsKey,
+      }),
+    ),
+    combine: combineShiftMaps,
+  });
   const publishedRangesQuery = useQuery(
     dashboardPublishedRangesQueryOptions(orgId, windows.publishedRanges),
   );
@@ -413,9 +432,12 @@ export default function DashboardView({
     ...dashboardPublishHistoryQueryOptions(orgId, windows.period),
     enabled: canReadPublishHistory,
   });
-  const recentChangesQuery = useQuery(
-    dashboardRecentChangesQueryOptions(orgId, windows.recentChanges, isScheduler),
-  );
+  const recentChangesQuery = useQueries({
+    queries: windows.recentChanges.map((window) =>
+      dashboardRecentChangesQueryOptions(orgId, window, isScheduler),
+    ),
+    combine: combineChangeMaps,
+  });
 
   const allShifts = shiftsQuery.data ?? NO_SHIFTS;
   const publishedDateRanges = publishedRangesQuery.data ?? NO_RANGES;
