@@ -55,7 +55,7 @@ describe("buildHomeShiftCard: shifts", () => {
   it("shows a shift on duty with its countdown, progress and detail line", () => {
     const result = card([item({})]);
     expect(result.kind).toBe("shifts");
-    expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
+    expect(result.dateTile).toEqual({ month: "DEC", day: "1" });
     expect(result.badge).toEqual({ label: "On duty", tone: "green" });
     const [shift] = result.shifts;
     expect(shift.label).toBeNull();
@@ -102,6 +102,21 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(result.shifts[1].detail).toBe("Certified Nursing Assistant · Memory Care · 8h");
     expect(result.shifts[1].countdown).toBe("Starts in 5h");
     expect(result.badge.label).toBe("On duty");
+  });
+
+  it("leaves out a shift already done unless the day was picked", () => {
+    const day = [
+      item({}),
+      item({ title: "Evening Shift", shiftId: 2, startTime: "15:00", endTime: "23:00" }),
+    ];
+    const opened = card(day, TODAY, at(16, 0), { hideDone: true });
+    expect(opened.shifts.map((shift) => [shift.name, shift.label])).toEqual([
+      ["Evening Shift", null],
+    ]);
+    const picked = card(day, TODAY, at(16, 0));
+    expect(picked.shifts.map((shift) => shift.name)).toEqual(["Day Shift", "Evening Shift"]);
+    const allDone = card(day, TODAY, at(23, 30), { hideDone: true });
+    expect(allDone.shifts).toHaveLength(2);
   });
 
   it("names both days for an overnight shift and keeps it on duty after midnight", () => {

@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
+import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
@@ -186,7 +187,7 @@ function WeekRow({
         display: "flex",
         // Each row is as tall as its content and takes an equal share of
         // what is left, so the period fills the card.
-        flex: "1 1 0",
+        flex: "1 0 auto",
         margin: "1px -10px",
       }}
     >
@@ -205,7 +206,7 @@ function WeekRow({
             : picked
               ? "1.5px solid rgba(255, 255, 255, 0.45)"
               : "1.5px solid transparent",
-          borderRadius: 8,
+          borderRadius: 10,
           color: "inherit",
           cursor: pickable ? "pointer" : "default",
           minWidth: 0,
@@ -213,9 +214,9 @@ function WeekRow({
           display: "flex",
           flex: 1,
           font: "inherit",
-          gap: 12,
+          gap: 14,
           opacity: row.isPast && !picked ? 0.6 : 1,
-          padding: "3px 10px",
+          padding: "8px 10px",
           textAlign: "left",
         }}
       >
@@ -227,11 +228,33 @@ function WeekRow({
             fontSize: 12,
             fontWeight: row.isToday ? 700 : 600,
             lineHeight: "15px",
-            paddingTop: 2,
-            width: 50,
+            width: 34,
           }}
         >
-          {row.head}
+          <span
+            style={{
+              color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_FAINT,
+              display: "block",
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              lineHeight: "14px",
+            }}
+          >
+            {row.weekday}
+          </span>
+          <span
+            style={{
+              color: "var(--dg-color-on-brand-text)",
+              display: "block",
+              fontSize: 20,
+              fontWeight: row.isToday ? 700 : 600,
+              letterSpacing: "-0.01em",
+              lineHeight: "24px",
+            }}
+          >
+            {row.day}
+          </span>
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
@@ -524,7 +547,7 @@ function HomeBand(props: HomeSideCardProps) {
             onClick={props.onThisWeek}
             style={{ ...controlStyle, marginBottom: 2, padding: "0 12px" }}
           >
-            Current period
+            Today
           </button>
         )}
       </div>
@@ -640,8 +663,19 @@ function HomeBand(props: HomeSideCardProps) {
 
 /** The Home's floating card: the phone's header and the week, beside the page. */
 export default function HomeSideCard(props: HomeSideCardProps) {
-  if (props.stacked) return <HomeBand {...props} />;
+  return props.stacked ? <HomeBand {...props} /> : <HomeFloatingCard {...props} />;
+}
+
+function HomeFloatingCard(props: HomeSideCardProps) {
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
+  const listRef = useRef<HTMLUListElement>(null);
+  // The shift the card shows stays in view.
+  useEffect(() => {
+    const picked = listRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (picked && typeof picked.scrollIntoView === "function") {
+      picked.scrollIntoView({ block: "nearest" });
+    }
+  }, [props.pickedDate, props.rows]);
   return (
     <aside
       aria-label="Your week"
@@ -656,11 +690,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         color: "var(--dg-color-on-brand-text)",
         display: "flex",
         flexDirection: "column",
-        // Beside the page it fills the full height and scrolls inside.
+        // Beside the page it fills the full height; only its days scroll.
         flex: props.stacked ? undefined : 1,
         flexShrink: props.stacked ? 0 : 1,
         minHeight: 0,
-        overflowY: props.stacked ? undefined : "auto",
+        overflowY: props.stacked ? undefined : "hidden",
+        position: "relative",
         // Nothing on the stacked card may widen the page at narrow, zoomed widths.
         overflowX: props.stacked ? "hidden" : undefined,
         padding: "24px 24px 18px",
@@ -694,11 +729,34 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         </div>
       ) : null}
       <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 16 }}>
+        <div
+          className="dg-tabular-nums"
+          style={{
+            flex: 1,
+            fontSize: 14,
+            fontWeight: 600,
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {props.periodLabel}
+        </div>
+        {props.isCurrentPeriod ? null : (
+          <button
+            type="button"
+            onClick={props.onThisWeek}
+            style={{ ...controlStyle, padding: "0 10px" }}
+          >
+            Today
+          </button>
+        )}
         <button
           type="button"
           aria-label="Go to previous period"
           onClick={props.onPrev}
-          style={{ ...controlStyle, width: 34 }}
+          style={{ ...controlStyle, width: 32 }}
         >
           <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
         </button>
@@ -706,35 +764,22 @@ export default function HomeSideCard(props: HomeSideCardProps) {
           type="button"
           aria-label="Go to next period"
           onClick={props.onNext}
-          style={{ ...controlStyle, width: 34 }}
+          style={{ ...controlStyle, width: 32 }}
         >
           <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
         </button>
-        {props.isCurrentPeriod ? null : (
-          <button
-            type="button"
-            onClick={props.onThisWeek}
-            style={{ ...controlStyle, padding: "0 12px" }}
-          >
-            {props.viewMode === "week" ? "This week" : "Current period"}
-          </button>
-        )}
-      </div>
-
-      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, marginTop: 14 }}>
-        {props.periodLabel}
       </div>
       {props.team ? (
         <div
           data-testid="home-side-card-figures"
           style={
             props.stacked
-              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 4 }
+              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 14 }
               : {
                   display: "grid",
                   gap: 12,
                   gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-                  marginTop: 4,
+                  marginTop: 14,
                 }
           }
         >
@@ -752,6 +797,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
             >
               {props.hoursWhole}
               <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+            </div>
+            <div
+              className="dg-tabular-nums"
+              style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
+            >
+              {props.caption}
             </div>
           </div>
           <div
@@ -777,37 +828,56 @@ export default function HomeSideCard(props: HomeSideCardProps) {
                 <span style={{ color: INK_FAINT }}>%</span>
               </div>
             ) : (
-              <div style={{ fontSize: 20, fontWeight: 600, lineHeight: "56px" }}>
-                {props.team.setupHref ? (
-                  <Link
-                    href={props.team.setupHref}
-                    style={{ color: "inherit", textDecoration: "underline" }}
-                  >
-                    Set up
-                  </Link>
-                ) : (
-                  "Not set up"
-                )}
+              <div
+                aria-label={props.team.label}
+                style={{
+                  color: INK_FAINT,
+                  fontSize: props.stacked ? 40 : 48,
+                  fontWeight: 600,
+                  lineHeight: props.stacked ? "46px" : "56px",
+                }}
+              >
+                -
               </div>
             )}
             <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
-              {props.team.caption}
+              {props.team.setupHref ? (
+                <Link
+                  href={props.team.setupHref}
+                  style={{ color: "inherit", textDecoration: "underline" }}
+                >
+                  Set up
+                </Link>
+              ) : (
+                props.team.caption
+              )}
             </div>
           </div>
         </div>
       ) : (
-        <div
-          aria-label={props.hoursLabel}
-          className="dg-tabular-nums"
-          style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: "64px" }}
-        >
-          {props.hoursWhole}
-          <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
-        </div>
+        <>
+          <div
+            aria-label={props.hoursLabel}
+            className="dg-tabular-nums"
+            style={{
+              fontSize: 60,
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              lineHeight: "64px",
+              marginTop: 10,
+            }}
+          >
+            {props.hoursWhole}
+            <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+          </div>
+          <div
+            className="dg-tabular-nums"
+            style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
+          >
+            {props.caption}
+          </div>
+        </>
       )}
-      <div className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
-        {props.caption}
-      </div>
 
       <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1, margin: "14px 0 6px" }} />
       {/* The period's rows share the rest of the card's height. */}
@@ -815,14 +885,19 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         <Legend legend={props.legend} />
       ) : (
         <ul
+          ref={listRef}
+          className="dg-no-scrollbar"
           style={{
             display: "flex",
-            flex: props.stacked ? undefined : "1 0 auto",
+            flex: props.stacked ? undefined : "1 1 0",
             gap: 0,
             flexDirection: "column",
             listStyle: "none",
-            margin: 0,
-            padding: 0,
+            margin: "0 -10px",
+            minHeight: 0,
+            overflowY: props.stacked ? undefined : "auto",
+            padding: "0 10px",
+            scrollbarWidth: "none",
           }}
         >
           {props.rows.map((row) => (
@@ -836,6 +911,8 @@ export default function HomeSideCard(props: HomeSideCardProps) {
           ))}
         </ul>
       )}
+      {/* The slideovers' cue: more days wait below. */}
+      <ScrollOverflowCue />
     </aside>
   );
 }

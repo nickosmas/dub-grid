@@ -65,6 +65,17 @@ const MONTHS = [
   "December",
 ];
 
+/** The weekday beside the tile, with Today or Tomorrow unless the badge already says it. */
+function daySubtitle(dateKey: string, todayKey: string, badge: string): string {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  const delta = Math.round((date.getTime() - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000);
+  const weekday = WEEKDAYS[date.getUTCDay()];
+  const saysDay = /today|tomorrow/i.test(badge);
+  if (delta === 0 && !saysDay) return `Today · ${weekday}`;
+  if (delta === 1 && !saysDay) return `Tomorrow · ${weekday}`;
+  return weekday;
+}
+
 function dayHeading(dateKey: string, todayKey: string): string {
   const date = new Date(`${dateKey}T00:00:00Z`);
   const delta = Math.round((date.getTime() - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000);
@@ -448,7 +459,7 @@ export default function HomeShiftCard({
           }}
         >
           <span style={{ color: "var(--dg-color-text-muted)", fontSize: 12, fontWeight: 600 }}>
-            {card.dateTile.weekday}
+            {card.dateTile.month}
           </span>
           <span
             className="dg-tabular-nums"
@@ -463,11 +474,18 @@ export default function HomeShiftCard({
           </span>
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 6, minWidth: 0 }}>
-          <div>
-            <Pill tone={card.badge.tone} label={card.badge.label} />
-          </div>
+          {/* A day with no shift says what it is once, in its title. */}
+          {card.summary?.title === card.badge.label ? null : (
+            <div>
+              <Pill tone={card.badge.tone} label={card.badge.label} />
+            </div>
+          )}
           <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>
-            {dayHeading(card.dateKey, todayKey)}
+            {daySubtitle(
+              card.dateKey,
+              todayKey,
+              card.summary?.title === card.badge.label ? "" : card.badge.label,
+            )}
           </div>
         </div>
       </div>

@@ -65,7 +65,8 @@ export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFir
 
 export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
-  dateTile: { weekday: string; day: string };
+  /** The tile's month over its day; the weekday is named beside it, once. */
+  dateTile: { month: string; day: string };
   badge: { label: string; tone: HomeCardTone };
   kind: HomeCardKind;
   shifts: HomeCardShift<Change, Note>[];
@@ -133,12 +134,27 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   timeZone?: string | null;
   requests?: readonly HomeCardRequestInput[];
   outcome?: HomeCardOutcome | null;
+  /** Leave out shifts already done: the card shows what's on or ahead unless a day was picked. */
+  hideDone?: boolean;
   /** The viewer may ask for cover or a swap on their own published shifts. */
   canRequest?: boolean;
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const DAY_TILE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const MONTH_TILE = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
 const MONTH_SHORT = [
   "Jan",
   "Feb",
@@ -347,9 +363,9 @@ function absenceRunLine(mine: readonly HomeCardItem[], dateKey: string, typeId: 
   return `All day · ${MONTH_SHORT[first.getUTCMonth()]} ${first.getUTCDate()} - ${lastLabel}`;
 }
 
-function tile(dateKey: string): { weekday: string; day: string } {
+function tile(dateKey: string): { month: string; day: string } {
   const date = utc(dateKey);
-  return { weekday: DAY_TILE[date.getUTCDay()], day: String(date.getUTCDate()) };
+  return { month: MONTH_TILE[date.getUTCMonth()], day: String(date.getUTCDate()) };
 }
 
 function shiftBadge(
@@ -379,7 +395,11 @@ function buildBaseCard<Change, Note>(
   const { dateKey, todayKey, nowMinutes, viewerId, items, person } = input;
   const mine = items.filter((item) => item.employeeId === viewerId);
   const day = mine.filter((item) => item.dateKey === dateKey).sort(byTime);
-  const shiftItems = day.filter((item) => !item.isAbsence);
+  const dayShifts = day.filter((item) => !item.isAbsence);
+  const ongoing = dayShifts.filter(
+    (item) => item.isDeletedHistory || timing(item, todayKey, nowMinutes).state !== "done",
+  );
+  const shiftItems = input.hideDone && ongoing.length > 0 ? ongoing : dayShifts;
   const timed = (item: HomeCardItem) => Boolean(item.startTime && item.endTime);
   // An absence beside a shift; an older one stored without times covers the rest of the day.
   const beside = day.filter(

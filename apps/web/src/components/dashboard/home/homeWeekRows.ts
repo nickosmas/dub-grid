@@ -1,8 +1,4 @@
-import {
-  buildAbsenceRuns,
-  formatAbsenceRunLabel,
-  formatScheduleTimeValue,
-} from "@dubgrid/schedule-core";
+import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
 
 export type HomeWeekRowTone = "green" | "amber" | "red" | "slate" | "white";
 
@@ -19,8 +15,12 @@ export type HomeWeekRowLine =
 /** One row of the Home card: a day, or a run of days that read as one. */
 export interface HomeWeekRow {
   key: string;
-  /** "TUE 1", or "WED 2 - FRI 4" for a run. */
+  /** "TUE 1". */
   head: string;
+  /** "TUE", drawn small above the day. */
+  weekday: string;
+  /** "1", drawn large. */
+  day: string;
   dateKeys: string[];
   isPast: boolean;
   isToday: boolean;
@@ -104,7 +104,6 @@ const MONTH_SHORT = [
   "Nov",
   "Dec",
 ];
-const WEEK_LENGTH = 7;
 
 function utcDate(dateKey: string): Date {
   return new Date(`${dateKey}T00:00:00Z`);
@@ -113,6 +112,11 @@ function utcDate(dateKey: string): Date {
 function dayHead(dateKey: string): string {
   const date = utcDate(dateKey);
   return `${DAY_ABBR[date.getUTCDay()]} ${date.getUTCDate()}`;
+}
+
+function dayParts(dateKey: string): { weekday: string; day: string } {
+  const date = utcDate(dateKey);
+  return { weekday: DAY_ABBR[date.getUTCDay()], day: String(date.getUTCDate()) };
 }
 
 function untilLabel(dateKey: string): string {
@@ -206,12 +210,18 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         struck: false,
       });
     } else if (item.absenceTypeId != null && item.absenceTypeId === input.dayOffAbsenceTypeId) {
-      lines.push({ kind: "empty", title: item.title });
+      lines.push({
+        kind: "empty",
+        title: input.absenceNameById.get(item.absenceTypeId) ?? item.title,
+      });
     } else {
       const partial = item.startTime && item.endTime;
       lines.push({
         kind: "absence",
-        title: item.title,
+        title:
+          !partial && item.absenceTypeId != null
+            ? (input.absenceNameById.get(item.absenceTypeId) ?? item.title)
+            : item.title,
         time: partial
           ? `${formatScheduleTimeValue(item.startTime!)} - ${formatScheduleTimeValue(item.endTime!)}`
           : "All day",
@@ -261,6 +271,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   return {
     key: dateKey,
     head: dayHead(dateKey),
+    ...dayParts(dateKey),
     dateKeys: [dateKey],
     isPast: dateKey < input.todayKey,
     isToday: dateKey === input.todayKey,
@@ -283,6 +294,7 @@ function spanRow(
   return {
     key: `${kind}:${first}`,
     head: dateKeys.length > 1 ? `${dayHead(first)} - ${dayHead(last)}` : dayHead(first),
+    ...dayParts(first),
     dateKeys,
     isPast: last < todayKey,
     isToday: dateKeys.includes(todayKey),
@@ -335,65 +347,29 @@ function isMarked(day: DayFacts, input: HomeWeekRowsInput): boolean {
  * as one row. No row crosses the end of a week.
  */
 export function buildHomeWeekRows(input: HomeWeekRowsInput): HomeWeekRow[] {
-  const days = collectDays(input);
-  const runs = buildAbsenceRuns(
-    days.map((day) => ({
-      absenceTypeId: day.away || day.beforeFirstDay ? null : day.wholeDayAbsenceId,
-      hasShift: day.active.some((item) => !item.isAbsence),
-      changed: isMarked(day, input),
-    })),
-    { splitAt: WEEK_LENGTH },
-  );
-
-  const rows: HomeWeekRow[] = [];
-  let index = 0;
-  while (index < days.length) {
-    const day = days[index];
-    const run = runs.days[index];
-    if (run) {
-      const runDays = days.slice(run.start, run.start + run.length);
-      const absenceId = runs.runs[run.runIndex].absenceTypeId;
-      const name = input.absenceNameById.get(absenceId) ?? day.active[0]?.title ?? "Absence";
-      rows.push(
-        spanRow(
-          runDays,
-          input.todayKey,
-          { kind: "absence", title: formatAbsenceRunLabel(name, run.length), time: "All day" },
-          "run",
-        ),
-      );
-      index = run.start + run.length;
-      continue;
-    }
-
-    const spanKind = day.away ? "away" : day.beforeFirstDay ? "before-first-day" : null;
-    if (spanKind) {
-      let end = index + 1;
-      while (
-        end < days.length &&
-        end % WEEK_LENGTH !== 0 &&
-        (spanKind === "away" ? days[end].away : days[end].beforeFirstDay && !days[end].away)
-      ) {
-        end++;
-      }
-      const spanDays = days.slice(index, end);
+  // Each day stands alone on the card, so it reads as a list of days (owner, 2026-12-03).
+  return collectDays(input).map((day) => {
+    if (day.away) {
       const returnDay = input.person ? awayReturn(input.person) : null;
-      rows.push(
-        spanRow(
-          spanDays,
-          input.todayKey,
-          spanKind === "away"
-            ? { kind: "absence", title: "Away", time: returnDay ? untilLabel(returnDay) : null }
-            : { kind: "empty", title: "Before your first day" },
-          spanKind,
-        ),
+      return spanRow(
+        [day],
+        input.todayKey,
+        {
+          kind: "absence",
+          title: "Away",
+          time: returnDay ? untilLabel(returnDay) : null,
+        },
+        "away",
       );
-      index = end;
-      continue;
     }
-
-    rows.push(buildDayRow(day, input));
-    index++;
-  }
-  return rows;
+    if (day.beforeFirstDay) {
+      return spanRow(
+        [day],
+        input.todayKey,
+        { kind: "empty", title: "Before your first day" },
+        "before-first-day",
+      );
+    }
+    return buildDayRow(day, input);
+  });
 }
