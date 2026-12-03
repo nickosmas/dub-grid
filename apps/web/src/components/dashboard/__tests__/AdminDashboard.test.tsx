@@ -244,7 +244,7 @@ describe("AdminDashboard", () => {
     expect(screen.queryByTestId("my-schedule-row")).not.toBeInTheDocument();
   });
 
-  it("still shows the schedule card for a management admin who is also scheduled", () => {
+  it("leaves the admin's own week to the Home card, even when they are scheduled (61d)", () => {
     render(
       <AdminDashboard
         {...makeProps({
@@ -261,6 +261,6 @@ describe("AdminDashboard", () => {
       />,
     );
 
-    expect(screen.getByTestId("my-schedule-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("my-schedule-row")).not.toBeInTheDocument();
   });
 });

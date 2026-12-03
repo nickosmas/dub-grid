@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeHomePeriod, toHomeWaitingMark } from "./homeCardModel";
+import { describeHomePeriod, describeHomeTeamFigure, toHomeWaitingMark } from "./homeCardModel";
 
 const TODAY = "2026-12-01";
 
@@ -48,5 +48,63 @@ describe("toHomeWaitingMark", () => {
       waitingOn: "manager",
       wouldGet: { title: "Night Shift", startTime: "23:00", endTime: "07:00" },
     });
+  });
+});
+
+describe("describeHomeTeamFigure", () => {
+  it("shows the coverage percent and open gaps", () => {
+    expect(
+      describeHomeTeamFigure({
+        coveragePct: 93.6,
+        hasRequirements: true,
+        openGapCount: 3,
+        canManageCoverage: false,
+      }),
+    ).toEqual({
+      value: "94",
+      caption: "3 open gaps",
+      setupHref: null,
+      label: "Team coverage 94 percent",
+    });
+    expect(
+      describeHomeTeamFigure({
+        coveragePct: 100,
+        hasRequirements: true,
+        openGapCount: 1,
+        canManageCoverage: false,
+      }).caption,
+    ).toBe("1 open gap");
+    expect(
+      describeHomeTeamFigure({
+        coveragePct: 100,
+        hasRequirements: true,
+        openGapCount: 0,
+        canManageCoverage: false,
+      }).caption,
+    ).toBe("No open gaps");
+  });
+
+  it("says coverage isn't set up, with a link for someone who can set it up", () => {
+    expect(
+      describeHomeTeamFigure({
+        coveragePct: null,
+        hasRequirements: false,
+        openGapCount: 0,
+        canManageCoverage: true,
+      }),
+    ).toEqual({
+      value: null,
+      caption: "Not set up",
+      setupHref: "/settings?section=schedule-coverage",
+      label: "Team coverage is not set up",
+    });
+    expect(
+      describeHomeTeamFigure({
+        coveragePct: null,
+        hasRequirements: false,
+        openGapCount: 0,
+        canManageCoverage: false,
+      }).setupHref,
+    ).toBeNull();
   });
 });

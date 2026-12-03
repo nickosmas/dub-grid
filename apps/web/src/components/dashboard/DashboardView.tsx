@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
@@ -62,13 +62,11 @@ import {
 export type ViewMode = "week" | "2weeks";
 
 import { formatCompactRangeLabel, type PeriodRange } from "@/lib/period-presets";
-import DashboardHeader from "./DashboardHeader";
 import UserDashboard from "./UserDashboard";
 import AdminDashboard from "./AdminDashboard";
 import SuperAdminDashboard from "./SuperAdminDashboard";
+import { describeHomeTeamFigure } from "./home/homeCardModel";
 import { EmptyState } from "@/components/EmptyState";
-import DashboardGreeting from "./DashboardGreeting";
-import DashboardHero from "./DashboardHero";
 import DashboardChecklist from "./DashboardChecklist";
 import DashboardLoading from "./DashboardLoading";
 import { useDashboardInvitations } from "./useDashboardInvitations";
@@ -148,75 +146,6 @@ export interface DashboardHeroMetric {
   value: string;
   detail?: string;
   href: string;
-}
-
-/**
- * The hero stat tiles, in display order.
- *
- * Coverage and Open gaps render an em-dash placeholder when the period has no
- * published data or no requirements configured, because a zero there would read
- * as "fully staffed" rather than "nothing to measure". Draft shifts and Pending
- * approvals are omitted outright instead, since a viewer without the matching
- * permission cannot act on the number or see what it refers to.
- */
-export function buildDashboardHeroMetrics(input: {
-  coveragePct: number;
-  hasCoverageRequirements: boolean;
-  isCoveragePartial: boolean;
-  isCoverageUnpublished: boolean;
-  openShiftSlotCount: number;
-  draftTotal: number;
-  pendingApprovalCount: number;
-  canEditShifts: boolean;
-  canApproveShiftRequests: boolean;
-}): DashboardHeroMetric[] {
-  // A caption is only worth the row when it says something the number cannot.
-  // These three qualify because they explain an em dash or a partial figure; a
-  // measured percentage gets none, since restating the label under the value
-  // just repeats the tile back to the reader.
-  const coverageCaveat = input.isCoverageUnpublished
-    ? "Not published yet"
-    : !input.hasCoverageRequirements
-      ? "Not configured"
-      : input.isCoveragePartial
-        ? "Published dates only"
-        : undefined;
-  const hideCoverageValue = input.isCoverageUnpublished || !input.hasCoverageRequirements;
-  const metrics: DashboardHeroMetric[] = [
-    {
-      label: "Coverage",
-      value: hideCoverageValue ? "-" : `${input.coveragePct}%`,
-      detail: coverageCaveat,
-      href: "/schedule",
-    },
-    {
-      label: "Open gaps",
-      value: hideCoverageValue ? "-" : `${input.openShiftSlotCount}`,
-      detail: coverageCaveat,
-      href: "/schedule",
-    },
-  ];
-
-  // The schedule API redacts drafts from anyone who can't edit shifts, so this
-  // tile would always read 0 for them. Drop it rather than report a zero they
-  // can neither act on nor verify.
-  if (input.canEditShifts) {
-    metrics.push({
-      label: "Draft shifts",
-      value: `${input.draftTotal}`,
-      href: "/schedule",
-    });
-  }
-
-  if (input.canApproveShiftRequests) {
-    metrics.splice(2, 0, {
-      label: "Pending approvals",
-      value: `${input.pendingApprovalCount}`,
-      href: "/schedule",
-    });
-  }
-
-  return metrics;
 }
 
 /** Names the period by its dates unless it holds today, so another week never reads "this week". */
@@ -315,9 +244,8 @@ export default function DashboardView({
   }, [isUserDashboardMode]);
 
   // ─── View mode + period navigation ─────────────────────
-  // The staff Home always shows 2 weeks (owner, 2026-12-01); managers choose.
-  const [chosenViewMode, setViewMode] = useState<ViewMode>("week");
-  const viewMode: ViewMode = isUserDashboardMode ? "2weeks" : chosenViewMode;
+  // Everyone's Home shows 2 weeks on the floating card (61a, 61d).
+  const viewMode: ViewMode = "2weeks";
   const periodDays = viewMode === "2weeks" ? 14 : 7;
   const overtimeThreshold = getDashboardOvertimeThreshold(periodDays);
 
@@ -349,16 +277,6 @@ export default function DashboardView({
   // Day-granular "today" key: changes only at midnight, so it can drive the
   // fetch window / hero look-ahead without re-running every minute.
   const todayKey = formatDateKey(currentTime);
-
-  const handleViewModeChange = useCallback(
-    (mode: ViewMode) => {
-      setViewMode(mode);
-      // Re-align the current periodStart to the new granularity's boundary,
-      // preserving browsing context.
-      setPeriodStart((d) => alignPeriodStart(d, mode));
-    },
-    [alignPeriodStart],
-  );
 
   const periodEnd = useMemo(() => addDays(periodStart, periodDays - 1), [periodStart, periodDays]);
   const periodDates = useMemo(
@@ -416,8 +334,9 @@ export default function DashboardView({
   );
 
   const windows = useMemo(
-    () => dashboardWindows({ todayKey, isUserDashboardMode, periodStart, periodDays }),
-    [isUserDashboardMode, periodDays, periodStart, todayKey],
+    // Every role's Home looks ahead from today for its shift card (61d).
+    () => dashboardWindows({ todayKey, isUserDashboardMode: true, periodStart, periodDays }),
+    [periodDays, periodStart, todayKey],
   );
   const scheduleWindow = windows.schedule;
   const scheduleNotes = useDashboardScheduleNotes(orgId, scheduleWindow);
@@ -800,149 +719,15 @@ export default function DashboardView({
   }, [currentPeriodShifts]);
 
   const openShiftSlotCount = openShifts.reduce((total, shift) => total + shift.needed, 0);
-  const urgentGapCount = openShifts
-    .filter((s) => s.urgency === "high")
-    .reduce((total, shift) => total + shift.needed, 0);
-  const draftTotal = draftNewCount + draftModifiedCount + draftDeletedCount;
   // Only true when this user can actually act on an incomplete org setup
   // checklist — gates the DashboardGreeting "let's get you set up" copy so
   // it never shows to a non-admin, or an admin with nothing left to set up.
-  const needsOrgSetup =
-    hasAdminCapability &&
-    (focusAreas.length === 0 ||
-      departments.length === 0 ||
-      orgRoles.length === 0 ||
-      certifications.length === 0 ||
-      assignments.length === 0 ||
-      employees.length === 0);
-  const coveragePct = periodStats.coverage?.pct ?? 100;
   const isCoverageUnpublished = publishedWindowState === "unpublished";
-  const isCoveragePartial = publishedWindowState === "partial";
-  const showOT = permissions.canEditShifts;
-  const heroSummary = useMemo(() => {
-    if (urgentGapCount > 0) {
-      return {
-        statusLabel: "Urgent",
-        title: `${urgentGapCount} urgent coverage gap${urgentGapCount === 1 ? "" : "s"}`,
-        actionLabel: "Review schedule",
-        actionHref: "/schedule",
-      };
-    }
-
-    if (permissions.canApproveShiftRequests && shiftRequests.pendingApproval.length > 0) {
-      return {
-        statusLabel: "Approval",
-        title: `${shiftRequests.pendingApproval.length} shift request${shiftRequests.pendingApproval.length === 1 ? "" : "s"} awaiting approval`,
-        actionLabel: "Review requests",
-        actionHref: "/schedule",
-      };
-    }
-
-    if (showOT && otAlerts.length > 0) {
-      return {
-        statusLabel: "Warning",
-        title: `${otAlerts.length} ${otAlerts.length === 1 ? "person" : "people"} headed for overtime`,
-        actionLabel: "Review hours",
-        actionHref: "/schedule",
-      };
-    }
-
-    if (draftTotal > 0) {
-      return {
-        statusLabel: "Drafts",
-        title: `${draftTotal} unpublished change${draftTotal === 1 ? "" : "s"}`,
-        actionLabel: "View drafts",
-        actionHref: "/schedule",
-      };
-    }
-
-    if (isCoverageUnpublished) {
-      return {
-        statusLabel: "Pending publish",
-        title: "This period has not been published yet",
-        description: hasCoverageRequirements
-          ? "Coverage and open shifts show here once it's published."
-          : "Staff see the schedule once it's published.",
-        actionLabel: "Open schedule",
-        actionHref: "/schedule",
-      };
-    }
-
-    if (!hasCoverageRequirements) {
-      return {
-        statusLabel: "Setup",
-        title: "Set staffing needs",
-        description:
-          "Coverage and open shifts show here once you set how many people each shift needs.",
-        actionLabel: permissions.canManageCoverageRequirements
-          ? "Configure coverage"
-          : "Open schedule",
-        actionHref: permissions.canManageCoverageRequirements
-          ? "/settings?section=schedule-coverage"
-          : "/schedule",
-      };
-    }
-
-    if (coveragePct < 90) {
-      return {
-        statusLabel: "Coverage",
-        title: "Coverage is below target",
-        description: `Some ${pluralLabelNoun(org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea)} are short-staffed this period.`,
-        actionLabel: "Review coverage",
-        actionHref: "/schedule",
-      };
-    }
-
-    return {
-      statusLabel: "Healthy",
-      title: "Nothing needs attention",
-      actionLabel: "Open schedule",
-      actionHref: "/schedule",
-    };
-  }, [
-    urgentGapCount,
-    permissions.canApproveShiftRequests,
-    permissions.canManageCoverageRequirements,
-    shiftRequests.pendingApproval.length,
-    showOT,
-    otAlerts.length,
-    draftTotal,
-    isCoverageUnpublished,
-    hasCoverageRequirements,
-    coveragePct,
-    org.focusAreaLabel,
-  ]);
-
-  const heroMetrics = useMemo(
-    () =>
-      buildDashboardHeroMetrics({
-        coveragePct,
-        hasCoverageRequirements,
-        isCoveragePartial,
-        isCoverageUnpublished,
-        openShiftSlotCount,
-        draftTotal,
-        pendingApprovalCount: shiftRequests.pendingApproval.length,
-        canEditShifts: permissions.canEditShifts,
-        canApproveShiftRequests: permissions.canApproveShiftRequests,
-      }),
-    [
-      coveragePct,
-      hasCoverageRequirements,
-      isCoveragePartial,
-      isCoverageUnpublished,
-      openShiftSlotCount,
-      draftTotal,
-      permissions.canEditShifts,
-      permissions.canApproveShiftRequests,
-      shiftRequests.pendingApproval.length,
-    ],
-  );
 
   // ─── Render ─────────────────────────────────────────────
   // On a wide enough viewport the user dashboard becomes a fixed two-pane
   // layout: the page itself never scrolls, and each pane scrolls on its own.
-  const userLockLayout = isUserDashboardMode && !isMobile && !isTablet;
+  const userLockLayout = !isMobile && !isTablet;
   const contentStyle = {
     // In the locked layout each pane owns its scroll, so the outer padding is
     // dropped: content scrolls flush under the sticky header and runs to the
@@ -967,33 +752,11 @@ export default function DashboardView({
     ...(userLockLayout ? { flex: 1, minHeight: 0, overflow: "hidden" as const } : {}),
   };
 
-  const headerProps = {
-    periodStart,
-    periodEnd,
-    viewMode,
-    showViewModeTabs: true,
-    onPrev: handlePrev,
-    onNext: handleNext,
-    onToday: handleToday,
-    onViewModeChange: handleViewModeChange,
-  };
-
   if (shiftsLoading) {
     return (
       <div style={{ fontFamily: "var(--font-sans)" }}>
-        {isUserDashboardMode ? null : (
-          <div className="no-print" style={stickyBarStyle}>
-            <div style={toolbarContainerStyle}>
-              <DashboardHeader {...headerProps} />
-            </div>
-          </div>
-        )}
         <div style={contentStyle}>
-          <DashboardLoading
-            isMobile={isMobile}
-            isTablet={isTablet}
-            variant={isUserDashboardMode ? "user" : "admin"}
-          />
+          <DashboardLoading isMobile={isMobile} isTablet={isTablet} />
         </div>
       </div>
     );
@@ -1056,18 +819,25 @@ export default function DashboardView({
     onPrevPeriod: handlePrev,
     onNextPeriod: handleNext,
     onThisPeriod: handleToday,
-    onViewModeChange: handleViewModeChange,
     greetingName,
   };
 
-  let DashboardContent;
-  if (dashboardRoleVariant === "super-admin") {
-    DashboardContent = SuperAdminDashboard;
-  } else if (dashboardRoleVariant === "admin") {
-    DashboardContent = AdminDashboard;
-  } else {
-    DashboardContent = UserDashboard;
-  }
+  // One Home for every role: managers see their team beside their own week
+  // (owner, 2026-12-01, item 61d).
+  const teamSections =
+    dashboardRoleVariant === "super-admin" ? (
+      <SuperAdminDashboard {...contentProps} />
+    ) : dashboardRoleVariant === "admin" ? (
+      <AdminDashboard {...contentProps} />
+    ) : null;
+  const teamFigure = teamSections
+    ? describeHomeTeamFigure({
+        coveragePct: isCoverageUnpublished ? null : (periodStats.coverage?.pct ?? null),
+        hasRequirements: hasCoverageRequirements,
+        openGapCount: openShiftSlotCount,
+        canManageCoverage: permissions.canManageCoverageRequirements,
+      })
+    : null;
 
   return (
     <div
@@ -1083,38 +853,10 @@ export default function DashboardView({
           : {}),
       }}
     >
-      {/* The staff Home's card carries the period controls (item 61a). */}
-      {isUserDashboardMode ? null : (
-        <div className="no-print" style={stickyBarStyle}>
-          <div style={toolbarContainerStyle}>
-            <DashboardHeader {...headerProps} />
-          </div>
-        </div>
-      )}
+      {/* The Home's card carries the period controls (items 61a, 61d). */}
 
       {/* Content */}
       <div data-tour="dashboard-cards" style={contentStyle}>
-        {isUserDashboardMode ? null : (
-          <DashboardGreeting
-            name={greetingName}
-            now={currentTime}
-            userId={authUser?.id ?? null}
-            orgTimezone={org.timezone ?? null}
-            hasIncompleteWork={draftTotal > 0 || needsOrgSetup}
-            needsSetup={needsOrgSetup}
-          />
-        )}
-
-        {!isUserDashboardMode && (
-          <DashboardHero
-            headline={heroSummary.title}
-            description={heroSummary.description}
-            actionLabel={heroSummary.actionLabel}
-            actionHref={heroSummary.actionHref}
-            metrics={heroMetrics}
-          />
-        )}
-
         {/* Onboarding checklist — shown until all setup steps are complete */}
         {!isUserDashboardMode &&
           hasAdminCapability &&
@@ -1170,7 +912,7 @@ export default function DashboardView({
         )}
 
         {/* ─── Role-specific dashboard content ─────────────── */}
-        <DashboardContent {...contentProps} />
+        <UserDashboard {...contentProps} team={teamSections} teamFigure={teamFigure} />
 
         {/* ─── Expanded Panels (admin dashboards) ───── */}
         {expandedPanel === "coverage" && (
@@ -1210,17 +952,3 @@ export default function DashboardView({
     </div>
   );
 }
-
-const stickyBarStyle = {
-  position: "sticky" as const,
-  top: "var(--dg-app-shell-header-height)",
-  zIndex: 99,
-  background: "var(--dg-color-bg)",
-};
-
-const toolbarContainerStyle = {
-  // Horizontally on the canonical page gutter, like Schedule's toolbar and
-  // the header logo (see globals.css).
-  padding: "12px var(--dg-page-gutter) 0",
-  borderBottom: "1px solid var(--dg-color-border)",
-};
