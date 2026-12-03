@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:04a246aa3613471ec32145a83c01a3de795b1eae3dda2f50fbb66d5c717069e2",
+  "sourceDigest": "sha256:ae097116555f0940a8a925fd07d5cbd4c42335e43318895466184cced8878b52",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5461,6 +5461,16 @@
       "sha256": "e2583447d0c809032723f7c7d696d8155fc9d7109f3e052b04df8df7cf293e0c",
       "source": {
         "path": "supabase/migrations/153_shared_person_account_name.sql"
+      }
+    },
+    {
+      "id": "migration:154_publish_scans_drafted_cells.sql",
+      "version": "154",
+      "name": "publish_scans_drafted_cells",
+      "file": "154_publish_scans_drafted_cells.sql",
+      "sha256": "3c4a4d3ca503b19d0092db6d9c4b30dc04245d5d491d48aa7e5a9fd9f9b8f61c",
+      "source": {
+        "path": "supabase/migrations/154_publish_scans_drafted_cells.sql"
       }
     }
   ],
