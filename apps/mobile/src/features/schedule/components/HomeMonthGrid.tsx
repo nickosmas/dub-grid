@@ -142,7 +142,7 @@ export function HomeMonthGrid({
   );
   const entries = useQueries({
     queries: ranges.map((range) => ({
-      queryKey: mobileQueryKeys.dashboardSchedule(accessToken, range),
+      queryKey: mobileQueryKeys.mySchedule(accessToken, range),
       queryFn: ({ signal }: { signal: AbortSignal }) => getMySchedule(accessToken!, range, signal),
       enabled: Boolean(accessToken) && enabled,
     })),

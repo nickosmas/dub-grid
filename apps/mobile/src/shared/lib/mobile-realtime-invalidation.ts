@@ -45,12 +45,11 @@ export function getMobileRealtimeInvalidationKeys(
   const shiftSwapOptions = ["mobile", "shift-swap-options"] as const;
   const notifications = mobileQueryKeys.notificationsPrefix(accessToken);
   const notificationFacets = mobileQueryKeys.notificationFacets(accessToken);
-  // Prefix-matches both useAdminDashboard's query key and the admin Home's
-  // own-schedule query (useMyScheduleQuery). AuthSessionProvider clears the cache at an account or
-  // organization boundary, so this family prefix can only reach the current
-  // identity's remaining entries.
+  // Prefix-matches useAdminDashboard's query key. The person's own schedule
+  // lives under `schedule` wherever it is read (`mySchedule`). AuthSessionProvider
+  // clears the cache at an account or organization boundary, so this family
+  // prefix can only reach the current identity's remaining entries.
   const dashboard = ["mobile", "dashboard"] as const;
-  const homeOwnSchedule = ["mobile", "dashboard", "my-schedule"] as const;
 
   switch (table) {
     case "organizations":
@@ -77,11 +76,10 @@ export function getMobileRealtimeInvalidationKeys(
     case "schedule_cell_snapshots":
     case "schedule_cell_segments":
       return [schedule, requests, dashboard, shiftSwapOptions];
-    // The Home schedule card reads /me/schedule under its own dashboard key, and
-    // its entries carry their indicators (42b). Only that card: indicators do not
-    // change the admin dashboard's figures.
+    // Entries carry their indicators (42b), including the Home card's own
+    // schedule; indicators do not change the admin dashboard's figures.
     case "schedule_notes":
-      return [schedule, homeOwnSchedule];
+      return [schedule];
     case "profile_change_requests":
       return [profileChangeRequests, profileChangeRequestsOwn];
     case "notifications":
