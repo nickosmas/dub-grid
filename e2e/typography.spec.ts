@@ -355,11 +355,12 @@ test("directory filter overlays preserve readable controls and viewport bounds",
 });
 
 const principalRoutes = [
-  { path: "/dashboard", expectsPageTitle: true },
-  { path: "/schedule", expectsPageTitle: false },
-  { path: "/people", expectsPageTitle: true },
-  { path: "/reports", expectsPageTitle: true },
-  { path: "/settings", expectsPageTitle: true },
+  // The Home's heading is the card's greeting (items 61a and 61d), not a page title.
+  { path: "/dashboard", expectsPageTitle: true, homeGreeting: true },
+  { path: "/schedule", expectsPageTitle: false, homeGreeting: false },
+  { path: "/people", expectsPageTitle: true, homeGreeting: false },
+  { path: "/reports", expectsPageTitle: true, homeGreeting: false },
+  { path: "/settings", expectsPageTitle: true, homeGreeting: false },
 ] as const;
 
 const viewports = [
@@ -466,7 +467,11 @@ test("productive typography keeps its hierarchy across routes, themes, widths, a
               };
             });
 
-            if (route.expectsPageTitle) {
+            if (route.homeGreeting) {
+              // The floating card's greeting; below 1024px the card stacks above the page.
+              expect(hierarchy.titleFontSize).toBe(effectiveWidth <= 1024 ? "24px" : "32px");
+              expect(hierarchy.titleWeight).toBe("600");
+            } else if (route.expectsPageTitle) {
               expect(hierarchy.titleFontSize).toBe(effectiveWidth <= 767 ? "24px" : "28px");
               expect(hierarchy.titleWeight).toBe("700");
               expect(hierarchy.titleColor).not.toBe(hierarchy.descriptionColor);

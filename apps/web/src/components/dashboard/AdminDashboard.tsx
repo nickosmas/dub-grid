@@ -4,7 +4,6 @@ import type { DashboardContentProps } from "./DashboardContentProps";
 import ActionQueueCard, { buildActionItems } from "./ActionQueueCard";
 import ActivityFeed from "./ActivityFeed";
 import CoverageBySectionCard from "./CoverageBySectionCard";
-import MyScheduleRow from "./MyScheduleRow";
 import OpenShiftsCard from "./OpenShiftsCard";
 import StaffHoursCard from "./StaffHoursCard";
 
@@ -23,15 +22,8 @@ export default function AdminDashboard(props: DashboardContentProps) {
     focusAreas,
     shiftRequests,
     currentEmpId,
-    currentPeriodShifts,
-    recentPublishedChanges,
-    publishedAssignmentIdByPair,
-    assignmentById,
     assignmentNameMap,
-    absenceTypeById,
-    jobs,
     shiftCategories,
-    periodDates,
     draftNewCount,
     draftModifiedCount,
     draftDeletedCount,
@@ -96,30 +88,10 @@ export default function AdminDashboard(props: DashboardContentProps) {
     () => currentHours.filter((entry) => entry.isOvertime),
     [currentHours],
   );
-  const isManagementOnly = Boolean(permissions.isManagementUser) && !permissions.isOnSchedule;
 
   return (
     <>
       <ActionQueueCard items={actionItems} maxVisible={5} grouped />
-
-      <MyScheduleRow
-        currentEmpId={currentEmpId}
-        currentPeriodShifts={currentPeriodShifts}
-        recentPublishedChanges={recentPublishedChanges}
-        publishedAssignmentIdByPair={publishedAssignmentIdByPair}
-        assignmentById={assignmentById}
-        absenceTypeById={absenceTypeById}
-        jobs={jobs}
-        shiftCategories={shiftCategories}
-        focusAreas={focusAreas}
-        periodDates={periodDates}
-        periodLabel={periodLabel}
-        isManagementOnly={isManagementOnly}
-        scheduleNotes={props.scheduleNotes}
-        indicatorTypes={props.indicatorTypes}
-        isScheduleEditor={permissions.canEditShifts || permissions.canEditNotes}
-        orgTimeZone={org.timezone}
-      />
 
       <div
         style={{

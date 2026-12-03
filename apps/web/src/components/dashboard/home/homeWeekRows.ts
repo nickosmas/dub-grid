@@ -84,6 +84,8 @@ export interface HomeWeekRowsInput {
   approvedByDate?: ReadonlyMap<string, HomeApprovedOutcome>;
   waitingByDate?: ReadonlyMap<string, readonly HomeWaitingMark[]>;
   correctedDates?: ReadonlySet<string>;
+  /** A manager sees a past day's edits and removals, never "New". */
+  showPastChanges?: boolean;
 }
 
 const DAY_ABBR = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -187,7 +189,8 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   // A day that has passed is done: staff see no change on it, only that a
   // manager corrected it (owner, 2026-12-01).
   const past = dateKey < input.todayKey;
-  const removed = past ? [] : day.removed;
+  const pastHidesChanges = past && !input.showPastChanges;
+  const removed = pastHidesChanges ? [] : day.removed;
   const lines: HomeWeekRowLine[] = [];
   const tags: HomeWeekRowTag[] = [];
   const approved = past ? null : (input.approvedByDate?.get(dateKey) ?? null);
@@ -214,8 +217,8 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
           : "All day",
       });
     }
-    if (past || approved) continue;
-    if (item.changeKind === "new") pushTag(tags, { label: "New", tone: "green" });
+    if (pastHidesChanges || approved) continue;
+    if (item.changeKind === "new" && !past) pushTag(tags, { label: "New", tone: "green" });
     if (item.changeKind === "modified") {
       pushTag(tags, { label: "Changed", tone: "amber" });
     }

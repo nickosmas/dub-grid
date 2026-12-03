@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { HomeTeamFigure } from "./home/homeCardModel";
 import type { WebPermissions } from "@/hooks";
 import type { ShiftRequestsData } from "@/hooks/useShiftRequests";
 import type {
@@ -27,6 +29,10 @@ import type { ViewMode } from "./DashboardView";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 
 export interface DashboardContentProps {
+  /** A manager's team sections, shown beside their own week on the Home (61d). */
+  team?: ReactNode;
+  /** A manager's team coverage, beside Your hours on the card (61d). */
+  teamFigure?: HomeTeamFigure | null;
   // Organization
   org: Organization;
   focusAreas: FocusArea[];

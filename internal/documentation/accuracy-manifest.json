@@ -621,7 +621,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1581e512c6f41add628eb4fc91febab7902897b7ed28160f1300300ce448cb9c"
+      "evidenceFingerprint": "sha256:29246d1cca8e399dbfabdf2930a86587a50b635982381f871f2d8a52005ef469"
     },
     {
       "id": "dashboard",
@@ -655,8 +655,8 @@
           "id": "dashboard",
           "claims": [
             "dashboard varies by role; period controls",
-            "hero headlines and metric counts with their conditions",
-            "Super Admin and Admin cards; Admin review queue; expanded panels",
+            "manager card: Your hours beside Team coverage; team-only Home with period arrows",
+            "Super Admin and Admin sections with Needs you; expanded panels",
             "setup checklist in the organization labels",
             "User dashboard cards",
             "management-only Users go to the Schedule",
@@ -664,15 +664,15 @@
           ],
           "sourceFiles": [
             "apps/web/src/components/dashboard/DashboardView.tsx",
+            "apps/web/src/components/dashboard/home/HomeSideCard.tsx",
+            "apps/web/src/components/dashboard/home/homeCardModel.ts",
             "apps/web/src/components/dashboard/SuperAdminDashboard.tsx",
             "apps/web/src/components/dashboard/AdminDashboard.tsx",
             "apps/web/src/components/dashboard/UserDashboard.tsx",
-            "apps/web/src/components/dashboard/DashboardHeader.tsx",
             "apps/web/src/components/dashboard/CoverageBySectionCard.tsx",
             "apps/web/src/components/dashboard/OpenShiftsCard.tsx",
             "apps/web/src/components/dashboard/ActivityFeed.tsx",
             "apps/web/src/components/dashboard/ActionQueueCard.tsx",
-            "apps/web/src/components/dashboard/MyScheduleRow.tsx",
             "apps/web/src/app/(app)/dashboard/DashboardPageContent.tsx",
             "apps/web/src/components/Header.tsx",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.tsx",
@@ -684,9 +684,9 @@
           ],
           "testFiles": [
             "apps/web/src/components/dashboard/__tests__/AdminDashboard.test.tsx",
+            "apps/web/src/components/dashboard/home/homeCardModel.test.ts",
             "apps/web/src/components/dashboard/__tests__/SuperAdminDashboard.test.tsx",
             "apps/web/src/components/dashboard/__tests__/UserDashboard.test.tsx",
-            "apps/web/src/__tests__/dashboard-hero-metrics.test.ts",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.test.tsx",
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
             "apps/mobile/src/features/dashboard/components/MyHomeSections.test.tsx"
@@ -695,7 +695,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8428437b3b8d49a7e091708b694ed965732c7e90e91ac300fdbe479ea5e45084"
+      "evidenceFingerprint": "sha256:8280202530d1ceef4c71c80f63dae1566338dbc022bc1f82749b5fd9978afcae"
     },
     {
       "id": "roster",
@@ -824,7 +824,6 @@
             "apps/web/src/components/staff-detail/tabs/ActivityTab.tsx",
             "apps/web/src/components/staff-detail/tabs/RequestsTab.tsx",
             "apps/web/src/components/staff-detail/PersonMonthCalendar.tsx",
-            "apps/web/src/components/dashboard/MyScheduleRow.tsx",
             "apps/web/src/lib/period-presets.ts",
             "apps/web/src/components/staff-detail/RecurringScheduleCard.tsx",
             "apps/web/src/components/staff-detail/EmployeeStatusActions.tsx",
@@ -851,7 +850,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ce4df3da43f9511674a804d14077c0b324ff12f0a39cf14cbb8f40d1fd35aeb0"
+      "evidenceFingerprint": "sha256:0edd4b1a57b17c764a5d68ffefe35bb16af4d106de02d478e6bd45adbc3b47c7"
     },
     {
       "id": "invitations",

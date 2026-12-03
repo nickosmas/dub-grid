@@ -25,18 +25,30 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
     periodLabel: "this week",
     publishedWindowState: "published",
     sectionCoverage: [],
+    shiftCategories: [],
+    assignmentNameMap: new Map(),
+    draftNewCount: 0,
+    draftModifiedCount: 0,
+    draftDeletedCount: 0,
+    shiftRequests: { pendingApproval: [], resolve: vi.fn() },
   } as unknown as DashboardContentProps;
 
   return { ...props, ...overrides };
 }
 
 describe("SuperAdminDashboard", () => {
-  it("renders the my-schedule row alongside the org-wide cards", () => {
+  it("renders the org-wide cards, with the own week left to the Home card (61d)", () => {
     render(<SuperAdminDashboard {...makeProps()} />);
 
-    expect(screen.getByTestId("my-schedule-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("my-schedule-row")).not.toBeInTheDocument();
     expect(screen.getByText("Coverage by wing")).toBeInTheDocument();
     expect(screen.getByText("Open shifts")).toBeInTheDocument();
+  });
+
+  it("lists unpublished drafts under Needs you, as the old summary did (61d)", () => {
+    render(<SuperAdminDashboard {...makeProps({ draftNewCount: 2, draftModifiedCount: 1 })} />);
+
+    expect(screen.getByText("3 unpublished changes")).toBeInTheDocument();
   });
 
   it("stacks the card-row grids to one column at tablet widths", () => {
@@ -73,7 +85,7 @@ describe("SuperAdminDashboard", () => {
     expect(screen.queryByTestId("my-schedule-row")).not.toBeInTheDocument();
   });
 
-  it("still shows the schedule card for a management super admin who is also scheduled", () => {
+  it("leaves the super admin's own week to the Home card, even when they are scheduled (61d)", () => {
     render(
       <SuperAdminDashboard
         {...makeProps({
@@ -86,6 +98,6 @@ describe("SuperAdminDashboard", () => {
       />,
     );
 
-    expect(screen.getByTestId("my-schedule-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("my-schedule-row")).not.toBeInTheDocument();
   });
 });
