@@ -10,12 +10,13 @@ import { ProtectedRoute } from "@/components/RouteGuards";
 import SetupGuard from "@/components/SetupGuard";
 import { useOrganizationData, useEmployees, usePermissions } from "@/hooks";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
+import { DashboardLoadingScreen } from "@/components/dashboard/DashboardLoading";
 import { queryKeys } from "@/lib/query-keys";
 
 // Loaded apart from the page so its download can start during sign-in (see
 // preloadDashboardView) instead of after this route's payload arrives.
 const DashboardView = dynamic(() => import("@/components/dashboard/DashboardView"), {
-  loading: () => <ProgressBar loading />,
+  loading: () => <DashboardLoadingScreen />,
 });
 
 const GridmasterPortal = dynamic(() => import("@/components/gridmaster/GridmasterPortal"), {
@@ -116,6 +117,7 @@ function DashboardContent() {
   return (
     <>
       <ProgressBar loading={isLoading} />
+      {isLoading ? <DashboardLoadingScreen /> : null}
 
       {!isLoading && org && (
         <DashboardView
