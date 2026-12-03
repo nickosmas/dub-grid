@@ -395,7 +395,6 @@ import {
 import {
   cellWriteBatchMessage,
   chunk,
-  createConcurrencyLimit,
   lastWritePerCell,
   reconcileCellWrites,
   SCHEDULE_UPSERT_BATCH_SIZE,
@@ -417,6 +416,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
 import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
+import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
 import {
   buildScheduleNoteMap,

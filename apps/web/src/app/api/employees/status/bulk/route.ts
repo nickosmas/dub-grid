@@ -18,6 +18,7 @@ import {
   type StatusChangeAction,
 } from "@/features/employees/server/status-change";
 import { fetchOrgToday } from "@/features/employees/server/org-today";
+import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import {
   BULK_STATUS_ACTIONS,
   BULK_STATUS_MAX_PEOPLE,
@@ -29,11 +30,13 @@ import {
 import { API_ERRORS } from "@dubgrid/client-errors";
 
 export const dynamic = "force-dynamic";
-// Up to BULK_STATUS_MAX_PEOPLE changes run one after another, each several
-// round trips. 60 seconds is the most the Hobby plan allows without fluid
+// Up to BULK_STATUS_MAX_PEOPLE changes, each several round trips. 60 seconds is the most the Hobby plan allows without fluid
 // compute, as the cron routes use; naming it keeps a large batch from a
 // shorter default.
 export const maxDuration = 60;
+
+const BULK_STATUS_CONCURRENCY = 5;
+const SERIAL_ACTIONS: ReadonlySet<StatusChangeAction> = new Set(["remove", "suspend"]);
 
 const ROUTE_ACTIONS: Readonly<Record<BulkStatusAction, StatusChangeAction>> = {
   markActive: "activate",
@@ -134,9 +137,7 @@ export async function POST(req: NextRequest) {
       request: requestInfo(req),
       bulkAction,
     };
-    const results: BulkStatusResult[] = [];
-    // One after another, so the only-Super-Admin guard sees the changes before it.
-    for (const { empId, expectedVersion } of people) {
+    const changeOne = async ({ empId, expectedVersion }: (typeof people)[number]) => {
       try {
         const result = await applyStatusChange(context, {
           empId,
@@ -148,19 +149,30 @@ export async function POST(req: NextRequest) {
           lastDay: null,
         });
         const { employee, error, code } = result.body as Omit<BulkStatusResult, "empId" | "ok">;
-        results.push(
-          result.status === 200
-            ? { empId, ok: true, employee }
-            : { empId, ok: false, error, code, ...(employee ? { employee } : {}) },
-        );
+        return result.status === 200
+          ? ({ empId, ok: true, employee } satisfies BulkStatusResult)
+          : ({
+              empId,
+              ok: false,
+              error,
+              code,
+              ...(employee ? { employee } : {}),
+            } satisfies BulkStatusResult);
       } catch (err) {
         Sentry.captureException(err, {
           extra: { context: "employees/status/bulk", empId, orgId, action },
         });
         logger.error({ error: err, empId, orgId, action }, "Bulk employee status change failed");
-        results.push({ empId, ok: false, error: API_ERRORS.UNEXPECTED });
+        return { empId, ok: false, error: API_ERRORS.UNEXPECTED } satisfies BulkStatusResult;
       }
-    }
+    };
+    // Offboard and suspend run one after another, so the only-Super-Admin
+    // guard sees each change before the next. The rest touch only their own
+    // person and run a few at a time to stay inside the time limit (F-175).
+    const limit = createConcurrencyLimit(SERIAL_ACTIONS.has(action) ? 1 : BULK_STATUS_CONCURRENCY);
+    const results: BulkStatusResult[] = await Promise.all(
+      people.map((person) => limit(() => changeOne(person))),
+    );
     return NextResponse.json({ results });
   } catch (err) {
     Sentry.captureException(err, { extra: { context: "employees/status/bulk", orgId, action } });
