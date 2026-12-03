@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import { useAuth } from "@/components/AuthProvider";
@@ -57,6 +57,8 @@ import {
   dashboardShiftsQueryOptions,
   dashboardWindows,
   isDashboardScheduler,
+  loadDashboardPeriod,
+  type DashboardPeriodQueryInput,
 } from "./dashboardQueries";
 
 export type ViewMode = "week" | "2weeks" | "month";
@@ -68,7 +70,8 @@ import SuperAdminDashboard from "./SuperAdminDashboard";
 import { describeHomeTeamFigure } from "./home/homeCardModel";
 import { EmptyState } from "@/components/EmptyState";
 import DashboardChecklist from "./DashboardChecklist";
-import DashboardLoading from "./DashboardLoading";
+import ProgressBar from "@/components/ProgressBar";
+import DashboardLoading, { dashboardFrameStyles } from "./DashboardLoading";
 import { useDashboardInvitations } from "./useDashboardInvitations";
 import { useDashboardScheduleNotes } from "./useDashboardScheduleNotes";
 const ExpandedCoverage = dynamic(() => import("./expanded/ExpandedCoverage"), {
@@ -325,29 +328,39 @@ export default function DashboardView({
   const prevPeriodLabel =
     viewMode === "month" ? "last month" : viewMode === "2weeks" ? "last 2 weeks" : "last week";
 
+  // The period asked for while its data loads. The page keeps showing the
+  // current one until then, rather than dropping back to the placeholder.
+  const [pendingPeriod, setPendingPeriod] = useState<{ mode: ViewMode; start: Date } | null>(null);
+  const targetMode = pendingPeriod?.mode ?? viewMode;
+  const targetStart = pendingPeriod?.start ?? periodStart;
+  const goToPeriod = useCallback(
+    (mode: ViewMode, start: Date) => {
+      const shown = mode === viewMode && start.getTime() === periodStart.getTime();
+      setPendingPeriod(shown ? null : { mode, start });
+    },
+    [periodStart, viewMode],
+  );
   const handlePrev = useCallback(
-    () => setPeriodStart((d) => stepDashboardPeriod(d, viewMode, -1)),
-    [viewMode],
+    () => goToPeriod(targetMode, stepDashboardPeriod(targetStart, targetMode, -1)),
+    [goToPeriod, targetMode, targetStart],
   );
   const handleNext = useCallback(
-    () => setPeriodStart((d) => stepDashboardPeriod(d, viewMode, 1)),
-    [viewMode],
+    () => goToPeriod(targetMode, stepDashboardPeriod(targetStart, targetMode, 1)),
+    [goToPeriod, targetMode, targetStart],
   );
   const handleViewModeChange = useCallback(
     (mode: ViewMode) => {
-      setViewMode(mode);
       // Keep today in view when the current period holds it.
-      setPeriodStart((d) => {
-        const end = addDays(d, getDashboardPeriodDays(viewMode, d) - 1);
-        const today = new Date();
-        return alignPeriodStart(today >= d && today <= addDays(end, 1) ? today : d, mode);
-      });
+      const end = addDays(targetStart, getDashboardPeriodDays(targetMode, targetStart) - 1);
+      const today = new Date();
+      const holdsToday = today >= targetStart && today <= addDays(end, 1);
+      goToPeriod(mode, alignPeriodStart(holdsToday ? today : targetStart, mode));
     },
-    [alignPeriodStart, viewMode],
+    [alignPeriodStart, goToPeriod, targetMode, targetStart],
   );
   const handleToday = useCallback(() => {
-    setPeriodStart(alignPeriodStart(new Date(), viewMode));
-  }, [alignPeriodStart, viewMode]);
+    goToPeriod(targetMode, alignPeriodStart(new Date(), targetMode));
+  }, [alignPeriodStart, goToPeriod, targetMode]);
 
   // ─── Data fetching ──────────────────────────────────────
   const orgId = org.id;
@@ -411,6 +424,61 @@ export default function DashboardView({
     : NO_PUBLISHES;
   const publishHistory = activityPublishHistory[0] ?? null;
   const recentPublishedChanges = recentChangesQuery.data ?? NO_CHANGES;
+  const queryClient = useQueryClient();
+  const periodQueryInput = useCallback(
+    (mode: ViewMode, start: Date): DashboardPeriodQueryInput => ({
+      orgId,
+      isScheduler,
+      canReadPublishHistory,
+      assignmentLabelMap,
+      absenceTypeMap,
+      labelsKey,
+      windows: dashboardWindows({
+        todayKey,
+        isUserDashboardMode: true,
+        periodStart: start,
+        periodDays: getDashboardPeriodDays(mode, start),
+      }),
+    }),
+    [
+      absenceTypeMap,
+      assignmentLabelMap,
+      canReadPublishHistory,
+      isScheduler,
+      labelsKey,
+      orgId,
+      todayKey,
+    ],
+  );
+  // Switch once the asked-for period is loaded; a later step replaces it.
+  useEffect(() => {
+    if (!pendingPeriod) return;
+    let current = true;
+    void loadDashboardPeriod(
+      queryClient,
+      periodQueryInput(pendingPeriod.mode, pendingPeriod.start),
+    ).then(() => {
+      if (!current) return;
+      setViewMode(pendingPeriod.mode);
+      setPeriodStart(pendingPeriod.start);
+      setPendingPeriod(null);
+    });
+    return () => {
+      current = false;
+    };
+  }, [pendingPeriod, periodQueryInput, queryClient]);
+  // The periods either side load in the background, so a step shows at once.
+  useEffect(() => {
+    if (pendingPeriod) return;
+    const timer = setTimeout(() => {
+      for (const step of [-1, 1] as const) {
+        const start = stepDashboardPeriod(periodStart, viewMode, step);
+        void loadDashboardPeriod(queryClient, periodQueryInput(viewMode, start));
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [pendingPeriod, periodQueryInput, periodStart, queryClient, viewMode]);
+
   const shiftsLoading =
     shiftsQuery.isPending ||
     publishedRangesQuery.isPending ||
@@ -761,34 +829,13 @@ export default function DashboardView({
   // ─── Render ─────────────────────────────────────────────
   // On a wide enough viewport the user dashboard becomes a fixed two-pane
   // layout: the page itself never scrolls, and each pane scrolls on its own.
-  const userLockLayout = !isMobile && !isTablet;
-  const contentStyle = {
-    // In the locked layout each pane owns its scroll, so the outer padding is
-    // dropped: content scrolls flush under the sticky header and runs to the
-    // bottom edge. The panes carry their own padding (incl. horizontal, so card
-    // borders/shadows aren't clipped by the scroll container's edge). A small
-    // outer gutter keeps the panes off the very screen edge.
-    paddingTop: userLockLayout ? 16 : isMobile ? 16 : isTablet ? 24 : 32,
-    paddingBottom: userLockLayout ? 0 : isMobile ? 16 : isTablet ? 24 : 32,
-    // The canonical page gutter, shared with the header logo and every other
-    // page so the logo stays put across routes (see globals.css).
-    // The staff Home's card sits at the window's left edge, inset like the
-    // canvas, rather than inside the centered page column (item 61a).
-    paddingLeft: userLockLayout ? 20 : "var(--dg-page-gutter)",
-    paddingRight: "var(--dg-page-gutter)",
-    maxWidth: userLockLayout ? "none" : 1560,
-    margin: "0 auto",
-    width: "100%" as const,
-    boxSizing: "border-box" as const,
-    display: "flex" as const,
-    flexDirection: "column" as const,
-    gap: "var(--dg-space-xl)",
-    ...(userLockLayout ? { flex: 1, minHeight: 0, overflow: "hidden" as const } : {}),
-  };
+  const frame = dashboardFrameStyles(isMobile, isTablet);
+  const userLockLayout = frame.locked;
+  const contentStyle = frame.content;
 
   if (shiftsLoading) {
     return (
-      <div style={{ fontFamily: "var(--font-sans)" }}>
+      <div style={frame.page}>
         <div style={contentStyle}>
           <DashboardLoading isMobile={isMobile} isTablet={isTablet} />
         </div>
@@ -875,19 +922,8 @@ export default function DashboardView({
     : null;
 
   return (
-    <div
-      style={{
-        fontFamily: "var(--font-sans)",
-        ...(userLockLayout
-          ? {
-              display: "flex",
-              flexDirection: "column",
-              height: "calc(100dvh - var(--dg-app-shell-header-height))",
-              overflow: "hidden",
-            }
-          : {}),
-      }}
-    >
+    <div style={frame.page}>
+      <ProgressBar loading={pendingPeriod != null} />
       {/* The Home's card carries the period controls (items 61a, 61d). */}
 
       {/* Content */}
