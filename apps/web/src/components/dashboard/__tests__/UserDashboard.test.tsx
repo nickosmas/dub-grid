@@ -522,6 +522,8 @@ describe("UserDashboard", () => {
 
     const shiftCard = screen.getByTestId("home-shift-card");
     expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
+    // The blue card's row says so in a word, never a dot a note could be mistaken for.
+    expect(within(screen.getByTestId("home-side-card")).getByText("Changed")).toBeInTheDocument();
     expect(within(shiftCard).getByTestId("home-shift-card-change")).toHaveTextContent("Changed");
     fireEvent.click(within(shiftCard).getByRole("button", { name: "See what changed" }));
     const dialog = screen.getByRole("dialog");
