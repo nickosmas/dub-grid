@@ -19,7 +19,6 @@ import { addDays, formatDateKey } from "@/lib/utils";
 import type { PublishChange, PublishHistoryEntryWithName, ShiftMap } from "@/types";
 import { mergeCellPublishChanges } from "@/lib/shift-change-web";
 
-import { dashboardScheduleWindow } from "./dashboardScheduleNotes";
 import { dashboardInvitationsQueryOptions } from "./useDashboardInvitations";
 import { dashboardScheduleNotesQueryOptions } from "./useDashboardScheduleNotes";
 
@@ -30,20 +29,41 @@ import { dashboardScheduleNotesQueryOptions } from "./useDashboardScheduleNotes"
  */
 export const HERO_LOOKAHEAD_DAYS = 21;
 
-interface DateWindow {
+/**
+ * Two windows further apart than this load separately rather than as one span:
+ * a span from today to a period a year away exceeds what the schedule API
+ * serves, and fetches every day between.
+ */
+export const JOINED_WINDOW_MAX_DAYS = 120;
+
+export interface DateWindow {
   start: string;
   end: string;
 }
 
 export interface DashboardWindows {
   /** Shifts and schedule notes: the previous period through this one, plus the hero lookahead. */
-  schedule: DateWindow;
+  schedule: DateWindow[];
   /** The browsed period: requests and publish history. */
   period: DateWindow;
   /** The previous period's start to this one's end, so both coverage figures filter alike. */
   publishedRanges: DateWindow;
-  /** The browsed period, widened on the user dashboard to today through the hero lookahead. */
-  recentChanges: DateWindow;
+  /** The browsed period, plus on the user dashboard today through the hero lookahead. */
+  recentChanges: DateWindow[];
+}
+
+function daysBetween(start: string, end: string): number {
+  return Math.round(
+    (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000,
+  );
+}
+
+/** One span covering both windows when they sit close together, else each on its own. */
+export function joinDateWindows(a: DateWindow, b: DateWindow | null): DateWindow[] {
+  if (!b) return [a];
+  const start = a.start < b.start ? a.start : b.start;
+  const end = a.end > b.end ? a.end : b.end;
+  return daysBetween(start, end) <= JOINED_WINDOW_MAX_DAYS ? [{ start, end }] : [a, b];
 }
 
 export function dashboardWindows(input: {
@@ -56,22 +76,18 @@ export function dashboardWindows(input: {
   const periodEnd = addDays(periodStart, periodDays - 1);
   const prevPeriodStart = addDays(periodStart, -periodDays);
   const today = new Date(`${todayKey}T00:00:00`);
-  const heroEnd = addDays(today, HERO_LOOKAHEAD_DAYS);
+  const lookahead = isUserDashboardMode
+    ? { start: todayKey, end: formatDateKey(addDays(today, HERO_LOOKAHEAD_DAYS)) }
+    : null;
   const period = { start: formatDateKey(periodStart), end: formatDateKey(periodEnd) };
   return {
-    schedule: dashboardScheduleWindow({
-      todayKey,
-      isUserDashboardMode,
-      prevPeriodStart,
-      periodEnd,
-      heroLookaheadDays: HERO_LOOKAHEAD_DAYS,
-    }),
+    schedule: joinDateWindows(
+      { start: formatDateKey(prevPeriodStart), end: period.end },
+      lookahead,
+    ),
     period,
     publishedRanges: { start: formatDateKey(prevPeriodStart), end: period.end },
-    recentChanges: {
-      start: formatDateKey(isUserDashboardMode && today < periodStart ? today : periodStart),
-      end: formatDateKey(isUserDashboardMode && heroEnd > periodEnd ? heroEnd : periodEnd),
-    },
+    recentChanges: joinDateWindows(period, lookahead),
   };
 }
 
@@ -238,29 +254,35 @@ export async function loadDashboardPeriod(
   // A period already cached shows at once and refreshes behind the scenes.
   const stale = { revalidateIfStale: true } as const;
   await Promise.allSettled([
-    queryClient.ensureQueryData({
-      ...dashboardShiftsQueryOptions({
-        orgId,
-        isScheduler,
-        window: windows.schedule,
-        assignmentLabelMap,
-        absenceTypeMap,
-        labelsKey,
+    ...windows.schedule.map((window) =>
+      queryClient.ensureQueryData({
+        ...dashboardShiftsQueryOptions({
+          orgId,
+          isScheduler,
+          window,
+          assignmentLabelMap,
+          absenceTypeMap,
+          labelsKey,
+        }),
+        ...stale,
       }),
-      ...stale,
-    }),
+    ),
     queryClient.ensureQueryData({
       ...dashboardPublishedRangesQueryOptions(orgId, windows.publishedRanges),
       ...stale,
     }),
-    queryClient.ensureQueryData({
-      ...dashboardScheduleNotesQueryOptions(orgId, windows.schedule),
-      ...stale,
-    }),
-    queryClient.ensureQueryData({
-      ...dashboardRecentChangesQueryOptions(orgId, windows.recentChanges, isScheduler),
-      ...stale,
-    }),
+    ...windows.schedule.map((window) =>
+      queryClient.ensureQueryData({
+        ...dashboardScheduleNotesQueryOptions(orgId, window),
+        ...stale,
+      }),
+    ),
+    ...windows.recentChanges.map((window) =>
+      queryClient.ensureQueryData({
+        ...dashboardRecentChangesQueryOptions(orgId, window, isScheduler),
+        ...stale,
+      }),
+    ),
     queryClient.ensureQueryData({
       ...dashboardShiftRequestsQueryOptions(orgId, windows.period, assignmentLabelMap),
       ...stale,
@@ -320,23 +342,25 @@ export function primeDashboardQueries(
     org.shiftDisplayMode,
   );
 
-  void queryClient.prefetchQuery(
-    dashboardShiftsQueryOptions({
-      orgId,
-      isScheduler,
-      window: windows.schedule,
-      assignmentLabelMap,
-      absenceTypeMap,
-      labelsKey: dashboardLabelsKey(assignmentLabelMap, absenceTypeMap),
-    }),
-  );
+  for (const window of windows.schedule) {
+    void queryClient.prefetchQuery(
+      dashboardShiftsQueryOptions({
+        orgId,
+        isScheduler,
+        window,
+        assignmentLabelMap,
+        absenceTypeMap,
+        labelsKey: dashboardLabelsKey(assignmentLabelMap, absenceTypeMap),
+      }),
+    );
+    void queryClient.prefetchQuery(dashboardScheduleNotesQueryOptions(orgId, window));
+  }
   void queryClient.prefetchQuery(
     dashboardPublishedRangesQueryOptions(orgId, windows.publishedRanges),
   );
-  void queryClient.prefetchQuery(dashboardScheduleNotesQueryOptions(orgId, windows.schedule));
-  void queryClient.prefetchQuery(
-    dashboardRecentChangesQueryOptions(orgId, windows.recentChanges, isScheduler),
-  );
+  for (const window of windows.recentChanges) {
+    void queryClient.prefetchQuery(dashboardRecentChangesQueryOptions(orgId, window, isScheduler));
+  }
   void queryClient.prefetchQuery(
     dashboardShiftRequestsQueryOptions(orgId, windows.period, assignmentLabelMap),
   );

@@ -34,7 +34,7 @@ function setup() {
   );
   return {
     queryClient,
-    ...renderHook(() => useDashboardScheduleNotes("org-1", window), { wrapper }),
+    ...renderHook(() => useDashboardScheduleNotes("org-1", [window]), { wrapper }),
   };
 }
 

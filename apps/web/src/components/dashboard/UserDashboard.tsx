@@ -1053,8 +1053,10 @@ export default function UserDashboard(props: DashboardContentProps) {
 
   // Nothing scheduled at all: no card and the empty state filling the page,
   // with the shifts to take and requests still under it (owner, 2026-12-02).
+  // Only on a period holding today: one stepped to keeps the card and its
+  // arrows, so an empty period never leaves the way back off the page.
   if (!hasScheduleItems && teamOnly) return teamOnly;
-  if (!hasScheduleItems) {
+  if (!hasScheduleItems && periodDateKeys.includes(todayKey)) {
     return (
       <div
         data-testid="user-dashboard-me-layout"
