@@ -858,6 +858,8 @@ export default function UserDashboard(props: DashboardContentProps) {
           testId="home-shift-card-notes"
         />
       )}
+      // In Month the card is a popup titled with the day: the popup is the card.
+      bare={isMonth}
       style={{ width: "100%" }}
     />
   );

@@ -65,8 +65,8 @@ export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFir
 
 export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
-  /** The tile's month over its day; the weekday is named beside it, once. */
-  dateTile: { month: string; day: string };
+  /** The tile's weekday over its day, as on the phone's shift detail. */
+  dateTile: { weekday: string; day: string };
   badge: { label: string; tone: HomeCardTone };
   kind: HomeCardKind;
   shifts: HomeCardShift<Change, Note>[];
@@ -141,20 +141,7 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH_TILE = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
+const DAY_TILE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH_SHORT = [
   "Jan",
   "Feb",
@@ -363,9 +350,9 @@ function absenceRunLine(mine: readonly HomeCardItem[], dateKey: string, typeId: 
   return `All day · ${MONTH_SHORT[first.getUTCMonth()]} ${first.getUTCDate()} - ${lastLabel}`;
 }
 
-function tile(dateKey: string): { month: string; day: string } {
+function tile(dateKey: string): { weekday: string; day: string } {
   const date = utc(dateKey);
-  return { month: MONTH_TILE[date.getUTCMonth()], day: String(date.getUTCDate()) };
+  return { weekday: DAY_TILE[date.getUTCDay()], day: String(date.getUTCDate()) };
 }
 
 function shiftBadge(

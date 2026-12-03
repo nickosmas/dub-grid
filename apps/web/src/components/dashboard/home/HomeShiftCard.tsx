@@ -65,15 +65,21 @@ const MONTHS = [
   "December",
 ];
 
-/** The weekday beside the tile, with Today or Tomorrow unless the badge already says it. */
-function daySubtitle(dateKey: string, todayKey: string, badge: string): string {
+/**
+ * What the tile and badge don't already say: Today or Tomorrow, and the month
+ * when it isn't this one. Empty when there's nothing to add.
+ */
+function dayContext(dateKey: string, todayKey: string, badge: string, withMonth: boolean): string {
   const date = new Date(`${dateKey}T00:00:00Z`);
   const delta = Math.round((date.getTime() - Date.parse(`${todayKey}T00:00:00Z`)) / 86_400_000);
-  const weekday = WEEKDAYS[date.getUTCDay()];
   const saysDay = /today|tomorrow/i.test(badge);
-  if (delta === 0 && !saysDay) return `Today · ${weekday}`;
-  if (delta === 1 && !saysDay) return `Tomorrow · ${weekday}`;
-  return weekday;
+  const parts: string[] = [];
+  if (delta === 0 && !saysDay) parts.push("Today");
+  if (delta === 1 && !saysDay) parts.push("Tomorrow");
+  if (withMonth && dateKey.slice(0, 7) !== todayKey.slice(0, 7)) {
+    parts.push(`${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`);
+  }
+  return parts.join(" · ");
 }
 
 function dayHeading(dateKey: string, todayKey: string): string {
@@ -133,13 +139,43 @@ function Pill({
   );
 }
 
+function ShiftTitle({
+  shift,
+  size,
+}: {
+  shift: HomeCardShift<ShiftChange | null, unknown>;
+  size: number;
+}) {
+  return (
+    <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+      <h3
+        style={{
+          color: shift.removed ? "var(--dg-color-text-muted)" : "var(--dg-color-text-primary)",
+          fontSize: size,
+          fontWeight: 600,
+          lineHeight: 1.25,
+          margin: 0,
+          textDecoration: shift.removed ? "line-through" : "none",
+        }}
+      >
+        {shift.name}
+      </h3>
+      {shift.change ? <Pill tone={shift.change.tone} label={shift.change.label} /> : null}
+      {shift.mentored ? <Pill tone="quiet" label="Mentored" /> : null}
+    </div>
+  );
+}
+
 function ShiftBlock({
   shift,
   boxed,
+  nameInHeader = false,
   renderNotes,
 }: {
   shift: HomeCardShift<ShiftChange | null, unknown>;
   boxed: boolean;
+  /** A one-shift day names its shift in the card's header, beside the date. */
+  nameInHeader?: boolean;
   renderNotes?: (notes: readonly unknown[]) => ReactNode;
 }) {
   const [beforeOpen, setBeforeOpen] = useState(false);
@@ -162,22 +198,7 @@ function ShiftBlock({
           {shift.label}
         </div>
       ) : null}
-      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <h3
-          style={{
-            color: shift.removed ? "var(--dg-color-text-muted)" : "var(--dg-color-text-primary)",
-            fontSize: boxed ? 18 : 22,
-            fontWeight: 600,
-            lineHeight: 1.25,
-            margin: 0,
-            textDecoration: shift.removed ? "line-through" : "none",
-          }}
-        >
-          {shift.name}
-        </h3>
-        {shift.change ? <Pill tone={shift.change.tone} label={shift.change.label} /> : null}
-        {shift.mentored ? <Pill tone="quiet" label="Mentored" /> : null}
-      </div>
+      {nameInHeader ? null : <ShiftTitle shift={shift} size={boxed ? 18 : 22} />}
       {shift.time ? (
         <div
           style={{
@@ -416,105 +437,136 @@ export default function HomeShiftCard({
   todayKey,
   renderNotes,
   onCancelRequest,
+  bare = false,
   style,
 }: {
   card: HomeShiftCardModel<ShiftChange | null, unknown>;
   todayKey: string;
   onCancelRequest?: (requestId: string) => Promise<boolean>;
   renderNotes?: (notes: readonly unknown[]) => ReactNode;
+  /**
+   * Inside a popup titled with the day: no card of its own, no date tile and
+   * no month, so the popup is the card and the date is named once.
+   */
+  bare?: boolean;
   style?: CSSProperties;
 }) {
   const boxed = card.shifts.length > 1;
+  const single = card.shifts.length === 1 ? card.shifts[0] : null;
+  const context = dayContext(
+    card.dateKey,
+    todayKey,
+    card.summary?.title === card.badge.label ? "" : card.badge.label,
+    !bare,
+  );
   return (
     <section
       aria-label={dayHeading(card.dateKey, todayKey)}
       data-testid="home-shift-card"
       style={{
-        background: "var(--dg-color-surface)",
-        border: "1px solid var(--dg-color-border)",
-        borderRadius: 16,
+        background: bare ? undefined : "var(--dg-color-surface)",
+        border: bare ? "none" : "1px solid var(--dg-color-border)",
+        borderRadius: bare ? 0 : 16,
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         gap: 18,
         minWidth: 0,
-        padding: "22px 24px",
+        padding: bare ? 0 : "22px 24px",
         ...style,
       }}
     >
       <div style={{ alignItems: "flex-start", display: "flex", gap: 16 }}>
-        <div
-          aria-hidden
-          style={{
-            alignItems: "center",
-            background: "var(--dg-color-bg-secondary)",
-            border: "1px solid var(--dg-color-border)",
-            borderRadius: 12,
-            display: "flex",
-            flexDirection: "column",
-            flexShrink: 0,
-            height: 58,
-            justifyContent: "center",
-            width: 54,
-          }}
-        >
-          <span style={{ color: "var(--dg-color-text-muted)", fontSize: 12, fontWeight: 600 }}>
-            {card.dateTile.month}
-          </span>
-          <span
-            className="dg-tabular-nums"
-            style={{
-              color: "var(--dg-color-text-primary)",
-              fontSize: 22,
-              fontWeight: 600,
-              lineHeight: 1.1,
-            }}
-          >
-            {card.dateTile.day}
-          </span>
-        </div>
-        <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 6, minWidth: 0 }}>
+        <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8, minWidth: 0 }}>
           {/* A day with no shift says what it is once, in its title. */}
           {card.summary?.title === card.badge.label ? null : (
             <div>
               <Pill tone={card.badge.tone} label={card.badge.label} />
             </div>
           )}
-          <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>
-            {daySubtitle(
-              card.dateKey,
-              todayKey,
-              card.summary?.title === card.badge.label ? "" : card.badge.label,
-            )}
-          </div>
+          {single ? (
+            <ShiftTitle shift={single} size={22} />
+          ) : card.summary ? (
+            <h3
+              style={{
+                color: "var(--dg-color-text-primary)",
+                fontSize: 22,
+                fontWeight: 600,
+                lineHeight: 1.25,
+                margin: 0,
+              }}
+            >
+              {card.summary.title}
+            </h3>
+          ) : null}
+          {context ? (
+            <div
+              className="dg-tabular-nums"
+              style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}
+            >
+              {context}
+            </div>
+          ) : null}
         </div>
+        {bare ? null : (
+          <div
+            aria-hidden
+            style={{
+              alignItems: "center",
+              background: "var(--dg-color-bg-secondary)",
+              border: "1px solid var(--dg-color-border)",
+              borderRadius: 10,
+              display: "flex",
+              flexDirection: "column",
+              flexShrink: 0,
+              justifyContent: "center",
+              minWidth: 48,
+              padding: "6px 8px",
+            }}
+          >
+            <span
+              style={{
+                color: "var(--dg-color-text-muted)",
+                fontSize: 12,
+                fontWeight: 600,
+                lineHeight: "14px",
+              }}
+            >
+              {card.dateTile.weekday}
+            </span>
+            <span
+              className="dg-tabular-nums"
+              style={{
+                color: "var(--dg-color-text-primary)",
+                fontSize: 20,
+                fontWeight: 600,
+                lineHeight: "24px",
+              }}
+            >
+              {card.dateTile.day}
+            </span>
+          </div>
+        )}
       </div>
 
       {card.shifts.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: boxed ? 12 : 16 }}>
           {card.shifts.map((shift) => (
-            <ShiftBlock key={shift.key} shift={shift} boxed={boxed} renderNotes={renderNotes} />
+            <ShiftBlock
+              key={shift.key}
+              shift={shift}
+              boxed={boxed}
+              nameInHeader={shift === single}
+              renderNotes={renderNotes}
+            />
           ))}
         </div>
       ) : card.summary ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <h3
-            style={{
-              color: "var(--dg-color-text-primary)",
-              fontSize: 22,
-              fontWeight: 600,
-              lineHeight: 1.25,
-              margin: 0,
-            }}
-          >
-            {card.summary.title}
-          </h3>
-          <div
-            className="dg-tabular-nums"
-            style={{ color: "var(--dg-color-text-muted)", fontSize: 14 }}
-          >
-            {card.summary.line}
-          </div>
+        <div
+          className="dg-tabular-nums"
+          style={{ color: "var(--dg-color-text-muted)", fontSize: 14 }}
+        >
+          {card.summary.line}
         </div>
       ) : null}
 
