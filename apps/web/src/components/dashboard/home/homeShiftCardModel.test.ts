@@ -47,12 +47,13 @@ function card(items: HomeCardItem[], dateKey = TODAY, nowMinutes = at(14, 40), e
       [7, "Sick"],
     ]),
     dayOffAbsenceTypeId: 6,
+    areaLabel: "Wing",
     ...extra,
   });
 }
 
 describe("buildHomeShiftCard: shifts", () => {
-  it("shows a shift on duty with its countdown, progress and detail line", () => {
+  it("shows a shift on duty with its countdown, progress and facts", () => {
     const result = card([item({})]);
     expect(result.kind).toBe("shifts");
     expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
@@ -60,25 +61,34 @@ describe("buildHomeShiftCard: shifts", () => {
     const [shift] = result.shifts;
     expect(shift.label).toBeNull();
     expect(shift.time).toBe("7:00 AM - 3:00 PM");
-    expect(shift.countdown).toBe("Ends in 20 min");
+    expect(shift.countdown).toBe("20m left");
     expect(shift.countdownTone).toBe("green");
     expect(shift.progress).toBeCloseTo(460 / 480);
-    expect(shift.detail).toBe("Certified Nursing Assistant · East Wing · 8h");
+    expect(shift.facts).toEqual([
+      { label: "Job", value: "Certified Nursing Assistant" },
+      { label: "Wing", value: "East Wing" },
+      { label: "Hours", value: "8h" },
+    ]);
+  });
+
+  it("names no job for a shift on its default job", () => {
+    const [shift] = card([item({ jobName: null })]).shifts;
+    expect(shift.facts.map((fact) => fact.label)).toEqual(["Wing", "Hours"]);
   });
 
   it("reads later today, tomorrow, upcoming and done", () => {
     expect(card([item({})], TODAY, at(5, 0)).badge.label).toBe("Later today");
-    expect(card([item({})], TODAY, at(5, 0)).shifts[0].countdown).toBe("Starts in 2h");
-    expect(card([item({})], TODAY, at(4, 50)).shifts[0].countdown).toBe("Starts in 2h 10m");
+    expect(card([item({})], TODAY, at(5, 0)).shifts[0].countdown).toBe("Starting in 2h");
+    expect(card([item({})], TODAY, at(4, 50)).shifts[0].countdown).toBe("Starting in 2h 10m");
     const tomorrow = card([item({ dateKey: "2026-12-02" })], "2026-12-02");
     expect(tomorrow.badge).toEqual({ label: "Tomorrow", tone: "blue" });
-    expect(tomorrow.shifts[0].countdown).toBe("Tomorrow at 7:00 AM");
+    expect(tomorrow.shifts[0].countdown).toBe("Starting in 16h 20m");
     const later = card([item({ dateKey: "2026-12-06" })], "2026-12-06");
     expect(later.badge.label).toBe("Upcoming");
-    expect(later.shifts[0].countdown).toBe("In 5 days");
+    expect(later.shifts[0].countdown).toBe("Starting in 4d 16h");
     const done = card([item({})], TODAY, at(16, 0));
     expect(done.badge).toEqual({ label: "Done", tone: "quiet" });
-    expect(done.shifts[0].countdown).toBe("Ended at 3:00 PM");
+    expect(done.shifts[0].countdown).toBeNull();
     expect(card([item({ dateKey: "2026-11-30" })], "2026-11-30").badge.label).toBe("Done");
   });
 
@@ -119,9 +129,10 @@ describe("buildHomeShiftCard: shifts", () => {
       at(10, 0),
     );
     expect(result.shifts.map((shift) => shift.label)).toEqual(["Shift 1 of 2", "Shift 2 of 2"]);
-    expect(result.shifts[1].detail).toBe("Certified Nursing Assistant · Memory Care · 8h");
-    expect(result.shifts[1].countdown).toBe("Starts in 5h");
+    expect(result.shifts[1].facts).toContainEqual({ label: "Wing", value: "Memory Care" });
+    expect(result.shifts[1].countdown).toBe("Starting in 5h");
     expect(result.badge.label).toBe("On duty");
+    expect(result.daySpan).toBe("7:00 AM - 11:00 PM · 16h");
   });
 
   it("leaves out a shift already done unless the day was picked", () => {
@@ -150,7 +161,7 @@ describe("buildHomeShiftCard: shifts", () => {
     const result = card([night], "2026-11-30", at(2, 0));
     expect(result.shifts[0].time).toBe("Mon 11:00 PM - Tue 7:00 AM");
     expect(result.badge.label).toBe("On duty");
-    expect(result.shifts[0].countdown).toBe("Ends in 5h");
+    expect(result.shifts[0].countdown).toBe("5h left");
     expect(defaultHomeCardDate([night], ME, TODAY, at(2, 0))).toBe("2026-11-30");
   });
 
@@ -159,7 +170,7 @@ describe("buildHomeShiftCard: shifts", () => {
     const changed = card([item({ changeKind: "modified", previous, isMentored: true })]).shifts[0];
     expect(changed.change).toEqual({ label: "Changed", tone: "amber" });
     expect(changed.previous).toBe(previous);
-    expect(changed.mentored).toBe(true);
+    expect(changed.facts).toContainEqual({ label: "Training", value: "Mentored" });
     expect(card([item({ changeKind: "new" })]).shifts[0].change).toEqual({
       label: "New",
       tone: "green",
@@ -172,7 +183,7 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(removed.change).toEqual({ label: "Removed", tone: "red" });
     expect(removed.countdown).toBeNull();
     expect(removed.time).toBe("");
-    expect(removed.detail).toBe("");
+    expect(removed.facts).toEqual([]);
     expect(
       card([item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true })]).badge
         .label,

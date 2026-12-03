@@ -33,7 +33,14 @@ import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/sched
 import { queryKeys } from "@/lib/query-keys";
 import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
 import { formatCompactRangeLabel } from "@/lib/period-presets";
-import { formatHomeDateLine, getHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
+import {
+  capitalizeFirst,
+  DEFAULT_ORGANIZATION_LABELS,
+  formatHomeDateLine,
+  getHomeGreeting,
+  singularLabelNoun,
+  splitHoursFigure,
+} from "@dubgrid/domain";
 import { resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
 import { NoteDot, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
@@ -619,6 +626,9 @@ export default function UserDashboard(props: DashboardContentProps) {
         publishes: publishedDateRanges,
         nameById: actorNames,
         timeZone: org.timezone ?? null,
+        areaLabel: capitalizeFirst(
+          singularLabelNoun(org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea),
+        ),
         requests: shiftRequests.myRequests,
         outcome: cardOutcome
           ? {
@@ -636,6 +646,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       cardOutcome,
       publishedDateRanges,
       org.timezone,
+      org.focusAreaLabel,
       shiftRequests.myRequests,
       cardDate,
       cardIsPicked,
@@ -843,6 +854,65 @@ export default function UserDashboard(props: DashboardContentProps) {
   // itself never scrolls.
   const stackLayout = isMobile || isTablet;
 
+  // A teammate's swap or cover request for the card's day, answered on the card.
+  const cardAsks = currentEmpId
+    ? shiftRequests.myRequests.filter(
+        (request) =>
+          request.status === "open" &&
+          request.targetEmpId === currentEmpId &&
+          getRelevantRequestDateKey(request, currentEmpId) === cardDate,
+      )
+    : [];
+  const cardAsk =
+    cardAsks.length > 0 && currentEmpId ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {cardAsks.map((request) => (
+          <div
+            key={request.id}
+            data-testid="home-shift-card-ask"
+            style={{
+              alignItems: "center",
+              border: "1px solid var(--dg-color-border)",
+              borderRadius: 10,
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "10px 16px",
+              justifyContent: "space-between",
+              padding: 14,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: "var(--dg-color-text-primary)", fontSize: 14, fontWeight: 600 }}>
+                {request.type === "swap"
+                  ? `${request.requesterName} asks to swap`
+                  : `${request.requesterName} asks you to cover`}
+              </div>
+              <div
+                className="dg-tabular-nums"
+                style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}
+              >
+                {[formatRequestShiftLabel(request, shiftById), formatRequestTimeRange(request)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <AsyncActionButton
+                label="Accept"
+                onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
+                variant="primary"
+              />
+              <AsyncActionButton
+                label="Decline"
+                onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
+                variant="secondary"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : null;
+
   const shiftCard = (
     <HomeShiftCard
       card={homeCard}
@@ -859,6 +929,8 @@ export default function UserDashboard(props: DashboardContentProps) {
       )}
       // In Month the card is a popup titled with the day: the popup is the card.
       bare={isMonth}
+      stacked={stackLayout}
+      ask={cardAsk}
       style={{ width: "100%" }}
     />
   );

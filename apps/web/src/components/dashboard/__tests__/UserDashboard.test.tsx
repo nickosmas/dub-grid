@@ -436,6 +436,15 @@ describe("UserDashboard", () => {
     expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
+    // The swap asked for this day is answered on the shift card too, with no trip to Requests.
+    const ask = within(shiftCard).getByTestId("home-shift-card-ask");
+    expect(ask).toHaveTextContent("Jordan Lee asks to swap");
+    expect(within(shiftCard).queryByRole("link", { name: "View in Requests" })).toBeNull();
+    fireEvent.click(within(ask).getByRole("button", { name: "Decline" }));
+    await waitFor(() => {
+      expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", false);
+    });
+
     fireEvent.click(within(yourRequests).getByRole("button", { name: "Accept" }));
     await waitFor(() => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", true);
@@ -487,7 +496,7 @@ describe("UserDashboard", () => {
     expect(screen.getByTestId("home-shift-card")).toBeInTheDocument();
   });
 
-  it("marks a recently published shift as changed and shows what it was in a popup", () => {
+  it("marks a recently published shift as changed and shows what changed in a popup", () => {
     const todayKey = formatDateKey(new Date());
     render(
       <UserDashboard
@@ -513,10 +522,12 @@ describe("UserDashboard", () => {
 
     const shiftCard = screen.getByTestId("home-shift-card");
     expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
-    fireEvent.click(within(shiftCard).getByRole("button", { name: "See before" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM",
-    );
+    expect(within(shiftCard).getByTestId("home-shift-card-change")).toHaveTextContent("Changed");
+    fireEvent.click(within(shiftCard).getByRole("button", { name: "See what changed" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("What changed");
+    // A change stored without its states keeps its one-line "Was" in the popup.
+    expect(dialog).toHaveTextContent("Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM");
   });
 
   it("shows the day picked in the floating card's rows", () => {
@@ -595,10 +606,8 @@ describe("UserDashboard", () => {
       const request = within(shiftCard).getByTestId("home-shift-card-request");
       expect(request).toHaveTextContent("You asked Jordan Lee to swap this shift.");
       expect(request).toHaveTextContent("Waiting for Jordan Lee");
-      expect(within(request).getByRole("link", { name: "View in Requests" })).toHaveAttribute(
-        "href",
-        "/schedule?requests=mine",
-      );
+      // Answered here: no trip to the Requests page.
+      expect(within(request).queryByRole("link")).toBeNull();
       fireEvent.click(within(request).getByRole("button", { name: "Cancel request" }));
       await waitFor(() => {
         expect(props.shiftRequests.cancel).toHaveBeenCalledWith("my-swap", "emp-1");
@@ -904,11 +913,15 @@ describe("UserDashboard", () => {
       const boxes = screen.getAllByTestId("home-shift-card-shift");
       expect(boxes).toHaveLength(2);
       expect(within(boxes[0]!).getByText("Shift 1 of 2")).toBeInTheDocument();
-      expect(within(boxes[0]!).getByText("Jordan Lee")).toBeInTheDocument();
       expect(within(boxes[1]!).getByText("Shift 2 of 2")).toBeInTheDocument();
       expect(within(boxes[1]!).getByText("Evening shift")).toBeInTheDocument();
       expect(within(boxes[1]!).getByText("1:00 PM - 5:00 PM")).toBeInTheDocument();
-      expect(within(boxes[1]!).queryByText("Working with")).not.toBeInTheDocument();
+      // The day says how many shifts; each shift has its own Working with beside it.
+      expect(screen.getByRole("heading", { name: "2 shifts" })).toBeInTheDocument();
+      const mates = screen.getAllByTestId("home-shift-card-working-with");
+      expect(mates).toHaveLength(1);
+      expect(mates[0]).toHaveAccessibleName("Working with on Day shift");
+      expect(within(mates[0]!).getByText("Jordan Lee")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1320,7 +1333,11 @@ describe("UserDashboard", () => {
       // The earlier, already-finished shift must never be the card's day.
       expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
       expect(within(shiftCard).queryByText(/^Ended at/)).not.toBeInTheDocument();
-      expect(within(shiftCard).getByText(/^(Tomorrow at|In \d+ days)/)).toBeInTheDocument();
+      expect(within(shiftCard).getByTestId("home-shift-card-status")).toHaveTextContent(
+        /Upcoming|Tomorrow/,
+      );
+      // The countdown sits beside the time, worded as on the phone.
+      expect(within(shiftCard).getByText(/^Starting in \d+d/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1388,7 +1405,7 @@ describe("UserDashboard", () => {
 
       // Org-local 1:00 PM → mid-shift. Browser-UTC math would mark it finished.
       expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
-      expect(within(shiftCard).getByText(/Ends in/)).toBeInTheDocument();
+      expect(within(shiftCard).getByText(/ left$/)).toBeInTheDocument();
       expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
