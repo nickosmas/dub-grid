@@ -302,7 +302,7 @@
   **Update 2026-11-13 (re-check against dev):** still open; 51j's can-still-sign-in check adds to each recipient's chain. A batched version must keep 51j's gating and 46f's visibility rules.
   **Update 2026-12-01 (fix/publish-alerts-batched):** fixed. A publish hands every person's alert to `sendNotificationsToMany`, which reads sign-in facts (51j), email preferences, this hour's sent emails and first names with one query each for everyone, writes all in-app rows in one insert and the sent-email records in another, and sends push and email at most 8 people at a time. Each person keeps the same rules as `sendNotification`: no account or a disabled one gets nothing, Suspended gets the in-app row only, preference and the hourly limit gate email, and a failed throttle read lets email go as before. 46f's visibility is still decided per person before the batch. The email itself is rendered by one helper shared with `sendNotification`. Tests: `sender.bulk.test.ts` (fixed query count for 40 people, concurrency, per-person gating) and `publish-alerts.test.ts`.
 
-### F-147 [P3] open - Publish reads every cell in the period, not only the changed ones
+### F-147 [P3] fixed - Publish reads every cell in the period, not only the changed ones
 
 **File:** `supabase/migrations/092_absence_times.sql:966-1015` (`publish_schedule_unguarded`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -312,9 +312,10 @@
 - `v_changes := v_changes || jsonb_build_array(...)` copies a growing array each time, which is O(n²).
 - Unmeasured.
   **Suggested fix:** EXPLAIN on a month publish in a large org. Restrict to cells with a draft snapshot (`EXISTS`), and build changes with `jsonb_agg` or direct inserts. Check discard for the same shape.
-  **Resolution:**
+  **Resolution:** Fixed on fix/publish-scans-drafted-cells (2026-12-03), migration 154; see the last update.
   **Update 2026-11-13 (re-check against dev):** still open (latest definition in 092). A rewrite must keep `ORDER BY c.id` (the lock order shared with discard) and the 114/116 organization advisory lock.
   **Update 2026-12-01 (measured, lowered to P3):** on the seeded database a six-week publish of Calm Haven (643 cells, 22 drafted) took 63 ms in all, and the per-cell draft payload scan 12 ms, about 19 µs a cell. A 150-person organization's month (about 4,650 cells) would spend roughly 90 ms scanning: real but small next to the alert fan-out (F-146) it waits on. Restricting the scan to drafted cells is still the fix, best folded into the next migration that redefines `publish_schedule_unguarded` rather than shipped alone.
+  **Update 2026-12-03 (fixed, migration 154):** `publish_schedule_unguarded` now picks the period's cells that hold a draft first (an `EXISTS` on the draft snapshot behind `OFFSET 0`, as discard does since 143), then reads their payloads, and collects changes in a `JSONB[]` grown by `array_append` and expanded with `unnest`. `ORDER BY c.id` and the advisory lock are unchanged; discard already had the drafted-cell filter. Measured in rolled-back transactions on a synthetic month of 1,147 cells: 5 drafts went from 47-68 ms to 21-26 ms, and all 1,147 drafted from 4.0-4.3 s to 1.8-1.9 s, with the same change counts. `migration-154-publish-scans-drafted-cells.integration.test.ts` publishes the same period (new, edited, removed, undone and untouched days) with the 092 function and with 154 and requires identical change rows and snapshots.
 
 ### F-148 [P2] fixed - Batch cell saves query per cell
 
