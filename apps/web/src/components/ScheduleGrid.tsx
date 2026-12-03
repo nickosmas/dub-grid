@@ -227,6 +227,7 @@ import {
   type ShiftDiffBadgeDescriptor,
   type ShiftDiffBorderKind,
   type ShiftDiffTimeRange,
+  withoutNewMarks,
 } from "@/lib/shift-diff-badges";
 
 interface LegacyScheduleGridProps {
@@ -3412,9 +3413,11 @@ const SectionBlock = memo(function SectionBlock({
                                     // page client normally filters it already,
                                     // but keep the grid safe for direct callers
                                     // and historical test fixtures as well.
+                                    // A past day's shift being new means
+                                    // nothing, to Admins too (2026-12-01).
                                     const isMeaningfulPublishNew =
                                       publishDiff?.kind !== "new" ||
-                                      publishDiff.isNewAddition !== false;
+                                      (publishDiff.isNewAddition !== false && !isPastDay);
                                     const isPubDiff =
                                       showsPublishDiff && isMeaningfulPublishNew
                                         ? publishDiff
@@ -3521,7 +3524,7 @@ const SectionBlock = memo(function SectionBlock({
                                     // after states; every other cell used to
                                     // derive both id lists and both history
                                     // label lists on every render for nothing.
-                                    const publishDiffSummary = isPubDiff
+                                    const fullPublishDiffSummary = isPubDiff
                                       ? isPubDiff.detailsHidden && isPubDiff.kind !== "deleted"
                                         ? hiddenPublishDiffDescriptors(
                                             isPubDiff.kind,
@@ -3596,6 +3599,10 @@ const SectionBlock = memo(function SectionBlock({
                                             });
                                           })()
                                       : null;
+                                    const publishDiffSummary =
+                                      isPastDay && fullPublishDiffSummary
+                                        ? withoutNewMarks(fullPublishDiffSummary)
+                                        : fullPublishDiffSummary;
 
                                     const publishCellBadge = isPubDiff
                                       ? publishCellLevelBadge(
@@ -3606,7 +3613,8 @@ const SectionBlock = memo(function SectionBlock({
                                     const approvalBadge: GridDiffBadgeConfig | null =
                                       isPubDiff &&
                                       approvalOutcome &&
-                                      approvalOutcome.kind !== "deleted"
+                                      approvalOutcome.kind !== "deleted" &&
+                                      !(isPastDay && approvalOutcome.kind === "new")
                                         ? {
                                             source: "publish",
                                             kind: approvalOutcome.kind,
