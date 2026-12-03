@@ -199,7 +199,7 @@
 - give each section only its slice of `cellEditors`.
   **Resolution:**
 
-### F-138 [P2] open - Returning to the Schedule tab refetches and replaces the whole ±90-day window
+### F-138 [P2] fixed - Returning to the Schedule tab refetches and replaces the whole ±90-day window
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:2660-2661`, `:1308-1366` (`refetchScheduleData`), `:2323-2335` (publish and discard broadcasts); `_lib/schedule-cache.ts:42`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -210,6 +210,7 @@
 - Keep entry identity when unchanged.
 - Set `structuralSharing: false` on the schedule cache key.
   **Resolution:** Partly fixed on perf/schedule-refetch-identity (2026-11-30). `replaceWithinWindow` keeps the object the grid already holds for every cell and note a refetch returns unchanged, and returns the current map itself when nothing changed, so returning to the tab re-renders only what moved (and nothing when nothing did); the schedule window cache sets `structuralSharing: false`, since the merge already keeps identity. Checked in the browser: a simulated return to the tab refetched shifts, notes and published ranges, and the grid kept its 469 cells with no errors. Still open: the refetch still asks for the whole loaded window; fetching the visible period first and backfilling on idle remains.
+  **Update 2026-12-02 (perf/schedule-visible-first):** fixed. Returning to the tab and a peer's publish or discard refresh the dates on screen first: the visible period padded a week each side (`splitVisibleFirst`), then the rest of the loaded window before and after it when the browser is idle, each part replacing only its own dates. A newer refresh drops a pending backfill. Reconnects, request reloads and window changes keep the single refresh. Checked in the browser on Calm Haven's week of Nov 29: a simulated return to the tab fetched Nov 22 to Dec 12 first, then Sep 3 to Nov 21 and Dec 13 to Mar 2, with no errors and the grid and other-week draft banner unchanged. Tests in `schedule-window.test.ts`.
 
 ### F-139 [P2] fixed - The staff page waterfalls and fetches the whole organization's records for one person
 
@@ -528,13 +529,14 @@
 **Resolution:** Fixed on perf/alerts-facets-once (2026-11-30). The storm's cause went with F-199 (a bulk action is one realtime message). The rest: the Alerts page's cache listener used to fetch the chip counts once per cached notifications query an invalidation reached; it now waits 300ms after the last such invalidation and fetches once. A bulk action still refreshes the counts directly as well, since the same tab's write may not come back over realtime. Checked in the browser: marking three alerts unread made one direct and one debounced facet request, where each cached query had added its own; the three were marked read again afterwards.
 **Update 2026-11-13 (fix/realtime-private-broadcast):** Mark all read or a bulk archive is one statement, so it now arrives as one message rather than one per alert, which removes the storm's cause. The facet refresh per cached query is unchanged.
 
-### F-168 [P3] open - The staff page fetches the same month twice and keeps the person outside the query cache
+### F-168 [P3] fixed - The staff page fetches the same month twice and keeps the person outside the query cache
 
 **File:** `apps/web/src/components/staff-detail/StaffDetailPage.tsx:285-349` (employee and recurring shifts in `useState`), `:911-933` and `:1526-1539`; `PersonMonthCalendar.tsx:101-106`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** The Schedule tab loads the period's shifts and the month grid loads the padded month under its own key, the same data twice by default. The person and their recurring shifts sit in `useState`, so previous and next, and Back, repeat F-139's two-step waterfall each time, ignore the roster the People list just loaded, and get no realtime refresh.
 **Suggested fix:** Serve the grid month from the period's data when it falls inside it; move the person into `useQuery` with `placeholderData` from `employees.all`.
 **Resolution:** Partly fixed on fix/staff-page-one-month-fetch (2026-12-01): the Schedule tab loads the period across the whole weeks its month calendar shows (`periodGridRange`), and the calendar reads that load instead of fetching the same days again under its own key; every count still reads only the period's days. `StaffDetailPage.test.tsx` asserts one load. Still open: the person and their recurring shifts in `useState`.
+**Update 2026-12-02 (perf/staff-page-person-query):** fixed. The person and their recurring shifts load through `useQuery`, keyed under `employees` and `recurringShifts`, so stepping back to someone already seen shows them at once from the cache, and realtime invalidation of the organization's staff refreshes the open page. Edits write into the cached person (`setQueryData`), and the editor already keeps a draft when a newer version of the same person arrives. A missing person says so without a retry; an access refusal still returns to People; your own record still goes to /profile without rendering. Not taken: seeding the page from the roster list, whose rows lack fields the editor reads and would share the full record's version. Checked in the browser: Next to Thomas, then Previous back to Margaret, showed her page 107 ms after the click with no loading state. Tests in `StaffDetailPage.test.tsx`.
 **Update 2026-11-13 (re-check against dev):** still open. The month grid pads past the period, so widen the period query to the padded grid rather than serving the grid from the period.
 
 ### F-169 [P2] unverified - Every in-app navigation waits on the proxy and a function render, Back included

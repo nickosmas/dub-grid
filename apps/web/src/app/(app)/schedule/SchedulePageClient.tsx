@@ -426,6 +426,7 @@ import {
   markLocalWrite,
   reconcileFetchedWindow,
   replaceWithinWindow,
+  splitVisibleFirst,
   scheduleNoteKey,
   type ScheduleNoteMap,
 } from "./_lib/schedule-window";
@@ -1493,13 +1494,20 @@ function SchedulerContent({
   // the live loaded window, read when the call starts rather than from the
   // caller's closure, and every fetch records its bounds in `loadedShiftWindow`.
   const refetchScheduleData = useCallback(
-    async (opts?: { ensureStart?: string; ensureEnd?: string; recenter?: boolean }) => {
+    async (opts?: {
+      ensureStart?: string;
+      ensureEnd?: string;
+      recenter?: boolean;
+      /** Refresh only these loaded dates, leaving the window as it is. */
+      only?: { start: string; end: string };
+    }) => {
       if (!org) return;
       const orgId = org.id;
       const loaded = loadedShiftWindowRef.current;
       const recenter = Boolean(opts?.recenter && opts.ensureStart && opts.ensureEnd);
-      const fetchedWindow =
-        recenter && opts?.ensureStart && opts.ensureEnd
+      const fetchedWindow = opts?.only
+        ? opts.only
+        : recenter && opts?.ensureStart && opts.ensureEnd
           ? { start: opts.ensureStart, end: opts.ensureEnd }
           : widenFetchWindow(loaded.start, loaded.end, opts);
       const { start, end } = fetchedWindow;
@@ -1554,6 +1562,41 @@ function SchedulerContent({
     },
     [org, commitLoadedShiftWindow],
   );
+
+  // A refresh of what is already loaded (returning to the tab, a peer's
+  // publish or discard) fetches the dates on screen first and the rest of the
+  // window when the browser is idle, so the grid updates without waiting on
+  // months nobody is looking at (F-138). A newer refresh drops a pending rest.
+  const visibleWindowRef = useRef({ start: "", end: "" });
+  visibleWindowRef.current = {
+    start: formatDateKey(currentPublishWindow.startDate),
+    end: formatDateKey(currentPublishWindow.endDate),
+  };
+  const backfillGenerationRef = useRef(0);
+  const refetchVisibleFirst = useCallback(async () => {
+    const generation = ++backfillGenerationRef.current;
+    const { first, rest } = splitVisibleFirst(
+      loadedShiftWindowRef.current,
+      visibleWindowRef.current,
+    );
+    const result = await refetchScheduleData({ only: first });
+    if (rest.length === 0) return result;
+    const backfill = async () => {
+      for (const range of rest) {
+        if (backfillGenerationRef.current !== generation) return;
+        await refetchScheduleData({ only: range });
+      }
+    };
+    const run = () => {
+      backfill().catch((err: unknown) => Sentry.captureException(err));
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(run, { timeout: 2000 });
+    } else {
+      setTimeout(run, 200);
+    }
+    return result;
+  }, [refetchScheduleData]);
 
   // Load schedule-specific data (shifts, notes, recurring, publish history) once org data is ready.
   const scheduleLoadStarted = useRef(false);
@@ -2465,6 +2508,8 @@ function SchedulerContent({
   removeRemoteSessionRef.current = removeRemoteSession;
   const refetchScheduleDataRef = useRef(refetchScheduleData);
   refetchScheduleDataRef.current = refetchScheduleData;
+  const refetchVisibleFirstRef = useRef(refetchVisibleFirst);
+  refetchVisibleFirstRef.current = refetchVisibleFirst;
   reloadScheduleAfterRequestRef.current = () => {
     refetchScheduleData().catch((err: unknown) => Sentry.captureException(err));
   };
@@ -2551,7 +2596,7 @@ function SchedulerContent({
       )
         .on("broadcast", { event: "schedule_published" }, async () => {
           try {
-            await refetchScheduleDataRef.current();
+            await refetchVisibleFirstRef.current();
             await refetchPublishedRangesRef.current();
             const history = await fetchRecentPublishHistory(org.id, lastViewedRef.current);
             setPublishHistory(history);
@@ -2561,7 +2606,7 @@ function SchedulerContent({
         })
         .on("broadcast", { event: "drafts_discarded" }, async () => {
           try {
-            await refetchScheduleDataRef.current();
+            await refetchVisibleFirstRef.current();
           } catch (err) {
             Sentry.captureException(err);
           }
@@ -2887,7 +2932,7 @@ function SchedulerContent({
       }
 
       if (isVisible && Date.now() - lastRefetchAtRef.current > 10_000) {
-        Promise.all([refetchScheduleDataRef.current(), refetchPublishedRangesRef.current()]).catch(
+        Promise.all([refetchVisibleFirstRef.current(), refetchPublishedRangesRef.current()]).catch(
           (err) => {
             Sentry.captureException(err);
             toast.error("Couldn't refresh the schedule. Try reloading the page.");
