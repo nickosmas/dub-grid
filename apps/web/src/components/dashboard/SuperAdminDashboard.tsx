@@ -65,7 +65,9 @@ export default function SuperAdminDashboard(props: DashboardContentProps) {
 
   return (
     <>
-      <ActionQueueCard items={actionItems} maxVisible={5} grouped />
+      {actionItems.length > 0 ? (
+        <ActionQueueCard items={actionItems} maxVisible={5} grouped />
+      ) : null}
       <div
         style={{
           display: "grid",
