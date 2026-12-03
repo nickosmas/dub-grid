@@ -629,7 +629,6 @@ export default function UserDashboard(props: DashboardContentProps) {
                 : null,
             }
           : null,
-        canRequest: Boolean(currentEmpId),
       }),
     [
       absenceTypeById,

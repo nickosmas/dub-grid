@@ -5,7 +5,7 @@ export function parseShiftRequestParam(value: string | null): ShiftRequestParam 
   return value === "drop" || value === "swap" ? value : null;
 }
 
-/** The Schedule page link the Home's Drop shift and Swap open. */
+/** A Schedule page link that opens a day with a drop or swap request ready to fill in. */
 export function shiftRequestHref(dateKey: string, mode: ShiftRequestParam): string {
   return `/schedule?${new URLSearchParams({ date: dateKey, request: mode })}`;
 }

@@ -74,10 +74,8 @@ export interface HomeShiftCard<Change = unknown, Note = unknown> {
   next: string | null;
   /** "Published Nov 28 at 3:30 PM by Marcus Lee"; no name when the organization hides it. */
   published: string | null;
-  /** The viewer's waiting request on this day, in place of the actions. */
+  /** The viewer's waiting request on this day. */
   request: HomeCardRequest | null;
-  /** Drop shift and Swap, on a day whose shifts can still be requested. */
-  actions: { drop: boolean; swap: boolean };
   /** Who approved the request that changed this day, when the organization shows it. */
   approvedBy: string | null;
 }
@@ -136,8 +134,6 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   outcome?: HomeCardOutcome | null;
   /** Leave out shifts already done: the card shows what's on or ahead unless a day was picked. */
   hideDone?: boolean;
-  /** The viewer may ask for cover or a swap on their own published shifts. */
-  canRequest?: boolean;
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -373,7 +369,7 @@ function shiftBadge(
 
 type BaseCard<Change, Note> = Omit<
   HomeShiftCard<Change, Note>,
-  "published" | "request" | "actions" | "approvedBy"
+  "published" | "request" | "approvedBy"
 >;
 
 function buildBaseCard<Change, Note>(
@@ -638,13 +634,6 @@ export function buildHomeShiftCard<Change, Note>(
   }
   if (request?.kind === "calloff") badge = { label: "Call-off waiting", tone: "amber" };
 
-  const worked = shifts.filter((shift) => !shift.removed);
-  const requestable =
-    Boolean(input.canRequest) &&
-    card.kind === "shifts" &&
-    !request &&
-    worked.length > 0 &&
-    worked.every((shift) => shift.countdownTone === "blue");
   return {
     ...card,
     badge,
@@ -652,7 +641,6 @@ export function buildHomeShiftCard<Change, Note>(
     published:
       card.kind === "shifts" ? publishedLine(input as HomeShiftCardInput<unknown, unknown>) : null,
     request,
-    actions: { drop: requestable, swap: requestable },
     approvedBy: outcome?.approvedBy ?? null,
   };
 }
