@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import type {
   HomeCardMate,
   HomeCardShift,
@@ -13,6 +14,9 @@ import type {
 } from "./homeShiftCardModel";
 
 type CardShift = HomeCardShift<ShiftChange | null, unknown>;
+
+/** Draws schedule notes for the shift, or smaller for a teammate in Working with. */
+type NotesRenderer = (notes: readonly unknown[], where?: "shift" | "mate") => ReactNode;
 
 const TONE: Record<HomeCardTone, { fg: string; dot: string; bg: string; border: string }> = {
   green: {
@@ -309,7 +313,7 @@ function ShiftBody({
 }: {
   shift: CardShift;
   changeLine: string | null;
-  renderNotes?: (notes: readonly unknown[]) => ReactNode;
+  renderNotes?: NotesRenderer;
 }) {
   return (
     <>
@@ -338,19 +342,31 @@ function ShiftBody({
   );
 }
 
-function MateRow({ mate }: { mate: HomeCardMate }) {
-  const line = mate.job;
+function MateRow({
+  mate,
+  compact,
+  renderNotes,
+}: {
+  mate: HomeCardMate;
+  compact: boolean;
+  renderNotes?: NotesRenderer;
+}) {
+  const line = [mate.job, mate.mentored ? "Mentored" : null].filter(Boolean).join(" · ");
   return (
     <li
       style={{
         alignItems: "center",
         display: "flex",
-        gap: 12,
+        gap: compact ? 10 : 12,
         minWidth: 0,
-        padding: "10px 20px",
+        padding: compact ? "6px 8px" : "10px 20px",
       }}
     >
-      <PersonAvatar person={{ id: mate.key, userId: mate.userId }} name={mate.name} size={32} />
+      <PersonAvatar
+        person={{ id: mate.key, userId: mate.userId }}
+        name={mate.name}
+        size={compact ? 30 : 32}
+      />
       <span style={{ minWidth: 0 }}>
         <span
           style={{
@@ -380,39 +396,37 @@ function MateRow({ mate }: { mate: HomeCardMate }) {
             {line}
           </span>
         ) : null}
+        {renderNotes && mate.notes.length > 0 ? renderNotes(mate.notes, "mate") : null}
       </span>
     </li>
   );
 }
 
-/** Whether a list has names hidden below, kept current as it scrolls or resizes. */
-function useMoreBelow<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [more, setMore] = useState(false);
-  useEffect(() => {
-    const list = ref.current;
-    if (!list) return;
-    const measure = () => setMore(list.scrollHeight - list.clientHeight - list.scrollTop > 2);
-    measure();
-    list.addEventListener("scroll", measure, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(list);
-    return () => {
-      list.removeEventListener("scroll", measure);
-      observer?.disconnect();
-    };
-  }, []);
-  return { ref, more };
+/** Big crews take two columns, so fewer names wait below the fold. */
+const CROWD = 8;
+
+/** A big crew's Working with takes more of the row, so its two columns fit. */
+function shiftShare(shift: CardShift): string {
+  return shift.workingWith.length > CROWD ? "1.25 1 0" : "1.75 1 0";
 }
+/** Room under the last row, so the blue card's scroll cue never covers a name at the end. */
+const CUE_SPACE = 64;
 
 /**
  * The teammates on a shift, in a card of their own beside it. Side by side it
  * takes its shift card's height and scrolls; stacked it grows to a cap.
  */
-function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean }) {
+function WorkingWith({
+  shift,
+  stacked,
+  renderNotes,
+}: {
+  shift: CardShift;
+  stacked: boolean;
+  renderNotes?: NotesRenderer;
+}) {
   const count = shift.workingWith.length;
-  // A fade, not a floating button, so no name is ever covered.
-  const { ref: listRef, more } = useMoreBelow<HTMLUListElement>();
+  const crowd = count > CROWD;
   const body = (
     <>
       <div
@@ -440,35 +454,30 @@ function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean })
         </span>
       </div>
       <ul
-        ref={listRef}
         style={{
           flex: stacked ? undefined : "1 1 0",
           listStyle: "none",
           margin: 0,
-          maxHeight: stacked ? 320 : undefined,
+          maxHeight: stacked ? 360 : undefined,
           minHeight: 0,
           overflowY: "auto",
-          padding: 0,
+          ...(crowd
+            ? {
+                alignContent: "start",
+                columnGap: 8,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
+                padding: `4px 12px ${CUE_SPACE}px`,
+              }
+            : { padding: stacked ? 0 : `0 0 ${CUE_SPACE}px` }),
         }}
       >
         {shift.workingWith.map((mate) => (
-          <MateRow key={mate.key} mate={mate} />
+          <MateRow key={mate.key} mate={mate} compact={crowd} renderNotes={renderNotes} />
         ))}
       </ul>
-      {more ? (
-        <div
-          aria-hidden
-          style={{
-            background: `linear-gradient(to bottom, transparent, var(--dg-color-surface))`,
-            bottom: 0,
-            height: 36,
-            left: 0,
-            pointerEvents: "none",
-            position: "absolute",
-            right: 0,
-          }}
-        />
-      ) : null}
+      {/* The blue card's cue: more names wait below. */}
+      <ScrollOverflowCue />
     </>
   );
   return (
@@ -498,10 +507,12 @@ function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean })
 function ShiftRow({
   shift,
   stacked,
+  renderNotes,
   children,
 }: {
   shift: CardShift | null;
   stacked: boolean;
+  renderNotes?: NotesRenderer;
   children: ReactNode;
 }) {
   const mates = shift && shift.workingWith.length > 0;
@@ -516,7 +527,7 @@ function ShiftRow({
       }}
     >
       {children}
-      {mates ? <WorkingWith shift={shift} stacked={stacked} /> : null}
+      {mates ? <WorkingWith shift={shift} stacked={stacked} renderNotes={renderNotes} /> : null}
     </div>
   );
 }
@@ -678,7 +689,7 @@ export default function HomeShiftCard({
   card: HomeShiftCardModel<ShiftChange | null, unknown>;
   todayKey: string;
   onCancelRequest?: (requestId: string) => Promise<boolean>;
-  renderNotes?: (notes: readonly unknown[]) => ReactNode;
+  renderNotes?: NotesRenderer;
   /**
    * Inside a popup titled with the day: no card of its own, no date tile and
    * no month, so the popup is the card and the date is named once.
@@ -725,10 +736,10 @@ export default function HomeShiftCard({
   let body: ReactNode;
   if (single) {
     body = (
-      <ShiftRow shift={single} stacked={below}>
+      <ShiftRow shift={single} stacked={below} renderNotes={renderNotes}>
         <div
           data-testid="home-shift-card-shift"
-          style={{ ...cardStyle, flex: below ? undefined : "1.75 1 0" }}
+          style={{ ...cardStyle, flex: below ? undefined : shiftShare(single) }}
         >
           {header(
             <Heading>
@@ -771,13 +782,13 @@ export default function HomeShiftCard({
         )}
         {card.shifts.map((shift) => (
           <div key={shift.key} data-testid="home-shift-card-section">
-            <ShiftRow shift={shift} stacked={below}>
+            <ShiftRow shift={shift} stacked={below} renderNotes={renderNotes}>
               <div
                 data-testid="home-shift-card-shift"
                 style={{
                   ...CARD,
                   display: "flex",
-                  flex: below ? undefined : "1.75 1 0",
+                  flex: below ? undefined : shiftShare(shift),
                   flexDirection: "column",
                   gap: 14,
                   padding: 18,

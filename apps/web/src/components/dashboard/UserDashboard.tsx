@@ -921,11 +921,11 @@ export default function UserDashboard(props: DashboardContentProps) {
       onCancelRequest={(requestId) =>
         currentEmpId ? shiftRequests.cancel(requestId, currentEmpId) : Promise.resolve(false)
       }
-      renderNotes={(notes) => (
+      renderNotes={(notes, where) => (
         <ScheduleNotesLine
           marks={notes as ScheduleNoteMark[]}
           indicatorTypes={indicatorTypes}
-          testId="home-shift-card-notes"
+          testId={where === "mate" ? "home-shift-card-mate-notes" : "home-shift-card-notes"}
         />
       )}
       // In Month the card is a popup titled with the day: the popup is the card.

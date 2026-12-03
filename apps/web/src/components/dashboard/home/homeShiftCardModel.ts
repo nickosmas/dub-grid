@@ -39,6 +39,9 @@ export interface HomeCardMate {
   userId: string | null;
   name: string;
   job: string | null;
+  mentored: boolean;
+  /** Their schedule notes on this shift, drawn as the shift's own are. */
+  notes: readonly unknown[];
 }
 
 export interface HomeCardShift<Change = unknown, Note = unknown> {
@@ -288,6 +291,8 @@ function workingWith(
       name: item.employeeName,
       // Only the job, as on the phone; a default job names none.
       job: item.jobName,
+      mentored: item.isMentored,
+      notes: item.notes,
     });
   }
   return mates;
