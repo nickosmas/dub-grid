@@ -14,8 +14,6 @@ import {
   isDeletedScheduleHistory,
 } from "@dubgrid/schedule-core";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
-import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
-import { queryClient } from "../../../shared/lib/query-client";
 import { mobileSpacing } from "../../../shared/theme/tokens";
 import {
   MeHeroCard,
@@ -108,14 +106,6 @@ export function MyHomeSections({
     if (split) {
       split.pickShift(entry);
       return;
-    }
-    // Shift detail reads `/me/schedule` under the schedule key for this range;
-    // handing it this copy puts the shift on screen before its own fetch.
-    if (data.scheduleResponse) {
-      queryClient.setQueryData(
-        mobileQueryKeys.schedule(data.accessToken, "mine", range),
-        data.scheduleResponse,
-      );
     }
     router.push({
       pathname: "/shift/[employeeId]/[date]",

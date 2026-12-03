@@ -49,7 +49,7 @@ export function usePrefetchAdjacentDashboardWeeks(input: {
         });
         if (includeSchedule) {
           void queryClient.prefetchQuery({
-            queryKey: mobileQueryKeys.dashboardSchedule(accessToken, week),
+            queryKey: mobileQueryKeys.mySchedule(accessToken, week),
             queryFn: ({ signal }) => getMySchedule(accessToken, week, signal),
           });
         }

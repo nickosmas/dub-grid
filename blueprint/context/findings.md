@@ -377,7 +377,7 @@
 **Suggested fix:** Filter the embed by `emp_id` (when scoped) and date, and index changes in a `Map` keyed `emp:date` before the loop.
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): `fetchMobilePublishHistoryRows` takes `changesInRange`, which filters the embedded changes to the range's dates and, when set, one person. The schedule entries pass it with their person, the coverage inputs (which read only published dates) pass it too, and the dashboard leaves it out because its activity line counts a publish's whole set of changes. `fetchMobileScheduleEntries` builds one `emp:date` map (`indexPublishedChangesByCell`) and both per-cell lookups read it. Tests show the map returns the same change as the old scan, and that the filters apply only when asked.
 
-### F-152 [P2] open - Mobile fetches the same data under several keys and refetches more than it needs
+### F-152 [P2] fixed - Mobile fetches the same data under several keys and refetches more than it needs
 
 **File:**
 
@@ -395,6 +395,9 @@
 - Hold `onChange` in a ref.
 - Make a batch draft-cells RPC, or load the cells when Approve opens.
   **Resolution:** Partly fixed on perf/mobile-fewer-refetches (2026-11-30). `useMobileNotificationsRealtimeTick` reads `onChange` through a ref, so a screen's per-render handler no longer leaves and rejoins the alerts channel every render, which could drop events in between; a hook test covers a new handler keeping one subscription and the latest handler being called. A request action's `["mobile", "requests"]` invalidation passes `cancelRefetch: false`, so it no longer cancels and resends the screen's own requests refresh. Already gone on `dev`: the dashboard prefetch (now `usePrefetchAdjacentDashboardWeeks`, once per week shown). Still open: `/me/schedule` under three key families, and the approver list's one draft-cells RPC per awaiting request. Not exercised on a device.
+  **Update 2026-12-02 (perf/mobile-one-own-schedule-key):** fixed. Every read of `/me/schedule` (Home's You group and month grid, the Schedule tab's mine scope and calendar dots, the month pane, shift detail, the Requests availability check, and the sign-in and adjacent-week prefetches) uses one key, `mobileQueryKeys.mySchedule`, the same as `schedule(..., "mine", range)`. A schedule event now refetches each range once rather than once per family. Gone with it: `dashboardSchedule`, `shiftRequestAvailability`, the realtime `homeOwnSchedule` key, and Home's copy of its schedule into shift detail's key (they are now the same entry). A claim from Home still refreshes the person's schedule (`["mobile", "schedule", "mine"]`). Tests: `mobile-query-keys.test.ts` (one key), the prefetch, realtime and Home tests; the full mobile suite passes.
+
+The approver list's one `shift_request_draft_cells` call per awaiting request is accepted, not moved to Approve. Installed app builds read `draftCells` from the list to warn that approving replaces a draft, and store releases are on hold, so those builds would lose that warning. The calls run in parallel on the server, one per request awaiting approval. Revisit when the app version can be read, or once installed builds update with the server.
 
 ### F-153 [P3] open - Mobile startup and list rendering costs
 

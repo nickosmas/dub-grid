@@ -78,6 +78,7 @@ export function useMyHomeSections({
       Promise.all([
         refetch(),
         queryClient.invalidateQueries({ queryKey: ["mobile", "dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["mobile", "schedule", "mine"] }),
       ]),
   });
 
