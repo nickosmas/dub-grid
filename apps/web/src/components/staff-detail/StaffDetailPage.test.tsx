@@ -251,6 +251,39 @@ describe("StaffDetailPage", () => {
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
+  it("opens a person already visited from the cache, with no second load (F-168)", async () => {
+    // The app's own freshness window (QueryProvider).
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    });
+    const page = (id: string) => (
+      <QueryClientProvider client={queryClient}>
+        <StaffDetailPage employeeId={id} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(page("emp-2"));
+    await findPage();
+    vi.mocked(fetchEmployeeById).mockResolvedValue({
+      ...employee,
+      id: "emp-3",
+      firstName: "Grace",
+      lastName: "Hopper",
+    } as never);
+    rerender(page("emp-3"));
+    await screen.findByRole("heading", { level: 1, name: "Grace Hopper" });
+
+    rerender(page("emp-2"));
+    expect(await findPage()).toBeInTheDocument();
+    expect(fetchEmployeeById).toHaveBeenCalledTimes(2);
+  });
+
+  it("says when the person isn't there, without retrying", async () => {
+    vi.mocked(fetchEmployeeById).mockResolvedValue(null as never);
+    renderPage();
+    expect(await screen.findByText("Employee not found")).toBeInTheDocument();
+    expect(fetchEmployeeById).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the rendered profile when the org label maps are rebuilt", async () => {
     const { rerender } = renderPage();
     await findPage();
