@@ -118,6 +118,7 @@ export default function AdminDashboard(props: DashboardContentProps) {
         scheduleNotes={props.scheduleNotes}
         indicatorTypes={props.indicatorTypes}
         isScheduleEditor={permissions.canEditShifts || permissions.canEditNotes}
+        orgTimeZone={org.timezone}
       />
 
       <div

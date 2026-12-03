@@ -257,8 +257,10 @@ export default function UserDashboard(props: DashboardContentProps) {
         scheduleNotes,
         isScheduleEditor,
         shiftChangeResolvers,
+        todayKey,
       }),
     [
+      todayKey,
       absenceTypeById,
       assignmentById,
       assignmentIdByPair,
@@ -298,6 +300,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         scheduleNotes,
         isScheduleEditor,
         shiftChangeResolvers,
+        todayKey,
       }).filter((item) => item.dateKey >= todayKey && !item.isDeletedHistory),
     [
       absenceTypeById,
@@ -957,6 +960,8 @@ function buildScheduleItemsFromShiftMap(input: {
   scheduleNotes: DashboardContentProps["scheduleNotes"];
   isScheduleEditor: boolean;
   shiftChangeResolvers: ShiftChangeResolvers;
+  /** Days before it are done: they carry no change and no removed shift. */
+  todayKey: string;
 }): DashboardScheduleItem[] {
   const items: DashboardScheduleItem[] = [];
 
@@ -967,6 +972,8 @@ function buildScheduleItemsFromShiftMap(input: {
   const hiddenRemovals: string[] = [];
   for (const [key, change] of input.recentPublishedChanges) {
     if (change.kind !== "deleted" || entries.has(key)) continue;
+    const removedDate = parseShiftMapKey(key)?.dateKey;
+    if (removedDate && removedDate < input.todayKey) continue;
     if (change.detailsHidden) {
       hiddenRemovals.push(key);
       continue;
@@ -1007,7 +1014,8 @@ function buildScheduleItemsFromShiftMap(input: {
     const avatarSeed = employee ? resolveAvatarSeed(employee) : parsedKey.employeeId;
     const date = new Date(`${parsedKey.dateKey}T00:00:00`);
     const absenceTypeId = entry.absenceTypeId ?? null;
-    const publishedChange = input.recentPublishedChanges.get(key) ?? null;
+    const publishedChange =
+      parsedKey.dateKey < input.todayKey ? null : (input.recentPublishedChanges.get(key) ?? null);
     const isDeletedHistory = historyKeys.has(key);
     const previousChange =
       publishedChange && !publishedChange.detailsHidden && publishChangeHasStates(publishedChange)

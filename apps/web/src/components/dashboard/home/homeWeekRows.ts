@@ -183,10 +183,14 @@ interface DayFacts {
 }
 
 function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
-  const { dateKey, active, removed } = day;
+  const { dateKey, active } = day;
+  // A day that has passed is done: staff see no change on it, only that a
+  // manager corrected it (owner, 2026-12-01).
+  const past = dateKey < input.todayKey;
+  const removed = past ? [] : day.removed;
   const lines: HomeWeekRowLine[] = [];
   const tags: HomeWeekRowTag[] = [];
-  const approved = input.approvedByDate?.get(dateKey) ?? null;
+  const approved = past ? null : (input.approvedByDate?.get(dateKey) ?? null);
   const waiting = input.waitingByDate?.get(dateKey) ?? [];
   let claimOutline = false;
 
@@ -210,8 +214,9 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
           : "All day",
       });
     }
-    if (!approved && item.changeKind === "new") pushTag(tags, { label: "New", tone: "green" });
-    if (!approved && item.changeKind === "modified") {
+    if (past || approved) continue;
+    if (item.changeKind === "new") pushTag(tags, { label: "New", tone: "green" });
+    if (item.changeKind === "modified") {
       pushTag(tags, { label: "Changed", tone: "amber" });
     }
   }

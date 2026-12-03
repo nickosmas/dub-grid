@@ -537,6 +537,7 @@ export function AdminHomeScreen() {
                   range={range}
                   teamEntries={mine.teamEntries}
                   todayDate={todayDate}
+                  showPastChanges={mine.showPastChanges}
                 />
               }
             />

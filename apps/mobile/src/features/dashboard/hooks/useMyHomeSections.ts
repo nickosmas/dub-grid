@@ -10,6 +10,7 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { useMyScheduleQuery } from "./useMyScheduleQuery";
+import { showsPastDayChanges } from "../../schedule/lib/past-day-changes";
 
 /**
  * What the admin Home's You group reads for the period: the person's own
@@ -96,6 +97,7 @@ export function useMyHomeSections({
     isPlaceholderData: scheduleQuery.isPlaceholderData || requestsQuery.isPlaceholderData,
     linkedEmployeeId: linkedEmployee?.id ?? null,
     timeZone: bootstrapQuery.data?.currentOrg?.timezone ?? null,
+    showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
     entries: scheduleQuery.data?.entries ?? [],
     scheduleError: scheduleQuery.error,
     teamEntries: teamQuery.data?.entries ?? [],

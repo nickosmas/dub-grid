@@ -58,6 +58,7 @@ export default function SuperAdminDashboard(props: DashboardContentProps) {
         scheduleNotes={props.scheduleNotes}
         indicatorTypes={props.indicatorTypes}
         isScheduleEditor={permissions.canEditShifts || permissions.canEditNotes}
+        orgTimeZone={org.timezone}
       />
 
       <div
