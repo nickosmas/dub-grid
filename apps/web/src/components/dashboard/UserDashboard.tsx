@@ -206,6 +206,8 @@ export default function UserDashboard(props: DashboardContentProps) {
   // detects an in-progress shift correctly for staff in other timezones.
   const timeZone = org.timezone ?? null;
   const todayKey = getIsoDateInTimeZone(now, timeZone);
+  // Managers keep a past day's edits and removals; staff see none (owner, #806).
+  const showPastChanges = team != null;
   const nowMinutes = hhmmToMinutes(getCurrentTimeValueInTimeZone(now, timeZone));
   const periodStartKey = periodDates[0] ? formatDateKey(periodDates[0]) : "";
   const periodEndKey = periodDates[periodDates.length - 1]
@@ -260,9 +262,11 @@ export default function UserDashboard(props: DashboardContentProps) {
         isScheduleEditor,
         shiftChangeResolvers,
         todayKey,
+        showPastChanges,
       }),
     [
       todayKey,
+      showPastChanges,
       absenceTypeById,
       assignmentById,
       assignmentIdByPair,
@@ -303,6 +307,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         isScheduleEditor,
         shiftChangeResolvers,
         todayKey,
+        showPastChanges,
       }).filter((item) => item.dateKey >= todayKey && !item.isDeletedHistory),
     [
       absenceTypeById,
@@ -315,6 +320,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       recentPublishedChanges,
       shiftById,
       todayKey,
+      showPastChanges,
       isDarkTheme,
       scheduleNotes,
       isScheduleEditor,
@@ -483,10 +489,12 @@ export default function UserDashboard(props: DashboardContentProps) {
       approvedByDate,
       waitingByDate,
       correctedDates,
+      showPastChanges,
     });
   }, [
     absenceTypeById,
     correctedDates,
+    showPastChanges,
     currentEmpId,
     currentEmployee,
     myScheduleItems,
@@ -1030,6 +1038,8 @@ function buildScheduleItemsFromShiftMap(input: {
   shiftChangeResolvers: ShiftChangeResolvers;
   /** Days before it are done: they carry no change and no removed shift. */
   todayKey: string;
+  /** A manager still sees a past day's edits and removals, never "new". */
+  showPastChanges: boolean;
 }): DashboardScheduleItem[] {
   const items: DashboardScheduleItem[] = [];
 
@@ -1041,7 +1051,7 @@ function buildScheduleItemsFromShiftMap(input: {
   for (const [key, change] of input.recentPublishedChanges) {
     if (change.kind !== "deleted" || entries.has(key)) continue;
     const removedDate = parseShiftMapKey(key)?.dateKey;
-    if (removedDate && removedDate < input.todayKey) continue;
+    if (removedDate && removedDate < input.todayKey && !input.showPastChanges) continue;
     if (change.detailsHidden) {
       hiddenRemovals.push(key);
       continue;
@@ -1082,8 +1092,11 @@ function buildScheduleItemsFromShiftMap(input: {
     const avatarSeed = employee ? resolveAvatarSeed(employee) : parsedKey.employeeId;
     const date = new Date(`${parsedKey.dateKey}T00:00:00`);
     const absenceTypeId = entry.absenceTypeId ?? null;
+    const recentChange = input.recentPublishedChanges.get(key) ?? null;
     const publishedChange =
-      parsedKey.dateKey < input.todayKey ? null : (input.recentPublishedChanges.get(key) ?? null);
+      parsedKey.dateKey >= input.todayKey || (input.showPastChanges && recentChange?.kind !== "new")
+        ? recentChange
+        : null;
     const isDeletedHistory = historyKeys.has(key);
     const previousChange =
       publishedChange && !publishedChange.detailsHidden && publishChangeHasStates(publishedChange)
