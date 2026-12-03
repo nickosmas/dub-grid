@@ -172,13 +172,14 @@
 **Suggested fix:** Pass `useDeferredValue(staffSearch)` (or a 150ms debounce) to the grid. Compare `highlightEmpIds` by membership for the section's own employees. Wrap `MonthView` in `memo`.
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13), as suggested: the grid and Month view highlight from `useDeferredValue(staffSearch)`, so the field updates at once and the grid follows in a render React can interrupt. `sectionBlockPropsAreEqual` compares the highlight with `sameSearchHighlight` (whether anyone matched, and which of the section's own people did), and `MonthView` is memoized. Tested in `schedule-grid/searchHighlight.test.ts`; the INP change is not measured.
 
-### F-136 [P2] open - The Schedule Builder's suggestion engine re-runs synchronously in render every 30s and on every edit
+### F-136 [P2] fixed - The Schedule Builder's suggestion engine re-runs synchronously in render every 30s and on every edit
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:651-654` (30s `setCurrentTimeTick`), `:3474-3480`, `:7134-7158` (`suggestCoverageFixes` in `useMemo`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
 **Why it matters:** While the panel is open, the clock tick changes `hasDateAndTimeStarted`. That rebuilds `coverageMatrix` and re-runs the whole engine every 30s even when nothing changed, and again on every save and peer broadcast. Its own speed test measures about 40ms on a laptop for 40 people over 14 days, so a slower device lands a long task on whatever the user clicks.
 **Suggested fix:** Round the tick to the next shift start or keep it in a ref, so it changes only when a shift actually starts. Compute suggestions in a transition or a Web Worker (the input is plain data), and debounce after edits.
 **Resolution:** Partly fixed on perf/coverage-clock (2026-11-30): the coverage check reads its own clock, which moves only when `startedShiftsKey` changes (the organization's day and which of its shifts have started), so the 30-second tick no longer rebuilds `coverageMatrix` or re-runs `suggestCoverageFixes` while nothing starts; the clock still ticks every 30s for the time-zone clocks and the grid's own started checks. Still open: the engine still runs synchronously in render on every save and peer broadcast; moving it to a transition or a Web Worker and debouncing after edits remain. Not exercised in a browser: no local organization has coverage requirements, so the panel showed its empty state.
+**Update 2026-12-02 (perf/coverage-suggestions-off-render):** fixed. `suggestCoverageFixes` no longer runs in render after an edit. The page builds the engine input in render (cheap), and `useSettledComputation` runs the engine at once only when the panel opens or its period or rows change. Otherwise it keeps the last suggestions until edits and peer updates stop for 250ms, then runs once in a timer as a transition, so a burst of saves costs one run instead of one per save. Build, Apply all and the counts read the current input, and Apply already checks the live draft ("no longer free"). A Web Worker was ruled out: the engine carries closures (availability, work limits) that can't be sent to one. Tests in `useSettledComputation.test.ts`. Checked in a browser against Calm Haven with temporary requirements, removed afterwards: the panel opened with 76 suggestions for Dec 3, applying one left 74 with the person's other suggestion gone, and Undo restored 76.
 
 ### F-137 [P2] unverified - Per-save grid commit cost grows with cells
 
@@ -377,7 +378,7 @@
 **Suggested fix:** Filter the embed by `emp_id` (when scoped) and date, and index changes in a `Map` keyed `emp:date` before the loop.
 **Resolution:** Fixed on fix/performance-quick-wins (2026-11-13): `fetchMobilePublishHistoryRows` takes `changesInRange`, which filters the embedded changes to the range's dates and, when set, one person. The schedule entries pass it with their person, the coverage inputs (which read only published dates) pass it too, and the dashboard leaves it out because its activity line counts a publish's whole set of changes. `fetchMobileScheduleEntries` builds one `emp:date` map (`indexPublishedChangesByCell`) and both per-cell lookups read it. Tests show the map returns the same change as the old scan, and that the filters apply only when asked.
 
-### F-152 [P2] open - Mobile fetches the same data under several keys and refetches more than it needs
+### F-152 [P2] fixed - Mobile fetches the same data under several keys and refetches more than it needs
 
 **File:**
 
@@ -395,6 +396,9 @@
 - Hold `onChange` in a ref.
 - Make a batch draft-cells RPC, or load the cells when Approve opens.
   **Resolution:** Partly fixed on perf/mobile-fewer-refetches (2026-11-30). `useMobileNotificationsRealtimeTick` reads `onChange` through a ref, so a screen's per-render handler no longer leaves and rejoins the alerts channel every render, which could drop events in between; a hook test covers a new handler keeping one subscription and the latest handler being called. A request action's `["mobile", "requests"]` invalidation passes `cancelRefetch: false`, so it no longer cancels and resends the screen's own requests refresh. Already gone on `dev`: the dashboard prefetch (now `usePrefetchAdjacentDashboardWeeks`, once per week shown). Still open: `/me/schedule` under three key families, and the approver list's one draft-cells RPC per awaiting request. Not exercised on a device.
+  **Update 2026-12-02 (perf/mobile-one-own-schedule-key):** fixed. Every read of `/me/schedule` (Home's You group and month grid, the Schedule tab's mine scope and calendar dots, the month pane, shift detail, the Requests availability check, and the sign-in and adjacent-week prefetches) uses one key, `mobileQueryKeys.mySchedule`, the same as `schedule(..., "mine", range)`. A schedule event now refetches each range once rather than once per family. Gone with it: `dashboardSchedule`, `shiftRequestAvailability`, the realtime `homeOwnSchedule` key, and Home's copy of its schedule into shift detail's key (they are now the same entry). A claim from Home still refreshes the person's schedule (`["mobile", "schedule", "mine"]`). Tests: `mobile-query-keys.test.ts` (one key), the prefetch, realtime and Home tests; the full mobile suite passes.
+
+The approver list's one `shift_request_draft_cells` call per awaiting request is accepted, not moved to Approve. Installed app builds read `draftCells` from the list to warn that approving replaces a draft, and store releases are on hold, so those builds would lose that warning. The calls run in parallel on the server, one per request awaiting approval. Revisit when the app version can be read, or once installed builds update with the server.
 
 ### F-153 [P3] open - Mobile startup and list rendering costs
 
@@ -590,6 +594,7 @@
 **Suggested fix:** Bounded concurrency (keep Super Admin offboards serial for the last-Super-Admin check) and a `maxDuration`.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open, with less to gain: Offboard and Away with no return take the organization publish lock (114/116), so they run one at a time anyway. Cap concurrency for the rest and add `maxDuration`.
+**Update 2026-12-02 (re-check against dev):** `maxDuration = 60` landed in #534. Still open: the people still run one at a time.
 **Update 2026-11-13 (fix/p3-quick-wins):** the route sets `maxDuration = 60`, the Hobby plan's ceiling without fluid compute, matching the cron routes. Still open: bounded concurrency for the actions that don't take the publish lock.
 
 ### F-176 [P2] fixed - The hidden-people filter scans every profile on the platform, unindexed, before most schedule and people reads

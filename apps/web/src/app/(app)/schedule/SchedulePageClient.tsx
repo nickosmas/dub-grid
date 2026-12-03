@@ -416,6 +416,7 @@ import { UNATTRIBUTED_EDITOR_ID, computeEditorDraftBreakdowns } from "@/lib/publ
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import OrganizationBootstrapRecovery from "@/components/onboarding/OrganizationBootstrapRecovery";
 import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
+import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { queryKeys } from "@/lib/query-keys";
 import {
   buildScheduleNoteMap,
@@ -575,6 +576,42 @@ function recurringKeyOf(rows: ReadonlyArray<RecurringShift>): string {
 }
 /** Published weeks before a build's period that count toward weekend and night rotation. */
 const FAIRNESS_HISTORY_DAYS = 28;
+
+const COVERAGE_FIXES_SETTLE_MS = 250;
+
+type CoverageSuggestionEngineInput = ReturnType<typeof buildCoverageSuggestionInput>;
+
+function findCoverageFixes({ engine, text }: CoverageSuggestionEngineInput) {
+  const result = suggestCoverageFixes(engine);
+  const notSuggestedByCell = new Map<string, string[]>();
+  for (const entry of result.ruledOut) {
+    const key = `${entry.rowKey}|${entry.dateKey}`;
+    notSuggestedByCell.set(key, [
+      ...(notSuggestedByCell.get(key) ?? []),
+      describeCoverageRuledOut(entry, text),
+    ]);
+  }
+  return {
+    items: result.suggestions.map((suggestion) => ({
+      suggestion,
+      text: describeCoverageSuggestion(suggestion, text),
+    })),
+    notSuggestedByCell,
+  };
+}
+
+/** Suggestions from another period or other rows would mark the wrong cells. */
+function coverageFixesNeedNow(
+  previous: CoverageSuggestionEngineInput,
+  next: CoverageSuggestionEngineInput,
+): boolean {
+  const before = previous.engine.matrix;
+  const after = next.engine.matrix;
+  return (
+    before.dateKeys.join() !== after.dateKeys.join() ||
+    before.rows.map((row) => row.rowKey).join() !== after.rows.map((row) => row.rowKey).join()
+  );
+}
 
 function newEditorSessionId(): string {
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -7854,7 +7891,7 @@ function SchedulerContent({
       ),
     [jobPreferencesQuery.data],
   );
-  const coverageSuggestions = useMemo(() => {
+  const coverageSuggestionInput = useMemo(() => {
     if (!coverageMatrix || !canEditShifts) return null;
     const adapterInput = {
       matrix: coverageMatrix,
@@ -7878,26 +7915,7 @@ function SchedulerContent({
       jobPreferences,
       defaultShiftEnabled: org?.defaultShiftEnabled,
     };
-    const { engine, text } = buildCoverageSuggestionInput(adapterInput);
-    const result = suggestCoverageFixes(engine);
-    const notSuggestedByCell = new Map<string, string[]>();
-    for (const entry of result.ruledOut) {
-      const key = `${entry.rowKey}|${entry.dateKey}`;
-      notSuggestedByCell.set(key, [
-        ...(notSuggestedByCell.get(key) ?? []),
-        describeCoverageRuledOut(entry, text),
-      ]);
-    }
-    return {
-      items: result.suggestions.map((suggestion) => ({
-        suggestion,
-        text: describeCoverageSuggestion(suggestion, text),
-      })),
-      notSuggestedByCell,
-      text,
-      engine,
-      adapterInput,
-    };
+    return { ...buildCoverageSuggestionInput(adapterInput), adapterInput };
   }, [
     allAbsenceTypes,
     assignmentById,
@@ -7919,6 +7937,20 @@ function SchedulerContent({
     shiftCategories,
     shiftRequests.requests,
   ]);
+  // The engine runs outside render (F-136): at once when the panel opens or
+  // the period changes, else once edits and peer updates settle. Build, Apply
+  // all and the counts read the current input; Apply checks the live draft.
+  const coverageFixes = useSettledComputation(coverageSuggestionInput, findCoverageFixes, {
+    delayMs: COVERAGE_FIXES_SETTLE_MS,
+    runsAtOnce: coverageFixesNeedNow,
+  });
+  const coverageSuggestions = useMemo(
+    () =>
+      coverageSuggestionInput && coverageFixes
+        ? { ...coverageSuggestionInput, ...coverageFixes }
+        : null,
+    [coverageSuggestionInput, coverageFixes],
+  );
 
   // What was built and applied belongs to its period; another period shows its own.
   const coveragePeriodKey = coverageMatrix

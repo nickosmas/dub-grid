@@ -63,11 +63,11 @@ describe("getMobileRealtimeInvalidationKeys", () => {
     },
   );
 
-  // 42b: an indicator change refreshes the Home schedule card, not the whole dashboard.
-  it("refreshes only the Home schedule card among dashboard queries for schedule_notes", () => {
+  // 42b: an indicator change refreshes every own-schedule read, the Home card's
+  // included (it shares the schedule key), and none of the dashboard's figures.
+  it("refreshes the schedule family, not the dashboard, for schedule_notes", () => {
     const keys = getMobileRealtimeInvalidationKeys("token-1", "schedule_notes");
 
-    expect(keys).toContainEqual(["mobile", "dashboard", "my-schedule"]);
-    expect(keys).toContainEqual(["mobile", "schedule"]);
+    expect(keys).toEqual([["mobile", "schedule"]]);
   });
 });
