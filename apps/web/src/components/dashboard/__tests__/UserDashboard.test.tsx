@@ -1334,8 +1334,10 @@ describe("UserDashboard", () => {
       expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
       expect(within(shiftCard).queryByText(/^Ended at/)).not.toBeInTheDocument();
       expect(within(shiftCard).getByTestId("home-shift-card-status")).toHaveTextContent(
-        /(Starts at|In \d+ days)/,
+        /Upcoming|Tomorrow/,
       );
+      // The countdown sits beside the time, worded as on the phone.
+      expect(within(shiftCard).getByText(/^Starting in \d+d/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1403,7 +1405,7 @@ describe("UserDashboard", () => {
 
       // Org-local 1:00 PM → mid-shift. Browser-UTC math would mark it finished.
       expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
-      expect(within(shiftCard).getByText(/Ends in/)).toBeInTheDocument();
+      expect(within(shiftCard).getByText(/ left$/)).toBeInTheDocument();
       expect(within(shiftCard).queryByText("Done")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

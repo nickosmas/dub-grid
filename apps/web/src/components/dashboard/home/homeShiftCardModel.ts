@@ -184,20 +184,14 @@ export function formatHomeDay(dateKey: string): string {
   return `${DAY_SHORT[date.getUTCDay()]}, ${MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
-function formatClock(time: string): string {
-  const total = minutesOf(time);
-  const hours = Math.floor(total / 60) % 24;
-  const minutes = total % 60;
-  const suffix = hours < 12 ? "AM" : "PM";
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${hour12}:${String(minutes).padStart(2, "0")} ${suffix}`;
-}
-
+/** "2d 4h", "3h 10m", "45m": the phone's countdown units. */
 function formatDuration(totalMinutes: number): string {
   const minutes = Math.max(0, Math.ceil(totalMinutes));
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(minutes / DAY_MINUTES);
+  const hours = Math.floor((minutes % DAY_MINUTES) / 60);
   const rest = minutes % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours === 0) return `${rest}m`;
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
@@ -244,7 +238,7 @@ function timing(
   if (!times) return { countdown: null, tone: "quiet", progress: null, state: null };
   if (nowMinutes >= times.start && nowMinutes < times.end) {
     return {
-      countdown: `Ends in ${formatDuration(times.end - nowMinutes)}`,
+      countdown: `${formatDuration(times.end - nowMinutes)} left`,
       tone: "green",
       progress: Math.min(1, Math.max(0.04, (nowMinutes - times.start) / (times.end - times.start))),
       state: "on",
@@ -252,20 +246,19 @@ function timing(
   }
   if (nowMinutes >= times.end) {
     return {
-      countdown: `Ended at ${formatClock(item.endTime!)}`,
+      // As on the phone, a shift that's over shows no countdown.
+      countdown: null,
       tone: "quiet",
       progress: null,
       state: "done",
     };
   }
-  const days = dayDelta(todayKey, item.dateKey);
-  const countdown =
-    days === 0
-      ? `Starts in ${formatDuration(times.start - nowMinutes)}`
-      : days === 1
-        ? `Tomorrow at ${formatClock(item.startTime!)}`
-        : `In ${days} days`;
-  return { countdown, tone: "blue", progress: null, state: "ahead" };
+  return {
+    countdown: `Starting in ${formatDuration(times.start - nowMinutes)}`,
+    tone: "blue",
+    progress: null,
+    state: "ahead",
+  };
 }
 
 function workingWith(

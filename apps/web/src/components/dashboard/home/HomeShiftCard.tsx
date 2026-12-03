@@ -106,20 +106,6 @@ function hasBeforeAndAfter(change: ShiftChange | null): change is ShiftChange {
   );
 }
 
-/** A countdown that repeats the status ("Tomorrow" then "Tomorrow at 7:00 AM") keeps its time. */
-function countdownBeside(status: string, countdown: string | null): string | null {
-  if (!countdown) return null;
-  if (countdown.toLowerCase().startsWith(`${status.toLowerCase()} at `)) {
-    return `Starts at ${countdown.slice(status.length + 4)}`;
-  }
-  return countdown;
-}
-
-/** "In 3 days" or "Tomorrow at 7:00 AM": about the day, said once for a two-shift day. */
-function isDayAway(countdown: string | null): boolean {
-  return countdown != null && /^(In \d+ days|Tomorrow at )/.test(countdown);
-}
-
 /** The day's state as a colored dot and word, never a pill. */
 function StatusLine({
   tone,
@@ -656,18 +642,42 @@ function Heading({ children }: { children: ReactNode }) {
   );
 }
 
-function TimeLine({ time, struck }: { time: string; struck?: boolean }) {
+/** The time, with the countdown or time left on its right, as on the phone. */
+function TimeLine({
+  time,
+  struck,
+  countdown,
+  tone = "quiet",
+}: {
+  time: string;
+  struck?: boolean;
+  countdown?: string | null;
+  tone?: HomeCardTone;
+}) {
   return (
     <div
       className="dg-tabular-nums"
       style={{
-        color: struck ? "var(--dg-color-text-muted)" : "var(--dg-color-text-secondary)",
-        fontSize: 16,
-        fontWeight: 500,
-        textDecoration: struck ? "line-through" : "none",
+        alignItems: "baseline",
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "2px 12px",
+        justifyContent: "space-between",
       }}
     >
-      {time}
+      <span
+        style={{
+          color: struck ? "var(--dg-color-text-muted)" : "var(--dg-color-text-secondary)",
+          fontSize: 16,
+          fontWeight: 500,
+          textDecoration: struck ? "line-through" : "none",
+        }}
+      >
+        {time}
+      </span>
+      {countdown ? (
+        <span style={{ color: TONE[tone].fg, fontSize: 13, fontWeight: 600 }}>{countdown}</span>
+      ) : null}
     </div>
   );
 }
@@ -703,12 +713,9 @@ export default function HomeShiftCard({
   // A day with no shift says what it is once, in its title.
   const statusLabel = card.summary?.title === card.badge.label ? null : card.badge.label;
   const context = dayContext(card.dateKey, todayKey, card.badge.label, !bare);
-  const dayCountdown = single
-    ? single.countdown
-    : (card.shifts.find((shift) => !shift.removed && isDayAway(shift.countdown))?.countdown ??
-      null);
-  const statusDetail =
-    [countdownBeside(card.badge.label, dayCountdown), context].filter(Boolean).join(" · ") || null;
+  // The countdown sits beside each time, so the status adds only what the
+  // tile doesn't say.
+  const statusDetail = context || null;
   const anyChange = card.shifts.some((shift) => shift.change);
   // The banner names the publish or approval, so the footer doesn't repeat it.
   const changeLine = card.approvedBy ? `Approved by ${card.approvedBy}` : card.published;
@@ -752,7 +759,14 @@ export default function HomeShiftCard({
               </span>
             </Heading>,
             <>
-              {single.time ? <TimeLine time={single.time} struck={single.removed} /> : null}
+              {single.time ? (
+                <TimeLine
+                  time={single.time}
+                  struck={single.removed}
+                  countdown={single.countdown}
+                  tone={single.countdownTone}
+                />
+              ) : null}
               {single.progress != null ? <ProgressBar progress={single.progress} /> : null}
             </>,
           )}
@@ -811,29 +825,12 @@ export default function HomeShiftCard({
                     {shift.name}
                   </span>
                   {shift.time ? (
-                    <div
-                      style={{
-                        alignItems: "baseline",
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "2px 12px",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <TimeLine time={shift.time} struck={shift.removed} />
-                      {shift.countdown && !isDayAway(shift.countdown) ? (
-                        <span
-                          className="dg-tabular-nums"
-                          style={{
-                            color: TONE[shift.countdownTone].fg,
-                            fontSize: 13,
-                            fontWeight: 600,
-                          }}
-                        >
-                          {shift.countdown}
-                        </span>
-                      ) : null}
-                    </div>
+                    <TimeLine
+                      time={shift.time}
+                      struck={shift.removed}
+                      countdown={shift.countdown}
+                      tone={shift.countdownTone}
+                    />
                   ) : null}
                   {shift.progress != null ? <ProgressBar progress={shift.progress} /> : null}
                 </div>
