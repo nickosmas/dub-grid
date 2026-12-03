@@ -1756,6 +1756,53 @@ describe("UserDashboard", () => {
     expect(screen.queryByText("Published shifts will appear here.")).not.toBeInTheDocument();
   });
 
+  it("shows a manager's team beside their own week, with team coverage on the card (61d)", () => {
+    const todayKey = formatDateKey(new Date());
+    const shiftMap = makeShiftMap(todayKey);
+    render(
+      <UserDashboard
+        {...makeProps({ allShifts: shiftMap, currentPeriodShifts: shiftMap })}
+        team={<section data-testid="team-sections">Team</section>}
+        teamFigure={{
+          value: "94",
+          caption: "3 open gaps",
+          setupHref: null,
+          label: "Team coverage 94 percent",
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("home-shift-card")).toBeInTheDocument();
+    expect(screen.getByTestId("team-sections")).toBeInTheDocument();
+    expect(screen.queryByTestId("home-staff-lists")).not.toBeInTheDocument();
+    const figures = within(screen.getByTestId("home-side-card")).getByTestId(
+      "home-side-card-figures",
+    );
+    expect(within(figures).getByText("Your hours")).toBeInTheDocument();
+    expect(within(figures).getByLabelText("Team coverage 94 percent")).toBeInTheDocument();
+    expect(within(figures).getByText("3 open gaps")).toBeInTheDocument();
+  });
+
+  it("shows only the team to a manager with nothing scheduled or no staff profile (61d)", () => {
+    const team = <section data-testid="team-sections">Team</section>;
+    const { unmount } = render(
+      <UserDashboard {...makeProps({ allShifts: {}, currentPeriodShifts: {} })} team={team} />,
+    );
+    expect(screen.getByTestId("team-sections")).toBeInTheDocument();
+    expect(screen.queryByTestId("home-side-card")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("user-dashboard-empty-schedule")).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <UserDashboard
+        {...makeProps({ currentEmpId: null, currentEmployee: undefined })}
+        team={team}
+      />,
+    );
+    expect(screen.getByTestId("team-sections")).toBeInTheDocument();
+    expect(screen.queryByTestId("user-dashboard-unlinked")).not.toBeInTheDocument();
+  });
+
   it("renders the unlinked staff state", () => {
     render(<UserDashboard {...makeProps({ currentEmpId: null, currentEmployee: undefined })} />);
 

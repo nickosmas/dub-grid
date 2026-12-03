@@ -1,8 +1,9 @@
 import { useMemo } from "react";
+import { shiftDisplayNamesById } from "@dubgrid/domain";
+import ActionQueueCard, { buildActionItems } from "./ActionQueueCard";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import StaffHoursCard from "./StaffHoursCard";
 import CoverageBySectionCard from "./CoverageBySectionCard";
-import MyScheduleRow from "./MyScheduleRow";
 import OpenShiftsCard from "./OpenShiftsCard";
 import ActivityFeed from "./ActivityFeed";
 
@@ -19,48 +20,52 @@ export default function SuperAdminDashboard(props: DashboardContentProps) {
     currentHours,
     activeEmployees,
     focusAreas,
-    currentEmpId,
-    currentPeriodShifts,
-    recentPublishedChanges,
-    publishedAssignmentIdByPair,
-    assignmentById,
-    absenceTypeById,
-    jobs,
-    shiftCategories,
-    periodDates,
     periodLabel,
     overtimeThreshold,
     isMobile,
     isTablet,
     onExpandPanel,
   } = props;
+  // Needs you: what the old health summary counted, as Admins see it (61d).
+  const draftTotal = props.draftNewCount + props.draftModifiedCount + props.draftDeletedCount;
+  const shiftLabelById = useMemo(
+    () => shiftDisplayNamesById(props.shiftCategories, focusAreas),
+    [props.shiftCategories, focusAreas],
+  );
+  const actionItems = useMemo(
+    () =>
+      buildActionItems({
+        isAdmin: true,
+        pendingApproval: props.shiftRequests.pendingApproval,
+        swapProposals: [],
+        openPickups: [],
+        openShifts,
+        draftTotal,
+        currentEmpId: props.currentEmpId,
+        orgId: org.id,
+        onResolve: props.shiftRequests.resolve,
+        assignmentNameMap: props.assignmentNameMap,
+        shiftLabelById,
+      }),
+    [
+      draftTotal,
+      openShifts,
+      org.id,
+      props.assignmentNameMap,
+      props.currentEmpId,
+      props.shiftRequests.pendingApproval,
+      props.shiftRequests.resolve,
+      shiftLabelById,
+    ],
+  );
   const overtimeHours = useMemo(
     () => currentHours.filter((entry) => entry.isOvertime),
     [currentHours],
   );
-  const isManagementOnly = Boolean(permissions.isManagementUser) && !permissions.isOnSchedule;
 
   return (
     <>
-      <MyScheduleRow
-        currentEmpId={currentEmpId}
-        currentPeriodShifts={currentPeriodShifts}
-        recentPublishedChanges={recentPublishedChanges}
-        publishedAssignmentIdByPair={publishedAssignmentIdByPair}
-        assignmentById={assignmentById}
-        absenceTypeById={absenceTypeById}
-        jobs={jobs}
-        shiftCategories={shiftCategories}
-        focusAreas={focusAreas}
-        periodDates={periodDates}
-        periodLabel={periodLabel}
-        isManagementOnly={isManagementOnly}
-        scheduleNotes={props.scheduleNotes}
-        indicatorTypes={props.indicatorTypes}
-        isScheduleEditor={permissions.canEditShifts || permissions.canEditNotes}
-        orgTimeZone={org.timezone}
-      />
-
+      <ActionQueueCard items={actionItems} maxVisible={5} grouped />
       <div
         style={{
           display: "grid",

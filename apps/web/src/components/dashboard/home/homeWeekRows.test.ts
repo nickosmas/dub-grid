@@ -290,6 +290,32 @@ describe("buildHomeWeekRows: requests and corrections", () => {
     ]);
   });
 
+  it("shows a manager a past day's edits and removals, never New", () => {
+    const result = rows(
+      [
+        shift("2026-11-29", "Day Shift", "07:00", "15:00", { changeKind: "new" }),
+        shift("2026-11-30", "Evening Shift", "15:00", "23:00", { changeKind: "modified" }),
+        shift("2026-11-30", "Day Shift", "07:00", "15:00", {
+          isDeletedHistory: true,
+          changeKind: "deleted",
+        }),
+      ],
+      {
+        approvedByDate: new Map([["2026-11-29", { label: "Picked up", kind: "new" as const }]]),
+        showPastChanges: true,
+      },
+    );
+    expect(result[0].tags).toEqual([]);
+    expect(result[1].tags).toEqual([
+      { label: "Changed", tone: "amber" },
+      { label: "Removed", tone: "red" },
+    ]);
+    expect(result[1].lines).toEqual([
+      expect.objectContaining({ kind: "shift", title: "Evening Shift", struck: false }),
+      expect.objectContaining({ kind: "shift", title: "Day Shift", struck: true }),
+    ]);
+  });
+
   it("names what an approved request did, coloured by what the day gained or lost", () => {
     const result = rows(
       [

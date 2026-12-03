@@ -26,7 +26,6 @@ const viewports = [
 // The reports metric strip is deliberately absent: it only renders once a
 // report has been run and returned rows, so it has no cards to measure on load.
 const routes = [
-  { path: "/dashboard", label: "dashboard hero", minimumCards: 2 },
   { path: "/people", label: "directory summary and certification tiles", minimumCards: 2 },
 ] as const;
 

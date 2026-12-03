@@ -203,7 +203,6 @@ const documentedOpacityTextCounts = {
   "components/RepeatForm.tsx": 1,
   "components/ScheduleGrid.tsx": 8,
   "components/ShiftEditPanel.tsx": 4,
-  "components/dashboard/MyScheduleRow.tsx": 2,
   "components/settings/DisplayMode.tsx": 1,
   "components/settings/Jobs.tsx": 1,
   "components/staff/RecurringScheduleSection.tsx": 1,
@@ -239,10 +238,6 @@ const emailLayout = readFileSync(
 );
 const scheduleGrid = readFileSync(path.resolve(webSource, "components/ScheduleGrid.tsx"), "utf8");
 const mobileDayView = readFileSync(path.resolve(webSource, "components/MobileDayView.tsx"), "utf8");
-const dashboardHero = readFileSync(
-  path.resolve(webSource, "components/dashboard/DashboardHero.tsx"),
-  "utf8",
-);
 const homeShiftCard = readFileSync(
   path.resolve(webSource, "components/dashboard/home/HomeShiftCard.tsx"),
   "utf8",
@@ -338,7 +333,6 @@ describe("productive typography contract", () => {
     expect(scheduleGrid).toContain('className="dg-tabular-nums"');
     expect(scheduleGrid).toContain("dg-grid-slot--tally dg-tabular-nums");
     expect(mobileDayView).toContain('className="dg-tabular-nums"');
-    expect(dashboardHero).toContain('className="dg-tabular-nums"');
     expect(homeShiftCard).toContain('className="dg-tabular-nums"');
     expect(reportsPage).toContain('className="dg-tabular-nums"');
     expect(printScheduleView).toContain('fontVariantNumeric: "tabular-nums"');

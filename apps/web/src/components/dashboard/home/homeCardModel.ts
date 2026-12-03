@@ -35,3 +35,38 @@ export function toHomeWaitingMark(
     wouldGet: mark.wouldGet ? describe(mark.wouldGet) : null,
   };
 }
+
+/** The manager card's second figure: the team's coverage beside Your hours (61d). */
+export interface HomeTeamFigure {
+  /** "94", or null when coverage isn't set up. */
+  value: string | null;
+  /** "3 open gaps", "No open gaps", or "Not set up". */
+  caption: string;
+  /** Where to set coverage up, for someone who can. */
+  setupHref: string | null;
+  label: string;
+}
+
+export function describeHomeTeamFigure(input: {
+  coveragePct: number | null;
+  hasRequirements: boolean;
+  openGapCount: number;
+  canManageCoverage: boolean;
+}): HomeTeamFigure {
+  if (!input.hasRequirements || input.coveragePct == null) {
+    return {
+      value: null,
+      caption: "Not set up",
+      setupHref: input.canManageCoverage ? "/settings?section=schedule-coverage" : null,
+      label: "Team coverage is not set up",
+    };
+  }
+  const value = String(Math.round(input.coveragePct));
+  const gaps = input.openGapCount;
+  return {
+    value,
+    caption: gaps === 0 ? "No open gaps" : `${gaps} open ${gaps === 1 ? "gap" : "gaps"}`,
+    setupHref: null,
+    label: `Team coverage ${value} percent`,
+  };
+}

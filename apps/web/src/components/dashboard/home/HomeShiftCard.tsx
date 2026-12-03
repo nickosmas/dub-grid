@@ -105,7 +105,10 @@ function Pill({
         fontWeight: 600,
         gap: 6,
         height: 22,
+        maxWidth: "100%",
+        overflow: "hidden",
         padding: "0 9px",
+        textOverflow: "ellipsis",
         whiteSpace: "nowrap",
         ...style,
       }}
@@ -169,13 +172,15 @@ function ShiftBlock({
           style={{
             alignItems: "baseline",
             display: "flex",
-            gap: 12,
+            flexWrap: "wrap",
+            gap: "2px 12px",
             justifyContent: "space-between",
           }}
         >
           <span
             className="dg-tabular-nums"
             style={{
+              minWidth: 0,
               color: "var(--dg-color-text-primary)",
               fontSize: 15,
               fontWeight: 500,
@@ -191,7 +196,8 @@ function ShiftBlock({
                 color: COUNTDOWN[shift.countdownTone],
                 fontSize: 13,
                 fontWeight: 600,
-                whiteSpace: "nowrap",
+                minWidth: 0,
+                overflowWrap: "anywhere",
               }}
             >
               {shift.countdown}
@@ -281,7 +287,7 @@ function ShiftBlock({
             style={{
               display: "grid",
               gap: "8px 16px",
-              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(200px, 100%), 1fr))",
               listStyle: "none",
               margin: 0,
               padding: 0,
@@ -420,6 +426,7 @@ export default function HomeShiftCard({
         display: "flex",
         flexDirection: "column",
         gap: 18,
+        minWidth: 0,
         padding: "22px 24px",
         ...style,
       }}
@@ -525,14 +532,17 @@ export default function HomeShiftCard({
           }}
         >
           {card.published || card.approvedBy ? (
-            <span data-testid="home-shift-card-published">
+            <span
+              data-testid="home-shift-card-published"
+              style={{ minWidth: 0, overflowWrap: "anywhere" }}
+            >
               {[card.published, card.approvedBy ? `Approved by ${card.approvedBy}` : null]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
           ) : null}
           {card.next ? (
-            <span>
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               Next:{" "}
               <span style={{ color: "var(--dg-color-text-secondary)", fontWeight: 500 }}>
                 {card.next}

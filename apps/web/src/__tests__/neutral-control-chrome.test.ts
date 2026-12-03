@@ -38,10 +38,6 @@ const membersSection = readFileSync(
 );
 const jobsSettings = readFileSync(resolveWebSource("components/settings/Jobs.tsx"), "utf-8");
 const toolbar = readFileSync(resolveWebSource("components/Toolbar.tsx"), "utf-8");
-const dashboardHeader = readFileSync(
-  resolveWebSource("components/dashboard/DashboardHeader.tsx"),
-  "utf-8",
-);
 const printOptionsModal = readFileSync(
   resolveWebSource("components/PrintOptionsModal.tsx"),
   "utf-8",
@@ -208,14 +204,7 @@ describe("shared chrome theming", () => {
   });
 
   it("routes current inset tab consumers through the shared shell classes", () => {
-    for (const source of [
-      dashboardHeader,
-      printOptionsModal,
-      repeatForm,
-      shiftPicker,
-      membersSection,
-      toolbar,
-    ]) {
+    for (const source of [printOptionsModal, repeatForm, shiftPicker, membersSection, toolbar]) {
       expect(source).toContain("dg-span-tabs");
       expect(source).toContain("dg-span-tab");
     }
