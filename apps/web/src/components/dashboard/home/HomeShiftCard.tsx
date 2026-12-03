@@ -783,7 +783,7 @@ export default function HomeShiftCard({
       </ShiftRow>
     );
   } else if (multi) {
-    // One card for the day: its header, then a section per shift with that
+    // One card for the day: its header, then a card per shift with that
     // shift's Working with beside it.
     body = (
       <div style={cardStyle}>
@@ -794,7 +794,8 @@ export default function HomeShiftCard({
         {card.shifts.map((shift) => (
           <div
             key={shift.key}
-            style={{ borderTop: "1px solid var(--dg-color-border-light)", paddingTop: 16 }}
+            data-testid="home-shift-card-section"
+            style={{ ...CARD, padding: 18 }}
           >
             <ShiftRow shift={shift} stacked={below} inset>
               <div
@@ -814,8 +815,6 @@ export default function HomeShiftCard({
                         color: "var(--dg-color-text-muted)",
                         fontSize: 12,
                         fontWeight: 600,
-                        letterSpacing: "0.04em",
-                        textTransform: "uppercase",
                       }}
                     >
                       {shift.label}
