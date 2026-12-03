@@ -284,15 +284,16 @@ function Facts({ facts }: { facts: CardShift["facts"] }) {
     <dl
       data-testid="home-shift-card-facts"
       style={{
-        display: "grid",
-        gap: 16,
-        gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+        // Each fact as wide as its value, so a long job shows in full.
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px 40px",
         margin: 0,
         padding: "2px 0",
       }}
     >
       {facts.map((fact) => (
-        <div key={fact.label} style={{ minWidth: 0 }}>
+        <div key={fact.label} style={{ maxWidth: "100%", minWidth: 0 }}>
           <dt style={{ color: "var(--dg-color-text-label)", fontSize: 12, marginBottom: 4 }}>
             {fact.label}
           </dt>
@@ -303,9 +304,7 @@ function Facts({ facts }: { facts: CardShift["facts"] }) {
               fontSize: 15,
               fontWeight: 500,
               margin: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
             }}
           >
             {fact.value}
@@ -450,6 +449,7 @@ function WorkingWith({ shift, stacked }: { shift: CardShift; stacked: boolean })
       <div
         style={{
           alignItems: "baseline",
+          borderBottom: "1px solid var(--dg-color-border-light)",
           display: "flex",
           flexShrink: 0,
           gap: 8,
@@ -613,8 +613,10 @@ function Footer({ published, next }: { published: string | null; next: string | 
         flexWrap: "wrap",
         fontSize: 13,
         gap: "4px 16px",
+        borderTop: "1px solid var(--dg-color-border-light)",
         justifyContent: "space-between",
         marginTop: "auto",
+        paddingTop: 14,
       }}
     >
       {published ? (
