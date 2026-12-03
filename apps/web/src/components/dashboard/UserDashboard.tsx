@@ -527,6 +527,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       pool.push({
         key: item.key,
         employeeId: item.employeeId,
+        employeeUserId: employeeById.get(item.employeeId)?.userId ?? null,
         employeeName: item.employeeName,
         dateKey: item.dateKey,
         isAbsence: item.segment.isAbsence,
@@ -561,7 +562,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       });
     }
     return pool;
-  }, [allScheduleItems, upcomingAllItems]);
+  }, [allScheduleItems, employeeById, upcomingAllItems]);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
   // The card opens on the current or next shift; a day someone picks, past
