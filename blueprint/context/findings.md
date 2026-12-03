@@ -412,6 +412,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 - Push `now` down to the rows that show relative time.
   **Resolution:** Re-examined 2026-10-30 (second /audit pass): confirmed at the cited lines, so moved to open. It missed the token refresh before bootstrap, fonts and the theme read gating bootstrap (F-183), Home content being a further wave after the splash, and the missing persisted cache (F-181).
   **Update 2026-11-13 (re-check against dev):** partly fixed: bootstrap starts at module load (F-183) and a restored cache starts Home at once (F-181). On a cold cache `/me/schedule` still waits for bootstrap; the inline `renderItem`, separator and minute clock are still open.
+  **Update 2026-12-03 (re-check against dev):** the separator costs nothing in practice: no screen passes `itemSeparator`, so the list renders none. `renderItem` stays as it is: the wrapper adds nothing to the inline functions screens already pass, and a stable one would stop rows updating on screen state. Still open, and only with on-device profiling: memoizing list rows, and the Schedule screen's one-minute clock, which a dozen places read (today's date, the hero card, day labels, the hour line). `/me/schedule` on a cold cache still waits for bootstrap, which carries the organization's time zone and the person's role that pick its range.
 
 ### F-154 [P2] fixed - After sign-in, the app shell's code downloads only once the dashboard has rendered on the server
 
@@ -586,7 +587,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Add `AND (c.date >= v_today OR EXISTS (a draft snapshot))` before `FOR UPDATE`; fold it into 113 while that migration is unreleased.
 **Resolution:** Fixed on fix/leaving-grid-publishes-removals (2026-11-02): migration 114 adds the lower bound before `FOR UPDATE`, so a past day is locked only when it holds a draft or has nothing published; the integration test checks a past draft is still cleared and a past published day kept.
 
-### F-175 [P3] open - Bulk status changes run one person at a time with no time limit
+### F-175 [P3] fixed - Bulk status changes run one person at a time with no time limit
 
 **File:** `apps/web/src/app/api/employees/status/bulk/route.ts:132`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -595,6 +596,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open, with less to gain: Offboard and Away with no return take the organization publish lock (114/116), so they run one at a time anyway. Cap concurrency for the rest and add `maxDuration`.
 **Update 2026-12-02 (re-check against dev):** `maxDuration = 60` landed in #534. Still open: the people still run one at a time.
+**Update 2026-12-03 (perf/p3-small-costs-3):** fixed. The bulk route runs Mark active, Restore, Reinstate and Mark away five people at a time (`createConcurrencyLimit`, moved to `lib/concurrency-limit.ts`), and keeps Offboard and Suspend one after another so the only-Super-Admin guard sees each earlier change. Results come back in the order sent. Mark away with no return date still waits on the organization's publish lock in the database. Tests: the route's tests, including suspending every Super Admin one after another, and `concurrency-limit.test.ts`.
 **Update 2026-11-13 (fix/p3-quick-wins):** the route sets `maxDuration = 60`, the Hobby plan's ceiling without fluid compute, matching the cron routes. Still open: bounded concurrency for the actions that don't take the publish lock.
 
 ### F-176 [P2] fixed - The hidden-people filter scans every profile on the platform, unindexed, before most schedule and people reads
