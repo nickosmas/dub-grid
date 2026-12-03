@@ -59,7 +59,7 @@ import {
   isDashboardScheduler,
 } from "./dashboardQueries";
 
-export type ViewMode = "week" | "2weeks";
+export type ViewMode = "week" | "2weeks" | "month";
 
 import { formatCompactRangeLabel, type PeriodRange } from "@/lib/period-presets";
 import UserDashboard from "./UserDashboard";
@@ -148,6 +148,22 @@ export interface DashboardHeroMetric {
   href: string;
 }
 
+/** A period's length: 7 or 14 days, or the days of the month it starts. */
+export function getDashboardPeriodDays(viewMode: ViewMode, periodStart: Date): number {
+  if (viewMode === "month") {
+    return new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 0).getDate();
+  }
+  return viewMode === "2weeks" ? 14 : 7;
+}
+
+/** The period before or after: the same length back or ahead, or a calendar month. */
+export function stepDashboardPeriod(periodStart: Date, viewMode: ViewMode, step: 1 | -1): Date {
+  if (viewMode === "month") {
+    return new Date(periodStart.getFullYear(), periodStart.getMonth() + step, 1);
+  }
+  return addDays(periodStart, step * (viewMode === "2weeks" ? 14 : 7));
+}
+
 /** Names the period by its dates unless it holds today, so another week never reads "this week". */
 export function getDashboardPeriodLabel(
   viewMode: ViewMode,
@@ -157,6 +173,7 @@ export function getDashboardPeriodLabel(
   if (todayKey < range.startDate || todayKey > range.endDate) {
     return formatCompactRangeLabel(range);
   }
+  if (viewMode === "month") return "this month";
   return viewMode === "2weeks" ? "these 2 weeks" : "this week";
 }
 
@@ -244,10 +261,8 @@ export default function DashboardView({
   }, [isUserDashboardMode]);
 
   // ─── View mode + period navigation ─────────────────────
-  // Everyone's Home shows 2 weeks on the floating card (61a, 61d).
-  const viewMode: ViewMode = "2weeks";
-  const periodDays = viewMode === "2weeks" ? 14 : 7;
-  const overtimeThreshold = getDashboardOvertimeThreshold(periodDays);
+  // The Home's card switches between 2 Weeks and Month (61f).
+  const [viewMode, setViewMode] = useState<ViewMode>("2weeks");
 
   // The 2-week view aligns to the org's biweekly pay-period anchor (when set),
   // matching the schedule page, so it shows the full published pay period
@@ -255,6 +270,7 @@ export default function DashboardView({
   const payPeriodStartDate = org.payPeriodStartDate ?? null;
   const alignPeriodStart = useCallback(
     (date: Date, mode: ViewMode): Date => {
+      if (mode === "month") return new Date(date.getFullYear(), date.getMonth(), 1);
       if (mode === "2weeks") {
         return getScheduleStartForSpan({ date, span: 2, payPeriodStartDate });
       }
@@ -273,6 +289,8 @@ export default function DashboardView({
     if (viewMode !== "2weeks") return;
     setPeriodStart((current) => realignTwoWeekScheduleStart(current, 2, payPeriodStartDate));
   }, [viewMode, payPeriodStartDate]);
+  const periodDays = getDashboardPeriodDays(viewMode, periodStart);
+  const overtimeThreshold = getDashboardOvertimeThreshold(periodDays);
   const currentTime = useMinuteNow();
   // Day-granular "today" key: changes only at midnight, so it can drive the
   // fetch window / hero look-ahead without re-running every minute.
@@ -304,13 +322,29 @@ export default function DashboardView({
     [prevPeriodStart, periodDays],
   );
 
-  const prevPeriodLabel = viewMode === "2weeks" ? "last 2 weeks" : "last week";
+  const prevPeriodLabel =
+    viewMode === "month" ? "last month" : viewMode === "2weeks" ? "last 2 weeks" : "last week";
 
   const handlePrev = useCallback(
-    () => setPeriodStart((d) => addDays(d, -periodDays)),
-    [periodDays],
+    () => setPeriodStart((d) => stepDashboardPeriod(d, viewMode, -1)),
+    [viewMode],
   );
-  const handleNext = useCallback(() => setPeriodStart((d) => addDays(d, periodDays)), [periodDays]);
+  const handleNext = useCallback(
+    () => setPeriodStart((d) => stepDashboardPeriod(d, viewMode, 1)),
+    [viewMode],
+  );
+  const handleViewModeChange = useCallback(
+    (mode: ViewMode) => {
+      setViewMode(mode);
+      // Keep today in view when the current period holds it.
+      setPeriodStart((d) => {
+        const end = addDays(d, getDashboardPeriodDays(viewMode, d) - 1);
+        const today = new Date();
+        return alignPeriodStart(today >= d && today <= addDays(end, 1) ? today : d, mode);
+      });
+    },
+    [alignPeriodStart, viewMode],
+  );
   const handleToday = useCallback(() => {
     setPeriodStart(alignPeriodStart(new Date(), viewMode));
   }, [alignPeriodStart, viewMode]);
@@ -819,6 +853,7 @@ export default function DashboardView({
     onPrevPeriod: handlePrev,
     onNextPeriod: handleNext,
     onThisPeriod: handleToday,
+    onViewModeChange: handleViewModeChange,
     greetingName,
   };
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatHomeShiftCount,
+  pickableHomeDate,
   describeHomePeriod,
   describeHomeTeamFigure,
   toHomeDayTile,
@@ -119,6 +121,8 @@ describe("toHomeDayTile", () => {
   const row = (overrides: Partial<HomeWeekRow>): HomeWeekRow => ({
     key: "r",
     head: "TUE 1",
+    weekday: "TUE",
+    day: "1",
     dateKeys: ["2026-12-01"],
     isPast: false,
     isToday: false,
@@ -173,5 +177,45 @@ describe("toHomeDayTile", () => {
     );
     expect(tile.dots).toEqual(["amber", "green"]);
     expect(tile.hasNote).toBe(true);
+  });
+});
+
+describe("describeHomePeriod in Month", () => {
+  it("names this, next and last month, else the month and year", () => {
+    expect(describeHomePeriod("month", "2026-12-01", "2026-12-31", "2026-12-02")).toBe(
+      "This month",
+    );
+    expect(describeHomePeriod("month", "2027-01-01", "2027-01-31", "2026-12-02")).toBe(
+      "Next month",
+    );
+    expect(describeHomePeriod("month", "2026-11-01", "2026-11-30", "2026-12-02")).toBe(
+      "Last month",
+    );
+    expect(describeHomePeriod("month", "2027-03-01", "2027-03-31", "2026-12-02")).toBe(
+      "March 2027",
+    );
+  });
+});
+
+describe("pickableHomeDate", () => {
+  it("picks the row's own day, past days included", () => {
+    expect(pickableHomeDate(["2026-12-01"], "2026-12-02")).toBe("2026-12-01");
+    expect(pickableHomeDate(["2026-11-28", "2026-11-29"], "2026-12-02")).toBe("2026-11-28");
+    expect(pickableHomeDate(["2026-12-02"], "2026-12-02")).toBe("2026-12-02");
+    expect(pickableHomeDate(["2026-12-05"], "2026-12-02")).toBe("2026-12-05");
+  });
+
+  it("picks the first day from today on in a run that started before it", () => {
+    expect(
+      pickableHomeDate(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"], "2026-12-02"),
+    ).toBe("2026-12-02");
+  });
+});
+
+describe("formatHomeShiftCount", () => {
+  it("counts the period's shifts", () => {
+    expect(formatHomeShiftCount(0)).toBe("No shifts");
+    expect(formatHomeShiftCount(1)).toBe("1 shift");
+    expect(formatHomeShiftCount(4)).toBe("4 shifts");
   });
 });

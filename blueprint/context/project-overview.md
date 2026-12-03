@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash f96461ebdecd48e666d72716ec2c5a981344b23170fc1c383e11475aa295b560 -->
+<!-- blueprint:source-hash d44cd5b3c836e119fac200bcb2174ab9fafb8f0bfaf276a42ac2ca090bea9f8b -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 61,
-which are in progress.
+Items appear in build-plan order. Every item has shipped except 40, which is
+in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -93,7 +93,7 @@ which are in progress.
 - **58** - The shift picker shows a person's shift and job preferences and warns, without blocking, when a choice goes outside an Only preference.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
-- **61** (in progress) - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
+- **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -108,12 +108,6 @@ physical-device pass**, is planned: it needs a physical iPhone and Android
 phone (Android evidence is mandatory) and is the only mobile evidence the 40e
 gate accepts. Simulator and emulator evidence (40e4a) is recorded but not
 counted.
-
-### In progress: item 61
-
-The web Home redesign. 61a to 61e have shipped: the floating card, the shift
-card, the staff lists, managers on one screen, and the band across the top on
-narrow widths. **61f, Month**, is next.
 
 ## Product rules
 

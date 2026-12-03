@@ -65,6 +65,7 @@ export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFir
 
 export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
+  /** The tile's weekday over its day, as on the phone's shift detail. */
   dateTile: { weekday: string; day: string };
   badge: { label: string; tone: HomeCardTone };
   kind: HomeCardKind;
@@ -133,6 +134,8 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   timeZone?: string | null;
   requests?: readonly HomeCardRequestInput[];
   outcome?: HomeCardOutcome | null;
+  /** Leave out shifts already done: the card shows what's on or ahead unless a day was picked. */
+  hideDone?: boolean;
   /** The viewer may ask for cover or a swap on their own published shifts. */
   canRequest?: boolean;
 }
@@ -379,7 +382,11 @@ function buildBaseCard<Change, Note>(
   const { dateKey, todayKey, nowMinutes, viewerId, items, person } = input;
   const mine = items.filter((item) => item.employeeId === viewerId);
   const day = mine.filter((item) => item.dateKey === dateKey).sort(byTime);
-  const shiftItems = day.filter((item) => !item.isAbsence);
+  const dayShifts = day.filter((item) => !item.isAbsence);
+  const ongoing = dayShifts.filter(
+    (item) => item.isDeletedHistory || timing(item, todayKey, nowMinutes).state !== "done",
+  );
+  const shiftItems = input.hideDone && ongoing.length > 0 ? ongoing : dayShifts;
   const timed = (item: HomeCardItem) => Boolean(item.startTime && item.endTime);
   // An absence beside a shift; an older one stored without times covers the rest of the day.
   const beside = day.filter(

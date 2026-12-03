@@ -4,10 +4,11 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
-import { toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
+import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
-export type HomeViewMode = "week" | "2weeks";
+export type HomeViewMode = "week" | "2weeks" | "month";
 
 export interface HomeSideCardProps {
   dateLine: string;
@@ -29,9 +30,19 @@ export interface HomeSideCardProps {
   onThisWeek: () => void;
   /** A manager's team coverage, shown beside Your hours (61d). */
   team?: HomeTeamFigure | null;
-  /** The day the shift card shows; its row gets the picked wash. */
+  /** The day the shift card shows; its row gets the only wash. */
   pickedDate?: string | null;
+  /** Days before it can't be picked: the card shows today and what's ahead. */
+  todayKey?: string;
   onPickDate?: (dateKey: string) => void;
+  /** The 2 Weeks | Month switch (61f). */
+  onViewModeChange?: (mode: "2weeks" | "month") => void;
+  /** In Month, the card lists the month's shifts and absences instead of the days. */
+  legend?: {
+    heading: string;
+    rows: ReadonlyArray<{ key: string; name: string; fill: string; count: string }>;
+    next: string | null;
+  } | null;
 }
 
 const WASH_LIGHT = getHeroBackgroundCss(false);
@@ -156,17 +167,18 @@ function rowLabel(row: HomeWeekRow): string {
 function WeekRow({
   row,
   picked,
+  pickDate,
   onPick,
 }: {
   row: HomeWeekRow;
   picked: boolean;
+  /** The day a click picks; null on a row that has passed. */
+  pickDate: string | null;
   onPick?: (dateKey: string) => void;
 }) {
-  const wash = picked
-    ? "rgba(255, 255, 255, 0.24)"
-    : row.isToday
-      ? "rgba(255, 255, 255, 0.12)"
-      : "transparent";
+  // Only the shift the card shows is lit: the current or next one by default.
+  const wash = picked ? "rgba(255, 255, 255, 0.24)" : "transparent";
+  const pickable = Boolean(onPick && pickDate);
   return (
     <li
       aria-current={row.isToday ? "date" : undefined}
@@ -175,16 +187,17 @@ function WeekRow({
         display: "flex",
         // Each row is as tall as its content and takes an equal share of
         // what is left, so the period fills the card.
-        flex: "1 1 0",
+        flex: "1 0 auto",
         margin: "1px -10px",
       }}
     >
       <button
         type="button"
         aria-label={rowLabel(row)}
-        aria-pressed={picked}
+        aria-pressed={pickable ? picked : undefined}
         className="dg-home-week-row"
-        onClick={() => onPick?.(row.dateKeys[0])}
+        disabled={!pickable}
+        onClick={() => pickDate && onPick?.(pickDate)}
         style={{
           alignItems: "flex-start",
           background: wash,
@@ -193,33 +206,55 @@ function WeekRow({
             : picked
               ? "1.5px solid rgba(255, 255, 255, 0.45)"
               : "1.5px solid transparent",
-          borderRadius: 8,
+          borderRadius: 10,
           color: "inherit",
-          cursor: onPick ? "pointer" : "default",
+          cursor: pickable ? "pointer" : "default",
           minWidth: 0,
           overflow: "hidden",
           display: "flex",
           flex: 1,
           font: "inherit",
-          gap: 12,
+          gap: 14,
           opacity: row.isPast && !picked ? 0.6 : 1,
-          padding: "3px 10px",
+          padding: "8px 10px",
           textAlign: "left",
         }}
       >
         <div
           className="dg-tabular-nums"
           style={{
-            color: INK_MUTED,
+            color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
             flexShrink: 0,
             fontSize: 12,
-            fontWeight: 600,
+            fontWeight: row.isToday ? 700 : 600,
             lineHeight: "15px",
-            paddingTop: 2,
-            width: 50,
+            width: 34,
           }}
         >
-          {row.head}
+          <span
+            style={{
+              color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_FAINT,
+              display: "block",
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              lineHeight: "14px",
+            }}
+          >
+            {row.weekday}
+          </span>
+          <span
+            style={{
+              color: "var(--dg-color-on-brand-text)",
+              display: "block",
+              fontSize: 20,
+              fontWeight: row.isToday ? 700 : 600,
+              letterSpacing: "-0.01em",
+              lineHeight: "24px",
+            }}
+          >
+            {row.day}
+          </span>
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
@@ -269,6 +304,104 @@ function WeekRow({
         ) : null}
       </button>
     </li>
+  );
+}
+
+function ViewSwitch({
+  viewMode,
+  onChange,
+}: {
+  viewMode: HomeViewMode;
+  onChange?: (mode: "2weeks" | "month") => void;
+}) {
+  if (!onChange) return null;
+  const options: Array<["2weeks" | "month", string]> = [
+    ["2weeks", "2 Weeks"],
+    ["month", "Month"],
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Home view"
+      style={{
+        background: "rgba(255, 255, 255, 0.14)",
+        borderRadius: 8,
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        padding: 3,
+      }}
+    >
+      {options.map(([mode, label]) => {
+        const on = viewMode === mode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(mode)}
+            style={{
+              background: on ? "var(--dg-color-on-brand-text)" : "transparent",
+              border: "none",
+              borderRadius: 6,
+              boxShadow: on ? "0 1px 2px rgba(0, 0, 0, 0.18)" : "none",
+              color: on ? "var(--dg-color-brand)" : "rgba(255, 255, 255, 0.88)",
+              cursor: "pointer",
+              font: `${on ? 600 : 500} 13px var(--font-sans)`,
+              height: 30,
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Legend({ legend }: { legend: NonNullable<HomeSideCardProps["legend"]> }) {
+  return (
+    <div data-testid="home-month-legend" style={{ display: "flex", flexDirection: "column" }}>
+      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, marginBottom: 4 }}>
+        {legend.heading}
+      </div>
+      {legend.rows.length === 0 ? (
+        <div style={{ color: INK_MUTED, fontSize: 14 }}>Nothing scheduled</div>
+      ) : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {legend.rows.map((row) => (
+            <li
+              key={row.key}
+              style={{ alignItems: "center", display: "flex", gap: 10, height: 32 }}
+            >
+              <span
+                aria-hidden
+                style={{
+                  background: row.fill,
+                  borderRadius: 3,
+                  flexShrink: 0,
+                  height: 12,
+                  width: 12,
+                }}
+              />
+              <span style={{ flex: 1, fontSize: 14, fontWeight: 500, minWidth: 0 }}>
+                {row.name}
+              </span>
+              <span className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13 }}>
+                {row.count}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {legend.next ? (
+        <>
+          <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1, margin: "10px 0" }} />
+          <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>Next shift</div>
+          <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{legend.next}</div>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -364,6 +497,7 @@ function HomeBand(props: HomeSideCardProps) {
           </button>
         </div>
       </div>
+      <ViewSwitch viewMode={props.viewMode} onChange={props.onViewModeChange} />
       <div style={{ alignItems: "flex-end", display: "flex", flexWrap: "wrap", gap: "8px 24px" }}>
         <Figure
           label={props.team ? "Your hours" : props.periodLabel}
@@ -413,114 +547,135 @@ function HomeBand(props: HomeSideCardProps) {
             onClick={props.onThisWeek}
             style={{ ...controlStyle, marginBottom: 2, padding: "0 12px" }}
           >
-            Current period
+            Today
           </button>
         )}
       </div>
-      <ul
-        ref={strip}
-        aria-label="Days"
-        className="dg-no-scrollbar"
-        style={{
-          display: "flex",
-          gap: 6,
-          listStyle: "none",
-          margin: "0 -16px",
-          overflowX: "auto",
-          padding: "0 16px 2px",
-          scrollbarWidth: "none",
-        }}
-      >
-        {props.rows.map((row) => {
-          const tile = toHomeDayTile(row);
-          const picked = props.pickedDate != null && row.dateKeys.includes(props.pickedDate);
-          return (
-            <li
-              key={tile.key}
-              data-today={tile.isToday ? "true" : undefined}
-              style={{ flexShrink: 0 }}
-            >
-              <button
-                type="button"
-                aria-label={rowLabel(row)}
-                aria-pressed={picked}
-                className="dg-home-week-row"
-                onClick={() => props.onPickDate?.(tile.dateKey)}
-                style={{
-                  alignItems: "flex-start",
-                  background: picked
-                    ? "rgba(255, 255, 255, 0.26)"
-                    : tile.isToday
-                      ? "rgba(255, 255, 255, 0.14)"
-                      : "rgba(255, 255, 255, 0.06)",
-                  border: picked
-                    ? "1.5px solid rgba(255, 255, 255, 0.5)"
-                    : "1.5px solid transparent",
-                  borderRadius: 10,
-                  color: "inherit",
-                  cursor: "pointer",
-                  display: "flex",
-                  flexDirection: "column",
-                  font: "inherit",
-                  gap: 2,
-                  height: 64,
-                  opacity: tile.isPast && !picked ? 0.6 : 1,
-                  padding: "7px 8px",
-                  textAlign: "left",
-                  width: tile.wide ? 132 : 76,
-                }}
+      {props.legend ? null : (
+        <ul
+          ref={strip}
+          aria-label="Days"
+          className="dg-no-scrollbar"
+          style={{
+            display: "flex",
+            gap: 6,
+            listStyle: "none",
+            margin: "0 -16px",
+            overflowX: "auto",
+            padding: "0 16px 2px",
+            scrollbarWidth: "none",
+          }}
+        >
+          {props.rows.map((row) => {
+            const tile = toHomeDayTile(row);
+            const picked = props.pickedDate != null && row.dateKeys.includes(props.pickedDate);
+            const pickDate = pickableHomeDate(row.dateKeys, props.todayKey);
+            return (
+              <li
+                key={tile.key}
+                data-today={tile.isToday ? "true" : undefined}
+                style={{ flexShrink: 0 }}
               >
-                <span
-                  className="dg-tabular-nums"
-                  style={{ color: INK_MUTED, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}
-                >
-                  {tile.head}
-                </span>
-                <span
+                <button
+                  type="button"
+                  aria-label={rowLabel(row)}
+                  aria-pressed={pickDate ? picked : undefined}
+                  className="dg-home-week-row"
+                  disabled={!pickDate}
+                  onClick={() => pickDate && props.onPickDate?.(pickDate)}
                   style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    maxWidth: "100%",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    alignItems: "flex-start",
+                    background: picked ? "rgba(255, 255, 255, 0.26)" : "rgba(255, 255, 255, 0.06)",
+                    border: picked
+                      ? "1.5px solid rgba(255, 255, 255, 0.5)"
+                      : "1.5px solid transparent",
+                    borderRadius: 10,
+                    color: "inherit",
+                    cursor: pickDate ? "pointer" : "default",
+                    display: "flex",
+                    flexDirection: "column",
+                    font: "inherit",
+                    gap: 2,
+                    height: 64,
+                    opacity: tile.isPast && !picked ? 0.6 : 1,
+                    padding: "7px 8px",
+                    textAlign: "left",
+                    width: tile.wide ? 132 : 76,
                   }}
                 >
-                  {tile.title}
-                </span>
-                {tile.dots.length > 0 || tile.hasNote ? (
-                  <span aria-hidden style={{ display: "flex", gap: 3 }}>
-                    {tile.dots.map((tone) => (
-                      <span
-                        key={tone}
-                        style={{ background: TAG_DOT[tone], borderRadius: 3, height: 6, width: 6 }}
-                      />
-                    ))}
-                    {tile.hasNote ? (
-                      <span
-                        style={{
-                          background: "var(--dg-color-on-brand-text)",
-                          borderRadius: 3,
-                          height: 6,
-                          width: 6,
-                        }}
-                      />
-                    ) : null}
+                  <span
+                    className="dg-tabular-nums"
+                    style={{
+                      color: tile.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
+                      fontSize: 12,
+                      fontWeight: tile.isToday ? 700 : 600,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {tile.head}
                   </span>
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {tile.title}
+                  </span>
+                  {tile.dots.length > 0 || tile.hasNote ? (
+                    <span aria-hidden style={{ display: "flex", gap: 3 }}>
+                      {tile.dots.map((tone) => (
+                        <span
+                          key={tone}
+                          style={{
+                            background: TAG_DOT[tone],
+                            borderRadius: 3,
+                            height: 6,
+                            width: 6,
+                          }}
+                        />
+                      ))}
+                      {tile.hasNote ? (
+                        <span
+                          style={{
+                            background: "var(--dg-color-on-brand-text)",
+                            borderRadius: 3,
+                            height: 6,
+                            width: 6,
+                          }}
+                        />
+                      ) : null}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
 
 /** The Home's floating card: the phone's header and the week, beside the page. */
 export default function HomeSideCard(props: HomeSideCardProps) {
-  if (props.stacked) return <HomeBand {...props} />;
+  return props.stacked ? <HomeBand {...props} /> : <HomeFloatingCard {...props} />;
+}
+
+function HomeFloatingCard(props: HomeSideCardProps) {
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
+  const listRef = useRef<HTMLUListElement>(null);
+  // The shift the card shows stays in view.
+  useEffect(() => {
+    const picked = listRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (picked && typeof picked.scrollIntoView === "function") {
+      picked.scrollIntoView({ block: "nearest" });
+    }
+  }, [props.pickedDate, props.rows]);
   return (
     <aside
       aria-label="Your week"
@@ -535,11 +690,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         color: "var(--dg-color-on-brand-text)",
         display: "flex",
         flexDirection: "column",
-        // Beside the page it fills the full height and scrolls inside.
+        // Beside the page it fills the full height; only its days scroll.
         flex: props.stacked ? undefined : 1,
         flexShrink: props.stacked ? 0 : 1,
         minHeight: 0,
-        overflowY: props.stacked ? undefined : "auto",
+        overflowY: props.stacked ? undefined : "hidden",
+        position: "relative",
         // Nothing on the stacked card may widen the page at narrow, zoomed widths.
         overflowX: props.stacked ? "hidden" : undefined,
         padding: "24px 24px 18px",
@@ -567,12 +723,40 @@ export default function HomeSideCard(props: HomeSideCardProps) {
         ) : null}
       </h1>
 
+      {props.onViewModeChange ? (
+        <div style={{ marginTop: 16 }}>
+          <ViewSwitch viewMode={props.viewMode} onChange={props.onViewModeChange} />
+        </div>
+      ) : null}
       <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 16 }}>
+        <div
+          className="dg-tabular-nums"
+          style={{
+            flex: 1,
+            fontSize: 14,
+            fontWeight: 600,
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {props.periodLabel}
+        </div>
+        {props.isCurrentPeriod ? null : (
+          <button
+            type="button"
+            onClick={props.onThisWeek}
+            style={{ ...controlStyle, padding: "0 10px" }}
+          >
+            Today
+          </button>
+        )}
         <button
           type="button"
           aria-label="Go to previous period"
           onClick={props.onPrev}
-          style={{ ...controlStyle, width: 34 }}
+          style={{ ...controlStyle, width: 32 }}
         >
           <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
         </button>
@@ -580,35 +764,22 @@ export default function HomeSideCard(props: HomeSideCardProps) {
           type="button"
           aria-label="Go to next period"
           onClick={props.onNext}
-          style={{ ...controlStyle, width: 34 }}
+          style={{ ...controlStyle, width: 32 }}
         >
           <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
         </button>
-        {props.isCurrentPeriod ? null : (
-          <button
-            type="button"
-            onClick={props.onThisWeek}
-            style={{ ...controlStyle, padding: "0 12px" }}
-          >
-            {props.viewMode === "week" ? "This week" : "Current period"}
-          </button>
-        )}
-      </div>
-
-      <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500, marginTop: 14 }}>
-        {props.periodLabel}
       </div>
       {props.team ? (
         <div
           data-testid="home-side-card-figures"
           style={
             props.stacked
-              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 4 }
+              ? { display: "flex", flexWrap: "wrap", gap: "8px 24px", marginTop: 14 }
               : {
                   display: "grid",
                   gap: 12,
                   gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-                  marginTop: 4,
+                  marginTop: 14,
                 }
           }
         >
@@ -626,6 +797,12 @@ export default function HomeSideCard(props: HomeSideCardProps) {
             >
               {props.hoursWhole}
               <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+            </div>
+            <div
+              className="dg-tabular-nums"
+              style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
+            >
+              {props.caption}
             </div>
           </div>
           <div
@@ -651,60 +828,91 @@ export default function HomeSideCard(props: HomeSideCardProps) {
                 <span style={{ color: INK_FAINT }}>%</span>
               </div>
             ) : (
-              <div style={{ fontSize: 20, fontWeight: 600, lineHeight: "56px" }}>
-                {props.team.setupHref ? (
-                  <Link
-                    href={props.team.setupHref}
-                    style={{ color: "inherit", textDecoration: "underline" }}
-                  >
-                    Set up
-                  </Link>
-                ) : (
-                  "Not set up"
-                )}
+              <div
+                aria-label={props.team.label}
+                style={{
+                  color: INK_FAINT,
+                  fontSize: props.stacked ? 40 : 48,
+                  fontWeight: 600,
+                  lineHeight: props.stacked ? "46px" : "56px",
+                }}
+              >
+                -
               </div>
             )}
             <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
-              {props.team.caption}
+              {props.team.setupHref ? (
+                <Link
+                  href={props.team.setupHref}
+                  style={{ color: "inherit", textDecoration: "underline" }}
+                >
+                  Set up
+                </Link>
+              ) : (
+                props.team.caption
+              )}
             </div>
           </div>
         </div>
       ) : (
-        <div
-          aria-label={props.hoursLabel}
-          className="dg-tabular-nums"
-          style={{ fontSize: 60, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: "64px" }}
-        >
-          {props.hoursWhole}
-          <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
-        </div>
+        <>
+          <div
+            aria-label={props.hoursLabel}
+            className="dg-tabular-nums"
+            style={{
+              fontSize: 60,
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              lineHeight: "64px",
+              marginTop: 10,
+            }}
+          >
+            {props.hoursWhole}
+            <span style={{ color: INK_FAINT }}>{props.hoursRest}</span>
+          </div>
+          <div
+            className="dg-tabular-nums"
+            style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}
+          >
+            {props.caption}
+          </div>
+        </>
       )}
-      <div className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>
-        {props.caption}
-      </div>
 
       <div style={{ background: "rgba(255, 255, 255, 0.18)", height: 1, margin: "14px 0 6px" }} />
       {/* The period's rows share the rest of the card's height. */}
-      <ul
-        style={{
-          display: "flex",
-          flex: props.stacked ? undefined : "1 0 auto",
-          gap: 0,
-          flexDirection: "column",
-          listStyle: "none",
-          margin: 0,
-          padding: 0,
-        }}
-      >
-        {props.rows.map((row) => (
-          <WeekRow
-            key={row.key}
-            row={row}
-            picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
-            onPick={props.onPickDate}
-          />
-        ))}
-      </ul>
+      {props.legend ? (
+        <Legend legend={props.legend} />
+      ) : (
+        <ul
+          ref={listRef}
+          className="dg-no-scrollbar"
+          style={{
+            display: "flex",
+            flex: props.stacked ? undefined : "1 1 0",
+            gap: 0,
+            flexDirection: "column",
+            listStyle: "none",
+            margin: "0 -10px",
+            minHeight: 0,
+            overflowY: props.stacked ? undefined : "auto",
+            padding: "0 10px",
+            scrollbarWidth: "none",
+          }}
+        >
+          {props.rows.map((row) => (
+            <WeekRow
+              key={row.key}
+              row={row}
+              picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
+              pickDate={pickableHomeDate(row.dateKeys, props.todayKey)}
+              onPick={props.onPickDate}
+            />
+          ))}
+        </ul>
+      )}
+      {/* The slideovers' cue: more days wait below. */}
+      <ScrollOverflowCue />
     </aside>
   );
 }
