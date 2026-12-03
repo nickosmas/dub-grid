@@ -364,6 +364,13 @@ function shiftBadge(
     return { label: "Upcoming", tone: "blue" };
   }
   if (states.length === 0) return { label: "Nothing scheduled", tone: "quiet" };
+  // A shift with no times (a General shift) is judged by its date alone.
+  if (states.every((state) => state === null)) {
+    const days = dayDelta(todayKey, dateKey);
+    if (days === 0) return { label: "Today", tone: "blue" };
+    if (days === 1) return { label: "Tomorrow", tone: "blue" };
+    if (days > 1) return { label: "Upcoming", tone: "blue" };
+  }
   return { label: "Done", tone: "quiet" };
 }
 
