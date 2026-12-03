@@ -246,7 +246,12 @@ describe("buildHomeShiftCard: shifts", () => {
   it("lists who works the same shift and focus area, with their own time when it differs", () => {
     const result = card([
       item({}),
-      item({ employeeId: "b", employeeName: "Maria S.", jobName: "Registered Nurse" }),
+      item({
+        employeeId: "b",
+        employeeUserId: "user-b",
+        employeeName: "Maria S.",
+        jobName: "Registered Nurse",
+      }),
       item({ employeeId: "a", employeeName: "Jordan P.", startTime: "07:00", endTime: "11:00" }),
       item({ employeeId: "c", employeeName: "Other Wing", focusAreaId: 99 }),
       item({ employeeId: "d", employeeName: "Sick Sam", isAbsence: true }),
@@ -255,11 +260,13 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(result.shifts[0].workingWith).toEqual([
       {
         key: "a",
+        userId: null,
         name: "Jordan P.",
         job: "Certified Nursing Assistant",
         time: "7:00 AM - 11:00 AM",
       },
-      { key: "b", name: "Maria S.", job: "Registered Nurse", time: null },
+      // The account seeds the avatar's tint, as everywhere else in the app.
+      { key: "b", userId: "user-b", name: "Maria S.", job: "Registered Nurse", time: null },
     ]);
   });
 

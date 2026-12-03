@@ -6,6 +6,8 @@ export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
 export interface HomeCardItem<Change = unknown, Note = unknown> {
   key: string;
   employeeId: string;
+  /** The person's account, which seeds their avatar's tint. */
+  employeeUserId?: string | null;
   employeeName: string;
   dateKey: string;
   isAbsence: boolean;
@@ -32,7 +34,9 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
 }
 
 export interface HomeCardMate {
+  /** The staff id. */
   key: string;
+  userId: string | null;
   name: string;
   job: string | null;
   /** Only when it differs from this shift's time. */
@@ -283,6 +287,7 @@ function workingWith(
     const differs = item.startTime !== shift.startTime || item.endTime !== shift.endTime;
     mates.push({
       key: item.employeeId,
+      userId: item.employeeUserId ?? null,
       name: item.employeeName,
       job: item.jobName,
       time: differs

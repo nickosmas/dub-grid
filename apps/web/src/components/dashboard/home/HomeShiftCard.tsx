@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
-import { getAvatarInitials } from "@/lib/utils";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import type {
   HomeCardMate,
   HomeCardShift,
@@ -350,24 +350,7 @@ function MateRow({ mate }: { mate: HomeCardMate }) {
         padding: "10px 20px",
       }}
     >
-      <span
-        aria-hidden
-        style={{
-          alignItems: "center",
-          background: "var(--dg-color-bg-secondary)",
-          borderRadius: 999,
-          color: "var(--dg-color-text-secondary)",
-          display: "flex",
-          flexShrink: 0,
-          fontSize: 12,
-          fontWeight: 600,
-          height: 32,
-          justifyContent: "center",
-          width: 32,
-        }}
-      >
-        {getAvatarInitials(mate.name)}
-      </span>
+      <PersonAvatar person={{ id: mate.key, userId: mate.userId }} name={mate.name} size={32} />
       <span style={{ minWidth: 0 }}>
         <span
           style={{
