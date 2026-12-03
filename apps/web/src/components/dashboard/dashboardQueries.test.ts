@@ -6,7 +6,9 @@ import type { OrganizationBootstrap } from "@/features/organization/client";
 import { buildPerms } from "@/features/permissions";
 import { queryKeys } from "@/lib/query-keys";
 
-import { dashboardWindows, primeDashboardQueries } from "./dashboardQueries";
+import { fetchShifts } from "@/features/schedule/client";
+
+import { dashboardWindows, loadDashboardPeriod, primeDashboardQueries } from "./dashboardQueries";
 
 vi.mock("@/features/schedule/client", () => ({
   fetchShifts: vi.fn(async () => ({})),
@@ -204,5 +206,73 @@ describe("primeDashboardQueries", () => {
     });
 
     expect(primedKeys(queryClient)).toEqual([]);
+  });
+});
+
+describe("loadDashboardPeriod", () => {
+  let queryClient: QueryClient;
+  const input = (canReadPublishHistory: boolean) => ({
+    orgId: ORG_ID,
+    isScheduler: false,
+    canReadPublishHistory,
+    assignmentLabelMap: new Map<number, string>(),
+    absenceTypeMap: new Map<number, string>(),
+    labelsKey: "|",
+    windows: dashboardWindows({
+      todayKey: "2026-10-14",
+      isUserDashboardMode: true,
+      periodStart: new Date(2026, 9, 18),
+      periodDays: 14,
+    }),
+  });
+
+  beforeEach(() => {
+    // The app's own freshness window (QueryProvider).
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    });
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    vi.clearAllMocks();
+  });
+
+  it("loads every query the Home reads for the period", async () => {
+    await loadDashboardPeriod(queryClient, input(true));
+
+    const keys = primedKeys(queryClient);
+    expect(keys.find((key) => key.includes("cells"))?.slice(4, 6)).toEqual([
+      "2026-10-04",
+      "2026-11-04",
+    ]);
+    expect(keys).toContainEqual([
+      ...queryKeys.shiftRequests.all(ORG_ID),
+      "2026-10-18",
+      "2026-10-31",
+      "all",
+      "[]",
+    ]);
+    expect(keys.some((key) => key.includes("publishHistory"))).toBe(true);
+    expect(keys.some((key) => key.includes("publishedRanges"))).toBe(true);
+    expect(keys.some((key) => key.includes("recentChanges"))).toBe(true);
+    expect(keys.some((key) => key.includes("scheduleNotes"))).toBe(true);
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .every((query) => query.state.data !== undefined),
+    ).toBe(true);
+  });
+
+  it("reuses a period already loaded and settles when a request fails", async () => {
+    await loadDashboardPeriod(queryClient, input(false));
+    expect(fetchShifts).toHaveBeenCalledTimes(1);
+    await loadDashboardPeriod(queryClient, input(false));
+    expect(fetchShifts).toHaveBeenCalledTimes(1);
+
+    queryClient.clear();
+    vi.mocked(fetchShifts).mockRejectedValueOnce(new Error("offline"));
+    await expect(loadDashboardPeriod(queryClient, input(false))).resolves.toBeUndefined();
   });
 });

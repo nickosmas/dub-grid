@@ -190,6 +190,91 @@ export function dashboardRecentChangesQueryOptions(
 }
 
 /**
+ * The period's requests in every status, as the dashboard's useShiftRequests
+ * asks for them, so a prefetch and the hook share one cache entry.
+ */
+export function dashboardShiftRequestsQueryOptions(
+  orgId: string,
+  window: DateWindow,
+  assignmentLabelMap: Map<number, string>,
+) {
+  return {
+    queryKey: shiftRequestsQueryKey(
+      orgId,
+      window.start,
+      window.end,
+      true,
+      serializeLabelMap(assignmentLabelMap),
+    ),
+    queryFn: () =>
+      fetchShiftRequests(orgId, assignmentLabelMap, {
+        startDate: window.start,
+        endDate: window.end,
+      }),
+    staleTime: 15_000,
+  };
+}
+
+export interface DashboardPeriodQueryInput {
+  orgId: string;
+  isScheduler: boolean;
+  canReadPublishHistory: boolean;
+  windows: DashboardWindows;
+  assignmentLabelMap: Map<number, string>;
+  absenceTypeMap: Map<number, string>;
+  labelsKey: string;
+}
+
+/**
+ * Everything the Home reads for one period. Resolves once each is in the
+ * cache (a failure counts as settled), so the Home can switch periods without a blank
+ * page in between.
+ */
+export async function loadDashboardPeriod(
+  queryClient: QueryClient,
+  input: DashboardPeriodQueryInput,
+): Promise<void> {
+  const { orgId, isScheduler, windows, assignmentLabelMap, absenceTypeMap, labelsKey } = input;
+  // A period already cached shows at once and refreshes behind the scenes.
+  const stale = { revalidateIfStale: true } as const;
+  await Promise.allSettled([
+    queryClient.ensureQueryData({
+      ...dashboardShiftsQueryOptions({
+        orgId,
+        isScheduler,
+        window: windows.schedule,
+        assignmentLabelMap,
+        absenceTypeMap,
+        labelsKey,
+      }),
+      ...stale,
+    }),
+    queryClient.ensureQueryData({
+      ...dashboardPublishedRangesQueryOptions(orgId, windows.publishedRanges),
+      ...stale,
+    }),
+    queryClient.ensureQueryData({
+      ...dashboardScheduleNotesQueryOptions(orgId, windows.schedule),
+      ...stale,
+    }),
+    queryClient.ensureQueryData({
+      ...dashboardRecentChangesQueryOptions(orgId, windows.recentChanges, isScheduler),
+      ...stale,
+    }),
+    queryClient.ensureQueryData({
+      ...dashboardShiftRequestsQueryOptions(orgId, windows.period, assignmentLabelMap),
+      ...stale,
+    }),
+    input.canReadPublishHistory
+      ? queryClient.ensureQueryData({
+          ...dashboardPublishHistoryQueryOptions(orgId, windows.period),
+          ...stale,
+        })
+      : null,
+  ]);
+}
+
+/**
  * Starts the dashboard's default week from the sign-in's bootstrap and
  * permissions, under the keys DashboardView reads, so the first screen does
  * not wait for the view to mount before asking. Anyone the dashboard will not
@@ -252,21 +337,9 @@ export function primeDashboardQueries(
   void queryClient.prefetchQuery(
     dashboardRecentChangesQueryOptions(orgId, windows.recentChanges, isScheduler),
   );
-  void queryClient.prefetchQuery({
-    queryKey: shiftRequestsQueryKey(
-      orgId,
-      windows.period.start,
-      windows.period.end,
-      true,
-      serializeLabelMap(assignmentLabelMap),
-    ),
-    queryFn: () =>
-      fetchShiftRequests(orgId, assignmentLabelMap, {
-        startDate: windows.period.start,
-        endDate: windows.period.end,
-      }),
-    staleTime: 15_000,
-  });
+  void queryClient.prefetchQuery(
+    dashboardShiftRequestsQueryOptions(orgId, windows.period, assignmentLabelMap),
+  );
   if (isUserDashboardMode) return;
   if (permissions.canViewDashboardAnalytics) {
     void queryClient.prefetchQuery(dashboardPublishHistoryQueryOptions(orgId, windows.period));
