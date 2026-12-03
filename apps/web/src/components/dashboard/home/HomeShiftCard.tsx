@@ -4,7 +4,6 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import Link from "next/link";
 import Modal from "@/components/Modal";
-import { shiftRequestHref } from "@/app/(app)/schedule/_lib/shift-request-link";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import { getAvatarInitials } from "@/lib/utils";
 import type {
@@ -571,20 +570,6 @@ export default function HomeShiftCard({
       ) : null}
 
       {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
-      {card.actions.drop || card.actions.swap ? (
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-          {card.actions.drop ? (
-            <Link className="dg-btn dg-btn-secondary" href={shiftRequestHref(card.dateKey, "drop")}>
-              Drop shift
-            </Link>
-          ) : null}
-          {card.actions.swap ? (
-            <Link className="dg-btn dg-btn-primary" href={shiftRequestHref(card.dateKey, "swap")}>
-              Swap
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
 
       {card.kind === "shifts" && (card.next || card.published || card.approvedBy) ? (
         <div

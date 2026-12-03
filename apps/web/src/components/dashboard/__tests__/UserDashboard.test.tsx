@@ -540,7 +540,7 @@ describe("UserDashboard", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers Drop shift and Swap on a shift ahead, or the request already made", async () => {
+  it("leaves Drop shift and Swap to the Schedule, and shows the request already made", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-05-08T10:00:00.000Z"));
     try {
@@ -567,14 +567,8 @@ describe("UserDashboard", () => {
 
       const { unmount } = render(<UserDashboard {...base} />);
       let shiftCard = screen.getByTestId("home-shift-card");
-      expect(within(shiftCard).getByRole("link", { name: "Drop shift" })).toHaveAttribute(
-        "href",
-        `/schedule?date=${tomorrowKey}&request=drop`,
-      );
-      expect(within(shiftCard).getByRole("link", { name: "Swap" })).toHaveAttribute(
-        "href",
-        `/schedule?date=${tomorrowKey}&request=swap`,
-      );
+      expect(within(shiftCard).queryByRole("link", { name: "Drop shift" })).not.toBeInTheDocument();
+      expect(within(shiftCard).queryByRole("link", { name: "Swap" })).not.toBeInTheDocument();
       expect(within(shiftCard).getByTestId("home-shift-card-published")).toHaveTextContent(
         /^Published May 1 at/,
       );
