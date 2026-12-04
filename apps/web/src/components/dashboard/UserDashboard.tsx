@@ -611,10 +611,13 @@ export default function UserDashboard(props: DashboardContentProps) {
     enabled: actorIds.length > 0,
     staleTime: 5 * 60_000,
   });
-  const actorNames = useMemo(
-    () => new Map(Object.entries(actorNamesQuery.data?.names ?? {})),
-    [actorNamesQuery.data],
-  );
+  // The viewer's own publish or approval reads "by you".
+  const viewerUserId = currentEmployee?.userId ?? null;
+  const actorNames = useMemo(() => {
+    const names = new Map(Object.entries(actorNamesQuery.data?.names ?? {}));
+    if (viewerUserId) names.set(viewerUserId, "you");
+    return names;
+  }, [actorNamesQuery.data, viewerUserId]);
   const homeCard = useMemo(
     () =>
       buildHomeShiftCard({
