@@ -1,12 +1,12 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileText } from "../../../shared/theme/tokens";
+import { mobileSpace, mobileText } from "../../../shared/theme/tokens";
 import { CallOffStripes } from "./CallOffBar";
 
 /**
- * An absence beside a shift, as the call-off bar draws it: a striped swatch
- * and the absence's name in red, so it never reads as a job pill.
+ * An absence beside a shift, as the call-off bar draws it: a small striped
+ * square and the absence's name in red, so it never reads as a job pill.
  */
 export function AbsenceMark({ label, inverse = false }: { label: string; inverse?: boolean }) {
   const colors = useMobileColors();
@@ -28,6 +28,6 @@ export function AbsenceMark({ label, inverse = false }: { label: string; inverse
 
 const styles = StyleSheet.create({
   label: { ...mobileText.label, flexShrink: 1 },
-  root: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 4 },
-  swatch: { borderRadius: 4, height: 8, overflow: "hidden", width: 16 },
+  root: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: mobileSpace.xs },
+  swatch: { borderRadius: 3, height: 12, overflow: "hidden", width: 12 },
 });

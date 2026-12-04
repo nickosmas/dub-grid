@@ -1233,6 +1233,12 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.bodyStrong,
       color: mobileColors.textSubtle,
     },
+    teamMemberTimeRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+    },
     teamMemberSplitBadgeRow: {
       alignItems: "flex-start",
     },

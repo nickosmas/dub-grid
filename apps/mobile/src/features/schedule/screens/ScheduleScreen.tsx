@@ -2224,7 +2224,7 @@ function TeamShiftMemberRow({
   // A worked cell's absence for the rest of the day follows the shift's pill.
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, entry);
   const rolePill =
-    roleChip || isMentored || restOfDayChip ? (
+    roleChip || isMentored ? (
       <View
         onLayout={(event) => {
           // Stacked, the row stretches to the column; only beside the name is
@@ -2235,10 +2235,7 @@ function TeamShiftMemberRow({
         }}
         style={[styles.teamMemberRoleRow, stackRolePill && styles.teamMemberRoleRowStacked]}
       >
-        {roleChip || isMentored ? (
-          <JobPill chip={roleChip} compact eyebrowDisplay="outside" isMentored={isMentored} />
-        ) : null}
-        {restOfDayChip ? <AbsenceMark label={restOfDayChip.label} /> : null}
+        <JobPill chip={roleChip} compact eyebrowDisplay="outside" isMentored={isMentored} />
       </View>
     ) : null;
 
@@ -2299,7 +2296,14 @@ function TeamShiftMemberRow({
             </View>
             {stackRolePill ? null : rolePill}
           </View>
-          {memberTimeRange ? <Text style={styles.teamMemberTime}>{memberTimeRange}</Text> : null}
+          {memberTimeRange || restOfDayChip ? (
+            <View style={styles.teamMemberTimeRow}>
+              {memberTimeRange ? (
+                <Text style={styles.teamMemberTime}>{memberTimeRange}</Text>
+              ) : null}
+              {restOfDayChip ? <AbsenceMark label={restOfDayChip.label} /> : null}
+            </View>
+          ) : null}
           <ScheduleNoteLabels notes={notes} />
           {splitChipLabel ? (
             <View style={styles.teamMemberSplitBadgeRow}>

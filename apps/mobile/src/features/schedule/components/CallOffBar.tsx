@@ -22,26 +22,33 @@ type Piece = { gap: false; stretch: CallOffStretch } | { gap: true; start: numbe
 const STRIPE_PERIOD = 5 * Math.SQRT2;
 const STRIPE_WIDTH = 2 * Math.SQRT2;
 
-function stripePath(width: number): string {
+function stripePath(width: number, height: number): string {
   const parts: string[] = [];
-  for (let x = -BAR_HEIGHT; x < width; x += STRIPE_PERIOD) {
+  for (let x = -height; x < width; x += STRIPE_PERIOD) {
     parts.push(
-      `M${x} ${BAR_HEIGHT}L${x + BAR_HEIGHT} 0H${x + BAR_HEIGHT + STRIPE_WIDTH}L${x + STRIPE_WIDTH} ${BAR_HEIGHT}Z`,
+      `M${x} ${height}L${x + height} 0H${x + height + STRIPE_WIDTH}L${x + STRIPE_WIDTH} ${height}Z`,
     );
   }
   return parts.join("");
 }
 
+/** Fills its parent with the absence's stripes. */
 export function CallOffStripes({ color, tint }: { color: string; tint: string }) {
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   return (
     <View
-      onLayout={(event) => setWidth(Math.ceil(event.nativeEvent.layout.width))}
+      onLayout={(event) => {
+        const width = Math.ceil(event.nativeEvent.layout.width);
+        const height = Math.ceil(event.nativeEvent.layout.height);
+        setSize((current) =>
+          current.width === width && current.height === height ? current : { width, height },
+        );
+      }}
       style={[StyleSheet.absoluteFill, { backgroundColor: tint }]}
     >
-      {width > 0 ? (
-        <Svg height={BAR_HEIGHT} width={width}>
-          <Path d={stripePath(width)} fill={color} />
+      {size.width > 0 && size.height > 0 ? (
+        <Svg height={size.height} width={size.width}>
+          <Path d={stripePath(size.width, size.height)} fill={color} />
         </Svg>
       ) : null}
     </View>
