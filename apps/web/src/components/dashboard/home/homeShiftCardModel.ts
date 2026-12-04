@@ -39,8 +39,9 @@ export interface HomeCardMate {
   userId: string | null;
   name: string;
   job: string | null;
-  /** Only when it differs from this shift's time. */
-  time: string | null;
+  mentored: boolean;
+  /** Their schedule notes on this shift, drawn as the shift's own are. */
+  notes: readonly unknown[];
 }
 
 export interface HomeCardShift<Change = unknown, Note = unknown> {
@@ -284,15 +285,14 @@ function workingWith(
       continue;
     }
     seen.add(item.employeeId);
-    const differs = item.startTime !== shift.startTime || item.endTime !== shift.endTime;
     mates.push({
       key: item.employeeId,
       userId: item.employeeUserId ?? null,
       name: item.employeeName,
+      // Only the job, as on the phone; a default job names none.
       job: item.jobName,
-      time: differs
-        ? formatHomeShiftTime(item.dateKey, item.startTime, item.endTime) || null
-        : null,
+      mentored: item.isMentored,
+      notes: item.notes,
     });
   }
   return mates;
@@ -550,8 +550,8 @@ function buildBaseCard<Change, Note>(
 }
 
 /**
- * The day the card opens on: today while a shift is on or still ahead, else the
- * next day with a shift, else today.
+ * The day the card opens on: today while a shift is on or still ahead or when
+ * today has an absence, else the next day with a shift, else today.
  */
 export function defaultHomeCardDate(
   items: readonly HomeCardItem[],
@@ -569,6 +569,15 @@ export function defaultHomeCardDate(
         : false;
     });
   if (open) return open.dateKey;
+  // A day off or an absence today is today's news, not a reason to skip ahead.
+  const absentToday = items.some(
+    (item) =>
+      item.employeeId === viewerId &&
+      item.dateKey === todayKey &&
+      item.isAbsence &&
+      !item.isDeletedHistory,
+  );
+  if (absentToday) return todayKey;
   const ahead = mine
     .map((item) => item.dateKey)
     .filter((date) => date > todayKey)
