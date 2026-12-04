@@ -17,7 +17,7 @@ import {
   type CoverageSkippedRecurring,
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
-import { CircleCheck, Loader } from "lucide-react";
+import { CircleCheck, History, Loader } from "lucide-react";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
 
@@ -476,6 +476,8 @@ interface ScheduleBuildSectionProps {
   skippedWords?: SkippedWords;
   /** No shift in scope is short, so there is nothing to build. */
   allStaffed?: boolean;
+  /** Every day in scope is before today, so nothing can be built. */
+  periodPassed?: boolean;
   /** Selects a still-short shift's cell in the matrix. */
   onSelectCell?: (rowKey: string, dateKey: string) => void;
   /** Whether a build may give someone a sixth day in a row; the option is left out without a handler. */
@@ -498,6 +500,11 @@ function LeftOut({ preview, words }: { preview: CoverageBuildPreview; words?: Sk
 export const ALL_STAFFED_TITLE = "Every shift is staffed";
 export const ALL_STAFFED_NOTE =
   "There's nothing for Auto-build to do in this period. To build it again from the start, clear it with bulk delete first.";
+
+/** Shown in place of the points when every day in scope is before today. */
+export const PERIOD_PASSED_TITLE = "This period has passed";
+export const PERIOD_PASSED_NOTE =
+  "Auto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.";
 
 /** Under a build's result: a build only fills. */
 export const KEEPS_SCHEDULED = "Everyone already scheduled stays as is.";
@@ -670,6 +677,7 @@ export function ScheduleBuildSection({
   skippedWords,
   onSelectCell,
   allStaffed = false,
+  periodPassed = false,
   allowSixthDay = false,
   onAllowSixthDayChange,
   excluded = [],
@@ -763,6 +771,20 @@ export function ScheduleBuildSection({
             </Button>
           )}
         </>
+      ) : periodPassed && state.status === "idle" ? (
+        <div className="dg-cc-note" role="status">
+          <History
+            size={16}
+            aria-hidden
+            className="mt-px shrink-0 text-[var(--dg-color-text-muted)]"
+          />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold text-[var(--dg-color-text-primary)]">
+              {PERIOD_PASSED_TITLE}
+            </span>
+            <span>{PERIOD_PASSED_NOTE}</span>
+          </div>
+        </div>
       ) : allStaffed && state.status === "idle" ? (
         <div className="dg-cc-note" role="status">
           <CircleCheck

@@ -188,7 +188,10 @@ one it names.
   line or Changes since publish while the draft matches what staff see, and
   with no shift short Auto-build offers no build and says why: every shift is
   staffed, nothing to do, and bulk delete clears a period to build again. Days that have started carry no short or over color
-  (2026-11-30).
+  (2026-11-30). When every day on screen is before today, Auto-build says the
+  period has passed and points to Correct this day, and Import Previous
+  Schedule, Fill from Recurring Schedules and Bulk Delete are off with that
+  reason (2026-12-03).
 - Scheduling by hand, a person's shift and job preferences show only in their
   shift editor: an info banner at the top of the picker, a "Preferred" or
   "Only" tag on the shift group, and, once a pick goes outside an Only

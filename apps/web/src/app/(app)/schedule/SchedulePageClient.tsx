@@ -6955,6 +6955,7 @@ function SchedulerContent({
       endDate: addDays(weekStart, spanWeeks * 7 - 1),
     };
   }, [spanWeeks, monthStart, weekStart]);
+  const periodPassed = formatDateKey(getAutoFillRange().endDate) < todayKey;
 
   // Preview: count how many slots would be filled, then show confirmation dialog
   const handleAutoFillPreview = useCallback(async () => {
@@ -9931,6 +9932,7 @@ function SchedulerContent({
                 hasVisibleGridRows={dates.length > 0 && filteredEmployees.length > 0}
                 hasVisibleScheduleEntries={hasVisibleScheduleEntries}
                 hasRemovableVisibleEntries={visibleBulkDeleteTargets.length > 0}
+                periodPassed={periodPassed}
               />
               <div
                 data-tour="schedule-timezone-clocks"

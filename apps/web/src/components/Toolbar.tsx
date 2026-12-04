@@ -121,6 +121,8 @@ interface ToolbarProps {
   hasVisibleScheduleEntries?: boolean;
   /** When false, disables the bulk-delete entry point while still allowing exit. */
   hasRemovableVisibleEntries?: boolean;
+  /** Every day on screen is before today, so nothing can fill or clear it. */
+  periodPassed?: boolean;
 }
 
 /* ── Clear search button ── */
@@ -343,6 +345,9 @@ function ShiftRequestsButton({
   );
 }
 
+/** Under the fills and Bulk Delete when they're off: none touches a day before today. */
+export const PERIOD_PASSED_NOTE = "This period has passed, so it can't be filled or cleared.";
+
 function ToolsMenu({
   triggerRef,
   onClose,
@@ -362,6 +367,7 @@ function ToolsMenu({
   scheduleEntryActionsDisabled,
   scheduleTargetActionsDisabled,
   bulkDeleteDisabled,
+  periodPassed = false,
 }: {
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -383,6 +389,7 @@ function ToolsMenu({
   scheduleEntryActionsDisabled?: boolean;
   scheduleTargetActionsDisabled?: boolean;
   bulkDeleteDisabled?: boolean;
+  periodPassed?: boolean;
 }) {
   // Opening this menu is the earliest signal that a print is coming, and the
   // options modal is a separate chunk. Warming it here usually means the click
@@ -507,7 +514,7 @@ function ToolsMenu({
           >
             <MenuItem
               data-tour="toolbar-autofill"
-              disabled={scheduleTargetActionsDisabled || isApplyingRecurring}
+              disabled={scheduleTargetActionsDisabled || periodPassed || isApplyingRecurring}
               onClick={() => onApplyRecurring()}
             >
               <ButtonLoading
@@ -543,7 +550,7 @@ function ToolsMenu({
           <Hint content={hint("Copy shifts from the previous period into this one")} side="left">
             <MenuItem
               data-tour="toolbar-import"
-              disabled={scheduleTargetActionsDisabled || isImportingPrevious}
+              disabled={scheduleTargetActionsDisabled || periodPassed || isImportingPrevious}
               onClick={() => onImportPrevious()}
             >
               <ButtonLoading
@@ -556,6 +563,13 @@ function ToolsMenu({
             </MenuItem>
           </Hint>
         )}
+
+        {periodPassed &&
+          (onBulkDeleteToggle ||
+            (canApplyRecurringSchedule && onApplyRecurring) ||
+            (canImportPrevious && onImportPrevious)) && (
+            <p className="dg-menu-note">{PERIOD_PASSED_NOTE}</p>
+          )}
       </MenuContent>
     </Menu>
   );
@@ -598,6 +612,7 @@ export default function Toolbar({
   hasVisibleGridRows,
   hasVisibleScheduleEntries,
   hasRemovableVisibleEntries,
+  periodPassed = false,
 }: ToolbarProps) {
   const isMobile = useMediaQuery(MOBILE);
   const isTablet = useMediaQuery(TABLET);
@@ -688,7 +703,7 @@ export default function Toolbar({
   const hasBulkDeleteEntries = hasRemovableVisibleEntries ?? hasScheduleEntries;
   const scheduleEntryActionsDisabled = !hasScheduleEntries;
   const scheduleTargetActionsDisabled = !hasGridRows;
-  const bulkDeleteDisabled = !isBulkDeleteMode && !hasBulkDeleteEntries;
+  const bulkDeleteDisabled = !isBulkDeleteMode && (!hasBulkDeleteEntries || periodPassed);
 
   // `hideTwoWeek` already covers every width a phone can be, and the page
   // resolves the span to match. Filtering on `isMobile` separately once left
@@ -927,6 +942,7 @@ export default function Toolbar({
               scheduleEntryActionsDisabled={scheduleEntryActionsDisabled}
               scheduleTargetActionsDisabled={scheduleTargetActionsDisabled}
               bulkDeleteDisabled={bulkDeleteDisabled}
+              periodPassed={periodPassed}
             />
           )}
         </div>
@@ -1372,6 +1388,7 @@ export default function Toolbar({
               scheduleEntryActionsDisabled={scheduleEntryActionsDisabled}
               scheduleTargetActionsDisabled={scheduleTargetActionsDisabled}
               bulkDeleteDisabled={bulkDeleteDisabled}
+              periodPassed={periodPassed}
             />
           )}
         </div>
