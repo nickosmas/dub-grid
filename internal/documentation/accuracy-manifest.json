@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:73f8519a3b7e6c950a7a773c67665ab4f8166f3f98fe03458adcd6093b44c958"
+      "evidenceFingerprint": "sha256:a4c04be20653463c30eca05038df513d7dfdaaacbc90ac3acff17ef0de6fef01"
     },
     {
       "id": "draft-publish",
@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:47d0fd70c013e9cba70870477e6c3c787fe8b5bcf9846f699eeb3f195536fffb"
+      "evidenceFingerprint": "sha256:357c28c5a70472f98bdb2a703ce24c153cf6561f96ff86ebdc1868d697e4d79b"
     },
     {
       "id": "recurring-shifts",
@@ -1603,7 +1603,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:381cd278aab0d32c0d22f27f1ae8a6ffd982b0a292c1cea9d5078df51e15e338"
+      "evidenceFingerprint": "sha256:1c7f7a4a5642ab0ba5ba27e0b05035a617d424f08e2cadc064d1ac9153126f3c"
     },
     {
       "id": "privacy-controls",

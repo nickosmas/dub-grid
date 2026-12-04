@@ -210,9 +210,12 @@ export function workLimitLineText(line: WorkLimitLine): string {
     : `${line.amount}, ${line.dates}`;
 }
 
-/** "a work limit", "3 work limits". */
-export function workLimitCount(breaks: ReadonlyArray<WorkLimitBreak>): string {
-  return breaks.length === 1 ? "a work limit" : `${breaks.length} work limits`;
+/**
+ * "a work limit" or "these work limits". No count: a week's days and hours
+ * share a line, so a count of limits would disagree with the lines under it.
+ */
+export function workLimitsPhrase(breaks: ReadonlyArray<WorkLimitBreak>): string {
+  return breaks.length === 1 ? "a work limit" : "these work limits";
 }
 
 /**
@@ -234,7 +237,7 @@ export function describeApprovalWorkLimits(
       return [`Approving gives ${name} ${workLimitLineText(lines[0])}.`];
     }
     return [
-      `Approving puts ${name} over ${workLimitCount(breaks)}:`,
+      `Approving puts ${name} over ${workLimitsPhrase(breaks)}:`,
       ...lines.map(workLimitLineText),
     ];
   });
