@@ -263,7 +263,8 @@ function WeekRow({
         disabled={!pickable}
         onClick={() => pickDate && onPick?.(pickDate)}
         style={{
-          alignItems: "flex-start",
+          // A row stretched to fill the card keeps its spare space even above and below.
+          alignItems: "center",
           background: wash,
           border: row.claimOutline
             ? "1.5px dashed rgba(251, 191, 36, 0.85)"
