@@ -673,7 +673,19 @@ function TimeLine({
         {time}
       </span>
       {countdown ? (
-        <span style={{ color: TONE[tone].fg, fontSize: 13, fontWeight: 600 }}>{countdown}</span>
+        <>
+          {/* A faint dotted leader joins the time to its countdown. */}
+          <span
+            aria-hidden
+            style={{
+              alignSelf: "center",
+              borderBottom: "2px dotted var(--dg-color-border-strong)",
+              flex: "1 1 24px",
+              minWidth: 24,
+            }}
+          />
+          <span style={{ color: TONE[tone].fg, fontSize: 13, fontWeight: 600 }}>{countdown}</span>
+        </>
       ) : null}
     </div>
   );
