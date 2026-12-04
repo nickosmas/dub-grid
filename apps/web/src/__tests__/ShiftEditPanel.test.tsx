@@ -2474,7 +2474,8 @@ describe("ShiftEditPanel", () => {
       );
     });
 
-    it("shows Before and After only when a shift that was there is changed", () => {
+    it("folds Before and After under Changes when a shift that was there is changed", async () => {
+      const user = userEvent.setup();
       const base = {
         currentShift: "D",
         currentAssignmentIds: [1],
@@ -2495,8 +2496,15 @@ describe("ShiftEditPanel", () => {
           vi.fn(),
         ),
       );
+      expect(screen.queryByText("Before")).not.toBeInTheDocument();
+      const changes = screen.getByRole("button", { name: "Changes" });
+      expect(changes).toHaveAttribute("aria-expanded", "false");
+      await user.click(changes);
+      expect(changes).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText("Before")).toBeInTheDocument();
       expect(screen.getByText("After")).toBeInTheDocument();
+      await user.click(changes);
+      expect(screen.queryByText("Before")).not.toBeInTheDocument();
     });
 
     it("shows no Before and After for a shift on an empty day", () => {
@@ -2514,6 +2522,7 @@ describe("ShiftEditPanel", () => {
       );
       expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
       expect(screen.queryByText("Before")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Changes" })).toBeNull();
     });
 
     it("shows no Before and After for an added absence, and Discard undoes it", async () => {
