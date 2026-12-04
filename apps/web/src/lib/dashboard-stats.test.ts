@@ -55,6 +55,15 @@ describe("buildActivityFeed", () => {
     expect(feed.some((item) => item.description.includes("2026-05-12"))).toBe(false);
   });
 
+  it("says You for the viewer's own publish", () => {
+    const feed = buildActivityFeed([publish()], [], [], 100, {
+      userId: "profile-1",
+      empId: null,
+    });
+
+    expect(feed[0]?.description).toBe("You published the schedule · No shift changes");
+  });
+
   it("falls back to the recorded count and a nameless publish", () => {
     const { publishedByName: _name, ...entry } = publish({ changeCount: 12 });
     const feed = buildActivityFeed([entry], [], []);

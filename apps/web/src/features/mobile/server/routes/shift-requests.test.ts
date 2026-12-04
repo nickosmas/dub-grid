@@ -207,6 +207,7 @@ describe("mobile shift-requests route", () => {
       {},
       {
         orgId: "org-1",
+        viewerUserId: expect.any(String),
         employeeId: "emp-1",
         startDate: expect.any(String),
         endDate: expect.any(String),
@@ -272,6 +273,7 @@ describe("mobile shift-requests route", () => {
       {},
       {
         orgId: "org-1",
+        viewerUserId: expect.any(String),
         employeeId: "emp-1",
         startDate: "2026-04-19",
         endDate: "2026-04-25",
@@ -907,6 +909,7 @@ describe("mobile shift-requests route", () => {
     expect(response.status).toBe(200);
     expect(fetchMobileScheduleEntries).toHaveBeenCalledWith(expect.anything(), {
       orgId: "org-1",
+      viewerUserId: expect.any(String),
       absenceViewer: expect.objectContaining({ showAbsenceNames: true }),
       startDate: "2026-04-19",
       endDate: "2026-04-25",
