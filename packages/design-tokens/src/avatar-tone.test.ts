@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAvatarTone, resolveAvatarSeed } from "./avatar-tone";
+import { AVATAR_PALETTE_SIZE, getAvatarTone, resolveAvatarSeed } from "./avatar-tone";
 
 function channels(hex: string): [number, number, number] {
   const normalized = hex.replace("#", "");
@@ -48,7 +48,7 @@ function deltaE(hexA: string, hexB: string): number {
 const MIN_AA_CONTRAST = 4.5;
 /** Below this, two chips read as the same color at avatar size. */
 const MIN_DELTA_E = 0.05;
-const PALETTE_SIZE = 16;
+const PALETTE_SIZE = 24;
 
 /** Enough seeds to land on every slot, since the palette itself is private. */
 const SAMPLE_SEEDS = Array.from({ length: 400 }, (_, i) => `staff-${i}`);
@@ -94,6 +94,21 @@ describe.each([
 describe("getAvatarTone", () => {
   it("is deterministic for a given seed", () => {
     expect(getAvatarTone("employee-42")).toEqual(getAvatarTone("employee-42"));
+  });
+
+  it("uses a stored color over the seed's hash", () => {
+    const stored = Array.from({ length: AVATAR_PALETTE_SIZE }, (_, color) =>
+      getAvatarTone("same-seed", false, color),
+    );
+    expect(new Set(stored.map((tone) => tone.backgroundColor)).size).toBe(PALETTE_SIZE);
+    expect(getAvatarTone("same-seed", false, 0)).toEqual(getAvatarTone("other-seed", false, 0));
+  });
+
+  it("falls back to the seed's hash for a missing or out-of-range color", () => {
+    const hashed = getAvatarTone("employee-42");
+    for (const color of [null, undefined, -1, AVATAR_PALETTE_SIZE, 2.5]) {
+      expect(getAvatarTone("employee-42", false, color)).toEqual(hashed);
+    }
   });
 
   it("gives a seed the same slot in both themes", () => {

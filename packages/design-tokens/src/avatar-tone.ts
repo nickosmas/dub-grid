@@ -22,92 +22,135 @@ type AvatarHue = {
  * draws this same chip, presence included, so someone looks the same in the
  * people table, on their own profile, and beside a cell they are editing.
  *
- * Sixteen softened colors from the approved avatar preview, spanning bright,
- * earthy, and neutral hues. A few dark fills have small lightness adjustments
- * to preserve the existing perceptual-distance threshold. Tests hold every
- * text/background pairing at WCAG AA (>=4.5:1), with at least 0.05 OKLab
- * deltaE between every pair of fills.
+ * Palette B2 (owner, 2026-12-03): a light and a stronger pastel for each of
+ * eleven color families, then stone and slate, all with dark initials.
+ * Neighboring families alternate lightness so every pair of fills stays at
+ * least 0.05 OKLab deltaE apart in both themes; tests also hold every
+ * text/background pair at WCAG AA.
+ *
+ * A staff member's stored `employees.avatar_color` is an index into this
+ * array, so entries may be restyled but never reordered or removed.
  */
 const AVATAR_HUES: AvatarHue[] = [
   {
-    name: "cornflower",
-    light: { background: "#A3C5FB", border: "#82AAE6", text: "#173D75" },
-    dark: { background: "#1F5BAB", border: "#3876D0", text: "#D0E2FC" },
+    name: "red light",
+    light: { background: "#FED4D1", border: "#FCB8B5", text: "#733A39" },
+    dark: { background: "#8F5755", border: "#A96E6C", text: "#FFEDEC" },
   },
   {
-    name: "sunflower",
-    light: { background: "#F6DC70", border: "#D7BD4F", text: "#59440B" },
-    dark: { background: "#795D11", border: "#AA9038", text: "#FFF6CC" },
+    name: "red",
+    light: { background: "#FEA28C", border: "#EA8F7A", text: "#693327" },
+    dark: { background: "#7A3526", border: "#934C3C", text: "#EED0C9" },
   },
   {
-    name: "terracotta",
-    light: { background: "#F2A890", border: "#DB8870", text: "#612719" },
-    dark: { background: "#9B462F", border: "#BC644B", text: "#FFE8DF" },
+    name: "orange light",
+    light: { background: "#FEC1A5", border: "#EAAE92", text: "#703E25" },
+    dark: { background: "#7D4D36", border: "#96644C", text: "#F0D4C8" },
   },
   {
-    name: "sea glass",
-    light: { background: "#87EACB", border: "#64C6A8", text: "#14503F" },
-    dark: { background: "#23735C", border: "#33977D", text: "#D7FFF0" },
+    name: "orange",
+    light: { background: "#E69D63", border: "#D28A50", text: "#592E04" },
+    dark: { background: "#613201", border: "#7D450F", text: "#EAD2C1" },
   },
   {
-    name: "lilac",
-    light: { background: "#D7AFF3", border: "#BB8EDC", text: "#512467" },
-    dark: { background: "#7C3D9C", border: "#995EBB", text: "#F4E3FF" },
+    name: "yellow light",
+    light: { background: "#F7DDA3", border: "#E3C990", text: "#60490C" },
+    dark: { background: "#7C6633", border: "#947D4A", text: "#FEF4DE" },
   },
   {
-    name: "moss",
-    light: { background: "#B8C780", border: "#9BAA62", text: "#354116" },
-    dark: { background: "#566A27", border: "#778E44", text: "#EEF6CC" },
+    name: "yellow",
+    light: { background: "#D1BE63", border: "#BEAB4F", text: "#514501" },
+    dark: { background: "#5A4D02", border: "#73630A", text: "#DDD8BE" },
   },
   {
-    name: "candy pink",
-    light: { background: "#F8AACD", border: "#E086AE", text: "#721F47" },
-    dark: { background: "#9C3768", border: "#BD5888", text: "#FFE3F1" },
+    name: "lime light",
+    light: { background: "#CBD99E", border: "#B8C68B", text: "#48531B" },
+    dark: { background: "#56612E", border: "#6D7844", text: "#DEE5CB" },
   },
   {
-    name: "glacier",
-    light: { background: "#94E2F9", border: "#6BC6E0", text: "#154F61" },
-    dark: { background: "#21738C", border: "#3C93AC", text: "#E2F8FF" },
+    name: "lime",
+    light: { background: "#96BF70", border: "#84AB5D", text: "#2E4514" },
+    dark: { background: "#2C4A01", border: "#41601E", text: "#CFDDC5" },
   },
   {
-    name: "apricot",
-    light: { background: "#FAC783", border: "#DFAA61", text: "#673B0A" },
-    dark: { background: "#945916", border: "#BD833B", text: "#FFEED2" },
+    name: "green light",
+    light: { background: "#BEEFC0", border: "#ABDBAD", text: "#2D5931" },
+    dark: { background: "#4C754F", border: "#638D65", text: "#EBFFEC" },
   },
   {
-    name: "denim",
-    light: { background: "#9FB7D2", border: "#809DBD", text: "#253D57" },
-    dark: { background: "#33557F", border: "#51759F", text: "#E3EFFF" },
+    name: "green",
+    light: { background: "#79D4A1", border: "#65C18F", text: "#145234" },
+    dark: { background: "#015D38", border: "#24744D", text: "#C5DFCF" },
   },
   {
-    name: "pistachio",
-    light: { background: "#D7EC85", border: "#BACF66", text: "#465411" },
-    dark: { background: "#799035", border: "#8CA844", text: "#202020" },
+    name: "teal light",
+    light: { background: "#97E3CF", border: "#84CFBC", text: "#025B4B" },
+    dark: { background: "#206859", border: "#3B8070", text: "#CAE9E0" },
   },
   {
-    name: "cocoa",
-    light: { background: "#D3A988", border: "#B88C6B", text: "#472A15" },
-    dark: { background: "#7E4E2C", border: "#A26E47", text: "#FFECDA" },
+    name: "teal",
+    light: { background: "#40C7BD", border: "#21B3AA", text: "#014743" },
+    dark: { background: "#014A46", border: "#01635D", text: "#BFDFDC" },
   },
   {
-    name: "lagoon",
-    light: { background: "#74CFD1", border: "#55B1B5", text: "#10454B" },
-    dark: { background: "#18696F", border: "#358F97", text: "#D7FBFF" },
+    name: "cyan light",
+    light: { background: "#9FEFFA", border: "#8BDCE6", text: "#005860" },
+    dark: { background: "#27757E", border: "#428D96", text: "#EBFCFF" },
   },
   {
-    name: "oat",
-    light: { background: "#E6CCAC", border: "#CAAD87", text: "#584022" },
-    dark: { background: "#886A43", border: "#A5855C", text: "#FFF2DF" },
+    name: "cyan",
+    light: { background: "#57CFEF", border: "#40BCDB", text: "#004E5E" },
+    dark: { background: "#005769", border: "#006F85", text: "#BFDEE7" },
   },
   {
-    name: "jade",
-    light: { background: "#88DF9D", border: "#59C57D", text: "#13592B" },
-    dark: { background: "#1F6035", border: "#288046", text: "#C6EACD" },
+    name: "blue light",
+    light: { background: "#9CDAFE", border: "#89C7EA", text: "#125472" },
+    dark: { background: "#29617E", border: "#417997", text: "#C8E3F2" },
   },
   {
-    name: "silver",
-    light: { background: "#C0C5CD", border: "#A3AAB6", text: "#3F4754" },
-    dark: { background: "#494E5A", border: "#606977", text: "#DDE0E4" },
+    name: "blue",
+    light: { background: "#6FB6F4", border: "#5CA3E0", text: "#0D3D61" },
+    dark: { background: "#00436F", border: "#1A5989", text: "#C5DAEE" },
+  },
+  {
+    name: "indigo light",
+    light: { background: "#D8DDFF", border: "#C1C8FE", text: "#444878" },
+    dark: { background: "#5F6494", border: "#767CAD", text: "#EFF1FF" },
+  },
+  {
+    name: "indigo",
+    light: { background: "#BEB1FF", border: "#AB9EEE", text: "#463C6C" },
+    dark: { background: "#4E417F", border: "#645898", text: "#D7D4EE" },
+  },
+  {
+    name: "purple light",
+    light: { background: "#DAC5FD", border: "#C7B2E9", text: "#554271" },
+    dark: { background: "#63507E", border: "#7A6796", text: "#DFD6EF" },
+  },
+  {
+    name: "purple",
+    light: { background: "#CA99E3", border: "#B787CF", text: "#492C57" },
+    dark: { background: "#522D64", border: "#69437C", text: "#E0D1E8" },
+  },
+  {
+    name: "pink light",
+    light: { background: "#FECEF4", border: "#EDB9E2", text: "#673B5F" },
+    dark: { background: "#83587B", border: "#9C6F93", text: "#FFEBFA" },
+  },
+  {
+    name: "pink",
+    light: { background: "#F39FCD", border: "#DF8CBA", text: "#63324E" },
+    dark: { background: "#723458", border: "#8B4A6F", text: "#EACFDC" },
+  },
+  {
+    name: "stone",
+    light: { background: "#D8CCBC", border: "#C4B9A9", text: "#664610" },
+    dark: { background: "#5F574C", border: "#766D62", text: "#E9D8C2" },
+  },
+  {
+    name: "slate",
+    light: { background: "#B3BFCE", border: "#A1ACBB", text: "#25466F" },
+    dark: { background: "#3F4955", border: "#545F6C", text: "#C8D9EF" },
   },
 ];
 
@@ -119,7 +162,13 @@ function hashSeed(value: string): number {
   return Math.abs(hash);
 }
 
-function hueFor(seed: string): AvatarHue {
+/** How many colors a stored `avatar_color` can name (0 to this minus one). */
+export const AVATAR_PALETTE_SIZE = AVATAR_HUES.length;
+
+function hueFor(seed: string, color: number | null | undefined): AvatarHue {
+  if (color != null && Number.isInteger(color) && color >= 0 && color < AVATAR_HUES.length) {
+    return AVATAR_HUES[color];
+  }
   return AVATAR_HUES[hashSeed(seed) % AVATAR_HUES.length];
 }
 
@@ -135,8 +184,13 @@ export function resolveAvatarSeed(person: { userId?: string | null; id: string }
   return person.userId ?? person.id;
 }
 
-export function getAvatarTone(seed: string, isDark = false): AvatarTone {
-  const hue = hueFor(seed);
+/**
+ * `color` is the person's stored, balanced `avatar_color` in the organization
+ * being viewed. Without one (no staff row, as for a Gridmaster), the seed's
+ * hash picks the color.
+ */
+export function getAvatarTone(seed: string, isDark = false, color?: number | null): AvatarTone {
+  const hue = hueFor(seed, color);
   const surface = isDark ? hue.dark : hue.light;
   return {
     backgroundColor: surface.background,

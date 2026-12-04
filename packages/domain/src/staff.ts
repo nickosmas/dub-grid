@@ -37,6 +37,8 @@ export interface Employee {
   plannedAbsenceTypeId?: number | null;
   /** Their first day (YYYY-MM-DD, 51g4): no day before it can be scheduled. Null when not set. */
   firstDay?: string | null;
+  /** Their color in the avatar palette, balanced across the organization (155). Absent where it isn't read; avatars then fall back to an id hash. */
+  avatarColor?: number | null;
   certificationId: number | null;
   roleIds: number[];
   seniority: number;

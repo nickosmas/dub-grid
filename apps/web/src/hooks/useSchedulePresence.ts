@@ -8,6 +8,8 @@ export interface OnlineUser {
   editorSessionId: string;
   userId: string;
   userName: string;
+  /** The stored avatar color they published for this organization; null without one. */
+  avatarColor: number | null;
   editingCell: string | null;
   canLockCells: boolean;
   isSameUser: boolean;
@@ -35,12 +37,14 @@ interface PresencePayload {
   editorSessionId: string;
   canLockCells?: boolean;
   isScheduleEditor?: boolean;
+  avatarColor?: number | null;
 }
 
 interface RemoteEditorSession {
   editorSessionId: string;
   userId: string;
   userName: string;
+  avatarColor: number | null;
   canLockCells: boolean;
   isScheduleEditor: boolean;
 }
@@ -76,7 +80,7 @@ interface UseSchedulePresenceReturn {
    * rather than from the roster, so two tabs belonging to one person show a
    * marker on both cells rather than only the representative one.
    */
-  editingCells: Map<string, { userId: string; userName: string }>;
+  editingCells: Map<string, { userId: string; userName: string; avatarColor: number | null }>;
 }
 
 const PRESENCE_RETRY_BASE_MS = 400;
@@ -123,6 +127,7 @@ function onlineUsersEqual(a: OnlineUser[], b: OnlineUser[]): boolean {
       other.editorSessionId === user.editorSessionId &&
       other.userId === user.userId &&
       other.userName === user.userName &&
+      other.avatarColor === user.avatarColor &&
       other.editingCell === user.editingCell &&
       other.canLockCells === user.canLockCells &&
       other.isSameUser === user.isSameUser &&
@@ -161,7 +166,7 @@ export function parseEditingCellBroadcast(
 
 export function useSchedulePresence(
   channelRef: MutableRefObject<RealtimeChannel | null>,
-  currentUser: { id: string; name: string } | null,
+  currentUser: { id: string; name: string; avatarColor?: number | null } | null,
   editorSessionId: string,
   canTrackPresence = true,
   canLockCells = true,
@@ -248,6 +253,7 @@ export function useSchedulePresence(
         : await channel.track({
             userId: user.id,
             userName: user.name,
+            avatarColor: user.avatarColor ?? null,
             editorSessionId,
             canLockCells: canLockCellsRef.current,
             isScheduleEditor: canTrackPresenceRef.current,
@@ -313,6 +319,7 @@ export function useSchedulePresence(
           editorSessionId: entry.editorSessionId,
           userId: entry.userId,
           userName: entry.userName,
+          avatarColor: typeof entry.avatarColor === "number" ? entry.avatarColor : null,
           canLockCells: entry.canLockCells !== false,
           isScheduleEditor: true,
         });
@@ -328,6 +335,7 @@ export function useSchedulePresence(
             !current ||
             current.userId !== session.userId ||
             current.userName !== session.userName ||
+            current.avatarColor !== session.avatarColor ||
             current.canLockCells !== session.canLockCells
           ) {
             identical = false;
@@ -489,6 +497,7 @@ export function useSchedulePresence(
           editorSessionId: representative.editorSessionId,
           userId: representative.userId,
           userName: representative.userName,
+          avatarColor: representative.avatarColor,
           editingCell: cellBySession.get(representative.editorSessionId) ?? null,
           canLockCells: sessions.some((session) => session.canLockCells),
           isSameUser: false,
@@ -529,10 +538,16 @@ export function useSchedulePresence(
   }, [editorSessionId, remoteSessions, cellBySession, currentUser?.id]);
 
   const editingCells = useMemo(() => {
-    const map = new Map<string, { userId: string; userName: string }>();
+    const map = new Map<string, { userId: string; userName: string; avatarColor: number | null }>();
     for (const [sessionId, cellKey] of cellBySession) {
       const session = remoteSessions.get(sessionId);
-      if (session) map.set(cellKey, { userId: session.userId, userName: session.userName });
+      if (session) {
+        map.set(cellKey, {
+          userId: session.userId,
+          userName: session.userName,
+          avatarColor: session.avatarColor,
+        });
+      }
     }
     return map;
   }, [cellBySession, remoteSessions]);

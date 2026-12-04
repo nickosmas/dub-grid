@@ -26,7 +26,7 @@ interface StaffPageHeaderProps {
 /** Who this is and how to reach them, their work in one card, and the page's actions. */
 export function StaffPageHeader({ employee, orgRole, work, pager, actions }: StaffPageHeaderProps) {
   const name = getEmployeeDisplayName(employee);
-  const avatarTone = useAvatarTone(resolveAvatarSeed(employee));
+  const avatarTone = useAvatarTone(resolveAvatarSeed(employee), employee.avatarColor);
   const faded = employee.status === "removed";
 
   return (

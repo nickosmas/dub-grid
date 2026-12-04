@@ -163,6 +163,7 @@ export default function Header({ orgName }: HeaderProps) {
     isUserViewActive,
     actualLevel,
     isOnSchedule,
+    ownAvatarColor,
     isManagementUser,
   } = usePermissions();
   // In a sandbox, permissions name the sandbox copy, whose billing is not real
@@ -287,10 +288,10 @@ export default function Header({ orgName }: HeaderProps) {
 
   const displayName = userName || "Account";
   const initials = getAvatarInitials(userName, "?");
-  // Seeded by auth user id, the same seed presence uses, so you appear to
-  // yourself in the same color your team sees on the schedule grid.
+  // Your stored color in this organization, the one your team sees on People
+  // and in presence; the auth user id seeds it when you have no staff row.
   const avatarSeed = authUser?.id ?? "";
-  const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", ownAvatarColor);
   const roleLabel = ROLE_LABELS[role] ?? "User";
   const canSeeBilling = useCanSeeBilling(isSuperAdmin);
   const canShowBillingNotice =

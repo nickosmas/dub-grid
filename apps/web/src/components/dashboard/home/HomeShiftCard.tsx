@@ -363,7 +363,7 @@ function MateRow({
       }}
     >
       <PersonAvatar
-        person={{ id: mate.key, userId: mate.userId }}
+        person={{ id: mate.key, userId: mate.userId, avatarColor: mate.avatarColor }}
         name={mate.name}
         size={compact ? 30 : 32}
       />

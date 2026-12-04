@@ -528,6 +528,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         key: item.key,
         employeeId: item.employeeId,
         employeeUserId: employeeById.get(item.employeeId)?.userId ?? null,
+        employeeAvatarColor: employeeById.get(item.employeeId)?.avatarColor ?? null,
         employeeName: item.employeeName,
         dateKey: item.dateKey,
         isAbsence: item.segment.isAbsence,

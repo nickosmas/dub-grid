@@ -258,6 +258,7 @@ describe("mobile people route", () => {
         employeeNumber: 1042,
         firstName: "Mina",
         lastName: "Diaz",
+        avatarColor: null,
         employmentType: "full_time",
         phone: "555-0100",
         email: "mina@dubgrid.com",

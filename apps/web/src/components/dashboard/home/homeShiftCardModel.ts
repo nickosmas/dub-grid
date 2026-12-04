@@ -8,6 +8,7 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
   employeeId: string;
   /** The person's account, which seeds their avatar's tint. */
   employeeUserId?: string | null;
+  employeeAvatarColor?: number | null;
   employeeName: string;
   dateKey: string;
   isAbsence: boolean;
@@ -37,6 +38,7 @@ export interface HomeCardMate {
   /** The staff id. */
   key: string;
   userId: string | null;
+  avatarColor: number | null;
   name: string;
   job: string | null;
   mentored: boolean;
@@ -288,6 +290,7 @@ function workingWith(
     mates.push({
       key: item.employeeId,
       userId: item.employeeUserId ?? null,
+      avatarColor: item.employeeAvatarColor ?? null,
       name: item.employeeName,
       // Only the job, as on the phone; a default job names none.
       job: item.jobName,

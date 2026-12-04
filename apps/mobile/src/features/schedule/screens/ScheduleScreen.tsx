@@ -2187,7 +2187,7 @@ function TeamShiftMemberRow({
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { entry, segment } = row;
-  const avatarTone = getAvatarTone(entry.employeeId, isDark);
+  const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
   const memberName = entry.employeeId === linkedEmployeeId ? "You" : entry.employeeName;
   const memberTimeRange = getTeamShiftRowTimeRange(row, groupTimeRange);
   const alternateShiftLabel = formatAlternateShiftTitles(row.alternateShiftTitles);

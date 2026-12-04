@@ -41,7 +41,7 @@ export function ProfileHeader({
   phone,
   actions,
 }: ProfileHeaderProps) {
-  const avatarTone = useAvatarTone(avatarSeed);
+  const avatarTone = useAvatarTone(avatarSeed, employee?.avatarColor);
 
   return (
     <header className="flex flex-col gap-6">

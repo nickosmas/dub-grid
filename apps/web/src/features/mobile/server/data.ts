@@ -1074,6 +1074,7 @@ export async function fetchMobileScheduleEntries(
         org_id: employee.org_id,
         seniority: employee.seniority ?? null,
         focus_area_ids: employee.focus_area_ids ?? [],
+        avatar_color: employee.avatar_color ?? null,
       },
     } satisfies MobileScheduleComparisonRow;
   });
@@ -1244,6 +1245,7 @@ export async function fetchMobileScheduleEntries(
       employeeId: row.employees.id,
       employeeName: `${row.employees.first_name} ${row.employees.last_name}`.trim(),
       employeeSeniority: row.employees.seniority ?? null,
+      employeeAvatarColor: row.employees.avatar_color ?? null,
       employeeFocusAreaIds: row.employees.focus_area_ids ?? [],
       date: row.date as string,
       state,
@@ -2209,6 +2211,7 @@ export async function fetchMobilePeople(
     plannedUntil: row.planned_until ?? null,
     plannedAbsenceTypeId: row.planned_absence_type_id ?? null,
     firstDay: row.first_day ?? null,
+    avatarColor: row.avatar_color ?? null,
     certificationId: row.certification_id ?? null,
     roleIds: row.role_ids ?? [],
     seniority: row.seniority ?? 0,

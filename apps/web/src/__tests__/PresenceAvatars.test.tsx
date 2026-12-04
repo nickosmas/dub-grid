@@ -7,6 +7,7 @@ const onlineUser = (overrides: Partial<OnlineUser> = {}): OnlineUser => ({
   editorSessionId: "session-other",
   userId: "user-2",
   userName: "Riley RN",
+  avatarColor: null,
   editingCell: null,
   canLockCells: true,
   isSameUser: false,

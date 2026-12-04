@@ -215,6 +215,7 @@ type MobilePersonSource = {
   employeeNumber: number;
   firstName: string;
   lastName: string;
+  avatarColor?: number | null;
   employmentType: NonNullable<MobilePerson["employmentType"]>;
   phone: string;
   email: string;
@@ -440,6 +441,7 @@ export async function loadMobileBootstrapPayload(
           status: linkedEmployee.status,
           focusAreaIds: linkedEmployee.focusAreaIds,
           departmentIds: linkedEmployee.departmentIds,
+          avatarColor: linkedEmployee.avatarColor ?? null,
         }
       : null,
     absenceTypes,
@@ -491,6 +493,7 @@ export async function loadMobileMeSchedulePayload(
       status: linkedEmployee.status,
       focusAreaIds: linkedEmployee.focusAreaIds,
       departmentIds: linkedEmployee.departmentIds,
+      avatarColor: linkedEmployee.avatarColor ?? null,
     },
     range,
     entries: withScheduleVisibility(
@@ -587,6 +590,8 @@ export function toColleagueMobilePerson(person: MobilePerson): MobilePerson {
     id: person.id,
     firstName: person.firstName,
     lastName: person.lastName,
+    // Colleagues see each other's avatars in their colors.
+    avatarColor: person.avatarColor,
     status: person.status === "inactive" ? "active" : person.status,
     orgRole: person.orgRole,
     certificationId: person.certificationId,

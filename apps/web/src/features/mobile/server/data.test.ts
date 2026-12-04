@@ -1853,6 +1853,7 @@ describe("fetchMobileScheduleEntries", () => {
         last_name: "Kosmas",
         org_id: "b7c335a0-6218-4f4e-9a82-1d5f7c8e2b90",
         seniority: 4,
+        avatar_color: 19,
       },
       {
         assignmentIds: [44, 45],
@@ -1906,6 +1907,7 @@ describe("fetchMobileScheduleEntries", () => {
     });
 
     expect(entries[0]?.employeeSeniority).toBe(4);
+    expect(entries[0]?.employeeAvatarColor).toBe(19);
     expect(entries[0]?.presentation.segments).toEqual([
       expect.objectContaining({
         jobId: 91,

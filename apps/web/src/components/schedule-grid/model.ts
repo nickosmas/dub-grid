@@ -157,7 +157,9 @@ export interface ScheduleGridModel {
   coverageRequirements?: CoverageRequirement[];
   absenceTypeMap?: Map<number, AbsenceType>;
   /** Purely informational: who else currently has each cell open. Never blocks. */
-  cellEditors?: Map<string, { userId: string; userName: string }>;
+  cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
+  /** Each cell editor's stored avatar color by account id. */
+  avatarColorByUserId?: ReadonlyMap<string, number>;
   resolvePublisherName?: (userId: string) => string | null;
   accessors: ScheduleGridAccessors;
   options: ScheduleGridOptions;
@@ -239,7 +241,9 @@ export interface BuildScheduleGridModelInput {
   coverageRequirements?: CoverageRequirement[];
   absenceTypeMap?: Map<number, AbsenceType>;
   /** Purely informational: who else currently has each cell open. Never blocks. */
-  cellEditors?: Map<string, { userId: string; userName: string }>;
+  cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
+  /** Each cell editor's stored avatar color by account id. */
+  avatarColorByUserId?: ReadonlyMap<string, number>;
   resolvePublisherName?: (userId: string) => string | null;
   openShifts?: GridOpenShift[];
   activeFocusArea?: number | null;
@@ -284,6 +288,7 @@ export function buildScheduleGridModel({
   coverageRequirements,
   absenceTypeMap,
   cellEditors,
+  avatarColorByUserId,
   resolvePublisherName,
   openShifts = [],
   activeFocusArea = null,
@@ -515,6 +520,7 @@ export function buildScheduleGridModel({
     coverageRequirements,
     absenceTypeMap,
     cellEditors,
+    avatarColorByUserId,
     resolvePublisherName,
     accessors,
     options: {

@@ -28,11 +28,15 @@ interface SelfEmploymentFlags {
   // Schedule + People, never Dashboard. Matches the naming already used by
   // ProfilePage.tsx's isOnSchedule and DirectoryPerson.isManagementUser.
   isManagementUser: boolean;
+  // The caller's own avatar color in the effective org (155), so the header
+  // avatar matches their row on People and in presence. Null without a row.
+  ownAvatarColor: number | null;
 }
 
 const NO_SELF_EMPLOYMENT_FLAGS: SelfEmploymentFlags = {
   isOnSchedule: false,
   isManagementUser: false,
+  ownAvatarColor: null,
 };
 
 async function getSelfEmploymentFlags(
@@ -42,7 +46,7 @@ async function getSelfEmploymentFlags(
 ): Promise<SelfEmploymentFlags> {
   if (!orgId) return NO_SELF_EMPLOYMENT_FLAGS;
   const { data } = await orgDb(serviceClient, orgId)
-    .query("employees", (rows) => rows.select("focus_area_ids, department_ids"))
+    .query("employees", (rows) => rows.select("focus_area_ids, department_ids, avatar_color"))
     .eq("user_id", userId)
     .maybeSingle();
   const focusAreaIds = (data?.focus_area_ids as number[] | null) ?? [];
@@ -50,6 +54,7 @@ async function getSelfEmploymentFlags(
   return {
     isOnSchedule: isOnSchedule(focusAreaIds),
     isManagementUser: isManagementUser(departmentIds),
+    ownAvatarColor: (data?.avatar_color as number | null | undefined) ?? null,
   };
 }
 

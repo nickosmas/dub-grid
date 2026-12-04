@@ -249,10 +249,12 @@ export default function ProfileScreen() {
     "App user";
   const memberships = bootstrapQuery.data?.memberships ?? [];
   const canSwitchOrganizations = memberships.length > 1;
-  // Account id, matching every other surface. Seeding off the linked employee
-  // gave the same person a different color here than on the web header.
+  // Their stored color in this organization, as on People and the web header;
+  // the account id seeds one when they have no staff profile.
   const avatarSeed = profile?.user.id ?? "";
-  const avatarTone = avatarSeed ? getAvatarTone(avatarSeed, resolvedTheme === "dark") : null;
+  const avatarTone = avatarSeed
+    ? getAvatarTone(avatarSeed, resolvedTheme === "dark", profile?.linkedEmployee?.avatarColor)
+    : null;
   const departmentLabel = profile?.currentOrg.labels.department ?? "Departments";
   // A management user is someone whose membership carries departments — an org
   // role doesn't make one, and plenty of admins manage nothing.

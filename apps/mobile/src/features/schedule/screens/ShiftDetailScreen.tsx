@@ -2324,7 +2324,11 @@ function ShiftmateRow({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { resolvedTheme } = useThemeMode();
   const stackJobPill = useWindowDimensions().fontScale > 1;
-  const avatarTone = getAvatarTone(entry.employeeId, resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(
+    entry.employeeId,
+    resolvedTheme === "dark",
+    entry.employeeAvatarColor,
+  );
   const displayName = entry.employeeId === linkedEmployeeId ? "You" : entry.employeeName;
   const jobChip = matchedSegment
     ? buildSegmentJobChip(mobileColors, resolvedTheme === "dark", matchedSegment)
