@@ -47,6 +47,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftChangeButton } from "../components/ShiftChangeView";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
@@ -114,6 +115,7 @@ import {
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
+  getSegmentCallOff,
   restOfDayAbsenceTimeLabel,
   describeScheduleEntryChanges,
   getScheduleEntrySegmentChange,
@@ -858,6 +860,8 @@ export default function ShiftDetailScreen({
   const detailTitleChip = !hasMultipleSegments ? jobChip : null;
   // A worked cell's absence for the rest of the day (item 45), after its shifts.
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, shiftEntry);
+  // Part of the shift called off: the bar names and times the absence, so its row goes.
+  const detailCallOff = shiftEntry ? getSegmentCallOff(shiftEntry, null) : null;
   // Same rule the home card applies: when the chip already names the thing (an
   // absence type, a general shift), the heading above it would only repeat the
   // word, so the eyebrow and the pill carry it alone.
@@ -1539,7 +1543,10 @@ export default function ShiftDetailScreen({
                   <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
                 </View>
               ) : null}
-              {restOfDayChip ? (
+              {!hasMultipleSegments && detailCallOff ? (
+                <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+              ) : null}
+              {restOfDayChip && !detailCallOff ? (
                 <DetailInfoRow
                   iconName="calendar-clear-outline"
                   label={restOfDayAbsenceTimeLabel(shiftEntry) ? "Absence" : "Part of the day"}
@@ -2709,6 +2716,10 @@ function ShiftEntrySegmentList({
           isMentored={segment.isMentored === true}
         />
       )}
+      renderSegmentFooter={(segment) => {
+        const stretches = getSegmentCallOff(entry, segment);
+        return stretches ? <CallOffBar stretches={stretches} /> : null;
+      }}
       segments={segments}
       showWhenSingle={variant === "supporting"}
       suppressCountAccessibilityLabel={suppressCountAccessibilityLabel}

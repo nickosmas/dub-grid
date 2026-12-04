@@ -67,6 +67,7 @@ export function SplitShiftSegmentList({
   inverse = false,
   leadingDivider = false,
   renderSegmentChip,
+  renderSegmentFooter,
   segmentLabelTotalCount,
   segments,
   showWhenSingle = false,
@@ -79,6 +80,8 @@ export function SplitShiftSegmentList({
   inverse?: boolean;
   leadingDivider?: boolean;
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
+  /** Under a shift's own lines, such as the bar of a shift partly called off. */
+  renderSegmentFooter?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   segmentLabelTotalCount?: number;
   segments: ReadonlyArray<MobileScheduleEntrySegment>;
   showWhenSingle?: boolean;
@@ -284,6 +287,7 @@ export function SplitShiftSegmentList({
                   ) : null}
                 </>
               )}
+              {renderSegmentFooter?.(segment, index) ?? null}
             </View>
           </Fragment>
         );

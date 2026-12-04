@@ -6,6 +6,7 @@ import {
   restOfDayAbsenceComesFirst,
   restOfDayAbsenceTimeLabel,
   buildRestOfDayAbsenceChip,
+  getSegmentCallOff,
   describeScheduleEntryChanges,
   getScheduleEntrySegmentChange,
   getScheduleSegmentAlignmentKey,
@@ -288,5 +289,62 @@ describe("restOfDayAbsenceTimeLabel and restOfDayAbsenceComesFirst (item 50)", (
   it("comes first only when they arrived late", () => {
     expect(restOfDayAbsenceComesFirst(entry({ ...sick, arrivedLate: true }))).toBe(true);
     expect(restOfDayAbsenceComesFirst(entry(sick))).toBe(false);
+  });
+});
+
+describe("getSegmentCallOff (call-off bar)", () => {
+  const sick = {
+    absenceTypeId: 8,
+    label: "S",
+    name: "Sick",
+    color: null,
+    borderColor: null,
+    textColor: null,
+  };
+  const withAbsence = (
+    segments: MobileScheduleEntrySegment[],
+    absence: Record<string, unknown>,
+  ) => {
+    const cell = entry(segments, null);
+    return {
+      ...cell,
+      presentation: { ...cell.presentation, restOfDayAbsence: { ...sick, ...absence } },
+    } as MobileScheduleEntry;
+  };
+
+  it("joins a left-early absence to the shift it meets", () => {
+    const leftEarly = withAbsence([{ ...day, endTime: "11:00:00" }], {
+      startTime: "11:00",
+      endTime: "15:30",
+    });
+    expect(getSegmentCallOff(leftEarly, null)).toEqual([
+      { kind: "worked", name: "Worked", start: 420, end: 660 },
+      { kind: "absent", name: "Sick", start: 660, end: 930 },
+    ]);
+  });
+
+  it("goes only on the shift the absence meets", () => {
+    const twoShifts = withAbsence([day, { ...evening, endTime: "20:00:00" }], {
+      startTime: "20:00",
+      endTime: "00:00",
+    });
+    expect(getSegmentCallOff(twoShifts, day)).toBeNull();
+    expect(
+      getSegmentCallOff(twoShifts, { ...evening, endTime: "20:00:00" })?.map((s) => s.kind),
+    ).toEqual(["worked", "absent"]);
+  });
+
+  it("meets the first shift when they arrived late", () => {
+    const late = withAbsence([{ ...day, startTime: "09:00:00" }, evening], {
+      startTime: "07:00",
+      endTime: "09:00",
+      arrivedLate: true,
+    });
+    expect(getSegmentCallOff(late, evening)).toBeNull();
+    expect(getSegmentCallOff(late, { ...day, startTime: "09:00:00" })?.[0].kind).toBe("absent");
+  });
+
+  it("is null for an untimed absence", () => {
+    expect(getSegmentCallOff(withAbsence([day], {}), null)).toBeNull();
   });
 });

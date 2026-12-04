@@ -6,6 +6,7 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
+import CallOffBar from "./CallOffBar";
 import type {
   HomeCardMate,
   HomeCardShift,
@@ -319,6 +320,7 @@ function ShiftBody({
 }) {
   return (
     <>
+      {shift.callOff ? <CallOffBar parts={shift.callOff} live={shift.progress != null} /> : null}
       <ChangeBanner shift={shift} line={changeLine} />
       <Facts facts={shift.facts} />
       {shift.absences.map((absence) => (

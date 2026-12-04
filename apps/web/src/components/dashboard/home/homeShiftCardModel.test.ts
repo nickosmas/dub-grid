@@ -206,7 +206,12 @@ describe("buildHomeShiftCard: shifts", () => {
       at(9, 0),
     );
     expect(leftEarly.shifts).toHaveLength(1);
-    expect(leftEarly.shifts[0].absences).toEqual([{ name: "Sick", time: "11:00 AM - 3:00 PM" }]);
+    // The bar names and times it, so it leaves the absence lines.
+    expect(leftEarly.shifts[0].absences).toEqual([]);
+    expect(leftEarly.shifts[0].callOff).toEqual([
+      { kind: "worked", name: "Worked", start: 420, end: 660 },
+      { kind: "absent", name: "Sick", start: 660, end: 900 },
+    ]);
 
     const twoShifts = card(
       [
@@ -230,7 +235,11 @@ describe("buildHomeShiftCard: shifts", () => {
       at(9, 0),
     );
     expect(twoShifts.shifts[0].absences).toEqual([]);
-    expect(twoShifts.shifts[1].absences).toEqual([{ name: "Personal", time: "3:00 PM - 5:00 PM" }]);
+    expect(twoShifts.shifts[0].callOff).toBeNull();
+    expect(twoShifts.shifts[1].callOff?.map((part) => [part.kind, part.name])).toEqual([
+      ["absent", "Personal"],
+      ["worked", "Worked"],
+    ]);
 
     const restOfDay = card([
       item({}),

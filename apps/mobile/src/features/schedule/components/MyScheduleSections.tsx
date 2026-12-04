@@ -22,6 +22,7 @@ import type {
   RequestActionBody,
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
+import { CallOffBar } from "./CallOffBar";
 import { SplitShiftSegmentList } from "./SplitShift";
 import { ShiftChangeButton } from "./ShiftChangeView";
 import { getAvatarTone } from "@dubgrid/design-tokens";
@@ -67,6 +68,7 @@ import {
   getMeHeroSupplementalSplitSegments,
   getRequestDateLabel,
   buildRestOfDayAbsenceChip,
+  getSegmentCallOff,
   restOfDayAbsenceComesFirst,
   restOfDayAbsenceTimeLabel,
   getScheduleEntrySegmentChange,
@@ -854,6 +856,10 @@ export function MeHeroCard({
     ? null
     : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
+  // Part of the shift called off: the scheduled time as worked and absent stretches.
+  const heroCallOff = isAbsenceHero
+    ? null
+    : getSegmentCallOff(featuredItem.entry, featuredItem.segment);
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
   const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
@@ -951,6 +957,9 @@ export function MeHeroCard({
             </View>
           ) : null}
           <HeroTimeAndProgress surface={surface} timeRange={timeRange} timing={timing} />
+          {heroCallOff ? (
+            <CallOffBar live={timing?.progress != null} stretches={heroCallOff} />
+          ) : null}
         </View>
       ) : null}
       {heroNotes.length > 0 ? (
