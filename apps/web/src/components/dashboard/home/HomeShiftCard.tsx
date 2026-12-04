@@ -417,10 +417,13 @@ function shiftShare(shift: CardShift): string {
 function WorkingWith({
   shift,
   stacked,
+  embedded = false,
   renderNotes,
 }: {
   shift: CardShift;
   stacked: boolean;
+  /** Inside its shift's card, under a rule, rather than a card of its own. */
+  embedded?: boolean;
   renderNotes?: NotesRenderer;
 }) {
   const count = shift.workingWith.length;
@@ -485,7 +488,7 @@ function WorkingWith({
       aria-label={`Working with on ${shift.name}`}
       data-testid="home-shift-card-working-with"
       style={{
-        ...CARD,
+        ...(embedded ? { borderTop: "1px solid var(--dg-color-border-light)" } : CARD),
         flex: stacked ? undefined : "1 1 0",
         overflow: "hidden",
         position: "relative",
@@ -780,59 +783,86 @@ export default function HomeShiftCard({
           <Heading>{`${card.shifts.length} shifts`}</Heading>,
           card.daySpan ? <TimeLine time={card.daySpan} /> : null,
         )}
-        {card.shifts.map((shift) => (
-          <div key={shift.key} data-testid="home-shift-card-section">
-            <ShiftRow shift={shift} stacked={below} renderNotes={renderNotes}>
-              <div
-                data-testid="home-shift-card-shift"
-                style={{
-                  ...CARD,
-                  display: "flex",
-                  flex: below ? undefined : shiftShare(shift),
-                  flexDirection: "column",
-                  gap: 14,
-                  padding: 18,
-                }}
-              >
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  {shift.label ? (
-                    <span
-                      style={{
-                        color: "var(--dg-color-text-muted)",
-                        fontSize: 12,
-                        fontWeight: 600,
-                      }}
-                    >
-                      {shift.label}
-                    </span>
-                  ) : null}
+        {card.shifts.map((shift) => {
+          const content = (
+            <>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {shift.label ? (
                   <span
                     style={{
-                      color: shift.removed
-                        ? "var(--dg-color-text-muted)"
-                        : "var(--dg-color-text-primary)",
-                      fontSize: 18,
+                      color: "var(--dg-color-text-muted)",
+                      fontSize: 12,
                       fontWeight: 600,
-                      textDecoration: shift.removed ? "line-through" : "none",
                     }}
                   >
-                    {shift.name}
+                    {shift.label}
                   </span>
-                  {shift.time ? (
-                    <TimeLine
-                      time={shift.time}
-                      struck={shift.removed}
-                      countdown={shift.countdown}
-                      tone={shift.countdownTone}
-                    />
-                  ) : null}
-                  {shift.progress != null ? <ProgressBar progress={shift.progress} /> : null}
-                </div>
-                <ShiftBody shift={shift} changeLine={changeLine} renderNotes={renderNotes} />
+                ) : null}
+                <span
+                  style={{
+                    color: shift.removed
+                      ? "var(--dg-color-text-muted)"
+                      : "var(--dg-color-text-primary)",
+                    fontSize: 18,
+                    fontWeight: 600,
+                    textDecoration: shift.removed ? "line-through" : "none",
+                  }}
+                >
+                  {shift.name}
+                </span>
+                {shift.time ? (
+                  <TimeLine
+                    time={shift.time}
+                    struck={shift.removed}
+                    countdown={shift.countdown}
+                    tone={shift.countdownTone}
+                  />
+                ) : null}
+                {shift.progress != null ? <ProgressBar progress={shift.progress} /> : null}
               </div>
-            </ShiftRow>
-          </div>
-        ))}
+              <ShiftBody shift={shift} changeLine={changeLine} renderNotes={renderNotes} />
+            </>
+          );
+          const shiftStyle: CSSProperties = {
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+            padding: 18,
+          };
+          // In the Month popup each shift is one card holding its Working with.
+          if (bare) {
+            return (
+              <div
+                key={shift.key}
+                data-testid="home-shift-card-section"
+                style={{ ...CARD, display: "flex", flexDirection: "column", overflow: "hidden" }}
+              >
+                <div data-testid="home-shift-card-shift" style={shiftStyle}>
+                  {content}
+                </div>
+                {shift.workingWith.length > 0 ? (
+                  <WorkingWith shift={shift} stacked embedded renderNotes={renderNotes} />
+                ) : null}
+              </div>
+            );
+          }
+          return (
+            <div key={shift.key} data-testid="home-shift-card-section">
+              <ShiftRow shift={shift} stacked={below} renderNotes={renderNotes}>
+                <div
+                  data-testid="home-shift-card-shift"
+                  style={{
+                    ...CARD,
+                    ...shiftStyle,
+                    flex: below ? undefined : shiftShare(shift),
+                  }}
+                >
+                  {content}
+                </div>
+              </ShiftRow>
+            </div>
+          );
+        })}
         {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
         {ask}
         <Footer published={footerPublished} next={card.next} />
