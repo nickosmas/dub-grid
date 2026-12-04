@@ -12,6 +12,7 @@ import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { HeaderAbovePanesContext } from "../../../shared/layout/DetailPaneContext";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { hapticSelection } from "../../../shared/lib/haptics";
 import {
   mobileHomeGlass,
   mobileSpace,
@@ -66,7 +67,12 @@ export function useHomeMonth(startDate: string) {
     setVisibleMonth(month);
     setRequest({ month, nonce: Date.now() });
   };
-  return { visibleMonth, setVisibleMonth, request, entries, setEntries, goToMonth };
+  // A month the person stepped to ticks; one the screen moved to on its own doesn't.
+  const stepToMonth = (month: string) => {
+    hapticSelection();
+    goToMonth(month);
+  };
+  return { visibleMonth, setVisibleMonth, request, entries, setEntries, goToMonth, stepToMonth };
 }
 
 /** Week | Month as a menu button; `onTint` on Home's brand-blue top. */

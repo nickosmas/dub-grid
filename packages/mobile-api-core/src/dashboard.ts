@@ -632,8 +632,12 @@ export async function loadMobileDashboardPayload(
   const orgId = auth.currentOrg.id;
   const dateRange = { startDate: range.startDate, endDate: range.endDate };
 
-  // Set when the viewer's own employee is looked up, which only staff need.
-  let viewerEmpId: string | null = null;
+  // Staff see only their own requests; a manager's are told apart only to say "You".
+  const linkedEmployeePromise = deps.fetchLinkedEmployeeForUser(
+    auth.serviceClient,
+    orgId,
+    auth.userId,
+  );
   const loadShiftRequests = async (): Promise<MobileShiftRequest[]> => {
     if (sections.everyRequest) {
       return deps.fetchMobileShiftRequests(auth.serviceClient, {
@@ -642,13 +646,8 @@ export async function loadMobileDashboardPayload(
         ...dateRange,
       });
     }
-    const linkedEmployee = await deps.fetchLinkedEmployeeForUser(
-      auth.serviceClient,
-      orgId,
-      auth.userId,
-    );
+    const linkedEmployee = await linkedEmployeePromise;
     if (!linkedEmployee) return [];
-    viewerEmpId = linkedEmployee.id;
     const requests = await deps.fetchMobileShiftRequests(auth.serviceClient, {
       orgId,
       employeeId: linkedEmployee.id,
@@ -670,6 +669,7 @@ export async function loadMobileDashboardPayload(
     publishHistoryRows,
     acceptedInvitations,
     draftComparisonRows,
+    linkedEmployee,
   ] = await Promise.all([
     deps.fetchMobileCoverageSummary(auth.serviceClient, {
       orgId,
@@ -690,7 +690,10 @@ export async function loadMobileDashboardPayload(
     sections.drafts && deps.fetchMobileDashboardDraftComparisons
       ? deps.fetchMobileDashboardDraftComparisons(auth.serviceClient, { orgId, ...dateRange })
       : Promise.resolve([]),
+    // A manager's dashboard never fails over a lookup it needs only for "You".
+    sections.everyRequest ? linkedEmployeePromise.catch(() => null) : linkedEmployeePromise,
   ]);
+  const viewerEmpId = linkedEmployee?.id ?? null;
 
   const legacyOpenShiftContext = openShiftContext as typeof openShiftContext & {
     assignmentIdByPair?: Map<string, number>;

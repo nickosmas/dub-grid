@@ -6,6 +6,7 @@ import { useListPaneBottom, useSplitLayout } from "../../../shared/layout/SplitV
 import { useWindowTop } from "../../../shared/layout/useWindowTop";
 import { Text } from "../../../shared/components/Text";
 import { getMySchedule } from "../../../shared/lib/api";
+import { hapticSelection } from "../../../shared/lib/haptics";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace } from "../../../shared/theme/tokens";
@@ -58,6 +59,10 @@ export function MonthCalendarPane({
 
   const selectedMonth = getScheduleMonthStartDate(selectedDate);
   const [month, setMonth] = useState(selectedMonth);
+  const browseMonth = (direction: -1 | 1) => {
+    hapticSelection();
+    setMonth(addMonthsToIsoDate(month, direction));
+  };
   // Choosing a day elsewhere (Today, a week on the page beside) brings its
   // month back.
   useEffect(() => setMonth(selectedMonth), [selectedMonth]);
@@ -109,12 +114,12 @@ export function MonthCalendarPane({
           <IconControlButton
             accessibilityLabel="Previous month"
             iconName="chevron-back"
-            onPress={() => setMonth(addMonthsToIsoDate(month, -1))}
+            onPress={() => browseMonth(-1)}
           />
           <IconControlButton
             accessibilityLabel="Next month"
             iconName="chevron-forward"
-            onPress={() => setMonth(addMonthsToIsoDate(month, 1))}
+            onPress={() => browseMonth(1)}
           />
           {selectedDate !== todayDate ? (
             <IconControlButton

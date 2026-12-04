@@ -82,7 +82,7 @@ import { useWindowTop } from "../../../shared/layout/useWindowTop";
 import ShiftDetailScreen from "./ShiftDetailScreen";
 import { getMySchedule, getOrgSchedule, getShiftRequests } from "../../../shared/lib/api";
 import { getAvatarTone } from "@dubgrid/design-tokens";
-import { hapticSelection } from "../../../shared/lib/haptics";
+import { hapticImpact, hapticSelection } from "../../../shared/lib/haptics";
 import {
   keepPreviousDataForMobileIdentity,
   mobileQueryKeys,
@@ -1328,6 +1328,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   }
 
   function handleCalendarDragEnd(nextIsOpen: boolean) {
+    // The month snapping open or shut is felt; a drag that springs back is not.
+    if (nextIsOpen !== isCalendarOpen) hapticImpact("light");
     setIsCalendarOpen(nextIsOpen);
     if (!nextIsOpen) {
       // Same reset as closeCalendarExpansion — dragging the handle closed
@@ -1962,12 +1964,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               previousLabel: "Previous month",
               nextLabel: "Next month",
               vertical: true,
-              onPrevious: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, -1)),
-              onNext: () => homeMonth.goToMonth(addMonthsToIso(homeMonth.visibleMonth, 1)),
+              onPrevious: () => homeMonth.stepToMonth(addMonthsToIso(homeMonth.visibleMonth, -1)),
+              onNext: () => homeMonth.stepToMonth(addMonthsToIso(homeMonth.visibleMonth, 1)),
               onToday:
                 homeMonth.visibleMonth === getScheduleMonthStartDate(todayDate)
                   ? null
-                  : () => homeMonth.goToMonth(getScheduleMonthStartDate(todayDate)),
+                  : () => homeMonth.stepToMonth(getScheduleMonthStartDate(todayDate)),
             }
           : {
               previousLabel: "Previous week",
