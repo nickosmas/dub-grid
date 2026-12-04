@@ -1918,8 +1918,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
-      // Home's top is the blue wash, where a brand-blue spinner disappears.
-      refreshTintColor={homeGlass ? mobileColors.textInverse : undefined}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
