@@ -190,8 +190,8 @@ one it names.
   staffed, nothing to do, and bulk delete clears a period to build again. Days that have started carry no short or over color
   (2026-11-30). When every day on screen is before today, Auto-build says the
   period has passed and points to Correct this day, and Import Previous
-  Schedule, Fill from Recurring Schedules and Bulk Delete are off with that
-  reason (2026-12-03).
+  Schedule, Fill from Recurring Schedules and Bulk Delete are disabled, with no
+  note (2026-12-03, 2026-12-04).
 - Scheduling by hand, a person's shift and job preferences show only in their
   shift editor: an info banner at the top of the picker, a "Preferred" or
   "Only" tag on the shift group, and, once a pick goes outside an Only

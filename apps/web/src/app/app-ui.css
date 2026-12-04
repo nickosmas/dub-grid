@@ -1807,18 +1807,6 @@ button.dg-cc-sg-main {
   background: var(--dg-color-border-light);
   margin: 4px 0;
 }
-/* Says why the items above are off. It wraps at the menu's width rather
-   than widening it. */
-.dg-menu-note {
-  width: 0;
-  min-width: 100%;
-  margin: 4px 0 0;
-  padding: 8px 14px 6px;
-  border-top: 1px solid var(--dg-color-border-light);
-  font-size: var(--dg-fs-caption);
-  line-height: 1.4;
-  color: var(--dg-color-text-muted);
-}
 .dg-address-autocomplete {
   position: relative;
 }
