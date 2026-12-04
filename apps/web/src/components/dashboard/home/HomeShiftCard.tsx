@@ -183,10 +183,12 @@ function ProgressBar({ progress }: { progress: number }) {
     <div
       aria-hidden
       style={{
+        alignSelf: "center",
         background: "var(--dg-color-border)",
         borderRadius: 999,
+        flex: "1 1 24px",
         height: 6,
-        maxWidth: 360,
+        minWidth: 24,
         overflow: "hidden",
       }}
     >
@@ -566,11 +568,14 @@ function TimeLine({
   time,
   struck,
   countdown,
+  progress,
   tone = "quiet",
 }: {
   time: string;
   struck?: boolean;
   countdown?: string | null;
+  /** On duty: how far through the shift, drawn between the time and what's left. */
+  progress?: number | null;
   tone?: HomeCardTone;
 }) {
   return (
@@ -596,16 +601,20 @@ function TimeLine({
       </span>
       {countdown ? (
         <>
-          {/* A faint dotted leader joins the time to its countdown. */}
-          <span
-            aria-hidden
-            style={{
-              alignSelf: "center",
-              borderBottom: "2px dotted var(--dg-color-border-strong)",
-              flex: "1 1 24px",
-              minWidth: 24,
-            }}
-          />
+          {progress != null ? (
+            <ProgressBar progress={progress} />
+          ) : (
+            // A faint dotted leader joins the time to its countdown.
+            <span
+              aria-hidden
+              style={{
+                alignSelf: "center",
+                borderBottom: "2px dotted var(--dg-color-border-strong)",
+                flex: "1 1 24px",
+                minWidth: 24,
+              }}
+            />
+          )}
           <span style={{ color: TONE[tone].fg, fontSize: 13, fontWeight: 600 }}>{countdown}</span>
         </>
       ) : null}
@@ -638,7 +647,11 @@ export default function HomeShiftCard({
   const single = card.shifts.length === 1 ? card.shifts[0] : null;
   const multi = card.shifts.length > 1;
   // A day with no shift says what it is once, in its title.
-  const statusLabel = card.summary?.title === card.badge.label ? null : card.badge.label;
+  // A shift that has ended needs no "Done": its day already says it is past.
+  const statusLabel =
+    card.summary?.title === card.badge.label || card.badge.label === "Done"
+      ? null
+      : card.badge.label;
   const context = dayContext(card.dateKey, todayKey, card.badge.label, !bare);
   // The countdown sits beside each time, so the status adds only what the
   // tile doesn't say.
@@ -687,10 +700,10 @@ export default function HomeShiftCard({
                 time={single.time}
                 struck={single.removed}
                 countdown={single.countdown}
+                progress={single.progress}
                 tone={single.countdownTone}
               />
             ) : null}
-            {single.progress != null ? <ProgressBar progress={single.progress} /> : null}
           </>,
         )}
         <ShiftBody shift={single} changeLine={changeLine} renderNotes={renderNotes} />
@@ -732,10 +745,10 @@ export default function HomeShiftCard({
                     time={shift.time}
                     struck={shift.removed}
                     countdown={shift.countdown}
+                    progress={shift.progress}
                     tone={shift.countdownTone}
                   />
                 ) : null}
-                {shift.progress != null ? <ProgressBar progress={shift.progress} /> : null}
               </div>
               <ShiftBody shift={shift} changeLine={changeLine} renderNotes={renderNotes} />
             </>
