@@ -233,7 +233,7 @@ describe("work limits (60b)", () => {
 
   it("names one person once, in the heading, with a line per limit", () => {
     expect(publishWorkLimitText([laura], nameOf)).toEqual({
-      heading: "Laura Marshall will be over 3 work limits:",
+      heading: "Laura Marshall will be over these work limits:",
       groups: [
         {
           name: null,
@@ -278,7 +278,7 @@ describe("work limits (60b)", () => {
       <PublishChangeSummary editorRows={[]} workLimits={[laura]} nameOf={nameOf} />,
     );
     const banner = screen.getByRole("status", { name: "Work limits" });
-    expect(within(banner).getByText("Laura Marshall will be over 3 work limits:")).toBeTruthy();
+    expect(within(banner).getByText("Laura Marshall will be over these work limits:")).toBeTruthy();
     rerender(<PublishChangeSummary editorRows={[]} workLimits={[]} nameOf={nameOf} />);
     expect(screen.queryByRole("status", { name: "Work limits" })).toBeNull();
   });

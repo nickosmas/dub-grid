@@ -6,6 +6,7 @@ import {
   parseLocalDateKey,
   type CoverageJobPreference,
   type CoverageShiftPreference,
+  workLimitsPhrase,
   type WorkLimitBreak,
 } from "@dubgrid/schedule-core";
 import {
@@ -140,7 +141,7 @@ export interface WorkLimitLine {
   when: string;
 }
 
-/** "Ana will be over 3 work limits:", then a line per run of days and per week (60a). */
+/** "Ana will be over these work limits:", then a line per run of days and per week (60a). */
 export interface WorkLimitWarning {
   lead: string;
   lines: WorkLimitLine[];
@@ -174,9 +175,8 @@ export function workLimitWarning(
     weeks.set(limit.start, amounts);
     lines.push({ amounts, when: `Week of ${formatShortDate(parseLocalDateKey(limit.start))}` });
   }
-  const count = breaks.length === 1 ? "a work limit" : `${breaks.length} work limits`;
   return {
-    lead: `${isSelf ? "You" : firstName} will be over ${count}:`,
+    lead: `${isSelf ? "You" : firstName} will be over ${workLimitsPhrase(breaks)}:`,
     lines: lines.map(({ amounts, when }) => ({ amount: amounts.join(" and "), when })),
   };
 }
