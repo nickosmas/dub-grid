@@ -9,6 +9,9 @@ import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCard
 import ChangeTag from "./ChangeTag";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
+/** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
+export const HOME_SIDE_CARD_WIDTH = 384;
+
 export type HomeViewMode = "week" | "2weeks" | "month";
 
 export interface HomeSideCardProps {
@@ -751,7 +754,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
         // Nothing on the stacked card may widen the page at narrow, zoomed widths.
         overflowX: props.stacked ? "hidden" : undefined,
         padding: "24px 24px 18px",
-        width: props.stacked ? "100%" : 336,
+        width: props.stacked ? "100%" : HOME_SIDE_CARD_WIDTH,
       }}
     >
       <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
