@@ -439,6 +439,8 @@ export default function UserDashboard(props: DashboardContentProps) {
           ? (item.entry.absenceTypeId ?? null)
           : null,
       title: item.segment.title,
+      jobName: item.segment.isAbsence ? null : item.segment.jobName,
+      focusAreaName: item.segment.isAbsence ? null : item.segment.focusAreaName,
       startTime: item.segment.startTime,
       endTime: item.segment.endTime,
       sortTime: item.segment.sortTime,

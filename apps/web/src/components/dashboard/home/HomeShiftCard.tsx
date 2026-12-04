@@ -466,9 +466,10 @@ function WorkingWith({
                 columnGap: 8,
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
-                padding: "4px 12px",
+                padding: "8px 12px",
               }
-            : { padding: 0 }),
+            : // A small inset so the first and last names never touch the edge.
+              { padding: "8px 0" }),
         }}
       >
         {shift.workingWith.map((mate) => (

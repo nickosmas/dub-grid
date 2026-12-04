@@ -183,6 +183,19 @@ function RowLine({
       >
         {line.time}
       </span>
+      {line.detail ? (
+        <span
+          style={{
+            color: INK_MUTED,
+            fontSize: 12,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {line.detail}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -208,7 +221,13 @@ function rowLabel(row: HomeWeekRow): string {
   const date = new Date(`${row.dateKeys[0]}T00:00:00Z`);
   const day = `${LONG_DAYS[date.getUTCDay()]}, ${LONG_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
   const more = row.dateKeys.length > 1 ? ` to ${row.head.split(" - ")[1] ?? ""}` : "";
-  return [day + more, ...row.lines.map((line) => line.title), ...row.tags.map((tag) => tag.label)]
+  return [
+    day + more,
+    ...row.lines.flatMap((line) =>
+      line.kind === "shift" ? [line.title, line.detail ?? ""] : [line.title],
+    ),
+    ...row.tags.map((tag) => tag.label),
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -947,7 +966,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
             minHeight: 0,
             overflowY: props.stacked ? undefined : "auto",
             overscrollBehavior: "contain",
-            padding: "0 10px",
+            padding: "6px 10px",
             scrollbarWidth: "none",
           }}
         >
