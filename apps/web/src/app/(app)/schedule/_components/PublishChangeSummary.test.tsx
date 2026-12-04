@@ -6,7 +6,7 @@ import {
   publishCoverageChangeText,
   publishSummaryPoints,
   publishWorkLimitHeading,
-  publishWorkLimitLines,
+  publishWorkLimitText,
   type PublishActiveEditor,
   type PublishEditorRow,
 } from "./PublishChangeSummary";
@@ -226,12 +226,46 @@ describe("work limits (60b)", () => {
   };
   const nameOf = (id: string) => (id === "laura" ? "Laura Marshall" : "Ben Ortiz");
 
-  it("writes one line per limit, naming the person", () => {
-    expect(publishWorkLimitLines([laura], nameOf)).toEqual([
-      "Laura Marshall: 6 days in a row, Wed, Nov 25 to Mon, Nov 30",
-      "Laura Marshall: 6 days in the week of Sun, Nov 29",
-      "Laura Marshall: 42.5 hours in the week of Sun, Nov 29",
-    ]);
+  const ben = {
+    employeeId: "ben",
+    breaks: [{ limit: "hours" as const, hours: 41, start: "2026-11-29", end: "2026-12-05" }],
+  };
+
+  it("names one person once, in the heading, with a line per limit", () => {
+    expect(publishWorkLimitText([laura], nameOf)).toEqual({
+      heading: "Laura Marshall will be over 3 work limits:",
+      groups: [
+        {
+          name: null,
+          lines: [
+            "6 days in a row, Wed, Nov 25 to Mon, Nov 30",
+            "6 days and 42.5 hours in the week of Sun, Nov 29",
+          ],
+        },
+      ],
+    });
+  });
+
+  it("says You when the one person is the viewer", () => {
+    expect(publishWorkLimitText([ben], nameOf, "ben").heading).toBe(
+      "You will be over a work limit:",
+    );
+  });
+
+  it("names each of several people once, the viewer as You", () => {
+    expect(publishWorkLimitText([laura, ben], nameOf, "ben")).toEqual({
+      heading: "2 people will be over a work limit:",
+      groups: [
+        {
+          name: "Laura Marshall",
+          lines: [
+            "6 days in a row, Wed, Nov 25 to Mon, Nov 30",
+            "6 days and 42.5 hours in the week of Sun, Nov 29",
+          ],
+        },
+        { name: "You", lines: ["41 hours in the week of Sun, Nov 29"] },
+      ],
+    });
   });
 
   it("counts people, not limits, in the heading", () => {
@@ -244,7 +278,7 @@ describe("work limits (60b)", () => {
       <PublishChangeSummary editorRows={[]} workLimits={[laura]} nameOf={nameOf} />,
     );
     const banner = screen.getByRole("status", { name: "Work limits" });
-    expect(within(banner).getByText("1 person will be over a work limit:")).toBeTruthy();
+    expect(within(banner).getByText("Laura Marshall will be over 3 work limits:")).toBeTruthy();
     rerender(<PublishChangeSummary editorRows={[]} workLimits={[]} nameOf={nameOf} />);
     expect(screen.queryByRole("status", { name: "Work limits" })).toBeNull();
   });

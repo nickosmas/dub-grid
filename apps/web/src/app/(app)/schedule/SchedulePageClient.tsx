@@ -10591,6 +10591,7 @@ function SchedulerContent({
                       firstName:
                         employees.find((employee) => employee.id === editPanel.empId)?.firstName ||
                         editPanel.empName,
+                      isSelf: editPanel.empId === currentEmpId,
                     }
                   : undefined
               }
@@ -10647,7 +10648,9 @@ function SchedulerContent({
               }
               loadRequestApprovalWarning={async (requestId) => {
                 const request = shiftRequests.requests.find((item) => item.id === requestId);
-                return request ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request) : [];
+                return request
+                  ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request, currentEmpId)
+                  : [];
               }}
               isStale={editSessionDraft?.isStale ?? false}
               auditInfo={canEditShifts && canRenderAuthorNames ? auditInfo : undefined}
@@ -11032,6 +11035,7 @@ function SchedulerContent({
                   points={publishPoints}
                   workLimits={publishWorkLimits}
                   nameOf={(employeeId) => employeeNameById.get(employeeId) ?? "Someone"}
+                  selfId={currentEmpId}
                 />
               }
               summary={publishPoints.length > 1 ? { points: publishPoints } : undefined}

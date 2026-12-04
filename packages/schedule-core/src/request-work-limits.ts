@@ -160,17 +160,82 @@ export function describeWorkLimit(limit: WorkLimitBreak): string {
   if (limit.limit === "row") {
     return `${limit.days} days in a row, ${shortDate(limit.start)} to ${shortDate(limit.end)}`;
   }
-  const amount =
-    limit.limit === "week" ? `${limit.days} days` : `${Number(limit.hours.toFixed(2))} hours`;
+  const amount = limit.limit === "week" ? `${limit.days} days` : hoursText(limit.hours);
   return `${amount} in the week of ${shortDate(limit.start)}`;
 }
 
-/** "Approving gives Laura Marshall 6 days in a row, Wed, Nov 25 to Mon, Nov 30." */
+/** A run of days in a row, or one week's days and hours together. */
+export interface WorkLimitLine {
+  /** "6 days in a row", "6 days and 42.5 hours". */
+  amount: string;
+  /** The run's dates, or the week's Sunday. */
+  dates: string;
+  week: boolean;
+}
+
+function hoursText(hours: number): string {
+  return `${Number(hours.toFixed(2))} hours`;
+}
+
+/** One line per run of days and per week, so a person's week reads once. */
+export function groupWorkLimits(breaks: ReadonlyArray<WorkLimitBreak>): WorkLimitLine[] {
+  const lines: { amounts: string[]; dates: string; week: boolean }[] = [];
+  const weeks = new Map<string, string[]>();
+  for (const limit of breaks) {
+    if (limit.limit === "row") {
+      lines.push({
+        amounts: [`${limit.days} days in a row`],
+        dates: `${shortDate(limit.start)} to ${shortDate(limit.end)}`,
+        week: false,
+      });
+      continue;
+    }
+    const amount = limit.limit === "week" ? `${limit.days} days` : hoursText(limit.hours);
+    const week = weeks.get(limit.start);
+    if (week) {
+      week.push(amount);
+      continue;
+    }
+    const amounts = [amount];
+    weeks.set(limit.start, amounts);
+    lines.push({ amounts, dates: shortDate(limit.start), week: true });
+  }
+  return lines.map(({ amounts, dates, week }) => ({ amount: amounts.join(" and "), dates, week }));
+}
+
+/** "6 days in a row, Wed, Nov 25 to Mon, Nov 30", "6 days and 42.5 hours in the week of Sun, Nov 29". */
+export function workLimitLineText(line: WorkLimitLine): string {
+  return line.week
+    ? `${line.amount} in the week of ${line.dates}`
+    : `${line.amount}, ${line.dates}`;
+}
+
+/** "a work limit", "3 work limits". */
+export function workLimitCount(breaks: ReadonlyArray<WorkLimitBreak>): string {
+  return breaks.length === 1 ? "a work limit" : `${breaks.length} work limits`;
+}
+
+/**
+ * "Approving gives Laura Marshall 6 days in a row, Wed, Nov 25 to Mon, Nov 30."
+ * Someone over more than one line gets a heading, then a line each, so their
+ * name is said once.
+ */
 export function describeApprovalWorkLimits(
   people: ReadonlyArray<RequestWorkLimitPerson>,
   nameOf: (employeeId: string) => string,
+  /** The approver's own employee, who reads "you". */
+  selfId: string | null = null,
 ): string[] {
-  return people.flatMap(({ employeeId, breaks }) =>
-    breaks.map((limit) => `Approving gives ${nameOf(employeeId)} ${describeWorkLimit(limit)}.`),
-  );
+  return people.flatMap(({ employeeId, breaks }) => {
+    const lines = groupWorkLimits(breaks);
+    if (lines.length === 0) return [];
+    const name = employeeId === selfId ? "you" : nameOf(employeeId);
+    if (lines.length === 1) {
+      return [`Approving gives ${name} ${workLimitLineText(lines[0])}.`];
+    }
+    return [
+      `Approving puts ${name} over ${workLimitCount(breaks)}:`,
+      ...lines.map(workLimitLineText),
+    ];
+  });
 }
