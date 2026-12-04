@@ -9,6 +9,7 @@ export type ScheduleEntryLike = {
   employeeId: string;
   employeeName: string;
   employeeSeniority?: number | null;
+  employeeAvatarColor?: number | null;
   date: string;
   state?: MobileScheduleEntry["state"];
   presentation?: MobileScheduleEntry["presentation"];

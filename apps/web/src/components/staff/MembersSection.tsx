@@ -1913,6 +1913,7 @@ export function MembersSection({
                       const avatarTone = getAvatarTone(
                         getDirectoryPersonAvatarSeed(person),
                         isDarkTheme,
+                        person.avatarColor,
                       );
                       const isYou = isSelfAction(currentUserId, person.userId);
 

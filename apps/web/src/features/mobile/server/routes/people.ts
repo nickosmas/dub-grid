@@ -38,6 +38,7 @@ type MobilePersonSource = Pick<
   | "employeeNumber"
   | "firstName"
   | "lastName"
+  | "avatarColor"
   | "employmentType"
   | "phone"
   | "email"
@@ -84,6 +85,7 @@ export function mapEmployeeToMobilePerson(person: MobilePersonSource) {
     employeeNumber: person.employeeNumber ?? 0,
     firstName: person.firstName,
     lastName: person.lastName,
+    avatarColor: person.avatarColor ?? null,
     // A stored row always has one; the column defaults to full time.
     employmentType: person.employmentType ?? "full_time",
     phone: person.phone,

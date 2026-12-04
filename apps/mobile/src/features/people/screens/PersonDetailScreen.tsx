@@ -1187,7 +1187,7 @@ export default function PersonDetailScreen({
   const showCertificationRow = canViewEmployeeDetails || person.certificationId != null;
   const showRolesRow = canViewEmployeeDetails || person.roleIds.length > 0;
   const showStaffingSection = canViewEmployeeDetails || showCertificationRow;
-  const avatarTone = getAvatarTone(resolveAvatarSeed(person), isDark);
+  const avatarTone = getAvatarTone(resolveAvatarSeed(person), isDark, person.avatarColor);
 
   const orgToday = getIsoDateInTimeZone(
     new Date(),

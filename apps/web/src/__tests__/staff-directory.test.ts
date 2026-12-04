@@ -37,6 +37,7 @@ const baseDirectoryPerson: DirectoryPerson = {
 const baseEmployee: Employee = {
   id: "emp-1",
   employeeNumber: 1001,
+  avatarColor: 5,
   firstName: "Alicia",
   lastName: "Stone",
   employmentType: "full_time",
@@ -64,6 +65,7 @@ describe("staff directory cache helpers", () => {
       source: "employee",
       employeeId: "emp-1",
       employeeNumber: 1001,
+      avatarColor: 5,
       userId: "user-1",
       firstName: "Alicia",
       lastName: "Stone",

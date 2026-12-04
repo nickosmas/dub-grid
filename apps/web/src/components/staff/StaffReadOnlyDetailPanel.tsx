@@ -67,7 +67,11 @@ export function StaffReadOnlyDetailPanel({
   onClose,
 }: StaffReadOnlyDetailPanelProps) {
   const { resolvedTheme } = useTheme();
-  const avatarTone = getAvatarTone(resolveAvatarSeed(employee), resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(
+    resolveAvatarSeed(employee),
+    resolvedTheme === "dark",
+    employee.avatarColor,
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const { closing, close: closePanel } = useSlideoverClose(onClose);
 

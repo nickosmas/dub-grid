@@ -358,7 +358,11 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
         padding: "6px 8px",
       }}
     >
-      <PersonAvatar person={{ id: mate.key, userId: mate.userId }} name={mate.name} size={30} />
+      <PersonAvatar
+        person={{ id: mate.key, userId: mate.userId, avatarColor: mate.avatarColor }}
+        name={mate.name}
+        size={30}
+      />
       <span style={{ minWidth: 0 }}>
         <span
           style={{

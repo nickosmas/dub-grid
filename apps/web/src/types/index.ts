@@ -776,6 +776,8 @@ export interface DirectoryPerson {
   /** Per-org employee ID badge. Null for app-only members without an employee
    *  row yet (user_only / pending_invite). */
   employeeNumber: number | null;
+  /** The staff row's stored avatar color; null without one, where the avatar hashes its seed. */
+  avatarColor?: number | null;
   userId: string | null;
   firstName: string;
   lastName: string;

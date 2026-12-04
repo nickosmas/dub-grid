@@ -23,6 +23,8 @@ interface PresenceAvatarsProps {
   profiles?: Map<string, PresenceProfile>;
   /** Called when the roster opens, so profile detail can be fetched on demand. */
   onRosterOpen?: () => void;
+  /** Stored colors by account id, for editors whose presence carries none (older clients). */
+  avatarColors?: ReadonlyMap<string, number>;
 }
 
 function displayPresenceName(user: OnlineUser): string {
@@ -33,12 +35,14 @@ function Avatar({
   user,
   size,
   showStatusDot,
+  avatarColor,
 }: {
   user: OnlineUser;
   size: number;
   showStatusDot: boolean;
+  avatarColor?: number;
 }) {
-  const tone = useAvatarTone(user.userId);
+  const tone = useAvatarTone(user.userId, user.avatarColor ?? avatarColor);
   return (
     <div
       style={{
@@ -84,6 +88,7 @@ export default function PresenceAvatars({
   onlineUsers,
   profiles,
   onRosterOpen,
+  avatarColors,
 }: PresenceAvatarsProps) {
   const [hoveredUser, setHoveredUser] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
@@ -200,7 +205,12 @@ export default function PresenceAvatars({
             zIndex: MAX_VISIBLE - i,
           }}
         >
-          <Avatar user={user} size={28} showStatusDot />
+          <Avatar
+            user={user}
+            size={28}
+            showStatusDot
+            avatarColor={avatarColors?.get(user.userId)}
+          />
         </div>
       ))}
 
@@ -271,7 +281,12 @@ export default function PresenceAvatars({
                     key={user.editorSessionId}
                     style={{ display: "flex", alignItems: "flex-start", gap: 8 }}
                   >
-                    <Avatar user={user} size={28} showStatusDot={false} />
+                    <Avatar
+                      user={user}
+                      size={28}
+                      showStatusDot={false}
+                      avatarColor={avatarColors?.get(user.userId)}
+                    />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div
                         style={{

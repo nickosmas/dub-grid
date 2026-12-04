@@ -22,6 +22,7 @@ type PresenceRecord = {
   editorSessionId: string;
   canLockCells?: boolean;
   isScheduleEditor?: boolean;
+  avatarColor?: unknown;
 };
 
 function createChannel() {
@@ -43,11 +44,11 @@ function createChannel() {
   };
 }
 
+const ME = { id: "user-1", name: "Alex Admin", avatarColor: 9 };
+
 function render(channel: RealtimeChannel, send?: MockFn) {
   const channelRef: MutableRefObject<RealtimeChannel | null> = { current: channel };
-  return renderHook(() =>
-    useSchedulePresence(channelRef, { id: "user-1", name: "Alex Admin" }, MINE, true, true, send),
-  );
+  return renderHook(() => useSchedulePresence(channelRef, ME, MINE, true, true, send));
 }
 
 const peer = (overrides: Partial<PresenceRecord> = {}): PresenceRecord => ({
@@ -83,7 +84,7 @@ describe("presence identity", () => {
     await waitFor(() => expect(channel.track).toHaveBeenCalled());
 
     const payload = channel.track.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload).toMatchObject({ userId: "user-1", editorSessionId: MINE });
+    expect(payload).toMatchObject({ userId: "user-1", editorSessionId: MINE, avatarColor: 9 });
     expect(payload).not.toHaveProperty("editingCell");
     expect(payload).not.toHaveProperty("lockRevision");
   });
@@ -110,8 +111,22 @@ describe("presence identity", () => {
     expect(result.current.onlineUsers[0]).toMatchObject({
       userId: "user-2",
       userName: "Riley RN",
+      avatarColor: null,
       editingCell: null,
     });
+  });
+
+  it("shows each editor in the avatar color they published, ignoring anything else", () => {
+    const channel = createChannel();
+    const { result } = render(channel);
+
+    channel.setPresenceState({ [THEIRS]: [peer({ avatarColor: 17 })] });
+    act(() => result.current.syncPresence());
+    expect(result.current.onlineUsers[0].avatarColor).toBe(17);
+
+    channel.setPresenceState({ [THEIRS]: [peer({ avatarColor: "17" })] });
+    act(() => result.current.syncPresence());
+    expect(result.current.onlineUsers[0].avatarColor).toBeNull();
   });
 });
 
@@ -204,7 +219,10 @@ describe("peer positions", () => {
       result.current.handleEditingCellBroadcast({ editorSessionId: THEIRS, cellKey: CELL }),
     );
 
-    expect(result.current.editingCells.get(CELL)).toMatchObject({ userName: "Riley RN" });
+    expect(result.current.editingCells.get(CELL)).toMatchObject({
+      userName: "Riley RN",
+      avatarColor: null,
+    });
     expect(result.current.onlineUsers[0].editingCell).toBe(CELL);
   });
 

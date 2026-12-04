@@ -1133,3 +1133,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Drop the column (or at least stop writing it and fix the comment) in a forward migration.
 **Resolution:** Fixed on fix/draft-write-checks-caller-first (2026-11-30), taking the smaller option. Neither department writer (`settings/config` saveDepartments and `lib/db/employees.ts`) stores the client's `permissions` any more, and `departmentChanged` no longer compares it, so nothing a client sends lands in the column. Migration 148 replaces the column's comment with one saying it is unused and grants nothing. The column itself stays: dropping it is a destructive change for no gain while nothing reads it.
 **Update 2026-11-13 (re-check against dev):** still open; the `mgmt_permissions_only` CHECK constraint goes with the column.
+
+### F-252 [P3] open - The mobile requests list still colors a requester's avatar from their id
+
+**File:** `apps/mobile/src/features/schedule/components/MyScheduleSections.tsx:1874`
+**Found:** 2026-12-03 by /audit (scope: current; lens: all) during fix/avatar-palette-b2
+**Why it matters:** Every other avatar now uses the person's stored, balanced color, but the requests list hashes `requesterEmpId`, because the shift-request payload carries no color. The same person can show one color on People and another on their request.
+**Suggested fix:** Add the requester's (and target's) `avatar_color` to the shift-request embeds in `packages/data-access/src/mobile.ts` and an optional field on `mobileShiftRequestSchema`, then pass it here.
+**Resolution:**

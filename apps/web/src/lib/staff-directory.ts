@@ -19,6 +19,7 @@ export function mergeEmployeeIntoDirectoryPerson(
     source: "employee",
     employeeId: employee.id,
     employeeNumber: employee.employeeNumber ?? null,
+    avatarColor: employee.avatarColor ?? person.avatarColor ?? null,
     userId: employee.userId,
     firstName: employee.firstName,
     lastName: employee.lastName,

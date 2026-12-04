@@ -176,7 +176,7 @@ function PeopleList({
       </WashInk>
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
-          const tone = getAvatarTone(entry.employeeId, isDark);
+          const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
           const chip = getScheduleItemTypeChip(mobileColors, isDark, firstItemOf(entry));
           return (
             <View

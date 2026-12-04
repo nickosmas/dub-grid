@@ -664,6 +664,7 @@ function SchedulerContent({
     isImpersonating,
     isLoading: permsLoading,
     orgId,
+    ownAvatarColor,
   } = usePermissions();
   const featureFlags = useClientFeatureFlags();
   // Schedulers/staff managers always see every open shift, as a filling
@@ -721,6 +722,17 @@ function SchedulerContent({
     removedEmployees,
     loading: empLoading,
   } = useEmployees(orgId ?? org?.id ?? null);
+  // Editors in presence and on a cell are known by account id; their staff
+  // row holds the color the rest of the app shows them in.
+  const avatarColorByUserId = useMemo(() => {
+    const colors = new Map<string, number>();
+    for (const employee of [...employees, ...inactiveEmployees]) {
+      if (employee.userId && employee.avatarColor != null) {
+        colors.set(employee.userId, employee.avatarColor);
+      }
+    }
+    return colors;
+  }, [employees, inactiveEmployees]);
   // Assignment controls stay active-staff-only. Historical schedule feedback
   // still needs names for every employee referenced by an older schedule.
   const employeeDirectory = useMemo(
@@ -1503,6 +1515,13 @@ function SchedulerContent({
 
   // Refs for values used by the realtime channel — reading from refs avoids
   // tearing down & recreating the channel when these change.
+  // Presence publishes once per identity (see above), so it waits for
+  // permissions, which carry your stored avatar color, and goes out with it.
+  const presenceUser = useMemo(
+    () =>
+      currentUser && !permsLoading ? { ...currentUser, avatarColor: ownAvatarColor ?? null } : null,
+    [currentUser, permsLoading, ownAvatarColor],
+  );
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const canEditShiftsRef = useRef(canEditShifts);
@@ -1943,7 +1962,7 @@ function SchedulerContent({
     editingCells,
   } = useSchedulePresence(
     realtimeChannelRef,
-    currentUser,
+    presenceUser,
     editorSessionId,
     isScheduleEditor,
     isScheduleEditor,
@@ -8954,6 +8973,7 @@ function SchedulerContent({
         coverageRequirements,
         absenceTypeMap: absenceTypeObjectMap,
         cellEditors: editingCells,
+        avatarColorByUserId,
         // The server sends a publisher only to a viewer the organization lets
         // see it (item 46f); everyone else reads the time alone.
         resolvePublisherName: actorNameOf,
@@ -9015,6 +9035,7 @@ function SchedulerContent({
       coverageRequirements,
       absenceTypeObjectMap,
       editingCells,
+      avatarColorByUserId,
       actorNameOf,
       gridOpenShifts,
       activeFocusArea,
@@ -9929,6 +9950,7 @@ function SchedulerContent({
                       onlineUsers={onlineUsers}
                       profiles={presenceProfiles}
                       onRosterOpen={handlePresenceRosterOpen}
+                      avatarColors={avatarColorByUserId}
                     />
                   ) : null
                 }

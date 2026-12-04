@@ -5,8 +5,8 @@ import { getAvatarTone, getAvatarTypography, resolveAvatarSeed } from "@dubgrid/
 import { getInitials } from "@/lib/utils";
 
 interface PersonAvatarProps {
-  /** Seeds the tint, so a person reads the same color everywhere. */
-  person: { id: string; userId?: string | null };
+  /** Their stored color, or the seed for one, so a person reads the same color everywhere. */
+  person: { id: string; userId?: string | null; avatarColor?: number | null };
   name: string;
   size?: number;
 }
@@ -14,7 +14,11 @@ interface PersonAvatarProps {
 /** A person's initials on their own tint, as slide-over headers show them. */
 export function PersonAvatar({ person, name, size = 44 }: PersonAvatarProps) {
   const { resolvedTheme } = useTheme();
-  const tone = getAvatarTone(resolveAvatarSeed(person), resolvedTheme === "dark");
+  const tone = getAvatarTone(
+    resolveAvatarSeed(person),
+    resolvedTheme === "dark",
+    person.avatarColor,
+  );
   return (
     <div
       aria-hidden="true"

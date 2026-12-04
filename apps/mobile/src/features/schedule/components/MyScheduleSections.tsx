@@ -669,7 +669,7 @@ function MeHeroShiftmates({
       </View>
       <View style={styles.meHeroAvatarStack}>
         {visibleEntries.map((entry, index) => {
-          const avatarTone = getAvatarTone(entry.employeeId, isDark);
+          const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
 
           return (
             <View

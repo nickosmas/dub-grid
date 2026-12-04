@@ -156,6 +156,9 @@ afterAll(async () => {
 describe.runIf(reachable)("internal accounts hidden from clients (081, live DB)", () => {
   beforeEach(async () => {
     await beginWithLocks(db, migrationLocks);
+    // 155 added a column to get_org_directory, and CREATE OR REPLACE cannot
+    // change a return type, so 081's version goes in over a dropped one.
+    await db.query("DROP FUNCTION IF EXISTS public.get_org_directory(UUID, INT, INT)");
     await db.query(MIGRATION);
     // The backfill flags every @dubgrid.test account; make two of them clients.
     await setInternal(viewer, false);
