@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import Toolbar, { PERIOD_PASSED_NOTE } from "@/components/Toolbar";
+import Toolbar from "@/components/Toolbar";
 import { FocusArea } from "@/types";
 
 const defaultFocusAreas: FocusArea[] = [
@@ -427,7 +427,7 @@ describe("Toolbar — Tools dropdown", () => {
     );
   });
 
-  it("turns off the fills and Bulk Delete once the period has passed, and says why", async () => {
+  it("turns off the fills and Bulk Delete once the period has passed", async () => {
     const user = userEvent.setup();
     render(
       <Toolbar
@@ -460,7 +460,7 @@ describe("Toolbar — Tools dropdown", () => {
     for (const name of [/Print/i, /Export CSV/i, /Publish History/i]) {
       expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled", "true");
     }
-    expect(screen.getByText(PERIOD_PASSED_NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(/period has passed/i)).not.toBeInTheDocument();
   });
 
   it("keeps bulk delete exit available even when no removable entries remain", async () => {
