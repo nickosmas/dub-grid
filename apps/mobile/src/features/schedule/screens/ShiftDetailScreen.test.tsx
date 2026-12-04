@@ -2696,12 +2696,10 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
+    // Each shift has its own Drop shift; the one already under way has none.
+    expect(screen.getAllByText("Drop shift")).toHaveLength(1);
     fireEvent.click(screen.getByText("Drop shift"));
-    expect(
-      screen.getByRole("button", {
-        name: /^Day Shift · 7:00 AM - 3:00 PM · In progress/i,
-      }),
-    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Day Shift · 7:00 AM - 3:00 PM/i })).toBeNull();
     fireEvent.click(screen.getByText("Offer for pickup"));
     fireEvent.click(screen.getByText("Submit"));
 
@@ -2714,6 +2712,97 @@ describe("ShiftDetailScreen", () => {
       targetShiftDate: undefined,
       absenceTypeId: undefined,
     });
+  });
+
+  it("asks for the shift whose own Drop shift was chosen on a two-shift day", () => {
+    const mutate = vi.fn();
+    useLocalSearchParams.mockReturnValue({
+      employeeId: "emp-1",
+      date: "2026-04-16",
+      rangeStart: "2026-04-16",
+      rangeEnd: "2026-04-21",
+      source: "mine",
+    });
+    useMutation.mockReturnValue({
+      error: null,
+      isPending: false,
+      mutate,
+      reset: vi.fn(),
+    });
+    useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      if (queryKey[1] === "requests") {
+        return {
+          data: {
+            requests: [],
+            openShifts: [],
+          },
+          error: null,
+          isFetching: false,
+          isLoading: false,
+          refetch: vi.fn(),
+        };
+      }
+
+      const entries = [
+        {
+          employeeId: "emp-1",
+          employeeName: "Alex Kim",
+          date: "2026-04-16",
+          assignmentIds: [1, 2],
+          shiftLabel: "D/E",
+          assignmentLabel: "D/E",
+          shiftName: "Day Shift / Evening Shift",
+          absenceTypeId: null,
+          focusAreaId: 2,
+          focusAreaName: "ICU",
+          employeeFocusAreaIds: [1, 2],
+          displayFocusAreaName: "ICU",
+          startTime: "07:00:00",
+          endTime: "23:00:00",
+          customStartTime: null,
+          customEndTime: null,
+          segments: [
+            {
+              shiftName: "Day Shift",
+              jobName: "Mentor",
+              startTime: "07:00:00",
+              endTime: "15:00:00",
+              displayFocusAreaName: "ICU",
+            },
+            {
+              shiftName: "Evening Shift",
+              jobName: "Mentor",
+              startTime: "15:00:00",
+              endTime: "23:00:00",
+              displayFocusAreaName: "ICU",
+            },
+          ],
+          publishedAt: "2026-04-14T18:30:00.000Z",
+          publishedByName: "Mina Diaz",
+        },
+      ];
+
+      return {
+        data: { entries },
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      };
+    });
+
+    render(<ShiftDetailScreen />);
+
+    const drops = screen.getAllByText("Drop shift");
+    expect(drops).toHaveLength(2);
+    expect(screen.getAllByText("Swap")).toHaveLength(2);
+    fireEvent.click(drops[1]);
+    fireEvent.click(screen.getByText("Offer for pickup"));
+    fireEvent.click(screen.getByText("Submit"));
+
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pickup", requesterSegmentIndex: 1 }),
+    );
   });
 
   it("creates a targeted pickup request for an absent teammate", () => {
