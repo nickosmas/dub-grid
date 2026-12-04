@@ -10,6 +10,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { Button } from "../../../shared/components/Button";
 import { Text } from "../../../shared/components/Text";
+import { hapticSelection } from "../../../shared/lib/haptics";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { HAS_NATIVE_DATE_CALENDAR, NativeDateCalendar } from "./NativeDateCalendar";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -42,6 +43,10 @@ export function ReturnDateCalendar({
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const [month, setMonth] = useState(() => getScheduleMonthStartDate(value ?? minDate));
+  const browseMonth = (direction: -1 | 1) => {
+    hapticSelection();
+    setMonth(addMonthsToIsoDate(month, direction));
+  };
   const weeks = useMemo(() => buildScheduleMonthDays(month, value ?? ""), [month, value]);
   const canGoBack = month > getScheduleMonthStartDate(minDate);
   const canGoForward = !maxDate || month < getScheduleMonthStartDate(maxDate);
@@ -56,7 +61,7 @@ export function ReturnDateCalendar({
           accessibilityState={{ disabled: !canGoBack }}
           disabled={!canGoBack}
           hitSlop={8}
-          onPress={() => setMonth(addMonthsToIsoDate(month, -1))}
+          onPress={() => browseMonth(-1)}
           style={[styles.monthButton, !canGoBack && styles.dayDisabled]}
         >
           <Ionicons color={mobileColors.textSecondary} name="chevron-back" size={20} />
@@ -70,7 +75,7 @@ export function ReturnDateCalendar({
           accessibilityState={{ disabled: !canGoForward }}
           disabled={!canGoForward}
           hitSlop={8}
-          onPress={() => setMonth(addMonthsToIsoDate(month, 1))}
+          onPress={() => browseMonth(1)}
           style={[styles.monthButton, !canGoForward && styles.dayDisabled]}
         >
           <Ionicons color={mobileColors.textSecondary} name="chevron-forward" size={20} />
@@ -94,7 +99,10 @@ export function ReturnDateCalendar({
                 accessibilityState={{ disabled, selected: day.isSelected }}
                 disabled={disabled}
                 key={day.date}
-                onPress={() => onChange(day.date)}
+                onPress={() => {
+                  hapticSelection();
+                  onChange(day.date);
+                }}
                 style={styles.daySlot}
               >
                 <View

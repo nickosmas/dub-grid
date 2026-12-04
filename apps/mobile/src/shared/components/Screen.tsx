@@ -104,6 +104,7 @@ import {
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 import { ScreenVisibleBottomContext } from "./ScreenVisibleBottom";
 import { FOLD_FADE_MS } from "../layout/fold-timing";
+import { hapticWhereControlIsSilent } from "../lib/haptics";
 
 export type ScreenScrollHandle = ScrollView;
 export type { ScreenBottomPaddingMode } from "./screen-layout";
@@ -387,7 +388,10 @@ export function Screen<T = never>({
     <RefreshControl
       enabled={scrollEnabled}
       refreshing={refreshing}
-      onRefresh={onRefresh}
+      onRefresh={() => {
+        hapticWhereControlIsSilent("light");
+        onRefresh();
+      }}
       tintColor={mobileColors.brand}
       colors={[mobileColors.brand]}
     />
