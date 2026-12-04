@@ -5,6 +5,7 @@ import { ConfirmationModal } from "../../../shared/components/ConfirmationModal"
 import { updateShiftRequest } from "../../../shared/lib/api";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useToast } from "../../../shared/providers/ToastProvider";
+import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import {
   getMobileRequestActionFeedback,
   getMobileRequestActionSuccessToast,
@@ -54,6 +55,7 @@ export function useShiftRequestActionFlow({
 }) {
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
+  const viewerEmpId = useBootstrap(accessToken).data?.linkedEmployee?.id ?? null;
   const [pendingAction, setPendingAction] = useState<PendingRequestAction>(null);
   const [confirmation, setConfirmation] = useState<RequestActionConfirmation>(null);
   const mutation = useMutation({
@@ -99,10 +101,11 @@ export function useShiftRequestActionFlow({
         body,
         request,
         viewerCanApprove,
+        viewerEmpId,
       });
       setConfirmation({ requestId, body, feedback, requestType: request?.type ?? null });
     },
-    [viewerCanApprove, pendingAction, mutation.isPending, requests],
+    [viewerCanApprove, viewerEmpId, pendingAction, mutation.isPending, requests],
   );
 
   const confirmRequestAction = useCallback(() => {
