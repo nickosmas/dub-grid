@@ -1,6 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
+import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { Chip } from "../../../shared/components/Chip";
 import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
@@ -273,7 +274,8 @@ export function SplitShiftSegmentList({
                           {timeRange ? (
                             <>
                               <Ionicons color={metaIconColor} name="time-outline" size={16} />
-                              <Text
+                              <FitText
+                                align="start"
                                 style={[
                                   styles.segmentMeta,
                                   isDetail && styles.segmentTimeDetail,
@@ -281,11 +283,12 @@ export function SplitShiftSegmentList({
                                 ]}
                               >
                                 {timeRange}
-                              </Text>
+                              </FitText>
                             </>
                           ) : null}
                           {timingLabel ? (
                             <Text
+                              numberOfLines={1}
                               style={[
                                 styles.segmentTiming,
                                 isDetail && styles.segmentTimingDetail,

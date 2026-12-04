@@ -367,7 +367,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      flexWrap: "wrap",
       gap: mobileSpace.md,
     },
     meHeroTimeRow: {

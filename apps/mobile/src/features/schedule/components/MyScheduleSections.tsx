@@ -7,6 +7,7 @@ import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNot
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { Pressable } from "../../../shared/components/Pressable";
@@ -333,10 +334,15 @@ export function HeroTimeAndProgress({
         <View style={styles.meHeroScheduleRow}>
           <View style={styles.meHeroTimeRow}>
             <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
-            <Text style={[styles.meHeroTimeText, sf?.primary]}>{timeRange}</Text>
+            {/* One line always: a long range shrinks to fit beside its countdown. */}
+            <FitText align="start" style={[styles.meHeroTimeText, sf?.primary]}>
+              {timeRange}
+            </FitText>
           </View>
           {timing ? (
-            <Text style={[styles.meHeroProgressLabel, sf?.secondary]}>{timing.label}</Text>
+            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.secondary]}>
+              {timing.label}
+            </Text>
           ) : null}
         </View>
       ) : null}
