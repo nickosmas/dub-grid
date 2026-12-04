@@ -27,9 +27,16 @@ const MIGRATION = readFileSync(
 );
 const ORG_ID = "00000000-0000-4000-8000-000000001550";
 // The migration alters and backfills employees, and each insert bumps its
-// organization's employee counter. Taking both up front keeps a parallel
-// suite from closing a deadlock with this one.
-const MIGRATION_LOCKS = ["public.employees", "public.organizations"];
+// organization's employee counter, reads absence_types and broadcasts to
+// realtime.messages (pg_locks inside the transaction lists all four). Taking
+// them up front keeps a parallel suite, such as 140's realtime policy DDL,
+// from closing a deadlock with this one.
+const MIGRATION_LOCKS = [
+  "public.employees",
+  "public.organizations",
+  "public.absence_types",
+  "realtime.messages",
+];
 
 async function probeDb(): Promise<boolean> {
   const probe = new Client(DB_CONFIG);
