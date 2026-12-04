@@ -1034,8 +1034,9 @@ function SchedulerContent({
         employees,
         startDate: shiftFetchStart,
         endDate: shiftFetchEnd,
+        viewerEmpId: currentEmpId,
       }),
-    [employees, shiftFetchEnd, shiftFetchStart, shiftRequests.requests],
+    [currentEmpId, employees, shiftFetchEnd, shiftFetchStart, shiftRequests.requests],
   );
   const resolvedCalloffOpenShifts = useMemo(
     () =>
@@ -2390,6 +2391,15 @@ function SchedulerContent({
   // Dismissals persist for the tab session via useDismissibleBanner — no
   // auto-reset on data change. The X means "hide this for the rest of the
   // session"; sign-out wipes it.
+
+  // Who published, approved or corrected, for a "by" line; the viewer reads "you".
+  const actorNameOf = useCallback(
+    (userId: string): string | null =>
+      userId === (authUser?.id ?? currentUser?.id ?? null)
+        ? "you"
+        : (auditNames.get(userId) ?? null),
+    [auditNames, authUser?.id, currentUser?.id],
+  );
 
   // Lookup function for grid cells: returns "F. LastName" for compact display.
   // Shows who last touched each cell (updatedBy, falling back to createdBy).
@@ -4327,16 +4337,21 @@ function SchedulerContent({
         ? approvedCallOffs.get(openShift.parentRequestId)
         : undefined;
       if (!approval) return openShift;
-      const name = employeeNameById.get(approval.requesterEmpId);
+      const name =
+        approval.requesterEmpId === currentEmpId
+          ? "you"
+          : employeeNameById.get(approval.requesterEmpId);
       return {
         ...openShift,
         changeHighlight: {
           tooltip: [
-            name ? `Left open by ${name}'s approved call-off` : "Left open by an approved call-off",
+            name
+              ? `Left open by ${name === "you" ? "your" : `${name}'s`} approved call-off`
+              : "Left open by an approved call-off",
             formatPublishedMetadata({
               publishedAt: approval.publishedAt,
               publishedBy: approval.publishedBy,
-              resolvePublisherName: (userId) => auditNames.get(userId) ?? null,
+              resolvePublisherName: actorNameOf,
               timeZone: org?.timezone ?? null,
               verb: "Approved",
             }),
@@ -4345,7 +4360,8 @@ function SchedulerContent({
       };
     });
   }, [
-    auditNames,
+    actorNameOf,
+    currentEmpId,
     employeeNameById,
     inWindowPublishHistory,
     openShifts,
@@ -6408,7 +6424,7 @@ function SchedulerContent({
         reason: editPanelCorrection.reason,
         correctedAt: editPanelCorrection.correctedAt,
         correctedBy: editPanelCorrection.correctedBy,
-        resolveName: (userId) => auditNames.get(userId) ?? null,
+        resolveName: actorNameOf,
         timeZone: orgTimeZone,
       })
     : null;
@@ -8934,7 +8950,7 @@ function SchedulerContent({
         cellEditors: editingCells,
         // The server sends a publisher only to a viewer the organization lets
         // see it (item 46f); everyone else reads the time alone.
-        resolvePublisherName: (userId: string) => auditNames.get(userId) ?? null,
+        resolvePublisherName: actorNameOf,
         openShifts: gridOpenShifts,
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
@@ -8993,7 +9009,7 @@ function SchedulerContent({
       coverageRequirements,
       absenceTypeObjectMap,
       editingCells,
-      auditNames,
+      actorNameOf,
       gridOpenShifts,
       activeFocusArea,
       searchMatchedEmployeeIds,
@@ -10621,7 +10637,7 @@ function SchedulerContent({
               draftKind={panelDraftKind}
               publishChange={publishDiffKindForKey(editPanel.empId, editPanel.date)}
               historicalAssignments={allAssignmentDefinitions}
-              resolvePublisherName={(userId) => auditNames.get(userId) ?? null}
+              resolvePublisherName={actorNameOf}
               publicationTimeZone={org?.timezone ?? null}
               requestCards={panelRequestCards}
               onResolveRequest={
