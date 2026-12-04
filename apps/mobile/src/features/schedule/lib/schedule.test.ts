@@ -34,7 +34,6 @@ import {
   getScheduleMonthStartDate,
   getScheduleShiftGroupTimeRange,
   getSplitShiftBadgeLabel,
-  getSplitShiftSegmentLabel,
   getSplitShiftSegmentsForEntry,
   getSplitShiftSegmentsFromPresentation,
   formatScheduleTimeRange,
@@ -793,8 +792,6 @@ describe("mobile schedule helpers", () => {
       ),
     ).toEqual([]);
     expect(getSplitShiftBadgeLabel(2)).toBe("2 shifts");
-    expect(getSplitShiftSegmentLabel(0, 2)).toBe("Shift 1");
-    expect(getSplitShiftSegmentLabel(1, 2)).toBe("Shift 2");
     expect(sortedSplitSegments[1]?.isMentored).toBe(true);
   });
 

@@ -1,3 +1,4 @@
+import { callOffStretches, type CallOffStretch } from "@dubgrid/schedule-core";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
 
 export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
@@ -46,8 +47,6 @@ export interface HomeCardMate {
 
 export interface HomeCardShift<Change = unknown, Note = unknown> {
   key: string;
-  /** "Shift 1 of 2" on a two-shift day. */
-  label: string | null;
   name: string;
   time: string;
   countdown: string | null;
@@ -64,9 +63,13 @@ export interface HomeCardShift<Change = unknown, Note = unknown> {
   previous: Change | null;
   previousText: string | null;
   absences: Array<{ name: string; time: string }>;
+  /** The shift's scheduled time when part of it was called off: worked and absent stretches. */
+  callOff: HomeCallOffPart[] | null;
   notes: readonly Note[];
   workingWith: HomeCardMate[];
 }
+
+export type HomeCallOffPart = CallOffStretch;
 
 export interface HomeCardFact {
   label: string;
@@ -428,8 +431,10 @@ function buildBaseCard<Change, Note>(
     const live = shiftItems.filter(isWorked);
     const placed = live.length > 0 ? live : shiftItems;
     const absencesByBox = new Map<number, Array<{ name: string; time: string }>>();
+    const timedByBox = new Map<number, HomeCardItem[]>();
     for (const absence of beside) {
       const box = timed(absence) ? boxOfAbsence(absence, placed) : placed.length - 1;
+      if (timed(absence)) timedByBox.set(box, [...(timedByBox.get(box) ?? []), absence]);
       const list = absencesByBox.get(box) ?? [];
       list.push({
         name: absence.title,
@@ -457,9 +462,17 @@ function buildBaseCard<Change, Note>(
             item.isMentored ? { label: "Training", value: "Mentored" } : null,
           ].filter((fact): fact is HomeCardFact => fact != null);
       const placedIndex = placed.indexOf(item);
+      const callOff = removed
+        ? null
+        : callOffStretches(
+            item,
+            (timedByBox.get(placedIndex) ?? []).map((absence) => ({
+              ...absence,
+              name: absence.title,
+            })),
+          );
       return {
         key: item.key,
-        label: shiftItems.length > 1 ? `Shift ${index + 1} of ${shiftItems.length}` : null,
         name: hidden ? "Shift removed" : item.title,
         time: hidden ? "" : formatHomeShiftTime(item.dateKey, item.startTime, item.endTime),
         countdown: when.countdown,
@@ -474,7 +487,14 @@ function buildBaseCard<Change, Note>(
         removed,
         previous: removed ? null : item.previous,
         previousText: removed ? null : (item.previousText ?? null),
-        absences: placedIndex >= 0 ? (absencesByBox.get(placedIndex) ?? []) : [],
+        // The bar names and times a timed absence, so only an untimed one keeps its line.
+        absences:
+          placedIndex >= 0
+            ? (absencesByBox.get(placedIndex) ?? []).filter(
+                (absence) => !callOff || !callOff.some((part) => part.name === absence.name),
+              )
+            : [],
+        callOff,
         notes: item.notes,
         workingWith: removed ? [] : workingWith(item, items, viewerId),
       };

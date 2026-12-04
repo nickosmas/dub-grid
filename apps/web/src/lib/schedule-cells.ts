@@ -14,6 +14,7 @@ import type {
   ScheduleCellSegmentSnapshot,
   ScheduleCellSnapshot,
   ScheduleCellStateEntry,
+  ShiftMap,
 } from "@/types";
 
 type BuildScheduleCellSnapshotArgs = {
@@ -415,6 +416,34 @@ export function buildScheduleCellEntry(args: {
     createdAt: args.createdAt ?? null,
     updatedAt: args.updatedAt ?? null,
   };
+}
+
+/**
+ * The schedule as staff see it: each drafted cell read as its published
+ * version, and a cell never published left out. Someone who can edit gets
+ * drafts from the schedule fetch; their own Home must still show what is live.
+ */
+export function toPublishedShiftMap(map: ShiftMap): ShiftMap {
+  const result: ShiftMap = {};
+  for (const [key, entry] of Object.entries(map)) {
+    if (!entry.isDraft) {
+      result[key] = entry;
+      continue;
+    }
+    const published = buildScheduleCellEntry({
+      draft: entry.draft ?? null,
+      published: entry.published ?? null,
+      isScheduler: false,
+      draftKind: null,
+      version: entry.version,
+      createdBy: entry.createdBy,
+      updatedBy: entry.updatedBy,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+    });
+    if (published) result[key] = { ...entry, ...published };
+  }
+  return result;
 }
 
 export function cloneScheduleCellEntry(

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { createShiftJobCompatibilityMaps } from "@/lib/shift-job-segments";
 import {
+  buildScheduleCellEntry,
+  buildScheduleCellSnapshot,
   mapNormalizedScheduleCellRowToScheduleEntry,
   resolveScheduleCellSnapshotFromInput,
   scheduleCellSnapshotToInput,
+  toPublishedShiftMap,
 } from "@/lib/schedule-cells";
 import type { DbScheduleCell } from "@/lib/db/types";
 import type { JobDefinition, ShiftCategory, AssignmentDefinition } from "@/types";
@@ -345,5 +348,50 @@ describe("a worked cell with a rest-of-day absence (item 45)", () => {
       customStartTime: "07:00",
       customEndTime: "12:00",
     });
+  });
+});
+
+describe("toPublishedShiftMap", () => {
+  const labels = new Map([
+    [1, "E"],
+    [2, "N"],
+  ]);
+  const worked = (id: number) =>
+    buildScheduleCellSnapshot({ kind: "worked", assignmentIds: [id], assignmentLabelMap: labels });
+
+  it("shows an editor's drafted cell as its published version and drops one never published", () => {
+    const changed = buildScheduleCellEntry({
+      draft: worked(2),
+      published: worked(1),
+      isScheduler: true,
+      draftKind: "modified",
+    })!;
+    const added = buildScheduleCellEntry({
+      draft: worked(2),
+      published: null,
+      isScheduler: true,
+      draftKind: "new",
+    })!;
+    const live = buildScheduleCellEntry({
+      draft: null,
+      published: worked(1),
+      isScheduler: true,
+      draftKind: null,
+    })!;
+    expect(changed.assignmentIds).toEqual([2]);
+
+    const result = toPublishedShiftMap({
+      "e1_2026-12-03": changed,
+      "e1_2026-12-04": added,
+      "e1_2026-12-05": live,
+    });
+
+    expect(Object.keys(result)).toEqual(["e1_2026-12-03", "e1_2026-12-05"]);
+    expect(result["e1_2026-12-03"]).toMatchObject({
+      assignmentIds: [1],
+      isDraft: false,
+      draftKind: null,
+    });
+    expect(result["e1_2026-12-05"]).toBe(live);
   });
 });
