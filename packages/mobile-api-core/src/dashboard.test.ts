@@ -1125,7 +1125,38 @@ describe("dashboard sections follow the viewer's permissions", () => {
 
     expect(deps.fetchMobileAcceptedInvitationRows).toHaveBeenCalledTimes(1);
     expect(deps.fetchMobileShiftRequests.mock.calls[0][1]).not.toHaveProperty("employeeId");
-    expect(deps.fetchLinkedEmployeeForUser).not.toHaveBeenCalled();
+    expect(activityTypes(payload)).toEqual(["request", "user_signup"]);
+  });
+
+  it("says You for a manager's own request among everyone's", async () => {
+    const deps = makeDeps();
+    const own = { ...pendingRequest, id: "req-own", type: "swap", requesterEmpId: "emp-me" };
+    const other = { ...pendingRequest, type: "swap", requesterEmpId: "emp-alex" };
+    deps.fetchMobileShiftRequests.mockResolvedValue([own, other]);
+
+    const payload = await loadMobileDashboardPayload(
+      adminWith(viewerPermissions({ canManageEmployees: true })),
+      range,
+      deps,
+    );
+
+    const requests = payload.activity.filter((item) => item.type === "request");
+    expect(requests.map((item) => item.description).sort()).toEqual([
+      "Swap request · Alex Rivera · Awaiting approval",
+      "Swap request · You · Awaiting approval",
+    ]);
+  });
+
+  it("keeps a manager's dashboard when their own employee can't be read", async () => {
+    const deps = makeDeps();
+    deps.fetchLinkedEmployeeForUser.mockRejectedValue(new Error("lookup failed"));
+
+    const payload = await loadMobileDashboardPayload(
+      adminWith(viewerPermissions({ canManageEmployees: true })),
+      range,
+      deps,
+    );
+
     expect(activityTypes(payload)).toEqual(["request", "user_signup"]);
   });
 

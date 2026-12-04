@@ -1,4 +1,5 @@
 import { Switch } from "react-native";
+import { hapticWhereControlIsSilent } from "../lib/haptics";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 
 /**
@@ -41,7 +42,10 @@ export function AppSwitch({
       thumbColor={mobileColors.onBrandSurface}
       trackColor={{ false: mobileColors.border, true: mobileColors.brand }}
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={(next) => {
+        hapticWhereControlIsSilent("selection");
+        onValueChange(next);
+      }}
     />
   );
 }

@@ -104,6 +104,7 @@ import {
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 import { ScreenVisibleBottomContext } from "./ScreenVisibleBottom";
 import { FOLD_FADE_MS } from "../layout/fold-timing";
+import { hapticWhereControlIsSilent } from "../lib/haptics";
 
 export type ScreenScrollHandle = ScrollView;
 export type { ScreenBottomPaddingMode } from "./screen-layout";
@@ -391,7 +392,10 @@ export function Screen<T = never>({
       key={refreshTint}
       enabled={scrollEnabled}
       refreshing={refreshing}
-      onRefresh={onRefresh}
+      onRefresh={() => {
+        hapticWhereControlIsSilent("light");
+        onRefresh();
+      }}
       tintColor={refreshTint}
       colors={[mobileColors.brand]}
       // A page that draws under the status bar would hide the spinner there.

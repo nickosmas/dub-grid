@@ -366,23 +366,28 @@ export function MonthCalendarSkeleton({ label }: { label: string }) {
         <Skeleton className="h-4 w-28" />
       </div>
       <div className="dg-card-body dg-no-scrollbar overflow-x-auto">
-        <div className="min-w-[700px]">
-          <div className="grid grid-cols-7 gap-1.5 pb-2">
+        <div className="min-w-[700px] overflow-hidden rounded-[var(--dg-radius-xl)] border border-[var(--dg-color-border)]">
+          <div className="grid grid-cols-7 border-b border-[var(--dg-color-border)] py-1.5">
             {DAY_LABELS.map((day) => (
               <div
                 key={day}
-                className="text-center text-[13px] font-semibold text-[var(--dg-color-text-secondary)]"
+                className="pl-2.5 text-[12px] font-semibold text-[var(--dg-color-text-muted)]"
               >
                 {day}
               </div>
             ))}
           </div>
           {[0, 1, 2, 3, 4].map((week) => (
-            <div key={week} className="grid grid-cols-7 gap-1.5 pb-1.5">
-              {DAY_LABELS.map((day) => (
+            <div
+              key={week}
+              className={`grid grid-cols-7 ${week > 0 ? "border-t border-[var(--dg-color-border)]" : ""}`}
+            >
+              {DAY_LABELS.map((day, dayIndex) => (
                 <div
                   key={day}
-                  className="flex min-h-[92px] flex-col gap-1 rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)] p-1.5"
+                  className={`min-h-[92px] bg-[var(--dg-color-surface)] p-1.5 ${
+                    dayIndex > 0 ? "border-l border-[var(--dg-color-border)]" : ""
+                  }`}
                 >
                   <Skeleton className="h-6 w-6 dg-skeleton--round" />
                 </div>
