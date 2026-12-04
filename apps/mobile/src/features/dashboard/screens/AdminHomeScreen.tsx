@@ -56,6 +56,7 @@ import {
   getCurrentTimeValue,
 } from "../../schedule/lib/scheduleScreenHelpers";
 import { StaffHoursCard } from "../components/StaffHoursCard";
+import { hapticSelection } from "../../../shared/lib/haptics";
 
 type HomeView = "mine" | "team";
 
@@ -77,6 +78,10 @@ export function AdminHomeScreen() {
   const timeZone = bootstrapQuery.data?.currentOrg?.timezone ?? null;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   const [selectedDateOverride, setSelectedDateOverride] = useState<string | null>(null);
+  const stepToDate = (next: string | null) => {
+    hapticSelection();
+    setSelectedDateOverride(next);
+  };
   const selectedDate = selectedDateOverride ?? todayDate;
   const range = useMemo(() => getScheduleRangeForDate(selectedDate), [selectedDate]);
   const dashboardQuery = useAdminDashboard(accessToken, range);
@@ -195,9 +200,9 @@ export function AdminHomeScreen() {
         timeZone={timeZone}
         todayDate={todayDate}
         unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
-        onNextWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7))}
-        onPreviousWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7))}
-        onToday={() => setSelectedDateOverride(null)}
+        onNextWeek={() => stepToDate(addDaysToIsoDate(selectedDate, 7))}
+        onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
+        onToday={() => stepToDate(null)}
       />
       {hasOwnView ? (
         <SegmentedSwitch
@@ -243,9 +248,9 @@ export function AdminHomeScreen() {
       viewSwitch={
         hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
       }
-      onNextWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7))}
-      onPreviousWeek={() => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7))}
-      onToday={() => setSelectedDateOverride(null)}
+      onNextWeek={() => stepToDate(addDaysToIsoDate(selectedDate, 7))}
+      onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
+      onToday={() => stepToDate(null)}
     />
   );
   const duoGreeting = (
@@ -445,20 +450,20 @@ export function AdminHomeScreen() {
                 previousLabel: "Previous month",
                 nextLabel: "Next month",
                 vertical: true,
-                onPrevious: () => month.goToMonth(addMonthsToIso(month.visibleMonth, -1)),
-                onNext: () => month.goToMonth(addMonthsToIso(month.visibleMonth, 1)),
+                onPrevious: () => month.stepToMonth(addMonthsToIso(month.visibleMonth, -1)),
+                onNext: () => month.stepToMonth(addMonthsToIso(month.visibleMonth, 1)),
                 onToday:
-                  month.visibleMonth === todayMonth ? null : () => month.goToMonth(todayMonth),
+                  month.visibleMonth === todayMonth ? null : () => month.stepToMonth(todayMonth),
               }
             : sideColumn
               ? {
                   previousLabel: "Previous week",
                   nextLabel: "Next week",
-                  onPrevious: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, -7)),
-                  onNext: () => setSelectedDateOverride(addDaysToIsoDate(selectedDate, 7)),
+                  onPrevious: () => stepToDate(addDaysToIsoDate(selectedDate, -7)),
+                  onNext: () => stepToDate(addDaysToIsoDate(selectedDate, 7)),
                   onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
                     ? null
-                    : () => setSelectedDateOverride(null),
+                    : () => stepToDate(null),
                 }
               : undefined
       }

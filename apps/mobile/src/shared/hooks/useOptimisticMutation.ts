@@ -124,7 +124,8 @@ export function createOptimisticMutationLifecycle<TData, TVariables>(
         queryClient.setQueryData(snapshot.queryKey, snapshot.previous);
       }
 
-      if (haptics) {
+      // A toast plays its own haptic, so the lifecycle buzzes only when none shows.
+      if (haptics && !options.errorToast) {
         notify("error");
       }
 
@@ -138,14 +139,13 @@ export function createOptimisticMutationLifecycle<TData, TVariables>(
     },
 
     onSuccess: async (data: TData, variables: TVariables) => {
-      if (haptics) {
-        notify("success");
-      }
-
       const toast =
         typeof options.successToast === "function"
           ? options.successToast(data, variables)
           : (options.successToast ?? null);
+      if (haptics && (!toast || toast.tone === "info")) {
+        notify("success");
+      }
       if (toast) {
         pushToast(toast);
       }
