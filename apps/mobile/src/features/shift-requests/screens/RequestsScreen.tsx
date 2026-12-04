@@ -561,6 +561,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
         body,
         request,
         viewerCanApprove: canApprove,
+        viewerEmpId: linkedEmployeeId,
       });
       // A manager withdrawing over the recipient's head gets the note field
       // too; the requester's own cancel stays a plain confirmation.

@@ -92,6 +92,16 @@ describe("preferenceWarnings", () => {
     expect(preferenceWarnings(prefs, { shiftId: null, jobId: 11 }, lookups)).toEqual([]);
   });
 
+  it("says your preference to the person themselves", () => {
+    expect(
+      preferenceWarnings(
+        { job: onlyCna, firstName: "Aisha", isSelf: true },
+        { shiftId: 2, jobId: 12 },
+        lookups,
+      ),
+    ).toEqual([{ lead: "Outside your preference.", label: "Job preference", value: "Only CNA" }]);
+  });
+
   it("doesn't name the shift-only system job", () => {
     expect(
       preferenceWarnings({ job: onlyCna, firstName: "Aisha" }, { shiftId: 2, jobId: 12 }, lookups),
@@ -144,6 +154,19 @@ describe("workLimitWarning", () => {
       { amount: "44 hours", when: "Week of Sun, Nov 22" },
       { amount: "41 hours", when: "Week of Sun, Nov 29" },
     ]);
+  });
+
+  it("says You to the person themselves", () => {
+    expect(
+      workLimitWarning(
+        [{ limit: "hours", hours: 41, start: "2026-11-29", end: "2026-12-05" }],
+        "Nico",
+        true,
+      ),
+    ).toEqual({
+      lead: "You will be over a work limit:",
+      lines: [{ amount: "41 hours", when: "Week of Sun, Nov 29" }],
+    });
   });
 
   it("names nothing when no limit is crossed", () => {

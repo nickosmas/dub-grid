@@ -23,6 +23,13 @@ export interface ShiftEditorPreferences {
   job?: CoverageJobPreference;
   /** Names the person in a warning. */
   firstName: string;
+  /** The viewer is the person, so warnings say "you". */
+  isSelf?: boolean;
+}
+
+/** "Ana's", or "your" when the viewer is the person. */
+function possessive(firstName: string, isSelf: boolean | undefined): string {
+  return isSelf ? "your" : `${firstName}'s`;
 }
 
 export interface PreferenceLookups {
@@ -102,7 +109,7 @@ export function preferenceWarnings(
     label: string,
     value: string | null,
   ): PreferenceWarning => ({
-    lead: `${named ? `${named} is outside` : "Outside"} ${preferences.firstName}'s preference.`,
+    lead: `${named ? `${named} is outside` : "Outside"} ${possessive(preferences.firstName, preferences.isSelf)} preference.`,
     label,
     value,
   });
@@ -143,6 +150,7 @@ export interface WorkLimitWarning {
 export function workLimitWarning(
   breaks: ReadonlyArray<WorkLimitBreak>,
   firstName: string,
+  isSelf = false,
 ): WorkLimitWarning | null {
   if (breaks.length === 0) return null;
   const lines: { amounts: string[]; when: string }[] = [];
@@ -168,7 +176,7 @@ export function workLimitWarning(
   }
   const count = breaks.length === 1 ? "a work limit" : `${breaks.length} work limits`;
   return {
-    lead: `${firstName} will be over ${count}:`,
+    lead: `${isSelf ? "You" : firstName} will be over ${count}:`,
     lines: lines.map(({ amounts, when }) => ({ amount: amounts.join(" and "), when })),
   };
 }

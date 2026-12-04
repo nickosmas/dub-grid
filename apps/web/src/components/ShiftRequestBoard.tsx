@@ -832,7 +832,7 @@ export default function ShiftRequestBoard({
           className="dg-btn dg-btn-primary"
           disabled={hasRunningAction}
           onClick={async () => {
-            const warning = await loadApprovalDraftWarning(orgId, req);
+            const warning = await loadApprovalDraftWarning(orgId, req, currentEmpId);
             setPendingConfirmation({
               confirmLabel: "Approve",
               key: `approve:${req.id}`,
