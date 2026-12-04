@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import Toolbar from "@/components/Toolbar";
+import Toolbar, { PERIOD_PASSED_NOTE } from "@/components/Toolbar";
 import { FocusArea } from "@/types";
 
 const defaultFocusAreas: FocusArea[] = [
@@ -425,6 +425,42 @@ describe("Toolbar — Tools dropdown", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  it("turns off the fills and Bulk Delete once the period has passed, and says why", async () => {
+    const user = userEvent.setup();
+    render(
+      <Toolbar
+        {...defaultProps}
+        canApplyRecurringSchedule
+        canImportPrevious
+        hasVisibleGridRows
+        hasVisibleScheduleEntries
+        hasRemovableVisibleEntries
+        periodPassed
+        onApplyRecurring={vi.fn()}
+        onBulkDeleteToggle={vi.fn()}
+        onExportCSV={vi.fn()}
+        onImportPrevious={vi.fn()}
+        onPrintOpen={vi.fn()}
+        onPublishHistory={vi.fn()}
+        onRequestsToggle={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "More tools" }));
+
+    for (const name of [
+      /Fill from Recurring Schedules/i,
+      /Import Previous Schedule/i,
+      /^Bulk Delete$/i,
+    ]) {
+      expect(screen.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+    }
+    for (const name of [/Print/i, /Export CSV/i, /Publish History/i]) {
+      expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute("aria-disabled", "true");
+    }
+    expect(screen.getByText(PERIOD_PASSED_NOTE)).toBeInTheDocument();
   });
 
   it("keeps bulk delete exit available even when no removable entries remain", async () => {

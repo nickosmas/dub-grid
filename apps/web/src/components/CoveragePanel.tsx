@@ -322,6 +322,8 @@ export default function CoveragePanel({
         ? "No fixes found. Select a short cell to see why."
         : null;
   const hasPast = rows.some((row) => row.cells.some((cell) => cell?.past));
+  const lastDateKey = matrix?.dateKeys[matrix.dateKeys.length - 1];
+  const periodPassed = lastDateKey != null && lastDateKey < todayKey;
   const areaName =
     filterFocusArea === "all"
       ? null
@@ -506,6 +508,7 @@ export default function CoveragePanel({
                           excludeOptions={buildStaff}
                           onExcludedChange={build.onExcludedChange}
                           allStaffed={totals.short === 0}
+                          periodPassed={periodPassed}
                           onSelectCell={(rowKey, dateKey) => {
                             setSelectedDateKey(null);
                             setSelected({ rowKey, dateKey });
