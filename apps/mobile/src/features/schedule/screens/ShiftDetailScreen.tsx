@@ -47,6 +47,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftChangeButton } from "../components/ShiftChangeView";
@@ -1506,7 +1507,7 @@ export default function ShiftDetailScreen({
                             isMentored={primarySegment?.isMentored === true}
                           />
                         ) : null}
-                        {restOfDayPill ? <DetailJobPill chip={restOfDayPill} /> : null}
+                        {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
                         {!shouldShowDetailTitle ? (
                           <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                         ) : null}

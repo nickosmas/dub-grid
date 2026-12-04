@@ -22,6 +22,7 @@ import type {
   RequestActionBody,
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
+import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { SplitShiftSegmentList } from "./SplitShift";
 import { ShiftChangeButton } from "./ShiftChangeView";
@@ -920,12 +921,7 @@ export function MeHeroCard({
                   titleScale="hero"
                 />
                 {heroRestOfDayChip ? (
-                  <MeTypePill
-                    chip={heroRestOfDayChip}
-                    compact
-                    inverseLabel={inverse}
-                    titleScale="hero"
-                  />
+                  <AbsenceMark inverse={inverse} label={heroRestOfDayChip.label} />
                 ) : null}
               </View>
             ) : featuredItem.segment.isMentored ? (
@@ -1209,7 +1205,7 @@ export function UpcomingShiftsSection({
                               ]}
                               testID={`upcoming-rest-of-day-row-${group.date}`}
                             >
-                              <MeTypePill chip={restOfDayChip} compact />
+                              <AbsenceMark label={restOfDayChip.label} />
                               <Text
                                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                                 style={styles.upcomingShiftArea}
@@ -1335,7 +1331,7 @@ export function UpcomingShiftsSection({
                               ]}
                               testID={`upcoming-rest-of-day-row-${group.date}`}
                             >
-                              <MeTypePill chip={restOfDayChip} compact />
+                              <AbsenceMark label={restOfDayChip.label} />
                               <Text
                                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                                 style={styles.upcomingShiftArea}

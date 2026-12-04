@@ -143,6 +143,7 @@ import {
   clampWeekSwipeDelta,
   isCommittedWeekSwipe,
 } from "../lib/scheduleScreenHelpers";
+import { AbsenceMark } from "../components/AbsenceMark";
 import {
   buildAbsenceChip,
   buildGeneralShiftChip,
@@ -2237,7 +2238,7 @@ function TeamShiftMemberRow({
         {roleChip || isMentored ? (
           <JobPill chip={roleChip} compact eyebrowDisplay="outside" isMentored={isMentored} />
         ) : null}
-        {restOfDayChip ? <JobPill chip={restOfDayChip} compact eyebrowDisplay="outside" /> : null}
+        {restOfDayChip ? <AbsenceMark label={restOfDayChip.label} /> : null}
       </View>
     ) : null;
 

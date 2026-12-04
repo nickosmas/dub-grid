@@ -32,7 +32,7 @@ function stripePath(width: number): string {
   return parts.join("");
 }
 
-function Stripes({ color, tint }: { color: string; tint: string }) {
+export function CallOffStripes({ color, tint }: { color: string; tint: string }) {
   const [width, setWidth] = useState(0);
   return (
     <View
@@ -127,7 +127,7 @@ export function CallOffBar({
           };
           return piece.stretch.kind === "absent" ? (
             <View key={`bar-${piece.stretch.start}`} style={[styles.piece, shape]}>
-              <Stripes color={colors.danger} tint={colors.dangerBorder} />
+              <CallOffStripes color={colors.danger} tint={colors.dangerBorder} />
             </View>
           ) : (
             <View
