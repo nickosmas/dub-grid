@@ -117,6 +117,7 @@ async function buildMobileProfilePayload(auth: Awaited<ReturnType<typeof require
           version: linkedEmployee.version,
           employeeNumber: linkedEmployee.employeeNumber,
           awayUntil: linkedEmployee.awayUntil ?? null,
+          avatarColor: linkedEmployee.avatarColor ?? null,
         }
       : null,
     focusAreas,

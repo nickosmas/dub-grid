@@ -179,6 +179,8 @@ export const mobileLinkedEmployeeSchema = z
     status: z.enum(["active", "inactive", "removed"]),
     focusAreaIds: z.array(z.number().int()).default([]),
     departmentIds: z.array(z.number().int()).default([]),
+    /** Their avatar color in this organization (155); absent from an older server. */
+    avatarColor: z.number().int().nullable().optional(),
   })
   .nullable();
 
@@ -644,6 +646,8 @@ export const mobileScheduleEntrySchema = z.object({
   employeeId: z.guid(),
   employeeName: z.string(),
   employeeSeniority: z.number().int().nullable().optional(),
+  /** The person's avatar color in this organization (155); absent from an older server. */
+  employeeAvatarColor: z.number().int().nullable().optional(),
   employeeFocusAreaIds: z.array(z.number().int()).default([]),
   date: z.string().date(),
   state: scheduleCellStateSchema,
@@ -1028,6 +1032,8 @@ export const mobilePersonSchema = z.object({
   employeeNumber: z.number().int().optional(),
   firstName: z.string(),
   lastName: z.string(),
+  /** Their avatar color in this organization (155); absent from an older server. */
+  avatarColor: z.number().int().nullable().optional(),
   employmentType: z.enum(["full_time", "part_time"]).optional(),
   phone: z.string(),
   email: z.string(),
@@ -1312,6 +1318,8 @@ export const mobileManagementUserSchema = z.object({
   /** Set when they also have a staff profile, so the app can link across. */
   employeeId: z.guid().nullable().default(null),
   employeeStatus: z.enum(["active", "inactive", "removed"]).nullable().default(null),
+  /** Their staff profile's avatar color (155); null without one. */
+  avatarColor: z.number().int().nullable().optional(),
   firstName: z.string().default(""),
   lastName: z.string().default(""),
   email: z.string().default(""),

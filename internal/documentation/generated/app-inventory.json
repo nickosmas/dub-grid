@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:ae097116555f0940a8a925fd07d5cbd4c42335e43318895466184cced8878b52",
+  "sourceDigest": "sha256:f3d420fed497a85cb23a3580b62d48edb8c3719a9cafc898ba43dd6935f6257f",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5471,6 +5471,16 @@
       "sha256": "3c4a4d3ca503b19d0092db6d9c4b30dc04245d5d491d48aa7e5a9fd9f9b8f61c",
       "source": {
         "path": "supabase/migrations/154_publish_scans_drafted_cells.sql"
+      }
+    },
+    {
+      "id": "migration:155_balanced_avatar_colors.sql",
+      "version": "155",
+      "name": "balanced_avatar_colors",
+      "file": "155_balanced_avatar_colors.sql",
+      "sha256": "d535e9cacf6381e9c31ce527f1d454a1e3a036c0080625bd87bad6fd3c14b754",
+      "source": {
+        "path": "supabase/migrations/155_balanced_avatar_colors.sql"
       }
     }
   ],

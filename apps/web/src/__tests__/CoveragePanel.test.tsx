@@ -787,6 +787,22 @@ describe("CoveragePanel", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("says a period that has passed can't be built, and points to Correct this day", () => {
+      withBuild({ status: "idle" }, { todayKey: "2026-11-02" });
+
+      expect(section().getByRole("status")).toHaveTextContent(
+        "This period has passedAuto-build only fills days from today on. To fix a past day, select it on the schedule and choose Correct this day.",
+      );
+      expect(section().queryByRole("button")).not.toBeInTheDocument();
+      expect(section().queryByRole("switch")).not.toBeInTheDocument();
+    });
+
+    it("builds a period whose last day is today", () => {
+      withBuild({ status: "idle" }, { todayKey: "2026-10-28" });
+      expect(section().queryByText("This period has passed")).not.toBeInTheDocument();
+      expect(section().getByRole("button", { name: "Build schedule" })).toBeInTheDocument();
+    });
+
     it("offers to fill what's still empty once the dates are built", () => {
       const build = withBuild({ status: "idle", built: true });
       expect(

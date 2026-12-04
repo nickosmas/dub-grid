@@ -743,6 +743,7 @@ export default function PeopleScreen() {
               userId: managementUser.userId,
               id: managementUser.id,
             })}
+            avatarColor={managementUser.avatarColor}
             isLast={isLast}
             name={getManagementUserName(managementUser)}
             navigable
@@ -791,6 +792,7 @@ export default function PeopleScreen() {
         <PersonRow
           id={person.id}
           avatarSeed={resolveAvatarSeed(person)}
+          avatarColor={person.avatarColor}
           isLast={isLast}
           name={getFullName(person)}
           navigable
@@ -1300,6 +1302,7 @@ const PERSON_ROW_INSET = mobileSpace.sm;
 function PersonRow({
   id,
   avatarSeed,
+  avatarColor,
   name,
   navigable,
   orgRole,
@@ -1312,6 +1315,8 @@ function PersonRow({
   id: string;
   /** Prefers the linked account id, so a person keeps one color across apps. */
   avatarSeed: string;
+  /** Their stored color in this organization; the seed picks one without it. */
+  avatarColor?: number | null;
   name: string;
   navigable: boolean;
   orgRole: MobileOrgRole;
@@ -1340,7 +1345,7 @@ function PersonRow({
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const { resolvedTheme } = useThemeMode();
-  const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(avatarSeed, resolvedTheme === "dark", avatarColor);
   const statusPill = staffStatus ? getMobileStatusPill(mobileColors, staffStatus) : null;
   // A change planned for later (51g) or a first day still ahead (51g4) leaves
   // them Active, and a planned return (51l) leaves them Offboarded, so it

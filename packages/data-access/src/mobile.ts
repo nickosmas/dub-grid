@@ -35,7 +35,7 @@ const NAMED_ITEM_COLS = "id, org_id, name, abbr, department_ids, sort_order, arc
 const ORG_ROLE_COLS =
   "id, org_id, name, abbr, is_schedule_role, department_ids, sort_order, archived_at";
 const EMPLOYEE_COLS =
-  "id, org_id, employee_number, first_name, last_name, employment_type, status, status_changed_at, status_note, away_until, away_absence_type_id, suspended_at, suspended_until, planned_status, planned_from, planned_until, planned_absence_type_id, first_day, certification_id, role_ids, seniority, focus_area_ids, phone, email, contact_notes, archived_at, user_id, department_ids, dept_admin_ids, version, created_at";
+  "id, org_id, employee_number, first_name, last_name, employment_type, status, status_changed_at, status_note, away_until, away_absence_type_id, suspended_at, suspended_until, planned_status, planned_from, planned_until, planned_absence_type_id, first_day, avatar_color, certification_id, role_ids, seniority, focus_area_ids, phone, email, contact_notes, archived_at, user_id, department_ids, dept_admin_ids, version, created_at";
 const COVERAGE_REQ_COLS =
   "id, org_id, focus_area_id, job_id, preferred_shift_id, day_of_week, min_staff, max_staff";
 const DEPARTMENT_COLS = "id, org_id, name, abbr, type, sort_order, archived_at, permissions";
@@ -157,6 +157,7 @@ export interface MobileEmbeddedEmployeeRow {
   org_id: string;
   seniority: number | null;
   focus_area_ids: number[];
+  avatar_color?: number | null;
 }
 
 export interface MobilePublishedScheduleRow {
@@ -246,6 +247,7 @@ export interface MobilePeopleQueryRow {
   planned_until: string | null;
   planned_absence_type_id: number | null;
   first_day: string | null;
+  avatar_color?: number | null;
   certification_id: number | null;
   role_ids: number[] | null;
   seniority: number | null;
@@ -348,6 +350,7 @@ function normalizeEmbeddedEmployee(value: unknown): MobileEmbeddedEmployeeRow | 
     focus_area_ids: Array.isArray(candidate.focus_area_ids)
       ? candidate.focus_area_ids.filter((entry): entry is number => typeof entry === "number")
       : [],
+    avatar_color: typeof candidate.avatar_color === "number" ? candidate.avatar_color : null,
   };
 }
 
@@ -598,6 +601,7 @@ export interface MobileManagementRosterRows {
       email: string | null;
       employee_id: string | null;
       employee_status: string | null;
+      employee_avatar_color: number | null;
       phone: string | null;
     }
   >;
@@ -660,7 +664,7 @@ export async function fetchMobileManagementRosterRows(
     userIds.length > 0
       ? serviceClient
           .from("employees")
-          .select("id, user_id, status")
+          .select("id, user_id, status, avatar_color")
           .eq("org_id", orgId)
           .in("user_id", userIds)
           .is("archived_at", null)
@@ -674,9 +678,14 @@ export async function fetchMobileManagementRosterRows(
 
   const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
   const employeeByUserId = new Map(
-    ((employeeResult.data ?? []) as Array<{ id: string; user_id: string; status: string }>).map(
-      (row) => [row.user_id, row],
-    ),
+    (
+      (employeeResult.data ?? []) as Array<{
+        id: string;
+        user_id: string;
+        status: string;
+        avatar_color: number | null;
+      }>
+    ).map((row) => [row.user_id, row]),
   );
   const emailByUserId = new Map(
     users.map((result, index) => [userIds[index], result.data.user?.email ?? null]),
@@ -694,6 +703,7 @@ export async function fetchMobileManagementRosterRows(
       email: emailByUserId.get(row.user_id) ?? null,
       employee_id: employeeByUserId.get(row.user_id)?.id ?? null,
       employee_status: employeeByUserId.get(row.user_id)?.status ?? null,
+      employee_avatar_color: employeeByUserId.get(row.user_id)?.avatar_color ?? null,
       phone: row.phone ?? null,
     })),
     invitations,
@@ -1180,7 +1190,7 @@ async function fetchScheduleCellQueryPage(
             is_mentored
           )
         ),
-        employees!inner(id, user_id, first_name, last_name, org_id, seniority, focus_area_ids)
+        employees!inner(id, user_id, first_name, last_name, org_id, seniority, focus_area_ids, avatar_color)
       `,
     )
     .eq("org_id", input.orgId)
@@ -1469,7 +1479,7 @@ export async function fetchMobilePeopleRows(
     const { data, error } = await serviceClient
       .from("employees")
       .select(
-        "id, employee_number, first_name, last_name, employment_type, status, status_changed_at, status_note, away_until, away_absence_type_id, suspended_at, suspended_until, planned_status, planned_from, planned_until, planned_absence_type_id, first_day, certification_id, role_ids, seniority, focus_area_ids, department_ids, dept_admin_ids, phone, email, contact_notes, user_id, version",
+        "id, employee_number, first_name, last_name, employment_type, status, status_changed_at, status_note, away_until, away_absence_type_id, suspended_at, suspended_until, planned_status, planned_from, planned_until, planned_absence_type_id, first_day, avatar_color, certification_id, role_ids, seniority, focus_area_ids, department_ids, dept_admin_ids, phone, email, contact_notes, user_id, version",
       )
       .eq("org_id", orgId)
       .order("first_name", { ascending: true })

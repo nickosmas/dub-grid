@@ -37,7 +37,12 @@ export {
   type BrandSymbolTone,
 } from "./brand-mark";
 
-export { getAvatarTone, resolveAvatarSeed, type AvatarTone } from "./avatar-tone";
+export {
+  AVATAR_PALETTE_SIZE,
+  getAvatarTone,
+  resolveAvatarSeed,
+  type AvatarTone,
+} from "./avatar-tone";
 export {
   NUMERIC_BADGE_MAX,
   formatBadgeCount,

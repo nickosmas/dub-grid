@@ -366,7 +366,7 @@ describe("GET /api/account/permissions", () => {
     enqueue(
       "employees",
       { data: { status: "active", focus_area_ids: [5], department_ids: [] } },
-      { data: { status: "active", focus_area_ids: [5], department_ids: [] } },
+      { data: { status: "active", focus_area_ids: [5], department_ids: [], avatar_color: 11 } },
     );
     enqueue("profiles", { data: { org_id: null, platform_role: "none" } });
 
@@ -376,6 +376,8 @@ describe("GET /api/account/permissions", () => {
     const body = await response.json();
     expect(body.isOnSchedule).toBe(true);
     expect(body.isManagementUser).toBe(false);
+    // Their header avatar takes the color their row has on People.
+    expect(body.ownAvatarColor).toBe(11);
   });
 
   it("reports isManagementUser for a management-only employee", async () => {

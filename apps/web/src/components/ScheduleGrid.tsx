@@ -314,7 +314,9 @@ interface LegacyScheduleGridProps {
   ) => { publishedAt: string; publishedBy: string | null; timeZone?: string | null } | null;
   /** Set of cell keys (empId_date) that were recently published since user's last view */
   /** Purely informational: who else currently has each cell open. Never blocks. */
-  cellEditors?: Map<string, { userId: string; userName: string }>;
+  cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
+  /** Each cell editor's stored avatar color by account id. */
+  avatarColorByUserId?: ReadonlyMap<string, number>;
   /** When true, show who created each shift below the cell */
   showAudit?: boolean;
   /** Returns the creator's first name for compact grid display */
@@ -442,7 +444,9 @@ interface SectionBlockProps {
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   /** Purely informational: who else currently has each cell open. Never blocks. */
-  cellEditors?: Map<string, { userId: string; userName: string }>;
+  cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
+  /** Each cell editor's stored avatar color by account id. */
+  avatarColorByUserId?: ReadonlyMap<string, number>;
   showAudit?: boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   onCellHover?: (cellId: GridCellId) => void;
@@ -1282,6 +1286,7 @@ const SectionBlock = memo(function SectionBlock({
   certifications,
   orgRoles,
   cellEditors,
+  avatarColorByUserId,
   showAudit,
   createdByNameForKey,
   onCellHover,
@@ -2796,7 +2801,11 @@ const SectionBlock = memo(function SectionBlock({
                         const cellEditor = cellEditors?.get(cellKey);
                         const hasPeerEditor = !!cellEditor;
                         const cellEditorTone = cellEditor
-                          ? getAvatarTone(cellEditor.userId, isDarkTheme)
+                          ? getAvatarTone(
+                              cellEditor.userId,
+                              isDarkTheme,
+                              cellEditor.avatarColor ?? avatarColorByUserId?.get(cellEditor.userId),
+                            )
                           : null;
                         const auditName = createdByNameForKey?.(emp.id, date) ?? null;
                         const shouldShowAuthorName = !!auditName && (showAudit || !!draftKind);
@@ -5547,6 +5556,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   publishDiffForKey,
   publishedMetadataForKey,
   cellEditors,
+  avatarColorByUserId,
   showAudit,
   createdByNameForKey,
   onCellHover,
@@ -6013,6 +6023,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     certifications={certifications}
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
+                    avatarColorByUserId={avatarColorByUserId}
                     showAudit={showAudit}
                     createdByNameForKey={createdByNameForKey}
                     onCellHover={onCellHover}
@@ -6260,6 +6271,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           publishDiffForKey={model.accessors.publishDiffForKey}
           publishedMetadataForKey={model.accessors.publishedMetadataForKey}
           cellEditors={model.cellEditors}
+          avatarColorByUserId={model.avatarColorByUserId}
           showAudit={model.options.showAudit}
           createdByNameForKey={model.accessors.createdByNameForKey}
           onCellHover={handleCellHover}

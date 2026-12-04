@@ -21,6 +21,8 @@ import type { Permissions } from "./shared";
 export interface WebPermissions extends Permissions {
   isOnSchedule: boolean;
   isManagementUser: boolean;
+  /** Your own stored avatar color in this organization; absent without a staff row. */
+  ownAvatarColor?: number | null;
 }
 
 const LOADING_PERMS: WebPermissions = {
@@ -151,6 +153,7 @@ export function usePermissions(): WebPermissions {
         ...query.data.permissions,
         isOnSchedule: query.data.isOnSchedule ?? false,
         isManagementUser: query.data.isManagementUser ?? false,
+        ownAvatarColor: query.data.ownAvatarColor ?? null,
       };
     }
 
@@ -224,6 +227,7 @@ export function usePermissions(): WebPermissions {
       canConfigureAdminPermissions: false,
       isOnSchedule: perms.isOnSchedule,
       isManagementUser: perms.isManagementUser,
+      ownAvatarColor: perms.ownAvatarColor,
       atLeast: (r: string) => 0 >= (ROLE_LEVEL[r] ?? 0),
     };
   }

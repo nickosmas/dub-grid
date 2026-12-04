@@ -127,6 +127,7 @@ describe("mobile me-schedule route", () => {
         status: "active",
         focusAreaIds: [2],
         departmentIds: [],
+        avatarColor: null,
       },
       range: {
         startDate: "2026-04-16",

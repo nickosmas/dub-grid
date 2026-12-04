@@ -255,6 +255,7 @@ describe("buildHomeShiftCard: shifts", () => {
       item({
         employeeId: "b",
         employeeUserId: "user-b",
+        employeeAvatarColor: 14,
         employeeName: "Maria S.",
         jobName: "Registered Nurse",
       }),
@@ -274,15 +275,17 @@ describe("buildHomeShiftCard: shifts", () => {
       {
         key: "a",
         userId: null,
+        avatarColor: null,
         name: "Jordan P.",
         job: "Certified Nursing Assistant",
         mentored: true,
         notes: ["Readings"],
       },
-      // The account seeds the avatar's tint, as everywhere else in the app.
+      // Their stored color tints the avatar, as everywhere else in the app.
       {
         key: "b",
         userId: "user-b",
+        avatarColor: 14,
         name: "Maria S.",
         job: "Registered Nurse",
         mentored: false,

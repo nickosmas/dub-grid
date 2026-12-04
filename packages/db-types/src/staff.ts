@@ -19,6 +19,8 @@ export interface DbEmployee {
   planned_until?: string | null;
   planned_absence_type_id?: number | null;
   first_day?: string | null;
+  /** Index into the avatar palette, balanced per organization (155). */
+  avatar_color?: number | null;
   certification_id: number | null;
   role_ids: number[];
   seniority: number;

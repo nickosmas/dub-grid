@@ -188,7 +188,11 @@ function StaffRowCells({
 }: StaffRowCellsProps) {
   const { user: currentUser } = useAuth();
   const { resolvedTheme } = useTheme();
-  const avatarTone = getAvatarTone(resolveAvatarSeed(emp), resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(
+    resolveAvatarSeed(emp),
+    resolvedTheme === "dark",
+    emp.avatarColor,
+  );
   const displayName = getEmployeeDisplayName(emp);
   const initials = getInitials(displayName);
   const isYou = !!(emp.userId && currentUser && emp.userId === currentUser.id);
