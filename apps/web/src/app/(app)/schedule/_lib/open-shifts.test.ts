@@ -176,6 +176,22 @@ describe("buildGridCalloffOpenShiftsFromRequests", () => {
     });
     expect(claimed).toMatchObject({ id: "request-1", claimedBy: "Thomas Crawford" });
 
+    const [yours] = buildGridCalloffOpenShiftsFromRequests({
+      requests: [
+        buildShiftRequest({
+          status: "pending_approval",
+          targetEmpId: "emp-2",
+          targetName: "Thomas Crawford",
+          targetShiftDate: "2026-04-21",
+        }),
+      ],
+      employees: [buildEmployee()],
+      startDate: "2026-04-20",
+      endDate: "2026-04-27",
+      viewerEmpId: "emp-2",
+    });
+    expect(yours).toMatchObject({ claimedBy: "you" });
+
     const settled = buildGridCalloffOpenShiftsFromRequests({
       requests: [
         buildShiftRequest({ status: "approved", targetEmpId: "emp-2" }),

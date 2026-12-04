@@ -1,9 +1,12 @@
 import type { CoverageRuledOut, CoverageSuggestion } from "./coverage-suggestions";
 import type { CoverageStatus } from "./coverage";
 import { parseLocalDateKey } from "./dates";
+import { personWords, type PersonWords } from "./person-words";
 
 export interface CoverageSuggestionTextLookups {
   personName: (employeeId: string) => string | null;
+  /** The viewer's own employee, who reads "you". */
+  viewerEmpId?: string | null;
   assignmentName: (assignmentId: number) => string;
   assignmentFocusAreaId: (assignmentId: number) => number | null;
   focusAreaName: (focusAreaId: number) => string | null;
@@ -36,8 +39,9 @@ function formatNumber(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
-function personOf(lookups: CoverageSuggestionTextLookups, employeeId: string | null): string {
-  return (employeeId == null ? null : lookups.personName(employeeId)) ?? "Someone";
+function personOf(lookups: CoverageSuggestionTextLookups, employeeId: string | null): PersonWords {
+  const name = (employeeId == null ? null : lookups.personName(employeeId)) ?? "Someone";
+  return personWords(name, employeeId != null && employeeId === lookups.viewerEmpId);
 }
 
 /** Work names joined with "and", each with its focus area when that is not `focusAreaId`. */
@@ -101,7 +105,7 @@ export function describeCoverageSuggestion(
   lookups: CoverageSuggestionTextLookups,
 ): CoverageSuggestionText {
   const { subject } = suggestion;
-  const name = personOf(lookups, suggestion.employeeId);
+  const who = personOf(lookups, suggestion.employeeId);
   // The shift's own focus area: two areas can each have a "Day Shift", and
   // without it their suggestions read the same.
   const shiftAreaId = lookups.assignmentFocusAreaId(subject.assignmentId) ?? subject.focusAreaId;
@@ -119,7 +123,7 @@ export function describeCoverageSuggestion(
     case "moveBack":
       if (subject.otherDateKey) {
         return {
-          title: `Move ${name}'s ${shift} from ${lookups.formatDate(
+          title: `Move ${who.possessive} ${shift} from ${lookups.formatDate(
             subject.otherDateKey,
           )} back to ${date}`,
           detail: `It was published on ${date}, and this draft moved it.`,
@@ -127,7 +131,7 @@ export function describeCoverageSuggestion(
         };
       }
       return {
-        title: `Change ${name} back to ${shift} on ${date}`,
+        title: `Change ${who.name} back to ${shift} on ${date}`,
         detail: `It was published as ${shiftName}, and this draft changed it to ${describeWork(
           lookups,
           subject.otherAssignmentIds,
@@ -137,7 +141,7 @@ export function describeCoverageSuggestion(
       };
     case "restore":
       return {
-        title: `Restore ${name}'s ${shift} on ${date}`,
+        title: `Restore ${who.possessive} ${shift} on ${date}`,
         detail: "It was published, and this draft removed it with no absence or request recorded.",
         ...measured,
       };
@@ -147,15 +151,15 @@ export function describeCoverageSuggestion(
           ? ` Also works ${describeWork(lookups, subject.otherAssignmentIds, subject.focusAreaId)} that day.`
           : "";
       return {
-        title: `Schedule ${name} for ${shift} on ${date}`,
+        title: `Schedule ${who.name} for ${shift} on ${date}`,
         detail: `Qualified for this shift and free at that time.${also}`,
         ...measured,
       };
     }
     case "approvePickup":
       return {
-        title: `Approve ${name}'s pickup request for ${shift} on ${date}`,
-        detail: `${name} asked to pick up this shift, and the request is waiting for approval.`,
+        title: `Approve ${who.possessive} pickup request for ${shift} on ${date}`,
+        detail: `${who.Name} asked to pick up this shift, and the request is waiting for approval.`,
         ...measured,
       };
     case "pattern": {
@@ -233,7 +237,7 @@ export function describeCoverageRuledOut(
   entry: CoverageRuledOut,
   lookups: CoverageSuggestionTextLookups,
 ): string {
-  const name = personOf(lookups, entry.employeeId);
-  const who = entry.requestId ? `${name}'s pickup request` : name;
+  const person = personOf(lookups, entry.employeeId);
+  const who = entry.requestId ? `${person.Possessive} pickup request` : person.Name;
   return `${who}: ${reasonText(entry, lookups)}`;
 }

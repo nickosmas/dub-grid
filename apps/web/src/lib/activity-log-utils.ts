@@ -157,16 +157,25 @@ export function summarizeDetails(entry: ActivityEntryLike & { action: string }):
 // Actor / target labels
 // ---------------------------------------------------------------------------
 
-export function getAuditActorLabel(entry: ActivityEntryLike): string {
+/** Who did it: "You" for the viewer's own entries, DubGrid support, or the actor's name. */
+export function getAuditActorLabel(
+  entry: ActivityEntryLike,
+  viewerId: string | null = null,
+): string {
   const initiatedBy = detailsOf(entry).initiated_by;
   if (initiatedBy === "gridmaster" || initiatedBy === "gridmaster_sync") {
     return DUBGRID_SUPPORT_ACTOR_LABEL;
   }
+  if (viewerId && entry.actorId === viewerId) return "You";
   return entry.actorName ?? entry.actorEmail ?? "System";
 }
 
-export function getAuditActorSecondaryLabel(entry: ActivityEntryLike): string | null {
-  if (getAuditActorLabel(entry) === DUBGRID_SUPPORT_ACTOR_LABEL) return null;
+export function getAuditActorSecondaryLabel(
+  entry: ActivityEntryLike,
+  viewerId: string | null = null,
+): string | null {
+  const label = getAuditActorLabel(entry, viewerId);
+  if (label === DUBGRID_SUPPORT_ACTOR_LABEL || label === "You") return null;
   return entry.actorName ? (entry.actorEmail ?? null) : null;
 }
 

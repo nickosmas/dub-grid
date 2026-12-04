@@ -86,6 +86,17 @@ describe("buildPersonRequestRows", () => {
     });
   });
 
+  it("says you when the viewer decided it or is the other side", () => {
+    const [row] = buildPersonRequestRows(
+      "emp",
+      [pickupTheyTook],
+      [],
+      (userId) => (userId === "user-admin" ? "you" : null),
+      { viewerEmpId: "emp-3" },
+    );
+    expect(row).toMatchObject({ secondary: "from you", decidedBy: "you" });
+  });
+
   it("names the focus area of a shift whose name another area shares", () => {
     const request = {
       ...pickupTheyTook,

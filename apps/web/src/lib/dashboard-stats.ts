@@ -623,15 +623,19 @@ export function buildActivityFeed(
   shiftRequests: ShiftRequest[],
   invitations: Invitation[],
   maxItems = 8,
+  /** Who is looking: their own publishes and requests say "You". */
+  viewer: { userId: string | null; empId: string | null } | null = null,
 ): ActivityItem[] {
   const items: ActivityItem[] = [];
 
   for (const historyEntry of publishHistory) {
     const summary = summarizePublishChanges(historyEntry.changes, historyEntry.changeCount);
-    const publisher =
-      "publishedByName" in historyEntry && historyEntry.publishedByName
-        ? `${historyEntry.publishedByName} published the schedule`
-        : "Schedule published";
+    const named = "publishedByName" in historyEntry && historyEntry.publishedByName;
+    const publisher = !named
+      ? "Schedule published"
+      : viewer?.userId && historyEntry.publishedBy === viewer.userId
+        ? "You published the schedule"
+        : `${historyEntry.publishedByName} published the schedule`;
     items.push({
       id: `pub_${historyEntry.id}`,
       type: "publish",
@@ -656,7 +660,8 @@ export function buildActivityFeed(
         type: req.type,
         shiftName: getShiftRequestDisplayShiftName(req),
         focusAreaName: req.requesterPresentation?.focusAreaName ?? null,
-        requesterName: req.requesterName,
+        requesterName:
+          viewer?.empId && req.requesterEmpId === viewer.empId ? "You" : req.requesterName,
         status: req.status,
       }),
       highlight: req.requesterShiftDate,

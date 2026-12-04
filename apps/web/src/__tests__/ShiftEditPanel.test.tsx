@@ -307,6 +307,7 @@ function renderPanel(
       before: ScheduleCellState | null;
       after: ScheduleCellState | null;
     } | null;
+    isSelf?: boolean;
     auditInfo?: {
       createdByName: string | null;
       updatedByName: string | null;
@@ -366,6 +367,7 @@ function panelElement(
       certifications={overrides.certificationsOverride ?? certifications}
       shiftDisplayMode={overrides.shiftDisplayMode ?? "code"}
       auditInfo={overrides.auditInfo}
+      isSelf={overrides.isSelf}
       indicatorTypes={overrides.indicatorTypesOverride}
       canEditScheduleIndicators={overrides.canEditScheduleIndicators}
       allowShiftEdits={overrides.allowShiftEdits}
@@ -2035,6 +2037,20 @@ describe("ShiftEditPanel", () => {
       expect(screen.queryByText(/Last changed by/)).toBeNull();
     });
 
+    it("shows your own change as by you", () => {
+      renderPanel({
+        ...pastShift,
+        auditInfo: {
+          createdByName: "you",
+          updatedByName: null,
+          createdAt: "2026-11-01T12:00:00Z",
+          updatedAt: null,
+        },
+      });
+
+      expect(screen.getByText(/^Added by you/)).toBeInTheDocument();
+    });
+
     it("shows a correction in the view only, with no last-change line under it", async () => {
       const user = userEvent.setup();
       renderPanel({
@@ -2675,6 +2691,14 @@ describe("ShiftEditPanel", () => {
           screen.getByRole("img", { name: "Worked 7:00 AM to 11:00 AM, Sick 11:00 AM to 3:00 PM" }),
         ).toBeInTheDocument();
         expect(save()).toBeEnabled();
+      });
+
+      it("asks you, not by name, on your own day", async () => {
+        const { user } = renderDraft({ isSelf: true });
+
+        expect(screen.getByText("When did you leave the Day Shift?")).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Arrived late" }));
+        expect(screen.getByText("When do you arrive for the Day Shift?")).toBeVisible();
       });
 
       it("moves an arrived-late absence above the shift and covers its start", async () => {
