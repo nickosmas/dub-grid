@@ -321,3 +321,31 @@ describe("withoutNewMarks", () => {
     expect(result.restOfDayDiff).toEqual({ borderKind: null, badge: null });
   });
 });
+
+describe("buildShiftDiffDescriptors - shifts in time order", () => {
+  it("leaves a shift that only moved slot unmarked, and marks the one whose time moved it", () => {
+    const result = buildShiftDiffDescriptors({
+      before: {
+        assignmentIds: [1, 2],
+        absenceTypeId: null,
+        timeRanges: [
+          { start: null, end: null },
+          { start: null, end: null },
+        ],
+      },
+      after: {
+        assignmentIds: [2, 1],
+        absenceTypeId: null,
+        timeRanges: [
+          { start: null, end: null },
+          { start: "19:00", end: "23:30" },
+        ],
+      },
+      resolveAssignmentDefinitionLabel,
+      resolveAbsenceLabel,
+    });
+
+    expect(result.pillDiffs[0]).toEqual({ borderKind: null, badge: null });
+    expect(result.pillDiffs[1]?.borderKind).toBe("modified");
+  });
+});

@@ -413,10 +413,8 @@ function buildShiftOnlyDiffDescriptors(
         label: afterLabel,
         includeLabel: usesMultiplePills,
       });
-      // The same assignment sitting in a different slot is still an edit, so
-      // it keeps its ring — but there is no "Was" to say about it, since the
-      // pill's own content is unchanged.
-      const isReordered = beforeIndex !== pillIndex;
+      // A cell's shifts sit in start-time order, so one that only moved slot
+      // because another's time changed (or another went) is unchanged.
       // A pill shows one badge. When the time and the mentored flag both
       // changed, the time keeps the label and the tooltip carries both, rather
       // than one of the two edits going unmentioned anywhere.
@@ -426,7 +424,7 @@ function buildShiftOnlyDiffDescriptors(
           : (timeBadge ?? mentoredBadge);
 
       return {
-        borderKind: badge || isReordered ? "modified" : null,
+        borderKind: badge ? "modified" : null,
         badge,
       };
     },

@@ -4,7 +4,7 @@ import {
   preferenceLines,
   preferenceWarnings,
   shiftGroupTag,
-  workLimitWarnings,
+  workLimitWarning,
   type PreferenceLookups,
 } from "./shift-preference-notes";
 
@@ -101,44 +101,52 @@ describe("preferenceWarnings", () => {
   });
 });
 
-describe("workLimitWarnings", () => {
+describe("workLimitWarning", () => {
   it("names the run with its dates, across a month end", () => {
     expect(
-      workLimitWarnings([{ limit: "row", days: 6, start: "2026-11-25", end: "2026-11-30" }], "Ana"),
-    ).toEqual([
-      {
-        lead: "This makes 6 days in a row for Ana.",
-        label: "Days in a row",
-        value: "Wed, Nov 25 to Mon, Nov 30",
-      },
-    ]);
+      workLimitWarning([{ limit: "row", days: 6, start: "2026-11-25", end: "2026-11-30" }], "Ana"),
+    ).toEqual({
+      lead: "Ana will be over a work limit:",
+      lines: [{ amount: "6 days in a row", when: "Wed, Nov 25 to Mon, Nov 30" }],
+    });
   });
 
-  it("names the week's days and hours, with a half hour", () => {
+  it("puts a week's days and hours on one line, under one heading", () => {
     const week = { start: "2026-11-29", end: "2026-12-05" };
     expect(
-      workLimitWarnings(
+      workLimitWarning(
         [
+          { limit: "row", days: 6, start: "2026-11-28", end: "2026-12-03" },
           { limit: "week", days: 6, ...week },
           { limit: "hours", hours: 42.5, ...week },
         ],
         "Ana",
       ),
+    ).toEqual({
+      lead: "Ana will be over 3 work limits:",
+      lines: [
+        { amount: "6 days in a row", when: "Sat, Nov 28 to Thu, Dec 3" },
+        { amount: "6 days and 42.5 hours", when: "Week of Sun, Nov 29" },
+      ],
+    });
+  });
+
+  it("keeps different weeks apart", () => {
+    expect(
+      workLimitWarning(
+        [
+          { limit: "hours", hours: 44, start: "2026-11-22", end: "2026-11-28" },
+          { limit: "hours", hours: 41, start: "2026-11-29", end: "2026-12-05" },
+        ],
+        "Ana",
+      )?.lines,
     ).toEqual([
-      {
-        lead: "This makes 6 days in Ana's week.",
-        label: "Week",
-        value: "Sun, Nov 29 to Sat, Dec 5",
-      },
-      {
-        lead: "This makes 42.5 hours in Ana's week.",
-        label: "Week",
-        value: "Sun, Nov 29 to Sat, Dec 5",
-      },
+      { amount: "44 hours", when: "Week of Sun, Nov 22" },
+      { amount: "41 hours", when: "Week of Sun, Nov 29" },
     ]);
   });
 
   it("names nothing when no limit is crossed", () => {
-    expect(workLimitWarnings([], "Ana")).toEqual([]);
+    expect(workLimitWarning([], "Ana")).toBeNull();
   });
 });

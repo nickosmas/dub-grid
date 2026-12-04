@@ -127,24 +127,50 @@ function dateSpan(start: string, end: string): string {
   return `${formatShortDate(parseLocalDateKey(start))} to ${formatShortDate(parseLocalDateKey(end))}`;
 }
 
-/** "This makes 6 days in a row for Ana." then "Days in a row: Wed, Nov 25 to Mon, Nov 30" (60a). */
-export function workLimitWarnings(
+/** "6 days in a row": "Sat, Nov 28 to Thu, Dec 3". */
+export interface WorkLimitLine {
+  amount: string;
+  when: string;
+}
+
+/** "Ana will be over 3 work limits:", then a line per run of days and per week (60a). */
+export interface WorkLimitWarning {
+  lead: string;
+  lines: WorkLimitLine[];
+}
+
+/** One heading and a line each; a week's days and hours share a line. */
+export function workLimitWarning(
   breaks: ReadonlyArray<WorkLimitBreak>,
   firstName: string,
-): PreferenceWarning[] {
-  return breaks.map((limit) => {
-    const value = dateSpan(limit.start, limit.end);
+): WorkLimitWarning | null {
+  if (breaks.length === 0) return null;
+  const lines: { amounts: string[]; when: string }[] = [];
+  const weeks = new Map<string, string[]>();
+  for (const limit of breaks) {
     if (limit.limit === "row") {
-      return {
-        lead: `This makes ${limit.days} days in a row for ${firstName}.`,
-        label: "Days in a row",
-        value,
-      };
+      lines.push({
+        amounts: [`${limit.days} days in a row`],
+        when: dateSpan(limit.start, limit.end),
+      });
+      continue;
     }
     const amount =
       limit.limit === "week" ? `${limit.days} days` : `${formatCoverageNumber(limit.hours)} hours`;
-    return { lead: `This makes ${amount} in ${firstName}'s week.`, label: "Week", value };
-  });
+    const week = weeks.get(limit.start);
+    if (week) {
+      week.push(amount);
+      continue;
+    }
+    const amounts = [amount];
+    weeks.set(limit.start, amounts);
+    lines.push({ amounts, when: `Week of ${formatShortDate(parseLocalDateKey(limit.start))}` });
+  }
+  const count = breaks.length === 1 ? "a work limit" : `${breaks.length} work limits`;
+  return {
+    lead: `${firstName} will be over ${count}:`,
+    lines: lines.map(({ amounts, when }) => ({ amount: amounts.join(" and "), when })),
+  };
 }
 
 export function PreferenceBanner({
@@ -175,9 +201,15 @@ export function PreferenceTag({ label }: { label: string }) {
   );
 }
 
-export function PreferenceWarnings({ warnings }: { warnings: PreferenceWarning[] }) {
+export function PreferenceWarnings({
+  warnings,
+  workLimits = null,
+}: {
+  warnings: PreferenceWarning[];
+  workLimits?: WorkLimitWarning | null;
+}) {
   const unique = [...new Map(warnings.map((w) => [`${w.lead}|${w.label}`, w])).values()];
-  if (unique.length === 0) return null;
+  if (unique.length === 0 && !workLimits) return null;
   return (
     <Banner tone="warning" role="status" className="mb-4">
       {unique.map((warning) => (
@@ -190,6 +222,16 @@ export function PreferenceWarnings({ warnings }: { warnings: PreferenceWarning[]
           ) : null}
         </span>
       ))}
+      {workLimits ? (
+        <span className="flex flex-col">
+          <span>{workLimits.lead}</span>
+          {workLimits.lines.map((line) => (
+            <span key={line.amount + line.when}>
+              <strong className="font-semibold">{line.amount}</strong>, {line.when}
+            </span>
+          ))}
+        </span>
+      ) : null}
     </Banner>
   );
 }
