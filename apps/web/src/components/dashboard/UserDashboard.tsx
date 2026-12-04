@@ -941,7 +941,6 @@ export default function UserDashboard(props: DashboardContentProps) {
       )}
       // In Month the card is a popup titled with the day: the popup is the card.
       bare={isMonth}
-      stacked={stackLayout}
       ask={cardAsk}
       style={{ width: "100%" }}
     />

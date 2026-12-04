@@ -342,31 +342,19 @@ function ShiftBody({
   );
 }
 
-function MateRow({
-  mate,
-  compact,
-  renderNotes,
-}: {
-  mate: HomeCardMate;
-  compact: boolean;
-  renderNotes?: NotesRenderer;
-}) {
+function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: NotesRenderer }) {
   const line = [mate.job, mate.mentored ? "Mentored" : null].filter(Boolean).join(" · ");
   return (
     <li
       style={{
         alignItems: "center",
         display: "flex",
-        gap: compact ? 10 : 12,
+        gap: 10,
         minWidth: 0,
-        padding: compact ? "6px 8px" : "10px 20px",
+        padding: "6px 8px",
       }}
     >
-      <PersonAvatar
-        person={{ id: mate.key, userId: mate.userId }}
-        name={mate.name}
-        size={compact ? 30 : 32}
-      />
+      <PersonAvatar person={{ id: mate.key, userId: mate.userId }} name={mate.name} size={30} />
       <span style={{ minWidth: 0 }}>
         <span
           style={{
@@ -402,44 +390,34 @@ function MateRow({
   );
 }
 
-/** Big crews take two columns, so fewer names wait below the fold. */
-const CROWD = 8;
-
-/** A big crew's Working with takes more of the row, so its two columns fit. */
-function shiftShare(shift: CardShift): string {
-  return shift.workingWith.length > CROWD ? "1.25 1 0" : "1.75 1 0";
-}
-
 /**
- * The teammates on a shift, in a card of their own beside it. Side by side it
- * takes its shift card's height and scrolls; stacked it grows to a cap.
+ * The teammates on a shift, inside its card under a rule, in as many columns
+ * as the card is wide. A very big crew scrolls past a cap.
  */
 function WorkingWith({
   shift,
-  stacked,
-  embedded = false,
+  bleed = 0,
   renderNotes,
 }: {
   shift: CardShift;
-  stacked: boolean;
-  /** Inside its shift's card, under a rule, rather than a card of its own. */
-  embedded?: boolean;
+  /** The card's side padding, so the rule runs edge to edge. */
+  bleed?: number;
   renderNotes?: NotesRenderer;
 }) {
   const count = shift.workingWith.length;
-  const crowd = count > CROWD;
-  const body = (
-    <>
-      <div
-        style={{
-          alignItems: "baseline",
-          borderBottom: "1px solid var(--dg-color-border-light)",
-          display: "flex",
-          flexShrink: 0,
-          gap: 8,
-          padding: "16px 20px 12px",
-        }}
-      >
+  return (
+    <section
+      aria-label={`Working with on ${shift.name}`}
+      data-testid="home-shift-card-working-with"
+      style={{
+        borderTop: "1px solid var(--dg-color-border-light)",
+        display: "flex",
+        flexDirection: "column",
+        margin: `0 -${bleed}px`,
+        position: "relative",
+      }}
+    >
+      <div style={{ alignItems: "baseline", display: "flex", gap: 8, padding: "14px 20px 4px" }}>
         <h4
           style={{
             color: "var(--dg-color-text-primary)",
@@ -456,82 +434,26 @@ function WorkingWith({
       </div>
       <ul
         style={{
-          flex: stacked ? undefined : "1 1 0",
+          alignContent: "start",
+          columnGap: 8,
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
           listStyle: "none",
           margin: 0,
-          maxHeight: stacked ? 360 : undefined,
-          minHeight: 0,
+          maxHeight: 360,
           overflowY: "auto",
           overscrollBehavior: "contain",
-          ...(crowd
-            ? {
-                alignContent: "start",
-                columnGap: 8,
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
-                padding: "8px 12px",
-              }
-            : // A small inset so the first and last names never touch the edge.
-              { padding: "8px 0" }),
+          // A small inset so the first and last names never touch the edge.
+          padding: "4px 12px 10px",
         }}
       >
         {shift.workingWith.map((mate) => (
-          <MateRow key={mate.key} mate={mate} compact={crowd} renderNotes={renderNotes} />
+          <MateRow key={mate.key} mate={mate} renderNotes={renderNotes} />
         ))}
       </ul>
       {/* The blue card's cue: more names wait below. */}
       <ScrollOverflowCue />
-    </>
-  );
-  return (
-    <section
-      aria-label={`Working with on ${shift.name}`}
-      data-testid="home-shift-card-working-with"
-      style={{
-        ...(embedded ? { borderTop: "1px solid var(--dg-color-border-light)" } : CARD),
-        flex: stacked ? undefined : "1 1 0",
-        overflow: "hidden",
-        position: "relative",
-      }}
-    >
-      {stacked ? (
-        <div style={{ display: "flex", flexDirection: "column" }}>{body}</div>
-      ) : (
-        // Out of flow, so the shift card alone sets the row's height.
-        <div style={{ display: "flex", flexDirection: "column", inset: 0, position: "absolute" }}>
-          {body}
-        </div>
-      )}
     </section>
-  );
-}
-
-/** A shift card with its Working with beside it, or under it when stacked. */
-function ShiftRow({
-  shift,
-  stacked,
-  renderNotes,
-  children,
-}: {
-  shift: CardShift | null;
-  stacked: boolean;
-  renderNotes?: NotesRenderer;
-  children: ReactNode;
-}) {
-  const mates = shift && shift.workingWith.length > 0;
-  return (
-    <div
-      style={{
-        alignItems: "stretch",
-        display: "flex",
-        flexDirection: stacked ? "column" : "row",
-        gap: 16,
-        minWidth: 0,
-      }}
-    >
-      {children}
-      {mates ? <WorkingWith shift={shift} stacked={stacked} renderNotes={renderNotes} /> : null}
-    </div>
   );
 }
 
@@ -697,7 +619,6 @@ export default function HomeShiftCard({
   renderNotes,
   onCancelRequest,
   bare = false,
-  stacked = false,
   ask,
   style,
 }: {
@@ -710,13 +631,10 @@ export default function HomeShiftCard({
    * no month, so the popup is the card and the date is named once.
    */
   bare?: boolean;
-  /** Working with goes under its shift rather than beside it. */
-  stacked?: boolean;
   /** A teammate's swap or cover request for this day, answered here. */
   ask?: ReactNode;
   style?: CSSProperties;
 }) {
-  const below = stacked || bare;
   const single = card.shifts.length === 1 ? card.shifts[0] : null;
   const multi = card.shifts.length > 1;
   // A day with no shift says what it is once, in its title.
@@ -751,44 +669,42 @@ export default function HomeShiftCard({
   let body: ReactNode;
   if (single) {
     body = (
-      <ShiftRow shift={single} stacked={below} renderNotes={renderNotes}>
-        <div
-          data-testid="home-shift-card-shift"
-          style={{ ...cardStyle, flex: below ? undefined : shiftShare(single) }}
-        >
-          {header(
-            <Heading>
-              <span
-                style={{
-                  color: single.removed ? "var(--dg-color-text-muted)" : undefined,
-                  textDecoration: single.removed ? "line-through" : "none",
-                }}
-              >
-                {single.name}
-              </span>
-            </Heading>,
-            <>
-              {single.time ? (
-                <TimeLine
-                  time={single.time}
-                  struck={single.removed}
-                  countdown={single.countdown}
-                  tone={single.countdownTone}
-                />
-              ) : null}
-              {single.progress != null ? <ProgressBar progress={single.progress} /> : null}
-            </>,
-          )}
-          <ShiftBody shift={single} changeLine={changeLine} renderNotes={renderNotes} />
-          {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
-          {ask}
-          <Footer published={footerPublished} next={card.next} />
-        </div>
-      </ShiftRow>
+      <div data-testid="home-shift-card-shift" style={cardStyle}>
+        {header(
+          <Heading>
+            <span
+              style={{
+                color: single.removed ? "var(--dg-color-text-muted)" : undefined,
+                textDecoration: single.removed ? "line-through" : "none",
+              }}
+            >
+              {single.name}
+            </span>
+          </Heading>,
+          <>
+            {single.time ? (
+              <TimeLine
+                time={single.time}
+                struck={single.removed}
+                countdown={single.countdown}
+                tone={single.countdownTone}
+              />
+            ) : null}
+            {single.progress != null ? <ProgressBar progress={single.progress} /> : null}
+          </>,
+        )}
+        <ShiftBody shift={single} changeLine={changeLine} renderNotes={renderNotes} />
+        {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
+        {ask}
+        {single.workingWith.length > 0 ? (
+          <WorkingWith shift={single} bleed={bare ? 0 : 24} renderNotes={renderNotes} />
+        ) : null}
+        <Footer published={footerPublished} next={card.next} />
+      </div>
     );
   } else if (multi) {
     // One card for the day: its header, then each shift's card with its
-    // Working with card beside it.
+    // Working with inside it.
     body = (
       <div style={cardStyle}>
         {header(
@@ -841,37 +757,19 @@ export default function HomeShiftCard({
             gap: 14,
             padding: 18,
           };
-          // In the Month popup each shift is one card holding its Working with.
-          if (bare) {
-            return (
-              <div
-                key={shift.key}
-                data-testid="home-shift-card-section"
-                style={{ ...CARD, display: "flex", flexDirection: "column", overflow: "hidden" }}
-              >
-                <div data-testid="home-shift-card-shift" style={shiftStyle}>
-                  {content}
-                </div>
-                {shift.workingWith.length > 0 ? (
-                  <WorkingWith shift={shift} stacked embedded renderNotes={renderNotes} />
-                ) : null}
-              </div>
-            );
-          }
+          // Each shift is one card holding its Working with.
           return (
-            <div key={shift.key} data-testid="home-shift-card-section">
-              <ShiftRow shift={shift} stacked={below} renderNotes={renderNotes}>
-                <div
-                  data-testid="home-shift-card-shift"
-                  style={{
-                    ...CARD,
-                    ...shiftStyle,
-                    flex: below ? undefined : shiftShare(shift),
-                  }}
-                >
-                  {content}
-                </div>
-              </ShiftRow>
+            <div
+              key={shift.key}
+              data-testid="home-shift-card-section"
+              style={{ ...CARD, display: "flex", flexDirection: "column", overflow: "hidden" }}
+            >
+              <div data-testid="home-shift-card-shift" style={shiftStyle}>
+                {content}
+              </div>
+              {shift.workingWith.length > 0 ? (
+                <WorkingWith shift={shift} renderNotes={renderNotes} />
+              ) : null}
             </div>
           );
         })}
