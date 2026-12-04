@@ -109,6 +109,7 @@ export async function GET(req: NextRequest) {
         // employees route's view-only mask. Seniority stays below: it sets the
         // roster order everyone sees.
         employeeNumber: showsAccount ? ((row.employee_number as number | null) ?? null) : null,
+        avatarColor: (row.avatar_color as number | null) ?? null,
         userId: showsAccount ? ((row.user_id as string | null) ?? null) : null,
         firstName: (row.first_name as string) ?? "",
         lastName: (row.last_name as string) ?? "",

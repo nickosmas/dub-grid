@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MaybeHint } from "@/components/ui/hint";
+import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
   describeAction,
   formatActivityDayDate,
@@ -192,7 +193,8 @@ function ActivityRow<T extends ActivityTableEntry>({
 }) {
   const description = describeAction(entry);
   const rowDetails = formatActivityRowDetails(entry);
-  const actorLabel = getAuditActorLabel(entry);
+  const viewerId = useViewerUserId();
+  const actorLabel = getAuditActorLabel(entry, viewerId);
   const targetLabel = getAuditTargetLabel(entry);
 
   return (
@@ -221,7 +223,7 @@ function ActivityRow<T extends ActivityTableEntry>({
             <div className="dg-activity-description">{description}</div>
             <ActivityRowDetailLines {...rowDetails} />
             <div className="dg-activity-context md:hidden">
-              By {actorLabel}
+              By {actorLabel === "You" ? "you" : actorLabel}
               {showTarget ? ` · Affected: ${targetLabel}` : ""}
             </div>
           </div>
@@ -229,7 +231,10 @@ function ActivityRow<T extends ActivityTableEntry>({
       </TableCell>
 
       <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
-        <ActivityIdentity primary={actorLabel} secondary={getAuditActorSecondaryLabel(entry)} />
+        <ActivityIdentity
+          primary={actorLabel}
+          secondary={getAuditActorSecondaryLabel(entry, viewerId)}
+        />
       </TableCell>
 
       {showTarget && (
@@ -271,7 +276,8 @@ function ActivityGroupRow<T extends ActivityTableEntry>({
 }) {
   const summary = summarizeActivityGroup(group, describeAction);
   const newest = group.members[0];
-  const actorLabel = getAuditActorLabel(newest);
+  const viewerId = useViewerUserId();
+  const actorLabel = getAuditActorLabel(newest, viewerId);
   const tone = activityGroupTone(group);
 
   return (
@@ -307,7 +313,7 @@ function ActivityGroupRow<T extends ActivityTableEntry>({
               ))}
             </div>
             <div className="dg-activity-context md:hidden">
-              By {actorLabel}
+              By {actorLabel === "You" ? "you" : actorLabel}
               {showTarget ? ` · Affected: ${summary.affected}` : ""}
             </div>
           </div>
@@ -315,7 +321,10 @@ function ActivityGroupRow<T extends ActivityTableEntry>({
       </TableCell>
 
       <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
-        <ActivityIdentity primary={actorLabel} secondary={getAuditActorSecondaryLabel(newest)} />
+        <ActivityIdentity
+          primary={actorLabel}
+          secondary={getAuditActorSecondaryLabel(newest, viewerId)}
+        />
       </TableCell>
 
       {showTarget && (

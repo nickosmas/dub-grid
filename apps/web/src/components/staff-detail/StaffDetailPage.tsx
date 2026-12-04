@@ -937,6 +937,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       directory.flatMap((entry) => (entry.userId ? [[entry.userId, entry] as const] : [])),
     );
     const nameOfUser = (userId: string) => {
+      if (userId === currentUser?.id) return "you";
       const person = peopleByUserId.get(userId);
       return person ? `${person.firstName} ${person.lastName}`.trim() : null;
     };
@@ -948,11 +949,14 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
       {
         focusAreaLabel: org?.focusAreaLabel,
         shiftLabelById: shiftDisplayNamesById(shiftCategories, focusAreas),
+        viewerEmpId: ownEmployeeId ?? null,
       },
     );
   }, [
+    currentUser?.id,
     directory,
     employeeId,
+    ownEmployeeId,
     focusAreas,
     shiftCategories,
     org?.focusAreaLabel,

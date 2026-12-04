@@ -91,6 +91,8 @@ export function buildPersonRequestRows(
     focusAreaLabel?: string;
     /** Shift names with their focus area where another area shares the name. */
     shiftLabelById?: ReadonlyMap<number, string>;
+    /** The viewer's own employee, named "you" as the other side of a request. */
+    viewerEmpId?: string | null;
   } = {},
 ): PersonRequestRow[] {
   const rows: PersonRequestRow[] = [];
@@ -101,7 +103,13 @@ export function buildPersonRequestRows(
     const ownShift = isTarget
       ? shiftNames(request.targetSegments, request.targetShiftLabel, labels.shiftLabelById)
       : shiftNames(request.requesterSegments, request.requesterShiftLabel, labels.shiftLabelById);
-    const other = isTarget ? request.requesterName : request.targetName;
+    const otherEmpId = isTarget ? request.requesterEmpId : request.targetEmpId;
+    const other =
+      otherEmpId && otherEmpId === labels.viewerEmpId
+        ? "you"
+        : isTarget
+          ? request.requesterName
+          : request.targetName;
     rows.push({
       key: `shift-${request.id}`,
       type: formatShiftRequestTypeLabel(request.type),

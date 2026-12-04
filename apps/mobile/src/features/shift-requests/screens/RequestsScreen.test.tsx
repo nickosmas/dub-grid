@@ -823,7 +823,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     fireEvent.click(screen.getByText("Available"));
-    expect(screen.getAllByLabelText("Multiple shifts, 2 shifts").length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getByText("Evening Shift")).toBeInTheDocument();
 
@@ -839,8 +839,8 @@ describe("RequestsScreen", () => {
     expect(screen.getByText("Desk Shift")).toBeInTheDocument();
     expect(screen.getByText("Target Day")).toBeInTheDocument();
     expect(screen.getByText("Target Evening")).toBeInTheDocument();
-    expect(screen.getAllByText("Shift 1").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Shift 2").length).toBeGreaterThan(0);
+    // Each shift shows by its own name, never "Shift 1" or "Shift 2".
+    expect(screen.queryByText(/^Shift \d$/)).toBeNull();
     // The one pill names the kind, as "Open shift" does on the other card;
     // "Open" on a swap read as an open shift.
     expect(screen.getByText("Swap request")).toBeInTheDocument();

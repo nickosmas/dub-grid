@@ -126,13 +126,34 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
     expect(result[2].lines.map((line) => line.title)).toEqual(["Day Shift", "Evening Shift"]);
   });
 
+  it("names each shift's job and focus area, but not a General shift's job twice", () => {
+    const result = rows([
+      shift(TODAY, "Day Shift", "07:00", "15:00", {
+        jobName: "Caregiver",
+        focusAreaName: "Memory Care",
+      }),
+      shift(TODAY, "Office", "15:00", "17:00", { jobName: "Office" }),
+      shift("2026-12-02", "Day Shift", "07:00", "15:00", { jobName: null, focusAreaName: null }),
+    ]);
+    const detail = (index: number) =>
+      result[index].lines.map((line) => (line.kind === "shift" ? line.detail : undefined));
+    expect(detail(2)).toEqual(["Caregiver · Memory Care", null]);
+    expect(detail(3)).toEqual([null]);
+  });
+
   it("shows an absence beside a shift with its time, after when they left early", () => {
     const result = rows([
       shift("2026-11-30", "Day Shift", "07:00", "11:00"),
       absence("2026-11-30", SICK, ["11:00", "15:00"]),
     ]);
     expect(result[1].lines).toEqual([
-      { kind: "shift", title: "Day Shift", time: "7:00 AM - 11:00 AM", struck: false },
+      {
+        kind: "shift",
+        title: "Day Shift",
+        time: "7:00 AM - 11:00 AM",
+        detail: null,
+        struck: false,
+      },
       { kind: "absence", title: "Sick", time: "11:00 AM - 3:00 PM" },
     ]);
   });

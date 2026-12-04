@@ -90,6 +90,8 @@ export interface DashboardContentProps {
   openShifts: OpenShift[];
   otAlerts: OTAlert[];
   currentHours: EmployeeHours[];
+  /** The viewer's published hours for the period, for the Home's figure. */
+  viewerHours?: number;
   prevHours: EmployeeHours[];
   activityItems: ActivityItem[];
   publishedWindowState: PublishedWindowState;

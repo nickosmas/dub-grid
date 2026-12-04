@@ -75,7 +75,7 @@ export default function StaffHoursCard({
             if (!emp) return null;
             const faId = emp.focusAreaIds[0];
             const fa = faId != null ? faMap.get(faId) : undefined;
-            const avatarTone = getAvatarTone(resolveAvatarSeed(emp), isDark);
+            const avatarTone = getAvatarTone(resolveAvatarSeed(emp), isDark, emp.avatarColor);
             const initials = getInitials(getEmployeeDisplayName(emp));
 
             const row = (

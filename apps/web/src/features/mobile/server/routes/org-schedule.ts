@@ -46,6 +46,7 @@ export async function GET(req: NextRequest) {
           ...scope,
           hiddenUserIds: await fetchMobileHiddenPeople(auth),
           absenceViewer: mobileAbsenceViewer(auth),
+          viewerUserId: auth.user.id,
         }),
       fetchMobileScheduleNotes,
     });

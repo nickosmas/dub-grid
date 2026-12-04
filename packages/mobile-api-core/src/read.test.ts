@@ -255,6 +255,7 @@ describe("loadMobilePeoplePayload", () => {
       adminPermissions: { canManageEmployees: true },
       adminPermissionCount: { granted: 1, total: 25 },
       membershipUpdatedAt: "2026-11-01T00:00:00.000Z",
+      avatarColor: 6,
       // A field added to the record later stays out until it is decided.
       undecidedField: "private",
     });
@@ -282,6 +283,8 @@ describe("loadMobilePeoplePayload", () => {
       adminPermissions: null,
       adminPermissionCount: null,
       membershipUpdatedAt: null,
+      // Colleagues see each other in their own avatar colors.
+      avatarColor: 6,
     });
     expect(payload.people[0]).not.toHaveProperty("undecidedField");
   });

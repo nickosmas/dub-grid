@@ -164,6 +164,15 @@ describe("GET /api/organization/directory", () => {
       expect(directory[0]).toMatchObject({ employeeNumber: null, seniority: 3 });
       expect(directory[1]).toMatchObject({ employeeNumber: 7, seniority: 1 });
     });
+
+    it("sees each colleague's avatar color, as their avatar shows it everywhere", async () => {
+      const directory = await directoryForMember([
+        { ...makeRow("colleague-1"), source: "employee", avatar_color: 4 },
+        { ...makeRow("viewer-1"), source: "employee", avatar_color: 0 },
+      ]);
+
+      expect(directory.map((person) => person.avatarColor)).toEqual([4, 0]);
+    });
   });
 
   it("gives a staff manager every colleague's employee number", async () => {

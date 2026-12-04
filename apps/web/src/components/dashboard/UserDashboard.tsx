@@ -56,6 +56,7 @@ import { resolveShiftPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
+import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import type { ShiftChange, ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import {
   buildShiftChangeResolvers,
@@ -178,12 +179,13 @@ export default function UserDashboard(props: DashboardContentProps) {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const {
-    allShifts,
+    allShifts: scheduleShifts,
     assignmentById,
     currentEmpId,
     currentEmployee,
     currentHours,
-    currentPeriodShifts,
+    viewerHours,
+    currentPeriodShifts: periodScheduleShifts,
     recentPublishedChanges = new Map(),
     publishedDateRanges = NO_PUBLISHED_RANGES,
     publishedAssignmentIdByPair,
@@ -211,6 +213,12 @@ export default function UserDashboard(props: DashboardContentProps) {
     onThisPeriod,
     onViewModeChange,
   } = props;
+  // An editor's schedule arrives with drafts; the Home shows what staff see.
+  const allShifts = useMemo(() => toPublishedShiftMap(scheduleShifts), [scheduleShifts]);
+  const currentPeriodShifts = useMemo(
+    () => toPublishedShiftMap(periodScheduleShifts),
+    [periodScheduleShifts],
+  );
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
   const now = useMinuteNow();
   // "Today" and the current clock are evaluated in the organization's timezone,
@@ -345,8 +353,8 @@ export default function UserDashboard(props: DashboardContentProps) {
   );
   const hasScheduleItems = myScheduleItems.length > 0 || heroItems.length > 0;
   const weeklyHours = useMemo(
-    () => currentHours.find((row) => row.empId === currentEmpId)?.totalHours ?? 0,
-    [currentEmpId, currentHours],
+    () => viewerHours ?? currentHours.find((row) => row.empId === currentEmpId)?.totalHours ?? 0,
+    [currentEmpId, currentHours, viewerHours],
   );
   const coverRequests = useMemo(
     () =>
@@ -439,6 +447,8 @@ export default function UserDashboard(props: DashboardContentProps) {
           ? (item.entry.absenceTypeId ?? null)
           : null,
       title: item.segment.title,
+      jobName: item.segment.isAbsence ? null : item.segment.jobName,
+      focusAreaName: item.segment.isAbsence ? null : item.segment.focusAreaName,
       startTime: item.segment.startTime,
       endTime: item.segment.endTime,
       sortTime: item.segment.sortTime,
@@ -528,6 +538,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         key: item.key,
         employeeId: item.employeeId,
         employeeUserId: employeeById.get(item.employeeId)?.userId ?? null,
+        employeeAvatarColor: employeeById.get(item.employeeId)?.avatarColor ?? null,
         employeeName: item.employeeName,
         dateKey: item.dateKey,
         isAbsence: item.segment.isAbsence,
@@ -601,10 +612,13 @@ export default function UserDashboard(props: DashboardContentProps) {
     enabled: actorIds.length > 0,
     staleTime: 5 * 60_000,
   });
-  const actorNames = useMemo(
-    () => new Map(Object.entries(actorNamesQuery.data?.names ?? {})),
-    [actorNamesQuery.data],
-  );
+  // The viewer's own publish or approval reads "by you".
+  const viewerUserId = currentEmployee?.userId ?? null;
+  const actorNames = useMemo(() => {
+    const names = new Map(Object.entries(actorNamesQuery.data?.names ?? {}));
+    if (viewerUserId) names.set(viewerUserId, "you");
+    return names;
+  }, [actorNamesQuery.data, viewerUserId]);
   const homeCard = useMemo(
     () =>
       buildHomeShiftCard({
@@ -931,7 +945,6 @@ export default function UserDashboard(props: DashboardContentProps) {
       )}
       // In Month the card is a popup titled with the day: the popup is the card.
       bare={isMonth}
-      stacked={stackLayout}
       ask={cardAsk}
       style={{ width: "100%" }}
     />

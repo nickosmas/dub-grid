@@ -134,6 +134,8 @@ interface BuildGridCalloffOpenShiftsFromRequestsInput {
   employees: Employee[];
   startDate: string;
   endDate: string;
+  /** The viewer's own employee, named "you" as the caller or claimer. */
+  viewerEmpId?: string | null;
 }
 
 export function buildGridCalloffOpenShiftsFromRequests({
@@ -141,6 +143,7 @@ export function buildGridCalloffOpenShiftsFromRequests({
   employees,
   startDate,
   endDate,
+  viewerEmpId = null,
 }: BuildGridCalloffOpenShiftsFromRequestsInput): GridOpenShift[] {
   const employeeHomeFocusAreaById = new Map(
     employees.map((employee) => [employee.id, employee.focusAreaIds[0] ?? null]),
@@ -178,9 +181,14 @@ export function buildGridCalloffOpenShiftsFromRequests({
       assignmentLabel: request.requesterShiftLabel,
       customStartTime: request.requesterCustomStartTime,
       customEndTime: request.requesterCustomEndTime,
-      calledOffBy: request.requesterName || undefined,
+      calledOffBy:
+        request.requesterEmpId === viewerEmpId ? "you" : request.requesterName || undefined,
       parentRequestId: request.parentRequestId,
-      claimedBy: claimed ? request.targetName || "a teammate" : undefined,
+      claimedBy: claimed
+        ? request.targetEmpId === viewerEmpId
+          ? "you"
+          : request.targetName || "a teammate"
+        : undefined,
       requestId: request.id,
       needed: 1,
     });

@@ -664,6 +664,7 @@ function SchedulerContent({
     isImpersonating,
     isLoading: permsLoading,
     orgId,
+    ownAvatarColor,
   } = usePermissions();
   const featureFlags = useClientFeatureFlags();
   // Schedulers/staff managers always see every open shift, as a filling
@@ -721,6 +722,17 @@ function SchedulerContent({
     removedEmployees,
     loading: empLoading,
   } = useEmployees(orgId ?? org?.id ?? null);
+  // Editors in presence and on a cell are known by account id; their staff
+  // row holds the color the rest of the app shows them in.
+  const avatarColorByUserId = useMemo(() => {
+    const colors = new Map<string, number>();
+    for (const employee of [...employees, ...inactiveEmployees]) {
+      if (employee.userId && employee.avatarColor != null) {
+        colors.set(employee.userId, employee.avatarColor);
+      }
+    }
+    return colors;
+  }, [employees, inactiveEmployees]);
   // Assignment controls stay active-staff-only. Historical schedule feedback
   // still needs names for every employee referenced by an older schedule.
   const employeeDirectory = useMemo(
@@ -1034,8 +1046,9 @@ function SchedulerContent({
         employees,
         startDate: shiftFetchStart,
         endDate: shiftFetchEnd,
+        viewerEmpId: currentEmpId,
       }),
-    [employees, shiftFetchEnd, shiftFetchStart, shiftRequests.requests],
+    [currentEmpId, employees, shiftFetchEnd, shiftFetchStart, shiftRequests.requests],
   );
   const resolvedCalloffOpenShifts = useMemo(
     () =>
@@ -1502,6 +1515,13 @@ function SchedulerContent({
 
   // Refs for values used by the realtime channel — reading from refs avoids
   // tearing down & recreating the channel when these change.
+  // Presence publishes once per identity (see above), so it waits for
+  // permissions, which carry your stored avatar color, and goes out with it.
+  const presenceUser = useMemo(
+    () =>
+      currentUser && !permsLoading ? { ...currentUser, avatarColor: ownAvatarColor ?? null } : null,
+    [currentUser, permsLoading, ownAvatarColor],
+  );
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
   const canEditShiftsRef = useRef(canEditShifts);
@@ -1942,7 +1962,7 @@ function SchedulerContent({
     editingCells,
   } = useSchedulePresence(
     realtimeChannelRef,
-    currentUser,
+    presenceUser,
     editorSessionId,
     isScheduleEditor,
     isScheduleEditor,
@@ -2095,9 +2115,13 @@ function SchedulerContent({
 
     let cancelled = false;
     (async () => {
+      const viewerId = authUser?.id ?? currentUser?.id ?? null;
+      // The viewer's own changes read "Added by you".
+      const nameOf = (userId: string | null | undefined) =>
+        userId && userId === viewerId ? Promise.resolve("you") : resolveUserName(userId);
       const [createdByName, updatedByName] = await Promise.all([
-        resolveUserName(meta.createdBy),
-        resolveUserName(meta.updatedBy),
+        nameOf(meta.createdBy),
+        nameOf(meta.updatedBy),
       ]);
       if (!cancelled) {
         // Only include "updated by" if the update was meaningfully later (>5s) than creation
@@ -2115,7 +2139,7 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName]);
+  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
 
   // Batch-fetch profile names for shift creators (audit mode) and publishers (publish tooltips).
   const [auditNames, setAuditNames] = useState<Map<string, string>>(new Map());
@@ -2386,6 +2410,15 @@ function SchedulerContent({
   // Dismissals persist for the tab session via useDismissibleBanner — no
   // auto-reset on data change. The X means "hide this for the rest of the
   // session"; sign-out wipes it.
+
+  // Who published, approved or corrected, for a "by" line; the viewer reads "you".
+  const actorNameOf = useCallback(
+    (userId: string): string | null =>
+      userId === (authUser?.id ?? currentUser?.id ?? null)
+        ? "you"
+        : (auditNames.get(userId) ?? null),
+    [auditNames, authUser?.id, currentUser?.id],
+  );
 
   // Lookup function for grid cells: returns "F. LastName" for compact display.
   // Shows who last touched each cell (updatedBy, falling back to createdBy).
@@ -4323,16 +4356,21 @@ function SchedulerContent({
         ? approvedCallOffs.get(openShift.parentRequestId)
         : undefined;
       if (!approval) return openShift;
-      const name = employeeNameById.get(approval.requesterEmpId);
+      const name =
+        approval.requesterEmpId === currentEmpId
+          ? "you"
+          : employeeNameById.get(approval.requesterEmpId);
       return {
         ...openShift,
         changeHighlight: {
           tooltip: [
-            name ? `Left open by ${name}'s approved call-off` : "Left open by an approved call-off",
+            name
+              ? `Left open by ${name === "you" ? "your" : `${name}'s`} approved call-off`
+              : "Left open by an approved call-off",
             formatPublishedMetadata({
               publishedAt: approval.publishedAt,
               publishedBy: approval.publishedBy,
-              resolvePublisherName: (userId) => auditNames.get(userId) ?? null,
+              resolvePublisherName: actorNameOf,
               timeZone: org?.timezone ?? null,
               verb: "Approved",
             }),
@@ -4341,7 +4379,8 @@ function SchedulerContent({
       };
     });
   }, [
-    auditNames,
+    actorNameOf,
+    currentEmpId,
     employeeNameById,
     inWindowPublishHistory,
     openShifts,
@@ -6404,7 +6443,7 @@ function SchedulerContent({
         reason: editPanelCorrection.reason,
         correctedAt: editPanelCorrection.correctedAt,
         correctedBy: editPanelCorrection.correctedBy,
-        resolveName: (userId) => auditNames.get(userId) ?? null,
+        resolveName: actorNameOf,
         timeZone: orgTimeZone,
       })
     : null;
@@ -7748,6 +7787,7 @@ function SchedulerContent({
       };
       return describeCoverageCellChanges({
         changes: cell.contributorChanges,
+        viewerEmpId: currentEmpId,
         focusAreaId: row.focusAreaId,
         dateKey: cell.dateKey,
         dateKeys: availableSwapDates,
@@ -7770,6 +7810,7 @@ function SchedulerContent({
       });
     },
     [
+      currentEmpId,
       absenceTypeObjectMap,
       assignmentById,
       assignmentNameMap,
@@ -7916,8 +7957,11 @@ function SchedulerContent({
       jobPreferences,
       defaultShiftEnabled: org?.defaultShiftEnabled,
     };
-    return { ...buildCoverageSuggestionInput(adapterInput), adapterInput };
+    const built = buildCoverageSuggestionInput(adapterInput);
+    // Suggestions about the viewer's own shifts say "you".
+    return { ...built, text: { ...built.text, viewerEmpId: currentEmpId }, adapterInput };
   }, [
+    currentEmpId,
     allAbsenceTypes,
     assignmentById,
     assignmentNameMap,
@@ -8484,14 +8528,15 @@ function SchedulerContent({
     const text = coverageSuggestions?.text;
     if (!text) return undefined;
     return {
-      personName: (employeeId: string) => text.personName(employeeId) ?? "Someone",
+      personName: (employeeId: string) =>
+        employeeId === currentEmpId ? "You" : (text.personName(employeeId) ?? "Someone"),
       formatDate: text.formatDate,
       reason: (entry: CoverageRuledOut) => describeCoverageRuledOutReason(entry, text),
       rowLabel: (rowKey: string) => text.rowLabel(rowKey) ?? "A requirement",
       dayOffName:
         resolveDayOffAbsenceType(org?.coverageRuleConfig, absenceTypes)?.absenceType.name ?? null,
     };
-  }, [absenceTypes, coverageSuggestions, org?.coverageRuleConfig]);
+  }, [absenceTypes, coverageSuggestions, currentEmpId, org?.coverageRuleConfig]);
 
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{
@@ -8929,9 +8974,10 @@ function SchedulerContent({
         coverageRequirements,
         absenceTypeMap: absenceTypeObjectMap,
         cellEditors: editingCells,
+        avatarColorByUserId,
         // The server sends a publisher only to a viewer the organization lets
         // see it (item 46f); everyone else reads the time alone.
-        resolvePublisherName: (userId: string) => auditNames.get(userId) ?? null,
+        resolvePublisherName: actorNameOf,
         openShifts: gridOpenShifts,
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
@@ -8990,7 +9036,8 @@ function SchedulerContent({
       coverageRequirements,
       absenceTypeObjectMap,
       editingCells,
-      auditNames,
+      avatarColorByUserId,
+      actorNameOf,
       gridOpenShifts,
       activeFocusArea,
       searchMatchedEmployeeIds,
@@ -9904,6 +9951,7 @@ function SchedulerContent({
                       onlineUsers={onlineUsers}
                       profiles={presenceProfiles}
                       onRosterOpen={handlePresenceRosterOpen}
+                      avatarColors={avatarColorByUserId}
                     />
                   ) : null
                 }
@@ -10571,9 +10619,11 @@ function SchedulerContent({
                       firstName:
                         employees.find((employee) => employee.id === editPanel.empId)?.firstName ||
                         editPanel.empName,
+                      isSelf: editPanel.empId === currentEmpId,
                     }
                   : undefined
               }
+              isSelf={!!editPanel.empId && editPanel.empId === currentEmpId}
               workLimitBreaks={editPanelWorkLimits}
               empId={editPanel.empId}
               customStartTime={panelCustomStartTime}
@@ -10617,7 +10667,7 @@ function SchedulerContent({
               draftKind={panelDraftKind}
               publishChange={publishDiffKindForKey(editPanel.empId, editPanel.date)}
               historicalAssignments={allAssignmentDefinitions}
-              resolvePublisherName={(userId) => auditNames.get(userId) ?? null}
+              resolvePublisherName={actorNameOf}
               publicationTimeZone={org?.timezone ?? null}
               requestCards={panelRequestCards}
               onResolveRequest={
@@ -10627,7 +10677,9 @@ function SchedulerContent({
               }
               loadRequestApprovalWarning={async (requestId) => {
                 const request = shiftRequests.requests.find((item) => item.id === requestId);
-                return request ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request) : [];
+                return request
+                  ? loadApprovalDraftWarning(orgId ?? org?.id ?? null, request, currentEmpId)
+                  : [];
               }}
               isStale={editSessionDraft?.isStale ?? false}
               auditInfo={canEditShifts && canRenderAuthorNames ? auditInfo : undefined}
@@ -11012,6 +11064,7 @@ function SchedulerContent({
                   points={publishPoints}
                   workLimits={publishWorkLimits}
                   nameOf={(employeeId) => employeeNameById.get(employeeId) ?? "Someone"}
+                  selfId={currentEmpId}
                 />
               }
               summary={publishPoints.length > 1 ? { points: publishPoints } : undefined}

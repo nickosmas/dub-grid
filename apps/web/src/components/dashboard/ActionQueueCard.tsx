@@ -119,7 +119,9 @@ export function buildActionItems({
           ? {
               label: "Approve",
               onClick: () => onResolve(req.id, true),
-              prepare: async () => ({ warning: await loadApprovalDraftWarning(orgId, req) }),
+              prepare: async () => ({
+                warning: await loadApprovalDraftWarning(orgId, req, currentEmpId),
+              }),
             }
           : undefined,
         secondaryAction: onResolve

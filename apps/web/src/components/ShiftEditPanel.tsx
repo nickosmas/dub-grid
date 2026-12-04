@@ -273,6 +273,8 @@ interface ShiftEditPanelProps {
   /** The work limits the cell's day crosses (60a): warned about under the shift, never blocking. */
   workLimitBreaks?: WorkLimitBreak[];
   /** Audit metadata — only populated for admin+ users. */
+  /** The person is the viewer, so the panel says "you". */
+  isSelf?: boolean;
   auditInfo?: {
     createdByName: string | null;
     updatedByName: string | null;
@@ -551,6 +553,7 @@ export default function ShiftEditPanel({
   preferences,
   workLimitBreaks = [],
   auditInfo,
+  isSelf = false,
   isOwnShift = false,
   hasActiveRequest = false,
   activeRequest = null,
@@ -3141,9 +3144,7 @@ export default function ShiftEditPanel({
                             fontWeight: 600,
                           }}
                         >
-                          {targetOption.segmentIndex != null && isSplitTarget
-                            ? `Shift ${targetOption.segmentIndex + 1}: ${optionLabel}`
-                            : optionLabel}
+                          {optionLabel}
                         </span>
                         {timeLabel || focusAreaLabel ? (
                           <span
@@ -3471,7 +3472,11 @@ export default function ShiftEditPanel({
         );
     const workLimits = isAbsence
       ? null
-      : workLimitWarning(workLimitBreaks, preferences?.firstName || modal.empName);
+      : workLimitWarning(
+          workLimitBreaks,
+          preferences?.firstName || modal.empName,
+          isSelf || preferences?.isSelf,
+        );
     return (
       <>
         {renderCurrentShiftPill()}
@@ -4065,12 +4070,21 @@ export default function ShiftEditPanel({
     );
   }
 
+  /** "you" on the viewer's own day, else the person's first name. */
+  function personName(): string {
+    return isSelf ? "you" : modal.empName.split(" ")[0] || modal.empName;
+  }
+
+  function arrives(): string {
+    return isSelf ? "arrive" : "arrives";
+  }
+
   /** What the absence covers, or why its time can't stand. */
   function absenceMessage(): { text: string; error: boolean; wholeDay?: boolean } | null {
     if (!absenceSession || !absenceCell) return null;
     const { side, base, names, at } = absenceSession;
     const { plan } = absenceCell;
-    const person = modal.empName.split(" ")[0] || modal.empName;
+    const person = personName();
     const absence = absenceName(currentRestOfDayAbsenceTypeId) ?? "the absence";
     const one = base.shifts.length === 1;
     const first = base.shifts[0];
@@ -4083,21 +4097,21 @@ export default function ShiftEditPanel({
         return {
           text: leaving
             ? `When did ${person} leave${one ? ` ${firstName}` : ""}?`
-            : `When does ${person} arrive${one ? ` for ${firstName}` : ""}?`,
+            : `When ${isSelf ? "do" : "does"} ${person} arrive${one ? ` for ${firstName}` : ""}?`,
           error: false,
         };
       case "no-time-covered":
         return {
           text: leaving
             ? `${capitalize(lastName)} ends at ${fmt12h(effectiveRange(last).end)}, so ${absence} would cover no time. Set when ${person} left, or remove ${absence}.`
-            : `${capitalize(firstName)} starts at ${fmt12h(effectiveRange(first).start)}, so ${absence} would cover no time. Set when ${person} arrives, or remove ${absence}.`,
+            : `${capitalize(firstName)} starts at ${fmt12h(effectiveRange(first).start)}, so ${absence} would cover no time. Set when ${person} ${arrives()}, or remove ${absence}.`,
           error: true,
         };
       case "never-started":
         return {
           text: leaving
-            ? `${person} left when ${firstName} started, so none of it was worked.`
-            : `${person} arrives when ${lastName} ends, so none of it is worked.`,
+            ? `${capitalize(person)} left when ${firstName} started, so none of it was worked.`
+            : `${capitalize(person)} ${arrives()} when ${lastName} ends, so none of it is worked.`,
           error: true,
           wholeDay: true,
         };
@@ -4137,13 +4151,13 @@ export default function ShiftEditPanel({
   /** Names each shift the absence takes off, and why. */
   function removedShiftNotices(): string[] {
     if (!absenceSession || !absenceCell?.kept) return [];
-    const person = modal.empName.split(" ")[0] || modal.empName;
+    const person = personName();
     const absence = absenceName(currentRestOfDayAbsenceTypeId) ?? "the absence";
     return absenceCell.plan.removedIndexes.map((index) => {
       const shift = capitalize(theShift(absenceSession.names[index]));
       return absenceSession.side === "left-early"
         ? `${shift} starts after ${person} left, so it comes off and ${absence} covers it.`
-        : `${shift} ends before ${person} arrives, so it comes off and ${absence} covers it.`;
+        : `${shift} ends before ${person} ${arrives()}, so it comes off and ${absence} covers it.`;
     });
   }
 

@@ -209,6 +209,7 @@ export async function GET(req: NextRequest) {
       orgId: auth.currentOrg.id,
       ...range,
       absenceViewer: mobileAbsenceViewer(auth),
+      viewerUserId: auth.user.id,
     }),
     fetchMobileHiddenPeople(auth).then((hiddenUserIds) =>
       fetchActiveEmployeeIds(auth.serviceClient, auth.currentOrg.id, hiddenUserIds),

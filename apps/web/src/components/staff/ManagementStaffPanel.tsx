@@ -412,7 +412,11 @@ export function ManagementStaffPanel({
       ? `${person.firstName} ${person.lastName}`.trim()
       : person.email;
   const initials = getInitials(displayName);
-  const avatarTone = getAvatarTone(getDirectoryPersonAvatarSeed(person), resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(
+    getDirectoryPersonAvatarSeed(person),
+    resolvedTheme === "dark",
+    person.avatarColor,
+  );
 
   // Only the invitation states earn a pill. Active/Inactive read as noise on a
   // page about one person, but an invitation nobody has accepted (or one that

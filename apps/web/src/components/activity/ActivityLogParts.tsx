@@ -2,6 +2,7 @@
 
 import { EmptyState } from "@/components/EmptyState";
 import React, { useMemo, useState } from "react";
+import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -186,6 +187,7 @@ export function ActivityDetailsDialog({
   /** Gridmaster only: which organization the event belongs to. */
   showOrganization?: boolean;
 }) {
+  const viewerId = useViewerUserId();
   const { details } = formatActivityRowDetails(entry);
   const shiftChange =
     entry.shiftChange && entry.shiftChange.kind !== "none" ? entry.shiftChange : null;
@@ -221,8 +223,8 @@ export function ActivityDetailsDialog({
         <div className="dg-activity-details-people">
           <ActivityDetailPerson
             label="By"
-            primary={getAuditActorLabel(entry)}
-            secondary={getAuditActorSecondaryLabel(entry)}
+            primary={getAuditActorLabel(entry, viewerId)}
+            secondary={getAuditActorSecondaryLabel(entry, viewerId)}
           />
           <ActivityDetailPerson
             label="Affected"
@@ -303,6 +305,7 @@ function ActivityGroupDialog({
   timeZone?: string | null;
   showOrganization?: boolean;
 }) {
+  const viewerId = useViewerUserId();
   const summary = summarizeActivityGroup(group, describeAction);
   const newest = group.members[0];
   const tone = activityGroupTone(group);
@@ -358,8 +361,8 @@ function ActivityGroupDialog({
         <div className="dg-activity-details-people">
           <ActivityDetailPerson
             label="By"
-            primary={getAuditActorLabel(newest)}
-            secondary={getAuditActorSecondaryLabel(newest)}
+            primary={getAuditActorLabel(newest, viewerId)}
+            secondary={getAuditActorSecondaryLabel(newest, viewerId)}
           />
           <ActivityDetailPerson label="Affected" primary={summary.affected} />
         </div>

@@ -45,7 +45,10 @@ export type MobileRequestActionFeedback = {
   warning?: string[];
 };
 
-function approvalWarning(request: MobileRequestActionSubject | undefined): string[] {
+function approvalWarning(
+  request: MobileRequestActionSubject | undefined,
+  viewerEmpId: string | null,
+): string[] {
   if (!request || !request.requesterEmpId) return [];
   const people = request.workLimits ?? [];
   const names = new Map(people.map((person) => [person.employeeId, person.name]));
@@ -61,7 +64,7 @@ function approvalWarning(request: MobileRequestActionSubject | undefined): strin
           },
           request.draftCells,
         )),
-    ...describeApprovalWorkLimits(people, (id) => names.get(id) ?? "Someone"),
+    ...describeApprovalWorkLimits(people, (id) => names.get(id) ?? "Someone", viewerEmpId),
   ];
 }
 
@@ -94,12 +97,15 @@ export function getMobileRequestActionFeedback({
   body,
   request,
   viewerCanApprove = false,
+  viewerEmpId = null,
 }: {
   requestId: string;
   body: MobileRequestActionBody;
   request?: MobileRequestActionSubject;
   /** An approver's own claim is approved on the spot, so the confirm says so. */
   viewerCanApprove?: boolean;
+  /** The viewer's own employee, who reads "you" in an approval's warning. */
+  viewerEmpId?: string | null;
 }): MobileRequestActionFeedback {
   const key = getMobileRequestActionKey(requestId, body);
 
@@ -143,7 +149,7 @@ export function getMobileRequestActionFeedback({
         key,
         message: "It goes on the schedule right away.",
         title: "Approve request?",
-        warning: approvalWarning(request),
+        warning: approvalWarning(request, viewerEmpId),
       };
     case "reject":
       return {

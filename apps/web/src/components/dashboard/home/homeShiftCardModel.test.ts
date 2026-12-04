@@ -59,7 +59,6 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
     expect(result.badge).toEqual({ label: "On duty", tone: "green" });
     const [shift] = result.shifts;
-    expect(shift.label).toBeNull();
     expect(shift.time).toBe("7:00 AM - 3:00 PM");
     expect(shift.countdown).toBe("20m left");
     expect(shift.countdownTone).toBe("green");
@@ -128,7 +127,7 @@ describe("buildHomeShiftCard: shifts", () => {
       TODAY,
       at(10, 0),
     );
-    expect(result.shifts.map((shift) => shift.label)).toEqual(["Shift 1 of 2", "Shift 2 of 2"]);
+    expect(result.shifts).toHaveLength(2);
     expect(result.shifts[1].facts).toContainEqual({ label: "Wing", value: "Memory Care" });
     expect(result.shifts[1].countdown).toBe("Starting in 5h");
     expect(result.badge.label).toBe("On duty");
@@ -141,9 +140,7 @@ describe("buildHomeShiftCard: shifts", () => {
       item({ title: "Evening Shift", shiftId: 2, startTime: "15:00", endTime: "23:00" }),
     ];
     const opened = card(day, TODAY, at(16, 0), { hideDone: true });
-    expect(opened.shifts.map((shift) => [shift.name, shift.label])).toEqual([
-      ["Evening Shift", null],
-    ]);
+    expect(opened.shifts.map((shift) => shift.name)).toEqual(["Evening Shift"]);
     const picked = card(day, TODAY, at(16, 0));
     expect(picked.shifts.map((shift) => shift.name)).toEqual(["Day Shift", "Evening Shift"]);
     const allDone = card(day, TODAY, at(23, 30), { hideDone: true });
@@ -209,7 +206,12 @@ describe("buildHomeShiftCard: shifts", () => {
       at(9, 0),
     );
     expect(leftEarly.shifts).toHaveLength(1);
-    expect(leftEarly.shifts[0].absences).toEqual([{ name: "Sick", time: "11:00 AM - 3:00 PM" }]);
+    // The bar names and times it, so it leaves the absence lines.
+    expect(leftEarly.shifts[0].absences).toEqual([]);
+    expect(leftEarly.shifts[0].callOff).toEqual([
+      { kind: "worked", name: "Worked", start: 420, end: 660 },
+      { kind: "absent", name: "Sick", start: 660, end: 900 },
+    ]);
 
     const twoShifts = card(
       [
@@ -233,7 +235,11 @@ describe("buildHomeShiftCard: shifts", () => {
       at(9, 0),
     );
     expect(twoShifts.shifts[0].absences).toEqual([]);
-    expect(twoShifts.shifts[1].absences).toEqual([{ name: "Personal", time: "3:00 PM - 5:00 PM" }]);
+    expect(twoShifts.shifts[0].callOff).toBeNull();
+    expect(twoShifts.shifts[1].callOff?.map((part) => [part.kind, part.name])).toEqual([
+      ["absent", "Personal"],
+      ["worked", "Worked"],
+    ]);
 
     const restOfDay = card([
       item({}),
@@ -249,6 +255,7 @@ describe("buildHomeShiftCard: shifts", () => {
       item({
         employeeId: "b",
         employeeUserId: "user-b",
+        employeeAvatarColor: 14,
         employeeName: "Maria S.",
         jobName: "Registered Nurse",
       }),
@@ -268,15 +275,17 @@ describe("buildHomeShiftCard: shifts", () => {
       {
         key: "a",
         userId: null,
+        avatarColor: null,
         name: "Jordan P.",
         job: "Certified Nursing Assistant",
         mentored: true,
         notes: ["Readings"],
       },
-      // The account seeds the avatar's tint, as everywhere else in the app.
+      // Their stored color tints the avatar, as everywhere else in the app.
       {
         key: "b",
         userId: "user-b",
+        avatarColor: 14,
         name: "Maria S.",
         job: "Registered Nurse",
         mentored: false,

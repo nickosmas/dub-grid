@@ -164,7 +164,7 @@ export default function ExpandedStaffHours({
               if (!emp) return null;
               const faId = emp.focusAreaIds[0];
               const fa = faId != null ? faMap.get(faId) : undefined;
-              const avatarTone = getAvatarTone(resolveAvatarSeed(emp), isDark);
+              const avatarTone = getAvatarTone(resolveAvatarSeed(emp), isDark, emp.avatarColor);
               const initials = getInitials(getEmployeeDisplayName(emp));
               const prev = prevMap.get(h.empId);
               const delta = prev ? h.totalHours - prev.totalHours : 0;

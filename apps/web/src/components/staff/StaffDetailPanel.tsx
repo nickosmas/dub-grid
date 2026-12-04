@@ -149,7 +149,11 @@ export function StaffDetailPanel({
   const { resolvedTheme } = useTheme();
   const isInSandbox = useIsInSandbox();
   const isSelf = isSelfAction(currentUser?.id, employee.userId);
-  const avatarTone = getAvatarTone(resolveAvatarSeed(employee), resolvedTheme === "dark");
+  const avatarTone = getAvatarTone(
+    resolveAvatarSeed(employee),
+    resolvedTheme === "dark",
+    employee.avatarColor,
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditEmployeePanelHandle>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);

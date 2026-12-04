@@ -401,6 +401,7 @@ export function rowToEmployee(row: DbEmployee): Employee {
     plannedUntil: row.planned_until ?? null,
     plannedAbsenceTypeId: row.planned_absence_type_id ?? null,
     firstDay: row.first_day ?? null,
+    avatarColor: row.avatar_color ?? null,
     certificationId: row.certification_id ?? null,
     roleIds: row.role_ids ?? [],
     seniority: row.seniority,

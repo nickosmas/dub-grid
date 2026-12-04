@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HOME_SIDE_CARD_WIDTH } from "./home/HomeSideCard";
 import { MOBILE, TABLET, useMediaQuery } from "@/hooks/useMediaQuery";
 
 const cardStyle: CSSProperties = {
@@ -125,7 +126,7 @@ function SideCardSkeleton({ stacked }: { stacked: boolean }) {
         flexShrink: 0,
         gap: 14,
         padding: 24,
-        width: stacked ? "100%" : 336,
+        width: stacked ? "100%" : HOME_SIDE_CARD_WIDTH,
       }}
     >
       <Skeleton className="dg-skeleton dg-skeleton--text" style={{ width: "48%" }} />

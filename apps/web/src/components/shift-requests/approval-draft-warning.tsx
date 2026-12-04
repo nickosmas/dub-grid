@@ -22,6 +22,8 @@ export async function loadApprovalDraftWarning(
     ShiftRequest,
     "id" | "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName"
   >,
+  /** The approver's own employee, whose limits say "you". */
+  selfId: string | null = null,
 ): Promise<string[]> {
   if (!orgId) return describeApprovalDraftWarning(request, null);
   const [cells, workLimits] = await Promise.all([
@@ -32,7 +34,7 @@ export async function loadApprovalDraftWarning(
   const names = new Map(people.map((person) => [person.employeeId, person.name]));
   return [
     ...describeApprovalDraftWarning(request, cells),
-    ...describeApprovalWorkLimits(people, (id) => names.get(id) ?? "Someone"),
+    ...describeApprovalWorkLimits(people, (id) => names.get(id) ?? "Someone", selfId),
   ];
 }
 

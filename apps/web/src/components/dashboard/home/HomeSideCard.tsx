@@ -6,7 +6,11 @@ import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import ChangeTag from "./ChangeTag";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
+
+/** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
+export const HOME_SIDE_CARD_WIDTH = 384;
 
 export type HomeViewMode = "week" | "2weeks" | "month";
 
@@ -36,7 +40,7 @@ export interface HomeSideCardProps {
   todayKey?: string;
   onPickDate?: (dateKey: string) => void;
   /** The 2 Weeks | Month switch (61f). */
-  onViewModeChange?: (mode: "2weeks" | "month") => void;
+  onViewModeChange?: (mode: HomeViewMode) => void;
   /** In Month, the card lists the month's shifts and absences instead of the days. */
   legend?: {
     heading: string;
@@ -64,29 +68,6 @@ function NoteMark({ size }: { size: number }) {
       strokeWidth={2}
       style={{ flexShrink: 0 }}
     />
-  );
-}
-
-/** "New" or "Changed" in the Month legend's colors: a word, never a dot a note could be. */
-function ChangeTag({ label, tone }: { label: string; tone: HomeWeekRowTone }) {
-  const colors =
-    tone === "green" ? { bg: "#BBF7D0", ink: "#14532D" } : { bg: "#FDE68A", ink: "#78350F" };
-  return (
-    <span
-      style={{
-        background: colors.bg,
-        borderRadius: 6,
-        color: colors.ink,
-        flexShrink: 0,
-        fontSize: 12,
-        fontWeight: 600,
-        lineHeight: "18px",
-        padding: "0 7px",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {label}
-    </span>
   );
 }
 
@@ -183,6 +164,19 @@ function RowLine({
       >
         {line.time}
       </span>
+      {line.detail ? (
+        <span
+          style={{
+            color: INK_MUTED,
+            fontSize: 12,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {line.detail}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -208,7 +202,13 @@ function rowLabel(row: HomeWeekRow): string {
   const date = new Date(`${row.dateKeys[0]}T00:00:00Z`);
   const day = `${LONG_DAYS[date.getUTCDay()]}, ${LONG_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
   const more = row.dateKeys.length > 1 ? ` to ${row.head.split(" - ")[1] ?? ""}` : "";
-  return [day + more, ...row.lines.map((line) => line.title), ...row.tags.map((tag) => tag.label)]
+  return [
+    day + more,
+    ...row.lines.flatMap((line) =>
+      line.kind === "shift" ? [line.title, line.detail ?? ""] : [line.title],
+    ),
+    ...row.tags.map((tag) => tag.label),
+  ]
     .filter(Boolean)
     .join(", ");
 }
@@ -230,7 +230,11 @@ function WeekRow({
     changes.length > 0 ? (
       <>
         {changes.map((tag) => (
-          <ChangeTag key={tag.label} label={tag.label} tone={tag.tone} />
+          <ChangeTag
+            key={tag.label}
+            label={tag.label}
+            tone={tag.tone === "green" ? "green" : "amber"}
+          />
         ))}
       </>
     ) : null;
@@ -259,7 +263,8 @@ function WeekRow({
         disabled={!pickable}
         onClick={() => pickDate && onPick?.(pickDate)}
         style={{
-          alignItems: "flex-start",
+          // A row stretched to fill the card keeps its spare space even above and below.
+          alignItems: "center",
           background: wash,
           border: row.claimOutline
             ? "1.5px dashed rgba(251, 191, 36, 0.85)"
@@ -371,10 +376,11 @@ function ViewSwitch({
   onChange,
 }: {
   viewMode: HomeViewMode;
-  onChange?: (mode: "2weeks" | "month") => void;
+  onChange?: (mode: HomeViewMode) => void;
 }) {
   if (!onChange) return null;
-  const options: Array<["2weeks" | "month", string]> = [
+  const options: Array<[HomeViewMode, string]> = [
+    ["week", "1 Week"],
     ["2weeks", "2 Weeks"],
     ["month", "Month"],
   ];
@@ -386,7 +392,7 @@ function ViewSwitch({
         background: "rgba(255, 255, 255, 0.14)",
         borderRadius: 8,
         display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
         padding: 3,
       }}
     >
@@ -749,7 +755,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
         // Nothing on the stacked card may widen the page at narrow, zoomed widths.
         overflowX: props.stacked ? "hidden" : undefined,
         padding: "24px 24px 18px",
-        width: props.stacked ? "100%" : 336,
+        width: props.stacked ? "100%" : HOME_SIDE_CARD_WIDTH,
       }}
     >
       <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
@@ -947,7 +953,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
             minHeight: 0,
             overflowY: props.stacked ? undefined : "auto",
             overscrollBehavior: "contain",
-            padding: "0 10px",
+            padding: "6px 10px",
             scrollbarWidth: "none",
           }}
         >
