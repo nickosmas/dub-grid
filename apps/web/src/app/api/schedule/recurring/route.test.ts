@@ -134,6 +134,55 @@ describe("POST /api/schedule/recurring", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("saves a recurring day with two shifts", async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null });
+    requireOrgPermissions.mockResolvedValue({
+      actor: { id: ACTOR_ID, email: null },
+      orgId: ORG_ID,
+      userClient: { rpc },
+      serviceClient: { from: () => ({ insert: vi.fn().mockResolvedValue({ error: null }) }) },
+    });
+    const input = {
+      kind: "worked",
+      segments: [
+        { shiftId: 4, jobId: 9, position: 0, isMentored: false },
+        { shiftId: 5, jobId: 9, position: 1, isMentored: false },
+      ],
+      absenceTypeId: null,
+      customStartTime: null,
+      customEndTime: null,
+      seriesId: null,
+      fromRecurring: true,
+    };
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/schedule/recurring", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "saveRecurringShifts",
+          orgId: ORG_ID,
+          effectiveFrom: "2026-12-04",
+          changes: [{ employeeId: EMPLOYEE_ID, dayOfWeek: 5, input }],
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith(
+      "upsert_recurring_shift",
+      expect.objectContaining({
+        p_emp_id: EMPLOYEE_ID,
+        p_day_of_week: 5,
+        p_state: expect.objectContaining({
+          segments: [
+            expect.objectContaining({ shiftId: 4, position: 0 }),
+            expect.objectContaining({ shiftId: 5, position: 1 }),
+          ],
+        }),
+      }),
+    );
+  });
+
   describe("shift preferences", () => {
     type Result = { data: unknown; error: null };
     // A chainable query that answers with what each table is given.
