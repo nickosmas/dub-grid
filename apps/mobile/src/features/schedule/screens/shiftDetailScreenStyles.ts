@@ -126,6 +126,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       gap: mobileSpace.md,
     },
+    // Parts a two-shift day's header from its shifts, as the Published line's rule does.
+    detailHeaderRule: {
+      borderTopWidth: 1,
+      borderTopColor: mobileColors.borderSubtle,
+    },
     // A day of two shifts: its span and hours under "2 shifts".
     detailDaySummary: {
       ...mobileText.body,

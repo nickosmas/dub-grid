@@ -1549,6 +1549,7 @@ export default function ShiftDetailScreen({
             </View>
 
             <View style={styles.detailInfoStack}>
+              {hasSplitShift ? <View style={styles.detailHeaderRule} /> : null}
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
