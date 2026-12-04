@@ -851,15 +851,16 @@ export function MeHeroCard({
   // and pill that restated it as three lines.
   const isAbsenceHero = visibleTypeChip?.kind === "absence";
   const typeChip = isAbsenceHero ? null : visibleTypeChip;
-  // A featured shift's absence for the rest of the day sits beside its pill.
-  const heroRestOfDayChip = isAbsenceHero
-    ? null
-    : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
-  const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   // Part of the shift called off: the scheduled time as worked and absent stretches.
   const heroCallOff = isAbsenceHero
     ? null
     : getSegmentCallOff(featuredItem.entry, featuredItem.segment);
+  // An absence elsewhere in the day sits beside the pill; the bar names its own.
+  const heroRestOfDayChip =
+    isAbsenceHero || heroCallOff
+      ? null
+      : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
+  const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
   const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];

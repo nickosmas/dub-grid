@@ -110,8 +110,8 @@ import {
   getScheduleWeekStartDate,
   getSplitShiftSegmentsForEntry,
   getScheduleEntryTitle,
-  sortScheduleEntries,
 } from "../lib/schedule";
+import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
@@ -561,7 +561,7 @@ export default function ShiftDetailScreen({
       (group) => group.key === activeCategoryKey,
     );
 
-    return matchingGroup?.entries ?? sortScheduleEntries(matchingEntries);
+    return matchingGroup?.entries ?? sortShiftmateEntries(matchingEntries);
   }, [scheduleEntries, shiftEntry]);
   const employeeSeniorityById = useMemo(() => {
     const seniorityById = new Map<string, number>();
@@ -862,6 +862,8 @@ export default function ShiftDetailScreen({
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, shiftEntry);
   // Part of the shift called off: the bar names and times the absence, so its row goes.
   const detailCallOff = shiftEntry ? getSegmentCallOff(shiftEntry, null) : null;
+  // The bar names the absence too, so its pill would only repeat it.
+  const restOfDayPill = detailCallOff ? null : restOfDayChip;
   // Same rule the home card applies: when the chip already names the thing (an
   // absence type, a general shift), the heading above it would only repeat the
   // word, so the eyebrow and the pill carry it alone.
@@ -1496,7 +1498,7 @@ export default function ShiftDetailScreen({
                       </View>
                     ) : null}
                     {!hasSplitShift &&
-                    (shouldRenderTitlePills || shiftTagChange || restOfDayChip) ? (
+                    (shouldRenderTitlePills || shiftTagChange || restOfDayPill) ? (
                       <View style={styles.detailHeroPillRow}>
                         {detailTitleChip || primarySegment?.isMentored ? (
                           <DetailHeaderJobPill
@@ -1504,7 +1506,7 @@ export default function ShiftDetailScreen({
                             isMentored={primarySegment?.isMentored === true}
                           />
                         ) : null}
-                        {restOfDayChip ? <DetailJobPill chip={restOfDayChip} /> : null}
+                        {restOfDayPill ? <DetailJobPill chip={restOfDayPill} /> : null}
                         {!shouldShowDetailTitle ? (
                           <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                         ) : null}
