@@ -2734,7 +2734,6 @@ function ShiftEntrySegmentList({
               )?.label ?? null
           : undefined
       }
-      leadingDivider={variant === "detail"}
       getSegmentStatusLabel={
         showChangeLabels
           ? (segment) => {
