@@ -605,6 +605,50 @@ describe("schedule payloads and their indicators", () => {
     ]);
   });
 
+  it("keeps a note only on a published day that has its shift", async () => {
+    const worked = (shiftId: number, jobId: number) => ({
+      kind: "worked",
+      segments: [{ shiftId, jobId, position: 0 }],
+    });
+    const absence = { kind: "absence", segments: [] };
+    const onShift = (date: string, shiftId: number | null, jobId: number | null) => ({
+      ...note("employee-1", date, "draft"),
+      shiftId,
+      jobId,
+    });
+    const payload = await loadMobileOrgSchedulePayload(orgAuth(true, false), range, {
+      fetchMobileScheduleEntries: vi.fn(async () => [
+        { employeeId: "employee-1", date: "2026-09-21", publishedByName: null, state: absence },
+        {
+          employeeId: "employee-1",
+          date: "2026-09-22",
+          publishedByName: null,
+          state: worked(1, 5),
+        },
+        {
+          employeeId: "employee-1",
+          date: "2026-09-23",
+          publishedByName: null,
+          state: worked(1, 5),
+        },
+      ]),
+      fetchMobileScheduleNotes: vi.fn(async () => [
+        // A draft shift's note over a published absence.
+        onShift("2026-09-21", 2, 5),
+        onShift("2026-09-22", 1, 5),
+        // The draft changed the shift; the published one keeps no note.
+        onShift("2026-09-23", 2, 5),
+        // No shift claims it, so the worked day keeps it.
+        onShift("2026-09-23", null, null),
+      ]),
+    } as never);
+    expect(payload.entries.map((e) => e.indicators.map((i) => [i.shiftId, i.jobId]))).toEqual([
+      [],
+      [[1, 5]],
+      [[null, null]],
+    ]);
+  });
+
   it("reads the caller's own notes in the effective organization for their schedule", async () => {
     const notes = vi.fn(async () => []);
     await loadMobileMeSchedulePayload(

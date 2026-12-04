@@ -132,13 +132,40 @@ const INDICATOR_STATE: Record<ScheduleNoteStatus, MobileScheduleIndicator["state
   draft_deleted: "draft_removed",
 };
 
+type NoteBearingState = {
+  kind: string;
+  segments: readonly { shiftId: number | null; jobId: number }[];
+} | null;
+
+/**
+ * Whether the day as shown has the shift a note belongs to. Mobile shows the
+ * published day, so an editor's draft note on a shift only the draft has
+ * (Readings on a draft Evening, over a published Off) would otherwise land on
+ * the wrong day. An absence or a removed shift carries no notes; a note no
+ * shift claims stays on a worked day.
+ */
+function noteFitsDay(
+  note: { shiftId?: number | null; jobId?: number | null },
+  state: NoteBearingState | undefined,
+): boolean {
+  if (!state) return true;
+  if (state.kind !== "worked") return false;
+  if (note.jobId == null) return true;
+  return state.segments.some(
+    (segment) =>
+      segment.jobId === note.jobId && (segment.shiftId ?? null) === (note.shiftId ?? null),
+  );
+}
+
 /**
  * Each entry's indicators, as this viewer may see them (42b). The notes were
  * read past the row policy, so the shared rule is what keeps drafts from
  * viewers; a note on a date with no entry has nothing to ride on and is left
  * out, as mobile shows no draft-only shifts.
  */
-export function withScheduleIndicators<TEntry extends { employeeId: string; date: string }>(
+export function withScheduleIndicators<
+  TEntry extends { employeeId: string; date: string; state?: NoteBearingState },
+>(
   entries: TEntry[],
   notes: MobileScheduleNoteRecord[],
   permissions: MobileNoteViewerPermissions,
@@ -160,7 +187,9 @@ export function withScheduleIndicators<TEntry extends { employeeId: string; date
   }
   return entries.map((entry) => ({
     ...entry,
-    indicators: byCell.get(`${entry.employeeId}_${entry.date}`) ?? [],
+    indicators: (byCell.get(`${entry.employeeId}_${entry.date}`) ?? []).filter((note) =>
+      noteFitsDay(note, entry.state),
+    ),
   }));
 }
 
