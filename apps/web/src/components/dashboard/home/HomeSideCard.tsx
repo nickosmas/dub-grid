@@ -36,7 +36,7 @@ export interface HomeSideCardProps {
   todayKey?: string;
   onPickDate?: (dateKey: string) => void;
   /** The 2 Weeks | Month switch (61f). */
-  onViewModeChange?: (mode: "2weeks" | "month") => void;
+  onViewModeChange?: (mode: HomeViewMode) => void;
   /** In Month, the card lists the month's shifts and absences instead of the days. */
   legend?: {
     heading: string;
@@ -390,10 +390,11 @@ function ViewSwitch({
   onChange,
 }: {
   viewMode: HomeViewMode;
-  onChange?: (mode: "2weeks" | "month") => void;
+  onChange?: (mode: HomeViewMode) => void;
 }) {
   if (!onChange) return null;
-  const options: Array<["2weeks" | "month", string]> = [
+  const options: Array<[HomeViewMode, string]> = [
+    ["week", "1 Week"],
     ["2weeks", "2 Weeks"],
     ["month", "Month"],
   ];
@@ -405,7 +406,7 @@ function ViewSwitch({
         background: "rgba(255, 255, 255, 0.14)",
         borderRadius: 8,
         display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
         padding: 3,
       }}
     >

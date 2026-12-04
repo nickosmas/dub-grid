@@ -638,7 +638,7 @@ describe("UserDashboard", () => {
     expect(screen.getByTestId("home-shift-card").getAttribute("aria-label")).toContain(dayName);
   });
 
-  it("switches between 2 Weeks and Month on the card (61f)", () => {
+  it("switches between 1 Week, 2 Weeks and Month on the card", () => {
     const onViewModeChange = vi.fn();
     render(
       <UserDashboard {...makeProps({ viewMode: "2weeks" })} onViewModeChange={onViewModeChange} />,
@@ -650,6 +650,8 @@ describe("UserDashboard", () => {
     );
     fireEvent.click(within(card).getByRole("radio", { name: "Month" }));
     expect(onViewModeChange).toHaveBeenCalledWith("month");
+    fireEvent.click(within(card).getByRole("radio", { name: "1 Week" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("week");
   });
 
   it("shows the month as a grid with the legend on the card, and a day opens its shift card (61f)", () => {
