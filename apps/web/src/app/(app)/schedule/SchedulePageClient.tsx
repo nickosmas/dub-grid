@@ -2114,9 +2114,13 @@ function SchedulerContent({
 
     let cancelled = false;
     (async () => {
+      const viewerId = authUser?.id ?? currentUser?.id ?? null;
+      // The viewer's own changes read "Added by you".
+      const nameOf = (userId: string | null | undefined) =>
+        userId && userId === viewerId ? Promise.resolve("you") : resolveUserName(userId);
       const [createdByName, updatedByName] = await Promise.all([
-        resolveUserName(meta.createdBy),
-        resolveUserName(meta.updatedBy),
+        nameOf(meta.createdBy),
+        nameOf(meta.updatedBy),
       ]);
       if (!cancelled) {
         // Only include "updated by" if the update was meaningfully later (>5s) than creation
@@ -2134,7 +2138,7 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName]);
+  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
 
   // Batch-fetch profile names for shift creators (audit mode) and publishers (publish tooltips).
   const [auditNames, setAuditNames] = useState<Map<string, string>>(new Map());
@@ -10595,6 +10599,7 @@ function SchedulerContent({
                     }
                   : undefined
               }
+              isSelf={!!editPanel.empId && editPanel.empId === currentEmpId}
               workLimitBreaks={editPanelWorkLimits}
               empId={editPanel.empId}
               customStartTime={panelCustomStartTime}
