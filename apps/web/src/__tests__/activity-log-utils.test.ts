@@ -65,6 +65,18 @@ describe("activity log display formatting", () => {
     expect(getAuditActorSecondaryLabel(entry)).toBeNull();
   });
 
+  it("calls the viewer's own activity You, with no email under it", () => {
+    const entry = makeEntry({
+      actorId: "user-nico",
+      actorEmail: "nico@example.com",
+      actorName: "Nico Kosmas",
+    });
+
+    expect(getAuditActorLabel(entry, "user-nico")).toBe("You");
+    expect(getAuditActorSecondaryLabel(entry, "user-nico")).toBeNull();
+    expect(getAuditActorLabel(entry, "user-other")).toBe("Nico Kosmas");
+  });
+
   it("shows readable before and after values for employee reference changes", () => {
     const entry = makeEntry({
       action: "employee.updated",
