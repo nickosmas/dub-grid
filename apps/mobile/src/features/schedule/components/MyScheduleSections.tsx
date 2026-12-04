@@ -22,7 +22,7 @@ import type {
   RequestActionBody,
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
-import { SplitShiftBadge, SplitShiftSegmentList } from "./SplitShift";
+import { SplitShiftSegmentList } from "./SplitShift";
 import { ShiftChangeButton } from "./ShiftChangeView";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
@@ -37,7 +37,6 @@ import {
   formatScheduleTimeRange,
   getCompactScheduleDateParts,
   getScheduleEntrySegments,
-  getSplitShiftBadgeLabel,
   getSplitShiftSegmentsForEntry,
   getSplitShiftSegmentsFromPresentation,
   isDeletedScheduleHistory,
@@ -866,9 +865,9 @@ export function MeHeroCard({
     currentDate,
     currentTime,
   );
-  const shouldShowHeroSplitBadge = splitShiftCount > 1 && heroSplitSegments.segments.length > 0;
-  const heroSplitChangeLabel = splitShiftCount > 1 ? getShiftChangeLabel(change) : null;
-  const heroChange = splitShiftCount > 1 ? null : change;
+  // Beside a shift's name, only what happened to that shift: the other shift
+  // follows under its own name, so no count is needed.
+  const heroChange = change;
   const heroChangeLabel = getShiftChangeLabel(heroChange);
   const badgeDotStyle =
     status === "active"
@@ -879,7 +878,7 @@ export function MeHeroCard({
 
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {badgeLabel || heroDateParts || shouldShowShiftName || shouldShowHeroSplitBadge ? (
+      {badgeLabel || heroDateParts || shouldShowShiftName || heroChangeLabel ? (
         <View style={styles.meHeroHeader}>
           <View style={styles.meHeroHeaderCopy}>
             {badgeLabel ? (
@@ -892,7 +891,7 @@ export function MeHeroCard({
                 </View>
               </View>
             ) : null}
-            {shouldShowShiftName || shouldShowHeroSplitBadge || heroChangeLabel ? (
+            {shouldShowShiftName || heroChangeLabel ? (
               <View style={styles.meHeroTitleRow}>
                 {shouldShowShiftName ? (
                   <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
@@ -900,19 +899,6 @@ export function MeHeroCard({
                 {heroChangeLabel ? (
                   <View style={styles.meHeroTitleBadgeSlot}>
                     <ShiftChangeBadge change={heroChange} inverse={inverse} />
-                  </View>
-                ) : null}
-                {shouldShowHeroSplitBadge ? (
-                  <View style={styles.meHeroTitleBadgeSlot}>
-                    <SplitShiftBadge
-                      count={splitShiftCount}
-                      inverse={inverse}
-                      label={
-                        heroSplitChangeLabel
-                          ? `${getSplitShiftBadgeLabel(splitShiftCount)} · ${heroSplitChangeLabel}`
-                          : null
-                      }
-                    />
                   </View>
                 ) : null}
               </View>
@@ -1238,9 +1224,6 @@ export function UpcomingShiftsSection({
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);
                       const timeRange = getScheduleItemTimeRange(item);
-                      const splitSegments = getSplitShiftSegmentsForEntry(item.entry);
-                      const splitChangeLabel =
-                        splitSegments.length > 1 ? getShiftChangeLabel(change) : null;
 
                       return (
                         <Fragment key={item.key}>
@@ -1263,9 +1246,9 @@ export function UpcomingShiftsSection({
                               back, so at a raised OS text size the name was
                               squeezed into a column narrow enough to break
                               mid-word ("Visitin / g Nursin / g"). */}
-                              {shouldShowShiftName || splitSegments.length > 1 || timeRange ? (
+                              {shouldShowShiftName || change || timeRange ? (
                                 <View style={styles.upcomingShiftHeading}>
-                                  {shouldShowShiftName || splitSegments.length > 1 || change ? (
+                                  {shouldShowShiftName || change ? (
                                     <View style={styles.upcomingShiftTitleMeta}>
                                       {shouldShowShiftName ? (
                                         <Text
@@ -1275,19 +1258,7 @@ export function UpcomingShiftsSection({
                                           {shiftName}
                                         </Text>
                                       ) : null}
-                                      {splitSegments.length > 1 ? (
-                                        <SplitShiftBadge
-                                          count={splitSegments.length}
-                                          label={
-                                            splitChangeLabel
-                                              ? `${getSplitShiftBadgeLabel(splitSegments.length)} · ${splitChangeLabel}`
-                                              : null
-                                          }
-                                        />
-                                      ) : null}
-                                      <ShiftChangeBadge
-                                        change={splitSegments.length > 1 ? null : change}
-                                      />
+                                      <ShiftChangeBadge change={change} />
                                     </View>
                                   ) : null}
                                 </View>
@@ -1560,12 +1531,9 @@ export function OpenShiftsSection({
       const hasSplitSegments = splitSegments.length > 1;
       const content = (
         <>
-          {shouldShowShiftName || hasSplitSegments ? (
+          {shouldShowShiftName ? (
             <View style={styles.scheduleRowTitleWithBadge}>
-              {shouldShowShiftName ? (
-                <Text style={styles.scheduleRowTitle}>{shiftName}</Text>
-              ) : null}
-              {hasSplitSegments ? <SplitShiftBadge count={splitSegments.length} /> : null}
+              <Text style={styles.scheduleRowTitle}>{shiftName}</Text>
             </View>
           ) : null}
           {hasSplitSegments ? (

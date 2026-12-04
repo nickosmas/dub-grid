@@ -47,7 +47,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
-import { SplitShiftBadge, SplitShiftSegmentList } from "../components/SplitShift";
+import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftChangeButton } from "../components/ShiftChangeView";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {

@@ -823,7 +823,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     fireEvent.click(screen.getByText("Available"));
-    expect(screen.getAllByLabelText("Multiple shifts, 2 shifts").length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getByText("Evening Shift")).toBeInTheDocument();
 

@@ -1352,13 +1352,13 @@ describe("ScheduleScreen", () => {
     const heroCard = within(screen.getByTestId("me-hero-card"));
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
 
-    expect(heroCard.queryByLabelText("Shift edited")).toBeNull();
+    // The edited evening leads the card, so "edited" sits beside its own name.
     expect(heroCard.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(heroCard.getAllByLabelText(/Edited/).length).toBeGreaterThan(0);
+    expect(heroCard.queryByLabelText(/Multiple shifts/)).toBeNull();
+    expect(heroCard.getAllByLabelText(/edited/i).length).toBeGreaterThan(0);
     expect(heroCard.queryByLabelText(/Previous shift:/)).toBeNull();
-    expect(todayRow.queryByLabelText("Shift edited")).toBeNull();
     expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(todayRow.getAllByLabelText(/Edited/).length).toBeGreaterThan(0);
+    expect(todayRow.getAllByLabelText(/edited/i)).toHaveLength(1);
     expect(
       todayRow.getByLabelText(
         "Previous shift: Evening Shift · Skilled Nursing · 2:00 PM - 11:00 PM",
@@ -1427,8 +1427,8 @@ describe("ScheduleScreen", () => {
 
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
     expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(todayRow.getAllByLabelText(/New/).length).toBeGreaterThan(0);
-    expect(todayRow.queryByLabelText(/Edited/)).toBeNull();
+    expect(todayRow.getAllByLabelText(/new/i)).toHaveLength(1);
+    expect(todayRow.queryByLabelText(/edited/i)).toBeNull();
     expect(todayRow.queryByLabelText(/Previous shift:/)).toBeNull();
 
     personal.unmount();
@@ -2494,7 +2494,8 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByLabelText("Multiple shifts, 2 shifts")).toBeInTheDocument();
+    // Both shifts show by name; no count badge.
+    expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByLabelText("Job Nurse").length).toBeGreaterThan(0);
