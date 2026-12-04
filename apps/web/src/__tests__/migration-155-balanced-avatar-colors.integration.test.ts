@@ -13,6 +13,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { AVATAR_PALETTE_SIZE } from "@dubgrid/design-tokens";
+import { beginWithLocks } from "./helpers/migration-locks";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
@@ -25,6 +26,10 @@ const MIGRATION = readFileSync(
   "utf8",
 );
 const ORG_ID = "00000000-0000-4000-8000-000000001550";
+// The migration alters and backfills employees, and each insert bumps its
+// organization's employee counter. Taking both up front keeps a parallel
+// suite from closing a deadlock with this one.
+const MIGRATION_LOCKS = ["public.employees", "public.organizations"];
 
 async function probeDb(): Promise<boolean> {
   const probe = new Client(DB_CONFIG);
@@ -80,7 +85,7 @@ describe.runIf(reachable)("balanced avatar colors (155, live DB)", () => {
   let before: Map<string, { updated_at: string; version: number }>;
 
   beforeEach(async () => {
-    await db.query("BEGIN");
+    await beginWithLocks(db, MIGRATION_LOCKS);
     const { rows } = await db.query<{ id: string; updated_at: string; version: number }>(
       `SELECT id, updated_at::TEXT, version FROM public.employees`,
     );
