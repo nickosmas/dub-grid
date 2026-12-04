@@ -18,7 +18,7 @@ export default function ChangeTag({
         borderRadius: small ? 4 : 6,
         color: colors.ink,
         flexShrink: 0,
-        fontSize: small ? 11 : 12,
+        fontSize: 12,
         fontWeight: 600,
         lineHeight: small ? "15px" : "18px",
         padding: small ? "0 5px" : "0 7px",
