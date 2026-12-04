@@ -425,6 +425,8 @@ async function fetchMobilePublishHistory(
   serviceClient: SupabaseClient,
   orgId: string,
   input?: Parameters<typeof fetchMobilePublishHistoryRows>[2],
+  /** Who is asking: their own publishes read "by you". */
+  viewerUserId: string | null = null,
 ): Promise<MobilePublishHistoryEntry[]> {
   const rows = await fetchMobilePublishHistoryRows(serviceClient, orgId, input);
   if (rows.length === 0) {
@@ -455,7 +457,10 @@ async function fetchMobilePublishHistory(
     startDate: row.start_date,
     endDate: row.end_date,
     publishedAt: row.published_at,
-    publishedByName: (row.published_by && publisherNameMap.get(row.published_by)) ?? null,
+    publishedByName:
+      row.published_by && row.published_by === viewerUserId
+        ? "you"
+        : ((row.published_by && publisherNameMap.get(row.published_by)) ?? null),
     changes: row.changes,
   }));
 }
@@ -1005,6 +1010,8 @@ export async function fetchMobileScheduleEntries(
     hiddenUserIds?: readonly string[];
     /** Who is looking, when the organization may hide absence names from them. */
     absenceViewer?: { userId: string; showAbsenceNames: boolean };
+    /** Who is looking, so their own publishes read "by you". */
+    viewerUserId?: string | null;
   },
 ): Promise<MobileScheduleEntry[]> {
   const [
@@ -1021,11 +1028,16 @@ export async function fetchMobileScheduleEntries(
     fetchAbsenceLabelMap(serviceClient, input.orgId),
     fetchFocusAreaNameMap(serviceClient, input.orgId),
     fetchJobNameMap(serviceClient, input.orgId),
-    fetchMobilePublishHistory(serviceClient, input.orgId, {
-      startDate: input.startDate,
-      endDate: input.endDate,
-      changesInRange: { employeeId: input.employeeId },
-    }),
+    fetchMobilePublishHistory(
+      serviceClient,
+      input.orgId,
+      {
+        startDate: input.startDate,
+        endDate: input.endDate,
+        changesInRange: { employeeId: input.employeeId },
+      },
+      input.viewerUserId ?? null,
+    ),
     fetchShiftChangeResolvers(serviceClient, input.orgId),
     fetchMobileScheduleComparisonRowsData(serviceClient, input),
     input.absenceViewer

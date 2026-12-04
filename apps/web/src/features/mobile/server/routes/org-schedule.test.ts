@@ -130,6 +130,7 @@ describe("mobile org-schedule route", () => {
       {},
       {
         orgId: "org-1",
+        viewerUserId: expect.any(String),
         absenceViewer: expect.objectContaining({ showAbsenceNames: true }),
         startDate: "2026-04-16",
         endDate: "2026-04-22",
@@ -179,6 +180,7 @@ describe("mobile org-schedule route", () => {
       {},
       {
         orgId: "org-1",
+        viewerUserId: expect.any(String),
         absenceViewer: expect.objectContaining({ showAbsenceNames: true }),
         startDate: "2026-04-16",
         endDate: "2026-04-22",

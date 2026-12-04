@@ -412,6 +412,22 @@ describe("buildActivityFeed", () => {
     expect(result[0]?.timestamp).toBe("2026-05-10T12:00:00.000Z");
   });
 
+  it("says You for the viewer's own publish", () => {
+    const result = buildActivityFeed(
+      [makeRow()],
+      [],
+      [],
+      new Map([["profile-1", "Jordan Lee"]]),
+      undefined,
+      true,
+      { userId: "profile-1", empId: null },
+    );
+
+    expect(result[0]?.description).toBe(
+      "You published the schedule for May 11 to May 17 · No shift changes",
+    );
+  });
+
   it("falls back to Someone when the publisher name can't be resolved", () => {
     const result = buildActivityFeed([makeRow({ published_by: null })], [], [], new Map());
 

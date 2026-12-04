@@ -63,6 +63,7 @@ export async function GET(req: NextRequest) {
       fetchMobileScheduleEntries(serviceClient, {
         ...input,
         hiddenUserIds: await hiddenUserIds(),
+        viewerUserId: auth.user.id,
       }),
     fetchMobileShiftRequests: async (serviceClient, input) =>
       fetchMobileShiftRequests(serviceClient, {
