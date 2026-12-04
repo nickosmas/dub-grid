@@ -17,6 +17,7 @@ import type { MobileNotification } from "@dubgrid/contracts";
 import { formatNotificationMetadata } from "@dubgrid/domain";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
+import { hapticSelection } from "../../../shared/lib/haptics";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
@@ -217,7 +218,10 @@ function SwipeActions({
       <Pressable
         accessibilityLabel={isUnread ? "Mark as read" : "Mark as unread"}
         accessibilityRole="button"
-        onPress={onToggleRead}
+        onPress={() => {
+          hapticSelection();
+          onToggleRead();
+        }}
         style={styles.action}
       >
         <Animated.View style={[styles.actionCircle, styles.actionRead, arriveStyle]}>
@@ -234,7 +238,10 @@ function SwipeActions({
       <Pressable
         accessibilityLabel={isArchived ? "Restore from archive" : "Archive"}
         accessibilityRole="button"
-        onPress={onArchive}
+        onPress={() => {
+          hapticSelection();
+          onArchive();
+        }}
         style={styles.action}
       >
         <Animated.View style={[styles.actionCircle, styles.actionArchive, arriveStyle]}>

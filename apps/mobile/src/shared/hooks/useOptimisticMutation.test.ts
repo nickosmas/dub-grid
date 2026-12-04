@@ -86,7 +86,8 @@ describe("createOptimisticMutationLifecycle", () => {
     lifecycle.onError(new Error("boom"), { by: 5 }, context);
 
     expect(queryClient.getQueryData(COUNTER_KEY)).toEqual({ value: 1 });
-    expect(notify).toHaveBeenCalledWith("error");
+    // The error toast carries the haptic; the lifecycle adds no second one.
+    expect(notify).not.toHaveBeenCalled();
     expect(pushToast).toHaveBeenCalledWith(
       expect.objectContaining({ tone: "error", title: "Couldn't save" }),
     );
@@ -141,14 +142,25 @@ describe("createOptimisticMutationLifecycle", () => {
     expect(queryClient.getQueryData(COUNTER_KEY)).toBeUndefined();
   });
 
-  it("toasts, announces and fires a success haptic", async () => {
+  it("toasts and announces, leaving the haptic to the toast", async () => {
     const lifecycle = build();
 
     await lifecycle.onSuccess("ok", { by: 1 });
 
-    expect(notify).toHaveBeenCalledWith("success");
+    expect(notify).not.toHaveBeenCalled();
     expect(pushToast).toHaveBeenCalledWith({ tone: "success", message: "Saved" });
     expect(announce).toHaveBeenCalledWith("Counter saved");
+  });
+
+  it("fires its own haptics when no toast shows", async () => {
+    const lifecycle = build({ successToast: undefined, errorToast: undefined });
+
+    await lifecycle.onSuccess("ok", { by: 1 });
+    expect(notify).toHaveBeenCalledWith("success");
+
+    const context = await lifecycle.onMutate({ by: 1 });
+    lifecycle.onError(new Error("boom"), { by: 1 }, context);
+    expect(notify).toHaveBeenCalledWith("error");
   });
 
   it("lets server truth win by invalidating patched keys once settled", () => {
