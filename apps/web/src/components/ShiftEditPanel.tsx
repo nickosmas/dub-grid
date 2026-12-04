@@ -3471,7 +3471,11 @@ export default function ShiftEditPanel({
         );
     const workLimits = isAbsence
       ? null
-      : workLimitWarning(workLimitBreaks, preferences?.firstName || modal.empName);
+      : workLimitWarning(
+          workLimitBreaks,
+          preferences?.firstName || modal.empName,
+          preferences?.isSelf,
+        );
     return (
       <>
         {renderCurrentShiftPill()}

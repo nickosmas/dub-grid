@@ -10569,6 +10569,7 @@ function SchedulerContent({
                       firstName:
                         employees.find((employee) => employee.id === editPanel.empId)?.firstName ||
                         editPanel.empName,
+                      isSelf: editPanel.empId === currentEmpId,
                     }
                   : undefined
               }
