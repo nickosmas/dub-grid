@@ -756,7 +756,7 @@ async function notifyShiftRequestApprovers(input: {
   requestType: "pickup" | "swap" | "calloff";
   title: string;
   message: string;
-  /** The message as the requester reads it, when they can approve too. */
+  /** The alert and email as the requester reads them, when they can approve too. */
   requesterIntro?: string;
   facts: RequestEmailFacts;
 }) {
@@ -771,7 +771,7 @@ async function notifyShiftRequestApprovers(input: {
           input.orgId,
           "shift_request_new" as NotificationType,
           input.title,
-          input.message,
+          (adminId === input.facts.requesterUserId && input.requesterIntro) || input.message,
           {
             requestId: input.requestId,
             requestType: input.requestType,

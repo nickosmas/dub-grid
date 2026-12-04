@@ -144,9 +144,42 @@ describe("dispatchNotificationEvent", () => {
       accepted: true,
     });
 
-    const options = vi.mocked(sendNotification).mock.calls[0]?.[6];
+    const [, , , , message, , options] = vi.mocked(sendNotification).mock.calls[0] ?? [];
+    expect(message).toBe("Bri Shaw accepted your swap request.");
     expect(options?.email?.intro).toBe("Bri Shaw accepted your swap request.");
     expect(options?.email?.details?.[0]?.label).toBe("Your shift");
+  });
+
+  it("tells an approver someone offered to pick up their shift, not their name", async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === "shift_requests") {
+        return makeShiftRequestBuilder({
+          status: "pending_approval",
+          type: "pickup",
+          requester_shift_date: "2026-11-13",
+          requester: { user_id: "super-admin-user", first_name: "Alex", last_name: "North" },
+          target: { user_id: "target-user", first_name: "Bri", last_name: "Shaw" },
+        });
+      }
+      return makeMembershipBuilder({
+        superAdmins: [{ user_id: "super-admin-user" }, { user_id: "other-admin-user" }],
+      });
+    });
+
+    await dispatchNotificationEvent("target-user", {
+      action: "shift_request_claimed",
+      orgId: "org-1",
+      requestId: "request-1",
+      requestType: "pickup",
+    });
+
+    const messages = Object.fromEntries(
+      vi.mocked(sendNotification).mock.calls.map((call) => [call[0], call[4]]),
+    );
+    expect(messages).toEqual({
+      "super-admin-user": "Bri Shaw offered to pick up your shift.",
+      "other-admin-user": "Bri Shaw offered to pick up Alex North's shift.",
+    });
   });
 
   it("lists every permission that changed in the email", async () => {

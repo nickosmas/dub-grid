@@ -133,7 +133,7 @@ describe("workLimitWarning", () => {
         "Ana",
       ),
     ).toEqual({
-      lead: "Ana will be over 3 work limits:",
+      lead: "Ana will be over these work limits:",
       lines: [
         { amount: "6 days in a row", when: "Sat, Nov 28 to Thu, Dec 3" },
         { amount: "6 days and 42.5 hours", when: "Week of Sun, Nov 29" },
