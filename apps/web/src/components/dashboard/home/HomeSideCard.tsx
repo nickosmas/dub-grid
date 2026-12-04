@@ -6,6 +6,7 @@ import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import ChangeTag from "./ChangeTag";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 export type HomeViewMode = "week" | "2weeks" | "month";
@@ -64,29 +65,6 @@ function NoteMark({ size }: { size: number }) {
       strokeWidth={2}
       style={{ flexShrink: 0 }}
     />
-  );
-}
-
-/** "New" or "Changed" in the Month legend's colors: a word, never a dot a note could be. */
-function ChangeTag({ label, tone }: { label: string; tone: HomeWeekRowTone }) {
-  const colors =
-    tone === "green" ? { bg: "#BBF7D0", ink: "#14532D" } : { bg: "#FDE68A", ink: "#78350F" };
-  return (
-    <span
-      style={{
-        background: colors.bg,
-        borderRadius: 6,
-        color: colors.ink,
-        flexShrink: 0,
-        fontSize: 12,
-        fontWeight: 600,
-        lineHeight: "18px",
-        padding: "0 7px",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {label}
-    </span>
   );
 }
 
@@ -249,7 +227,11 @@ function WeekRow({
     changes.length > 0 ? (
       <>
         {changes.map((tag) => (
-          <ChangeTag key={tag.label} label={tag.label} tone={tag.tone} />
+          <ChangeTag
+            key={tag.label}
+            label={tag.label}
+            tone={tag.tone === "green" ? "green" : "amber"}
+          />
         ))}
       </>
     ) : null;

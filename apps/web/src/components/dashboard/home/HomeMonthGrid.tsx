@@ -1,14 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import ChangeTag from "./ChangeTag";
 import type { HomeMonthCard, HomeMonthWeek } from "./homeMonthModel";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const CHANGE_DOT: Record<NonNullable<HomeMonthCard["change"]>, string> = {
-  modified: "var(--dg-color-warning)",
-  new: "var(--dg-color-success)",
-};
 
 const line: CSSProperties = {
   fontSize: 12,
@@ -32,17 +28,10 @@ function MonthCard({ card }: { card: HomeMonthCard }) {
       <div style={{ ...line, alignItems: "center", display: "flex", fontWeight: 600, gap: 4 }}>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{card.title}</span>
         {card.change ? (
-          <span
-            role="img"
-            aria-label={card.change === "new" ? "New" : "Changed"}
-            style={{
-              background: CHANGE_DOT[card.change],
-              borderRadius: 3,
-              boxShadow: "0 0 0 1.5px var(--dg-color-surface)",
-              flexShrink: 0,
-              height: 6,
-              width: 6,
-            }}
+          <ChangeTag
+            small
+            label={card.change === "new" ? "New" : "Changed"}
+            tone={card.change === "new" ? "green" : "amber"}
           />
         ) : null}
       </div>
@@ -97,25 +86,6 @@ export default function HomeMonthGrid({
           {title}{" "}
           <span style={{ color: "var(--dg-color-text-subtle)", fontWeight: 500 }}>{year}</span>
         </h2>
-        <div
-          style={{
-            color: "var(--dg-color-text-muted)",
-            display: "flex",
-            fontSize: 12,
-            gap: 14,
-            marginLeft: "auto",
-          }}
-        >
-          {(["modified", "new"] as const).map((kind) => (
-            <span key={kind} style={{ alignItems: "center", display: "inline-flex", gap: 5 }}>
-              <span
-                aria-hidden
-                style={{ background: CHANGE_DOT[kind], borderRadius: 4, height: 7, width: 7 }}
-              />
-              {kind === "new" ? "New or picked up" : "Changed"}
-            </span>
-          ))}
-        </div>
       </div>
       <div
         aria-hidden
