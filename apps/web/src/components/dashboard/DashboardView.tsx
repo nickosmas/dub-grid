@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -590,6 +591,30 @@ export default function DashboardView({
     () => new Map(shiftCategories.map((c) => [c.id, c])),
     [shiftCategories],
   );
+  // The viewer's own hours on the Home count only what is published.
+  const viewerHours = useMemo(
+    () =>
+      currentEmployee
+        ? (computeAllEmployeeHours(
+            [currentEmployee],
+            periodDateKeys,
+            toPublishedShiftMap(currentPeriodShifts),
+            assignmentById,
+            overtimeThreshold,
+            categoryById,
+            org.timezone ?? null,
+          )[0]?.totalHours ?? 0)
+        : 0,
+    [
+      currentEmployee,
+      periodDateKeys,
+      currentPeriodShifts,
+      assignmentById,
+      categoryById,
+      overtimeThreshold,
+      org.timezone,
+    ],
+  );
   // Employee hours (current + prev period)
   const currentHours = useMemo(
     () =>
@@ -902,6 +927,7 @@ export default function DashboardView({
     openShifts,
     otAlerts,
     currentHours,
+    viewerHours,
     prevHours,
     activityItems,
     publishedWindowState,

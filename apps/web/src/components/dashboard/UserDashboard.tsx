@@ -56,6 +56,7 @@ import { resolveShiftPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
+import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import type { ShiftChange, ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import {
   buildShiftChangeResolvers,
@@ -178,12 +179,13 @@ export default function UserDashboard(props: DashboardContentProps) {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const {
-    allShifts,
+    allShifts: scheduleShifts,
     assignmentById,
     currentEmpId,
     currentEmployee,
     currentHours,
-    currentPeriodShifts,
+    viewerHours,
+    currentPeriodShifts: periodScheduleShifts,
     recentPublishedChanges = new Map(),
     publishedDateRanges = NO_PUBLISHED_RANGES,
     publishedAssignmentIdByPair,
@@ -211,6 +213,12 @@ export default function UserDashboard(props: DashboardContentProps) {
     onThisPeriod,
     onViewModeChange,
   } = props;
+  // An editor's schedule arrives with drafts; the Home shows what staff see.
+  const allShifts = useMemo(() => toPublishedShiftMap(scheduleShifts), [scheduleShifts]);
+  const currentPeriodShifts = useMemo(
+    () => toPublishedShiftMap(periodScheduleShifts),
+    [periodScheduleShifts],
+  );
   const isScheduleEditor = permissions.canEditShifts || permissions.canEditNotes;
   const now = useMinuteNow();
   // "Today" and the current clock are evaluated in the organization's timezone,
@@ -345,8 +353,8 @@ export default function UserDashboard(props: DashboardContentProps) {
   );
   const hasScheduleItems = myScheduleItems.length > 0 || heroItems.length > 0;
   const weeklyHours = useMemo(
-    () => currentHours.find((row) => row.empId === currentEmpId)?.totalHours ?? 0,
-    [currentEmpId, currentHours],
+    () => viewerHours ?? currentHours.find((row) => row.empId === currentEmpId)?.totalHours ?? 0,
+    [currentEmpId, currentHours, viewerHours],
   );
   const coverRequests = useMemo(
     () =>
