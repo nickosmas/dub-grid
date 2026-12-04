@@ -126,8 +126,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       gap: mobileSpace.md,
     },
-    detailSplitNotice: {
-      ...mobileText.bodyStrong,
+    // A day of two shifts: its span and hours under "2 shifts".
+    detailDaySummary: {
+      ...mobileText.body,
       color: mobileColors.textSecondary,
     },
     detailActionsRow: {

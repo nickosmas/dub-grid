@@ -20,8 +20,17 @@ import {
   formatShiftRequestNote,
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
-import { HeroStatusBadge, HeroTimeAndProgress } from "../components/MyScheduleSections";
-import { getHeroTiming } from "../lib/scheduleScreenHelpers";
+import {
+  getSegmentScheduleNotes,
+  HeroStatusBadge,
+  HeroTimeAndProgress,
+} from "../components/MyScheduleSections";
+import {
+  getHeroTiming,
+  getSegmentEndTime,
+  getSegmentStartTime,
+} from "../lib/scheduleScreenHelpers";
+import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { getHeroStatus } from "../lib/hero-status";
 import { requestHomePick } from "../lib/home-pick";
 import {
@@ -853,10 +862,11 @@ export default function ShiftDetailScreen({
   const focusAreaName = shiftEntry ? getMobileScheduleEntryDisplayFocusAreaName(shiftEntry) : null;
   const jobChip = shiftEntry ? getEntryJobChip(mobileColors, isDark, shiftEntry) : null;
   const detailCardTitle = hasSplitShift
-    ? "Multiple shifts"
+    ? `${splitSegments.length} shifts`
     : shiftEntry
       ? getScheduleEntryTitle(shiftEntry)
       : "";
+  const daySummary = shiftEntry ? formatDayShiftSummary(shiftEntry.date, splitSegments) : null;
   const isViewingOtherEmployee = Boolean(shiftEntry && shiftEntry.employeeId !== linkedEmployeeId);
   const detailTitleChip = !hasMultipleSegments ? jobChip : null;
   // A worked cell's absence for the rest of the day (item 45), after its shifts.
@@ -1498,6 +1508,11 @@ export default function ShiftDetailScreen({
                         <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                       </View>
                     ) : null}
+                    {hasSplitShift && daySummary ? (
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailDaySummary}>
+                        {daySummary}
+                      </Text>
+                    ) : null}
                     {!hasSplitShift &&
                     (shouldRenderTitlePills || shiftTagChange || restOfDayPill) ? (
                       <View style={styles.detailHeroPillRow}>
@@ -1526,6 +1541,7 @@ export default function ShiftDetailScreen({
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
+                  now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
                   pastDayRule={pastDayRule}
                   suppressCountAccessibilityLabel
                   variant="detail"
@@ -1561,12 +1577,8 @@ export default function ShiftDetailScreen({
                   }
                 />
               ) : null}
-              {hasSplitShift && canCreateRequestsForShift ? (
-                <Text style={styles.detailSplitNotice}>
-                  Drop and swap actions apply to the shift you choose.
-                </Text>
-              ) : null}
-              <ScheduleNotesDetailRow entry={shiftEntry} />
+              {/* Two shifts carry their notes each under its own shift. */}
+              {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
             </View>
 
             {canCreateRequestsForShift ? (
@@ -2683,6 +2695,7 @@ function SwapOptionCard({
 
 function ShiftEntrySegmentList({
   entry,
+  now,
   /**
    * Off for someone else's shifts listed as context (a swap candidate, a
    * shiftmate): what matters there is what they work, not what changed.
@@ -2693,6 +2706,8 @@ function ShiftEntrySegmentList({
   variant,
 }: {
   entry: MobileScheduleEntry;
+  /** The org's date and time: each shift of the day counts down to its own start. */
+  now?: { date: string; time: string };
   showChangeLabels?: boolean;
   /** Today and whether this viewer sees a past day's changes. */
   pastDayRule?: { today: string; showPastChanges: boolean };
@@ -2705,6 +2720,21 @@ function ShiftEntrySegmentList({
 
   return (
     <SplitShiftSegmentList
+      dashedDividers={variant === "detail"}
+      getSegmentTimingLabel={
+        now
+          ? (segment) =>
+              getHeroTiming(
+                entry,
+                getSegmentStartTime(segment),
+                getSegmentEndTime(segment),
+                "scheduled",
+                now.date,
+                now.time,
+              )?.label ?? null
+          : undefined
+      }
+      leadingDivider={variant === "detail"}
       getSegmentStatusLabel={
         showChangeLabels
           ? (segment) => {
@@ -2725,7 +2755,13 @@ function ShiftEntrySegmentList({
       )}
       renderSegmentFooter={(segment) => {
         const stretches = getSegmentCallOff(entry, segment);
-        return stretches ? <CallOffBar stretches={stretches} /> : null;
+        const notes = variant === "detail" ? getSegmentScheduleNotes(entry, segment) : [];
+        return stretches || notes.length > 0 ? (
+          <>
+            {stretches ? <CallOffBar stretches={stretches} /> : null}
+            {notes.length > 0 ? <ScheduleNoteLabels notes={notes} textVariant="body" /> : null}
+          </>
+        ) : null;
       }}
       segments={segments}
       showWhenSingle={variant === "supporting"}

@@ -612,12 +612,12 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    const notes = screen.getByTestId("shift-detail-schedule-notes");
-    expect(notes).toHaveTextContent(
-      "Schedule notesDay ShiftTrainingEvening ShiftFloat, New hire (removed, not published)",
-    );
+    // Each shift's notes sit under that shift, not in one block after them.
+    expect(screen.queryByTestId("shift-detail-schedule-notes")).toBeNull();
+    const card = screen.getByTestId("shift-detail-card");
+    expect(card.textContent).toMatch(/Day Shift.*Training.*Evening Shift.*Float, New hire/);
     expect(
-      within(notes).getByLabelText("Schedule notes: Float; New hire, removed, not published"),
+      within(card).getByLabelText("Schedule notes: Float; New hire, removed, not published"),
     ).toBeInTheDocument();
   });
 
@@ -1127,12 +1127,14 @@ describe("ShiftDetailScreen", () => {
 
     expect(screen.getByText("Working with")).toBeInTheDocument();
     expect(screen.queryByText("Shiftmates")).not.toBeInTheDocument();
-    expect(screen.getByText("Multiple shifts")).toBeInTheDocument();
+    expect(screen.getByText("2 shifts")).toBeInTheDocument();
     expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
     expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
+    // The canvas's card: the day's span and hours, and no "apply to the shift you choose" line.
+    expect(screen.getByText("7:30 AM - 11:30 PM · 16h")).toBeInTheDocument();
     expect(
-      screen.getByText("Drop and swap actions apply to the shift you choose."),
-    ).toBeInTheDocument();
+      screen.queryByText("Drop and swap actions apply to the shift you choose."),
+    ).not.toBeInTheDocument();
     const detailCard = screen.getByTestId("shift-detail-card");
 
     expect(detailCard).toHaveTextContent("Day Shift");
@@ -1425,7 +1427,7 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByText("Multiple shifts")).toBeInTheDocument();
+    expect(screen.getByText("2 shifts")).toBeInTheDocument();
     expect(screen.getByText("Bri Shaw")).toBeInTheDocument();
     expect(
       screen.queryByText("Drop and swap actions apply to the shift you choose."),
