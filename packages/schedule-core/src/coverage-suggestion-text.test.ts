@@ -174,6 +174,33 @@ describe("describeCoverageSuggestion", () => {
     ]);
   });
 
+  it("says your to the viewer about their own shift and request", () => {
+    const { suggestions } = suggestCoverageFixes(
+      buildSuggestionWorld({
+        requirements: MA_ONLY,
+        people: ["ana", "ben"],
+        draft: { [`ana|${MON}`]: { work: [DAY_MA] } },
+        pendingPickups: [
+          {
+            requestId: "r1",
+            employeeId: "ben",
+            dateKey: MON,
+            focusAreaId: 1,
+            assignmentIds: [DAY_MA],
+          },
+        ],
+      }),
+    );
+    const found = suggestions.find((suggestion) => suggestion.kind === "approvePickup")!;
+    const text = describeCoverageSuggestion(found, { ...LOOKUPS, viewerEmpId: "ben" });
+    expect(text.title).toBe(
+      "Approve your pickup request for Day Shift · Med Aide in Skilled Nursing on Mon, Oct 26",
+    );
+    expect(text.detail).toBe(
+      "You asked to pick up this shift, and the request is waiting for approval.",
+    );
+  });
+
   it("approves a pickup", () => {
     const { suggestions } = suggestCoverageFixes(
       buildSuggestionWorld({

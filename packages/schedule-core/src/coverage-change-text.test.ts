@@ -72,6 +72,25 @@ const gained = (employeeId: string, assignmentId = 1, publishedCredit = 0, draft
 });
 
 describe("describeCoverageCellChanges", () => {
+  it("says you, with your verbs, to the viewer", () => {
+    expect(
+      describe1(
+        [lost("ana")],
+        { [`ana|${HERE}`]: { assignmentIds: [1] } },
+        { "ana|2026-10-24": { assignmentIds: [1] } },
+        { viewerEmpId: "ana" },
+      ),
+    ).toEqual(["Your Day Shift · Supervisor moved to Sat, Oct 24"]);
+    expect(
+      describe1(
+        [lost("ana")],
+        { [`ana|${HERE}`]: { assignmentIds: [1] } },
+        {},
+        { viewerEmpId: "ana" },
+      ),
+    ).toEqual(["You were taken off Day Shift · Supervisor"]);
+  });
+
   describe("a lost person", () => {
     it("moved to another date", () => {
       expect(
