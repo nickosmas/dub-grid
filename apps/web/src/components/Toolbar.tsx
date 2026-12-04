@@ -345,9 +345,6 @@ function ShiftRequestsButton({
   );
 }
 
-/** Under the fills and Bulk Delete when they're off: none touches a day before today. */
-export const PERIOD_PASSED_NOTE = "This period has passed, so it can't be filled or cleared.";
-
 function ToolsMenu({
   triggerRef,
   onClose,
@@ -563,13 +560,6 @@ function ToolsMenu({
             </MenuItem>
           </Hint>
         )}
-
-        {periodPassed &&
-          (onBulkDeleteToggle ||
-            (canApplyRecurringSchedule && onApplyRecurring) ||
-            (canImportPrevious && onImportPrevious)) && (
-            <p className="dg-menu-note">{PERIOD_PASSED_NOTE}</p>
-          )}
       </MenuContent>
     </Menu>
   );
