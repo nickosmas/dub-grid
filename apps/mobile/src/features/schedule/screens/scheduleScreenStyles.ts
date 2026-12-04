@@ -983,7 +983,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // The line under the handle already ends the header, so the header
     // adds no space of its own under it; the page's own gap follows.
+    // The calendar header is white over the gray page (owner, 2026-12-04).
     calendarStickyShell: {
+      backgroundColor: mobileColors.surface,
       paddingBottom: 0,
     },
     // Room for Home's Month on the open iPhone Duo, which insets itself.
@@ -1232,6 +1234,12 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     teamMemberTime: {
       ...mobileText.bodyStrong,
       color: mobileColors.textSubtle,
+    },
+    teamMemberTimeRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
     },
     teamMemberSplitBadgeRow: {
       alignItems: "flex-start",

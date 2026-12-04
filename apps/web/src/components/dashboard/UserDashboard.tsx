@@ -185,6 +185,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     currentEmployee,
     currentHours,
     viewerHours,
+    jobRankById,
     currentPeriodShifts: periodScheduleShifts,
     recentPublishedChanges = new Map(),
     publishedDateRanges = NO_PUBLISHED_RANGES,
@@ -554,6 +555,8 @@ export default function UserDashboard(props: DashboardContentProps) {
         focusAreaId: item.segment.focusAreaId,
         focusAreaName: item.segment.focusAreaName,
         jobName: item.segment.jobName,
+        jobRank: item.segment.jobId != null ? (jobRankById?.get(item.segment.jobId) ?? null) : null,
+        employeeSeniority: employeeById.get(item.employeeId)?.seniority ?? null,
         isMentored: item.segment.isMentored,
         isGeneral: item.segment.isGeneral,
         isDeletedHistory: item.isDeletedHistory,
@@ -573,7 +576,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       });
     }
     return pool;
-  }, [allScheduleItems, employeeById, upcomingAllItems]);
+  }, [allScheduleItems, employeeById, jobRankById, upcomingAllItems]);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
   // The card opens on the current or next shift; a day someone picks, past

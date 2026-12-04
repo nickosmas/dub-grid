@@ -294,6 +294,22 @@ describe("buildHomeShiftCard: shifts", () => {
     ]);
   });
 
+  it("lists Working with by job seniority, then staff seniority", () => {
+    const result = card([
+      item({}),
+      item({ employeeId: "a", employeeName: "Ann CNA", jobRank: 1, employeeSeniority: 1 }),
+      item({ employeeId: "b", employeeName: "Bo RN", jobRank: 0, employeeSeniority: 9 }),
+      item({ employeeId: "c", employeeName: "Cy RN", jobRank: 0, employeeSeniority: 2 }),
+      item({ employeeId: "d", employeeName: "Di", jobRank: null, employeeSeniority: 0 }),
+    ]);
+    expect(result.shifts[0].workingWith.map((mate) => mate.name)).toEqual([
+      "Cy RN",
+      "Bo RN",
+      "Ann CNA",
+      "Di",
+    ]);
+  });
+
   it("names the next shift after the day", () => {
     const result = card([item({}), item({ dateKey: "2026-12-03", title: "Evening Shift" })]);
     expect(result.next).toBe("Thu, Dec 3 · Evening Shift");

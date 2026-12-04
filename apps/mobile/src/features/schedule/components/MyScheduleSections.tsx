@@ -22,6 +22,7 @@ import type {
   RequestActionBody,
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
+import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { SplitShiftSegmentList } from "./SplitShift";
 import { ShiftChangeButton } from "./ShiftChangeView";
@@ -851,15 +852,16 @@ export function MeHeroCard({
   // and pill that restated it as three lines.
   const isAbsenceHero = visibleTypeChip?.kind === "absence";
   const typeChip = isAbsenceHero ? null : visibleTypeChip;
-  // A featured shift's absence for the rest of the day sits beside its pill.
-  const heroRestOfDayChip = isAbsenceHero
-    ? null
-    : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
-  const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   // Part of the shift called off: the scheduled time as worked and absent stretches.
   const heroCallOff = isAbsenceHero
     ? null
     : getSegmentCallOff(featuredItem.entry, featuredItem.segment);
+  // An absence elsewhere in the day sits beside the pill; the bar names its own.
+  const heroRestOfDayChip =
+    isAbsenceHero || heroCallOff
+      ? null
+      : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
+  const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
   const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
@@ -919,12 +921,7 @@ export function MeHeroCard({
                   titleScale="hero"
                 />
                 {heroRestOfDayChip ? (
-                  <MeTypePill
-                    chip={heroRestOfDayChip}
-                    compact
-                    inverseLabel={inverse}
-                    titleScale="hero"
-                  />
+                  <AbsenceMark inverse={inverse} label={heroRestOfDayChip.label} />
                 ) : null}
               </View>
             ) : featuredItem.segment.isMentored ? (
@@ -1208,7 +1205,7 @@ export function UpcomingShiftsSection({
                               ]}
                               testID={`upcoming-rest-of-day-row-${group.date}`}
                             >
-                              <MeTypePill chip={restOfDayChip} compact />
+                              <AbsenceMark label={restOfDayChip.label} />
                               <Text
                                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                                 style={styles.upcomingShiftArea}
@@ -1334,7 +1331,7 @@ export function UpcomingShiftsSection({
                               ]}
                               testID={`upcoming-rest-of-day-row-${group.date}`}
                             >
-                              <MeTypePill chip={restOfDayChip} compact />
+                              <AbsenceMark label={restOfDayChip.label} />
                               <Text
                                 maxFontSizeMultiplier={MAX_FONT_SCALE}
                                 style={styles.upcomingShiftArea}

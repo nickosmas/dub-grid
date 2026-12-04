@@ -384,16 +384,22 @@ export function Screen<T = never>({
   // adding or removing it remounts the whole page under it (a sheet presented
   // from that page was torn down and presented again). The lock on the scroll
   // view stops the pull on iOS; Android's swipe layout needs `enabled`.
+  // A page that draws its own top is Home's blue wash, where brand blue vanishes.
+  const refreshTint = ownsTopInset ? mobileColors.textInverse : mobileColors.brand;
   const refreshControl = onRefresh ? (
     <RefreshControl
+      // iOS keeps the tint the control first drew with; a new color remounts it.
+      key={refreshTint}
       enabled={scrollEnabled}
       refreshing={refreshing}
       onRefresh={() => {
         hapticWhereControlIsSilent("light");
         onRefresh();
       }}
-      tintColor={mobileColors.brand}
+      tintColor={refreshTint}
       colors={[mobileColors.brand]}
+      // A page that draws under the status bar would hide the spinner there.
+      progressViewOffset={ownsTopInset ? insets.top : undefined}
     />
   ) : undefined;
   const contentStyle = [
