@@ -546,13 +546,18 @@ export function buildActivityFeed(
   nameByProfileId: Map<string, string>,
   maxItems = MAX_ACTIVITY_ITEMS,
   showPublisher = true,
+  /** Who is looking: their own publishes and requests say "You". */
+  viewer: { userId: string; empId: string | null } | null = null,
 ): MobileDashboardResponse["activity"] {
   const items: MobileDashboardResponse["activity"] = [];
 
   for (const row of publishHistoryRows) {
-    const publisherName = row.published_by
-      ? (nameByProfileId.get(row.published_by) ?? "Someone")
-      : "Someone";
+    const publisherName =
+      row.published_by && row.published_by === viewer?.userId
+        ? "You"
+        : row.published_by
+          ? (nameByProfileId.get(row.published_by) ?? "Someone")
+          : "Someone";
     const range = `${formatUsDateForActivity(row.start_date)} to ${formatUsDateForActivity(row.end_date)}`;
     items.push({
       id: `pub_${row.published_at}`,
@@ -575,7 +580,8 @@ export function buildActivityFeed(
           request.requesterPresentation.shiftName ||
           request.requesterPresentation.label,
         focusAreaName: request.requesterPresentation.focusAreaName ?? null,
-        requesterName: request.requesterName,
+        requesterName:
+          viewer?.empId && request.requesterEmpId === viewer.empId ? "You" : request.requesterName,
         status: request.status,
       }),
       timestamp: request.createdAt,
@@ -626,6 +632,8 @@ export async function loadMobileDashboardPayload(
   const orgId = auth.currentOrg.id;
   const dateRange = { startDate: range.startDate, endDate: range.endDate };
 
+  // Set when the viewer's own employee is looked up, which only staff need.
+  let viewerEmpId: string | null = null;
   const loadShiftRequests = async (): Promise<MobileShiftRequest[]> => {
     if (sections.everyRequest) {
       return deps.fetchMobileShiftRequests(auth.serviceClient, {
@@ -640,6 +648,7 @@ export async function loadMobileDashboardPayload(
       auth.userId,
     );
     if (!linkedEmployee) return [];
+    viewerEmpId = linkedEmployee.id;
     const requests = await deps.fetchMobileShiftRequests(auth.serviceClient, {
       orgId,
       employeeId: linkedEmployee.id,
@@ -780,6 +789,7 @@ export async function loadMobileDashboardPayload(
       nameByProfileId,
       MAX_ACTIVITY_ITEMS,
       showPublisher,
+      { userId: auth.userId, empId: viewerEmpId },
     ),
     staffHours: computeStaffHoursForPeriod(
       scheduleRows,

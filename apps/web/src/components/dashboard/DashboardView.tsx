@@ -843,8 +843,24 @@ export default function DashboardView({
     () =>
       isUserDashboardMode
         ? []
-        : buildActivityFeed(activityPublishHistory, activityRequests, periodScopedInvitations, 100),
-    [isUserDashboardMode, activityPublishHistory, activityRequests, periodScopedInvitations],
+        : buildActivityFeed(
+            activityPublishHistory,
+            activityRequests,
+            periodScopedInvitations,
+            100,
+            {
+              userId: authUser?.id ?? null,
+              empId: currentEmpId,
+            },
+          ),
+    [
+      isUserDashboardMode,
+      activityPublishHistory,
+      activityRequests,
+      periodScopedInvitations,
+      authUser?.id,
+      currentEmpId,
+    ],
   );
 
   // ─── Draft counts ──────────────────────────────────────
