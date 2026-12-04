@@ -2,7 +2,7 @@
 
 import {
   groupWorkLimits,
-  workLimitCount,
+  workLimitsPhrase,
   workLimitLineText,
   type WorkLimitBreak,
 } from "@dubgrid/schedule-core";
@@ -77,7 +77,7 @@ export interface PublishWorkLimitGroup {
 }
 
 /**
- * "Laura Marshall will be over 3 work limits:" then a line each, or with
+ * "Laura Marshall will be over these work limits:" then a line each, or with
  * several people a count, then each name once with its lines. The viewer's
  * own limits say "You".
  */
@@ -91,7 +91,7 @@ export function publishWorkLimitText(
   if (people.length === 1) {
     const [{ employeeId, breaks }] = people;
     return {
-      heading: `${named(employeeId)} will be over ${workLimitCount(breaks)}:`,
+      heading: `${named(employeeId)} will be over ${workLimitsPhrase(breaks)}:`,
       groups: [{ name: null, lines: lines(breaks) }],
     };
   }

@@ -178,7 +178,7 @@ describe("wording", () => {
 
   it("names someone over several limits once, then a line each", () => {
     expect(describeApprovalWorkLimits([nico], () => "Nico Kosmas")).toEqual([
-      "Approving puts Nico Kosmas over 4 work limits:",
+      "Approving puts Nico Kosmas over these work limits:",
       "6 days in a row, Sat, Nov 28 to Thu, Dec 3",
       "6 days and 57 hours in the week of Sun, Nov 29",
       "48 hours in the week of Sun, Dec 6",
@@ -187,7 +187,7 @@ describe("wording", () => {
 
   it("says you to the approver about their own limits", () => {
     expect(describeApprovalWorkLimits([nico], () => "Nico Kosmas", "nico")[0]).toBe(
-      "Approving puts you over 4 work limits:",
+      "Approving puts you over these work limits:",
     );
     expect(
       describeApprovalWorkLimits(
