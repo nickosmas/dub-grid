@@ -409,8 +409,6 @@ const CROWD = 8;
 function shiftShare(shift: CardShift): string {
   return shift.workingWith.length > CROWD ? "1.25 1 0" : "1.75 1 0";
 }
-/** Room under the last row, so the blue card's scroll cue never covers a name at the end. */
-const CUE_SPACE = 64;
 
 /**
  * The teammates on a shift, in a card of their own beside it. Side by side it
@@ -468,9 +466,9 @@ function WorkingWith({
                 columnGap: 8,
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
-                padding: `4px 12px ${CUE_SPACE}px`,
+                padding: "4px 12px",
               }
-            : { padding: stacked ? 0 : `0 0 ${CUE_SPACE}px` }),
+            : { padding: 0 }),
         }}
       >
         {shift.workingWith.map((mate) => (
