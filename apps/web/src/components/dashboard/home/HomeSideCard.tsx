@@ -946,6 +946,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
             margin: "0 -10px",
             minHeight: 0,
             overflowY: props.stacked ? undefined : "auto",
+            overscrollBehavior: "contain",
             padding: "0 10px",
             scrollbarWidth: "none",
           }}
