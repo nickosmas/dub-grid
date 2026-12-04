@@ -7786,6 +7786,7 @@ function SchedulerContent({
       };
       return describeCoverageCellChanges({
         changes: cell.contributorChanges,
+        viewerEmpId: currentEmpId,
         focusAreaId: row.focusAreaId,
         dateKey: cell.dateKey,
         dateKeys: availableSwapDates,
@@ -7808,6 +7809,7 @@ function SchedulerContent({
       });
     },
     [
+      currentEmpId,
       absenceTypeObjectMap,
       assignmentById,
       assignmentNameMap,
@@ -7954,8 +7956,11 @@ function SchedulerContent({
       jobPreferences,
       defaultShiftEnabled: org?.defaultShiftEnabled,
     };
-    return { ...buildCoverageSuggestionInput(adapterInput), adapterInput };
+    const built = buildCoverageSuggestionInput(adapterInput);
+    // Suggestions about the viewer's own shifts say "you".
+    return { ...built, text: { ...built.text, viewerEmpId: currentEmpId }, adapterInput };
   }, [
+    currentEmpId,
     allAbsenceTypes,
     assignmentById,
     assignmentNameMap,
@@ -8522,14 +8527,15 @@ function SchedulerContent({
     const text = coverageSuggestions?.text;
     if (!text) return undefined;
     return {
-      personName: (employeeId: string) => text.personName(employeeId) ?? "Someone",
+      personName: (employeeId: string) =>
+        employeeId === currentEmpId ? "You" : (text.personName(employeeId) ?? "Someone"),
       formatDate: text.formatDate,
       reason: (entry: CoverageRuledOut) => describeCoverageRuledOutReason(entry, text),
       rowLabel: (rowKey: string) => text.rowLabel(rowKey) ?? "A requirement",
       dayOffName:
         resolveDayOffAbsenceType(org?.coverageRuleConfig, absenceTypes)?.absenceType.name ?? null,
     };
-  }, [absenceTypes, coverageSuggestions, org?.coverageRuleConfig]);
+  }, [absenceTypes, coverageSuggestions, currentEmpId, org?.coverageRuleConfig]);
 
   // The plan behind the preview, which Apply reuses while nothing it read has changed.
   const previewPlanRef = useRef<{
