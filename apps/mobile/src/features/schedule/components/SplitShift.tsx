@@ -4,11 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Chip } from "../../../shared/components/Chip";
 import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
-import {
-  getScheduleEntrySegmentTimeRange,
-  getSplitShiftBadgeLabel,
-  getSplitShiftSegmentLabel,
-} from "../lib/schedule";
+import { getScheduleEntrySegmentTimeRange, getSplitShiftBadgeLabel } from "../lib/schedule";
 import { HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 import {
   mobileOnAccent,
@@ -68,14 +64,11 @@ export function SplitShiftSegmentList({
   dashedDividers = false,
   getSegmentTimingLabel,
   getSegmentStatusLabel,
-  includeSegmentLabelInStatus = true,
   inverse = false,
   leadingDivider = false,
   renderSegmentChip,
-  segmentLabelIndices,
-  segmentLabelStartIndex = 0,
+  renderSegmentFooter,
   segmentLabelTotalCount,
-  showSegmentLabels = true,
   segments,
   showWhenSingle = false,
   suppressCountAccessibilityLabel = false,
@@ -84,14 +77,12 @@ export function SplitShiftSegmentList({
   dashedDividers?: boolean;
   getSegmentTimingLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
   getSegmentStatusLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
-  includeSegmentLabelInStatus?: boolean;
   inverse?: boolean;
   leadingDivider?: boolean;
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
-  segmentLabelIndices?: ReadonlyArray<number>;
-  segmentLabelStartIndex?: number;
+  /** Under a shift's own lines, such as the bar of a shift partly called off. */
+  renderSegmentFooter?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   segmentLabelTotalCount?: number;
-  showSegmentLabels?: boolean;
   segments: ReadonlyArray<MobileScheduleEntrySegment>;
   showWhenSingle?: boolean;
   suppressCountAccessibilityLabel?: boolean;
@@ -134,15 +125,6 @@ export function SplitShiftSegmentList({
           segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
         const metaIconColor = inverse ? mobileOnAccent.secondary : mobileColors.textMuted;
         const hasDivider = index > 0;
-        const segmentLabel = getSplitShiftSegmentLabel(
-          segmentLabelIndices?.[index] ?? segmentLabelStartIndex + index,
-          labelTotalCount,
-        );
-        const combinedSegmentLabel = statusLabel
-          ? includeSegmentLabelInStatus
-            ? `${segmentLabel} · ${statusLabel}`
-            : statusLabel
-          : segmentLabel;
 
         return (
           <Fragment
@@ -177,11 +159,13 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      <SplitShiftBadge
-                        count={labelTotalCount}
-                        inverse={inverse}
-                        label={combinedSegmentLabel}
-                      />
+                      {statusLabel ? (
+                        <SplitShiftBadge
+                          count={labelTotalCount}
+                          inverse={inverse}
+                          label={statusLabel}
+                        />
+                      ) : null}
                     </View>
                     {chip ? <View style={styles.segmentHeroChipRow}>{chip}</View> : null}
                     {!chip && heroCaption ? (
@@ -248,9 +232,6 @@ export function SplitShiftSegmentList({
                 </View>
               ) : (
                 <>
-                  {showSegmentLabels && !statusLabel ? (
-                    <Text style={styles.segmentEyebrow}>{segmentLabel}</Text>
-                  ) : null}
                   <View style={styles.segmentShiftGroup}>
                     <View style={styles.segmentTitleRow}>
                       <Text
@@ -266,7 +247,7 @@ export function SplitShiftSegmentList({
                         {title}
                       </Text>
                       {statusLabel ? (
-                        <SplitShiftBadge count={labelTotalCount} label={combinedSegmentLabel} />
+                        <SplitShiftBadge count={labelTotalCount} label={statusLabel} />
                       ) : null}
                     </View>
                     {chip ? <View style={styles.segmentChipRow}>{chip}</View> : null}
@@ -306,6 +287,7 @@ export function SplitShiftSegmentList({
                   ) : null}
                 </>
               )}
+              {renderSegmentFooter?.(segment, index) ?? null}
             </View>
           </Fragment>
         );

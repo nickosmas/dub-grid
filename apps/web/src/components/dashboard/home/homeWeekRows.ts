@@ -8,7 +8,14 @@ export interface HomeWeekRowTag {
 }
 
 export type HomeWeekRowLine =
-  | { kind: "shift"; title: string; time: string; struck: boolean }
+  | {
+      kind: "shift";
+      title: string;
+      time: string;
+      /** "Caregiver · Memory Care": the job and focus area, when there are any. */
+      detail?: string | null;
+      struck: boolean;
+    }
   | { kind: "absence"; title: string; time: string | null }
   | { kind: "empty"; title: string };
 
@@ -38,6 +45,9 @@ export interface HomeWeekItem {
   /** The whole-day absence's type, for runs and the day off; null beside a shift. */
   absenceTypeId: number | null;
   title: string;
+  /** Null for the default shift job, which goes without saying. */
+  jobName?: string | null;
+  focusAreaName?: string | null;
   startTime: string | null;
   endTime: string | null;
   sortTime: string;
@@ -188,6 +198,12 @@ interface DayFacts {
   beforeFirstDay: boolean;
 }
 
+/** The job and focus area under a shift; a General shift's job is already its name. */
+export function shiftDetail(item: Pick<HomeWeekItem, "title" | "jobName" | "focusAreaName">) {
+  const job = item.jobName && item.jobName !== item.title ? item.jobName : null;
+  return [job, item.focusAreaName].filter(Boolean).join(" · ") || null;
+}
+
 function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   const { dateKey, active } = day;
   // A day that has passed is done: staff see no change on it, only that a
@@ -207,6 +223,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         kind: "shift",
         title: item.title,
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
+        detail: shiftDetail(item),
         struck: false,
       });
     } else if (item.absenceTypeId != null && item.absenceTypeId === input.dayOffAbsenceTypeId) {
@@ -240,6 +257,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         kind: "shift",
         title: item.title,
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
+        detail: shiftDetail(item),
         struck: true,
       });
     }

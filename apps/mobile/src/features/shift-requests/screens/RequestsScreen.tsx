@@ -98,7 +98,7 @@ import {
   getMobileRequestActionSuccessToast,
 } from "../lib/request-action-feedback";
 import { getMineEmptyState } from "../lib/mine-empty-state";
-import { SplitShiftBadge, SplitShiftSegmentList } from "../../schedule/components/SplitShift";
+import { SplitShiftSegmentList } from "../../schedule/components/SplitShift";
 import {
   getOpenShiftFocusAreaName,
   getOpenShiftTimeRange,
@@ -1763,7 +1763,6 @@ function RequestShift({
       {personName ? <Text style={styles.shiftPerson}>{personName}</Text> : null}
       {splitSegments.length > 1 ? (
         <View style={styles.splitShiftPanel}>
-          <SplitShiftBadge count={splitSegments.length} />
           <SplitShiftSegmentList
             renderSegmentChip={(segment) => (
               <JobPill
@@ -1903,7 +1902,6 @@ export function OpenShiftCard({
         {showDate ? <Text style={styles.metaText}>{openShift.date}</Text> : null}
         {splitSegments.length > 1 ? (
           <View style={styles.splitShiftPanel}>
-            <SplitShiftBadge count={splitSegments.length} />
             <SplitShiftSegmentList
               renderSegmentChip={(segment) => (
                 <JobPill

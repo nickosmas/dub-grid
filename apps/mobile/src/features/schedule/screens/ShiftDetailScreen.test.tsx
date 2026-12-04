@@ -1129,8 +1129,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Shiftmates")).not.toBeInTheDocument();
     expect(screen.getByText("Multiple shifts")).toBeInTheDocument();
     expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
-    expect(screen.getByLabelText("Shift 1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Shift 2")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
     expect(
       screen.getByText("Drop and swap actions apply to the shift you choose."),
     ).toBeInTheDocument();
@@ -2698,7 +2697,7 @@ describe("ShiftDetailScreen", () => {
     fireEvent.click(screen.getByText("Drop shift"));
     expect(
       screen.getByRole("button", {
-        name: /Shift 1: Day Shift · 7:00 AM - 3:00 PM · In progress/i,
+        name: /^Day Shift · 7:00 AM - 3:00 PM · In progress/i,
       }),
     ).toBeDisabled();
     fireEvent.click(screen.getByText("Offer for pickup"));

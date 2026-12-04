@@ -47,7 +47,8 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
-import { SplitShiftBadge, SplitShiftSegmentList } from "../components/SplitShift";
+import { CallOffBar } from "../components/CallOffBar";
+import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftChangeButton } from "../components/ShiftChangeView";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
@@ -114,6 +115,7 @@ import {
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
+  getSegmentCallOff,
   restOfDayAbsenceTimeLabel,
   describeScheduleEntryChanges,
   getScheduleEntrySegmentChange,
@@ -858,6 +860,8 @@ export default function ShiftDetailScreen({
   const detailTitleChip = !hasMultipleSegments ? jobChip : null;
   // A worked cell's absence for the rest of the day (item 45), after its shifts.
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, shiftEntry);
+  // Part of the shift called off: the bar names and times the absence, so its row goes.
+  const detailCallOff = shiftEntry ? getSegmentCallOff(shiftEntry, null) : null;
   // Same rule the home card applies: when the chip already names the thing (an
   // absence type, a general shift), the heading above it would only repeat the
   // word, so the eyebrow and the pill carry it alone.
@@ -1400,7 +1404,6 @@ export default function ShiftDetailScreen({
                                 }
                                 entry={entry}
                                 segmentIndex={segmentIndex}
-                                split={split}
                                 onPress={() =>
                                   setSelectedTargetShift({
                                     employeeId: entry.employeeId,
@@ -1521,7 +1524,6 @@ export default function ShiftDetailScreen({
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
                   pastDayRule={pastDayRule}
-                  showSegmentLabels={false}
                   suppressCountAccessibilityLabel
                   variant="detail"
                 />
@@ -1541,7 +1543,10 @@ export default function ShiftDetailScreen({
                   <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
                 </View>
               ) : null}
-              {restOfDayChip ? (
+              {!hasMultipleSegments && detailCallOff ? (
+                <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+              ) : null}
+              {restOfDayChip && !detailCallOff ? (
                 <DetailInfoRow
                   iconName="calendar-clear-outline"
                   label={restOfDayAbsenceTimeLabel(shiftEntry) ? "Absence" : "Part of the day"}
@@ -2152,7 +2157,7 @@ function ActionSegmentSelector({
               key={option.segmentIndex}
               active={selectedIndex === option.segmentIndex}
               disabled={optionDisabled}
-              label={`Shift ${option.segmentIndex + 1}: ${getActionSegmentLabel(
+              label={`${getActionSegmentLabel(
                 entry,
                 option.segmentIndex,
               )}${optionDisabled && !disabled ? " · In progress" : ""}`}
@@ -2271,7 +2276,6 @@ function ShiftmateSegmentGroups({
               <View style={styles.shiftmateSegmentTitleRow}>
                 <View style={styles.shiftmateSegmentTitleMeta}>
                   <Text style={styles.shiftmateSegmentTitle}>{group.title}</Text>
-                  <SplitShiftBadge count={groups.length} label={group.label} />
                 </View>
                 {group.timeRange ? (
                   <Text style={styles.shiftmateSegmentTime}>{group.timeRange}</Text>
@@ -2297,7 +2301,7 @@ function ShiftmateSegmentGroups({
               ))}
             </View>
           ) : (
-            <EmptyStateCard compact title={`No one in ${group.label} yet`} />
+            <EmptyStateCard compact title={`No one on ${group.title} yet`} />
           )}
         </View>
       ))}
@@ -2619,7 +2623,6 @@ function SwapOptionCard({
   first,
   onPress,
   segmentIndex = 0,
-  split = false,
 }: {
   entry: MobileScheduleEntry;
   active: boolean;
@@ -2629,8 +2632,6 @@ function SwapOptionCard({
   first: boolean;
   onPress: () => void;
   segmentIndex?: number;
-  /** One of the person's shifts that day, so the row names which. */
-  split?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -2640,11 +2641,7 @@ function SwapOptionCard({
     : getScheduleEntryTitle(entry);
   const shiftLine =
     detailLabel ??
-    [
-      split ? `Shift ${segmentIndex + 1}` : null,
-      shiftName,
-      segment ? getScheduleEntrySegmentTimeRange(segment) : null,
-    ]
+    [shiftName, segment ? getScheduleEntrySegmentTimeRange(segment) : null]
       .filter(Boolean)
       .join(" · ");
   const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
@@ -2689,7 +2686,6 @@ function ShiftEntrySegmentList({
    */
   showChangeLabels = true,
   pastDayRule,
-  showSegmentLabels = true,
   suppressCountAccessibilityLabel = false,
   variant,
 }: {
@@ -2697,7 +2693,6 @@ function ShiftEntrySegmentList({
   showChangeLabels?: boolean;
   /** Today and whether this viewer sees a past day's changes. */
   pastDayRule?: { today: string; showPastChanges: boolean };
-  showSegmentLabels?: boolean;
   suppressCountAccessibilityLabel?: boolean;
   variant: "detail" | "supporting";
 }) {
@@ -2719,15 +2714,17 @@ function ShiftEntrySegmentList({
             }
           : undefined
       }
-      includeSegmentLabelInStatus={variant === "supporting"}
       renderSegmentChip={(segment) => (
         <DetailJobPill
           chip={buildSegmentJobChip(mobileColors, isDark, segment)}
           isMentored={segment.isMentored === true}
         />
       )}
+      renderSegmentFooter={(segment) => {
+        const stretches = getSegmentCallOff(entry, segment);
+        return stretches ? <CallOffBar stretches={stretches} /> : null;
+      }}
       segments={segments}
-      showSegmentLabels={showSegmentLabels}
       showWhenSingle={variant === "supporting"}
       suppressCountAccessibilityLabel={suppressCountAccessibilityLabel}
       variant={variant}

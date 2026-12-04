@@ -20,7 +20,6 @@ import {
   getScheduleEntrySegmentTimeRange,
   getScheduleEntrySegments,
   getScheduleEntryTitle,
-  getSplitShiftSegmentLabel,
   getSplitShiftSegmentsForEntry,
   sortScheduleEntries,
   unclaimedBeforeIndices,
@@ -32,6 +31,7 @@ import {
   getSegmentStartTime,
 } from "./scheduleScreenHelpers";
 import { type AvatarTone } from "@dubgrid/design-tokens";
+import { callOffStretches, type CallOffStretch } from "@dubgrid/schedule-core";
 
 // Chip/label builders and me-hero segment matching for the schedule screen,
 // extracted from ScheduleScreen.tsx. Pure functions only: theme colors come in
@@ -597,22 +597,6 @@ export function getScheduleItemTimeRange(item: FeaturedMeScheduleSegment["item"]
   );
 }
 
-export function getScheduleItemSplitShiftLabel(
-  item: FeaturedMeScheduleSegment["item"],
-): string | null {
-  if (!item) {
-    return null;
-  }
-
-  const splitSegments = getSplitShiftSegmentsForEntry(item.entry);
-  const segmentIndex = splitSegments.indexOf(item.segment);
-  if (splitSegments.length <= 1 || segmentIndex < 0) {
-    return null;
-  }
-
-  return getSplitShiftSegmentLabel(segmentIndex, splitSegments.length);
-}
-
 export function doScheduleSegmentsMatch(
   left: MobileScheduleEntrySegment,
   right: MobileScheduleEntrySegment,
@@ -635,10 +619,9 @@ export function getMeHeroSupplementalSplitSegments(
   currentTime: string,
 ): {
   segments: MobileScheduleEntrySegment[];
-  segmentLabelIndices: number[];
 } {
   if (!item || splitSegments.length <= 1) {
-    return { segments: [], segmentLabelIndices: [] };
+    return { segments: [] };
   }
 
   const featuredSegmentIndex = splitSegments.findIndex((segment) =>
@@ -646,7 +629,6 @@ export function getMeHeroSupplementalSplitSegments(
   );
   const hiddenSegmentIndex = featuredSegmentIndex >= 0 ? featuredSegmentIndex : 0;
   const segments: MobileScheduleEntrySegment[] = [];
-  const segmentLabelIndices: number[] = [];
 
   splitSegments.forEach((segment, index) => {
     if (index === hiddenSegmentIndex) {
@@ -658,10 +640,9 @@ export function getMeHeroSupplementalSplitSegments(
     }
 
     segments.push(segment);
-    segmentLabelIndices.push(index);
   });
 
-  return { segments, segmentLabelIndices };
+  return { segments };
 }
 
 export function isHeroSplitSegmentComplete(
@@ -755,4 +736,31 @@ export function getMeHeroShiftmates(
 
 export function getRequestDateLabel(request: MobileShiftRequest): string {
   return formatCompactScheduleDate(request.requesterShiftDate);
+}
+
+/**
+ * The stretches of a shift with an absence beside it (item 50): worked, then
+ * the time the absence took, or the other way round when they arrived late.
+ * Only the shift the absence meets gets them; null for any other.
+ */
+export function getSegmentCallOff(
+  entry: MobileScheduleEntry,
+  segment: MobileScheduleEntrySegment | null | undefined,
+): CallOffStretch[] | null {
+  const absence = entry.presentation?.restOfDayAbsence;
+  if (!absence?.startTime || !absence.endTime) return null;
+  const segments = getScheduleEntrySegments(entry);
+  const meets = absence.arrivedLate ? segments[0] : segments[segments.length - 1];
+  const target = segment ?? meets;
+  if (!target || (meets && !doScheduleSegmentsMatch(meets, target))) return null;
+  return callOffStretches(
+    { startTime: getSegmentStartTime(target), endTime: getSegmentEndTime(target) },
+    [
+      {
+        name: absence.name || absence.label || "Absence",
+        startTime: absence.startTime,
+        endTime: absence.endTime,
+      },
+    ],
+  );
 }

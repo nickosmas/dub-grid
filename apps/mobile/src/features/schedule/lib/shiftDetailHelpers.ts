@@ -41,7 +41,6 @@ export type ShiftmateSegmentMatch = {
 
 export type ShiftmateSegmentGroup = {
   key: string;
-  label: string;
   title: string;
   /** Under the title when the day's other half has the same name. */
   focusArea: string | null;
@@ -230,7 +229,6 @@ export function buildShiftmateSegmentGroups(
 
     return {
       key: `${segmentIndex}-${getSegmentTitle(sourceSegment)}-${getSegmentTimeKey(sourceSegment)}`,
-      label: `Shift ${segmentIndex + 1}`,
       title: getSegmentTitle(sourceSegment),
       focusArea:
         (splitSegments.some(
