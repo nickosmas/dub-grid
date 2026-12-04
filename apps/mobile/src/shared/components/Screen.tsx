@@ -148,6 +148,7 @@ export function Screen<T = never>({
   children,
   refreshing = false,
   onRefresh,
+  refreshTintColor,
   onScroll,
   onScrollBeginDrag,
   scrollEventThrottle,
@@ -188,6 +189,8 @@ export function Screen<T = never>({
   scrollViewRef?: RefObject<ScreenScrollHandle | null>;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** The pull-to-refresh spinner's color, for a page whose top isn't the plain ground. */
+  refreshTintColor?: string;
   onScroll?: ScreenScrollViewProps["onScroll"];
   onScrollBeginDrag?: ScreenScrollViewProps["onScrollBeginDrag"];
   scrollEventThrottle?: number;
@@ -385,11 +388,15 @@ export function Screen<T = never>({
   // view stops the pull on iOS; Android's swipe layout needs `enabled`.
   const refreshControl = onRefresh ? (
     <RefreshControl
+      // iOS keeps the tint the control first drew with; a new color remounts it.
+      key={refreshTintColor ?? "brand"}
       enabled={scrollEnabled}
       refreshing={refreshing}
       onRefresh={onRefresh}
-      tintColor={mobileColors.brand}
+      tintColor={refreshTintColor ?? mobileColors.brand}
       colors={[mobileColors.brand]}
+      // A page that draws under the status bar would hide the spinner there.
+      progressViewOffset={ownsTopInset ? insets.top : undefined}
     />
   ) : undefined;
   const contentStyle = [
