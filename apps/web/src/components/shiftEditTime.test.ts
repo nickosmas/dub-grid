@@ -44,6 +44,15 @@ describe("orderSegmentsByStartTime", () => {
     ]);
   });
 
+  it("moves a midnight shift after an evening one once it starts at 11:55 PM", () => {
+    const nightFirst = (segment: string) => (segment === "night" ? "00:00" : startOf(segment));
+    expect(orderSegmentsByStartTime(["night", "evening"], "23:55|", "08:00|", nightFirst)).toEqual({
+      segments: ["evening", "night"],
+      customStartTime: "|23:55",
+      customEndTime: "|08:00",
+    });
+  });
+
   it("keeps the picking order when a general shift has no start time", () => {
     const generalFirst = ["general", "evening"];
     expect(orderSegmentsByStartTime(generalFirst, null, null, startOf).segments).toBe(generalFirst);

@@ -48,7 +48,7 @@ import ShiftPicker from "./ShiftPicker";
 import {
   PreferenceWarnings,
   preferenceWarnings,
-  workLimitWarnings,
+  workLimitWarning,
   type ShiftEditorPreferences,
 } from "@/components/schedule/shift-preference-notes";
 import {
@@ -92,6 +92,7 @@ import {
   CalendarOff,
   CalendarX2,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -1110,6 +1111,8 @@ export default function ShiftEditPanel({
     !!unsavedChange &&
     unsavedChange.kind !== "none" &&
     unsavedChange.after.items.some((item) => item.status === "changed");
+  // Before and After take room the shifts need, so they wait to be asked for.
+  const [changeOpen, setChangeOpen] = useState(false);
   const noteSummary = hasNoteEdit ? describeNoteChange() : null;
   const confirmBlocked = isStale || (enforceConflicts && overlapWarnings.length > 0);
 
@@ -1328,6 +1331,18 @@ export default function ShiftEditPanel({
   // A cell carries at most one absence, so a second shift's picker offers none.
   const pickerAbsenceTypes = isAddingSecondShift ? [] : absenceTypes;
 
+  function segmentDefaultStart(segment: Pick<ShiftJobSegment, "shiftId" | "jobId">) {
+    return (
+      resolveDefaultTimes(
+        assignments.find(
+          (candidate) =>
+            (candidate.shiftId ?? candidate.categoryId ?? null) === (segment.shiftId ?? null) &&
+            candidate.jobId === segment.jobId,
+        ),
+      ).start ?? shiftCategories.find((shift) => shift.id === segment.shiftId)?.startTime
+    );
+  }
+
   // A double shift reads in time order whichever half was picked first.
   function selectPickerSegments(segments: ScheduleCellSegmentInput[]) {
     const ordered =
@@ -1336,14 +1351,7 @@ export default function ShiftEditPanel({
             segments,
             customStartTime ?? null,
             customEndTime ?? null,
-            (segment) =>
-              resolveDefaultTimes(
-                assignments.find(
-                  (candidate) =>
-                    (candidate.shiftId ?? candidate.categoryId ?? null) ===
-                      (segment.shiftId ?? null) && candidate.jobId === segment.jobId,
-                ),
-              ).start ?? shiftCategories.find((shift) => shift.id === segment.shiftId)?.startTime,
+            segmentDefaultStart,
           )
         : {
             segments,
@@ -1360,6 +1368,24 @@ export default function ShiftEditPanel({
       seriesId ? seriesScope : undefined,
     );
     if (segments.length > 0) setShowPicker(false);
+  }
+
+  /** Saves the shifts' times, moving a shift that now starts first to the top (and back). */
+  function saveShiftTimesInOrder(start: string | null, end: string | null) {
+    const ordered = orderSegmentsByStartTime(currentSegments, start, end, segmentDefaultStart);
+    if (ordered.segments === currentSegments) {
+      onCustomTimeChange?.(start, end);
+      return;
+    }
+    onSelect(
+      buildPanelInput({
+        segments: ordered.segments.map((segment, position) => ({ ...segment, position })),
+        absenceTypeId: null,
+        customStartTime: ordered.customStartTime,
+        customEndTime: ordered.customEndTime,
+      }),
+      seriesId ? seriesScope : undefined,
+    );
   }
 
   // When shift is cleared externally, return to picker
@@ -3411,23 +3437,46 @@ export default function ShiftEditPanel({
     );
   }
 
-  function renderCurrentShiftWithPreferences() {
+  function renderOverlapWarning() {
+    if (overlapWarnings.length === 0) return null;
+    return (
+      <Banner
+        tone={enforceConflicts ? "danger" : "warning"}
+        icon={CalendarX2}
+        title={enforceConflicts ? "This shift overlaps another" : "Overlaps another shift"}
+        className="mb-4"
+      >
+        {overlapWarnings.map((w, i) => (
+          <span key={i} className="font-normal">
+            {w}
+          </span>
+        ))}
+        {enforceConflicts && (
+          <span className="font-normal italic">Resolve the overlap to save this shift.</span>
+        )}
+      </Banner>
+    );
+  }
+
+  /** The shifts, then what's wrong with them, overlap first, before anything else in the panel. */
+  function renderCurrentShiftWithPreferences({ overlap = false }: { overlap?: boolean } = {}) {
     const warnings = isAbsence
       ? []
-      : [
-          ...currentSegments.flatMap((segment) =>
-            preferenceWarnings(
-              preferences,
-              { shiftId: segment.shiftId ?? null, jobId: segment.jobId ?? null },
-              { shiftCategories, focusAreas, jobs },
-            ),
+      : currentSegments.flatMap((segment) =>
+          preferenceWarnings(
+            preferences,
+            { shiftId: segment.shiftId ?? null, jobId: segment.jobId ?? null },
+            { shiftCategories, focusAreas, jobs },
           ),
-          ...workLimitWarnings(workLimitBreaks, preferences?.firstName || modal.empName),
-        ];
+        );
+    const workLimits = isAbsence
+      ? null
+      : workLimitWarning(workLimitBreaks, preferences?.firstName || modal.empName);
     return (
       <>
         {renderCurrentShiftPill()}
-        <PreferenceWarnings warnings={warnings} />
+        {overlap ? renderOverlapWarning() : null}
+        <PreferenceWarnings warnings={warnings} workLimits={workLimits} />
       </>
     );
   }
@@ -3795,7 +3844,7 @@ export default function ShiftEditPanel({
                           const newEnds = [...pillEnds];
                           newStarts[i] = start;
                           newEnds[i] = end;
-                          onCustomTimeChange(joinMultiTimes(newStarts), joinMultiTimes(newEnds));
+                          saveShiftTimesInOrder(joinMultiTimes(newStarts), joinMultiTimes(newEnds));
                         }}
                         onRemove={() => {
                           if (editShiftTimesBesideAbsence(i, null, null)) return;
@@ -3803,7 +3852,7 @@ export default function ShiftEditPanel({
                           const newEnds = [...pillEnds];
                           newStarts[i] = null;
                           newEnds[i] = null;
-                          onCustomTimeChange(joinMultiTimes(newStarts), joinMultiTimes(newEnds));
+                          saveShiftTimesInOrder(joinMultiTimes(newStarts), joinMultiTimes(newEnds));
                         }}
                       />
                     );
@@ -4982,7 +5031,7 @@ export default function ShiftEditPanel({
               {/* An arrived-late absence comes before the shifts (item 50c) */}
               {absenceSession?.side === "arrived-late" && renderRestOfDayAbsenceCard()}
               {/* Current shift displayed prominently */}
-              {renderCurrentShiftWithPreferences()}
+              {renderCurrentShiftWithPreferences({ overlap: true })}
 
               {allowShiftEdits &&
                 hasActiveShift &&
@@ -5325,27 +5374,6 @@ export default function ShiftEditPanel({
                   saving.
                 </Banner>
               )}
-              {overlapWarnings.length > 0 && (
-                <Banner
-                  tone={enforceConflicts ? "danger" : "warning"}
-                  icon={CalendarX2}
-                  title={
-                    enforceConflicts ? "This shift overlaps another" : "Overlaps another shift"
-                  }
-                  className="mt-4"
-                >
-                  {overlapWarnings.map((w, i) => (
-                    <span key={i} className="font-normal">
-                      {w}
-                    </span>
-                  ))}
-                  {enforceConflicts && (
-                    <span className="font-normal italic">
-                      Resolve the overlap to save this shift.
-                    </span>
-                  )}
-                </Banner>
-              )}
             </>
           ) : (
             // ── Picker mode ───────────────────────────────────────────────────
@@ -5557,9 +5585,36 @@ export default function ShiftEditPanel({
                   lineHeight: 1.4,
                 }}
               >
-                {showsUnsavedChange && (
-                  <ShiftChangeCard change={unsavedChange} layout="stacked" className="mb-1.5" />
-                )}
+                {showsUnsavedChange &&
+                  (correction ? (
+                    <ShiftChangeCard change={unsavedChange} layout="stacked" className="mb-1.5" />
+                  ) : (
+                    <section
+                      data-unsaved-change
+                      className="mb-1.5 overflow-hidden rounded-[10px] border border-border-light bg-surface"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={changeOpen}
+                        onClick={() => setChangeOpen((open) => !open)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-3.5 py-2 text-left text-[length:var(--dg-fs-caption)] font-semibold text-[var(--dg-color-text-primary)]"
+                      >
+                        Changes
+                        <ChevronDown
+                          aria-hidden="true"
+                          size={16}
+                          className={`shrink-0 text-[var(--dg-color-text-secondary)] transition-transform ${changeOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {changeOpen && (
+                        <ShiftChangeCard
+                          change={unsavedChange}
+                          layout="stacked"
+                          className="rounded-none border-0 border-t"
+                        />
+                      )}
+                    </section>
+                  ))}
                 {noteSummary && <div>{noteSummary}</div>}
               </div>
             )}
