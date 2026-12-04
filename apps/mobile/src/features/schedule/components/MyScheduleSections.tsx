@@ -37,6 +37,7 @@ import {
   formatScheduleTimeRange,
   getCompactScheduleDateParts,
   getScheduleEntrySegments,
+  getSplitShiftBadgeLabel,
   getSplitShiftSegmentsForEntry,
   getSplitShiftSegmentsFromPresentation,
   isDeletedScheduleHistory,
@@ -74,7 +75,6 @@ import {
   type MobileScheduleSegmentChange,
   getScheduleItemFocusArea,
   getScheduleItemShiftName,
-  getScheduleItemSplitShiftLabel,
   getScheduleItemTimeRange,
   getScheduleItemTypeChip,
   getSegmentJobChip,
@@ -866,7 +866,6 @@ export function MeHeroCard({
     currentDate,
     currentTime,
   );
-  const heroSplitShiftLabel = getScheduleItemSplitShiftLabel(featuredItem);
   const shouldShowHeroSplitBadge = splitShiftCount > 1 && heroSplitSegments.segments.length > 0;
   const heroSplitChangeLabel = splitShiftCount > 1 ? getShiftChangeLabel(change) : null;
   const heroChange = splitShiftCount > 1 ? null : change;
@@ -910,8 +909,8 @@ export function MeHeroCard({
                       inverse={inverse}
                       label={
                         heroSplitChangeLabel
-                          ? `${heroSplitShiftLabel ?? "Shift"} · ${heroSplitChangeLabel}`
-                          : heroSplitShiftLabel
+                          ? `${getSplitShiftBadgeLabel(splitShiftCount)} · ${heroSplitChangeLabel}`
+                          : null
                       }
                     />
                   </View>
@@ -1020,7 +1019,6 @@ export function MeHeroCard({
               visibleDayChange(getScheduleEntrySegmentChange(featuredItem.entry, segment), heroDay),
             )
           }
-          segmentLabelIndices={heroSplitSegments.segmentLabelIndices}
           segmentLabelTotalCount={splitShiftCount}
           segments={heroSplitSegments.segments}
           showWhenSingle
@@ -1241,7 +1239,6 @@ export function UpcomingShiftsSection({
                       const focusAreaName = getScheduleItemFocusArea(item);
                       const timeRange = getScheduleItemTimeRange(item);
                       const splitSegments = getSplitShiftSegmentsForEntry(item.entry);
-                      const splitShiftLabel = getScheduleItemSplitShiftLabel(item);
                       const splitChangeLabel =
                         splitSegments.length > 1 ? getShiftChangeLabel(change) : null;
 
@@ -1283,8 +1280,8 @@ export function UpcomingShiftsSection({
                                           count={splitSegments.length}
                                           label={
                                             splitChangeLabel
-                                              ? `${splitShiftLabel ?? "Shift"} · ${splitChangeLabel}`
-                                              : splitShiftLabel
+                                              ? `${getSplitShiftBadgeLabel(splitSegments.length)} · ${splitChangeLabel}`
+                                              : null
                                           }
                                         />
                                       ) : null}

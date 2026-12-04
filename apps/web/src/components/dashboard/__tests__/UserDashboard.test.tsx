@@ -916,8 +916,7 @@ describe("UserDashboard", () => {
 
       const boxes = screen.getAllByTestId("home-shift-card-shift");
       expect(boxes).toHaveLength(2);
-      expect(within(boxes[0]!).getByText("Shift 1 of 2")).toBeInTheDocument();
-      expect(within(boxes[1]!).getByText("Shift 2 of 2")).toBeInTheDocument();
+      expect(screen.queryByText(/Shift \d of \d/)).not.toBeInTheDocument();
       expect(within(boxes[1]!).getByText("Evening shift")).toBeInTheDocument();
       expect(within(boxes[1]!).getByText("1:00 PM - 5:00 PM")).toBeInTheDocument();
       // The day says how many shifts; each shift has its own Working with beside it.

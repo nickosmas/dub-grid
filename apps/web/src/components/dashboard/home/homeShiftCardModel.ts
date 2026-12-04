@@ -46,8 +46,6 @@ export interface HomeCardMate {
 
 export interface HomeCardShift<Change = unknown, Note = unknown> {
   key: string;
-  /** "Shift 1 of 2" on a two-shift day. */
-  label: string | null;
   name: string;
   time: string;
   countdown: string | null;
@@ -459,7 +457,6 @@ function buildBaseCard<Change, Note>(
       const placedIndex = placed.indexOf(item);
       return {
         key: item.key,
-        label: shiftItems.length > 1 ? `Shift ${index + 1} of ${shiftItems.length}` : null,
         name: hidden ? "Shift removed" : item.title,
         time: hidden ? "" : formatHomeShiftTime(item.dateKey, item.startTime, item.endTime),
         countdown: when.countdown,

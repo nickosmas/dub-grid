@@ -20,7 +20,6 @@ import {
   getScheduleEntrySegmentTimeRange,
   getScheduleEntrySegments,
   getScheduleEntryTitle,
-  getSplitShiftSegmentLabel,
   getSplitShiftSegmentsForEntry,
   sortScheduleEntries,
   unclaimedBeforeIndices,
@@ -597,22 +596,6 @@ export function getScheduleItemTimeRange(item: FeaturedMeScheduleSegment["item"]
   );
 }
 
-export function getScheduleItemSplitShiftLabel(
-  item: FeaturedMeScheduleSegment["item"],
-): string | null {
-  if (!item) {
-    return null;
-  }
-
-  const splitSegments = getSplitShiftSegmentsForEntry(item.entry);
-  const segmentIndex = splitSegments.indexOf(item.segment);
-  if (splitSegments.length <= 1 || segmentIndex < 0) {
-    return null;
-  }
-
-  return getSplitShiftSegmentLabel(segmentIndex, splitSegments.length);
-}
-
 export function doScheduleSegmentsMatch(
   left: MobileScheduleEntrySegment,
   right: MobileScheduleEntrySegment,
@@ -635,10 +618,9 @@ export function getMeHeroSupplementalSplitSegments(
   currentTime: string,
 ): {
   segments: MobileScheduleEntrySegment[];
-  segmentLabelIndices: number[];
 } {
   if (!item || splitSegments.length <= 1) {
-    return { segments: [], segmentLabelIndices: [] };
+    return { segments: [] };
   }
 
   const featuredSegmentIndex = splitSegments.findIndex((segment) =>
@@ -646,7 +628,6 @@ export function getMeHeroSupplementalSplitSegments(
   );
   const hiddenSegmentIndex = featuredSegmentIndex >= 0 ? featuredSegmentIndex : 0;
   const segments: MobileScheduleEntrySegment[] = [];
-  const segmentLabelIndices: number[] = [];
 
   splitSegments.forEach((segment, index) => {
     if (index === hiddenSegmentIndex) {
@@ -658,10 +639,9 @@ export function getMeHeroSupplementalSplitSegments(
     }
 
     segments.push(segment);
-    segmentLabelIndices.push(index);
   });
 
-  return { segments, segmentLabelIndices };
+  return { segments };
 }
 
 export function isHeroSplitSegmentComplete(

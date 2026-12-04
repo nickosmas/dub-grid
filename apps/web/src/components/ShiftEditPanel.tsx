@@ -3141,9 +3141,7 @@ export default function ShiftEditPanel({
                             fontWeight: 600,
                           }}
                         >
-                          {targetOption.segmentIndex != null && isSplitTarget
-                            ? `Shift ${targetOption.segmentIndex + 1}: ${optionLabel}`
-                            : optionLabel}
+                          {optionLabel}
                         </span>
                         {timeLabel || focusAreaLabel ? (
                           <span

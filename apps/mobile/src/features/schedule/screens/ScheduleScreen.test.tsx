@@ -886,33 +886,26 @@ describe("ScheduleScreen", () => {
 
     const heroCard = screen.getByTestId("me-hero-card");
 
-    expect(screen.getAllByLabelText("Shift 2").length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).not.toBeInTheDocument();
-    expect(within(heroCard).getByLabelText("Shift 2")).toBeInTheDocument();
-    expect(heroCard).toHaveTextContent("Shift 1");
-    expect(heroCard).toHaveTextContent("Shift 2");
+    // Each shift shows by its own name, never "Shift 1" or "Shift 2".
+    expect(screen.queryByText(/^Shift \d$/)).toBeNull();
+    expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
     expect(heroCard).toHaveTextContent("Starting in 3h");
-    expect(screen.getAllByText("Shift 1").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Shift 2").length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText("Shift 1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(within(heroCard).getByLabelText("Job Lead mentored assignment")).toBeInTheDocument();
     expect(within(heroCard).getByText("Skilled Nursing")).toBeInTheDocument();
     expect(within(heroCard).getByText("Visiting Nursing")).toBeInTheDocument();
     const heroText = heroCard.textContent ?? "";
-    expect(heroText.indexOf("Day Shift")).toBeLessThan(heroText.indexOf("Shift 1"));
-    expect(heroText.indexOf("Shift 1")).toBeLessThan(heroText.indexOf("Nurse"));
+    expect(heroText.indexOf("Day Shift")).toBeLessThan(heroText.indexOf("Nurse"));
     expect(heroText.indexOf("Nurse")).toBeLessThan(heroText.indexOf("Skilled Nursing"));
-    expect(heroText.indexOf("Evening Shift")).toBeLessThan(heroText.indexOf("Shift 2"));
-    expect(heroText.indexOf("Shift 2")).toBeLessThan(heroText.indexOf("Lead"));
+    expect(heroText.indexOf("Evening Shift")).toBeLessThan(heroText.indexOf("Lead"));
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();
     expect(screen.getByText("Desk Shift")).toBeInTheDocument();
     expect(heroCard).toHaveTextContent("Working with");
     expect(heroCard).toHaveTextContent("BS");
     expect(heroCard).not.toHaveTextContent("EP");
     expect(heroCard.textContent?.indexOf("Working with") ?? Number.MAX_SAFE_INTEGER).toBeLessThan(
-      heroCard.textContent?.indexOf("Shift 2") ?? Number.MAX_SAFE_INTEGER,
+      heroCard.textContent?.indexOf("Evening Shift") ?? Number.MAX_SAFE_INTEGER,
     );
     expect(screen.getAllByTestId("split-shift-dashed-divider").length).toBeGreaterThan(0);
     expect(screen.getAllByTestId("upcoming-shift-divider").length).toBeGreaterThan(0);
@@ -1360,12 +1353,12 @@ describe("ScheduleScreen", () => {
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
 
     expect(heroCard.queryByLabelText("Shift edited")).toBeNull();
-    expect(heroCard.getByLabelText("Shift 1")).toBeInTheDocument();
-    expect(heroCard.getByLabelText("Shift 2 · Edited")).toBeInTheDocument();
+    expect(heroCard.queryByLabelText(/^Shift \d/)).toBeNull();
+    expect(heroCard.getAllByLabelText(/Edited/).length).toBeGreaterThan(0);
     expect(heroCard.queryByLabelText(/Previous shift:/)).toBeNull();
     expect(todayRow.queryByLabelText("Shift edited")).toBeNull();
-    expect(todayRow.getByLabelText("Shift 1")).toBeInTheDocument();
-    expect(todayRow.getByLabelText("Shift 2 · Edited")).toBeInTheDocument();
+    expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
+    expect(todayRow.getAllByLabelText(/Edited/).length).toBeGreaterThan(0);
     expect(
       todayRow.getByLabelText(
         "Previous shift: Evening Shift · Skilled Nursing · 2:00 PM - 11:00 PM",
@@ -1433,8 +1426,8 @@ describe("ScheduleScreen", () => {
     const personal = render(<HomeScheduleScreen />);
 
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
-    expect(todayRow.getByLabelText("Shift 1")).toBeInTheDocument();
-    expect(todayRow.getByLabelText("Shift 2 · New")).toBeInTheDocument();
+    expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
+    expect(todayRow.getAllByLabelText(/New/).length).toBeGreaterThan(0);
     expect(todayRow.queryByLabelText(/Edited/)).toBeNull();
     expect(todayRow.queryByLabelText(/Previous shift:/)).toBeNull();
 

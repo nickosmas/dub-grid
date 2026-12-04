@@ -178,10 +178,6 @@ export function getSplitShiftBadgeLabel(count: number): string | null {
   return count > 1 ? `${count} shifts` : null;
 }
 
-export function getSplitShiftSegmentLabel(index: number, count: number): string {
-  return count > 1 ? `Shift ${index + 1}` : "Shift";
-}
-
 /** A calendar's month title, "November" and "2026": the year always follows, lighter, as in Calendar. */
 export function getCalendarMonthTitleParts(monthStart: string): { month: string; year: string } {
   const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(

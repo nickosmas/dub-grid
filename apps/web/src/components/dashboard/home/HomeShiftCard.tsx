@@ -715,17 +715,6 @@ export default function HomeShiftCard({
           const content = (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                {shift.label ? (
-                  <span
-                    style={{
-                      color: "var(--dg-color-text-muted)",
-                      fontSize: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {shift.label}
-                  </span>
-                ) : null}
                 <span
                   style={{
                     color: shift.removed

@@ -1400,7 +1400,6 @@ export default function ShiftDetailScreen({
                                 }
                                 entry={entry}
                                 segmentIndex={segmentIndex}
-                                split={split}
                                 onPress={() =>
                                   setSelectedTargetShift({
                                     employeeId: entry.employeeId,
@@ -1521,7 +1520,6 @@ export default function ShiftDetailScreen({
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
                   pastDayRule={pastDayRule}
-                  showSegmentLabels={false}
                   suppressCountAccessibilityLabel
                   variant="detail"
                 />
@@ -2152,7 +2150,7 @@ function ActionSegmentSelector({
               key={option.segmentIndex}
               active={selectedIndex === option.segmentIndex}
               disabled={optionDisabled}
-              label={`Shift ${option.segmentIndex + 1}: ${getActionSegmentLabel(
+              label={`${getActionSegmentLabel(
                 entry,
                 option.segmentIndex,
               )}${optionDisabled && !disabled ? " · In progress" : ""}`}
@@ -2271,7 +2269,6 @@ function ShiftmateSegmentGroups({
               <View style={styles.shiftmateSegmentTitleRow}>
                 <View style={styles.shiftmateSegmentTitleMeta}>
                   <Text style={styles.shiftmateSegmentTitle}>{group.title}</Text>
-                  <SplitShiftBadge count={groups.length} label={group.label} />
                 </View>
                 {group.timeRange ? (
                   <Text style={styles.shiftmateSegmentTime}>{group.timeRange}</Text>
@@ -2297,7 +2294,7 @@ function ShiftmateSegmentGroups({
               ))}
             </View>
           ) : (
-            <EmptyStateCard compact title={`No one in ${group.label} yet`} />
+            <EmptyStateCard compact title={`No one on ${group.title} yet`} />
           )}
         </View>
       ))}
@@ -2615,7 +2612,6 @@ function SwapOptionCard({
   first,
   onPress,
   segmentIndex = 0,
-  split = false,
 }: {
   entry: MobileScheduleEntry;
   active: boolean;
@@ -2625,8 +2621,6 @@ function SwapOptionCard({
   first: boolean;
   onPress: () => void;
   segmentIndex?: number;
-  /** One of the person's shifts that day, so the row names which. */
-  split?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -2636,11 +2630,7 @@ function SwapOptionCard({
     : getScheduleEntryTitle(entry);
   const shiftLine =
     detailLabel ??
-    [
-      split ? `Shift ${segmentIndex + 1}` : null,
-      shiftName,
-      segment ? getScheduleEntrySegmentTimeRange(segment) : null,
-    ]
+    [shiftName, segment ? getScheduleEntrySegmentTimeRange(segment) : null]
       .filter(Boolean)
       .join(" · ");
   const focusArea = detailLabel ? null : segment?.displayFocusAreaName?.trim() || null;
@@ -2685,7 +2675,6 @@ function ShiftEntrySegmentList({
    */
   showChangeLabels = true,
   pastDayRule,
-  showSegmentLabels = true,
   suppressCountAccessibilityLabel = false,
   variant,
 }: {
@@ -2693,7 +2682,6 @@ function ShiftEntrySegmentList({
   showChangeLabels?: boolean;
   /** Today and whether this viewer sees a past day's changes. */
   pastDayRule?: { today: string; showPastChanges: boolean };
-  showSegmentLabels?: boolean;
   suppressCountAccessibilityLabel?: boolean;
   variant: "detail" | "supporting";
 }) {
@@ -2715,7 +2703,6 @@ function ShiftEntrySegmentList({
             }
           : undefined
       }
-      includeSegmentLabelInStatus={variant === "supporting"}
       renderSegmentChip={(segment) => (
         <DetailJobPill
           chip={buildSegmentJobChip(mobileColors, isDark, segment)}
@@ -2723,7 +2710,6 @@ function ShiftEntrySegmentList({
         />
       )}
       segments={segments}
-      showSegmentLabels={showSegmentLabels}
       showWhenSingle={variant === "supporting"}
       suppressCountAccessibilityLabel={suppressCountAccessibilityLabel}
       variant={variant}
