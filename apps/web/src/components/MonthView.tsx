@@ -70,8 +70,8 @@ const EMPTY_INDICATORS: IndicatorType[] = [];
 const EMPTY_OPEN_SHIFTS: GridOpenShift[] = [];
 /** Below this a cell can't hold three areas, so the calendar grows past the window instead. */
 const MIN_ROW_HEIGHT = 112;
-const ROW_GAP = 6;
-const WEEKDAY_ROW = 24;
+const ROW_GAP = 1;
+const WEEKDAY_ROW = 32;
 const BOTTOM_GUTTER = 16;
 
 /** Keeps the calendar exactly as tall as the window leaves it, once it has room for its rows. */

@@ -203,24 +203,31 @@ export function PersonMonthCalendar({
       </div>
       <div className="dg-card-body dg-no-scrollbar overflow-x-auto">
         <div
-          className="min-w-[700px]"
+          className="min-w-[700px] overflow-hidden rounded-[var(--dg-radius-xl)] border border-[var(--dg-color-border)]"
           role="grid"
           aria-label={MONTH.format(new Date(`${month}-01T00:00:00Z`))}
         >
-          <div role="row" className="grid grid-cols-7 gap-1.5 pb-2">
+          <div
+            role="row"
+            className="grid grid-cols-7 border-b border-[var(--dg-color-border)] py-1.5"
+          >
             {DAY_LABELS.map((label) => (
               <div
                 key={label}
                 role="columnheader"
-                className="text-center text-[13px] font-semibold text-[var(--dg-color-text-secondary)]"
+                className="pl-2.5 text-[12px] font-semibold text-[var(--dg-color-text-muted)]"
               >
                 {label}
               </div>
             ))}
           </div>
-          {weeks.map((week) => (
-            <div key={week[0]} role="row" className="grid grid-cols-7 gap-1.5 pb-1.5">
-              {week.map((day) => {
+          {weeks.map((week, weekIndex) => (
+            <div
+              key={week[0]}
+              role="row"
+              className={`grid grid-cols-7 ${weekIndex > 0 ? "border-t border-[var(--dg-color-border)]" : ""}`}
+            >
+              {week.map((day, dayIndex) => {
                 const inMonth = day.slice(0, 7) === month;
                 const inRange = day >= range.startDate && day <= range.endDate;
                 // The period's days are full strength; the rest of the month shows
@@ -232,56 +239,59 @@ export function PersonMonthCalendar({
                     key={day}
                     role="gridcell"
                     aria-label={day}
-                    className={`flex min-h-[92px] flex-col gap-1 rounded-[var(--dg-radius-md)] border p-1.5 ${
-                      inMonth
-                        ? "border-[var(--dg-color-border-light)] bg-[var(--dg-color-surface)]"
-                        : "border-transparent"
-                    } ${inMonth && !inRange ? "opacity-50" : ""}`}
+                    className={`min-h-[92px] min-w-0 p-1.5 ${
+                      dayIndex > 0 ? "border-l border-[var(--dg-color-border)]" : ""
+                    } ${inMonth ? "bg-[var(--dg-color-surface)]" : "bg-[var(--dg-color-bg-secondary)]"}`}
                   >
-                    <span
-                      className={`dg-tabular-nums inline-flex h-6 w-6 items-center justify-center self-start rounded-full text-[12px] font-semibold ${
-                        isToday
-                          ? "bg-[var(--dg-color-brand)] text-white"
-                          : inMonth
-                            ? "text-[var(--dg-color-text-primary)]"
-                            : "text-[var(--dg-color-text-faint)]"
-                      }`}
+                    {/* Dims what the day holds, not its lines, so the grid stays even. */}
+                    <div
+                      className={`flex flex-col gap-1 ${inMonth && !inRange ? "opacity-50" : ""}`}
                     >
-                      {Number(day.slice(8))}
-                    </span>
-                    {pills.map((pill) => (
-                      <MaybeHint
-                        key={pill.key}
-                        content={[pill.name, pill.detail, pill.focusArea]
-                          .filter(Boolean)
-                          .join(", ")}
+                      <span
+                        className={`dg-tabular-nums inline-flex h-6 w-6 items-center justify-center self-start rounded-full text-[12px] font-semibold ${
+                          isToday
+                            ? "bg-[var(--dg-color-brand)] text-white"
+                            : inMonth
+                              ? "text-[var(--dg-color-text-primary)]"
+                              : "text-[var(--dg-color-text-faint)]"
+                        }`}
                       >
-                        <div
-                          data-calendar-pill=""
-                          // One size for every card, with room for the shift, job and
-                          // focus area each on its own line, so a month reads as an
-                          // even grid.
-                          className="box-border flex h-13 flex-col justify-center rounded-[var(--dg-radius-sm)] px-1.5 leading-[1.25]"
-                          style={{
-                            background: pill.background,
-                            border: pill.border,
-                            color: pill.text,
-                          }}
+                        {Number(day.slice(8))}
+                      </span>
+                      {pills.map((pill) => (
+                        <MaybeHint
+                          key={pill.key}
+                          content={[pill.name, pill.detail, pill.focusArea]
+                            .filter(Boolean)
+                            .join(", ")}
                         >
-                          <div className="truncate text-[length:var(--dg-type-badge-size)] font-semibold">
-                            {pill.name}
-                          </div>
-                          {[pill.detail, pill.focusArea].filter(Boolean).map((line) => (
-                            <div
-                              key={line}
-                              className="truncate text-[length:var(--dg-type-metadata-size)] font-medium opacity-80"
-                            >
-                              {line}
+                          <div
+                            data-calendar-pill=""
+                            // One size for every card, with room for the shift, job and
+                            // focus area each on its own line, so a month reads as an
+                            // even grid.
+                            className="box-border flex h-13 flex-col justify-center rounded-[var(--dg-radius-sm)] px-1.5 leading-[1.25]"
+                            style={{
+                              background: pill.background,
+                              border: pill.border,
+                              color: pill.text,
+                            }}
+                          >
+                            <div className="truncate text-[length:var(--dg-type-badge-size)] font-semibold">
+                              {pill.name}
                             </div>
-                          ))}
-                        </div>
-                      </MaybeHint>
-                    ))}
+                            {[pill.detail, pill.focusArea].filter(Boolean).map((line) => (
+                              <div
+                                key={line}
+                                className="truncate text-[length:var(--dg-type-metadata-size)] font-medium opacity-80"
+                              >
+                                {line}
+                              </div>
+                            ))}
+                          </div>
+                        </MaybeHint>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
