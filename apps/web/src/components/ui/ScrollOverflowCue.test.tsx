@@ -80,6 +80,23 @@ describe("ScrollOverflowCue", () => {
     ).toBeInTheDocument();
   });
 
+  it("goes as soon as the last item shows, ignoring empty space after it", async () => {
+    const scroller = renderOverflowingSurface();
+    // 64px of room after the last item, kept so the cue never covers it.
+    scroller.style.paddingBottom = "64px";
+    await screen.findByRole("button", { name: "Scroll down for more content" });
+
+    // 900 - 64 = 836 of content: at 440 the last item's bottom is just in view.
+    scroller.scrollTop = 440;
+    fireEvent.scroll(scroller);
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Scroll down for more content" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("scrolls the active overlay viewport when selected", async () => {
     const scroller = renderOverflowingSurface();
 

@@ -14,13 +14,11 @@ const PILL: Record<HomeCardTone, { bg: string; fg: string }> = {
 
 function ListCard({
   title,
-  subtitle,
   testId,
   empty,
   children,
 }: {
   title: string;
-  subtitle?: string;
   testId: string;
   empty: string | null;
   children: ReactNode;
@@ -47,11 +45,6 @@ function ListCard({
         >
           {title}
         </h3>
-        {subtitle ? (
-          <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13, marginTop: 2 }}>
-            {subtitle}
-          </div>
-        ) : null}
       </div>
       {empty ? (
         <div
@@ -131,7 +124,6 @@ export default function HomeStaffLists<OpenPayload, AskPayload>({
     >
       <ListCard
         title="Open shifts for you"
-        subtitle="You're qualified and free for these"
         testId="home-open-shifts"
         empty={lists.open.length === 0 ? lists.openEmpty : null}
       >

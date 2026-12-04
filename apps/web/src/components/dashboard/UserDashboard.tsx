@@ -527,6 +527,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       pool.push({
         key: item.key,
         employeeId: item.employeeId,
+        employeeUserId: employeeById.get(item.employeeId)?.userId ?? null,
         employeeName: item.employeeName,
         dateKey: item.dateKey,
         isAbsence: item.segment.isAbsence,
@@ -561,7 +562,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       });
     }
     return pool;
-  }, [allScheduleItems, upcomingAllItems]);
+  }, [allScheduleItems, employeeById, upcomingAllItems]);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const periodDateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
   // The card opens on the current or next shift; a day someone picks, past
@@ -756,6 +757,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         gap: "var(--dg-space-xl)",
         minHeight: 0,
         overflowY: isMobile || isTablet ? undefined : "auto",
+        overscrollBehavior: "contain",
         paddingBottom: 20,
       }}
     >
@@ -920,11 +922,11 @@ export default function UserDashboard(props: DashboardContentProps) {
       onCancelRequest={(requestId) =>
         currentEmpId ? shiftRequests.cancel(requestId, currentEmpId) : Promise.resolve(false)
       }
-      renderNotes={(notes) => (
+      renderNotes={(notes, where) => (
         <ScheduleNotesLine
           marks={notes as ScheduleNoteMark[]}
           indicatorTypes={indicatorTypes}
-          testId="home-shift-card-notes"
+          testId={where === "mate" ? "home-shift-card-mate-notes" : "home-shift-card-notes"}
         />
       )}
       // In Month the card is a popup titled with the day: the popup is the card.
@@ -1067,6 +1069,7 @@ export default function UserDashboard(props: DashboardContentProps) {
           gap: "var(--dg-space-xl)",
           minHeight: 0,
           overflowY: stackLayout ? undefined : "auto",
+          overscrollBehavior: "contain",
           paddingBottom: 20,
         }}
       >
@@ -1156,6 +1159,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               minHeight: 0,
               minWidth: 0,
               overflowY: "auto",
+              overscrollBehavior: "contain",
               marginLeft: -PANE_SCROLL_GUTTER,
               paddingLeft: PANE_SCROLL_GUTTER,
               paddingRight: PANE_SCROLL_GUTTER,
