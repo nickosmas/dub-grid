@@ -957,7 +957,7 @@ export function MeHeroCard({
                 ) : null}
                 {heroChangeLabel ? (
                   <View style={styles.meHeroTitleBadgeSlot}>
-                    <ShiftChangeBadge change={heroChange} inverse={inverse} />
+                    <ShiftChangeBadge change={heroChange} />
                   </View>
                 ) : null}
               </View>
@@ -986,7 +986,7 @@ export function MeHeroCard({
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
             {heroChangeLabel ? (
               <View style={styles.meHeroTitleBadgeSlot}>
-                <ShiftChangeBadge change={heroChange} inverse={inverse} />
+                <ShiftChangeBadge change={heroChange} />
               </View>
             ) : null}
           </View>
@@ -1056,10 +1056,8 @@ export function MeHeroCard({
               currentTime,
             )?.label ?? null
           }
-          getSegmentStatusLabel={(segment) =>
-            getShiftChangeLabel(
-              visibleDayChange(getScheduleEntrySegmentChange(featuredItem.entry, segment), heroDay),
-            )
+          getSegmentChange={(segment) =>
+            visibleDayChange(getScheduleEntrySegmentChange(featuredItem.entry, segment), heroDay)
           }
           segmentLabelTotalCount={splitShiftCount}
           segments={heroSplitSegments.segments}

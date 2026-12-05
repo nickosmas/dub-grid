@@ -4,12 +4,11 @@ import { StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { Chip } from "../../../shared/components/Chip";
-import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
+import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
+import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
 import { getScheduleEntrySegmentTimeRange, getSplitShiftBadgeLabel } from "../lib/schedule";
-import { HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 import {
   mobileOnAccent,
-  mobileRadii,
   mobileText,
   mobileTextWeighted,
   type MobileColors,
@@ -21,50 +20,32 @@ type SplitShiftVariant = "compact" | "hero" | "detail" | "supporting";
 const SPLIT_SHIFT_DIVIDER_DASHES = Array.from({ length: 18 });
 
 /**
- * The "also on another shift" tag. Off the hero it is the shared `Chip`, so it
- * sits beside a change chip or a role pill as one family rather than a third
- * bordered box; `inverse` keeps the hero gradient's translucent version.
+ * The "also on another shift" tag: the shared `Chip`, with no icon, so it sits
+ * beside a role pill as one family rather than a third bordered box.
  */
 export function SplitShiftBadge({
   count,
-  inverse = false,
   label: customLabel,
 }: {
   count: number;
-  inverse?: boolean;
   label?: string | null;
 }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const label = customLabel ?? getSplitShiftBadgeLabel(count);
   if (!label) {
     return null;
   }
 
-  const accessibilityLabel = customLabel ? label : `Multiple shifts, ${label}`;
-
-  if (!inverse) {
-    return (
-      <Chip accessibilityLabel={accessibilityLabel} icon="layers-outline" tone="brand">
-        {label}
-      </Chip>
-    );
-  }
-
   return (
-    <View accessibilityLabel={accessibilityLabel} style={[styles.badge, styles.badgeInverse]}>
-      <Ionicons color={mobileColors.textInverse} name="layers-outline" size={15} />
-      <Text fit="compact" style={[styles.badgeText, styles.badgeTextInverse]}>
-        {label}
-      </Text>
-    </View>
+    <Chip accessibilityLabel={customLabel ? label : `Multiple shifts, ${label}`} tone="brand">
+      {label}
+    </Chip>
   );
 }
 
 export function SplitShiftSegmentList({
   dashedDividers = false,
   getSegmentTimingLabel,
-  getSegmentStatusLabel,
+  getSegmentChange,
   inverse = false,
   leadingDivider = false,
   renderSegmentChip,
@@ -77,7 +58,11 @@ export function SplitShiftSegmentList({
 }: {
   dashedDividers?: boolean;
   getSegmentTimingLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
-  getSegmentStatusLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
+  /** The change a shift's own pill shows; null shows none. */
+  getSegmentChange?: (
+    segment: MobileScheduleEntrySegment,
+    index: number,
+  ) => MobileScheduleEntry["change"];
   inverse?: boolean;
   leadingDivider?: boolean;
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
@@ -119,7 +104,8 @@ export function SplitShiftSegmentList({
         const title = segment.shiftName?.trim() || segment.label?.trim() || "Shift";
         const timeRange = getScheduleEntrySegmentTimeRange(segment);
         const timingLabel = getSegmentTimingLabel?.(segment, index) ?? null;
-        const statusLabel = getSegmentStatusLabel?.(segment, index) ?? null;
+        const change = getSegmentChange?.(segment, index) ?? null;
+        const hasChange = getShiftChangeLabel(change) !== null;
         const chip = renderSegmentChip?.(segment, index) ?? null;
         const heroCaption = getHeroSegmentCaption(segment);
         const focusAreaName =
@@ -160,13 +146,7 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      {statusLabel ? (
-                        <SplitShiftBadge
-                          count={labelTotalCount}
-                          inverse={inverse}
-                          label={statusLabel}
-                        />
-                      ) : null}
+                      {hasChange ? <ShiftChangeBadge change={change} /> : null}
                     </View>
                     {chip ? <View style={styles.segmentHeroChipRow}>{chip}</View> : null}
                     {!chip && heroCaption ? (
@@ -247,9 +227,7 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      {statusLabel ? (
-                        <SplitShiftBadge count={labelTotalCount} label={statusLabel} />
-                      ) : null}
+                      {hasChange ? <ShiftChangeBadge change={change} /> : null}
                     </View>
                     {chip ? <View style={styles.segmentChipRow}>{chip}</View> : null}
                   </View>
@@ -349,26 +327,6 @@ function SplitShiftDashedDivider({ inverse }: { inverse: boolean }) {
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    badge: {
-      alignSelf: "flex-start",
-      alignItems: "center",
-      borderRadius: mobileRadii.pill,
-      flexDirection: "row",
-      gap: mobileSpace.xs,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.xs,
-    },
-    badgeInverse: {
-      backgroundColor: HERO_INVERSE_CHIP_FILL,
-    },
-    badgeText: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.brand,
-      textTransform: "none",
-    },
-    badgeTextInverse: {
-      color: mobileColors.textInverse,
-    },
     segmentList: {
       gap: mobileSpace.md,
     },
