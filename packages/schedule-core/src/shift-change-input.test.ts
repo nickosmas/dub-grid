@@ -5,6 +5,7 @@ import {
   isSameCellState,
   selectOriginalCellChange,
   splitSegmentTimes,
+  withoutFirstPublication,
   type ShiftChangeResolvers,
   type ShiftChangeSegmentDefinition,
 } from "./shift-change-input";
@@ -278,5 +279,26 @@ describe("selectOriginalCellChange", () => {
       toState: night,
     });
     expect(selectOriginalCellChange([])).toBeNull();
+  });
+});
+
+describe("withoutFirstPublication", () => {
+  const first = { kind: "new", isNewAddition: false, id: "first" };
+  const later = { kind: "modified", id: "later" };
+
+  it("starts from what the period's first publish put on the day", () => {
+    expect(withoutFirstPublication([first, later])).toEqual([later]);
+  });
+
+  it("keeps a shift added to a day that was already published, or not known to be first", () => {
+    const added = { kind: "new", isNewAddition: true, id: "added" };
+    const unknown = { kind: "new", id: "unknown" };
+    expect(withoutFirstPublication([added, later])).toEqual([added, later]);
+    expect(withoutFirstPublication([unknown, later])).toEqual([unknown, later]);
+  });
+
+  it("keeps a first publication that nothing followed", () => {
+    expect(withoutFirstPublication([first])).toEqual([first]);
+    expect(withoutFirstPublication([])).toEqual([]);
   });
 });
