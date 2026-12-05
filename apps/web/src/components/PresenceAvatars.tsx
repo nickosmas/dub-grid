@@ -34,12 +34,13 @@ function displayPresenceName(user: OnlineUser): string {
 function Avatar({
   user,
   size,
-  showStatusDot,
+  stacked,
   avatarColor,
 }: {
   user: OnlineUser;
   size: number;
-  showStatusDot: boolean;
+  /** In the overlapping stack: no outline, and a dot only while a cell is open. */
+  stacked: boolean;
   avatarColor?: number;
 }) {
   const tone = useAvatarTone(user.userId, user.avatarColor ?? avatarColor);
@@ -53,7 +54,8 @@ function Avatar({
         boxSizing: "border-box",
         borderRadius: "50%",
         background: tone.backgroundColor,
-        border: `1px solid ${tone.borderColor}`,
+        // A tinted outline left a sliver of color along every cut in the stack.
+        border: stacked ? "none" : `1px solid ${tone.borderColor}`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -62,7 +64,7 @@ function Avatar({
       }}
     >
       {getAvatarInitials(user.userName)}
-      {showStatusDot && (
+      {stacked && user.editingCell && (
         <span
           style={{
             position: "absolute",
@@ -71,8 +73,8 @@ function Avatar({
             width: 8,
             height: 8,
             borderRadius: "50%",
-            background: user.editingCell ? "var(--dg-color-brand)" : "var(--dg-color-success)",
-            border: "2px solid var(--dg-color-surface)",
+            background: "var(--dg-color-brand)",
+            border: "2px solid var(--dg-color-bg)",
           }}
         />
       )}
@@ -198,19 +200,17 @@ export default function PresenceAvatars({
             setTooltipPos(null);
           }}
           style={{
-            marginLeft: i === 0 ? 0 : -8,
-            border: "2px solid var(--dg-color-surface)",
+            marginLeft: i === 0 ? 0 : -10,
+            // The cut is the toolbar's own background, so it reads as a gap.
+            border: "2px solid var(--dg-color-bg)",
             borderRadius: "50%",
             cursor: "default",
+            position: "relative",
+            // The first person reads whole; each next face tucks behind.
             zIndex: MAX_VISIBLE - i,
           }}
         >
-          <Avatar
-            user={user}
-            size={28}
-            showStatusDot
-            avatarColor={avatarColors?.get(user.userId)}
-          />
+          <Avatar user={user} size={28} stacked avatarColor={avatarColors?.get(user.userId)} />
         </div>
       ))}
 
@@ -228,8 +228,9 @@ export default function PresenceAvatars({
             fontWeight: 700,
             color: "var(--dg-color-text-muted)",
             flexShrink: 0,
-            marginLeft: -8,
-            border: "2px solid var(--dg-color-surface)",
+            marginLeft: -10,
+            border: "2px solid var(--dg-color-bg)",
+            position: "relative",
             zIndex: 0,
           }}
         >
@@ -284,7 +285,7 @@ export default function PresenceAvatars({
                     <Avatar
                       user={user}
                       size={28}
-                      showStatusDot={false}
+                      stacked={false}
                       avatarColor={avatarColors?.get(user.userId)}
                     />
                     <div style={{ minWidth: 0, flex: 1 }}>
