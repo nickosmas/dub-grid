@@ -138,4 +138,23 @@ describe("buildHomeMonthLegend", () => {
       ["Vacation", "2 days"],
     ]);
   });
+
+  it("names each shift's schedule area, and the same shift in two areas is two rows", () => {
+    expect(
+      buildHomeMonthLegend({
+        monthKey: "2026-12-01",
+        items: [
+          item("2026-12-01", { focusAreaName: "Skilled Nursing" }),
+          item("2026-12-02", { focusAreaName: "Skilled Nursing" }),
+          item("2026-12-03", { focusAreaName: "Sheltered Care" }),
+          vacation("2026-12-10"),
+        ],
+        absenceNameById: names,
+      }).map((row) => [row.name, row.area, row.count]),
+    ).toEqual([
+      ["Day Shift", "Skilled Nursing", "2 · 16h"],
+      ["Day Shift", "Sheltered Care", "1 · 8h"],
+      ["Vacation", null, "1 day"],
+    ]);
+  });
 });
