@@ -5,14 +5,20 @@ description: "Give people a regular weekly pattern, repeat a single shift, and f
 
 DubGrid has two ways to schedule shifts that repeat:
 
-- A **recurring schedule** is a person's regular week: which shift they work on each day from Sunday to Saturday. It doesn't change the schedule until you apply it.
+- A **recurring schedule** is a person's regular week: which shifts they work, or which absence they take, on each day from Sunday to Saturday. It doesn't change the schedule until you apply it.
 - A **repeating shift** is one shift or absence set to repeat on the schedule itself, daily, weekly, or every two weeks.
 
 ## Recurring schedules
 
 Open **People** and select the **Recurring Shifts** tab. The grid shows each person's regular week, Sunday to Saturday. A person's own recurring schedule also appears on their profile under **Recurring schedule**.
 
-If you can manage recurring schedules, change the cells, then:
+If you can manage recurring schedules, select a cell to choose that day:
+
+- Pick a shift, or two for a double shift such as Day and Evening. They show in time order. A shift that would overlap the first one is listed under **Can't be added**.
+- Pick an absence to make the day an absence. It replaces any shifts. A recurring day never holds a shift and an absence together.
+- **Clear selection** empties the day, and **Done** closes the picker.
+
+Then:
 
 - **Save Draft** keeps your changes to finish later.
 - **Save** applies them after you confirm **Save Recurring Schedule Changes?**.
@@ -20,11 +26,11 @@ If you can manage recurring schedules, change the cells, then:
 
 ## Filling the schedule from recurring schedules
 
-On the **Schedule** tab, open **More tools** and select **Fill from Recurring Schedules**. DubGrid counts the empty slots in the period on screen that recurring schedules would fill and asks **Fill from Recurring Schedules?**. Select **Fill**.
+On the **Schedule** tab, open **More tools** and select **Fill from Recurring Schedules**. DubGrid counts the empty slots in the period on screen that recurring schedules would fill and asks to fill them, such as **Fill 4 empty slots from recurring schedules?**. When some days a recurring schedule covers already have something on them, it says how many it skips, such as "2 days skipped: already scheduled." Select **Fill**.
 
 It only fills empty slots: it never overwrites a shift already on the schedule. Everything it adds is a draft, so review it and [publish](/features/draft-publish) when you're ready.
 
-It leaves a cell as it is when it already has a visible entry, the day was removed in the draft, the day is before today (past days are [corrected](/features/schedule-grid) instead), the recurring pattern is outside its effective date range, it refers to an archived shift, job, or absence type, or it's a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) while those are turned off. Review the resulting coverage gaps instead of assuming every recurring pattern was applied.
+It leaves a cell as it is when it already has a visible entry, the day was removed in the draft, the day is before today (past days are [corrected](/features/schedule-grid) instead), the recurring pattern is outside its effective date range, it refers to an archived shift, job, or absence type, or it's a [shift without a job](/configuration/shifts-jobs-and-absences#turning-off-shifts-without-a-job) while those are turned off. A day is also skipped when its shifts would overlap a shift the day before or after, and the result says how many. Review the resulting coverage gaps instead of assuming every recurring pattern was applied.
 
 The [Schedule Builder](/features/coverage-and-open-shifts#auto-build) starts every build the same way, filling empty cells from recurring schedules by the same rules, before it fills the shifts still short.
 

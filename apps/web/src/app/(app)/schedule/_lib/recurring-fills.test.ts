@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { RecurringShift, ScheduleCellInput, ScheduleCellStateEntry } from "@/types";
-import { planRecurringFills, type RecurringFillInput } from "./recurring-fills";
+import {
+  planRecurringFillReport,
+  planRecurringFills,
+  recurringOverlapSkippedLine,
+  recurringSkippedLine,
+  type RecurringFillInput,
+} from "./recurring-fills";
 
 const DAY_SHIFT = 2;
+const EVENING_SHIFT = 3;
 const NURSE = 5;
 const SICK = 7;
 const worked: ScheduleCellInput = {
@@ -140,5 +147,84 @@ describe("planRecurringFills", () => {
     expect(
       fill({ recurringShifts: everyWeekday, schedulableOn }).map((planned) => planned.dateKey),
     ).toEqual(["2026-10-28", "2026-10-29"]);
+  });
+
+  it("fills a double shift with both shifts", () => {
+    const double: ScheduleCellInput = {
+      ...worked,
+      segments: [
+        { shiftId: DAY_SHIFT, jobId: NURSE, position: 0, isMentored: false },
+        { shiftId: EVENING_SHIFT, jobId: NURSE, position: 1, isMentored: false },
+      ],
+    };
+    expect(
+      fill({
+        recurringShifts: [recurring({ dayOfWeek: 1, input: double })],
+        activeShiftIds: new Set([DAY_SHIFT, EVENING_SHIFT]),
+      }),
+    ).toEqual([{ employeeId: "ana", dateKey: "2026-10-26", input: double }]);
+  });
+});
+
+describe("planRecurringFillReport", () => {
+  const report = (overrides: Partial<RecurringFillInput> = {}) =>
+    planRecurringFillReport({
+      recurringShifts: [recurring({ dayOfWeek: 1 }), recurring({ dayOfWeek: 2 })],
+      shifts: {},
+      startDate: new Date(2026, 9, 25),
+      endDate: new Date(2026, 9, 31),
+      activeShiftIds: new Set([DAY_SHIFT]),
+      activeJobIds: new Set([NURSE]),
+      activeAbsenceTypeIds: new Set([SICK]),
+      ...overrides,
+    });
+
+  it("counts a day that already has something as skipped, not filled", () => {
+    const result = report({ shifts: { "ana_2026-10-26": entry() } });
+    expect(result.fills.map((planned) => planned.dateKey)).toEqual(["2026-10-27"]);
+    expect(result.skippedOccupied).toEqual([{ employeeId: "ana", dateKey: "2026-10-26" }]);
+  });
+
+  it("counts a day the draft cleared as skipped", () => {
+    const removed = entry({ isDraft: true, draftKind: "deleted", isDelete: true });
+    expect(report({ shifts: { "ana_2026-10-27": removed } }).skippedOccupied).toEqual([
+      { employeeId: "ana", dateKey: "2026-10-27" },
+    ]);
+  });
+
+  it("neither fills nor counts a past day", () => {
+    const result = report({ shifts: { "ana_2026-10-26": entry() }, fromDateKey: "2026-10-27" });
+    expect(result.fills.map((planned) => planned.dateKey)).toEqual(["2026-10-27"]);
+    expect(result.skippedOccupied).toEqual([]);
+  });
+
+  it("does not count a day the person can't be scheduled", () => {
+    const result = report({
+      shifts: { "ana_2026-10-26": entry() },
+      schedulableOn: (_employeeId, dateKey) => dateKey !== "2026-10-26",
+    });
+    expect(result.skippedOccupied).toEqual([]);
+  });
+
+  it("does not count an occupied day no schedule matches", () => {
+    expect(report({ shifts: { "ana_2026-10-28": entry() } }).skippedOccupied).toEqual([]);
+  });
+});
+
+describe("recurringSkippedLine", () => {
+  it("names the days skipped", () => {
+    expect(recurringSkippedLine(1)).toBe("1 day skipped: already scheduled.");
+    expect(recurringSkippedLine(6)).toBe("6 days skipped: already scheduled.");
+  });
+});
+
+describe("recurringOverlapSkippedLine", () => {
+  it("says why the days were skipped", () => {
+    expect(recurringOverlapSkippedLine(1)).toBe(
+      "1 day skipped: it would overlap a shift the day before or after.",
+    );
+    expect(recurringOverlapSkippedLine(2)).toBe(
+      "2 days skipped: they would overlap a shift the day before or after.",
+    );
   });
 });

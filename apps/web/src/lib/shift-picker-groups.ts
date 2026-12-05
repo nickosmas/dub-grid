@@ -48,9 +48,11 @@ export function secondShiftClash(
   candidate: SecondShiftCandidate,
   working: WorkingShift,
   date: string | null | undefined,
+  planned = false,
 ): string | null {
   if (candidate.shiftId != null && candidate.shiftId === working.shiftId) {
-    return "Already working this shift";
+    // A recurring schedule is a plan, so nobody is working it yet.
+    return planned ? "Already picked this shift" : "Already working this shift";
   }
   if (!candidate.startTime || !candidate.endTime || !working.start || !working.end) return null;
   // Stored times may carry seconds; the overlap check compares "HH:MM" strings.
