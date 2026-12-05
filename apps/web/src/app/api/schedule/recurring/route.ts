@@ -51,7 +51,8 @@ function logScheduleAudit(
   });
 }
 
-// Recurring shifts don't take a worked shift plus an absence yet (item 45a).
+// A recurring schedule is a plan, and an absence beside a shift records time
+// someone missed on one day (item 50), so it never repeats.
 const RECURRING_REST_OF_DAY_ABSENCE_ERROR = "A recurring shift can't include an absence beside it.";
 
 const mapEntrySchema = z.array(z.tuple([z.number().int(), z.string()]));

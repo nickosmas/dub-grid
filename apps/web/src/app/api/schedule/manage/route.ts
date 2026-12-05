@@ -2638,6 +2638,7 @@ export async function POST(req: NextRequest) {
           label: string;
           absenceTypeId?: number;
         }> = [];
+        const skipped: Array<{ empId: string; date: string }> = [];
 
         const writeJobs: Array<() => Promise<void>> = [];
 
@@ -2685,13 +2686,23 @@ export async function POST(req: NextRequest) {
             });
 
             writeJobs.push(async () => {
-              await writeShiftSnapshot(auth.userClient, {
-                orgId: data.orgId,
-                employeeId: template.emp_id,
-                date: dateKey,
-                state: normalizedInput,
-                expectedVersion: existingCell?.version,
-              });
+              try {
+                await writeShiftSnapshot(auth.userClient, {
+                  orgId: data.orgId,
+                  employeeId: template.emp_id,
+                  date: dateKey,
+                  state: normalizedInput,
+                  expectedVersion: existingCell?.version,
+                });
+              } catch (error) {
+                // A double shift can overlap the day before or after: that day
+                // is skipped, not the rest of the fill.
+                if (isOverlapConflictError(error)) {
+                  skipped.push({ empId: template.emp_id, date: dateKey });
+                  return;
+                }
+                throw error;
+              }
 
               if (normalizedInput.kind === "absence") {
                 const absenceTypeId = normalizedInput.absenceTypeId ?? null;
@@ -2745,7 +2756,7 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        return NextResponse.json({ generated });
+        return NextResponse.json({ generated, skipped });
       }
 
       case "upsertScheduleNote": {
