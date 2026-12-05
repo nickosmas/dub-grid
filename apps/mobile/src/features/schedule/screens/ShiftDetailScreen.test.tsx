@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
@@ -1152,6 +1152,99 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByLabelText("Previous shift Admin")).toHaveTextContent("Admin");
     expect(screen.getByLabelText("Previous shift Admin")).not.toHaveTextContent("ICU");
     expect(screen.getByLabelText("Previous shift Day Shift")).toHaveTextContent("Emergency");
+  });
+
+  it("puts each of two shifts' status on the shift itself, with the bar on the one on duty", () => {
+    const order = (text: string, ...words: string[]) =>
+      words.every(
+        (word, index) => index === 0 || text.indexOf(words[index - 1]!) < text.indexOf(word),
+      );
+    const segments = [
+      {
+        shiftId: 1,
+        shiftName: "Day Shift",
+        startTime: "07:30:00",
+        endTime: "15:30:00",
+        displayFocusAreaName: "ICU",
+      },
+      {
+        shiftId: 2,
+        shiftName: "Evening Shift",
+        startTime: "15:30:00",
+        endTime: "23:30:00",
+        displayFocusAreaName: "ICU",
+      },
+    ];
+    const selectedEntry = {
+      employeeId: "emp-1",
+      employeeName: "Alex Kim",
+      date: "2026-04-16",
+      state: {
+        kind: "worked",
+        segments: [
+          { shiftId: 1, jobId: null, position: 0 },
+          { shiftId: 2, jobId: null, position: 1 },
+        ],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      presentation: {
+        label: "Day Shift",
+        shiftName: "Day Shift",
+        startTime: "07:30:00",
+        endTime: "23:30:00",
+        segments,
+      },
+      change: null,
+      publishedAt: null,
+      publishedByName: null,
+      indicators: [],
+    };
+    useQuery.mockImplementation(() => ({
+      data: { entries: [selectedEntry] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
+
+    // The day before: the first shift is next, the second only scheduled.
+    render(<ShiftDetailScreen />);
+    let card = screen.getByTestId("shift-detail-card");
+    expect(
+      order(
+        card.textContent ?? "",
+        "2 shifts",
+        "Upcoming",
+        "Day Shift",
+        "Scheduled",
+        "Evening Shift",
+      ),
+    ).toBe(true);
+    expect(within(card).queryByText("On duty")).toBeNull();
+    expect(within(card).queryByTestId("shift-progress-bar")).toBeNull();
+
+    // 10:00 AM on the day, Los Angeles: the Day Shift is on duty, with its bar.
+    cleanup();
+    vi.setSystemTime(new Date("2026-04-16T17:00:00.000Z"));
+    render(<ShiftDetailScreen />);
+    card = screen.getByTestId("shift-detail-card");
+    expect(
+      order(
+        card.textContent ?? "",
+        "2 shifts",
+        "On duty",
+        "Day Shift",
+        "Upcoming",
+        "Evening Shift",
+      ),
+    ).toBe(true);
+    expect(within(card).getAllByText("On duty")).toHaveLength(1);
+    expect(within(card).getAllByTestId("shift-progress-bar")).toHaveLength(1);
   });
 
   it("merges the edited status into only the affected double-shift detail segment", () => {

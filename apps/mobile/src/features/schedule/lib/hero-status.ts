@@ -56,3 +56,32 @@ export function showsHeroStatus(
 ): boolean {
   return !(status === "scheduled" && date <= todayDate);
 }
+
+/**
+ * Each shift's own status on a day with more than one, so the card can say
+ * which one is on duty. A break between them reads as neither on duty, and
+ * only one reads Upcoming: when the next shift isn't known, the first that
+ * hasn't started.
+ */
+export function getSegmentHeroStatuses({
+  segments,
+  date,
+  todayDate,
+  now,
+  nextShift,
+}: {
+  segments: ReadonlyArray<{ start: string | null; end: string | null }>;
+  date: string;
+  todayDate: string;
+  now: string;
+  nextShift?: NextShiftStart | null;
+}): HeroStatus[] {
+  let upcomingTaken = false;
+  return segments.map(({ start, end }) => {
+    const status = getHeroStatus({ isAbsence: false, date, start, end, todayDate, now, nextShift });
+    if (status !== "upcoming") return status;
+    if (upcomingTaken) return "scheduled";
+    upcomingTaken = true;
+    return status;
+  });
+}
