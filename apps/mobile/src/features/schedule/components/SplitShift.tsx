@@ -50,6 +50,7 @@ export function SplitShiftSegmentList({
   leadingDivider = false,
   renderSegmentChip,
   renderSegmentFooter,
+  renderSegmentHeader,
   segmentLabelTotalCount,
   segments,
   showWhenSingle = false,
@@ -68,6 +69,8 @@ export function SplitShiftSegmentList({
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   /** Under a shift's own lines, such as the bar of a shift partly called off. */
   renderSegmentFooter?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
+  /** Above a shift's name, such as its own On duty or Upcoming. */
+  renderSegmentHeader?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
   segmentLabelTotalCount?: number;
   segments: ReadonlyArray<MobileScheduleEntrySegment>;
   showWhenSingle?: boolean;
@@ -107,6 +110,7 @@ export function SplitShiftSegmentList({
         const change = getSegmentChange?.(segment, index) ?? null;
         const hasChange = getShiftChangeLabel(change) !== null;
         const chip = renderSegmentChip?.(segment, index) ?? null;
+        const header = renderSegmentHeader?.(segment, index) ?? null;
         const heroCaption = getHeroSegmentCaption(segment);
         const focusAreaName =
           segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
@@ -132,6 +136,7 @@ export function SplitShiftSegmentList({
               {isHero ? (
                 <View style={styles.segmentHeroBody}>
                   <View style={styles.segmentHeroShiftGroup}>
+                    {header}
                     <View style={styles.segmentHeroTitleRow}>
                       {/* Two lines rather than shrink-to-fit: with a raised text
                           size the shrink undid the reader's setting and left a
@@ -214,6 +219,7 @@ export function SplitShiftSegmentList({
               ) : (
                 <>
                   <View style={styles.segmentShiftGroup}>
+                    {header}
                     <View style={styles.segmentTitleRow}>
                       <Text
                         numberOfLines={2}
