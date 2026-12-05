@@ -17,7 +17,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { HERO_INVERSE_CHIP_BORDER, HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
+import { HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 import { SCHEDULE_DATE_TILE_MIN_WIDTH } from "../components/ScheduleDateTile";
 
 /**
@@ -42,14 +42,14 @@ const pressableBleed = {
 export const OPEN_SHIFT_CARD_MIN_HEIGHT = 180;
 /**
  * The hero's collaborator stack: each avatar sits in a frame painted the
- * block's own navy, and the frame is exactly the avatar plus the ring, so
- * where frames overlap the ring reads as a clean cut-out of the neighbour.
- * The old 42pt frame held a 38pt avatar behind 4pt of padding, which left
- * 34pt of room: every avatar spilled out of its own ring off-centre and the
- * cut-outs became uneven crescents.
+ * block's own color, and the frame is exactly the avatar plus the ring, so
+ * where frames overlap the ring reads as a clean 2pt cut of the neighbour.
+ * Avatars carry no outline here: a tinted edge left a sliver of color along
+ * every cut (owner, 2026-12-04, direction A of the "Overlapping avatars"
+ * canvas). Faces sit 28pt apart, center to center.
  */
-export const ME_HERO_AVATAR_SIZE = 38;
-export const ME_HERO_AVATAR_RING = 3;
+export const ME_HERO_AVATAR_SIZE = 36;
+export const ME_HERO_AVATAR_RING = 2;
 export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
 export const ME_HERO_AVATAR_FRAME_OVERLAP = -12;
 // The hero's corners curve around the same centres as the date tile's: card
@@ -444,23 +444,21 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: ME_HERO_AVATAR_SIZE,
       height: ME_HERO_AVATAR_SIZE,
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
     meHeroCollaboratorAvatarText: {
       ...mobileAvatarText(ME_HERO_AVATAR_SIZE),
     },
-    // A pale disc reads on the light navy block, but the same grey vanished
-    // against the dark theme's deeper navy, so dark mode lightens the block
-    // like the hero's other chips instead.
+    // With no outline the light disc takes the border grey, which reads on
+    // both the navy block and the pale surface one. A grey vanished against
+    // the dark theme's deeper navy, so dark mode lightens the block like the
+    // hero's other chips instead.
     meHeroCollaboratorOverflow: {
       width: ME_HERO_AVATAR_SIZE,
       height: ME_HERO_AVATAR_SIZE,
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      borderWidth: 1,
-      borderColor: isDark ? HERO_INVERSE_CHIP_BORDER : mobileColors.borderSubtle,
-      backgroundColor: isDark ? HERO_INVERSE_CHIP_FILL : mobileColors.surfaceSecondary,
+      backgroundColor: isDark ? HERO_INVERSE_CHIP_FILL : mobileColors.borderSubtle,
       alignItems: "center",
       justifyContent: "center",
     },
