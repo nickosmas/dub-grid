@@ -1139,8 +1139,7 @@ describe("ShiftDetailScreen", () => {
 
     expect(detailCard).toHaveTextContent("Day Shift");
     expect(detailCard).toHaveTextContent("Evening Shift");
-    expect(within(detailCard).getAllByLabelText("Edited")).toHaveLength(2);
-    expect(within(detailCard).queryByLabelText("Shift edited")).toBeNull();
+    expect(within(detailCard).getAllByLabelText("Shift changed")).toHaveLength(2);
     expect(screen.getAllByText("7:30 AM - 3:30 PM").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3:30 PM - 11:30 PM").length).toBeGreaterThan(0);
     expect(screen.getByText("Bri Shaw")).toBeInTheDocument();
@@ -1246,9 +1245,7 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     const detailCard = within(screen.getByTestId("shift-detail-card"));
-    expect(detailCard.getByLabelText("Edited")).toBeInTheDocument();
-    expect(detailCard.queryAllByLabelText("Edited")).toHaveLength(1);
-    expect(detailCard.queryByLabelText("Shift edited")).toBeNull();
+    expect(detailCard.queryAllByLabelText("Shift changed")).toHaveLength(1);
     expect(detailCard.getByLabelText("Job Lead")).toBeInTheDocument();
     expect(detailCard.getByText("ICU")).toBeInTheDocument();
     expect(detailCard.getByText("Emergency")).toBeInTheDocument();
@@ -1325,9 +1322,8 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     const detailCard = within(screen.getByTestId("shift-detail-card"));
-    expect(detailCard.queryAllByLabelText("New")).toHaveLength(1);
-    expect(detailCard.queryByLabelText("Edited")).toBeNull();
-    expect(detailCard.queryByLabelText("Shift edited")).toBeNull();
+    expect(detailCard.queryAllByLabelText("Shift new")).toHaveLength(1);
+    expect(detailCard.queryByLabelText("Shift changed")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "View previous shift" }));
 
