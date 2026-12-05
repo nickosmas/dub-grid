@@ -112,7 +112,7 @@ describe("CoverShiftsPreview", () => {
     expect(screen.getByRole("button", { name: "Claim", hidden: true })).toBeInTheDocument();
   });
 
-  it("adds a teammate's swap to answer and your own call-off waiting for a manager", () => {
+  it("adds a teammate's swap to answer, and nothing more", () => {
     render(<CoverShiftsPreview />);
 
     expect(screen.getByText("Chloe Park").parentElement).toHaveTextContent(
@@ -123,13 +123,10 @@ describe("CoverShiftsPreview", () => {
     expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
 
-    expect(screen.getByText("You").parentElement).toHaveTextContent(
-      "You asked to call off this shift",
-    );
-    expect(screen.getByText("Pending approval")).toBeInTheDocument();
+    expect(screen.queryByText("Pending approval")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Cancel request", hidden: true }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Cancel request", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("leaves the page title and tab strip behind", () => {

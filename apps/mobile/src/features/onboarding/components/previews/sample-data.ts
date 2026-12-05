@@ -178,13 +178,3 @@ export function buildPreviewSwapRequest(today: string): MobileShiftRequest {
     targetPresentation: buildDayShiftPresentation(1, "Sheltered Care"),
   });
 }
-
-/** Your own call-off, waiting for a manager. */
-export function buildPreviewCallOffRequest(today: string): MobileShiftRequest {
-  return buildPreviewRequest({
-    id: "00000000-0000-4000-8000-000000000011",
-    type: "calloff",
-    status: "pending_approval",
-    requesterShiftDate: addDaysToIsoDate(today, 5),
-  });
-}

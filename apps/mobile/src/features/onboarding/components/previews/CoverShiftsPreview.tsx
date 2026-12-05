@@ -8,7 +8,6 @@ import { OnboardingPreviewStage } from "./OnboardingPreviewStage";
 import {
   PREVIEW_EMPLOYEE_ID,
   PREVIEW_REQUEST_EMPLOYEE_ID,
-  buildPreviewCallOffRequest,
   buildPreviewOpenShift,
   buildPreviewSwapRequest,
   getPreviewToday,
@@ -17,10 +16,10 @@ import {
 const noop = () => undefined;
 
 /**
- * The three things the slide names, as the Requests tab draws them
- * (`shift-requests/screens/RequestsScreen.tsx`): an open shift to claim, a
- * teammate's swap waiting on you, and your own call-off waiting for a
- * manager. The page's title and tab strip stay behind.
+ * Two of the things the slide names, as the Requests tab draws them
+ * (`shift-requests/screens/RequestsScreen.tsx`): an open shift to claim and
+ * a teammate's swap waiting on you. Two, so they fit the slide at full size;
+ * the page's title and tab strip stay behind.
  */
 export function CoverShiftsPreview() {
   const mobileColors = useMobileColors();
@@ -29,13 +28,9 @@ export function CoverShiftsPreview() {
     () => createRequestsStyles(mobileColors, isDark),
     [mobileColors, isDark],
   );
-  const { openShift, swap, callOff } = useMemo(() => {
+  const { openShift, swap } = useMemo(() => {
     const today = getPreviewToday();
-    return {
-      openShift: buildPreviewOpenShift(today),
-      swap: buildPreviewSwapRequest(today),
-      callOff: buildPreviewCallOffRequest(today),
-    };
+    return { openShift: buildPreviewOpenShift(today), swap: buildPreviewSwapRequest(today) };
   }, []);
   const now = useMemo(() => new Date(), []);
 
@@ -49,19 +44,16 @@ export function CoverShiftsPreview() {
             openShift={openShift}
             pendingAction={null}
           />
-          {[swap, callOff].map((request) => (
-            <RequestCard
-              canApprove={false}
-              highlighted={false}
-              key={request.id}
-              linkedEmployeeId={PREVIEW_REQUEST_EMPLOYEE_ID}
-              now={now}
-              onAction={noop}
-              pendingAction={null}
-              request={request}
-              timeZone={null}
-            />
-          ))}
+          <RequestCard
+            canApprove={false}
+            highlighted={false}
+            linkedEmployeeId={PREVIEW_REQUEST_EMPLOYEE_ID}
+            now={now}
+            onAction={noop}
+            pendingAction={null}
+            request={swap}
+            timeZone={null}
+          />
         </View>
       </View>
     </OnboardingPreviewStage>

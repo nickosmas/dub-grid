@@ -90,6 +90,7 @@ Copy comes from `@dubgrid/domain` (`describeShiftRequest`,
 ### Follow-up: the tour's Cover shifts page
 
 One open shift left the welcome tour's "Cover shifts on the go" page mostly
-empty (owner, 2026-12-05). It now shows the three things its text names: an
-open shift to claim, a teammate's swap waiting on you, and your own call-off
-waiting for a manager, drawn by the Requests tab's own cards.
+empty (owner, 2026-12-05). It now shows an open shift to claim and a
+teammate's swap waiting on you, drawn by the Requests tab's own cards. Two,
+not three: a third card shrank the stage to fit, and the owner wanted the
+cards at full width.
