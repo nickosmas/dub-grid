@@ -1,6 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View } from "react-native";
+import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { Chip } from "../../../shared/components/Chip";
 import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
@@ -257,7 +258,13 @@ export function SplitShiftSegmentList({
                       {focusAreaName ? (
                         <View style={styles.segmentFocusRow}>
                           <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text style={[styles.segmentMeta, inverse && styles.segmentMetaInverse]}>
+                          <Text
+                            style={[
+                              styles.segmentMeta,
+                              isDetail && styles.segmentAreaDetail,
+                              inverse && styles.segmentMetaInverse,
+                            ]}
+                          >
                             {focusAreaName}
                           </Text>
                         </View>
@@ -267,16 +274,26 @@ export function SplitShiftSegmentList({
                           {timeRange ? (
                             <>
                               <Ionicons color={metaIconColor} name="time-outline" size={16} />
-                              <Text
-                                style={[styles.segmentMeta, inverse && styles.segmentMetaInverse]}
+                              <FitText
+                                align="start"
+                                style={[
+                                  styles.segmentMeta,
+                                  isDetail && styles.segmentTimeDetail,
+                                  inverse && styles.segmentMetaInverse,
+                                ]}
                               >
                                 {timeRange}
-                              </Text>
+                              </FitText>
                             </>
                           ) : null}
                           {timingLabel ? (
                             <Text
-                              style={[styles.segmentTiming, inverse && styles.segmentTimingInverse]}
+                              numberOfLines={1}
+                              style={[
+                                styles.segmentTiming,
+                                isDetail && styles.segmentTimingDetail,
+                                inverse && styles.segmentTimingInverse,
+                              ]}
                             >
                               {timingLabel}
                             </Text>
@@ -369,14 +386,11 @@ const createStyles = (mobileColors: MobileColors) =>
       gap: mobileSpace.sm,
       width: "100%",
     },
+    // Each shift of the day under a dashed rule in the one card, as the
+    // "Shift detail" canvas draws it, not boxed apart.
     segmentBlockDetail: {
       width: "100%",
       gap: 12,
-      backgroundColor: mobileColors.surfaceSecondary,
-      borderColor: mobileColors.borderSubtle,
-      borderRadius: mobileRadii.control,
-      borderWidth: 1,
-      padding: 12,
     },
     segmentBlockSupporting: {
       gap: 4,
@@ -517,6 +531,20 @@ const createStyles = (mobileColors: MobileColors) =>
     segmentTiming: {
       ...mobileTextWeighted("meta", "bold"),
       color: mobileColors.brand,
+    },
+    segmentAreaDetail: {
+      ...mobileTextWeighted("body", "medium"),
+      color: mobileColors.textPrimary,
+    },
+    segmentTimeDetail: {
+      ...mobileTextWeighted("body", "bold"),
+      color: mobileColors.textPrimary,
+    },
+    segmentTimingDetail: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.textSecondary,
+      marginLeft: "auto",
+      textAlign: "right",
     },
     segmentTimingInverse: {
       color: mobileColors.textInverse,

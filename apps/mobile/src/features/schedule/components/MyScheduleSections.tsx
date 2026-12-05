@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { heroStatusLabel, type HeroStatus } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
@@ -6,6 +7,7 @@ import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNot
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { Pressable } from "../../../shared/components/Pressable";
@@ -332,10 +334,15 @@ export function HeroTimeAndProgress({
         <View style={styles.meHeroScheduleRow}>
           <View style={styles.meHeroTimeRow}>
             <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
-            <Text style={[styles.meHeroTimeText, sf?.primary]}>{timeRange}</Text>
+            {/* One line always: a long range shrinks to fit beside its countdown. */}
+            <FitText align="start" style={[styles.meHeroTimeText, sf?.primary]}>
+              {timeRange}
+            </FitText>
           </View>
           {timing ? (
-            <Text style={[styles.meHeroProgressLabel, sf?.secondary]}>{timing.label}</Text>
+            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.secondary]}>
+              {timing.label}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -877,6 +884,11 @@ export function MeHeroCard({
   // follows under its own name, so no count is needed.
   const heroChange = change;
   const heroChangeLabel = getShiftChangeLabel(heroChange);
+  // Two shifts: the card is headed by the day, as Shift detail is.
+  const isSplitDay = splitShiftCount > 1 && !isAbsenceHero;
+  const daySummary = isSplitDay
+    ? formatDayShiftSummary(featuredItem.entry.date, splitSegments)
+    : null;
   const badgeDotStyle =
     status === "active"
       ? [styles.meHeroBadgeDotActive, sf?.dotActive]
@@ -884,6 +896,23 @@ export function MeHeroCard({
         ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
         : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
 
+  const rolePills =
+    typeChip || heroRestOfDayChip ? (
+      <View style={styles.meHeroRoleRow}>
+        <MeTypePill
+          chip={typeChip}
+          compact
+          inverseLabel={inverse}
+          isMentored={featuredItem.segment.isMentored === true}
+          titleScale="hero"
+        />
+        {heroRestOfDayChip ? (
+          <AbsenceMark inverse={inverse} label={heroRestOfDayChip.label} />
+        ) : null}
+      </View>
+    ) : featuredItem.segment.isMentored ? (
+      <MentoredPill />
+    ) : null;
   const cardContent = (
     <View style={styles.meHeroContent}>
       {badgeLabel || heroDateParts || shouldShowShiftName || heroChangeLabel ? (
@@ -899,7 +928,15 @@ export function MeHeroCard({
                 </View>
               </View>
             ) : null}
-            {shouldShowShiftName || heroChangeLabel ? (
+            {isSplitDay ? (
+              <>
+                <Text style={[styles.meHeroTitle, sf?.primary]}>{`${splitShiftCount} shifts`}</Text>
+                {daySummary ? (
+                  <Text style={[styles.meHeroDaySummary, sf?.secondary]}>{daySummary}</Text>
+                ) : null}
+              </>
+            ) : null}
+            {!isSplitDay && (shouldShowShiftName || heroChangeLabel) ? (
               <View style={styles.meHeroTitleRow}>
                 {shouldShowShiftName ? (
                   <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
@@ -911,22 +948,7 @@ export function MeHeroCard({
                 ) : null}
               </View>
             ) : null}
-            {typeChip || heroRestOfDayChip ? (
-              <View style={styles.meHeroRoleRow}>
-                <MeTypePill
-                  chip={typeChip}
-                  compact
-                  inverseLabel={inverse}
-                  isMentored={featuredItem.segment.isMentored === true}
-                  titleScale="hero"
-                />
-                {heroRestOfDayChip ? (
-                  <AbsenceMark inverse={inverse} label={heroRestOfDayChip.label} />
-                ) : null}
-              </View>
-            ) : featuredItem.segment.isMentored ? (
-              <MentoredPill />
-            ) : null}
+            {isSplitDay ? null : rolePills}
           </View>
           {heroDateParts ? (
             <View
@@ -941,6 +963,20 @@ export function MeHeroCard({
               </Text>
             </View>
           ) : null}
+        </View>
+      ) : null}
+      {isSplitDay ? <View style={[styles.meHeroDayRule, sf?.rule]} /> : null}
+      {isSplitDay ? (
+        <View style={styles.meHeroShiftGroup}>
+          <View style={styles.meHeroTitleRow}>
+            <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
+            {heroChangeLabel ? (
+              <View style={styles.meHeroTitleBadgeSlot}>
+                <ShiftChangeBadge change={heroChange} inverse={inverse} />
+              </View>
+            ) : null}
+          </View>
+          {rolePills}
         </View>
       ) : null}
       {focusAreaName || timeRange || timing?.progress != null ? (

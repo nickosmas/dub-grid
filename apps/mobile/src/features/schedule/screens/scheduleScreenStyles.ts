@@ -273,6 +273,25 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignSelf: "flex-end",
       marginBottom: mobileSpace.sm,
     },
+    // A two-shift day: "2 shifts" heads the card, a rule under it, then each
+    // shift under its own name, as in Shift detail.
+    meHeroDayRule: {
+      borderTopWidth: 1,
+      borderTopColor: mobileOnAccent.hairline,
+    },
+    meHeroShiftTitle: {
+      flexShrink: 1,
+      minWidth: 0,
+      ...mobileText.screenTitle,
+      color: mobileColors.textInverse,
+    },
+    meHeroDaySummary: {
+      ...mobileText.body,
+      color: mobileOnAccent.secondary,
+    },
+    meHeroShiftGroup: {
+      gap: mobileSpace.sm,
+    },
     meHeroTitleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -348,7 +367,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      flexWrap: "wrap",
       gap: mobileSpace.md,
     },
     meHeroTimeRow: {
@@ -1285,6 +1303,7 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
     progressTrack: { backgroundColor: mobileColors.surfaceSecondary },
+    rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.surfaceSecondary,
