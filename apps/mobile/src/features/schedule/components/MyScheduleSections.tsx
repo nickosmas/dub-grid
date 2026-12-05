@@ -56,6 +56,7 @@ import {
   HERO_CARD_SHADOW_LIGHT,
   HERO_COLLABORATOR_BACKGROUND_DARK,
   HERO_COLLABORATOR_BACKGROUND_LIGHT,
+  HERO_COLLABORATOR_OVERFLOW_FILL,
 } from "../lib/heroCardTheme";
 import { HeroCardBackdrop } from "./HeroCardBackdrop";
 import {
@@ -714,8 +715,19 @@ function MeHeroShiftmates({
               visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
             ]}
           >
-            <View style={styles.meHeroCollaboratorOverflow}>
-              <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
+            <View
+              style={[
+                styles.meHeroCollaboratorOverflow,
+                !surface && { backgroundColor: HERO_COLLABORATOR_OVERFLOW_FILL },
+              ]}
+            >
+              <Text
+                fit="fixed"
+                style={[
+                  styles.meHeroCollaboratorOverflowText,
+                  !surface && { color: mobileColors.textInverse },
+                ]}
+              >
                 +{overflowCount}
               </Text>
             </View>
