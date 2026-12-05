@@ -1255,6 +1255,134 @@ describe("fetchMobileScheduleEntries", () => {
     expect(sideText("2026-04-21", "after")).toEqual([]);
   });
 
+  it("compares a change with what the period's first publish put on the day", async () => {
+    const employee = {
+      id: "196d610f-2283-486c-a9e0-197852969a31",
+      first_name: "Nic",
+      last_name: "Kosmas",
+      org_id: "org-1",
+    };
+    const worked = (shiftId: number) => ({
+      kind: "worked",
+      segments: [{ shiftId, jobId: 91, position: 0 }],
+      absenceTypeId: null,
+      customStartTime: null,
+      customEndTime: null,
+      seriesId: null,
+      fromRecurring: false,
+    });
+    const serviceClient = createServiceClientForSchedule(employee, {
+      assignments: [
+        {
+          id: 44,
+          label: "D",
+          name: "Day Shift",
+          shiftId: 101,
+          jobId: 91,
+          focusAreaId: 12,
+          defaultStartTime: "07:00:00",
+          defaultEndTime: "15:00:00",
+        },
+        {
+          id: 45,
+          label: "E",
+          name: "Evening Shift",
+          shiftId: 102,
+          jobId: 91,
+          focusAreaId: 12,
+          defaultStartTime: "15:00:00",
+          defaultEndTime: "23:00:00",
+        },
+      ],
+      scheduleCells: [
+        {
+          id: "changed",
+          emp_id: employee.id,
+          date: "2026-04-20",
+          org_id: "org-1",
+          focus_area_id: 12,
+          version: 2,
+          series_id: null,
+          from_recurring: false,
+          created_by: null,
+          updated_by: null,
+          created_at: null,
+          updated_at: null,
+          snapshots: [
+            {
+              id: "changed-published",
+              cell_id: "cell-changed",
+              org_id: "org-1",
+              snapshot_kind: "published",
+              state_kind: "worked",
+              absence_type_id: null,
+              custom_start_time: null,
+              custom_end_time: null,
+              segments: [
+                {
+                  id: "segment-changed",
+                  snapshot_id: "changed-published",
+                  org_id: "org-1",
+                  position: 0,
+                  shift_id: 102,
+                  job_id: 91,
+                  is_mentored: false,
+                },
+              ],
+            },
+          ],
+          employees: employee,
+        },
+      ],
+      publishHistory: [
+        {
+          published_by: "user-1",
+          start_date: "2026-04-18",
+          end_date: "2026-04-21",
+          published_at: "2026-04-19T18:30:00.000Z",
+          change_count: 1,
+          schedule_publish_changes: [
+            {
+              emp_id: employee.id,
+              date: "2026-04-20",
+              kind: "modified",
+              from_state: worked(101),
+              to_state: worked(102),
+            },
+          ],
+        },
+        {
+          published_by: "user-1",
+          start_date: "2026-04-18",
+          end_date: "2026-04-21",
+          published_at: "2026-04-18T18:30:00.000Z",
+          change_count: 1,
+          schedule_publish_changes: [
+            {
+              emp_id: employee.id,
+              date: "2026-04-20",
+              kind: "new",
+              from_state: null,
+              to_state: worked(101),
+            },
+          ],
+        },
+      ],
+    });
+
+    const [entry] = await fetchMobileScheduleEntries(serviceClient as never, {
+      orgId: "org-1",
+      startDate: "2026-04-18",
+      endDate: "2026-04-21",
+    });
+
+    expect(entry?.change).toMatchObject({ kind: "modified" });
+    expect(entry?.change?.shiftChange?.kind).toBe("single");
+    expect(entry?.change?.shiftChange?.before.items.map((item) => item.plain)).toEqual([
+      expect.stringMatching(/^Day Shift/),
+    ]);
+  });
+
   it("returns deleted regular and absence entries when their schedule cells no longer exist", async () => {
     const employee = {
       id: "196d610f-2283-486c-a9e0-197852969a31",

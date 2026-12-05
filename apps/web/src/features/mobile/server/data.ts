@@ -109,6 +109,7 @@ import {
   cellStateToChangeDay,
   describeShiftChange,
   selectOriginalCellChange,
+  withoutFirstPublication,
   type ShiftChange,
   type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
@@ -865,29 +866,43 @@ export function findPublishedChangeForCell(
   const newest = changesByCell.get(`${employeeId}:${date}`)?.[0];
   if (!newest) return null;
   const { entryIndex, change } = newest;
-  const isNewAddition =
-    change.kind === "new" &&
-    history
-      .slice(entryIndex + 1)
-      .some((olderEntry) => olderEntry.startDate <= date && olderEntry.endDate >= date);
+  const isNewAddition = change.kind === "new" && isNewAdditionAt(history, entryIndex, date);
   return { ...change, isNewAddition, publishedAt: history[entryIndex]!.publishedAt };
+}
+
+/** Whether an older publish already covered the date, so a "new" there was an addition. */
+function isNewAdditionAt(
+  history: MobilePublishHistoryEntry[],
+  entryIndex: number,
+  date: string,
+): boolean {
+  return history
+    .slice(entryIndex + 1)
+    .some((olderEntry) => olderEntry.startDate <= date && olderEntry.endDate >= date);
 }
 
 /**
  * A cell's whole day Before and After (item 46d): its earliest in-window
  * "from" against its newest "to", since staff are assumed to have seen
- * nothing in between, as on the web. Null for a first publication and for a
- * cell that ended where it started.
+ * nothing in between, as on the web. A period's first publication is where
+ * that starts. Null for a first publication alone and for a cell that ended
+ * where it started.
  */
 function describeCellPublishChange(
+  history: MobilePublishHistoryEntry[],
   changesByCell: Map<string, PublishedCellChange[]>,
   employeeId: string,
   date: string,
   resolvers: ShiftChangeResolvers,
 ): ShiftChange | null {
-  const changes = (changesByCell.get(`${employeeId}:${date}`) ?? [])
-    .map(({ change }) => change)
-    .reverse();
+  const changes = withoutFirstPublication(
+    (changesByCell.get(`${employeeId}:${date}`) ?? [])
+      .map(({ entryIndex, change }) => ({
+        ...change,
+        isNewAddition: change.kind === "new" && isNewAdditionAt(history, entryIndex, date),
+      }))
+      .reverse(),
+  );
   const original = selectOriginalCellChange(
     changes.map((change) => ({
       fromState: change.fromState ?? null,
@@ -1271,6 +1286,7 @@ export async function fetchMobileScheduleEntries(
               publishedChange.kind === "new" && !publishedChange.isNewAddition
                 ? null
                 : describeCellPublishChange(
+                    publishHistory,
                     changesByCell,
                     row.employees.id,
                     row.date as string,
