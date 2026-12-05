@@ -24,6 +24,12 @@ describe("secondShiftClash", () => {
     );
   });
 
+  it("calls a planned shift picked, not worked", () => {
+    expect(
+      secondShiftClash({ shiftId: 1, startTime: "07:00", endTime: "15:00" }, DAY, null, true),
+    ).toBe("Already picked this shift");
+  });
+
   it("refuses a shift that overlaps, naming the worked times", () => {
     expect(
       secondShiftClash({ shiftId: 2, startTime: "07:00:00", endTime: "19:00:00" }, DAY, null),

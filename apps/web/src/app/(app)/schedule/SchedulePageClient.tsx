@@ -185,7 +185,12 @@ import {
   planUndo,
   type SuggestionWrite,
 } from "./_lib/coverage-suggestions";
-import { planRecurringFills } from "./_lib/recurring-fills";
+import {
+  planRecurringFillReport,
+  planRecurringFills,
+  recurringOverlapSkippedLine,
+  recurringSkippedLine,
+} from "./_lib/recurring-fills";
 import { jobIdTakesNewWork } from "@/lib/system-jobs";
 import {
   ARCHIVED_JOB_MESSAGE,
@@ -940,6 +945,8 @@ function SchedulerContent({
   const [showAutoFillConfirm, setShowAutoFillConfirm] = useState(false);
   const [autoFillPreview, setAutoFillPreview] = useState<{
     count: number;
+    /** Days a recurring schedule matched that already have something on them. */
+    skipped: number;
     dateRange: string;
     cellKeys: string[];
   } | null>(null);
@@ -7038,7 +7045,7 @@ function SchedulerContent({
       setRecurringShifts(freshRecurringShifts);
 
       // The server's own fill rule, shared with the Schedule Builder.
-      const fills = planRecurringFills({
+      const { fills, skippedOccupied } = planRecurringFillReport({
         recurringShifts: freshRecurringShifts,
         shifts,
         startDate,
@@ -7047,22 +7054,37 @@ function SchedulerContent({
         activeJobIds: new Set(newWorkJobIds),
         activeAbsenceTypeIds: new Set(absenceTypes.map((type) => type.id)),
         schedulableOn,
+        fromDateKey: todayKey,
       });
       const count = fills.length;
+      const skipped = skippedOccupied.length;
       const cellKeys = fills.map((fill) => `${fill.employeeId}_${fill.dateKey}`);
 
       if (count === 0) {
-        toast.info("No empty slots in these dates match a recurring schedule.");
+        toast.info(
+          skipped > 0
+            ? `No empty slots to fill. ${recurringSkippedLine(skipped)}`
+            : "No empty slots in these dates match a recurring schedule.",
+        );
         return;
       }
 
       const dateRange = `${formatDate(startDate)} - ${formatDate(endDate)}`;
-      setAutoFillPreview({ count, dateRange, cellKeys });
+      setAutoFillPreview({ count, skipped, dateRange, cellKeys });
       setShowAutoFillConfirm(true);
     } finally {
       setIsApplyingRecurring(false);
     }
-  }, [org, getAutoFillRange, absenceTypes, shifts, shiftCategories, newWorkJobIds, schedulableOn]);
+  }, [
+    org,
+    getAutoFillRange,
+    absenceTypes,
+    shifts,
+    shiftCategories,
+    newWorkJobIds,
+    schedulableOn,
+    todayKey,
+  ]);
 
   // Actually apply recurring schedules (called after confirmation)
   const handleApplyRecurring = useCallback(async () => {
@@ -7085,7 +7107,9 @@ function SchedulerContent({
       const previousShifts = shiftsRef.current;
       const previousNotes = notesRef.current;
       // RPC reads fresh data from DB — no stale closures for recurringShifts/shifts
-      const generated = await applyRecurringSchedules(org.id, startDate, endDate);
+      const { generated, skipped } = await applyRecurringSchedules(org.id, startDate, endDate);
+      const skippedLine =
+        skipped.length > 0 ? ` ${recurringOverlapSkippedLine(skipped.length)}` : "";
 
       if (generated.length > 0) {
         // Refetch to get accurate state (including from_recurring flags)
@@ -7095,7 +7119,7 @@ function SchedulerContent({
         });
         const refreshed = await refetchScheduleData();
         toast.success(
-          `Filled ${generated.length} slot${generated.length === 1 ? "" : "s"} from recurring schedules`,
+          `Filled ${generated.length} slot${generated.length === 1 ? "" : "s"} from recurring schedules.${skippedLine}`,
         );
         const realtimeDiff = refreshed
           ? buildRealtimeDraftDiff(
@@ -7110,11 +7134,12 @@ function SchedulerContent({
         }
         finishScheduleOperation("autofill");
       } else {
-        finishScheduleOperation(
-          "autofill",
-          "No empty slots in these dates match a recurring schedule.",
-        );
-        toast.info("No empty slots in these dates match a recurring schedule.");
+        const nothingFilled =
+          skipped.length > 0
+            ? `No slots filled.${skippedLine}`
+            : "No empty slots in these dates match a recurring schedule.";
+        finishScheduleOperation("autofill", nothingFilled);
+        toast.info(nothingFilled);
       }
     } catch (err) {
       clearScheduleOperation("autofill");
@@ -11107,7 +11132,11 @@ function SchedulerContent({
             <ConfirmDialog
               icon={Repeat}
               title={`Fill ${autoFillPreview.count} empty slot${autoFillPreview.count === 1 ? "" : "s"} from recurring schedules?`}
-              message={`This covers ${autoFillPreview.dateRange}. Shifts already on the schedule stay as they are.`}
+              message={`This covers ${autoFillPreview.dateRange}. ${
+                autoFillPreview.skipped > 0
+                  ? recurringSkippedLine(autoFillPreview.skipped)
+                  : "Shifts already on the schedule stay as they are."
+              }`}
               confirmLabel="Fill"
               variant="info"
               isLoading={isApplyingRecurring}

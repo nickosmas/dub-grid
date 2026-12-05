@@ -1005,7 +1005,11 @@ export function applyRecurringSchedules(
   orgId: string,
   startDate: Date,
   endDate: Date,
-): Promise<Array<{ empId: string; date: string; label: string; absenceTypeId?: number }>> {
+): Promise<{
+  generated: Array<{ empId: string; date: string; label: string; absenceTypeId?: number }>;
+  /** Days the database refused because a shift would overlap the day before or after. */
+  skipped: Array<{ empId: string; date: string }>;
+}> {
   return requestScheduleManage<{
     generated: Array<{
       empId: string;
@@ -1013,6 +1017,7 @@ export function applyRecurringSchedules(
       label: string;
       absenceTypeId?: number;
     }>;
+    skipped?: Array<{ empId: string; date: string }>;
   }>({
     action: "applyRecurringSchedules",
     orgId,
@@ -1020,7 +1025,7 @@ export function applyRecurringSchedules(
     // by one for users east of UTC, silently truncating the range.
     startDate: formatDateKey(startDate),
     endDate: formatDateKey(endDate),
-  }).then((data) => data.generated);
+  }).then((data) => ({ generated: data.generated, skipped: data.skipped ?? [] }));
 }
 
 export async function publishSchedule(

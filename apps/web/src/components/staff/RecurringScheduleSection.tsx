@@ -23,6 +23,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { countPausedRecurringDays, pausedRecurringDaysMessage } from "@/lib/system-jobs";
 import ProgressBar from "@/components/ProgressBar";
 import ShiftPicker from "@/components/ShiftPicker";
+import { orderSegmentsByStartTime } from "@/components/shiftEditTime";
+import { SIDE_BY_SIDE_SHIFT_GAP } from "@/components/schedule-grid/gridHelpers";
+import type { WorkingShift } from "@/lib/shift-picker-groups";
 import { BOX_SHADOW_CARD, DAY_LABELS } from "@/lib/constants";
 import { buildShiftDisplayParts, isEmployeeQualifiedForJob } from "@/lib/assignable-shifts";
 import {
@@ -125,6 +128,30 @@ function ShiftCellPopover({
 
   if (!anchorRef) return null;
 
+  const defaultTimesOf = (segment: Pick<ShiftJobSegment, "shiftId" | "jobId">) => {
+    const assignment = assignments.find(
+      (candidate) =>
+        (candidate.shiftId ?? candidate.categoryId ?? null) === (segment.shiftId ?? null) &&
+        candidate.jobId === segment.jobId,
+    );
+    const shift =
+      segment.shiftId != null
+        ? shiftCategories.find((category) => category.id === segment.shiftId)
+        : undefined;
+    return {
+      start: assignment?.defaultStartTime ?? shift?.startTime ?? null,
+      end: assignment?.defaultEndTime ?? shift?.endTime ?? null,
+    };
+  };
+  const firstSegment = currentSegments.length === 1 ? currentSegments[0] : null;
+  const workingShift: WorkingShift | null = firstSegment
+    ? {
+        name: firstSegment.shiftName ?? firstSegment.jobName ?? firstSegment.label ?? "",
+        shiftId: firstSegment.shiftId,
+        ...defaultTimesOf(firstSegment),
+      }
+    : null;
+
   return (
     <Popover
       open
@@ -203,12 +230,22 @@ function ShiftCellPopover({
               }))}
               currentAbsenceTypeId={currentAbsenceTypeId}
               defaultShiftEnabled={defaultShiftEnabled}
+              workingShift={workingShift}
+              blockClashes
+              planned
               onSelect={(segments) => {
+                // A double shift reads in time order whichever half was picked first.
+                const ordered = orderSegmentsByStartTime(
+                  segments,
+                  null,
+                  null,
+                  (segment) => defaultTimesOf(segment).start,
+                ).segments;
                 onSelect(
-                  segments.length > 0
+                  ordered.length > 0
                     ? {
                         kind: "worked",
-                        segments,
+                        segments: ordered.map((segment, position) => ({ ...segment, position })),
                         absenceTypeId: null,
                         customStartTime: null,
                         customEndTime: null,
@@ -217,7 +254,6 @@ function ShiftCellPopover({
                       }
                     : null,
                 );
-                onClose();
               }}
               onAbsenceSelect={
                 onAbsenceSelect
@@ -230,8 +266,8 @@ function ShiftCellPopover({
               empFocusAreaIds={empFocusAreaIds}
               empCertificationId={empCertificationId}
               empRoleIds={empRoleIds}
-              multiSelect={false}
-              closeOnSelect={true}
+              multiSelect={true}
+              closeOnSelect={false}
             />
           </div>
           {(currentSegments.length > 0 || currentAbsenceTypeId) && (
@@ -241,6 +277,9 @@ function ShiftCellPopover({
                 padding: "10px 16px",
                 borderTop: "1px solid var(--dg-color-border-light)",
                 background: "var(--dg-color-surface)",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 8,
               }}
             >
               <Button
@@ -250,13 +289,15 @@ function ShiftCellPopover({
                 }}
                 className="dg-btn dg-btn-ghost"
                 style={{
-                  width: "100%",
                   color: "var(--dg-color-danger)",
                   fontSize: "var(--dg-fs-caption)",
                   fontWeight: 600,
                 }}
               >
                 Clear selection
+              </Button>
+              <Button onClick={onClose} className="dg-btn dg-btn-primary">
+                Done
               </Button>
             </div>
           )}
@@ -359,35 +400,91 @@ export function migrateLegacyDraftValue(
   };
 }
 
-type RecurringShiftPillProps = {
+interface RecurringPillShift {
   assignment: AssignmentDefinition | null;
   shiftCategory: ShiftCategory | null;
   job: JobDefinition | null;
+}
+
+type RecurringShiftPillProps = {
+  pills: RecurringPillShift[];
   absenceType: AbsenceType | null;
   isDirty: boolean;
   shiftDisplayMode: ShiftDisplayMode;
 };
 
+const PILL_INSET: React.CSSProperties = {
+  position: "absolute",
+  top: 4,
+  right: 4,
+  bottom: 4,
+  left: 4,
+};
+
 function RecurringShiftPill({
-  assignment,
-  shiftCategory,
-  job,
+  pills,
   absenceType,
   isDirty,
   shiftDisplayMode,
 }: RecurringShiftPillProps) {
+  const shifts = pills.filter((pill) => pill.assignment != null);
+
+  if (shifts.length < 2) {
+    return (
+      <RecurringPillFace
+        shift={shifts[0] ?? null}
+        absenceType={shifts.length > 0 ? null : absenceType}
+        isDirty={isDirty}
+        shiftDisplayMode={shiftDisplayMode}
+        frame={PILL_INSET}
+        kind="single"
+      />
+    );
+  }
+
+  return (
+    <div style={{ ...PILL_INSET, display: "flex", gap: SIDE_BY_SIDE_SHIFT_GAP }}>
+      {shifts.map((shift, index) => (
+        <RecurringPillFace
+          key={index}
+          shift={shift}
+          absenceType={null}
+          isDirty={isDirty}
+          shiftDisplayMode={shiftDisplayMode}
+          frame={{ position: "relative", flex: 1, minWidth: 0 }}
+          kind="multi"
+        />
+      ))}
+    </div>
+  );
+}
+
+function RecurringPillFace({
+  shift,
+  absenceType,
+  isDirty,
+  shiftDisplayMode,
+  frame,
+  kind,
+}: {
+  shift: RecurringPillShift | null;
+  absenceType: AbsenceType | null;
+  isDirty: boolean;
+  shiftDisplayMode: ShiftDisplayMode;
+  frame: React.CSSProperties;
+  kind: "single" | "multi";
+}) {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
+  const assignment = shift?.assignment ?? null;
+  const shiftCategory = shift?.shiftCategory ?? null;
+  const job = shift?.job ?? null;
 
   if (!assignment && !absenceType) {
     return (
       <div
         style={{
-          position: "absolute",
-          top: 4,
-          right: 4,
-          bottom: 4,
-          left: 4,
+          ...frame,
           background: "transparent",
           border: isDirty
             ? "2px dashed var(--dg-color-text-subtle)"
@@ -428,13 +525,9 @@ function RecurringShiftPill({
 
   return (
     <div
-      data-shift-pill="single"
+      data-shift-pill={kind}
       style={{
-        position: "absolute",
-        top: 4,
-        right: 4,
-        bottom: 4,
-        left: 4,
+        ...frame,
         background: pillBackground,
         border: isDirty ? `2px dashed ${pillText}` : FILLED_PILL_BORDER,
         borderRadius: "var(--dg-radius-md)",
@@ -782,31 +875,20 @@ export function RecurringScheduleSection({
   }
 
   function resolveRecurringDisplay(input: ScheduleCellInput | null): {
-    assignment: AssignmentDefinition | null;
-    shiftCategory: ShiftCategory | null;
-    job: JobDefinition | null;
+    pills: RecurringPillShift[];
     absenceType: AbsenceType | null;
     label: string | null;
     segments: ShiftJobSegment[];
   } {
     if (!input) {
-      return {
-        assignment: null,
-        shiftCategory: null,
-        job: null,
-        absenceType: null,
-        label: null,
-        segments: [],
-      };
+      return { pills: [], absenceType: null, label: null, segments: [] };
     }
 
     if (input.kind === "absence") {
       const absenceType =
         input.absenceTypeId != null ? (absenceTypeIdMap.get(input.absenceTypeId) ?? null) : null;
       return {
-        assignment: null,
-        shiftCategory: null,
-        job: null,
+        pills: [],
         absenceType,
         label: absenceType
           ? isNameMode
@@ -817,63 +899,52 @@ export function RecurringScheduleSection({
       };
     }
 
-    const segment = input.segments[0];
-    if (!segment) {
-      return {
-        assignment: null,
-        shiftCategory: null,
-        job: null,
-        absenceType: null,
-        label: null,
-        segments: [],
+    const resolved = input.segments.map((segment, index) => {
+      const assignment =
+        assignmentBySegmentKey.get(`${segment.shiftId ?? "null"}:${segment.jobId}`) ?? null;
+      const shiftCategoryId =
+        segment.shiftId ?? assignment?.shiftId ?? assignment?.categoryId ?? null;
+      const shiftCategory =
+        shiftCategoryId != null ? (shiftCategoryById.get(shiftCategoryId) ?? null) : null;
+      const job = jobById.get(segment.jobId) ?? null;
+      const displayParts = assignment
+        ? buildShiftDisplayParts({
+            shift: shiftCategory,
+            job,
+            assignment,
+            shiftDisplayMode,
+          })
+        : {
+            primaryLabel: isNameMode ? (job?.name ?? "?") : (job?.abbr ?? "?"),
+            secondaryLabel: null,
+          };
+      const label = displayParts.secondaryLabel
+        ? `${displayParts.primaryLabel} / ${displayParts.secondaryLabel}`
+        : displayParts.primaryLabel;
+      const displaySegment: ShiftJobSegment = {
+        shiftId: segment.shiftId,
+        jobId: segment.jobId,
+        position: segment.position ?? index,
+        assignmentId: assignment?.id ?? null,
+        label: assignment?.label ?? displayParts.primaryLabel,
+        shiftName: shiftCategory?.name ?? null,
+        shiftAbbr: shiftCategory?.abbr ?? null,
+        jobName: job?.name ?? null,
+        jobAbbr: job?.abbr ?? null,
+        focusAreaId: shiftCategory?.focusAreaId ?? assignment?.focusAreaId ?? null,
+        showJobOnGrid: job?.showOnGrid ?? true,
+        isShiftless: segment.shiftId == null,
+        startTime: assignment?.defaultStartTime ?? null,
+        endTime: assignment?.defaultEndTime ?? null,
       };
-    }
-
-    const assignment =
-      assignmentBySegmentKey.get(`${segment.shiftId ?? "null"}:${segment.jobId}`) ?? null;
-    const shiftCategoryId =
-      segment.shiftId ?? assignment?.shiftId ?? assignment?.categoryId ?? null;
-    const shiftCategory =
-      shiftCategoryId != null ? (shiftCategoryById.get(shiftCategoryId) ?? null) : null;
-    const job = jobById.get(segment.jobId) ?? null;
-    const displayParts = assignment
-      ? buildShiftDisplayParts({
-          shift: shiftCategory,
-          job,
-          assignment,
-          shiftDisplayMode,
-        })
-      : {
-          primaryLabel: isNameMode ? (job?.name ?? "?") : (job?.abbr ?? "?"),
-          secondaryLabel: null,
-        };
+      return { pill: { assignment, shiftCategory, job }, label, segment: displaySegment };
+    });
 
     return {
-      assignment,
-      shiftCategory,
-      job,
+      pills: resolved.map((entry) => entry.pill),
       absenceType: null,
-      label: displayParts.secondaryLabel
-        ? `${displayParts.primaryLabel} / ${displayParts.secondaryLabel}`
-        : displayParts.primaryLabel,
-      segments: [
-        {
-          shiftId: segment.shiftId,
-          jobId: segment.jobId,
-          position: segment.position ?? 0,
-          assignmentId: assignment?.id ?? null,
-          label: assignment?.label ?? displayParts.primaryLabel,
-          shiftName: shiftCategory?.name ?? null,
-          shiftAbbr: shiftCategory?.abbr ?? null,
-          jobName: job?.name ?? null,
-          jobAbbr: job?.abbr ?? null,
-          focusAreaId: shiftCategory?.focusAreaId ?? assignment?.focusAreaId ?? null,
-          showJobOnGrid: job?.showOnGrid ?? true,
-          isShiftless: segment.shiftId == null,
-          startTime: assignment?.defaultStartTime ?? null,
-          endTime: assignment?.defaultEndTime ?? null,
-        },
-      ],
+      label: resolved.length > 0 ? resolved.map((entry) => entry.label).join(" and ") : null,
+      segments: resolved.map((entry) => entry.segment),
     };
   }
 
@@ -896,8 +967,6 @@ export function RecurringScheduleSection({
       }
       return next;
     });
-    setActiveCell(null);
-    setActiveCellEl(null);
   }
 
   function handleCellClick(empId: string, dayIndex: number, element: HTMLElement) {
@@ -1407,9 +1476,7 @@ export function RecurringScheduleSection({
                 {DAY_LABELS.map((_, dayIdx) => {
                   const cellInput = getEffectiveInput(employee.id, dayIdx);
                   const {
-                    assignment,
-                    shiftCategory,
-                    job,
+                    pills,
                     absenceType,
                     label: cellLabel,
                   } = resolveRecurringDisplay(cellInput);
@@ -1443,9 +1510,7 @@ export function RecurringScheduleSection({
                     >
                       <div className="dg-grid-cell__content">
                         <RecurringShiftPill
-                          assignment={assignment}
-                          shiftCategory={shiftCategory}
-                          job={job}
+                          pills={pills}
                           absenceType={absenceType}
                           isDirty={isDirty}
                           shiftDisplayMode={shiftDisplayMode}
