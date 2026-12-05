@@ -3,7 +3,6 @@ import { getHeroMesh, getSoftGradientStops } from "@dubgrid/design-tokens";
 import {
   HERO_COLLABORATOR_BACKGROUND_DARK,
   HERO_COLLABORATOR_BACKGROUND_LIGHT,
-  HERO_COLLABORATOR_OVERFLOW_FILL,
   HERO_INVERSE_CHIP_FILL,
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
@@ -273,22 +272,14 @@ describe("brand-tinted ground contrast", () => {
       }
     });
 
-    // The "+N" overflow disc in Working with: a lighter disc with a white
-    // count on the blue card, one gray step darker on the gray box.
+    // The "+N" overflow disc on the collaborator block: a pale grey disc in
+    // light mode, the inverse chip in dark mode where that grey disappeared.
     it(`keeps the ${theme} collaborator overflow disc and its count readable`, () => {
-      const blueBlock = isDark
-        ? HERO_COLLABORATOR_BACKGROUND_DARK
-        : HERO_COLLABORATOR_BACKGROUND_LIGHT;
-      const blueDisc = composite(HERO_COLLABORATOR_OVERFLOW_FILL, blueBlock);
-      expect(contrastRatio(blueDisc, blueBlock)).toBeGreaterThanOrEqual(PERCEIVABLE_FILL);
-      expect(contrastRatio(colors.textInverse, blueDisc)).toBeGreaterThanOrEqual(AA_TEXT);
-
-      const grayDisc = isDark ? colors.border : colors.borderSubtle;
-      const grayLabel = isDark ? colors.textSecondary : colors.textMuted;
-      expect(contrastRatio(grayDisc, colors.surfaceSecondary)).toBeGreaterThanOrEqual(
-        PERCEIVABLE_FILL,
-      );
-      expect(contrastRatio(grayLabel, grayDisc)).toBeGreaterThanOrEqual(AA_TEXT);
+      const block = isDark ? HERO_COLLABORATOR_BACKGROUND_DARK : HERO_COLLABORATOR_BACKGROUND_LIGHT;
+      const disc = isDark ? composite(HERO_INVERSE_CHIP_FILL, block) : colors.surfaceSecondary;
+      const label = isDark ? colors.textInverse : colors.textMuted;
+      expect(contrastRatio(disc, block)).toBeGreaterThanOrEqual(PERCEIVABLE_FILL);
+      expect(contrastRatio(label, disc)).toBeGreaterThanOrEqual(AA_TEXT);
     });
 
     it(`keeps every ${theme} count badge number at AA against its own fill`, () => {

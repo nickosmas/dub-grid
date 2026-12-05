@@ -6,9 +6,6 @@ export const HERO_CARD_BACKGROUND_LIGHT = heroMeshTokens.light.base;
 export const HERO_CARD_BACKGROUND_DARK = heroMeshTokens.dark.base;
 export const HERO_COLLABORATOR_BACKGROUND_LIGHT = "#3A55CB";
 export const HERO_COLLABORATOR_BACKGROUND_DARK = "#1E2F66";
-// The "+n" disc in Working with on the blue card. Lighter than the shared
-// chip fill, which leaves its white count just short of AA on the light block.
-export const HERO_COLLABORATOR_OVERFLOW_FILL = "rgba(255, 255, 255, 0.12)";
 export const HERO_CARD_SHADOW_LIGHT = "rgba(37, 99, 235, 0.3)";
 export const HERO_CARD_SHADOW_DARK = "rgba(32, 117, 255, 0.28)";
 // A chip that sits on the hero gradient lightens the gradient rather than

@@ -56,7 +56,6 @@ import {
   HERO_CARD_SHADOW_LIGHT,
   HERO_COLLABORATOR_BACKGROUND_DARK,
   HERO_COLLABORATOR_BACKGROUND_LIGHT,
-  HERO_COLLABORATOR_OVERFLOW_FILL,
 } from "../lib/heroCardTheme";
 import { HeroCardBackdrop } from "./HeroCardBackdrop";
 import {
@@ -684,53 +683,32 @@ function MeHeroShiftmates({
             <View
               key={`${entry.employeeId}-${entry.date}`}
               style={[
-                styles.meHeroCollaboratorAvatarFrame,
-                collaboratorBackground,
-                index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
+                styles.meHeroCollaboratorAvatar,
+                { backgroundColor: avatarTone.backgroundColor },
+                index > 0 && styles.meHeroCollaboratorAvatarOverlap,
                 // The first person reads whole; each next face tucks behind.
                 { zIndex: visibleEntries.length - index },
               ]}
             >
-              <View
-                style={[
-                  styles.meHeroCollaboratorAvatar,
-                  { backgroundColor: avatarTone.backgroundColor },
-                ]}
+              <Text
+                fit="fixed"
+                style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
               >
-                <Text
-                  fit="fixed"
-                  style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
-                >
-                  {getInitials(entry.employeeName)}
-                </Text>
-              </View>
+                {getInitials(entry.employeeName)}
+              </Text>
             </View>
           );
         })}
         {overflowCount > 0 ? (
           <View
             style={[
-              styles.meHeroCollaboratorAvatarFrame,
-              collaboratorBackground,
-              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
+              styles.meHeroCollaboratorOverflow,
+              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarOverlap,
             ]}
           >
-            <View
-              style={[
-                styles.meHeroCollaboratorOverflow,
-                !surface && { backgroundColor: HERO_COLLABORATOR_OVERFLOW_FILL },
-              ]}
-            >
-              <Text
-                fit="fixed"
-                style={[
-                  styles.meHeroCollaboratorOverflowText,
-                  !surface && { color: mobileColors.textInverse },
-                ]}
-              >
-                +{overflowCount}
-              </Text>
-            </View>
+            <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
+              +{overflowCount}
+            </Text>
           </View>
         ) : null}
       </View>
