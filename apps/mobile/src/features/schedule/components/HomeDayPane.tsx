@@ -8,6 +8,7 @@ import {
   getScheduleEntryStartTime,
   isDeletedScheduleHistory,
   type MeScheduleSegmentItem,
+  type NextShiftStart,
 } from "@dubgrid/schedule-core";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
@@ -37,6 +38,7 @@ import {
 } from "../lib/scheduleScreenHelpers";
 import { formatSplitDayTitle } from "../lib/week-range-label";
 import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
+import { useMyNextShift } from "../lib/useMyNextShift";
 import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
 
 /**
@@ -68,6 +70,7 @@ export function HomeDayPane({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const nextShift = useMyNextShift();
 
   const items = useMemo(
     () =>
@@ -89,7 +92,7 @@ export function HomeDayPane({
       <Screen bottomPaddingMode="tabbed">
         <View style={styles.cards}>
           {items.map((item) => {
-            const status = heroStatus(item, todayDate, currentTime);
+            const status = heroStatus(item, todayDate, currentTime, nextShift);
             const shiftmates = getMeHeroShiftmates(item, teamEntries);
             return (
               <View key={item.key} style={styles.shift}>
@@ -211,9 +214,15 @@ function PeopleList({
   );
 }
 
-/** A picked day's card: live today, Upcoming ahead, Scheduled once done, Away for an absence. */
-function heroStatus(item: MeScheduleSegmentItem, todayDate: string, now: string): HeroStatus {
+/** A picked day's card: live today, Upcoming for the next shift, Away for an absence. */
+function heroStatus(
+  item: MeScheduleSegmentItem,
+  todayDate: string,
+  now: string,
+  nextShift: NextShiftStart | null | undefined,
+): HeroStatus {
   return getHeroStatus({
+    nextShift,
     isAbsence: getScheduleEntryAbsenceTypeId(item.entry) != null,
     date: item.date,
     start: getSegmentStartTime(item.segment) ?? getScheduleEntryStartTime(item.entry),

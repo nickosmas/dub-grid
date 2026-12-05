@@ -29,6 +29,7 @@ import {
   getSegmentStartTime,
 } from "../../schedule/lib/scheduleScreenHelpers";
 import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
+import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
 
 /**
  * The staff Home's personal sections on the admin Home: the shift now or
@@ -57,16 +58,18 @@ export function MyHomeSections({
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   const currentTime = getCurrentTimeValue(now, timeZone);
 
+  const nextShift = useMyNextShift();
   const hero = useMemo(
     () =>
       getFeaturedMeScheduleSegment({
         entries,
+        nextShift,
         rangeStartDate: range.startDate,
         selectedDate,
         todayDate,
         currentTime,
       }),
-    [currentTime, entries, range.startDate, selectedDate, todayDate],
+    [currentTime, entries, nextShift, range.startDate, selectedDate, todayDate],
   );
   const heroTiming = hero.item
     ? getHeroTiming(

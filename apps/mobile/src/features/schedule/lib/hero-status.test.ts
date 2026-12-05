@@ -52,3 +52,25 @@ describe("showsHeroStatus", () => {
     expect(showsHeroStatus("scheduled", "2026-12-02", "2026-12-01")).toBe(true);
   });
 });
+
+describe("getHeroStatus and the next shift", () => {
+  const next = { date: "2026-12-03", time: "07:00" };
+  const shift = (date: string, start = "07:00") => ({
+    ...base,
+    date,
+    start,
+    end: "15:00",
+    todayDate: "2026-12-01",
+    now: "09:00",
+  });
+
+  it("calls only the next shift Upcoming", () => {
+    expect(getHeroStatus({ ...shift("2026-12-03"), nextShift: next })).toBe("upcoming");
+    expect(getHeroStatus({ ...shift("2026-12-20"), nextShift: next })).toBe("scheduled");
+    expect(getHeroStatus({ ...shift("2026-12-20"), nextShift: null })).toBe("scheduled");
+  });
+
+  it("says Upcoming while the next shift isn't known yet", () => {
+    expect(getHeroStatus(shift("2026-12-20"))).toBe("upcoming");
+  });
+});
