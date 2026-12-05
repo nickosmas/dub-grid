@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
-import { heroStatusLabel, type HeroStatus } from "../lib/hero-status";
+import { heroStatusLabel, showsHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -835,8 +835,9 @@ export function MeHeroCard({
     ? []
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
-  const badgeLabel =
-    status === "active"
+  const badgeLabel = !showsHeroStatus(status, featuredItem.date, currentDate)
+    ? null
+    : status === "active"
       ? "On duty"
       : status === "away"
         ? "Away"
