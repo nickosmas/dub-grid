@@ -4579,12 +4579,9 @@ export default function ShiftEditPanel({
   // A range edit reaches only the shift itself; times and notes stay per day.
   const editingRange =
     !!seriesId && !(viewing && hasActiveShift && allowShiftEdits) && seriesScope !== "this";
-  const repeatBlockedReason =
-    currentLabels.length > 1
-      ? "A day with two shifts can't repeat. Remove one to make it repeating."
-      : hasRestOfDayAbsence
-        ? "A shift with an absence beside it can't repeat. Remove the absence to make it repeating."
-        : null;
+  const repeatBlockedReason = hasRestOfDayAbsence
+    ? "A shift with an absence beside it can't repeat. Remove the absence to make it repeating."
+    : null;
   const inViewMode = viewing && (pastDay || (hasActiveShift && allowShiftEdits));
   const correctingDay = !!correction && !inViewMode;
 
@@ -5139,7 +5136,7 @@ export default function ShiftEditPanel({
               {/* A left-early absence comes after the shifts */}
               {absenceSession?.side !== "arrived-late" && renderRestOfDayAbsenceCard()}
 
-              {/* Make repeating; a double shift or a shift with an absence says why it can't */}
+              {/* Make repeating; a shift with an absence beside it says why it can't */}
               {allowShiftEdits && hasActiveShift && !seriesId && onRepeatConfirm && (
                 <div style={{ marginBottom: 16 }}>
                   <div style={sectionLabel}>Repeating</div>

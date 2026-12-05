@@ -376,43 +376,60 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
   }, [onDirtyChange, patternDirty]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
-  const primarySegment = selectionSegments[0] ?? null;
-  const assignment = assignments.find((shift) => shift.id === (primarySegment?.assignmentId ?? -1));
-  const shiftCategoryId =
-    primarySegment?.shiftId ?? assignment?.shiftId ?? assignment?.categoryId ?? null;
-  const shiftCategory =
-    shiftCategoryId != null
-      ? (shiftCategories.find((category) => category.id === shiftCategoryId) ?? null)
-      : null;
-  const shiftJob =
-    (primarySegment?.jobId ?? assignment?.jobId ?? null) != null
-      ? (jobs.find((job) => job.id === (primarySegment?.jobId ?? assignment?.jobId ?? -1)) ?? null)
-      : null;
-  const previewDisplayParts = useMemo(() => {
+  // One chip per shift, so a double shift shows both halves of what repeats.
+  const previewChips = useMemo(() => {
     if (absenceType) {
-      return {
-        primaryLabel: absenceType.name || absenceType.label,
-        secondaryLabel: null,
-      };
+      return [
+        {
+          primaryLabel: absenceType.name || absenceType.label,
+          secondaryLabel: null,
+          background: absenceFill?.background ?? "var(--dg-color-bg-secondary)",
+          text: absenceFill?.text ?? "var(--dg-color-text-secondary)",
+        },
+      ];
     }
 
-    if (assignment) {
-      return buildShiftDisplayParts({
-        shift: shiftCategory,
-        job: shiftJob,
-        assignment,
-        shiftDisplayMode: "name",
-      });
-    }
+    const chips = selectionSegments.flatMap((segment) => {
+      const assignment =
+        assignments.find((shift) => shift.id === (segment.assignmentId ?? -1)) ??
+        assignments.find(
+          (shift) =>
+            (shift.shiftId ?? shift.categoryId ?? null) === segment.shiftId &&
+            shift.jobId === segment.jobId,
+        );
+      if (!assignment) return [];
+      const shiftCategoryId = segment.shiftId ?? assignment.shiftId ?? assignment.categoryId;
+      const shiftCategory =
+        shiftCategoryId != null
+          ? (shiftCategories.find((category) => category.id === shiftCategoryId) ?? null)
+          : null;
+      const job = jobs.find((candidate) => candidate.id === segment.jobId) ?? null;
+      return [
+        {
+          ...buildShiftDisplayParts({
+            shift: shiftCategory,
+            job,
+            assignment,
+            shiftDisplayMode: "name",
+          }),
+          background: assignment.color,
+          text: assignment.text,
+        },
+      ];
+    });
+    if (chips.length > 0) return chips;
 
-    return {
-      primaryLabel: shiftLabel,
-      secondaryLabel: null,
-    };
-  }, [absenceType, shiftCategory, assignment, shiftJob, shiftLabel]);
-  const previewBackground =
-    absenceFill?.background ?? assignment?.color ?? "var(--dg-color-bg-secondary)";
-  const previewText = absenceFill?.text ?? assignment?.text ?? "var(--dg-color-text-secondary)";
+    return shiftLabel
+      ? [
+          {
+            primaryLabel: shiftLabel,
+            secondaryLabel: null,
+            background: "var(--dg-color-bg-secondary)",
+            text: "var(--dg-color-text-secondary)",
+          },
+        ]
+      : [];
+  }, [absenceFill, absenceType, assignments, jobs, selectionSegments, shiftCategories, shiftLabel]);
 
   function toggleDay(day: number) {
     setDaysOfWeek((prev) =>
@@ -560,44 +577,46 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
           {editing ? "Edit " : ""}
           {isAbsence ? "Repeating Absence" : "Repeating Shift"}
         </span>
-        {(isAbsence ? absenceType : assignment || shiftLabel) && (
-          <span
-            data-repeat-shift-preview="true"
-            style={{
-              background: previewBackground,
-              color: previewText,
-              border: FILLED_PILL_BORDER,
-              borderRadius: "var(--dg-radius-md)",
-              padding: previewDisplayParts.secondaryLabel ? "6px 12px 7px" : "6px 12px",
-              display: "inline-flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: previewDisplayParts.secondaryLabel ? 2 : 0,
-              lineHeight: 1,
-              textAlign: "center",
-            }}
-          >
+        {(!isAbsence || absenceType) &&
+          previewChips.map((chip, index) => (
             <span
+              key={index}
+              data-repeat-shift-preview="true"
               style={{
-                fontSize: "var(--dg-fs-label)",
-                fontWeight: 600,
+                background: chip.background,
+                color: chip.text,
+                border: FILLED_PILL_BORDER,
+                borderRadius: "var(--dg-radius-md)",
+                padding: chip.secondaryLabel ? "6px 12px 7px" : "6px 12px",
+                display: "inline-flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: chip.secondaryLabel ? 2 : 0,
+                lineHeight: 1,
+                textAlign: "center",
               }}
             >
-              {previewDisplayParts.primaryLabel}
-            </span>
-            {previewDisplayParts.secondaryLabel ? (
               <span
                 style={{
-                  fontSize: "var(--dg-fs-footnote)",
-                  fontWeight: 700,
-                  opacity: 0.78,
+                  fontSize: "var(--dg-fs-label)",
+                  fontWeight: 600,
                 }}
               >
-                {previewDisplayParts.secondaryLabel}
+                {chip.primaryLabel}
               </span>
-            ) : null}
-          </span>
-        )}
+              {chip.secondaryLabel ? (
+                <span
+                  style={{
+                    fontSize: "var(--dg-fs-footnote)",
+                    fontWeight: 700,
+                    opacity: 0.78,
+                  }}
+                >
+                  {chip.secondaryLabel}
+                </span>
+              ) : null}
+            </span>
+          ))}
       </div>
 
       {/* Frequency */}
