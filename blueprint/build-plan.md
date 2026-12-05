@@ -1423,3 +1423,14 @@
         days outside the month shaded. Clicking a day opens its shift card in
         a popup. Coverage by focus area, Open gaps and Recent activity stay in
         2 Weeks. Design: M2 on the canvas (owner, 2026-12-02).
+- [x] 62. **Schedule changes are news** - a published change to your own
+      shifts is told once and then goes quiet (owner, 2026-12-05). Home on
+      the phone and the web opens with "Your schedule changed" (how many
+      days, who published, when) until you open What changed: each changed
+      shift with each field that moved and what it was, new shifts as
+      Added, removed ones as Removed. Opening it marks it seen on every
+      device (migration 156, `schedule_change_views`). The shift itself
+      says what each field was under what it is now. Change pills, the
+      Scheduled status, the What changed button, the stack icon and removed
+      shifts on Home go; the status line reads only Upcoming, On duty or
+      Away. Design: "Schedule changes, from first principles" canvas.

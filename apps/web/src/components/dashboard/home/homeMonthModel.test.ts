@@ -83,9 +83,9 @@ describe("buildHomeMonthWeeks", () => {
       isToday: false,
     });
     expect(day("2026-12-02").days[0].isToday).toBe(true);
-    expect(day("2026-12-02").cards.map((card) => [card.title, card.time, card.change])).toEqual([
-      ["Day Shift", "7 AM - 3 PM", null],
-      ["Evening Shift", "3 PM - 11 PM", "modified"],
+    expect(day("2026-12-02").cards.map((card) => [card.title, card.time])).toEqual([
+      ["Day Shift", "7 AM - 3 PM"],
+      ["Evening Shift", "3 PM - 11 PM"],
     ]);
     expect(day("2026-12-03").cards).toEqual([]);
     expect(first.cells[0].days[0].isWeekend).toBe(true);

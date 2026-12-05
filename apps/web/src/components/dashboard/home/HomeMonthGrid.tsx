@@ -1,7 +1,6 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import ChangeTag from "./ChangeTag";
 import type { HomeMonthCard, HomeMonthWeek } from "./homeMonthModel";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -27,13 +26,6 @@ function MonthCard({ card }: { card: HomeMonthCard }) {
     >
       <div style={{ ...line, alignItems: "center", display: "flex", fontWeight: 600, gap: 4 }}>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{card.title}</span>
-        {card.change ? (
-          <ChangeTag
-            small
-            label={card.change === "new" ? "New" : "Changed"}
-            tone={card.change === "new" ? "green" : "amber"}
-          />
-        ) : null}
       </div>
       {card.time ? (
         <div className="dg-tabular-nums" style={line}>

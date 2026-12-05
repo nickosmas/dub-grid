@@ -172,7 +172,7 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
     expect(result[0].lines).toEqual([{ kind: "empty", title: "Day off" }]);
   });
 
-  it("tags new and changed shifts, and strikes a removed one", () => {
+  it("tags no published change and leaves a removed shift off the week (item 62)", () => {
     const result = rows([
       shift("2026-12-04", "Evening Shift", "15:00", "23:00", { changeKind: "modified" }),
       shift("2026-12-05", "Day Shift", "07:00", "15:00", { changeKind: "new" }),
@@ -181,15 +181,12 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
         changeKind: "deleted",
       }),
     ]);
-    expect(result[5].tags).toEqual([{ label: "Changed", tone: "amber" }]);
-    expect(result[6].tags).toEqual([{ label: "New", tone: "green" }]);
-    expect(result[3]).toMatchObject({
-      lines: [{ kind: "shift", title: "Day Shift", struck: true }],
-      tags: [{ label: "Removed", tone: "red" }],
-    });
+    expect(result[5].tags).toEqual([]);
+    expect(result[6].tags).toEqual([]);
+    expect(result[3]).toMatchObject({ lines: [{ kind: "empty", title: "No shift" }], tags: [] });
   });
 
-  it("says only Removed when the organization hides the details", () => {
+  it("says nothing of a removal the organization hides the details of", () => {
     const result = rows([
       shift("2026-12-02", "Day Shift", "07:00", "15:00", {
         isDeletedHistory: true,
@@ -198,7 +195,7 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
       }),
     ]);
     expect(result[3].lines).toEqual([{ kind: "empty", title: "No shift" }]);
-    expect(result[3].tags).toEqual([{ label: "Removed", tone: "red" }]);
+    expect(result[3].tags).toEqual([]);
   });
 
   it("marks a day with a schedule note", () => {
@@ -306,7 +303,7 @@ describe("buildHomeWeekRows: requests and corrections", () => {
     ]);
   });
 
-  it("shows a manager a past day's edits and removals, never New", () => {
+  it("tags no published change on a past day, for a manager either", () => {
     const result = rows(
       [
         shift("2026-11-29", "Day Shift", "07:00", "15:00", { changeKind: "new" }),
@@ -322,13 +319,9 @@ describe("buildHomeWeekRows: requests and corrections", () => {
       },
     );
     expect(result[0].tags).toEqual([]);
-    expect(result[1].tags).toEqual([
-      { label: "Changed", tone: "amber" },
-      { label: "Removed", tone: "red" },
-    ]);
+    expect(result[1].tags).toEqual([]);
     expect(result[1].lines).toEqual([
       expect.objectContaining({ kind: "shift", title: "Evening Shift", struck: false }),
-      expect.objectContaining({ kind: "shift", title: "Day Shift", struck: true }),
     ]);
   });
 
