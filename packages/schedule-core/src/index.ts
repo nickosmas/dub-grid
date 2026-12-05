@@ -174,9 +174,45 @@ export function buildMeScheduleSegmentItems(
   });
 }
 
+/** When someone's next shift starts: date, and "HH:MM" (or "99:99" with no time). */
+export type NextShiftStart = { date: string; time: string };
+
+/** The first shift, absences aside, that hasn't started yet. */
+export function findNextShiftStart(
+  entries: ScheduleEntryLike[],
+  todayDate: string,
+  currentTime: string,
+): NextShiftStart | null {
+  const now = currentTime.slice(0, 5);
+  for (const item of buildMeScheduleSegmentItems(entries)) {
+    if (isDeletedScheduleHistory(item.entry)) continue;
+    if (getScheduleEntryAbsenceTypeId(item.entry) != null) continue;
+    const time = getEntrySegmentSortTime(item.entry, item.segment).slice(0, 5);
+    if (item.date > todayDate || (item.date === todayDate && time > now)) {
+      return { date: item.date, time };
+    }
+  }
+  return null;
+}
+
+export function isNextShift(
+  next: NextShiftStart | null,
+  date: string,
+  startTime: string | null,
+): boolean {
+  return next != null && next.date === date && (startTime ?? "99:99").slice(0, 5) === next.time;
+}
+
+/**
+ * A shift that hasn't started reads Upcoming only when it is the next one;
+ * any shift after that, near or far, reads Scheduled (owner, 2026-12-04).
+ * `nextShift` comes from a look ahead past the range on screen; left
+ * undefined, the entries given stand in for it.
+ */
 export function getFeaturedMeScheduleSegment(input: {
   currentTime: string;
   entries: ScheduleEntryLike[];
+  nextShift?: NextShiftStart | null;
   rangeStartDate?: string;
   selectedDate: string;
   todayDate: string;
@@ -184,6 +220,14 @@ export function getFeaturedMeScheduleSegment(input: {
   const items = buildMeScheduleSegmentItems(input.entries).filter(
     (item) => !isDeletedScheduleHistory(item.entry),
   );
+  const nextShift =
+    input.nextShift !== undefined
+      ? input.nextShift
+      : findNextShiftStart(input.entries, input.todayDate, input.currentTime);
+  const aheadStatus = (item: MeScheduleSegmentItem): "upcoming" | "scheduled" =>
+    isNextShift(nextShift, item.date, getEntrySegmentSortTime(item.entry, item.segment))
+      ? "upcoming"
+      : "scheduled";
   const selectedDayItems = items.filter((item) => item.date === input.selectedDate);
 
   if (input.rangeStartDate && input.rangeStartDate.localeCompare(input.todayDate) > 0) {
@@ -193,7 +237,7 @@ export function getFeaturedMeScheduleSegment(input: {
     if (firstWeekItem) {
       return {
         item: firstWeekItem,
-        status: "upcoming",
+        status: aheadStatus(firstWeekItem),
       };
     }
 
@@ -263,7 +307,7 @@ export function getFeaturedMeScheduleSegment(input: {
     if (upcomingTodayItem) {
       return {
         item: upcomingTodayItem,
-        status: "upcoming",
+        status: aheadStatus(upcomingTodayItem),
       };
     }
 
@@ -282,7 +326,8 @@ export function getFeaturedMeScheduleSegment(input: {
     if (nextItem) {
       return {
         item: nextItem,
-        status: getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "away" : "upcoming",
+        status:
+          getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "away" : aheadStatus(nextItem),
       };
     }
 
@@ -306,7 +351,12 @@ export function getFeaturedMeScheduleSegment(input: {
   if (selectedDayItem) {
     return {
       item: selectedDayItem,
-      status: getScheduleEntryAbsenceTypeId(selectedDayItem.entry) != null ? "away" : "scheduled",
+      status:
+        getScheduleEntryAbsenceTypeId(selectedDayItem.entry) != null
+          ? "away"
+          : selectedDayItem.date > input.todayDate
+            ? aheadStatus(selectedDayItem)
+            : "scheduled",
     };
   }
 
@@ -321,7 +371,7 @@ export function getFeaturedMeScheduleSegment(input: {
         getScheduleEntryAbsenceTypeId(nextItem.entry) != null
           ? "away"
           : nextItem.date.localeCompare(input.todayDate) > 0
-            ? "upcoming"
+            ? aheadStatus(nextItem)
             : "scheduled",
     };
   }

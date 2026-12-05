@@ -94,6 +94,7 @@ import { mobileMotion, mobileSpace, type MobileColors } from "../../../shared/th
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
+import { useMyNextShift } from "../lib/useMyNextShift";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
@@ -812,11 +813,13 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     () => (isTeamScope ? activeEntries : filterScheduleEntriesByDate(activeEntries, selectedDate)),
     [activeEntries, isTeamScope, selectedDate],
   );
+  const nextShift = useMyNextShift({ enabled: !isTeamScope });
   const meHeroState = useMemo<FeaturedMeScheduleSegment>(
     () =>
       !isTeamScope
         ? getFeaturedMeScheduleSegment({
             entries: activeEntries,
+            nextShift,
             rangeStartDate: range.startDate,
             selectedDate,
             todayDate,
@@ -826,7 +829,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             item: null,
             status: "empty",
           },
-    [activeEntries, currentTimeValue, isTeamScope, range.startDate, selectedDate, todayDate],
+    [
+      activeEntries,
+      currentTimeValue,
+      isTeamScope,
+      nextShift,
+      range.startDate,
+      selectedDate,
+      todayDate,
+    ],
   );
   const homeSplit = useHomeSplit({
     enabled: !isTeamScope && linkedEmployee !== null,

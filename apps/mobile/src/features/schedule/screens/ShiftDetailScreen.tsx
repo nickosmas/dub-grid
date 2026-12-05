@@ -32,6 +32,7 @@ import {
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { getHeroStatus, showsHeroStatus } from "../lib/hero-status";
+import { useMyNextShift } from "../lib/useMyNextShift";
 import { requestHomePick } from "../lib/home-pick";
 import {
   BottomSheetModal,
@@ -525,9 +526,11 @@ export default function ShiftDetailScreen({
   const shiftTagChange = shiftEntry
     ? visibleDayChange(shiftEntry.change, { date: shiftEntry.date, ...pastDayRule })
     : null;
-  const shouldCheckExistingRequests = Boolean(
+  const isOwnShift = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
+  const shouldCheckExistingRequests = isOwnShift;
+  const nextShift = useMyNextShift({ enabled: isOwnShift });
   const activeShiftRequest = useMemo(() => {
     if (!shouldCheckExistingRequests || !shiftEntry || !linkedEmployeeId) {
       return null;
@@ -812,6 +815,7 @@ export default function ShiftDetailScreen({
   // The same status line as Home's shift card, so the card reads the same here.
   const detailStatus = shiftEntry
     ? getHeroStatus({
+        nextShift: isOwnShift ? nextShift : undefined,
         isAbsence: getScheduleEntryAbsenceTypeId(shiftEntry) != null,
         date: shiftEntry.date,
         start: getScheduleEntryStartTime(shiftEntry),
