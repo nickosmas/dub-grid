@@ -234,10 +234,11 @@ describe("CoveragePanel", () => {
     expect(screen.queryByText(/Compared with the published schedule/)).not.toBeInTheDocument();
   });
 
-  it("explains that Month view is not checked", () => {
+  it("asks to switch out of Month view, with no reason beside it", () => {
     renderPanel({ matrix: null });
 
-    expect(screen.getByText("Schedule Builder doesn't work in Month view.")).toBeInTheDocument();
+    expect(screen.getByText("Switch to 1 Week or 2 Weeks")).toBeInTheDocument();
+    expect(screen.queryByText(/Month view/)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Coverage by day" })).not.toBeInTheDocument();
   });
 

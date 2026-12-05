@@ -152,12 +152,7 @@ export default function NotificationDetailScreen() {
   if (!notification) {
     return (
       <Screen>
-        <EmptyStateCard
-          fillScreen
-          body="That alert is no longer available."
-          scene="alert-gone"
-          title="Alert not available"
-        />
+        <EmptyStateCard fillScreen scene="alert-gone" title="Alert not available" />
       </Screen>
     );
   }

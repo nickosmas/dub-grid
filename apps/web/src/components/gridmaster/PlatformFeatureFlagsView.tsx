@@ -231,11 +231,7 @@ export default function PlatformFeatureFlagsView() {
           {flagsQuery.isLoading ? (
             <div style={{ color: "var(--dg-color-text-muted)" }}>Loading feature controls</div>
           ) : flags.length === 0 ? (
-            <EmptyState
-              size="compact"
-              title="No feature controls configured"
-              description="Platform-wide feature controls will appear here once they're set up."
-            />
+            <EmptyState size="compact" title="No feature controls configured" />
           ) : (
             <div style={{ display: "flex", flexDirection: "column" }}>
               {flags.map((flag, index) => {

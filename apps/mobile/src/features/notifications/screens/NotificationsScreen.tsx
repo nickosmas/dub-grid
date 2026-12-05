@@ -470,12 +470,7 @@ export default function NotificationsScreen() {
             title={`No alerts match \u201c${debouncedSearch}\u201d`}
           />
         ) : (
-          <EmptyStateCard
-            body="Schedule updates and request decisions show here."
-            fillScreen
-            scene="alerts-none"
-            title="No alerts yet"
-          />
+          <EmptyStateCard fillScreen scene="alerts-none" title="No alerts yet" />
         )
       ) : null}
       <ConfirmationModal

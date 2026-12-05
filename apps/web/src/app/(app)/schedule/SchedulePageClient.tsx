@@ -370,6 +370,7 @@ import {
   type DraftNoteState,
   type EditSessionDraft,
 } from "./_lib/editor-session";
+import { cellOpenGate } from "./_lib/cell-open-gate";
 import {
   clampProgress,
   buildEmployeeNameById,
@@ -4904,6 +4905,23 @@ function SchedulerContent({
     [canOpenOwnRequestPanel, canOpenOwnShiftDetails],
   );
 
+  const cellHasNoteShift = useCallback(
+    (empId: string, date: Date): boolean =>
+      segmentsForKey(empId, date).some((segment) => noteShiftOf(segment) != null),
+    [segmentsForKey],
+  );
+
+  const canOpenCell = useMemo(
+    () =>
+      cellOpenGate({
+        canEditShifts,
+        canEditNotes,
+        hasNoteShift: cellHasNoteShift,
+        canViewerOpenCell,
+      }),
+    [canEditShifts, canEditNotes, cellHasNoteShift, canViewerOpenCell],
+  );
+
   const activeIndicatorIdsForKey = useCallback(
     (
       empId: string,
@@ -5685,7 +5703,8 @@ function SchedulerContent({
 
   const openCellEditor = useCallback(
     (emp: Employee, date: Date, focusAreaName: string | undefined) => {
-      const canEditCell = canEditShiftsRef.current || canEditNotes;
+      const canEditCell =
+        canEditShiftsRef.current || (canEditNotes && cellHasNoteShift(emp.id, date));
       const canOpenRequestPanel = canOpenOwnRequestPanel(emp.id, date);
       const canOpenDetails = canOpenOwnShiftDetails(emp.id, date);
       if (!canEditCell && !canOpenRequestPanel && !canOpenDetails) return;
@@ -5709,6 +5728,7 @@ function SchedulerContent({
     },
     [
       canEditNotes,
+      cellHasNoteShift,
       canOpenOwnShiftDetails,
       canOpenOwnRequestPanel,
       focusAreas,
@@ -9010,7 +9030,7 @@ function SchedulerContent({
           createdByNameForKey: canRenderAuthorNames ? createdByNameForKey : undefined,
           absenceTypeIdForKey,
           activeRequestForKey,
-          canOpenCell: isScheduleEditor ? undefined : canViewerOpenCell,
+          canOpenCell,
         },
       }),
     [
@@ -9071,7 +9091,7 @@ function SchedulerContent({
       absenceTypeIdForKey,
       activeRequestForKey,
       isScheduleEditor,
-      canViewerOpenCell,
+      canOpenCell,
     ],
   );
 
@@ -10049,7 +10069,7 @@ function SchedulerContent({
                 certifications={certifications}
                 orgRoles={orgRoles}
                 isCellInteractive={canEditShifts || canEditNotes || !!currentEmpId}
-                canOpenCell={isScheduleEditor ? undefined : canViewerOpenCell}
+                canOpenCell={canOpenCell}
                 noteMarksForKey={noteMarksForKey}
                 activeFocusArea={activeFocusArea}
                 draftKindForKey={draftKindForKey}

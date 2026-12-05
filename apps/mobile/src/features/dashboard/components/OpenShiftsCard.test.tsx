@@ -20,7 +20,9 @@ describe("getOpenShiftsEmptyCopy", () => {
   });
 
   it("limits a partly published period's empty state to its published dates", () => {
-    expect(getOpenShiftsEmptyCopy("partial").title).toBe("No open shifts on published dates");
+    expect(getOpenShiftsEmptyCopy("partial")).toEqual({
+      title: "No open shifts on published dates",
+    });
   });
 
   it("keeps the plain empty state for a published period", () => {

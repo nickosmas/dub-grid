@@ -189,7 +189,7 @@ export default function ReadOnlyScheduleView({
           Loading schedule
         </div>
       ) : shifts.length === 0 ? (
-        <EmptyState title="No shifts found" description="No schedule data for this date range." />
+        <EmptyState title="No shifts found" />
       ) : (
         byDate.map(([date, rows]) => (
           <div key={date} style={{ ...sectionStyle, marginBottom: 12 }}>
