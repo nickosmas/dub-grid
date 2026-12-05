@@ -64,11 +64,11 @@ const CONTROL_FILL = "rgba(255, 255, 255, 0.12)";
 /** A changed or new day reads as a dot in the Month legend's colors, not a chip. */
 const CHANGE_TAGS = new Set(["Changed", "New"]);
 
-/** Unlabeled where "Shift note(s)" is written beside it. */
-function NoteMark({ size, labeled = true }: { size: number; labeled?: boolean }) {
+function NoteMark({ size }: { size: number }) {
   return (
     <StickyNote
-      {...(labeled ? { role: "img", "aria-label": "Shift note" } : { "aria-hidden": true })}
+      role="img"
+      aria-label="Shift note"
       color="var(--dg-color-on-brand-text)"
       size={size}
       strokeWidth={2}
@@ -369,16 +369,12 @@ function WeekRow({
           {row.hasNote ? (
             <span
               style={{
-                alignItems: "center",
                 color: INK_MUTED,
-                display: "flex",
                 fontSize: 12,
-                gap: 5,
                 lineHeight: "16px",
                 marginTop: 2,
               }}
             >
-              <NoteMark size={13} labeled={false} />
               {(row.noteCount ?? 1) > 1 ? "Shift notes" : "Shift note"}
             </span>
           ) : null}
