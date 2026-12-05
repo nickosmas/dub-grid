@@ -4,6 +4,7 @@ import {
   formatShiftClockChange,
   getShiftClockChange,
   getFeaturedMeScheduleSegment,
+  findNextShiftStart,
   getSegmentScheduledMinutes,
   getScheduleMonthWeekIndexForDate,
   hasShiftStartedAtTimeRanges,
@@ -144,6 +145,84 @@ describe("getFeaturedMeScheduleSegment", () => {
 
     expect(result.status).toBe("scheduled");
     expect(result.item?.date).toBe(todayDate);
+  });
+
+  describe("Upcoming is only the next shift", () => {
+    const day = (date: string, startTime = "07:00"): ScheduleEntryLike => ({
+      employeeId: "emp-1",
+      employeeName: "Jordan Lee",
+      date,
+      shiftName: "Day Shift",
+      startTime,
+      endTime: "15:00",
+      absenceTypeId: null,
+    });
+    const week = [day("2026-05-15"), day("2026-05-16"), day("2026-05-18")];
+    const pick = (
+      selectedDate: string,
+      extra: { nextShift?: { date: string; time: string } | null } = {},
+    ) =>
+      getFeaturedMeScheduleSegment({
+        currentTime: "20:06",
+        entries: week,
+        rangeStartDate: "2026-05-10",
+        selectedDate,
+        todayDate,
+        ...extra,
+      });
+
+    it("calls the next shift Upcoming and every later one Scheduled", () => {
+      expect(pick(todayDate).status).toBe("upcoming");
+      expect(pick("2026-05-15").status).toBe("upcoming");
+      expect(pick("2026-05-16").status).toBe("scheduled");
+      expect(pick("2026-05-18").status).toBe("scheduled");
+    });
+
+    it("trusts the look ahead over the days on screen", () => {
+      const earlier = { nextShift: { date: "2026-05-14", time: "21:00" } };
+      expect(pick("2026-05-15", earlier).status).toBe("scheduled");
+      expect(pick("2026-05-15", { nextShift: null }).status).toBe("scheduled");
+    });
+
+    it("keeps a future week's first shift Upcoming only when nothing comes before it", () => {
+      const future = (nextShift: { date: string; time: string }) =>
+        getFeaturedMeScheduleSegment({
+          currentTime: "20:06",
+          entries: [day("2026-05-25")],
+          nextShift,
+          rangeStartDate: "2026-05-24",
+          selectedDate: "2026-05-24",
+          todayDate,
+        }).status;
+      expect(future({ date: "2026-05-25", time: "07:00" })).toBe("upcoming");
+      expect(future({ date: "2026-05-15", time: "07:00" })).toBe("scheduled");
+    });
+  });
+
+  describe("findNextShiftStart", () => {
+    it("skips absences and shifts that have started", () => {
+      const entries: ScheduleEntryLike[] = [
+        { ...endedTodayEntry, startTime: "08:00", endTime: "16:00" },
+        {
+          ...endedTodayEntry,
+          date: "2026-05-15",
+          shiftName: "Vacation",
+          startTime: null,
+          endTime: null,
+          absenceTypeId: 3,
+        },
+        { ...endedTodayEntry, date: "2026-05-16", startTime: "19:00:00", endTime: "07:00" },
+      ];
+      expect(findNextShiftStart(entries, todayDate, "09:30:00")).toEqual({
+        date: "2026-05-16",
+        time: "19:00",
+      });
+      expect(findNextShiftStart(entries, todayDate, "07:59")).toEqual({
+        date: todayDate,
+        time: "08:00",
+      });
+      expect(findNextShiftStart([], todayDate, "07:59")).toBeNull();
+    });
   });
 
   it("reports empty when there are truly no entries for the week", () => {
