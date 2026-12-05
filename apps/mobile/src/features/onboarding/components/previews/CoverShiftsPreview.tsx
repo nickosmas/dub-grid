@@ -2,8 +2,6 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
-import { formatScheduleDayLabel } from "../../../schedule/lib/schedule";
-import { RequestListSection } from "../../../shift-requests/components/RequestListSection";
 import { OpenShiftCard } from "../../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestsStyles } from "../../../shift-requests/screens/requestsScreenStyles";
 import { OnboardingPreviewStage } from "./OnboardingPreviewStage";
@@ -13,7 +11,7 @@ const noop = () => undefined;
 
 /**
  * One open shift from the Requests tab's Available list
- * (`shift-requests/screens/RequestsScreen.tsx`), under its day header as on
+ * (`shift-requests/screens/RequestsScreen.tsx`), its day on the ticket as on
  * that list; the page's title and tab strip stay behind.
  */
 export function CoverShiftsPreview() {
@@ -28,17 +26,14 @@ export function CoverShiftsPreview() {
   return (
     <OnboardingPreviewStage>
       <View style={[styles.content, requestsStyles.section]}>
-        <RequestListSection title={formatScheduleDayLabel(openShift.date)}>
-          <View style={requestsStyles.groupItems}>
-            <OpenShiftCard
-              linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
-              onAction={noop}
-              openShift={openShift}
-              pendingAction={null}
-              showDate={false}
-            />
-          </View>
-        </RequestListSection>
+        <View style={requestsStyles.groupItems}>
+          <OpenShiftCard
+            linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
+            onAction={noop}
+            openShift={openShift}
+            pendingAction={null}
+          />
+        </View>
       </View>
     </OnboardingPreviewStage>
   );
