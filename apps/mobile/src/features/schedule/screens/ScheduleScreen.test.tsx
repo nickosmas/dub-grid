@@ -886,6 +886,7 @@ describe("ScheduleScreen", () => {
 
     const heroCard = screen.getByTestId("me-hero-card");
 
+    expect(within(heroCard).getByText("2 shifts")).toBeInTheDocument();
     // Each shift shows by its own name, never "Shift 1" or "Shift 2".
     expect(screen.queryByText(/^Shift \d$/)).toBeNull();
     expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
@@ -956,6 +957,8 @@ describe("ScheduleScreen", () => {
     expect(within(heroCard).queryByLabelText("Shift 1")).not.toBeInTheDocument();
     expect(within(heroCard).queryByText("Day Shift")).not.toBeInTheDocument();
     expect(within(heroCard).queryByText("Nurse")).not.toBeInTheDocument();
+    // With one shift left the card is that shift's, not "2 shifts" over one.
+    expect(within(heroCard).queryByText("2 shifts")).not.toBeInTheDocument();
   });
 
   it("places split-shift staff inside each shift card with an also cue", () => {

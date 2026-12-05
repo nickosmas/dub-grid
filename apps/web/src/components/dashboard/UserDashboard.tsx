@@ -749,7 +749,13 @@ export default function UserDashboard(props: DashboardContentProps) {
           absenceNameById: monthAbsenceNames,
         }),
         next: nextShiftItem
-          ? `${formatHomeDay(nextShiftItem.dateKey)} · ${nextShiftItem.title}`
+          ? [
+              formatHomeDay(nextShiftItem.dateKey),
+              nextShiftItem.title,
+              nextShiftItem.focusAreaName?.trim(),
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : null,
       }
     : null;
