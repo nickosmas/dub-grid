@@ -266,6 +266,14 @@ describe("mergeCellPublishChanges", () => {
     });
   });
 
+  it("starts from what the period's first publish put on the day", () => {
+    const merged = mergeCellPublishChanges([
+      publishChange(null, day, { isNewAddition: false }),
+      publishChange(day, evening),
+    ]);
+    expect(merged).toMatchObject({ kind: "modified", fromState: day, toState: evening });
+  });
+
   it("drops a cell that went back to its original", () => {
     expect(
       mergeCellPublishChanges([publishChange(day, evening), publishChange(evening, day)]),

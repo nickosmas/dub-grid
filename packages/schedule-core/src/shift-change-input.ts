@@ -162,3 +162,18 @@ export function selectOriginalCellChange(
   if (isSameCellState(fromState, toState)) return null;
   return { fromState, toState };
 }
+
+/**
+ * Drops a period's first publication from one cell's changes (oldest first)
+ * when later changes follow. Staff saw that schedule, so it is where a later
+ * change starts from, not a change from nothing; a shift added to an already
+ * published day (`isNewAddition`) stays.
+ */
+export function withoutFirstPublication<T extends { kind: string; isNewAddition?: boolean }>(
+  changes: readonly T[],
+): T[] {
+  const firstLater = changes.findIndex(
+    (change) => !(change.kind === "new" && change.isNewAddition === false),
+  );
+  return firstLater > 0 ? changes.slice(firstLater) : [...changes];
+}
