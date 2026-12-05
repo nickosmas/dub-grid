@@ -4,6 +4,7 @@ import type {
   MobileShiftRequest,
 } from "@dubgrid/contracts";
 import {
+  compareShiftmates,
   formatPublishedAt as formatPublishedAtShared,
   formatPublishedSummary as formatPublishedSummaryShared,
 } from "@dubgrid/schedule-core";
@@ -226,6 +227,23 @@ export function buildShiftmateSegmentGroups(
         });
       }
     }
+
+    entries.sort((left, right) =>
+      compareShiftmates(
+        {
+          jobSortOrder: left.segment.jobSortOrder,
+          jobName: left.segment.jobName,
+          seniority: left.entry.employeeSeniority,
+          name: left.entry.employeeName,
+        },
+        {
+          jobSortOrder: right.segment.jobSortOrder,
+          jobName: right.segment.jobName,
+          seniority: right.entry.employeeSeniority,
+          name: right.entry.employeeName,
+        },
+      ),
+    );
 
     return {
       key: `${segmentIndex}-${getSegmentTitle(sourceSegment)}-${getSegmentTimeKey(sourceSegment)}`,

@@ -21,7 +21,6 @@ import {
   getScheduleEntrySegments,
   getScheduleEntryTitle,
   getSplitShiftSegmentsForEntry,
-  sortScheduleEntries,
   unclaimedBeforeIndices,
   type FeaturedMeScheduleSegment,
 } from "./schedule";
@@ -31,7 +30,11 @@ import {
   getSegmentStartTime,
 } from "./scheduleScreenHelpers";
 import { type AvatarTone } from "@dubgrid/design-tokens";
-import { callOffStretches, type CallOffStretch } from "@dubgrid/schedule-core";
+import {
+  callOffStretches,
+  sortShiftmateEntries,
+  type CallOffStretch,
+} from "@dubgrid/schedule-core";
 
 // Chip/label builders and me-hero segment matching for the schedule screen,
 // extracted from ScheduleScreen.tsx. Pure functions only: theme colors come in
@@ -726,7 +729,7 @@ export function getMeHeroShiftmates(
       entriesShareWorkedSegment(entry, item.entry, item.segment, featuredSegmentKey),
   );
 
-  return sortScheduleEntries(
+  return sortShiftmateEntries(
     matchingEntries.filter(
       (entry, index, entries) =>
         entries.findIndex((candidate) => candidate.employeeId === entry.employeeId) === index,

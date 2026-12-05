@@ -1,6 +1,6 @@
-import { useId, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Defs, Pattern, Rect } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import {
   callOffTicks,
   formatCallOffClock,
@@ -16,24 +16,42 @@ const LABEL_WIDTH = 72;
 
 type Piece = { gap: false; stretch: CallOffStretch } | { gap: true; start: number; end: number };
 
-function Stripes({ color, tint }: { color: string; tint: string }) {
-  const id = `call-off-${useId().replace(/:/g, "")}`;
+// The web's 135deg repeating gradient: 2px stripes every 5px, measured
+// across the stripe. Drawn as explicit shapes because a rotated SVG pattern
+// renders jagged on iOS.
+const STRIPE_PERIOD = 5 * Math.SQRT2;
+const STRIPE_WIDTH = 2 * Math.SQRT2;
+
+function stripePath(width: number, height: number): string {
+  const parts: string[] = [];
+  for (let x = -height; x < width; x += STRIPE_PERIOD) {
+    parts.push(
+      `M${x} ${height}L${x + height} 0H${x + height + STRIPE_WIDTH}L${x + STRIPE_WIDTH} ${height}Z`,
+    );
+  }
+  return parts.join("");
+}
+
+/** Fills its parent with the absence's stripes. */
+export function CallOffStripes({ color, tint }: { color: string; tint: string }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
   return (
-    <Svg height={BAR_HEIGHT} width="100%">
-      <Defs>
-        <Pattern
-          height={5}
-          id={id}
-          patternTransform="rotate(45)"
-          patternUnits="userSpaceOnUse"
-          width={5}
-        >
-          <Rect fill={tint} height={5} width={5} />
-          <Rect fill={color} height={5} width={2} />
-        </Pattern>
-      </Defs>
-      <Rect fill={`url(#${id})`} height={BAR_HEIGHT} width="100%" />
-    </Svg>
+    <View
+      onLayout={(event) => {
+        const width = Math.ceil(event.nativeEvent.layout.width);
+        const height = Math.ceil(event.nativeEvent.layout.height);
+        setSize((current) =>
+          current.width === width && current.height === height ? current : { width, height },
+        );
+      }}
+      style={[StyleSheet.absoluteFill, { backgroundColor: tint }]}
+    >
+      {size.width > 0 && size.height > 0 ? (
+        <Svg height={size.height} width={size.width}>
+          <Path d={stripePath(size.width, size.height)} fill={color} />
+        </Svg>
+      ) : null}
+    </View>
   );
 }
 
@@ -116,7 +134,7 @@ export function CallOffBar({
           };
           return piece.stretch.kind === "absent" ? (
             <View key={`bar-${piece.stretch.start}`} style={[styles.piece, shape]}>
-              <Stripes color={colors.danger} tint={colors.dangerBorder} />
+              <CallOffStripes color={colors.danger} tint={colors.dangerBorder} />
             </View>
           ) : (
             <View

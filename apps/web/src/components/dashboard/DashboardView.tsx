@@ -75,6 +75,8 @@ import ProgressBar from "@/components/ProgressBar";
 import DashboardLoading, { dashboardFrameStyles } from "./DashboardLoading";
 import { useDashboardInvitations } from "./useDashboardInvitations";
 import { useDashboardScheduleNotes } from "./useDashboardScheduleNotes";
+import { compareJobsByQualificationSeniority } from "@/lib/assignable-shifts";
+import { isRegularStaffSystemJob } from "@/lib/system-jobs";
 const ExpandedCoverage = dynamic(() => import("./expanded/ExpandedCoverage"), {
   ssr: false,
   loading: LazyProgressFallback,
@@ -591,6 +593,19 @@ export default function DashboardView({
     () => new Map(shiftCategories.map((c) => [c.id, c])),
     [shiftCategories],
   );
+  // Working with lists the most senior job first, as the phone does.
+  const jobRankById = useMemo(
+    () =>
+      new Map(
+        jobs
+          .filter((job) => !isRegularStaffSystemJob(job))
+          .sort((left, right) =>
+            compareJobsByQualificationSeniority(left, right, orgRoles, certifications),
+          )
+          .map((job, index) => [job.id, index]),
+      ),
+    [certifications, jobs, orgRoles],
+  );
   // The viewer's own hours on the Home count only what is published.
   const viewerHours = useMemo(
     () =>
@@ -944,6 +959,7 @@ export default function DashboardView({
     otAlerts,
     currentHours,
     viewerHours,
+    jobRankById,
     prevHours,
     activityItems,
     publishedWindowState,
