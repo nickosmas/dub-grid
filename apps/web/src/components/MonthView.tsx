@@ -322,8 +322,8 @@ function MonthView({
             );
           })}
         </div>
-        {legend}
       </div>
+      {legend}
       {panelDay && (
         <div className="dg-month__side" data-closing={!selectedKey || undefined}>
           <MonthDayPanel

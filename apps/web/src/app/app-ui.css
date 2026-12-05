@@ -5158,57 +5158,29 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   color: var(--dg-color-text-subtle);
 }
 
-/* Phone width: a compact calendar with marks, and the chosen day under it. */
+/* Phone width: the same ruled box with marks in place of names, and the
+   chosen day under it. */
 .dg-month[data-compact] {
   flex-direction: column;
   gap: 12px;
   padding: 0 12px 16px;
 }
-.dg-month[data-compact] .dg-month__calendar {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  overflow: visible;
-}
-.dg-month[data-compact] .dg-month__weekdays,
-.dg-month[data-compact] .dg-month__grid {
-  gap: 2px;
-}
-.dg-month[data-compact] .dg-month__weekdays {
-  padding: 0;
-  border-bottom: 0;
-}
 .dg-month[data-compact] .dg-month__weekday {
   padding-left: 0;
   text-align: center;
 }
-.dg-month[data-compact] .dg-month__grid > * {
-  border: 1px solid transparent;
-  border-radius: var(--dg-radius-lg);
-}
 .dg-month[data-compact] .dg-month__grid {
   flex: none;
   grid-auto-rows: 52px;
-}
-.dg-month[data-compact] .dg-month__blank {
-  border: 0;
-  background: transparent;
 }
 .dg-month[data-compact] .dg-month-day {
   align-items: center;
   justify-content: center;
   gap: 4px;
   padding: 4px 0;
-  border-color: transparent;
-  background: transparent;
-}
-.dg-month[data-compact] .dg-month-day[data-past] {
-  background: var(--dg-color-past-wash);
 }
 .dg-month[data-compact] .dg-month-day[aria-pressed="true"] {
-  border-color: var(--dg-color-brand-border);
   background: var(--dg-color-brand-bg);
-  box-shadow: none;
 }
 .dg-month[data-compact] .dg-month-day__num {
   width: 28px;
@@ -5236,7 +5208,6 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  margin-top: 8px;
   font-size: var(--dg-fs-footnote);
   color: var(--dg-color-text-muted);
 }
