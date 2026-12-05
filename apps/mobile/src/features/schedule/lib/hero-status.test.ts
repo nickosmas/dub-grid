@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getHeroStatus, heroStatusLabel } from "./hero-status";
+import { getHeroStatus, heroStatusLabel, showsHeroStatus } from "./hero-status";
 
 const base = {
   isAbsence: false,
@@ -36,5 +36,19 @@ describe("heroStatusLabel", () => {
     expect(heroStatusLabel("upcoming")).toBe("Upcoming");
     expect(heroStatusLabel("scheduled")).toBe("Scheduled");
     expect(heroStatusLabel("away")).toBe("Away");
+  });
+});
+
+describe("showsHeroStatus", () => {
+  it("shows no status once a shift is over", () => {
+    expect(showsHeroStatus("scheduled", "2026-11-30", "2026-12-01")).toBe(false);
+    expect(showsHeroStatus("scheduled", "2026-12-01", "2026-12-01")).toBe(false);
+  });
+
+  it("keeps every other status, and a later day's", () => {
+    expect(showsHeroStatus("active", "2026-12-01", "2026-12-01")).toBe(true);
+    expect(showsHeroStatus("upcoming", "2026-12-01", "2026-12-01")).toBe(true);
+    expect(showsHeroStatus("away", "2026-11-30", "2026-12-01")).toBe(true);
+    expect(showsHeroStatus("scheduled", "2026-12-02", "2026-12-01")).toBe(true);
   });
 });
