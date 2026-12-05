@@ -2024,10 +2024,10 @@ describe("UserDashboard schedule notes", () => {
       expect(
         within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?$/),
       ).toHaveLength(1);
-      // Under a sticky note and "Shift note", a dot in each note's colour.
+      // Under "Shift note", no icon, a dot in each note's colour.
       const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
       expect(marks).toHaveLength(2);
-      expect(noteLines.every((line) => line.querySelector("svg.lucide-sticky-note"))).toBe(true);
+      expect(noteLines.some((line) => line.querySelector("svg"))).toBe(false);
       expect(noteLines.every((line) => /^Shift note:/.test(line.textContent ?? ""))).toBe(true);
     } finally {
       vi.useRealTimers();

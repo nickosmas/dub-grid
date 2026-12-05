@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays, ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
@@ -2220,8 +2220,8 @@ function ScheduleEmptyState({
 }
 
 /**
- * A shift's notes under a sticky note and "Shift note(s)", each name after its
- * dot; wraps rather than truncates. A teammate's are one compact line.
+ * A shift's notes under "Shift note(s)", each name after its dot; wraps rather
+ * than truncates. A teammate's are one compact line.
  */
 function ScheduleNotesLine({
   compact = false,
@@ -2236,15 +2236,6 @@ function ScheduleNotesLine({
 }) {
   if (marks.length === 0) return null;
   const label = marks.length === 1 ? "Shift note" : "Shift notes";
-  const icon = (
-    <StickyNote
-      aria-hidden
-      color="var(--dg-color-text-muted)"
-      size={compact ? 13 : 15}
-      strokeWidth={2}
-      style={{ flexShrink: 0 }}
-    />
-  );
   const names = marks.map((mark, index) => {
     const type = indicatorTypes.find((t) => t.id === mark.indicatorTypeId);
     return (
@@ -2277,8 +2268,7 @@ function ScheduleNotesLine({
           rowGap: 4,
         }}
       >
-        {icon}
-        <span className="sr-only">{label}: </span>
+        <span>{label}:</span>
         {names}
       </div>
     );
@@ -2292,11 +2282,9 @@ function ScheduleNotesLine({
           color: "var(--dg-color-text-label)",
           display: "flex",
           fontSize: 12,
-          gap: 6,
           marginBottom: 6,
         }}
       >
-        {icon}
         {label}
         <span className="sr-only">: </span>
       </div>
