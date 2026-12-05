@@ -86,3 +86,10 @@ Copy comes from `@dubgrid/domain` (`describeShiftRequest`,
   Requests and Home screens weren't captured; the local backend sits on a
   LAN address, where the agent doesn't type a password. Their layout is
   covered by the updated Requests, Home and dashboard tests.
+
+### Follow-up: the tour's Cover shifts page
+
+One open shift left the welcome tour's "Cover shifts on the go" page mostly
+empty (owner, 2026-12-05). It now shows the three things its text names: an
+open shift to claim, a teammate's swap waiting on you, and your own call-off
+waiting for a manager, drawn by the Requests tab's own cards.

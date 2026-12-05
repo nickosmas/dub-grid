@@ -1412,7 +1412,8 @@ function MineEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   );
 }
 
-function RequestCard({
+// Exported for the first-run tour's live preview of a swap and a call-off.
+export function RequestCard({
   request,
   linkedEmployeeId,
   canApprove,
