@@ -2022,12 +2022,13 @@ describe("UserDashboard schedule notes", () => {
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Training/);
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Float/);
       expect(
-        within(screen.getByTestId("home-side-card")).getAllByLabelText("Has a schedule note"),
+        within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?$/),
       ).toHaveLength(1);
-      // A dot in each note's colour, no sticky-note icon.
+      // Under a sticky note and "Shift note", a dot in each note's colour.
       const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
       expect(marks).toHaveLength(2);
-      expect(noteLines.some((line) => line.querySelector("svg"))).toBe(false);
+      expect(noteLines.every((line) => line.querySelector("svg.lucide-sticky-note"))).toBe(true);
+      expect(noteLines.every((line) => /^Shift note:/.test(line.textContent ?? ""))).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -2044,14 +2045,12 @@ describe("UserDashboard schedule notes", () => {
         permissions: { ...base.permissions, canEditNotes: true },
       });
       expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
-        "Float (added, not published), Training",
+        "Shift notes: Float (added, not published), Training",
       );
       unmount();
 
       renderDashboard(notes);
-      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
-        "Schedule notes: Training",
-      );
+      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent("Shift note: Training");
       expect(screen.getByTestId("home-shift-card-notes")).not.toHaveTextContent("Float");
     } finally {
       vi.useRealTimers();

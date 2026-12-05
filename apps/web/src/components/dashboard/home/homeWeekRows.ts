@@ -34,6 +34,8 @@ export interface HomeWeekRow {
   lines: HomeWeekRowLine[];
   tags: HomeWeekRowTag[];
   hasNote: boolean;
+  /** How many schedule notes the day's shifts carry, for "Shift note(s)". */
+  noteCount?: number;
   /** A pickup claim waiting on a manager: the row gets a dashed outline. */
   claimOutline: boolean;
 }
@@ -57,6 +59,7 @@ export interface HomeWeekItem {
   removalHidden?: boolean;
   changeKind: "new" | "modified" | "deleted" | null;
   hasNotes: boolean;
+  noteCount?: number;
 }
 
 /** What an approved request did to a day (57c). */
@@ -296,6 +299,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
     lines,
     tags,
     hasNote: active.some((item) => item.hasNotes),
+    noteCount: active.reduce((sum, item) => sum + (item.noteCount ?? (item.hasNotes ? 1 : 0)), 0),
     claimOutline,
   };
 }
