@@ -43,7 +43,7 @@ import {
 } from "@dubgrid/domain";
 import { resolveDayOffAbsenceType } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
-import { NoteDot, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
+import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import { scheduleNoteMarksBySegment, scheduleNoteMarksLabel } from "./dashboardScheduleNotes";
 import { noteShiftOf } from "@/app/(app)/schedule/_lib/editor-session";
 import {
@@ -2220,8 +2220,9 @@ function ScheduleEmptyState({
 }
 
 /**
- * A shift's notes under "Shift note(s)", each name after its dot; wraps rather
- * than truncates. A teammate's are one compact line.
+ * A shift's notes under "Shift note(s)", spelled out: dots stay on the
+ * schedule grid, where space is tight. Wraps rather than truncates; a
+ * teammate's are one compact line.
  */
 function ScheduleNotesLine({
   compact = false,
@@ -2236,40 +2237,24 @@ function ScheduleNotesLine({
 }) {
   if (marks.length === 0) return null;
   const label = marks.length === 1 ? "Shift note" : "Shift notes";
-  const names = marks.map((mark, index) => {
-    const type = indicatorTypes.find((t) => t.id === mark.indicatorTypeId);
-    return (
-      <span
-        key={`${mark.indicatorTypeId}_${mark.state}`}
-        style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}
-      >
-        {index > 0 ? <span className="sr-only">, </span> : null}
-        <NoteDot color={type?.color} state={mark.state} rimColor="var(--dg-color-text)" size={8} />
-        <span style={{ overflowWrap: "anywhere" }}>
-          {scheduleNoteMarksLabel([mark], indicatorTypes)}
-        </span>
-      </span>
-    );
-  });
+  const names = (
+    <span style={{ overflowWrap: "anywhere" }}>
+      {scheduleNoteMarksLabel(marks, indicatorTypes)}
+    </span>
+  );
 
   if (compact) {
     return (
       <div
         data-testid={testId}
         style={{
-          alignItems: "center",
           color: "var(--dg-color-text-muted)",
-          columnGap: 10,
-          display: "flex",
-          flexWrap: "wrap",
           fontSize: 12,
           marginTop: 4,
           minWidth: 0,
-          rowGap: 4,
         }}
       >
-        <span>{label}:</span>
-        {names}
+        {label}: {names}
       </div>
     );
   }
@@ -2290,15 +2275,10 @@ function ScheduleNotesLine({
       </div>
       <div
         style={{
-          alignItems: "center",
           color: "var(--dg-color-text-primary)",
-          columnGap: 14,
-          display: "flex",
-          flexWrap: "wrap",
           fontSize: 15,
           fontWeight: 500,
           minWidth: 0,
-          rowGap: 4,
         }}
       >
         {names}
