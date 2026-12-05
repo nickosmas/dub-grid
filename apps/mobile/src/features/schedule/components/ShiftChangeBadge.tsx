@@ -1,29 +1,20 @@
-import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { Text } from "../../../shared/components/Text";
-import { Chip, type ChipTone } from "../../../shared/components/Chip";
+import { changeTagColors } from "@dubgrid/design-tokens";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { Text } from "../../../shared/components/Text";
 import {
+  mobilePillOverflow,
   mobileRadii,
   mobileSpace,
   mobileTextWeighted,
-  type MobileColors,
 } from "../../../shared/theme/tokens";
-import { HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 
 type ShiftChange = NonNullable<MobileScheduleEntry["change"]>;
 
 export const SHIFT_CHANGE_LABELS: Record<ShiftChange["kind"], string> = {
-  deleted: "Deleted",
-  modified: "Edited",
+  deleted: "Removed",
+  modified: "Changed",
   new: "New",
-};
-
-const SHIFT_CHANGE_TONES: Record<ShiftChange["kind"], ChipTone> = {
-  deleted: "danger",
-  modified: "brand",
-  new: "success",
 };
 
 /**
@@ -38,64 +29,48 @@ export function getShiftChangeLabel(change: MobileScheduleEntry["change"]): stri
 }
 
 /**
- * The one change chip: Home's Your Week rows, the team tab's member rows and
- * the shift detail hero all draw it the same way. It is the shared `Chip`,
- * so it carries the same fill-only shape as every other tag on the page; a
- * bordered pill of its own beside a bordered split badge and a bordered role
- * pill was three boxes in three colours around one name. `inverse` is the
- * hero gradient's version, where a soft fill of its own would not read.
+ * The one change pill, wherever a shift's change shows: green New, amber
+ * Changed, red Removed in web Home's fills, the same in both themes and on
+ * the hero, so each change reads as its own color. A job keeps its own
+ * outlined pill beside it.
  */
-export function ShiftChangeBadge({
-  change,
-  inverse = false,
-}: {
-  change: MobileScheduleEntry["change"];
-  inverse?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+export function ShiftChangeBadge({ change }: { change: MobileScheduleEntry["change"] }) {
   const label = getShiftChangeLabel(change);
 
   if (!change || !label) {
     return null;
   }
 
-  const accessibilityLabel = `Shift ${label.toLowerCase()}`;
-
-  if (!inverse) {
-    return (
-      <Chip accessibilityLabel={accessibilityLabel} tone={SHIFT_CHANGE_TONES[change.kind]}>
-        {label}
-      </Chip>
-    );
-  }
+  const colors = changeTagColors[change.kind];
 
   return (
-    <View accessibilityLabel={accessibilityLabel} style={styles.badgeInverse}>
-      <Text fit="compact" style={styles.textInverse}>
+    <View
+      accessibilityLabel={`Shift ${label.toLowerCase()}`}
+      style={[styles.badge, mobilePillOverflow.displayContainer, { backgroundColor: colors.fill }]}
+    >
+      <Text
+        fit="compact"
+        style={[styles.label, mobilePillOverflow.displayText, { color: colors.ink }]}
+      >
         {label}
       </Text>
     </View>
   );
 }
 
-const createStyles = (mobileColors: MobileColors) =>
-  StyleSheet.create({
-    // Matches `SplitShiftBadge` in the hero, which shares the same title slot.
-    badgeInverse: {
-      alignSelf: "flex-start",
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: mobileRadii.pill,
-      backgroundColor: HERO_INVERSE_CHIP_FILL,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.xs,
-    },
-    textInverse: {
-      ...mobileTextWeighted("meta", "semibold"),
-      textTransform: "none",
-      includeFontPadding: false,
-      textAlignVertical: "center",
-      color: mobileColors.textInverse,
-    },
-  });
+const styles = StyleSheet.create({
+  badge: {
+    alignSelf: "flex-start",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: mobileRadii.pill,
+    paddingHorizontal: mobileSpace.md,
+    paddingVertical: mobileSpace.xs,
+  },
+  label: {
+    ...mobileTextWeighted("meta", "semibold"),
+    textTransform: "none",
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
+});

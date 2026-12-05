@@ -12,7 +12,7 @@ export const HERO_COLLABORATOR_OVERFLOW_FILL = "rgba(255, 255, 255, 0.12)";
 export const HERO_CARD_SHADOW_LIGHT = "rgba(37, 99, 235, 0.3)";
 export const HERO_CARD_SHADOW_DARK = "rgba(32, 117, 255, 0.28)";
 // A chip that sits on the hero gradient lightens the gradient rather than
-// bringing a surface of its own; `SplitShiftBadge` and `ShiftChangeBadge`
-// share these so the two chips in the hero's title row match.
+// bringing a surface of its own. A change pill is the exception: it keeps its
+// own green, amber or red fill there too.
 export const HERO_INVERSE_CHIP_FILL = mobileOnAccent.fill;
 export const HERO_INVERSE_CHIP_BORDER = mobileOnAccent.hairline;

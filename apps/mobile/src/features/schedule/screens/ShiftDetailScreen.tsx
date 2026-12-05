@@ -132,7 +132,7 @@ import {
   describeScheduleEntryChanges,
   getScheduleEntrySegmentChange,
 } from "../lib/scheduleScreenChips";
-import { ShiftChangeBadge, getShiftChangeLabel } from "../components/ShiftChangeBadge";
+import { ShiftChangeBadge } from "../components/ShiftChangeBadge";
 import {
   addDaysIso,
   buildShiftmateSegmentGroups,
@@ -2805,15 +2805,13 @@ function ShiftEntrySegmentList({
               )?.label ?? null
           : undefined
       }
-      getSegmentStatusLabel={
+      getSegmentChange={
         showChangeLabels
           ? (segment) => {
               const change = getScheduleEntrySegmentChange(entry, segment);
-              return getShiftChangeLabel(
-                pastDayRule
-                  ? visibleDayChange(change, { date: entry.date, ...pastDayRule })
-                  : change,
-              );
+              return pastDayRule
+                ? visibleDayChange(change, { date: entry.date, ...pastDayRule })
+                : change;
             }
           : undefined
       }

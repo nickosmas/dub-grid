@@ -1,3 +1,5 @@
+import { changeTagColors } from "@dubgrid/design-tokens";
+
 /** "New" or "Changed" as a word in green or amber, never a dot a note could be mistaken for. */
 export default function ChangeTag({
   label,
@@ -9,12 +11,11 @@ export default function ChangeTag({
   /** For a Month cell's narrow card. */
   small?: boolean;
 }) {
-  const colors =
-    tone === "green" ? { bg: "#BBF7D0", ink: "#14532D" } : { bg: "#FDE68A", ink: "#78350F" };
+  const colors = changeTagColors[tone === "green" ? "new" : "modified"];
   return (
     <span
       style={{
-        background: colors.bg,
+        background: colors.fill,
         borderRadius: small ? 4 : 6,
         color: colors.ink,
         flexShrink: 0,
