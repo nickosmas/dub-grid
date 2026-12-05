@@ -273,6 +273,25 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignSelf: "flex-end",
       marginBottom: mobileSpace.sm,
     },
+    // A two-shift day: "2 shifts" heads the card, a rule under it, then each
+    // shift under its own name, as in Shift detail.
+    meHeroDayRule: {
+      borderTopWidth: 1,
+      borderTopColor: mobileOnAccent.hairline,
+    },
+    meHeroShiftTitle: {
+      flexShrink: 1,
+      minWidth: 0,
+      ...mobileText.screenTitle,
+      color: mobileColors.textInverse,
+    },
+    meHeroDaySummary: {
+      ...mobileText.body,
+      color: mobileOnAccent.secondary,
+    },
+    meHeroShiftGroup: {
+      gap: mobileSpace.sm,
+    },
     meHeroTitleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -348,7 +367,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      flexWrap: "wrap",
       gap: mobileSpace.md,
     },
     meHeroTimeRow: {
@@ -983,7 +1001,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // The line under the handle already ends the header, so the header
     // adds no space of its own under it; the page's own gap follows.
+    // The calendar header is white over the gray page (owner, 2026-12-04).
     calendarStickyShell: {
+      backgroundColor: mobileColors.surface,
       paddingBottom: 0,
     },
     // Room for Home's Month on the open iPhone Duo, which insets itself.
@@ -1233,6 +1253,12 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.bodyStrong,
       color: mobileColors.textSubtle,
     },
+    teamMemberTimeRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: mobileSpace.sm,
+    },
     teamMemberSplitBadgeRow: {
       alignItems: "flex-start",
     },
@@ -1277,6 +1303,7 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
     progressTrack: { backgroundColor: mobileColors.surfaceSecondary },
+    rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.surfaceSecondary,

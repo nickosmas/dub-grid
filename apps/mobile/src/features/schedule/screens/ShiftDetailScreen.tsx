@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Pressable } from "../../../shared/components/Pressable";
@@ -20,8 +20,17 @@ import {
   formatShiftRequestNote,
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
-import { HeroStatusBadge, HeroTimeAndProgress } from "../components/MyScheduleSections";
-import { getHeroTiming } from "../lib/scheduleScreenHelpers";
+import {
+  getSegmentScheduleNotes,
+  HeroStatusBadge,
+  HeroTimeAndProgress,
+} from "../components/MyScheduleSections";
+import {
+  getHeroTiming,
+  getSegmentEndTime,
+  getSegmentStartTime,
+} from "../lib/scheduleScreenHelpers";
+import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { getHeroStatus } from "../lib/hero-status";
 import { requestHomePick } from "../lib/home-pick";
 import {
@@ -47,6 +56,7 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
 import { ShiftChangeButton } from "../components/ShiftChangeView";
@@ -110,11 +120,12 @@ import {
   getScheduleWeekStartDate,
   getSplitShiftSegmentsForEntry,
   getScheduleEntryTitle,
-  sortScheduleEntries,
 } from "../lib/schedule";
+import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
+  doScheduleSegmentsMatch,
   getSegmentCallOff,
   restOfDayAbsenceTimeLabel,
   describeScheduleEntryChanges,
@@ -561,7 +572,7 @@ export default function ShiftDetailScreen({
       (group) => group.key === activeCategoryKey,
     );
 
-    return matchingGroup?.entries ?? sortScheduleEntries(matchingEntries);
+    return matchingGroup?.entries ?? sortShiftmateEntries(matchingEntries);
   }, [scheduleEntries, shiftEntry]);
   const employeeSeniorityById = useMemo(() => {
     const seniorityById = new Map<string, number>();
@@ -852,16 +863,19 @@ export default function ShiftDetailScreen({
   const focusAreaName = shiftEntry ? getMobileScheduleEntryDisplayFocusAreaName(shiftEntry) : null;
   const jobChip = shiftEntry ? getEntryJobChip(mobileColors, isDark, shiftEntry) : null;
   const detailCardTitle = hasSplitShift
-    ? "Multiple shifts"
+    ? `${splitSegments.length} shifts`
     : shiftEntry
       ? getScheduleEntryTitle(shiftEntry)
       : "";
+  const daySummary = shiftEntry ? formatDayShiftSummary(shiftEntry.date, splitSegments) : null;
   const isViewingOtherEmployee = Boolean(shiftEntry && shiftEntry.employeeId !== linkedEmployeeId);
   const detailTitleChip = !hasMultipleSegments ? jobChip : null;
   // A worked cell's absence for the rest of the day (item 45), after its shifts.
   const restOfDayChip = buildRestOfDayAbsenceChip(mobileColors, isDark, shiftEntry);
   // Part of the shift called off: the bar names and times the absence, so its row goes.
   const detailCallOff = shiftEntry ? getSegmentCallOff(shiftEntry, null) : null;
+  // The bar names the absence too, so its pill would only repeat it.
+  const restOfDayPill = detailCallOff ? null : restOfDayChip;
   // Same rule the home card applies: when the chip already names the thing (an
   // absence type, a general shift), the heading above it would only repeat the
   // word, so the eyebrow and the pill carry it alone.
@@ -905,6 +919,16 @@ export default function ShiftDetailScreen({
     setSelectedSwapDate(null);
     setSelectedTargetedPickupEmployeeId(null);
     setSelectedCalloffAbsenceTypeId(null);
+  }
+
+  // Two shifts each carry their own Drop shift | Swap, so the request opens on
+  // the shift it was asked from and the sheet doesn't ask again.
+  function openRequestForSegment(nextMode: RequestMode, segment: MobileScheduleEntrySegment) {
+    resetRequestMode(nextMode);
+    const option = actionSegmentOptions.find((candidate) =>
+      doScheduleSegmentsMatch(candidate.segment, segment),
+    );
+    if (option) setSelectedRequesterSegmentIndex(option.segmentIndex);
   }
 
   function resetRequestMode(nextMode: RequestMode) {
@@ -1180,7 +1204,7 @@ export default function ShiftDetailScreen({
   ) : undefined;
   const requestSheetBody = (
     <View style={styles.modalContent}>
-      {actionSegmentOptions.length > 1 && shiftEntry ? (
+      {actionSegmentOptions.length > 1 && !hasSplitShift && shiftEntry ? (
         <ActionSegmentSelector
           disabled={createRequestMutation.isPending}
           entry={shiftEntry}
@@ -1495,8 +1519,13 @@ export default function ShiftDetailScreen({
                         <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                       </View>
                     ) : null}
+                    {hasSplitShift && daySummary ? (
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailDaySummary}>
+                        {daySummary}
+                      </Text>
+                    ) : null}
                     {!hasSplitShift &&
-                    (shouldRenderTitlePills || shiftTagChange || restOfDayChip) ? (
+                    (shouldRenderTitlePills || shiftTagChange || restOfDayPill) ? (
                       <View style={styles.detailHeroPillRow}>
                         {detailTitleChip || primarySegment?.isMentored ? (
                           <DetailHeaderJobPill
@@ -1504,7 +1533,7 @@ export default function ShiftDetailScreen({
                             isMentored={primarySegment?.isMentored === true}
                           />
                         ) : null}
-                        {restOfDayChip ? <DetailJobPill chip={restOfDayChip} /> : null}
+                        {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
                         {!shouldShowDetailTitle ? (
                           <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                         ) : null}
@@ -1520,9 +1549,60 @@ export default function ShiftDetailScreen({
             </View>
 
             <View style={styles.detailInfoStack}>
+              {hasSplitShift ? <View style={styles.detailHeaderRule} /> : null}
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
+                  now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
+                  renderSegmentActions={
+                    canCreateRequestsForShift
+                      ? (segment) => {
+                          const option = actionSegmentOptions.find((candidate) =>
+                            doScheduleSegmentsMatch(candidate.segment, segment),
+                          );
+                          if (
+                            !option ||
+                            hasScheduleEntrySegmentStarted(
+                              shiftEntry,
+                              timeZone,
+                              option.segmentIndex,
+                            )
+                          ) {
+                            return null;
+                          }
+                          return (
+                            <View style={styles.detailActionsRow}>
+                              <View style={styles.detailActionButtonWrap}>
+                                <Button
+                                  accessibilityLabel={`Drop ${segment.shiftName ?? "shift"}`}
+                                  disabled={createRequestMutation.isPending}
+                                  fullWidth
+                                  label="Drop shift"
+                                  onPress={() => openRequestForSegment("coverage", segment)}
+                                  shape="pill"
+                                  size="sm"
+                                  tone="neutral"
+                                />
+                              </View>
+                              {canCreateSwapForShift ? (
+                                <View style={styles.detailActionButtonWrap}>
+                                  <Button
+                                    accessibilityLabel={`Swap ${segment.shiftName ?? "shift"}`}
+                                    disabled={createRequestMutation.isPending}
+                                    fullWidth
+                                    label="Swap"
+                                    onPress={() => openRequestForSegment("swap", segment)}
+                                    shape="pill"
+                                    size="sm"
+                                    tone="primary"
+                                  />
+                                </View>
+                              ) : null}
+                            </View>
+                          );
+                        }
+                      : undefined
+                  }
                   pastDayRule={pastDayRule}
                   suppressCountAccessibilityLabel
                   variant="detail"
@@ -1558,15 +1638,11 @@ export default function ShiftDetailScreen({
                   }
                 />
               ) : null}
-              {hasSplitShift && canCreateRequestsForShift ? (
-                <Text style={styles.detailSplitNotice}>
-                  Drop and swap actions apply to the shift you choose.
-                </Text>
-              ) : null}
-              <ScheduleNotesDetailRow entry={shiftEntry} />
+              {/* Two shifts carry their notes each under its own shift. */}
+              {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
             </View>
 
-            {canCreateRequestsForShift ? (
+            {canCreateRequestsForShift && !hasSplitShift ? (
               <View style={styles.detailActionsRow}>
                 <View style={styles.detailActionButtonWrap}>
                   <Button
@@ -2680,6 +2756,8 @@ function SwapOptionCard({
 
 function ShiftEntrySegmentList({
   entry,
+  now,
+  renderSegmentActions,
   /**
    * Off for someone else's shifts listed as context (a swap candidate, a
    * shiftmate): what matters there is what they work, not what changed.
@@ -2690,6 +2768,10 @@ function ShiftEntrySegmentList({
   variant,
 }: {
   entry: MobileScheduleEntry;
+  /** The org's date and time: each shift of the day counts down to its own start. */
+  now?: { date: string; time: string };
+  /** A shift's own Drop shift | Swap, under its lines. */
+  renderSegmentActions?: (segment: MobileScheduleEntrySegment) => ReactNode;
   showChangeLabels?: boolean;
   /** Today and whether this viewer sees a past day's changes. */
   pastDayRule?: { today: string; showPastChanges: boolean };
@@ -2702,6 +2784,20 @@ function ShiftEntrySegmentList({
 
   return (
     <SplitShiftSegmentList
+      dashedDividers={variant === "detail"}
+      getSegmentTimingLabel={
+        now
+          ? (segment) =>
+              getHeroTiming(
+                entry,
+                getSegmentStartTime(segment),
+                getSegmentEndTime(segment),
+                "scheduled",
+                now.date,
+                now.time,
+              )?.label ?? null
+          : undefined
+      }
       getSegmentStatusLabel={
         showChangeLabels
           ? (segment) => {
@@ -2722,7 +2818,15 @@ function ShiftEntrySegmentList({
       )}
       renderSegmentFooter={(segment) => {
         const stretches = getSegmentCallOff(entry, segment);
-        return stretches ? <CallOffBar stretches={stretches} /> : null;
+        const notes = variant === "detail" ? getSegmentScheduleNotes(entry, segment) : [];
+        const actions = renderSegmentActions?.(segment) ?? null;
+        return stretches || notes.length > 0 || actions ? (
+          <>
+            {stretches ? <CallOffBar stretches={stretches} /> : null}
+            {notes.length > 0 ? <ScheduleNoteLabels notes={notes} textVariant="body" /> : null}
+            {actions}
+          </>
+        ) : null;
       }}
       segments={segments}
       showWhenSingle={variant === "supporting"}

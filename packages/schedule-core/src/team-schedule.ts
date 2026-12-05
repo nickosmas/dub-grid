@@ -78,27 +78,52 @@ function getScheduleEntrySeniority(entry: ScheduleEntryLike): number {
   return entry.employeeSeniority ?? Number.MAX_SAFE_INTEGER;
 }
 
-function sortTeamShiftGroupEntries(entries: MobileScheduleEntry[]): MobileScheduleEntry[] {
-  return [...entries].sort((left, right) => {
-    const leftJob = getScheduleEntryPrimaryJobSort(left);
-    const rightJob = getScheduleEntryPrimaryJobSort(right);
+export interface ShiftmateRank {
+  jobSortOrder?: number | null;
+  jobName?: string | null;
+  seniority?: number | null;
+  name: string;
+}
 
-    if (leftJob.sortOrder !== rightJob.sortOrder) {
-      return leftJob.sortOrder - rightJob.sortOrder;
-    }
+/** Working with order: the job's seniority first, then the person's. */
+export function compareShiftmates(left: ShiftmateRank, right: ShiftmateRank): number {
+  const leftJob = left.jobSortOrder ?? Number.MAX_SAFE_INTEGER;
+  const rightJob = right.jobSortOrder ?? Number.MAX_SAFE_INTEGER;
+  if (leftJob !== rightJob) {
+    return leftJob - rightJob;
+  }
 
-    const jobComparison = leftJob.name.localeCompare(rightJob.name);
-    if (jobComparison !== 0) {
-      return jobComparison;
-    }
+  const jobComparison = (left.jobName ?? "").localeCompare(right.jobName ?? "");
+  if (jobComparison !== 0) {
+    return jobComparison;
+  }
 
-    const seniorityComparison = getScheduleEntrySeniority(left) - getScheduleEntrySeniority(right);
-    if (seniorityComparison !== 0) {
-      return seniorityComparison;
-    }
+  const seniorityComparison =
+    (left.seniority ?? Number.MAX_SAFE_INTEGER) - (right.seniority ?? Number.MAX_SAFE_INTEGER);
+  if (seniorityComparison !== 0) {
+    return seniorityComparison;
+  }
 
-    return left.employeeName.localeCompare(right.employeeName);
-  });
+  return left.name.localeCompare(right.name);
+}
+
+function shiftmateRankOfEntry(entry: MobileScheduleEntry): ShiftmateRank {
+  const job = getScheduleEntryPrimaryJobSort(entry);
+  return {
+    jobSortOrder: job.sortOrder,
+    jobName: job.name,
+    seniority: getScheduleEntrySeniority(entry),
+    name: entry.employeeName,
+  };
+}
+
+/** Sorts people on one shift by job seniority, then staff seniority. */
+export function sortShiftmateEntries(
+  entries: readonly MobileScheduleEntry[],
+): MobileScheduleEntry[] {
+  return [...entries].sort((left, right) =>
+    compareShiftmates(shiftmateRankOfEntry(left), shiftmateRankOfEntry(right)),
+  );
 }
 
 export function getScheduleEntryCategoryTitle(entry: ScheduleEntryLike): string {
@@ -159,7 +184,7 @@ export function buildScheduleShiftGroups(
     .map(([key, value]) => ({
       key,
       title: value.title,
-      entries: sortTeamShiftGroupEntries(value.entries),
+      entries: sortShiftmateEntries(value.entries),
     }));
 }
 

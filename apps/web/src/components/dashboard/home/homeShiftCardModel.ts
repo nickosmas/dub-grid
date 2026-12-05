@@ -1,4 +1,9 @@
-import { callOffStretches, type CallOffStretch } from "@dubgrid/schedule-core";
+import {
+  callOffStretches,
+  compareShiftmates,
+  type CallOffStretch,
+  type ShiftmateRank,
+} from "@dubgrid/schedule-core";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
 
 export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
@@ -23,6 +28,9 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
   focusAreaId: number | null;
   focusAreaName: string | null;
   jobName: string | null;
+  /** The job's place by qualification seniority; Working with lists it first. */
+  jobRank?: number | null;
+  employeeSeniority?: number | null;
   isMentored: boolean;
   isGeneral: boolean;
   isDeletedHistory: boolean;
@@ -271,6 +279,15 @@ function timing(
   };
 }
 
+function mateRank(item: HomeCardItem): ShiftmateRank {
+  return {
+    jobSortOrder: item.jobRank,
+    jobName: item.jobName,
+    seniority: item.employeeSeniority,
+    name: item.employeeName,
+  };
+}
+
 function workingWith(
   shift: HomeCardItem,
   items: readonly HomeCardItem[],
@@ -278,8 +295,8 @@ function workingWith(
 ): HomeCardMate[] {
   if (shift.isGeneral) return [];
   const seen = new Set<string>();
-  const mates: HomeCardMate[] = [];
-  for (const item of [...items].sort((a, b) => a.employeeName.localeCompare(b.employeeName))) {
+  const people: HomeCardItem[] = [];
+  for (const item of items) {
     if (
       item.dateKey !== shift.dateKey ||
       item.employeeId === viewerId ||
@@ -290,7 +307,11 @@ function workingWith(
       continue;
     }
     seen.add(item.employeeId);
-    mates.push({
+    people.push(item);
+  }
+  return people
+    .sort((a, b) => compareShiftmates(mateRank(a), mateRank(b)))
+    .map((item) => ({
       key: item.employeeId,
       userId: item.employeeUserId ?? null,
       avatarColor: item.employeeAvatarColor ?? null,
@@ -299,9 +320,7 @@ function workingWith(
       job: item.jobName,
       mentored: item.isMentored,
       notes: item.notes,
-    });
-  }
-  return mates;
+    }));
 }
 
 /** Puts each absence beside a shift in the box of the shift it meets or overlaps. */

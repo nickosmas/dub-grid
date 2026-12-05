@@ -92,6 +92,8 @@ export interface DashboardContentProps {
   currentHours: EmployeeHours[];
   /** The viewer's published hours for the period, for the Home's figure. */
   viewerHours?: number;
+  /** Each job's place by qualification seniority, most senior first. */
+  jobRankById?: ReadonlyMap<number, number>;
   prevHours: EmployeeHours[];
   activityItems: ActivityItem[];
   publishedWindowState: PublishedWindowState;
