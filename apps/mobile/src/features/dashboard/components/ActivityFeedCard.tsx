@@ -90,11 +90,7 @@ export function ActivityFeedCard({
           renderItem={(item) => <ActivityRow item={item} />}
         />
       ) : (
-        <EmptyStateCard
-          body="Publishes, shift changes and requests show here."
-          compact
-          title="No recent activity"
-        />
+        <EmptyStateCard compact title="No recent activity" />
       )}
     </DashboardCard>
   );

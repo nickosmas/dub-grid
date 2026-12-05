@@ -1314,9 +1314,6 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("No history yet")).toBeInTheDocument();
-    expect(
-      screen.getByText("Resolved, canceled and expired requests show here."),
-    ).toBeInTheDocument();
   });
 
   it("retries history after its first page fails", () => {

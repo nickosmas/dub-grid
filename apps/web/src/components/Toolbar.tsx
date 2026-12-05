@@ -488,18 +488,16 @@ function ToolsMenu({
         {onBulkDeleteToggle && (
           <>
             <div className="dg-menu-divider" />
-            <Hint content={hint("Select schedule entries to remove in bulk")} side="left">
-              <MenuItem
-                className={isBulkDeleteMode ? undefined : "dg-menu-item--danger"}
-                disabled={bulkDeleteDisabled}
-                onClick={() => {
-                  onBulkDeleteToggle();
-                }}
-              >
-                <Trash2 size={14} />
-                {isBulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
-              </MenuItem>
-            </Hint>
+            <MenuItem
+              className={isBulkDeleteMode ? undefined : "dg-menu-item--danger"}
+              disabled={bulkDeleteDisabled}
+              onClick={() => {
+                onBulkDeleteToggle();
+              }}
+            >
+              <Trash2 size={14} />
+              {isBulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
+            </MenuItem>
           </>
         )}
 
@@ -544,21 +542,19 @@ function ToolsMenu({
 
         {/* Import Previous Schedule */}
         {canImportPrevious && onImportPrevious && (
-          <Hint content={hint("Copy shifts from the previous period into this one")} side="left">
-            <MenuItem
-              data-tour="toolbar-import"
-              disabled={scheduleTargetActionsDisabled || periodPassed || isImportingPrevious}
-              onClick={() => onImportPrevious()}
+          <MenuItem
+            data-tour="toolbar-import"
+            disabled={scheduleTargetActionsDisabled || periodPassed || isImportingPrevious}
+            onClick={() => onImportPrevious()}
+          >
+            <ButtonLoading
+              loading={Boolean(isImportingPrevious)}
+              spinnerSize={14}
+              icon={<ImportIcon size={14} />}
             >
-              <ButtonLoading
-                loading={Boolean(isImportingPrevious)}
-                spinnerSize={14}
-                icon={<ImportIcon size={14} />}
-              >
-                Import Previous Schedule
-              </ButtonLoading>
-            </MenuItem>
-          </Hint>
+              Import Previous Schedule
+            </ButtonLoading>
+          </MenuItem>
         )}
       </MenuContent>
     </Menu>

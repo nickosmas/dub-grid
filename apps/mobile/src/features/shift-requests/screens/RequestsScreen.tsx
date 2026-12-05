@@ -1172,21 +1172,11 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
         activeTab !== "history" &&
         activeTab !== "approval" &&
         activeTab !== "mine" ? (
-        <EmptyStateCard
-          fillScreen
-          body="Pickup, swap and call-off requests show here."
-          scene="requests-none"
-          title="No requests yet"
-        />
+        <EmptyStateCard fillScreen scene="requests-none" title="No requests yet" />
       ) : activeTab === "available" ? (
         <View style={styles.section}>
           {availableOpenShiftFeed.totalCount === 0 ? (
-            <EmptyStateCard
-              fillScreen
-              body="Open shifts you can claim show here."
-              scene="pickup-none"
-              title="Nothing to pick up"
-            />
+            <EmptyStateCard fillScreen scene="pickup-none" title="Nothing to pick up" />
           ) : (
             availableOpenShiftFeed.groups.map((group) => (
               <RequestListSection
@@ -1221,12 +1211,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
       ) : activeTab === "all" ? (
         <View style={styles.section}>
           {allRequests.length === 0 ? (
-            <EmptyStateCard
-              fillScreen
-              body="Open and pending requests show here."
-              scene="active-none"
-              title="No active requests"
-            />
+            <EmptyStateCard fillScreen scene="active-none" title="No active requests" />
           ) : (
             grouped(allRequests.map((request) => requestItem(request, { canApprove })))
           )}
@@ -1276,12 +1261,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
               }}
             />
           ) : historyContentState.kind === "empty" ? (
-            <EmptyStateCard
-              fillScreen
-              body="Resolved, canceled and expired requests show here."
-              scene="history-none"
-              title="No history yet"
-            />
+            <EmptyStateCard fillScreen scene="history-none" title="No history yet" />
           ) : (
             <>
               {grouped(historyRequests.map((request) => requestItem(request, { canApprove })))}

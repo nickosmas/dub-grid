@@ -450,7 +450,6 @@ export default function CoveragePanel({
               size="compact"
               style={{ minHeight: 260 }}
               title="Switch to 1 Week or 2 Weeks"
-              description="Schedule Builder doesn't work in Month view."
             />
           ) : !hasRequirements ? (
             <EmptyState

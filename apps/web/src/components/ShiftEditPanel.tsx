@@ -5136,21 +5136,6 @@ export default function ShiftEditPanel({
               {/* A left-early absence comes after the shifts */}
               {absenceSession?.side !== "arrived-late" && renderRestOfDayAbsenceCard()}
 
-              {!hasActiveShift && !allowShiftEdits && (
-                <div
-                  style={{
-                    border: "1px solid var(--dg-color-border)",
-                    borderRadius: "var(--dg-radius-md)",
-                    padding: "12px",
-                    fontSize: "var(--dg-fs-label)",
-                    color: "var(--dg-color-text-muted)",
-                    marginBottom: 16,
-                  }}
-                >
-                  Shift editing is disabled for your role.
-                </div>
-              )}
-
               {/* Make repeating; a shift with an absence beside it says why it can't */}
               {allowShiftEdits && hasActiveShift && !seriesId && onRepeatConfirm && (
                 <div style={{ marginBottom: 16 }}>

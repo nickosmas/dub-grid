@@ -79,10 +79,7 @@ export function getOpenShiftsEmptyCopy(coverageWindow: MobileCoverageWindow = "p
     };
   }
   if (coverageWindow === "partial") {
-    return {
-      title: "No open shifts on published dates",
-      body: "Only published dates are counted here.",
-    };
+    return { title: "No open shifts on published dates" };
   }
   return { title: "No open shifts right now", body: "Every published shift is covered." };
 }
