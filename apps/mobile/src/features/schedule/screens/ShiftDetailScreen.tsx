@@ -31,7 +31,7 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
-import { getHeroStatus } from "../lib/hero-status";
+import { getHeroStatus, showsHeroStatus } from "../lib/hero-status";
 import { requestHomePick } from "../lib/home-pick";
 import {
   BottomSheetModal,
@@ -1506,7 +1506,10 @@ export default function ShiftDetailScreen({
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
                   <View style={styles.detailHeroCopy}>
-                    {detailStatus ? <HeroStatusBadge status={detailStatus} /> : null}
+                    {detailStatus &&
+                    showsHeroStatus(detailStatus, shiftEntry.date, todayDateKey) ? (
+                      <HeroStatusBadge status={detailStatus} />
+                    ) : null}
                     {shouldShowDetailTitle ? (
                       // Wraps rather than truncating, its badge after it, as on Home.
                       <View style={styles.detailHeroTitleRow}>
