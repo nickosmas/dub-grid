@@ -1381,6 +1381,15 @@ describe("fetchMobileScheduleEntries", () => {
     expect(entry?.change?.shiftChange?.before.items.map((item) => item.plain)).toEqual([
       expect.stringMatching(/^Day Shift/),
     ]);
+    // Item 62: when and what each field was, for the summary and Shift detail.
+    expect(entry?.change?.publishedAt).toBe("2026-04-19T18:30:00.000Z");
+    expect(entry?.change?.fields).toEqual({
+      fields: [
+        { key: "shift", now: "Evening Shift", was: "Day Shift" },
+        { key: "time", now: "3:00 PM - 11:00 PM", was: "7:00 AM - 3:00 PM" },
+      ],
+      wasSummary: null,
+    });
   });
 
   it("returns deleted regular and absence entries when their schedule cells no longer exist", async () => {
@@ -2685,7 +2694,12 @@ describe("findPublishedChangeForCell", () => {
           history
             .slice(entryIndex + 1)
             .some((older) => older.startDate <= date && older.endDate >= date);
-        return { ...found, isNewAddition, publishedAt: entry.publishedAt };
+        return {
+          ...found,
+          isNewAddition,
+          publishedAt: entry.publishedAt,
+          publishedByName: entry.publishedByName,
+        };
       }
     }
     return null;

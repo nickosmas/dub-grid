@@ -99,6 +99,7 @@ export * from "./call-off";
 export * from "./shift-change";
 export * from "./shift-change-input";
 export * from "./shift-change-text";
+export * from "./shift-change-fields";
 export * from "./request-text";
 import { getRequestSortTime } from "./open-shifts";
 

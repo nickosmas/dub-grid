@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:f3d420fed497a85cb23a3580b62d48edb8c3719a9cafc898ba43dd6935f6257f",
+  "sourceDigest": "sha256:de5103c99fa20d2e926ed386b77971b92a50fb0fbe7b5cc4df733b57767c30e5",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1634,6 +1634,18 @@
       }
     },
     {
+      "id": "http:GET:/api/mobile/v1/me/schedule-changes",
+      "method": "GET",
+      "path": "/api/mobile/v1/me/schedule-changes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/me/schedule-changes/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/me-schedule-changes.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/mobile/v1/notifications",
       "method": "GET",
       "path": "/api/mobile/v1/notifications",
@@ -1919,6 +1931,15 @@
       }
     },
     {
+      "id": "http:GET:/api/schedule/changes",
+      "method": "GET",
+      "path": "/api/schedule/changes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/schedule/changes/route.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/schedule/editor-sessions",
       "method": "GET",
       "path": "/api/schedule/editor-sessions",
@@ -2066,6 +2087,18 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/me-schedule.ts"
+      }
+    },
+    {
+      "id": "http:OPTIONS:/api/mobile/v1/me/schedule-changes",
+      "method": "OPTIONS",
+      "path": "/api/mobile/v1/me/schedule-changes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/me/schedule-changes/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/me-schedule-changes.ts"
       }
     },
     {
@@ -2819,6 +2852,18 @@
       }
     },
     {
+      "id": "http:POST:/api/mobile/v1/me/schedule-changes",
+      "method": "POST",
+      "path": "/api/mobile/v1/me/schedule-changes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/me/schedule-changes/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/me-schedule-changes.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/mobile/v1/notifications/actions",
       "method": "POST",
       "path": "/api/mobile/v1/notifications/actions",
@@ -3086,6 +3131,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/schedule/actor-names/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/schedule/changes",
+      "method": "POST",
+      "path": "/api/schedule/changes",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/schedule/changes/route.ts"
       }
     },
     {
@@ -5482,6 +5536,16 @@
       "source": {
         "path": "supabase/migrations/155_balanced_avatar_colors.sql"
       }
+    },
+    {
+      "id": "migration:156_schedule_change_views.sql",
+      "version": "156",
+      "name": "schedule_change_views",
+      "file": "156_schedule_change_views.sql",
+      "sha256": "55cb0a53e6859ef8e9103d214095cdfcba635ed621d27bf094bb4d2bada8b4b7",
+      "source": {
+        "path": "supabase/migrations/156_schedule_change_views.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -5915,6 +5979,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.schedule_change_views",
+      "schema": "public",
+      "table": "schedule_change_views",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/156_schedule_change_views.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/156_schedule_change_views.sql"
       }
     },
     {

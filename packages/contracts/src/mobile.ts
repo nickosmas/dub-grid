@@ -611,6 +611,18 @@ export const shiftChangeSchema = z.object({
   barScale: z.object({ start: z.string(), end: z.string(), minutes: z.number() }).nullable(),
 });
 
+/** What each field of a changed day was (item 62). */
+export const shiftChangeFieldsSchema = z.object({
+  fields: z.array(
+    z.object({
+      key: z.enum(["shift", "job", "time", "focusArea"]),
+      now: z.string(),
+      was: z.string(),
+    }),
+  ),
+  wasSummary: z.string().nullable(),
+});
+
 export const mobileScheduleEntryChangeSchema = z.object({
   kind: mobileScheduleEntryChangeKindSchema,
   // A raw `new` record is only user-facing when it was added after the date
@@ -621,6 +633,11 @@ export const mobileScheduleEntryChangeSchema = z.object({
   // window (item 46d). Absent from an older server; null when the
   // organization hides what changed from this viewer (item 46f).
   shiftChange: shiftChangeSchema.nullable().optional(),
+  // When the day's newest change was published and by whom, and what each
+  // field was (item 62). Null when hidden from this viewer (item 46f).
+  publishedAt: z.string().nullable().optional(),
+  publishedByName: z.string().nullable().optional(),
+  fields: shiftChangeFieldsSchema.nullable().optional(),
 });
 
 /**
@@ -659,6 +676,15 @@ export const mobileScheduleEntrySchema = z.object({
   // the schedule endpoints fill it; others (shift requests, swap options) send
   // an empty list, which there means "not looked up", not "none".
   indicators: z.array(mobileScheduleIndicatorSchema).default([]),
+});
+
+/**
+ * Your days from today on whose change was published since you last looked
+ * (item 62): what "Your schedule changed" counts and What changed lists.
+ */
+export const scheduleChangesResponseSchema = z.object({
+  seenAt: z.string(),
+  entries: z.array(mobileScheduleEntrySchema),
 });
 
 export const mobileMeScheduleResponseSchema = z.object({
@@ -1541,6 +1567,8 @@ export type MobileDepartment = z.infer<typeof mobileDepartmentSchema>;
 export type MobileScheduleRange = z.infer<typeof mobileMeScheduleResponseSchema>["range"];
 export type MobileScheduleEntrySegment = z.infer<typeof mobileScheduleEntrySegmentSchema>;
 export type MobileScheduleEntry = z.infer<typeof mobileScheduleEntrySchema>;
+export type ScheduleChangesResponse = z.infer<typeof scheduleChangesResponseSchema>;
+export type ShiftChangeFieldsPayload = z.infer<typeof shiftChangeFieldsSchema>;
 export type MobileScheduleIndicator = z.infer<typeof mobileScheduleIndicatorSchema>;
 export type MobileIndicatorType = z.infer<typeof mobileIndicatorTypeSchema>;
 export type MobileShiftRequest = z.infer<typeof mobileShiftRequestSchema>;
