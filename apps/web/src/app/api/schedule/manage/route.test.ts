@@ -1572,6 +1572,87 @@ describe("POST /api/schedule/manage", () => {
         { empId, date: dateKey, label: "Vacation", absenceTypeId: 9 },
       ]);
     });
+
+    const doubleEmpId = "77777777-7777-4777-8777-777777777777";
+    const doubleShift = {
+      ...recurringShiftRow(),
+      id: "rec-double",
+      emp_id: doubleEmpId,
+      state: {
+        kind: "worked",
+        segments: [
+          { shiftId: 3, jobId: 43, position: 0 },
+          { shiftId: 4, jobId: 43, position: 1 },
+        ],
+      },
+    };
+    const applyOneDay = () =>
+      POST(
+        makeRequest({
+          action: "applyRecurringSchedules",
+          orgId,
+          startDate: dateKey,
+          endDate: dateKey,
+        }),
+      );
+
+    it("fills a double shift with both shifts", async () => {
+      mockTables([], [doubleShift]);
+
+      const response = await applyOneDay();
+
+      expect(response.status).toBe(200);
+      expect(userRpc).toHaveBeenCalledWith(
+        "write_schedule_cell_snapshot",
+        expect.objectContaining({
+          p_emp_id: doubleEmpId,
+          p_state_kind: "worked",
+          p_shift_ids: [3, 4],
+          p_job_ids: [43, 43],
+          p_from_recurring: true,
+        }),
+      );
+    });
+
+    it("leaves a day that already has a published shift alone", async () => {
+      mockTables([
+        {
+          id: "snap-published",
+          cell_id: "cell-1",
+          org_id: orgId,
+          snapshot_kind: "published",
+          state_kind: "worked",
+          absence_type_id: null,
+          custom_start_time: null,
+          custom_end_time: null,
+          segments: [{ position: 0, shift_id: 3, job_id: 43, is_mentored: false }],
+        },
+      ]);
+
+      const response = await applyOneDay();
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).generated).toEqual([]);
+      expect(userRpc).not.toHaveBeenCalled();
+    });
+
+    it("skips a day the database refuses as an overlap and fills the rest", async () => {
+      mockTables([], [doubleShift]);
+      userRpc.mockImplementation(async (_fn: string, args: { p_emp_id: string }) =>
+        args.p_emp_id === doubleEmpId
+          ? { error: { message: "Shifts on 2026-08-03 have overlapping time ranges" } }
+          : { error: null },
+      );
+
+      const response = await applyOneDay();
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.generated).toEqual([
+        { empId, date: dateKey, label: "Vacation", absenceTypeId: 9 },
+      ]);
+      expect(body.skipped).toEqual([{ empId: doubleEmpId, date: dateKey }]);
+    });
   });
 });
 

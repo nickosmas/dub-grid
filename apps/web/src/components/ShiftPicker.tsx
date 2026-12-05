@@ -57,6 +57,8 @@ interface ShiftPickerProps {
   workingShift?: WorkingShift | null;
   /** Lists shifts that clash with `workingShift` as unavailable instead of offering them. */
   blockClashes?: boolean;
+  /** The working shift is planned (a recurring schedule), not worked: no "Already working" banner. */
+  planned?: boolean;
   absenceScope?: "allDay" | "restOfDay";
   /** The person's shift and job preferences, shown above the shifts. */
   preferences?: ShiftEditorPreferences;
@@ -86,6 +88,7 @@ export default function ShiftPicker({
   date,
   workingShift = null,
   blockClashes = false,
+  planned = false,
   absenceScope = "allDay",
   preferences,
 }: ShiftPickerProps) {
@@ -476,8 +479,16 @@ export default function ShiftPicker({
       ? formatShiftWindow(first.startTime, first.endTime, date)
       : null;
   };
+  // A picked shift stays pickable so it can be unpicked, even when it is the working one.
+  const selectedPairKeys = new Set(
+    selectedSegments.map((segment) => buildShiftJobPairKey(segment.shiftId, segment.jobId)),
+  );
   const clashOf = (option: AssignableShiftOption) =>
-    workingShift && blockClashes ? secondShiftClash(option, workingShift, date) : null;
+    workingShift &&
+    blockClashes &&
+    !selectedPairKeys.has(buildShiftJobPairKey(option.shiftId, option.jobId))
+      ? secondShiftClash(option, workingShift, date, planned)
+      : null;
   const shiftOptions = [...new Set([...areaOptions, ...generalOptions])];
   const fittingAreaOptions = areaOptions.filter((option) => clashOf(option) == null);
   const fittingGeneralOptions = generalOptions.filter((option) => clashOf(option) == null);
@@ -489,7 +500,7 @@ export default function ShiftPicker({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <PreferenceBanner preferences={preferences} lookups={{ shiftCategories, focusAreas, jobs }} />
-      {workingShift && (
+      {workingShift && !planned && (
         <Banner tone="info" className="dg-tabular-nums">
           <span>
             Already working{" "}

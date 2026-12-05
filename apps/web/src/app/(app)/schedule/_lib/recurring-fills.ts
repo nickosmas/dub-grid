@@ -24,6 +24,19 @@ export interface RecurringFillInput {
    * (someone Away until a date only from that date). Everyone when omitted.
    */
   schedulableOn?: (employeeId: string, dateKey: string) => boolean;
+  /** Days before this one ("YYYY-MM-DD") are never filled, as the server skips them. */
+  fromDateKey?: string;
+}
+
+/** A day a recurring schedule would fill but that already has something on it. */
+export interface RecurringSkip {
+  employeeId: string;
+  dateKey: string;
+}
+
+export interface RecurringFillReport {
+  fills: RecurringFill[];
+  skippedOccupied: RecurringSkip[];
 }
 
 function isStillActive(input: ScheduleCellInput, fill: RecurringFillInput): boolean {
@@ -48,17 +61,22 @@ function isStillActive(input: ScheduleCellInput, fill: RecurringFillInput): bool
  * shift, job or absence.
  */
 export function planRecurringFills(fill: RecurringFillInput): RecurringFill[] {
+  return planRecurringFillReport(fill).fills;
+}
+
+/** The fills, plus the days a schedule matched that already have something on them. */
+export function planRecurringFillReport(fill: RecurringFillInput): RecurringFillReport {
   const byEmployee = new Map<string, RecurringShift[]>();
   for (const recurring of fill.recurringShifts) {
     if (fill.employeeIds && !fill.employeeIds.has(recurring.empId)) continue;
     byEmployee.set(recurring.empId, [...(byEmployee.get(recurring.empId) ?? []), recurring]);
   }
   const fills: RecurringFill[] = [];
+  const skippedOccupied: RecurringSkip[] = [];
   for (const { dateKey, dayOfWeek } of iterateDateRange(fill.startDate, fill.endDate)) {
+    if (fill.fromDateKey && dateKey < fill.fromDateKey) continue;
     for (const [employeeId, schedules] of byEmployee) {
       if (fill.schedulableOn && !fill.schedulableOn(employeeId, dateKey)) continue;
-      const entry = fill.shifts[`${employeeId}_${dateKey}`];
-      if (entry?.isDelete || hasVisibleGridShiftEntry(entry)) continue;
       const match = schedules
         .filter((schedule) => schedule.dayOfWeek === dayOfWeek)
         .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))
@@ -67,10 +85,26 @@ export function planRecurringFills(fill: RecurringFillInput): RecurringFill[] {
             schedule.effectiveFrom <= dateKey &&
             (!schedule.effectiveUntil || schedule.effectiveUntil >= dateKey),
         );
-      if (match && isStillActive(match.input, fill)) {
-        fills.push({ employeeId, dateKey, input: match.input });
+      if (!match || !isStillActive(match.input, fill)) continue;
+      const entry = fill.shifts[`${employeeId}_${dateKey}`];
+      if (entry?.isDelete || hasVisibleGridShiftEntry(entry)) {
+        skippedOccupied.push({ employeeId, dateKey });
+        continue;
       }
+      fills.push({ employeeId, dateKey, input: match.input });
     }
   }
-  return fills;
+  return { fills, skippedOccupied };
+}
+
+/** "6 days skipped: already scheduled." */
+export function recurringSkippedLine(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"} skipped: already scheduled.`;
+}
+
+/** "1 day skipped: it would overlap a shift the day before or after." */
+export function recurringOverlapSkippedLine(days: number): string {
+  return days === 1
+    ? "1 day skipped: it would overlap a shift the day before or after."
+    : `${days} days skipped: they would overlap a shift the day before or after.`;
 }
