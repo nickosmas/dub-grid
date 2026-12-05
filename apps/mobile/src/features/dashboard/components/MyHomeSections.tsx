@@ -148,6 +148,7 @@ export function MyHomeSections({
         pendingAction={data.pendingAction}
         requests={coverRequests}
         requestsError={data.requestsError}
+        todayDate={todayDate}
         onRespond={(requestId, accept) => {
           if (!linkedEmployeeId) return;
           data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });

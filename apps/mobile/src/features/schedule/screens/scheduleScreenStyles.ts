@@ -26,11 +26,6 @@ import { SCHEDULE_DATE_TILE_MIN_WIDTH } from "../components/ScheduleDateTile";
 const PRESSABLE_INSET = mobileSpace.sm;
 
 /** A rounded press highlight that reaches past the content on both sides. */
-/** How far a picked day stands in from the week card's edges, the same on every side. */
-const UPCOMING_SPLIT_INSET = mobileSpace.sm;
-/** Concentric with the card's corners at that inset. */
-const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
-
 const pressableBleed = {
   borderRadius: mobileRadii.control,
   marginHorizontal: -PRESSABLE_INSET,
@@ -38,7 +33,11 @@ const pressableBleed = {
   paddingHorizontal: PRESSABLE_INSET,
 };
 
-export const OPEN_SHIFT_CARD_MIN_HEIGHT = 180;
+/** How far a picked day stands in from the week card's edges, the same on every side. */
+const UPCOMING_SPLIT_INSET = mobileSpace.sm;
+/** Concentric with the card's corners at that inset. */
+const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
+
 /**
  * The hero's collaborator stack: each avatar sits in a frame painted the
  * block's own color, and the frame is exactly the avatar plus the ring, so
@@ -698,41 +697,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.bodyStrong,
       color: mobileColors.brand,
     },
-    scheduleRowDate: {
-      ...mobileText.bodyStrong,
-      color: mobileColors.textMuted,
-    },
-    scheduleRowTitle: {
-      ...mobileTextWeighted("cardTitle", "bold"),
-      color: mobileColors.textPrimary,
-    },
-    scheduleRowTitleWithBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 8,
-    },
     scheduleRowMeta: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
-    },
-    scheduleRowContext: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 8,
-    },
-    scheduleRowContextStack: {
-      gap: 8,
-    },
-    scheduleRowTime: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    scheduleRowTimeText: {
-      ...mobileText.body,
-      color: mobileColors.textMuted,
     },
     // A horizontal ScrollView clips to its bounds, so the card shadow needs
     // the token's own reach below the last card or it ends in a hard line.
@@ -748,57 +715,28 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     openShiftDateCard: {
       width: 320,
-      gap: 12,
-    },
-    // Inset from the card below it the way a grouped list's section title
-    // is, so the date sits over the card's content rather than on its edge.
-    openShiftDateHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-      paddingHorizontal: mobileSpace.lg,
-    },
-    // Grows to the carousel's tallest day, so every card is one height and
-    // each Claim row sits on the same line.
-    openShiftDateCardItems: {
-      flexGrow: 1,
-      gap: mobileSpace.md,
     },
     // The day sheet sits on the grouped gray, so its cards are the same flat
     // white cards as the page's.
     openShiftSheetList: {
       gap: mobileSpace.md,
     },
-    openShiftCard: {
+    // A request card on Home: who asked, the shift as a ticket and its
+    // buttons. Grows to the carousel's tallest, so every card is one height.
+    homeTicketCard: {
       flexGrow: 1,
-      minHeight: OPEN_SHIFT_CARD_MIN_HEIGHT,
-      gap: 12,
+      justifyContent: "center",
+      gap: mobileSpace.md,
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
-      padding: mobileSpace.lg,
+      paddingHorizontal: mobileSpace.lg,
+      paddingVertical: mobileSpace.md + mobileSpace.xs,
     },
-    // The card's action rows supply its bottom edge, and the card clips the
-    // last row's press highlight to its corners.
-    cardWithActionRows: {
-      paddingBottom: 0,
-      overflow: "hidden",
-    },
-    // Sinks a card's action rows to its foot when the card is taller than its
-    // content, as the carousel's equal-height cards are.
-    cardActionRowsFoot: {
-      marginTop: "auto",
-    },
-    openShiftCardSurface: {
-      gap: 12,
-      ...pressableBleed,
-      marginVertical: -PRESSABLE_INSET,
-      paddingVertical: PRESSABLE_INSET,
-    },
-    openShiftSplitPanel: {
-      gap: mobileSpace.md,
+    ticketMoreText: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.brand,
     },
     requestList: {
       gap: mobileSpace.md,
@@ -810,45 +748,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
       padding: mobileSpace.lg,
-    },
-    requestHeaderRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-    },
-    requestHeaderCopy: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-    },
-    requestAvatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      borderWidth: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    requestAvatarText: {
-      ...mobileAvatarText(42),
-    },
-    requestHeaderText: {
-      ...mobileText.rowTitle,
-      color: mobileColors.textPrimary,
-    },
-    requestHeaderTextStack: {
-      flex: 1,
-      gap: mobileSpace.xs,
-    },
-    requestHeaderSubtext: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.textSecondary,
-    },
-    requestDateText: {
-      ...mobileText.bodyStrong,
-      color: mobileColors.textMuted,
     },
     // A tinted fill with no outline, as the platforms draw a status capsule.
     jobPill: {
