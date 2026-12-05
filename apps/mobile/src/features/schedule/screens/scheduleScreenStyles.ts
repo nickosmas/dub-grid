@@ -17,7 +17,6 @@ import {
 } from "../../../shared/theme/tokens";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 import { SCHEDULE_DATE_TILE_MIN_WIDTH } from "../components/ScheduleDateTile";
 
 /**
@@ -450,21 +449,20 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     meHeroCollaboratorAvatarText: {
       ...mobileAvatarText(ME_HERO_AVATAR_SIZE),
     },
-    // With no outline the light disc takes the border grey, which reads on
-    // both the navy block and the pale surface one. A grey vanished against
-    // the dark theme's deeper navy, so dark mode lightens the block like the
-    // hero's other chips instead.
     meHeroCollaboratorOverflow: {
       width: ME_HERO_AVATAR_SIZE,
       height: ME_HERO_AVATAR_SIZE,
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      backgroundColor: isDark ? HERO_INVERSE_CHIP_FILL : mobileColors.borderSubtle,
+      borderWidth: 1,
+      // White on the gray Working with box, so "+3" reads apart from it.
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
     },
     meHeroCollaboratorOverflowText: {
       ...mobileText.bodyStrong,
-      color: isDark ? mobileColors.textInverse : mobileColors.textMuted,
+      color: mobileColors.textSecondary,
     },
     meSectionBlock: {
       gap: 12,

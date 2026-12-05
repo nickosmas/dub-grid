@@ -884,7 +884,9 @@ export function MeHeroCard({
   const heroChange = change;
   const heroChangeLabel = getShiftChangeLabel(heroChange);
   // Two shifts: the card is headed by the day, as Shift detail is.
-  const isSplitDay = splitShiftCount > 1 && !isAbsenceHero;
+  // Only while the card shows more than one shift: once the first is done the
+  // card holds the shift left, as on any one-shift day.
+  const isSplitDay = heroSplitSegments.segments.length > 0 && !isAbsenceHero;
   const daySummary = isSplitDay
     ? formatDayShiftSummary(featuredItem.entry.date, splitSegments)
     : null;
