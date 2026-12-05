@@ -17,7 +17,6 @@ import {
 } from "../../../shared/theme/tokens";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { HERO_INVERSE_CHIP_BORDER, HERO_INVERSE_CHIP_FILL } from "../lib/heroCardTheme";
 import { SCHEDULE_DATE_TILE_MIN_WIDTH } from "../components/ScheduleDateTile";
 
 /**
@@ -459,14 +458,15 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       height: ME_HERO_AVATAR_SIZE,
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
       borderWidth: 1,
-      borderColor: isDark ? HERO_INVERSE_CHIP_BORDER : mobileColors.borderSubtle,
-      backgroundColor: isDark ? HERO_INVERSE_CHIP_FILL : mobileColors.surfaceSecondary,
+      // White on the gray Working with box, so "+3" reads apart from it.
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
     },
     meHeroCollaboratorOverflowText: {
       ...mobileText.bodyStrong,
-      color: isDark ? mobileColors.textInverse : mobileColors.textMuted,
+      color: mobileColors.textSecondary,
     },
     meSectionBlock: {
       gap: 12,
