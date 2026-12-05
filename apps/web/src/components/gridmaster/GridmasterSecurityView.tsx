@@ -684,11 +684,7 @@ export default function GridmasterSecurityView({
             <div style={sectionHeaderStyle}>Impersonation Governance</div>
             {security.impersonation.recent.length === 0 ? (
               <div style={{ padding: 16 }}>
-                <EmptyState
-                  size="compact"
-                  title="No impersonation sessions"
-                  description="Recent gridmaster impersonations appear here."
-                />
+                <EmptyState size="compact" title="No impersonation sessions" />
               </div>
             ) : (
               <div style={{ overflowX: "auto" }}>

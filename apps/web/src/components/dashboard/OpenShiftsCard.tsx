@@ -89,11 +89,7 @@ export default function OpenShiftsCard({
                   : `No open shifts ${periodLabel}`
             }
             description={
-              isUnpublished
-                ? "Open shifts will appear after this period is published."
-                : isPartial
-                  ? "Only published dates are counted here."
-                  : undefined
+              isUnpublished ? "Open shifts will appear after this period is published." : undefined
             }
             size="inline"
             style={{ flex: 1 }}

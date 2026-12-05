@@ -118,11 +118,7 @@ export default function ActivityExpandedScreen() {
             title="No activity matches this filter"
           />
         ) : (
-          <EmptyStateCard
-            body="Publishes, shift changes and requests show here."
-            scene="activity-empty"
-            title="No recent activity"
-          />
+          <EmptyStateCard scene="activity-empty" title="No recent activity" />
         )
       ) : (
         <DashboardListSection
