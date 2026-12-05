@@ -1758,6 +1758,45 @@ describe("ShiftEditPanel", () => {
       expect(preview).not.toBeNull();
       expect(within(preview!).getByText(/^Day Shift · Supervisor$/)).toBeInTheDocument();
     });
+    it("makes a day with two shifts repeating and previews both shifts", async () => {
+      const user = userEvent.setup();
+      const onRepeatConfirm = vi.fn();
+
+      render(
+        <ShiftEditPanel
+          modal={modal}
+          currentShift="D/E"
+          currentAssignmentIds={[1, 2]}
+          currentSegments={[
+            { shiftId: 11, jobId: 102, position: 0, label: "D" },
+            { shiftId: 12, jobId: 102, position: 1, label: "E" },
+          ]}
+          assignments={assignments}
+          shiftCategories={shiftCategories}
+          jobs={jobs}
+          focusAreas={focusAreas}
+          certifications={certifications}
+          allowShiftEdits
+          empId={modal.empId}
+          shiftDisplayMode="name"
+          onSelect={vi.fn()}
+          onClose={vi.fn()}
+          onRepeatConfirm={onRepeatConfirm}
+        />,
+      );
+
+      const makeRepeating = screen.getByRole("button", { name: "Make Repeating" });
+      expect(makeRepeating).toBeEnabled();
+      await user.click(makeRepeating);
+
+      const previews = document.querySelectorAll('[data-repeat-shift-preview="true"]');
+      expect(previews).toHaveLength(2);
+      expect(previews[0]).toHaveTextContent(/Day Shift/);
+      expect(previews[1]).toHaveTextContent(/Evening Shift/);
+
+      await user.click(screen.getByRole("button", { name: "Create repeating shift" }));
+      await waitFor(() => expect(onRepeatConfirm).toHaveBeenCalled());
+    });
   });
 
   describe("Repeat overwrites", () => {

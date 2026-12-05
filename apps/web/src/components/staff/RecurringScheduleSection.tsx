@@ -83,6 +83,8 @@ type ShiftCellPopoverProps = {
   focusAreas: FocusArea[];
   currentSegments?: ShiftJobSegment[];
   onSelect: (input: ScheduleCellInput | null) => void;
+  /** Takes away the day's unsaved picks, or the whole day when nothing is unsaved. */
+  onClear: () => void;
   onClose: () => void;
   empFocusAreaIds: number[];
   empCertificationId?: number | null;
@@ -104,6 +106,7 @@ function ShiftCellPopover({
   focusAreas,
   currentSegments = [],
   onSelect,
+  onClear,
   onClose,
   empFocusAreaIds,
   empCertificationId,
@@ -284,7 +287,7 @@ function ShiftCellPopover({
             >
               <Button
                 onClick={() => {
-                  onSelect(null);
+                  onClear();
                   onClose();
                 }}
                 className="dg-btn dg-btn-ghost"
@@ -404,6 +407,27 @@ interface RecurringPillShift {
   assignment: AssignmentDefinition | null;
   shiftCategory: ShiftCategory | null;
   job: JobDefinition | null;
+  segmentKey: string;
+  isDirty: boolean;
+}
+
+function recurringSegmentKey(segment: { shiftId: number | null; jobId: number }): string {
+  return `${segment.shiftId ?? "null"}:${segment.jobId}`;
+}
+
+/** The day's shifts that aren't saved yet: a shift added beside a saved one is the only one marked. */
+export function unsavedSegmentKeys(
+  saved: ScheduleCellInput | null,
+  current: ScheduleCellInput | null,
+): Set<string> {
+  const savedKeys = new Set(
+    saved?.kind === "worked" ? saved.segments.map((segment) => recurringSegmentKey(segment)) : [],
+  );
+  return new Set(
+    (current?.kind === "worked" ? current.segments : [])
+      .map((segment) => recurringSegmentKey(segment))
+      .filter((key) => !savedKeys.has(key)),
+  );
 }
 
 type RecurringShiftPillProps = {
@@ -434,7 +458,7 @@ function RecurringShiftPill({
       <RecurringPillFace
         shift={shifts[0] ?? null}
         absenceType={shifts.length > 0 ? null : absenceType}
-        isDirty={isDirty}
+        isDirty={shifts[0]?.isDirty ?? isDirty}
         shiftDisplayMode={shiftDisplayMode}
         frame={PILL_INSET}
         kind="single"
@@ -449,7 +473,7 @@ function RecurringShiftPill({
           key={index}
           shift={shift}
           absenceType={null}
-          isDirty={isDirty}
+          isDirty={shift.isDirty}
           shiftDisplayMode={shiftDisplayMode}
           frame={{ position: "relative", flex: 1, minWidth: 0 }}
           kind="multi"
@@ -937,7 +961,17 @@ export function RecurringScheduleSection({
         startTime: assignment?.defaultStartTime ?? null,
         endTime: assignment?.defaultEndTime ?? null,
       };
-      return { pill: { assignment, shiftCategory, job }, label, segment: displaySegment };
+      return {
+        pill: {
+          assignment,
+          shiftCategory,
+          job,
+          segmentKey: recurringSegmentKey(segment),
+          isDirty: false,
+        },
+        label,
+        segment: displaySegment,
+      };
     });
 
     return {
@@ -967,6 +1001,17 @@ export function RecurringScheduleSection({
       }
       return next;
     });
+  }
+
+  // Clearing takes away what isn't saved first, so a shift added beside a saved
+  // one goes and the saved one stays; a day with nothing unsaved clears.
+  function handleCellClear(empId: string, dayIndex: number) {
+    const hasUnsaved = !!(dirtySchedules[empId] && dayIndex in dirtySchedules[empId]);
+    handleCellChange(
+      empId,
+      dayIndex,
+      hasUnsaved ? (allSchedules[empId]?.[dayIndex] ?? null) : null,
+    );
   }
 
   function handleCellClick(empId: string, dayIndex: number, element: HTMLElement) {
@@ -1476,13 +1521,20 @@ export function RecurringScheduleSection({
                 {DAY_LABELS.map((_, dayIdx) => {
                   const cellInput = getEffectiveInput(employee.id, dayIdx);
                   const {
-                    pills,
+                    pills: resolvedPills,
                     absenceType,
                     label: cellLabel,
                   } = resolveRecurringDisplay(cellInput);
                   const isDirty = !!(
                     dirtySchedules[employee.id] && dayIdx in dirtySchedules[employee.id]
                   );
+                  const unsavedKeys = isDirty
+                    ? unsavedSegmentKeys(allSchedules[employee.id]?.[dayIdx] ?? null, cellInput)
+                    : null;
+                  const pills = resolvedPills.map((pill) => ({
+                    ...pill,
+                    isDirty: unsavedKeys?.has(pill.segmentKey) ?? false,
+                  }));
 
                   return (
                     <div
@@ -1610,6 +1662,7 @@ export function RecurringScheduleSection({
               currentSegments={activeDisplay.segments}
               currentAbsenceTypeId={currentAbsenceTypeId}
               onSelect={(input) => handleCellChange(activeCell.empId, activeCell.dayIndex, input)}
+              onClear={() => handleCellClear(activeCell.empId, activeCell.dayIndex)}
               onAbsenceSelect={(absenceType) =>
                 handleCellChange(activeCell.empId, activeCell.dayIndex, {
                   kind: "absence",

@@ -6,7 +6,7 @@ description: "Give people a regular weekly pattern, repeat a single shift, and f
 DubGrid has two ways to schedule shifts that repeat:
 
 - A **recurring schedule** is a person's regular week: which shifts they work, or which absence they take, on each day from Sunday to Saturday. It doesn't change the schedule until you apply it.
-- A **repeating shift** is one shift or absence set to repeat on the schedule itself, daily, weekly, or every two weeks.
+- A **repeating shift** is a day's shift, two shifts, or an absence set to repeat on the schedule itself, daily, weekly, or every two weeks.
 
 ## Recurring schedules
 
@@ -16,7 +16,8 @@ If you can manage recurring schedules, select a cell to choose that day:
 
 - Pick a shift, or two for a double shift such as Day and Evening. They show in time order. A shift that would overlap the first one is listed under **Can't be added**.
 - Pick an absence to make the day an absence. It replaces any shifts. A recurring day never holds a shift and an absence together.
-- **Clear selection** empties the day, and **Done** closes the picker.
+- A change you haven't saved shows with a dashed outline. Adding a shift beside a saved one outlines only the new shift.
+- **Clear selection** takes away what you haven't saved and leaves the saved day; on a day with nothing unsaved, it empties the day. **Done** closes the picker.
 
 Then:
 
@@ -46,7 +47,7 @@ Each schedule area has its own shifts, so the dialog lists only the shifts of th
 
 ## Repeating shifts
 
-Select a cell on the schedule, choose the shift, and open the panel's **Repeating** section:
+Select a cell on the schedule, choose the shift, and open the panel's **Repeating** section. A day with two shifts repeats both of them; a shift with an absence beside it can't repeat. The section asks for:
 
 | Field            | Options                                            |
 | ---------------- | -------------------------------------------------- |
