@@ -200,9 +200,10 @@ export default function PresenceAvatars({
             setTooltipPos(null);
           }}
           style={{
-            marginLeft: i === 0 ? 0 : -10,
-            // The cut is the toolbar's own background, so it reads as a gap.
-            border: "2px solid var(--dg-color-bg)",
+            // Faces 22px apart. The 1px cut is the toolbar's own background,
+            // so it reads as a gap.
+            marginLeft: i === 0 ? 0 : -8,
+            border: "1px solid var(--dg-color-bg)",
             borderRadius: "50%",
             cursor: "default",
             position: "relative",
@@ -228,8 +229,8 @@ export default function PresenceAvatars({
             fontWeight: 700,
             color: "var(--dg-color-text-muted)",
             flexShrink: 0,
-            marginLeft: -10,
-            border: "2px solid var(--dg-color-bg)",
+            marginLeft: -8,
+            border: "1px solid var(--dg-color-bg)",
             position: "relative",
             zIndex: 0,
           }}
