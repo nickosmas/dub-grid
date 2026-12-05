@@ -44,7 +44,13 @@ export interface HomeSideCardProps {
   /** In Month, the card lists the month's shifts and absences instead of the days. */
   legend?: {
     heading: string;
-    rows: ReadonlyArray<{ key: string; name: string; fill: string; count: string }>;
+    rows: ReadonlyArray<{
+      key: string;
+      name: string;
+      area?: string | null;
+      fill: string;
+      count: string;
+    }>;
     next: string | null;
   } | null;
 }
@@ -437,7 +443,13 @@ function Legend({ legend }: { legend: NonNullable<HomeSideCardProps["legend"]> }
           {legend.rows.map((row) => (
             <li
               key={row.key}
-              style={{ alignItems: "center", display: "flex", gap: 10, height: 32 }}
+              style={{
+                alignItems: "center",
+                display: "flex",
+                gap: 10,
+                minHeight: 32,
+                padding: "3px 0",
+              }}
             >
               <span
                 aria-hidden
@@ -449,8 +461,11 @@ function Legend({ legend }: { legend: NonNullable<HomeSideCardProps["legend"]> }
                   width: 12,
                 }}
               />
-              <span style={{ flex: 1, fontSize: 14, fontWeight: 500, minWidth: 0 }}>
-                {row.name}
+              <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
+                <span style={{ fontSize: 14, fontWeight: 500 }}>{row.name}</span>
+                {row.area ? (
+                  <span style={{ color: INK_MUTED, fontSize: 12 }}>{row.area}</span>
+                ) : null}
               </span>
               <span className="dg-tabular-nums" style={{ color: INK_MUTED, fontSize: 13 }}>
                 {row.count}
@@ -722,16 +737,29 @@ export default function HomeSideCard(props: HomeSideCardProps) {
   return props.stacked ? <HomeBand {...props} /> : <HomeFloatingCard {...props} />;
 }
 
+/** How much of the row above today stays in view when a period opens. */
+const TODAY_PEEK_PX = 36;
+
 function HomeFloatingCard(props: HomeSideCardProps) {
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
   const listRef = useRef<HTMLUListElement>(null);
+  const firstRowKey = props.rows[0]?.key;
+  // A period opens on today: its row near the top, with part of the day before
+  // still showing so the list plainly goes on above.
+  useEffect(() => {
+    const list = listRef.current;
+    const today = list?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (!list || !today) return;
+    const offset = today.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop = Math.max(0, list.scrollTop + offset - TODAY_PEEK_PX);
+  }, [firstRowKey]);
   // The shift the card shows stays in view.
   useEffect(() => {
     const picked = listRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (picked && typeof picked.scrollIntoView === "function") {
       picked.scrollIntoView({ block: "nearest" });
     }
-  }, [props.pickedDate, props.rows]);
+  }, [props.pickedDate]);
   return (
     <aside
       aria-label="Your week"
