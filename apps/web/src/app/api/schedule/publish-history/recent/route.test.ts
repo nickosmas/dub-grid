@@ -337,14 +337,15 @@ describe("GET /api/schedule/publish-history/recent", () => {
     const response = await GET(makeRequest({ orgId: ORG_ID, since: "2026-05-05T00:00:00.000Z" }));
     const { entries } = await response.json();
 
-    // A shift edited and edited back is no change at all; one added and then
-    // edited is still new. Neither row carries the earlier shift or its editor.
+    // A shift edited and edited back is no change at all; one the period's
+    // first publish put on the day and then edited reads Changed, from what
+    // that publish showed. Neither row carries the earlier shift or its editor.
     for (const current of entries) {
       expect(current.publishedBy).toBeNull();
       expect(current.changes).toHaveLength(1);
       expect(current.changes[0]).toMatchObject({
         empId: "emp-added",
-        kind: "new",
+        kind: "modified",
         detailsHidden: true,
         fromState: null,
         updatedBy: null,

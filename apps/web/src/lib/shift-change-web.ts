@@ -6,6 +6,7 @@ import {
   isNewShiftChange,
   selectOriginalCellChange,
   UNKNOWN_JOB_NAME,
+  withoutFirstPublication,
   UNKNOWN_SHIFT_NAME,
   type ShiftChange,
   type ShiftChangeResolvers,
@@ -140,10 +141,14 @@ function isEmptyState(state: ScheduleCellState | null | undefined): boolean {
 /**
  * Folds one cell's in-window publish changes (oldest first) into the change
  * staff should see: the earliest "from" against the newest "to", since they
- * are assumed to have seen nothing in between. Null when the cell ended where
- * it started. Changes without stored states fall back to the newest.
+ * are assumed to have seen nothing in between. A period's first publication
+ * is where that starts, not a change. Null when the cell ended where it
+ * started. Changes without stored states fall back to the newest.
  */
-export function mergeCellPublishChanges<T extends PublishChange>(changes: readonly T[]): T | null {
+export function mergeCellPublishChanges<T extends PublishChange>(
+  allChanges: readonly T[],
+): T | null {
+  const changes = withoutFirstPublication(allChanges);
   if (changes.length === 0) return null;
   const first = changes[0];
   const last = changes[changes.length - 1];
