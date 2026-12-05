@@ -683,32 +683,42 @@ function MeHeroShiftmates({
             <View
               key={`${entry.employeeId}-${entry.date}`}
               style={[
-                styles.meHeroCollaboratorAvatar,
-                { backgroundColor: avatarTone.backgroundColor },
-                index > 0 && styles.meHeroCollaboratorAvatarOverlap,
+                styles.meHeroCollaboratorAvatarFrame,
+                collaboratorBackground,
+                index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
                 // The first person reads whole; each next face tucks behind.
                 { zIndex: visibleEntries.length - index },
               ]}
             >
-              <Text
-                fit="fixed"
-                style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
+              <View
+                style={[
+                  styles.meHeroCollaboratorAvatar,
+                  { backgroundColor: avatarTone.backgroundColor },
+                ]}
               >
-                {getInitials(entry.employeeName)}
-              </Text>
+                <Text
+                  fit="fixed"
+                  style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
+                >
+                  {getInitials(entry.employeeName)}
+                </Text>
+              </View>
             </View>
           );
         })}
         {overflowCount > 0 ? (
           <View
             style={[
-              styles.meHeroCollaboratorOverflow,
-              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarOverlap,
+              styles.meHeroCollaboratorAvatarFrame,
+              collaboratorBackground,
+              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
             ]}
           >
-            <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
-              +{overflowCount}
-            </Text>
+            <View style={styles.meHeroCollaboratorOverflow}>
+              <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
+                +{overflowCount}
+              </Text>
+            </View>
           </View>
         ) : null}
       </View>
