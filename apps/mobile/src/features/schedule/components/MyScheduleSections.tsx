@@ -686,15 +686,14 @@ function MeHeroShiftmates({
                 styles.meHeroCollaboratorAvatarFrame,
                 collaboratorBackground,
                 index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
+                // The first person reads whole; each next face tucks behind.
+                { zIndex: visibleEntries.length - index },
               ]}
             >
               <View
                 style={[
                   styles.meHeroCollaboratorAvatar,
-                  {
-                    backgroundColor: avatarTone.backgroundColor,
-                    borderColor: avatarTone.borderColor,
-                  },
+                  { backgroundColor: avatarTone.backgroundColor },
                 ]}
               >
                 <Text
