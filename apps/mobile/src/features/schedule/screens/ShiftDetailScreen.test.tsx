@@ -453,6 +453,16 @@ describe("ShiftDetailScreen", () => {
                     },
                   ],
                 },
+                fields: {
+                  fields: [
+                    { key: "shift", now: "Day Shift", was: "Evening Shift" },
+                    { key: "focusArea", now: "ICU", was: "Emergency" },
+                    { key: "time", now: "7:00 AM - 3:00 PM", was: "3:00 PM - 11:00 PM" },
+                  ],
+                  wasSummary: null,
+                },
+                publishedAt: "2026-04-15T18:30:00.000Z",
+                publishedByName: "Mina Diaz",
               },
               publishedAt: "2026-04-15T18:30:00.000Z",
               publishedByName: "Mina Diaz",
@@ -484,7 +494,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.queryByText("Thursday, April 16, 2026")).not.toBeInTheDocument();
     expect(
-      screen.getByLabelText("Published Apr 15, 2026, 11:30 AM by Mina Diaz"),
+      screen.getByLabelText("Changed Apr 15, 2026, 11:30 AM by Mina Diaz"),
     ).toBeInTheDocument();
     expect(screen.getByText("Mentor")).toBeInTheDocument();
     expect(screen.getByText("(Mentored)")).toBeInTheDocument();
@@ -524,14 +534,12 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Focus Areas")).not.toBeInTheDocument();
     expect(screen.queryByText("Employee")).not.toBeInTheDocument();
     expect(screen.queryByText("Alex Kim")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View previous shift" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "View previous shift" }));
-
-    expect(screen.getByText("Previous shift")).toBeInTheDocument();
-    expect(screen.getByText("Evening Shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("Shift time 3:00 PM - 11:00 PM")).toBeInTheDocument();
-    expect(screen.getByLabelText("Focus area Emergency")).toBeInTheDocument();
+    // What it was sits under each field that changed (item 62); nothing to open.
+    expect(detailCard.getByText("Was Evening Shift")).toBeInTheDocument();
+    expect(detailCard.getByText("Was Emergency")).toBeInTheDocument();
+    expect(detailCard.getByText("Was 3:00 PM - 11:00 PM")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "See what changed" })).not.toBeInTheDocument();
   });
 
   function patchSelectedEntry(patch: Record<string, unknown>) {
@@ -788,7 +796,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Time")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Swap" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View previous shift" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
   });
 
   it("opens the complete publication information from the compact footer", () => {
@@ -798,11 +806,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Publication details")).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Published Apr 15, 2026, 11:30 AM by Mina Diaz",
+        name: "Changed Apr 15, 2026, 11:30 AM by Mina Diaz",
       }),
     );
     expect(screen.getByText("Publication details")).toBeInTheDocument();
-    expect(screen.getByText("Published Apr 15, 2026, 11:30 AM by Mina Diaz")).toBeInTheDocument();
+    expect(screen.getByText("Changed Apr 15, 2026, 11:30 AM by Mina Diaz")).toBeInTheDocument();
   });
 
   it("shows me as a shiftmate on another employee's shift detail", () => {
@@ -1139,7 +1147,8 @@ describe("ShiftDetailScreen", () => {
 
     expect(detailCard).toHaveTextContent("Day Shift");
     expect(detailCard).toHaveTextContent("Evening Shift");
-    expect(within(detailCard).getAllByLabelText("Shift changed")).toHaveLength(2);
+    // No change pill on either shift (item 62): what changed is news on Home.
+    expect(within(detailCard).queryByLabelText("Shift changed")).toBeNull();
     expect(screen.getAllByText("7:30 AM - 3:30 PM").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3:30 PM - 11:30 PM").length).toBeGreaterThan(0);
     expect(screen.getByText("Bri Shaw")).toBeInTheDocument();
@@ -1147,14 +1156,10 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByLabelText("Mentored assignment")).toHaveTextContent("Mentored");
     expect(screen.queryByText("(Mentored)")).not.toBeInTheDocument();
     expect(screen.getAllByText("ICU").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "View previous shift" }));
-    expect(screen.getByText("Previous shifts")).toBeInTheDocument();
-    expect(screen.getByLabelText("Previous shift Admin")).toHaveTextContent("Admin");
-    expect(screen.getByLabelText("Previous shift Admin")).not.toHaveTextContent("ICU");
-    expect(screen.getByLabelText("Previous shift Day Shift")).toHaveTextContent("Emergency");
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
   });
 
-  it("merges the edited status into only the affected double-shift detail segment", () => {
+  it("shows no change pill on an edited double shift's segments", () => {
     const selectedEntry = {
       employeeId: "emp-1",
       employeeName: "Alex Kim",
@@ -1245,13 +1250,13 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     const detailCard = within(screen.getByTestId("shift-detail-card"));
-    expect(detailCard.queryAllByLabelText("Shift changed")).toHaveLength(1);
+    expect(detailCard.queryAllByLabelText("Shift changed")).toHaveLength(0);
     expect(detailCard.getByLabelText("Job Lead")).toBeInTheDocument();
     expect(detailCard.getByText("ICU")).toBeInTheDocument();
     expect(detailCard.getByText("Emergency")).toBeInTheDocument();
   });
 
-  it("labels only the added second shift as New and says what changed", () => {
+  it("shows no New pill on a second shift added to the day", () => {
     const daySegment = {
       shiftId: 1,
       jobId: 10,
@@ -1322,15 +1327,9 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     const detailCard = within(screen.getByTestId("shift-detail-card"));
-    expect(detailCard.queryAllByLabelText("Shift new")).toHaveLength(1);
+    expect(detailCard.queryByLabelText("Shift new")).toBeNull();
     expect(detailCard.queryByLabelText("Shift changed")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "View previous shift" }));
-
-    expect(screen.getByLabelText("What changed: Added Evening Shift")).toHaveTextContent(
-      "Added Evening Shift",
-    );
-    expect(screen.getByText("Previous shift")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
   });
 
   it("does not show drop and swap split-shift guidance for another employee", () => {
@@ -1577,8 +1576,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByRole("button", { name: "Drop shift" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Swap" })).not.toBeInTheDocument();
     expect(screen.queryByText(/can be dropped/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "View previous shift" }));
-    expect(screen.getAllByText("Admin").length).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Focus area ICU")).not.toBeInTheDocument();
   });
 
@@ -1854,7 +1852,7 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByRole("button", { name: "View previous shift" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drop shift" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Swap" })).not.toBeInTheDocument();
     expect(screen.queryByText(/dropped or swapped/i)).not.toBeInTheDocument();

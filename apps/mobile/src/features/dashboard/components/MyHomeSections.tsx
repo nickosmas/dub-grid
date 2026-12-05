@@ -21,6 +21,7 @@ import {
   ShiftCoverRequestsSection,
   UpcomingShiftsSection,
 } from "../../schedule/components/MyScheduleSections";
+import { ScheduleChangesLine } from "../../schedule/components/ScheduleChanges";
 import { getMeHeroShiftmates } from "../../schedule/lib/scheduleScreenChips";
 import {
   getCurrentTimeValue,
@@ -126,6 +127,7 @@ export function MyHomeSections({
 
   return (
     <View style={styles.sections}>
+      <ScheduleChangesLine />
       {/* Open, the week beside the day stands in for the card, unless it's a
           week with no shifts at all: then the empty state, not seven bare days. */}
       {split && hasScheduledDay ? null : (

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { describeShiftChange, type ShiftChangeDayInput } from "./shift-change";
 import {
+  describeScheduleChangesLine,
   describeShiftChangeFields,
+  formatChangedSummary,
   scheduleChangeKind,
   selectScheduleChangesSince,
 } from "./shift-change-fields";
@@ -116,5 +118,41 @@ describe("selectScheduleChangesSince", () => {
       { since: "2026-12-02T00:00:00.000+00:00", today: "2026-12-05" },
     );
     expect(picked.map((item) => item.date)).toEqual(["2026-12-05", "2026-12-09"]);
+  });
+});
+
+describe("describeScheduleChangesLine", () => {
+  const entry = (publishedAt: string, publishedByName: string | null) => ({
+    change: { kind: "modified" as const, publishedAt, publishedByName },
+  });
+
+  it("counts days and names the newest publish", () => {
+    expect(
+      describeScheduleChangesLine(
+        [
+          entry("2026-12-03T18:30:00Z", "Ana Ruiz"),
+          entry("2026-12-05T01:44:00Z", "you"),
+          entry("2026-12-03T18:30:00Z", "Ana Ruiz"),
+        ],
+        "America/Los_Angeles",
+      ),
+    ).toBe("3 days · Published by you, Dec 4");
+  });
+
+  it("leaves a hidden publisher out, and says nothing with no changes", () => {
+    expect(describeScheduleChangesLine([entry("2026-12-04T18:00:00Z", null)], "UTC")).toBe(
+      "1 day · Published Dec 4",
+    );
+    expect(describeScheduleChangesLine([], "UTC")).toBeNull();
+  });
+});
+
+describe("formatChangedSummary", () => {
+  it("says when and by whom a shift changed", () => {
+    expect(formatChangedSummary("you", "Dec 4, 2026, 5:44 PM")).toBe(
+      "Changed Dec 4, 2026, 5:44 PM by you",
+    );
+    expect(formatChangedSummary(null, "Dec 4, 2026, 5:44 PM")).toBe("Changed Dec 4, 2026, 5:44 PM");
+    expect(formatChangedSummary("you", null)).toBeNull();
   });
 });

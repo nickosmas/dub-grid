@@ -58,7 +58,7 @@ user_id, seen_at)`, one row per person per organization, RLS on with no
       and `change.fields`; GET and POST for the mobile API
       (`/api/mobile/v1/me/schedule-changes`) and the web
       (`/api/schedule/changes`), the summary and marking it seen. Route tests.
-- [ ] 3. **Phone** - Home line, What changed sheet (marks seen), Shift detail
+- [x] 3. **Phone** - Home line, What changed sheet (marks seen), Shift detail
       "Was" lines and footer; change pills, Scheduled, the What changed button
       and the stack icon go. Tests.
 - [ ] 4. **Web** - Home line, What changed dialog, the shift card's "Was" lines

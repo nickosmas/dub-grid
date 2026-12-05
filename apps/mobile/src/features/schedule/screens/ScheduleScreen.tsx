@@ -64,6 +64,7 @@ import {
   IconControlButton,
   WeekNavigatorHeader,
 } from "../components/WeekNavigatorHeader";
+import { ScheduleChangesLine } from "../components/ScheduleChanges";
 import { SplitShiftBadge } from "../components/SplitShift";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
@@ -1713,6 +1714,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               !homeSplit.split && [styles.mePageEmpty, { minHeight: meEmptyPageMinHeight }],
           ]}
         >
+          <ScheduleChangesLine />
           {homeSplit.split && hasScheduledWeekDay ? null : (
             <MeHeroCard
               currentDate={todayDate}

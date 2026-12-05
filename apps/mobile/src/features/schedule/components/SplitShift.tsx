@@ -4,8 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { Chip } from "../../../shared/components/Chip";
-import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
-import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
+import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import { getScheduleEntrySegmentTimeRange, getSplitShiftBadgeLabel } from "../lib/schedule";
 import {
   mobileOnAccent,
@@ -45,7 +44,6 @@ export function SplitShiftBadge({
 export function SplitShiftSegmentList({
   dashedDividers = false,
   getSegmentTimingLabel,
-  getSegmentChange,
   inverse = false,
   leadingDivider = false,
   renderSegmentChip,
@@ -58,11 +56,6 @@ export function SplitShiftSegmentList({
 }: {
   dashedDividers?: boolean;
   getSegmentTimingLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
-  /** The change a shift's own pill shows; null shows none. */
-  getSegmentChange?: (
-    segment: MobileScheduleEntrySegment,
-    index: number,
-  ) => MobileScheduleEntry["change"];
   inverse?: boolean;
   leadingDivider?: boolean;
   renderSegmentChip?: (segment: MobileScheduleEntrySegment, index: number) => ReactNode;
@@ -104,8 +97,6 @@ export function SplitShiftSegmentList({
         const title = segment.shiftName?.trim() || segment.label?.trim() || "Shift";
         const timeRange = getScheduleEntrySegmentTimeRange(segment);
         const timingLabel = getSegmentTimingLabel?.(segment, index) ?? null;
-        const change = getSegmentChange?.(segment, index) ?? null;
-        const hasChange = getShiftChangeLabel(change) !== null;
         const chip = renderSegmentChip?.(segment, index) ?? null;
         const heroCaption = getHeroSegmentCaption(segment);
         const focusAreaName =
@@ -146,7 +137,6 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      {hasChange ? <ShiftChangeBadge change={change} /> : null}
                     </View>
                     {chip ? <View style={styles.segmentHeroChipRow}>{chip}</View> : null}
                     {!chip && heroCaption ? (
@@ -227,7 +217,6 @@ export function SplitShiftSegmentList({
                       >
                         {title}
                       </Text>
-                      {hasChange ? <ShiftChangeBadge change={change} /> : null}
                     </View>
                     {chip ? <View style={styles.segmentChipRow}>{chip}</View> : null}
                   </View>

@@ -60,7 +60,6 @@ import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
 import { SplitShiftSegmentList } from "../components/SplitShift";
-import { ShiftChangeButton } from "../components/ShiftChangeView";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import {
   createShiftRequest,
@@ -104,7 +103,6 @@ import {
   buildScheduleShiftGroups,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
   formatCompactScheduleDate,
-  formatScheduleTimeRange,
   getCompactScheduleDateParts,
   getScheduleEntrySegmentTimeRange,
   getScheduleEntrySegments,
@@ -122,17 +120,18 @@ import {
   getSplitShiftSegmentsForEntry,
   getScheduleEntryTitle,
 } from "../lib/schedule";
-import { sortShiftmateEntries } from "@dubgrid/schedule-core";
+import {
+  formatChangedSummary,
+  sortShiftmateEntries,
+  type ShiftChangeFieldKey,
+} from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
   doScheduleSegmentsMatch,
   getSegmentCallOff,
   restOfDayAbsenceTimeLabel,
-  describeScheduleEntryChanges,
-  getScheduleEntrySegmentChange,
 } from "../lib/scheduleScreenChips";
-import { ShiftChangeBadge } from "../components/ShiftChangeBadge";
 import {
   addDaysIso,
   buildShiftmateSegmentGroups,
@@ -517,15 +516,18 @@ export default function ShiftDetailScreen({
     scheduleEntries.find((entry) => {
       return entry.employeeId === employeeId && entry.date === shiftDate;
     }) ?? null;
-  // A past day's shift is done: never New, and to staff not edited either.
-  // What changed below still keeps the record.
-  const pastDayRule = {
-    today: todayDateKey,
-    showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
-  };
-  const shiftTagChange = shiftEntry
-    ? visibleDayChange(shiftEntry.change, { date: shiftEntry.date, ...pastDayRule })
+  // A past day's shift is done: to staff it says nothing of what changed.
+  const visibleChange = shiftEntry
+    ? visibleDayChange(shiftEntry.change, {
+        date: shiftEntry.date,
+        today: todayDateKey,
+        showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
+      })
     : null;
+  // What each field was, said under it (item 62).
+  const wasFor = (key: ShiftChangeFieldKey) =>
+    visibleChange?.fields?.fields.find((field) => field.key === key)?.was ?? null;
+  const wasSummary = visibleChange?.fields?.wasSummary ?? null;
   const isOwnShift = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
@@ -860,10 +862,17 @@ export default function ShiftDetailScreen({
   const primarySegmentTimeRange = primarySegment
     ? getScheduleEntrySegmentTimeRange(primarySegment)
     : null;
-  const publishedAtLabel = shiftEntry ? formatPublishedAt(shiftEntry.publishedAt, timeZone) : null;
-  const publishedSummary = shiftEntry
-    ? formatPublishedSummary(shiftEntry.publishedByName, publishedAtLabel)
-    : null;
+  // A changed shift says when it changed and by whom; any other, when it was published.
+  const footerAt = visibleChange?.publishedAt ?? shiftEntry?.publishedAt ?? null;
+  const footerBy = visibleChange?.publishedAt
+    ? (visibleChange.publishedByName ?? null)
+    : (shiftEntry?.publishedByName ?? null);
+  const publishedAtLabel = formatPublishedAt(footerAt, timeZone);
+  const publishedSummary = visibleChange?.publishedAt
+    ? formatChangedSummary(footerBy, publishedAtLabel)
+    : shiftEntry
+      ? formatPublishedSummary(footerBy, publishedAtLabel)
+      : null;
   const focusAreaName = shiftEntry ? getMobileScheduleEntryDisplayFocusAreaName(shiftEntry) : null;
   const jobChip = shiftEntry ? getEntryJobChip(mobileColors, isDark, shiftEntry) : null;
   const detailCardTitle = hasSplitShift
@@ -1510,8 +1519,7 @@ export default function ShiftDetailScreen({
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
                   <View style={styles.detailHeroCopy}>
-                    {detailStatus &&
-                    showsHeroStatus(detailStatus, shiftEntry.date, todayDateKey) ? (
+                    {detailStatus && showsHeroStatus(detailStatus) ? (
                       <HeroStatusBadge status={detailStatus} />
                     ) : null}
                     {shouldShowDetailTitle ? (
@@ -1523,16 +1531,16 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
-                        <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
                       </View>
                     ) : null}
+                    {!hasSplitShift && wasFor("shift") ? <WasLine text={wasFor("shift")!} /> : null}
                     {hasSplitShift && daySummary ? (
                       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailDaySummary}>
                         {daySummary}
                       </Text>
                     ) : null}
-                    {!hasSplitShift &&
-                    (shouldRenderTitlePills || shiftTagChange || restOfDayPill) ? (
+                    {wasSummary ? <WasLine text={wasSummary} /> : null}
+                    {!hasSplitShift && (shouldRenderTitlePills || restOfDayPill) ? (
                       <View style={styles.detailHeroPillRow}>
                         {detailTitleChip || primarySegment?.isMentored ? (
                           <DetailHeaderJobPill
@@ -1541,11 +1549,9 @@ export default function ShiftDetailScreen({
                           />
                         ) : null}
                         {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
-                        {!shouldShowDetailTitle ? (
-                          <ShiftChangeBadge change={hasSplitShift ? null : shiftTagChange} />
-                        ) : null}
                       </View>
                     ) : null}
+                    {!hasSplitShift && wasFor("job") ? <WasLine text={wasFor("job")!} /> : null}
                     {isViewingOtherEmployee && shiftEntry.employeeName ? (
                       <Text style={styles.detailEmployeeName}>{shiftEntry.employeeName}</Text>
                     ) : null}
@@ -1610,7 +1616,6 @@ export default function ShiftDetailScreen({
                         }
                       : undefined
                   }
-                  pastDayRule={pastDayRule}
                   suppressCountAccessibilityLabel
                   variant="detail"
                 />
@@ -1621,6 +1626,7 @@ export default function ShiftDetailScreen({
                   label={focusAreaFieldLabel}
                   tone="green"
                   value={focusAreaName}
+                  was={wasFor("focusArea")}
                 />
               ) : null}
               {!hasMultipleSegments && timeRange ? (
@@ -1628,6 +1634,7 @@ export default function ShiftDetailScreen({
                 // left, and the progress bar while it runs.
                 <View accessibilityLabel={`Shift time ${timeRange}`}>
                   <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
+                  {wasFor("time") ? <WasLine indented text={wasFor("time")!} /> : null}
                 </View>
               ) : null}
               {!hasMultipleSegments && detailCallOff ? (
@@ -1699,13 +1706,12 @@ export default function ShiftDetailScreen({
               </View>
             ) : null}
 
-            <PreviousShiftFooter entry={shiftEntry} focusAreaFieldLabel={focusAreaFieldLabel} />
-
             {publishedSummary ? (
               <DetailPublishedFooter
                 publishedAtLabel={publishedAtLabel}
-                publishedByName={shiftEntry.publishedByName}
+                publishedByName={footerBy}
                 summary={publishedSummary}
+                verb={visibleChange?.publishedAt ? "Changed" : "Published"}
               />
             ) : null}
           </View>
@@ -1970,12 +1976,15 @@ function DetailInfoRow({
   tone,
   value,
   prominent = false,
+  was = null,
 }: {
   iconName: keyof typeof Ionicons.glyphMap;
   label: string;
   tone: DetailIconTone;
   value: string;
   prominent?: boolean;
+  /** What it was before the last change (item 62). */
+  was?: string | null;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -1992,171 +2001,23 @@ function DetailInfoRow({
         >
           {value}
         </Text>
+        {was ? <WasLine text={was} /> : null}
       </View>
     </View>
   );
 }
 
-function getPreviousPresentationTitle(
-  presentation: NonNullable<MobileScheduleEntry["change"]>["previousPresentation"],
-): string {
-  return presentation?.shiftName?.trim() || presentation?.label?.trim() || "Shift";
-}
-
-function getPreviousSegmentTitle(segment: MobileScheduleEntrySegment): string {
-  return segment.shiftName?.trim() || segment.label?.trim() || "Shift";
-}
-
-function getPreviousPresentationFocusAreaName(
-  presentation: NonNullable<MobileScheduleEntry["change"]>["previousPresentation"],
-): string | null {
-  if (!presentation) {
-    return null;
-  }
-
-  // A general-shift segment deliberately has no focus area. Keeping this
-  // guard at the display boundary prevents an older cached payload from
-  // putting the focus "wings" back on a general shift in the history sheet.
-  const hasRegularSegment = presentation.segments.some((segment) => segment.shiftId !== null);
-  if (presentation.segments.length > 0 && !hasRegularSegment) {
-    return null;
-  }
-
-  return presentation.displayFocusAreaName?.trim() || null;
-}
-
-function PreviousShiftFooter({
-  entry,
-  focusAreaFieldLabel,
-}: {
-  entry: MobileScheduleEntry;
-  focusAreaFieldLabel: string;
-}) {
+/** "Was 3:00 PM - 11:00 PM" under what a field reads now (item 62). */
+function WasLine({ text, indented = false }: { text: string; indented?: boolean }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const [showPreviousShift, setShowPreviousShift] = useState(false);
-  const previous = entry.change?.previousPresentation ?? null;
-  const shiftChange = entry.change?.shiftChange ?? null;
-  const changeLines = useMemo(() => describeScheduleEntryChanges(entry), [entry]);
-
-  // The whole day Before and After (item 46d); older servers send only the
-  // previous presentation, which keeps the sheet below.
-  if (shiftChange && shiftChange.kind !== "none") {
-    return <ShiftChangeButton change={shiftChange} />;
-  }
-
-  if (!previous) {
-    return null;
-  }
-
-  const previousSegments = previous.segments;
-  const hasMultiplePreviousSegments = previousSegments.length > 1;
-  const previousTimeRange = formatScheduleTimeRange(previous.startTime, previous.endTime);
-  const previousFocusAreaName = getPreviousPresentationFocusAreaName(previous);
-
   return (
-    <>
-      <PressableRow
-        accessibilityLabel="View previous shift"
-        onPress={() => setShowPreviousShift(true)}
-        style={styles.detailPreviousShiftFooter}
-      >
-        <Ionicons color={mobileColors.textSubtle} name="arrow-undo-outline" size={16} />
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailPreviousShiftText}>
-          View previous shift
-        </Text>
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-      </PressableRow>
-      <BottomSheetModal
-        accessibilityLabel="Dismiss previous shift details"
-        debugName="Previous shift details"
-        header={
-          <SheetHeader title={hasMultiplePreviousSegments ? "Previous shifts" : "Previous shift"} />
-        }
-        visible={showPreviousShift}
-        onDismiss={() => setShowPreviousShift(false)}
-      >
-        {changeLines.length > 0 ? (
-          <View
-            accessibilityLabel={`What changed: ${changeLines.join("; ")}`}
-            style={styles.previousShiftChangeSummary}
-          >
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.previousShiftChangeLabel}>
-              What changed
-            </Text>
-            {changeLines.map((line, index) => (
-              <Text
-                key={`${index}-${line}`}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={styles.previousShiftChangeLine}
-              >
-                {line}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-        {hasMultiplePreviousSegments ? (
-          <View style={styles.previousShiftSegmentList}>
-            {previousSegments.map((segment, index) => {
-              const segmentTimeRange = formatScheduleTimeRange(segment.startTime, segment.endTime);
-              const segmentFocusAreaName =
-                segment.shiftId === null ? null : segment.displayFocusAreaName?.trim() || null;
-              const detailParts = [segmentFocusAreaName, segmentTimeRange].filter(
-                (part): part is string => Boolean(part),
-              );
-
-              return (
-                <View
-                  key={`${index}-${segment.shiftName ?? segment.label ?? "shift"}`}
-                  accessibilityLabel={`Previous shift ${getPreviousSegmentTitle(segment)}`}
-                  style={[
-                    styles.previousShiftSegment,
-                    index > 0 && styles.previousShiftSegmentDivider,
-                  ]}
-                >
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={styles.previousShiftSegmentTitle}
-                  >
-                    {getPreviousSegmentTitle(segment)}
-                  </Text>
-                  {detailParts.length > 0 ? (
-                    <Text
-                      maxFontSizeMultiplier={MAX_FONT_SCALE}
-                      style={styles.previousShiftSegmentMeta}
-                    >
-                      {detailParts.join(" · ")}
-                    </Text>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <View style={styles.previousShiftSheetDetails}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.previousShiftSegmentTitle}>
-              {getPreviousPresentationTitle(previous)}
-            </Text>
-            {previousFocusAreaName ? (
-              <DetailInfoRow
-                iconName="location-outline"
-                label={focusAreaFieldLabel}
-                tone="green"
-                value={previousFocusAreaName}
-              />
-            ) : null}
-            {previousTimeRange ? (
-              <DetailInfoRow
-                iconName="time-outline"
-                label="Shift time"
-                tone="blue"
-                value={previousTimeRange}
-              />
-            ) : null}
-          </View>
-        )}
-      </BottomSheetModal>
-    </>
+    <Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
+      style={[styles.detailWasText, indented && styles.detailWasTextIndented]}
+    >
+      Was {text}
+    </Text>
   );
 }
 
@@ -2164,10 +2025,12 @@ function DetailPublishedFooter({
   publishedAtLabel,
   publishedByName,
   summary,
+  verb,
 }: {
   publishedAtLabel: string | null;
   publishedByName: string | null;
   summary: string;
+  verb: "Published" | "Changed";
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -2190,7 +2053,7 @@ function DetailPublishedFooter({
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={styles.detailPublishedText}
         >
-          {publishedAtLabel ? `Published ${publishedAtLabel}` : "Published"}
+          {publishedAtLabel ? `${verb} ${publishedAtLabel}` : verb}
           {publishedByName ? (
             <>
               {" by "}
@@ -2463,7 +2326,7 @@ function ShiftmateRow({
           ) : null}
         </View>
         {shouldShowSegments ? (
-          <ShiftEntrySegmentList entry={entry} showChangeLabels={false} variant="supporting" />
+          <ShiftEntrySegmentList entry={entry} variant="supporting" />
         ) : metaItems.length > 0 ? (
           <Text style={styles.shiftmateMeta}>{metaItems.join(" · ")}</Text>
         ) : null}
@@ -2765,12 +2628,6 @@ function ShiftEntrySegmentList({
   entry,
   now,
   renderSegmentActions,
-  /**
-   * Off for someone else's shifts listed as context (a swap candidate, a
-   * shiftmate): what matters there is what they work, not what changed.
-   */
-  showChangeLabels = true,
-  pastDayRule,
   suppressCountAccessibilityLabel = false,
   variant,
 }: {
@@ -2779,9 +2636,6 @@ function ShiftEntrySegmentList({
   now?: { date: string; time: string };
   /** A shift's own Drop shift | Swap, under its lines. */
   renderSegmentActions?: (segment: MobileScheduleEntrySegment) => ReactNode;
-  showChangeLabels?: boolean;
-  /** Today and whether this viewer sees a past day's changes. */
-  pastDayRule?: { today: string; showPastChanges: boolean };
   suppressCountAccessibilityLabel?: boolean;
   variant: "detail" | "supporting";
 }) {
@@ -2803,16 +2657,6 @@ function ShiftEntrySegmentList({
                 now.date,
                 now.time,
               )?.label ?? null
-          : undefined
-      }
-      getSegmentChange={
-        showChangeLabels
-          ? (segment) => {
-              const change = getScheduleEntrySegmentChange(entry, segment);
-              return pastDayRule
-                ? visibleDayChange(change, { date: entry.date, ...pastDayRule })
-                : change;
-            }
           : undefined
       }
       renderSegmentChip={(segment) => (

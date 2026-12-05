@@ -123,3 +123,62 @@ export function selectScheduleChangesSince<
     })
     .sort((left, right) => left.date.localeCompare(right.date));
 }
+
+function publishedDay(value: string, timeZone?: string | null): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: timeZone ?? "UTC",
+  }).format(new Date(value));
+}
+
+/**
+ * The line under "Your schedule changed": how many days and the newest
+ * publish, "3 days · Published by you, Dec 4". The publisher is left out
+ * when the organization hides it.
+ */
+export function describeScheduleChangesLine(
+  entries: ReadonlyArray<{
+    change: (ScheduleChangeLike & { publishedByName?: string | null }) | null;
+  }>,
+  timeZone?: string | null,
+): string | null {
+  let newest: { publishedAt: string; publishedByName: string | null } | null = null;
+  for (const entry of entries) {
+    const publishedAt = entry.change?.publishedAt;
+    if (publishedAt && (!newest || Date.parse(publishedAt) > Date.parse(newest.publishedAt))) {
+      newest = { publishedAt, publishedByName: entry.change?.publishedByName ?? null };
+    }
+  }
+  if (entries.length === 0 || !newest) return null;
+  const days = `${entries.length} ${entries.length === 1 ? "day" : "days"}`;
+  const day = publishedDay(newest.publishedAt, timeZone);
+  return newest.publishedByName
+    ? `${days} · Published by ${newest.publishedByName}, ${day}`
+    : `${days} · Published ${day}`;
+}
+
+/** The newest change among those shown, which is how far they were read. */
+export function newestScheduleChangeAt(
+  entries: ReadonlyArray<{ change: ScheduleChangeLike | null }>,
+): string | null {
+  let newest: string | null = null;
+  for (const entry of entries) {
+    const publishedAt = entry.change?.publishedAt;
+    if (publishedAt && (!newest || Date.parse(publishedAt) > Date.parse(newest))) {
+      newest = publishedAt;
+    }
+  }
+  return newest;
+}
+
+/** "Changed Dec 4, 2026, 5:44 PM by you", under the shift that changed. */
+export function formatChangedSummary(
+  publishedByName: string | null | undefined,
+  publishedAtLabel: string | null | undefined,
+): string | null {
+  if (!publishedAtLabel) return null;
+  return publishedByName
+    ? `Changed ${publishedAtLabel} by ${publishedByName}`
+    : `Changed ${publishedAtLabel}`;
+}
