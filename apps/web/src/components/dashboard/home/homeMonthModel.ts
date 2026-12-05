@@ -47,6 +47,8 @@ export interface HomeMonthWeek {
 export interface HomeMonthLegendRow {
   key: string;
   name: string;
+  /** The schedule area a shift belongs to, so the same shift in two areas reads apart. */
+  area: string | null;
   fill: string;
   count: string;
 }
@@ -215,7 +217,10 @@ export function buildHomeMonthLegend(input: {
   items: readonly HomeMonthItem[];
   absenceNameById: ReadonlyMap<number, string>;
 }): HomeMonthLegendRow[] {
-  const shifts = new Map<string, { fill: string; count: number; minutes: number }>();
+  const shifts = new Map<
+    string,
+    { name: string; area: string | null; fill: string; count: number; minutes: number }
+  >();
   const absences = new Map<string, { fill: string; days: Set<string> }>();
   for (const item of input.items) {
     if (item.dateKey.slice(0, 7) !== input.monthKey.slice(0, 7) || item.isDeletedHistory) continue;
@@ -229,20 +234,29 @@ export function buildHomeMonthLegend(input: {
       absences.set(name, entry);
       continue;
     }
-    const entry = shifts.get(item.title) ?? { fill: item.fill, count: 0, minutes: 0 };
+    const area = item.focusAreaName?.trim() || null;
+    const shiftKey = `${item.title}|${area ?? ""}`;
+    const entry = shifts.get(shiftKey) ?? {
+      name: item.title,
+      area,
+      fill: item.fill,
+      count: 0,
+      minutes: 0,
+    };
     entry.count += 1;
     if (item.startTime && item.endTime) {
       let length = minutes(item.endTime) - minutes(item.startTime);
       if (length <= 0) length += 24 * 60;
       entry.minutes += length;
     }
-    shifts.set(item.title, entry);
+    shifts.set(shiftKey, entry);
   }
   const rows: HomeMonthLegendRow[] = [];
-  for (const [name, entry] of [...shifts].sort((a, b) => b[1].count - a[1].count)) {
+  for (const [shiftKey, entry] of [...shifts].sort((a, b) => b[1].count - a[1].count)) {
     rows.push({
-      key: `shift-${name}`,
-      name,
+      key: `shift-${shiftKey}`,
+      name: entry.name,
+      area: entry.area,
       fill: entry.fill,
       count: entry.minutes ? `${entry.count} · ${formatHours(entry.minutes)}` : String(entry.count),
     });
@@ -252,6 +266,7 @@ export function buildHomeMonthLegend(input: {
     rows.push({
       key: `absence-${name}`,
       name,
+      area: null,
       fill: entry.fill,
       count: `${days} ${days === 1 ? "day" : "days"}`,
     });
