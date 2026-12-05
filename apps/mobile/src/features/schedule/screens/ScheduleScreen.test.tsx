@@ -904,6 +904,13 @@ describe("ScheduleScreen", () => {
     expect(heroText.indexOf("Day Shift")).toBeLessThan(heroText.indexOf("Nurse"));
     expect(heroText.indexOf("Nurse")).toBeLessThan(heroText.indexOf("Skilled Nursing"));
     expect(heroText.indexOf("Evening Shift")).toBeLessThan(heroText.indexOf("Lead"));
+    // Each status sits on the shift it's about, not over the whole day.
+    expect(within(heroCard).getAllByText("On duty")).toHaveLength(1);
+    expect(within(heroCard).getAllByText("Upcoming")).toHaveLength(1);
+    expect(heroText.indexOf("2 shifts")).toBeLessThan(heroText.indexOf("On duty"));
+    expect(heroText.indexOf("On duty")).toBeLessThan(heroText.indexOf("Day Shift"));
+    expect(heroText.indexOf("Day Shift")).toBeLessThan(heroText.indexOf("Upcoming"));
+    expect(heroText.indexOf("Upcoming")).toBeLessThan(heroText.indexOf("Evening Shift"));
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();
     expect(screen.getByText("Desk Shift")).toBeInTheDocument();
     expect(heroCard).toHaveTextContent("Working with");
