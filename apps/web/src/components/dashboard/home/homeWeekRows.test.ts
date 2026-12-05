@@ -206,6 +206,15 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
     expect(result[2].hasNote).toBe(true);
     expect(result[1].hasNote).toBe(false);
   });
+
+  it("counts a double shift's notes together, for Shift note or Shift notes", () => {
+    const result = rows([
+      shift(TODAY, "Day Shift", "07:00", "15:00", { hasNotes: true, noteCount: 1 }),
+      shift(TODAY, "Evening Shift", "15:00", "23:00", { hasNotes: true, noteCount: 2 }),
+    ]);
+    expect(result[2].noteCount).toBe(3);
+    expect(result[1].noteCount).toBe(0);
+  });
 });
 
 describe("buildHomeWeekRows: one row per day", () => {

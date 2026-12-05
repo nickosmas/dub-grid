@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
@@ -464,6 +464,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               ? "modified"
               : null,
       hasNotes: item.noteMarks.length > 0,
+      noteCount: item.noteMarks.length,
     }));
     const approvedByDate = new Map<string, HomeApprovedOutcome>();
     if (currentEmpId) {
@@ -947,6 +948,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       }
       renderNotes={(notes, where) => (
         <ScheduleNotesLine
+          compact={where === "mate"}
           marks={notes as ScheduleNoteMark[]}
           indicatorTypes={indicatorTypes}
           testId={where === "mate" ? "home-shift-card-mate-notes" : "home-shift-card-notes"}
@@ -2217,56 +2219,102 @@ function ScheduleEmptyState({
   );
 }
 
-/** Notes spelled out, each name after its dot; wraps rather than truncates. */
+/**
+ * A shift's notes under a sticky note and "Shift note(s)", each name after its
+ * dot; wraps rather than truncates. A teammate's are one compact line.
+ */
 function ScheduleNotesLine({
+  compact = false,
   indicatorTypes,
-  inverse = false,
   marks,
   testId,
 }: {
+  compact?: boolean;
   indicatorTypes: DashboardContentProps["indicatorTypes"];
-  inverse?: boolean;
   marks: ScheduleNoteMark[];
   testId: string;
 }) {
   if (marks.length === 0) return null;
+  const label = marks.length === 1 ? "Shift note" : "Shift notes";
+  const icon = (
+    <StickyNote
+      aria-hidden
+      color="var(--dg-color-text-muted)"
+      size={compact ? 13 : 15}
+      strokeWidth={2}
+      style={{ flexShrink: 0 }}
+    />
+  );
+  const names = marks.map((mark, index) => {
+    const type = indicatorTypes.find((t) => t.id === mark.indicatorTypeId);
+    return (
+      <span
+        key={`${mark.indicatorTypeId}_${mark.state}`}
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}
+      >
+        {index > 0 ? <span className="sr-only">, </span> : null}
+        <NoteDot color={type?.color} state={mark.state} rimColor="var(--dg-color-text)" size={8} />
+        <span style={{ overflowWrap: "anywhere" }}>
+          {scheduleNoteMarksLabel([mark], indicatorTypes)}
+        </span>
+      </span>
+    );
+  });
+
+  if (compact) {
+    return (
+      <div
+        data-testid={testId}
+        style={{
+          alignItems: "center",
+          color: "var(--dg-color-text-muted)",
+          columnGap: 10,
+          display: "flex",
+          flexWrap: "wrap",
+          fontSize: 12,
+          marginTop: 4,
+          minWidth: 0,
+          rowGap: 4,
+        }}
+      >
+        {icon}
+        <span className="sr-only">{label}: </span>
+        {names}
+      </div>
+    );
+  }
+
   return (
-    <div
-      data-testid={testId}
-      style={{
-        color: inverse ? "rgba(255,255,255,0.82)" : "var(--dg-color-text-muted)",
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        columnGap: inverse ? 14 : 10,
-        rowGap: 4,
-        fontSize: inverse ? 15 : 12,
-        fontWeight: inverse ? 600 : undefined,
-        marginTop: inverse ? 0 : 4,
-        minWidth: 0,
-      }}
-    >
-      <span className="sr-only">Schedule notes: </span>
-      {marks.map((mark, index) => {
-        const type = indicatorTypes.find((t) => t.id === mark.indicatorTypeId);
-        return (
-          <span
-            key={`${mark.indicatorTypeId}_${mark.state}`}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}
-          >
-            {index > 0 ? <span className="sr-only">, </span> : null}
-            <NoteDot
-              color={type?.color}
-              state={mark.state}
-              rimColor={inverse ? "rgba(255,255,255,0.9)" : "var(--dg-color-text)"}
-              size={inverse ? 10 : 8}
-            />
-            <span style={{ overflowWrap: "anywhere" }}>
-              {scheduleNoteMarksLabel([mark], indicatorTypes)}
-            </span>
-          </span>
-        );
-      })}
+    <div data-testid={testId} style={{ minWidth: 0 }}>
+      <div
+        style={{
+          alignItems: "center",
+          color: "var(--dg-color-text-label)",
+          display: "flex",
+          fontSize: 12,
+          gap: 6,
+          marginBottom: 6,
+        }}
+      >
+        {icon}
+        {label}
+        <span className="sr-only">: </span>
+      </div>
+      <div
+        style={{
+          alignItems: "center",
+          color: "var(--dg-color-text-primary)",
+          columnGap: 14,
+          display: "flex",
+          flexWrap: "wrap",
+          fontSize: 15,
+          fontWeight: 500,
+          minWidth: 0,
+          rowGap: 4,
+        }}
+      >
+        {names}
+      </div>
     </div>
   );
 }
