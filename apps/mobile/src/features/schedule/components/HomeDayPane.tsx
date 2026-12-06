@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { pendingRequestDayKey } from "../lib/pending-request-days";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
@@ -54,6 +55,7 @@ export function HomeDayPane({
   teamEntries,
   onOpenEntry,
   showPastChanges = false,
+  pendingRequestDays,
 }: {
   date: string;
   todayDate: string;
@@ -66,6 +68,8 @@ export function HomeDayPane({
   onOpenEntry: (entry: MobileScheduleEntry) => void;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
+  /** Days with a waiting request on their shift, keyed by `pendingRequestDayKey`. */
+  pendingRequestDays?: ReadonlySet<string>;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -102,6 +106,11 @@ export function HomeDayPane({
                   featuredItem={item}
                   shiftmates={NO_SHIFTMATES}
                   showPastChanges={showPastChanges}
+                  hasPendingRequest={
+                    pendingRequestDays?.has(
+                      pendingRequestDayKey(item.entry.employeeId, item.date),
+                    ) ?? false
+                  }
                   surface
                   status={status}
                   timing={getHeroTiming(
