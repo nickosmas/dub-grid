@@ -53,6 +53,9 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
 5. [x] The request's people highlighted and tagged in the Working list.
 6. [x] Mine shows "Waiting for Diane to respond" on a request its teammate
        hasn't answered; only managers saw it before.
+7. [x] The approval queue's group for requests a teammate must answer is
+       "Waiting on a teammate", not "Swaps awaiting a response": it holds
+       pickups asked of someone too. Web and mobile share the label.
 
 ## Verify
 

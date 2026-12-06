@@ -1094,7 +1094,7 @@ describe("RequestsScreen", () => {
     // The group's heading, and the call-off's own status beside who asked.
     expect(screen.getAllByText("Pending approval")).toHaveLength(2);
     expect(screen.getByText("Pickups")).toBeInTheDocument();
-    expect(screen.getByText("Swaps awaiting a response")).toBeInTheDocument();
+    expect(screen.getByText("Waiting on a teammate")).toBeInTheDocument();
     expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
     // Only the call-off can be decided; the open swap can only be withdrawn.
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
