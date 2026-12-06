@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, StickyNote } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
+import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
+import type { IndicatorType } from "@/types";
+import { scheduleNoteMarksLabel } from "../dashboardScheduleNotes";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
@@ -26,6 +29,8 @@ export interface HomeSideCardProps {
   isCurrentPeriod: boolean;
   viewMode: HomeViewMode;
   isDark: boolean;
+  /** Names the notes in a row; colors their dots on a tile. */
+  indicatorTypes: IndicatorType[];
   /** Stacked above the page on a narrow screen instead of floating beside it. */
   stacked?: boolean;
   onPrev: () => void;
@@ -62,17 +67,15 @@ const CONTROL_BORDER = "1px solid rgba(255, 255, 255, 0.28)";
 const CONTROL_FILL = "rgba(255, 255, 255, 0.12)";
 /** A changed or new day reads as a dot in the Month legend's colors, not a chip. */
 
-function NoteMark({ size }: { size: number }) {
-  return (
-    <StickyNote
-      role="img"
-      aria-label="Shift note"
-      color="var(--dg-color-on-brand-text)"
-      size={size}
-      strokeWidth={2}
-      style={{ flexShrink: 0 }}
-    />
-  );
+/** A double shift can carry the same note twice; the day names it once. */
+function uniqueMarks(marks: readonly ScheduleNoteMark[]): ScheduleNoteMark[] {
+  const seen = new Set<string>();
+  return marks.filter((mark) => {
+    const key = `${mark.indicatorTypeId}_${mark.state}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const TAG_DOT: Record<HomeWeekRowTone, string> = {
@@ -214,8 +217,10 @@ function WeekRow({
   picked,
   pickDate,
   onPick,
+  indicatorTypes,
 }: {
   row: HomeWeekRow;
+  indicatorTypes: IndicatorType[];
   picked: boolean;
   /** The day a click picks; null on a row that has passed. */
   pickDate: string | null;
@@ -348,6 +353,9 @@ function WeekRow({
               }}
             >
               {(row.noteCount ?? 1) > 1 ? "Shift notes" : "Shift note"}
+              {row.noteMarks?.length
+                ? `: ${scheduleNoteMarksLabel(uniqueMarks(row.noteMarks), indicatorTypes)}`
+                : null}
             </span>
           ) : null}
         </div>
@@ -698,7 +706,16 @@ function HomeBand(props: HomeSideCardProps) {
                           }}
                         />
                       ))}
-                      {tile.hasNote ? <NoteMark size={12} /> : null}
+                      {tile.hasNote ? (
+                        <NoteDots
+                          marks={uniqueMarks(row.noteMarks ?? [])}
+                          indicatorTypes={props.indicatorTypes}
+                          rimColor="var(--dg-color-on-brand-text)"
+                          isDark={props.isDark}
+                          dotSize={6}
+                          style={{ height: 6 }}
+                        />
+                      ) : null}
                     </span>
                   ) : null}
                 </button>
@@ -971,6 +988,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
               picked={props.pickedDate != null && row.dateKeys.includes(props.pickedDate)}
               pickDate={pickableHomeDate(row.dateKeys, props.todayKey)}
               onPick={props.onPickDate}
+              indicatorTypes={props.indicatorTypes}
             />
           ))}
         </ul>
