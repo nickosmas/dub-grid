@@ -2,14 +2,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import { capitalizeFirst, DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import {
   describeScheduleChangesLine,
   getCompactScheduleDateParts,
   getScheduleEntryTimeRange,
   getScheduleEntryTitle,
   scheduleChangeKind,
-  type ShiftChangeFieldKey,
 } from "@dubgrid/schedule-core";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
@@ -22,37 +20,23 @@ import {
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
-import { useAccessToken } from "../../auth/hooks/useAccessToken";
-import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useScheduleChanges } from "../lib/useScheduleChanges";
+import { ShiftChangeCard } from "./ShiftChangeView";
 
-function useFieldLabels(): Record<ShiftChangeFieldKey, string> {
-  const bootstrap = useBootstrap(useAccessToken()).data;
-  const focusArea = capitalizeFirst(
-    singularLabelNoun(
-      bootstrap?.currentOrg.labels.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
-    ),
-  );
-  return { shift: "Shift", job: "Job", time: "Time", focusArea };
-}
-
+/** One changed day: its Before and After, or only what happened when the organization hides what it was. */
 function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const labels = useFieldLabels();
   const kind = scheduleChangeKind(entry.change);
   const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(entry.date);
   const time = getScheduleEntryTimeRange(entry);
-  const fields = entry.change?.fields?.fields ?? [];
-  const wasSummary = entry.change?.fields?.wasSummary ?? null;
+  const shiftChange = entry.change?.shiftChange ?? null;
   const word =
     kind === "added"
       ? { text: "Added", color: mobileColors.successText }
       : kind === "removed"
         ? { text: "Removed", color: mobileColors.dangerText }
-        : fields.length === 0 && !wasSummary
-          ? { text: "Changed", color: mobileColors.warningText }
-          : null;
+        : { text: "Changed", color: mobileColors.warningText };
 
   return (
     <View style={styles.day}>
@@ -65,27 +49,18 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
         </Text>
       </View>
       <View style={styles.dayBody}>
-        <View style={styles.titleRow}>
-          <Text style={styles.dayTitle}>{getScheduleEntryTitle(entry)}</Text>
-          {word ? <Text style={[styles.word, { color: word.color }]}>{word.text}</Text> : null}
-        </View>
-        {kind === "changed" && fields.length > 0 ? (
-          fields.map((field) => (
-            <View key={field.key}>
-              <Text style={styles.fieldLabel}>{labels[field.key]}</Text>
-              <Text style={styles.fieldNow}>{field.now}</Text>
-              <Text style={styles.was}>Was {field.was}</Text>
-            </View>
-          ))
+        {shiftChange && shiftChange.kind !== "none" ? (
+          <ShiftChangeCard change={shiftChange} />
         ) : (
-          <>
+          <View style={styles.hidden}>
+            <View style={styles.titleRow}>
+              <Text style={styles.dayTitle}>{getScheduleEntryTitle(entry)}</Text>
+              <Text style={[styles.word, { color: word.color }]}>{word.text}</Text>
+            </View>
             {time ? (
               <Text style={[styles.time, kind === "removed" && styles.struck]}>{time}</Text>
             ) : null}
-            {kind === "changed" && wasSummary ? (
-              <Text style={styles.was}>Was {wasSummary}</Text>
-            ) : null}
-          </>
+          </View>
         )}
       </View>
     </View>
@@ -185,6 +160,9 @@ const createStyles = (mobileColors: MobileColors) =>
     day: {
       flexDirection: "row",
       gap: mobileSpace.md,
+    },
+    hidden: {
+      gap: mobileSpace.xs,
       borderRadius: mobileRadii.card,
       borderCurve: "continuous",
       backgroundColor: mobileColors.surface,
@@ -213,7 +191,6 @@ const createStyles = (mobileColors: MobileColors) =>
     dayBody: {
       flex: 1,
       minWidth: 0,
-      gap: mobileSpace.sm,
     },
     titleRow: {
       flexDirection: "row",
@@ -227,18 +204,6 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     word: {
       ...mobileTextWeighted("meta", "semibold"),
-    },
-    fieldLabel: {
-      ...mobileTextWeighted("caption", "regular"),
-      color: mobileColors.textSubtle,
-    },
-    fieldNow: {
-      ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.textPrimary,
-    },
-    was: {
-      ...mobileTextWeighted("meta", "regular"),
-      color: mobileColors.textSubtle,
     },
     time: {
       ...mobileTextWeighted("body", "regular"),

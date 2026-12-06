@@ -10,49 +10,33 @@ import {
   getScheduleEntryTitle,
   newestScheduleChangeAt,
   scheduleChangeKind,
-  type ShiftChangeFieldKey,
 } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
+import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { fetchScheduleChanges, markScheduleChangesSeen } from "@/features/schedule/client/api";
 import { queryKeys } from "@/lib/query-keys";
 
-function ChangedDay({
-  entry,
-  labels,
-}: {
-  entry: MobileScheduleEntry;
-  labels: Record<ShiftChangeFieldKey, string>;
-}) {
+/** One changed day: its Before and After, or only what happened when the organization hides what it was. */
+function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
   const kind = scheduleChangeKind(entry.change);
   const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(entry.date);
   const time = getScheduleEntryTimeRange(entry);
-  const fields = entry.change?.fields?.fields ?? [];
-  const wasSummary = entry.change?.fields?.wasSummary ?? null;
+  const shiftChange = entry.change?.shiftChange ?? null;
   const word =
     kind === "added"
       ? { text: "Added", color: "var(--dg-color-success-text)" }
       : kind === "removed"
         ? { text: "Removed", color: "var(--dg-color-danger-text)" }
-        : fields.length === 0 && !wasSummary
-          ? { text: "Changed", color: "var(--dg-color-warning-text)" }
-          : null;
+        : { text: "Changed", color: "var(--dg-color-warning-text)" };
 
   return (
     <li
       data-testid="schedule-change-day"
-      style={{
-        background: "var(--dg-color-surface)",
-        border: "1px solid var(--dg-color-border-subtle)",
-        borderRadius: 14,
-        display: "flex",
-        gap: 14,
-        padding: "14px 16px",
-      }}
+      style={{ alignItems: "flex-start", display: "flex", gap: 14 }}
     >
       <span
         style={{
           alignItems: "center",
-          alignSelf: "flex-start",
           border: "1px solid var(--dg-color-border)",
           borderRadius: 9,
           display: "flex",
@@ -69,73 +53,45 @@ function ChangedDay({
           {dayLabel}
         </span>
       </span>
-      <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8, minWidth: 0 }}>
-        <span style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <span style={{ color: "var(--dg-color-text-primary)", fontSize: 16, fontWeight: 700 }}>
-            {getScheduleEntryTitle(entry)}
-          </span>
-          {word ? (
+      {shiftChange && shiftChange.kind !== "none" ? (
+        <ShiftChangeCard change={shiftChange} className="min-w-0 flex-1" />
+      ) : (
+        <div
+          style={{
+            background: "var(--dg-color-surface)",
+            border: "1px solid var(--dg-color-border-subtle)",
+            borderRadius: 10,
+            display: "flex",
+            flex: 1,
+            flexDirection: "column",
+            gap: 4,
+            minWidth: 0,
+            padding: "12px 14px",
+          }}
+        >
+          <span style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <span style={{ color: "var(--dg-color-text-primary)", fontSize: 16, fontWeight: 700 }}>
+              {getScheduleEntryTitle(entry)}
+            </span>
             <span style={{ color: word.color, fontSize: 13, fontWeight: 600 }}>{word.text}</span>
+          </span>
+          {time ? (
+            <span
+              className="dg-tabular-nums"
+              style={{
+                color:
+                  kind === "removed"
+                    ? "var(--dg-color-text-muted)"
+                    : "var(--dg-color-text-secondary)",
+                fontSize: 14,
+                textDecoration: kind === "removed" ? "line-through" : "none",
+              }}
+            >
+              {time}
+            </span>
           ) : null}
-        </span>
-        {kind === "changed" && fields.length > 0 ? (
-          <dl
-            style={{
-              display: "grid",
-              gap: 12,
-              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-              margin: 0,
-            }}
-          >
-            {fields.map((field) => (
-              <div key={field.key}>
-                <dt style={{ color: "var(--dg-color-text-label)", fontSize: 12 }}>
-                  {labels[field.key]}
-                </dt>
-                <dd
-                  className="dg-tabular-nums"
-                  style={{ fontSize: 14, fontWeight: 600, margin: 0 }}
-                >
-                  {field.now}
-                  <span
-                    style={{
-                      color: "var(--dg-color-text-muted)",
-                      display: "block",
-                      fontSize: 13,
-                      fontWeight: 400,
-                    }}
-                  >
-                    Was {field.was}
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <>
-            {time ? (
-              <span
-                className="dg-tabular-nums"
-                style={{
-                  color:
-                    kind === "removed"
-                      ? "var(--dg-color-text-muted)"
-                      : "var(--dg-color-text-secondary)",
-                  fontSize: 14,
-                  textDecoration: kind === "removed" ? "line-through" : "none",
-                }}
-              >
-                {time}
-              </span>
-            ) : null}
-            {kind === "changed" && wasSummary ? (
-              <span style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>
-                Was {wasSummary}
-              </span>
-            ) : null}
-          </>
-        )}
-      </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -148,12 +104,9 @@ function ChangedDay({
 export default function ScheduleChangesNotice({
   orgId,
   timeZone,
-  focusAreaLabel,
 }: {
   orgId: string;
   timeZone: string | null;
-  /** The organization's own name for a focus area, singular: "Wing". */
-  focusAreaLabel: string;
 }) {
   const queryClient = useQueryClient();
   const queryKey = [...queryKeys.shifts.all(orgId), "schedule-changes"];
@@ -170,7 +123,6 @@ export default function ScheduleChangesNotice({
   const [shown, setShown] = useState<MobileScheduleEntry[] | null>(null);
   const entries = query.data?.entries ?? [];
   const line = describeScheduleChangesLine(entries, timeZone);
-  const labels = { shift: "Shift", job: "Job", time: "Time", focusArea: focusAreaLabel };
 
   const open = () => {
     setShown(entries);
@@ -255,7 +207,7 @@ export default function ScheduleChangesNotice({
             }}
           >
             {shown.map((entry) => (
-              <ChangedDay key={`${entry.employeeId}:${entry.date}`} entry={entry} labels={labels} />
+              <ChangedDay key={`${entry.employeeId}:${entry.date}`} entry={entry} />
             ))}
           </ul>
         </Modal>
