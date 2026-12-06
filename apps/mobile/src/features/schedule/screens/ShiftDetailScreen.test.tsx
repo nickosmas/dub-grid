@@ -494,7 +494,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.queryByText("Thursday, April 16, 2026")).not.toBeInTheDocument();
     expect(
-      screen.getByLabelText("Changed Apr 15, 2026, 11:30 AM by Mina Diaz"),
+      screen.getByLabelText("Published Apr 15, 2026, 11:30 AM by Mina Diaz"),
     ).toBeInTheDocument();
     expect(screen.getByText("Mentor")).toBeInTheDocument();
     expect(screen.getByText("(Mentored)")).toBeInTheDocument();
@@ -534,10 +534,8 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Focus Areas")).not.toBeInTheDocument();
     expect(screen.queryByText("Employee")).not.toBeInTheDocument();
     expect(screen.queryByText("Alex Kim")).not.toBeInTheDocument();
-    // What it was sits under each field that changed (item 62); nothing to open.
-    expect(detailCard.getByText("Was Evening Shift")).toBeInTheDocument();
-    expect(detailCard.getByText("Was Emergency")).toBeInTheDocument();
-    expect(detailCard.getByText("Was 3:00 PM - 11:00 PM")).toBeInTheDocument();
+    // A change is told once in What changed on Home (item 62), never on the shift.
+    expect(detailCard.queryByText(/^Was /)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "See what changed" })).not.toBeInTheDocument();
   });
@@ -806,11 +804,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Publication details")).not.toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Changed Apr 15, 2026, 11:30 AM by Mina Diaz",
+        name: "Published Apr 15, 2026, 11:30 AM by Mina Diaz",
       }),
     );
     expect(screen.getByText("Publication details")).toBeInTheDocument();
-    expect(screen.getByText("Changed Apr 15, 2026, 11:30 AM by Mina Diaz")).toBeInTheDocument();
+    expect(screen.getByText("Published Apr 15, 2026, 11:30 AM by Mina Diaz")).toBeInTheDocument();
   });
 
   it("shows me as a shiftmate on another employee's shift detail", () => {

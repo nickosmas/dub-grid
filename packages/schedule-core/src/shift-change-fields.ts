@@ -171,14 +171,3 @@ export function newestScheduleChangeAt(
   }
   return newest;
 }
-
-/** "Changed Dec 4, 2026, 5:44 PM by you", under the shift that changed. */
-export function formatChangedSummary(
-  publishedByName: string | null | undefined,
-  publishedAtLabel: string | null | undefined,
-): string | null {
-  if (!publishedAtLabel) return null;
-  return publishedByName
-    ? `Changed ${publishedAtLabel} by ${publishedByName}`
-    : `Changed ${publishedAtLabel}`;
-}

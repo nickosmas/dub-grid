@@ -271,25 +271,6 @@ function ChangeBanner({ shift, line }: { shift: CardShift; line: string | null }
   );
 }
 
-/** "Was 3:00 PM - 11:00 PM" under what a field reads now (item 62). */
-function WasLine({ text }: { text: string | null | undefined }) {
-  if (!text) return null;
-  return (
-    <span
-      className="dg-tabular-nums"
-      style={{
-        color: "var(--dg-color-text-muted)",
-        display: "block",
-        fontSize: 13,
-        fontWeight: 400,
-        marginTop: 2,
-      }}
-    >
-      Was {text}
-    </span>
-  );
-}
-
 function Facts({ facts }: { facts: CardShift["facts"] }) {
   if (facts.length === 0) return null;
   return (
@@ -320,7 +301,6 @@ function Facts({ facts }: { facts: CardShift["facts"] }) {
             }}
           >
             {fact.value}
-            <WasLine text={fact.was} />
           </dd>
         </div>
       ))}
@@ -710,31 +690,25 @@ export default function HomeShiftCard({
     body = (
       <div data-testid="home-shift-card-shift" style={cardStyle}>
         {header(
-          <>
-            <Heading>
-              <span
-                style={{
-                  color: single.removed ? "var(--dg-color-text-muted)" : undefined,
-                  textDecoration: single.removed ? "line-through" : "none",
-                }}
-              >
-                {single.name}
-              </span>
-            </Heading>
-            <WasLine text={single.wasName} />
-          </>,
-          <>
-            {single.time ? (
-              <TimeLine
-                time={single.time}
-                struck={single.removed}
-                countdown={single.countdown}
-                progress={single.progress}
-                tone={single.countdownTone}
-              />
-            ) : null}
-            <WasLine text={single.wasTime ?? single.wasSummary} />
-          </>,
+          <Heading>
+            <span
+              style={{
+                color: single.removed ? "var(--dg-color-text-muted)" : undefined,
+                textDecoration: single.removed ? "line-through" : "none",
+              }}
+            >
+              {single.name}
+            </span>
+          </Heading>,
+          single.time ? (
+            <TimeLine
+              time={single.time}
+              struck={single.removed}
+              countdown={single.countdown}
+              progress={single.progress}
+              tone={single.countdownTone}
+            />
+          ) : null,
         )}
         <ShiftBody shift={single} changeLine={changeLine} renderNotes={renderNotes} />
         {card.request ? <RequestBlock request={card.request} onCancel={onCancelRequest} /> : null}
@@ -770,7 +744,6 @@ export default function HomeShiftCard({
                 >
                   {shift.name}
                 </span>
-                <WasLine text={shift.wasName} />
                 {shift.time ? (
                   <TimeLine
                     time={shift.time}
@@ -780,7 +753,6 @@ export default function HomeShiftCard({
                     tone={shift.countdownTone}
                   />
                 ) : null}
-                <WasLine text={shift.wasTime ?? shift.wasSummary} />
               </div>
               <ShiftBody shift={shift} changeLine={changeLine} renderNotes={renderNotes} />
             </>

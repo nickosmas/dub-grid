@@ -126,11 +126,7 @@ import {
   getSplitShiftSegmentsForEntry,
   getScheduleEntryTitle,
 } from "../lib/schedule";
-import {
-  formatChangedSummary,
-  sortShiftmateEntries,
-  type ShiftChangeFieldKey,
-} from "@dubgrid/schedule-core";
+import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
 import {
   buildRestOfDayAbsenceChip,
@@ -530,10 +526,6 @@ export default function ShiftDetailScreen({
         showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
       })
     : null;
-  // What each field was, said under it (item 62).
-  const wasFor = (key: ShiftChangeFieldKey) =>
-    visibleChange?.fields?.fields.find((field) => field.key === key)?.was ?? null;
-  const wasSummary = visibleChange?.fields?.wasSummary ?? null;
   const isOwnShift = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
@@ -882,17 +874,14 @@ export default function ShiftDetailScreen({
   const primarySegmentTimeRange = primarySegment
     ? getScheduleEntrySegmentTimeRange(primarySegment)
     : null;
-  // A changed shift says when it changed and by whom; any other, when it was published.
+  // Always "Published": a change is news told once on Home (item 62), so the
+  // shift names only its latest publish.
   const footerAt = visibleChange?.publishedAt ?? shiftEntry?.publishedAt ?? null;
   const footerBy = visibleChange?.publishedAt
     ? (visibleChange.publishedByName ?? null)
     : (shiftEntry?.publishedByName ?? null);
   const publishedAtLabel = formatPublishedAt(footerAt, timeZone);
-  const publishedSummary = visibleChange?.publishedAt
-    ? formatChangedSummary(footerBy, publishedAtLabel)
-    : shiftEntry
-      ? formatPublishedSummary(footerBy, publishedAtLabel)
-      : null;
+  const publishedSummary = shiftEntry ? formatPublishedSummary(footerBy, publishedAtLabel) : null;
   const focusAreaName = shiftEntry ? getMobileScheduleEntryDisplayFocusAreaName(shiftEntry) : null;
   const jobChip = shiftEntry ? getEntryJobChip(mobileColors, isDark, shiftEntry) : null;
   const detailCardTitle = hasSplitShift
@@ -1553,13 +1542,11 @@ export default function ShiftDetailScreen({
                         </Text>
                       </View>
                     ) : null}
-                    {!hasSplitShift && wasFor("shift") ? <WasLine text={wasFor("shift")!} /> : null}
                     {hasSplitShift && daySummary ? (
                       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailDaySummary}>
                         {daySummary}
                       </Text>
                     ) : null}
-                    {wasSummary ? <WasLine text={wasSummary} /> : null}
                     {!hasSplitShift && (shouldRenderTitlePills || restOfDayPill) ? (
                       <View style={styles.detailHeroPillRow}>
                         {detailTitleChip || primarySegment?.isMentored ? (
@@ -1571,7 +1558,6 @@ export default function ShiftDetailScreen({
                         {restOfDayPill ? <AbsenceMark label={restOfDayPill.label} /> : null}
                       </View>
                     ) : null}
-                    {!hasSplitShift && wasFor("job") ? <WasLine text={wasFor("job")!} /> : null}
                     {isViewingOtherEmployee && shiftEntry.employeeName ? (
                       <Text style={styles.detailEmployeeName}>{shiftEntry.employeeName}</Text>
                     ) : null}
@@ -1650,7 +1636,6 @@ export default function ShiftDetailScreen({
                   label={focusAreaFieldLabel}
                   tone="green"
                   value={focusAreaName}
-                  was={wasFor("focusArea")}
                 />
               ) : null}
               {!hasMultipleSegments && timeRange ? (
@@ -1658,7 +1643,6 @@ export default function ShiftDetailScreen({
                 // left, and the progress bar while it runs.
                 <View accessibilityLabel={`Shift time ${timeRange}`}>
                   <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
-                  {wasFor("time") ? <WasLine indented text={wasFor("time")!} /> : null}
                 </View>
               ) : null}
               {!hasMultipleSegments && detailCallOff ? (
@@ -1735,7 +1719,6 @@ export default function ShiftDetailScreen({
                 publishedAtLabel={publishedAtLabel}
                 publishedByName={footerBy}
                 summary={publishedSummary}
-                verb={visibleChange?.publishedAt ? "Changed" : "Published"}
               />
             ) : null}
           </View>
@@ -2000,15 +1983,12 @@ function DetailInfoRow({
   tone,
   value,
   prominent = false,
-  was = null,
 }: {
   iconName: keyof typeof Ionicons.glyphMap;
   label: string;
   tone: DetailIconTone;
   value: string;
   prominent?: boolean;
-  /** What it was before the last change (item 62). */
-  was?: string | null;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -2025,23 +2005,8 @@ function DetailInfoRow({
         >
           {value}
         </Text>
-        {was ? <WasLine text={was} /> : null}
       </View>
     </View>
-  );
-}
-
-/** "Was 3:00 PM - 11:00 PM" under what a field reads now (item 62). */
-function WasLine({ text, indented = false }: { text: string; indented?: boolean }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  return (
-    <Text
-      maxFontSizeMultiplier={MAX_FONT_SCALE}
-      style={[styles.detailWasText, indented && styles.detailWasTextIndented]}
-    >
-      Was {text}
-    </Text>
   );
 }
 
@@ -2049,12 +2014,10 @@ function DetailPublishedFooter({
   publishedAtLabel,
   publishedByName,
   summary,
-  verb,
 }: {
   publishedAtLabel: string | null;
   publishedByName: string | null;
   summary: string;
-  verb: "Published" | "Changed";
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -2077,7 +2040,7 @@ function DetailPublishedFooter({
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={styles.detailPublishedText}
         >
-          {publishedAtLabel ? `${verb} ${publishedAtLabel}` : verb}
+          {publishedAtLabel ? `Published ${publishedAtLabel}` : "Published"}
           {publishedByName ? (
             <>
               {" by "}
