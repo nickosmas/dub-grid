@@ -42,7 +42,6 @@ import {
   RequestWho,
   lowerFirst,
 } from "../../shift-requests/components/RequestTicket";
-import { Button } from "../../../shared/components/Button";
 import { describeShiftRequest } from "@dubgrid/domain";
 import {
   buildAvailableOpenShiftFeed,
@@ -1510,31 +1509,31 @@ export function OpenShiftsSection({
             }
             time={getOpenShiftTimeRange(item.openShift)}
             title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
-            trailing={
-              showsClaim ? (
-                <Button
-                  accessibilityLabel="Claim"
-                  disabled={
+          />
+          {showsClaim && volunteerBlockReason ? (
+            <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
+          ) : null}
+          {showsClaim ? (
+            <RequestCardActions
+              actions={[
+                {
+                  key: "claim",
+                  label: "Claim",
+                  emphasis: "primary",
+                  disabled:
                     Boolean(pendingAction) ||
                     !linkedEmployeeId ||
-                    item.openShift.canVolunteer === false
-                  }
-                  fullWidth={false}
-                  label="Claim"
-                  loading={isVolunteerLoading}
-                  size="sm"
-                  onPress={() => {
+                    item.openShift.canVolunteer === false,
+                  loading: isVolunteerLoading,
+                  onPress: () => {
                     if (item.openShift.canVolunteer === false) {
                       return;
                     }
                     runAction(() => onVolunteer(item.openShift));
-                  }}
-                />
-              ) : null
-            }
-          />
-          {showsClaim && volunteerBlockReason ? (
-            <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
+                  },
+                },
+              ]}
+            />
           ) : null}
           {moreThisDay}
         </>,
@@ -1589,19 +1588,23 @@ export function OpenShiftsSection({
                 label="Pending approval"
                 textColor={mobileColors.warningText}
               />
-            ) : (
-              <Button
-                accessibilityLabel="Claim"
-                disabled={Boolean(pendingAction) || !linkedEmployeeId}
-                fullWidth={false}
-                label="Claim"
-                loading={isClaimLoading}
-                size="sm"
-                onPress={() => runAction(() => onClaim(item.request.id))}
-              />
-            )
+            ) : null
           }
         />
+        {isPendingVolunteerRequest ? null : (
+          <RequestCardActions
+            actions={[
+              {
+                key: "claim",
+                label: "Claim",
+                emphasis: "primary",
+                disabled: Boolean(pendingAction) || !linkedEmployeeId,
+                loading: isClaimLoading,
+                onPress: () => runAction(() => onClaim(item.request.id)),
+              },
+            ]}
+          />
+        )}
         {moreThisDay}
       </>,
     );

@@ -1668,12 +1668,19 @@ function describeRequestShiftLine(
 }
 
 /** The pane's title for a request: who asked and what, its kind and status above. */
+/**
+ * The page names the kind of request; who asked whom is one sentence under
+ * it, as the card says it. A settled request's status sits above.
+ */
 function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
+  const isOpen = request.status === "open";
   return {
-    title: copy.title,
-    eyebrow: describeShiftRequestPill(request.type, request.status).label,
-    subtitle: copy.subtitle,
+    title: describeShiftRequestPill(request.type, "open").label,
+    eyebrow: isOpen
+      ? undefined
+      : describeShiftRequestPill(request.type, request.status).label.split(" · ").at(-1),
+    subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
 }
 
@@ -1860,27 +1867,28 @@ export function OpenShiftCard({
         }
         time={timeRange}
         title={shiftLabel}
-        trailing={
-          volunteerBody ? (
-            <Button
-              accessibilityLabel="Claim"
-              disabled={Boolean(pendingAction) || openShift.canVolunteer === false}
-              fullWidth={false}
-              label="Claim"
-              loading={pendingAction?.key === claimKey}
-              size="sm"
-              onPress={() => {
+      />
+      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
+      {volunteerBody ? (
+        <RequestCardActions
+          actions={[
+            {
+              key: "claim",
+              label: "Claim",
+              emphasis: "primary",
+              disabled: Boolean(pendingAction) || openShift.canVolunteer === false,
+              loading: pendingAction?.key === claimKey,
+              onPress: () => {
                 if (openShift.canVolunteer === false) {
                   return;
                 }
 
                 onAction(volunteerBody);
-              }}
-            />
-          ) : null
-        }
-      />
-      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
+              },
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

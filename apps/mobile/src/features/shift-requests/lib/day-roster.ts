@@ -8,14 +8,31 @@ import {
 export type DayRosterShift = {
   key: string;
   title: string;
-  /** The shift's hours, from its first entry; null when it has none. */
+  /** The hours most people on it work; null when none have hours. */
   time: string | null;
   /** Its focus area, only when another shift that day has the same name. */
   focusArea: string | null;
   people: DayRosterPerson[];
 };
 
-export type DayRosterPerson = { employeeId: string; name: string };
+export type DayRosterPerson = {
+  employeeId: string;
+  name: string;
+  /** Their own hours, only when they differ from the shift's. */
+  time: string | null;
+};
+
+function mostCommon(values: ReadonlyArray<string | null>): string | null {
+  const counts = new Map<string, number>();
+  let best: string | null = null;
+  for (const value of values) {
+    if (value == null) continue;
+    const count = (counts.get(value) ?? 0) + 1;
+    counts.set(value, count);
+    if (best == null || count > (counts.get(best) ?? 0)) best = value;
+  }
+  return best;
+}
 
 /**
  * Who works each shift on one day, as scheduled now, in the schedule's shift
@@ -34,14 +51,17 @@ export function buildDayRoster(
   const roster = groups.map((group) => {
     const first = group.entries[0];
     const sharesName = groups.some((other) => other !== group && other.title === group.title);
-    const people = group.entries.map((entry) => ({
+    const times = group.entries.map((entry) => getScheduleEntryTimeRange(entry));
+    const time = mostCommon(times);
+    const people = group.entries.map((entry, index) => ({
       employeeId: entry.employeeId,
       name: entry.employeeName,
+      time: times[index] != null && times[index] !== time ? times[index] : null,
     }));
     return {
       key: group.key,
       title: group.title,
-      time: first ? getScheduleEntryTimeRange(first) : null,
+      time,
       focusArea: sharesName
         ? (first?.presentation.displayFocusAreaName ?? first?.presentation.focusAreaName ?? null)
         : null,

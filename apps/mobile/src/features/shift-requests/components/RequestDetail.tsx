@@ -46,7 +46,7 @@ export function RequestDetail({
 }: {
   request: MobileShiftRequest;
   /** Who asked and what, its kind and status above. */
-  heading: { title: string; eyebrow: string; subtitle: string };
+  heading: { title: string; eyebrow?: string; subtitle: string };
   /** The request's card, answers included. */
   card: ReactNode;
   viewerEmpId: string | null;
@@ -147,23 +147,51 @@ export function ShiftRoster({
   if (!roster.shifts || roster.shifts.length === 0) return null;
 
   return (
-    <RequestListSection title={`Working ${formatScheduleDayLabel(date, now, timeZone)}`}>
+    <RequestListSection
+      title={`Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`}
+    >
       <View style={styles.roster}>
         {roster.shifts.map((shift, index) => (
           <View key={shift.key} style={[styles.rosterRow, index > 0 && styles.rosterRowDivider]}>
-            <AppText variant="rowTitle">
-              {[shift.title, shift.focusArea, shift.time].filter(Boolean).join(" · ")}
-            </AppText>
-            {shift.people.map((person, personIndex) => (
-              <AppText key={`${person.employeeId}-${personIndex}`} tone="secondary" variant="body">
-                {person.name}
+            <View style={styles.rosterShift}>
+              <AppText variant="rowTitle">
+                {[shift.title, shift.focusArea].filter(Boolean).join(" · ")}
               </AppText>
+              {shift.time ? (
+                <AppText tone="secondary" variant="meta">
+                  {shift.time}
+                </AppText>
+              ) : null}
+            </View>
+            {shift.people.map((person, personIndex) => (
+              <View key={`${person.employeeId}-${personIndex}`} style={styles.rosterPerson}>
+                <AppText
+                  numberOfLines={1}
+                  style={styles.rosterName}
+                  tone="secondary"
+                  variant="body"
+                >
+                  {person.name}
+                </AppText>
+                {person.time ? (
+                  <AppText tone="secondary" variant="meta">
+                    {person.time}
+                  </AppText>
+                ) : null}
+              </View>
             ))}
           </View>
         ))}
       </View>
     </RequestListSection>
   );
+}
+
+/** "Today, Dec 6" reads "today, Dec 6" after a verb; a weekday keeps its capital. */
+function lowerRelativeDay(label: string): string {
+  return /^(Today|Tomorrow|Yesterday)\b/.test(label)
+    ? label.charAt(0).toLowerCase() + label.slice(1)
+    : label;
 }
 
 function createStyles(mobileColors: MobileColors) {
@@ -189,6 +217,19 @@ function createStyles(mobileColors: MobileColors) {
       gap: mobileSpace.xs,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
+    },
+    rosterShift: {
+      gap: 0,
+      marginBottom: mobileSpace.xs,
+    },
+    rosterPerson: {
+      alignItems: "baseline",
+      flexDirection: "row",
+      gap: mobileSpace.sm,
+      justifyContent: "space-between",
+    },
+    rosterName: {
+      flexShrink: 1,
     },
     rosterRowDivider: {
       borderTopColor: mobileColors.borderSubtle,

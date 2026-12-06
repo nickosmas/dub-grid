@@ -1,0 +1,54 @@
+# Fix: the request page names its shift and says "you"; Claim spans the card
+
+**Type:** Fix
+**Status:** complete
+
+## Problem
+
+The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
+
+- The blue box read "Diane works Nico's Unknown shift · Unknown job and Nico
+  is Off." A shift's default job arrives at the phone unnamed, and the page's
+  name lookup treated that as no shift at all.
+- The box named the reader instead of saying "you".
+- The page's title was "You": the title was whoever asked.
+- "Working Today, Dec 6" listed the Evening Shift at 3:30 PM while the card
+  above said 2:30 PM. The list took one time from its first person, so
+  anyone working other hours read wrong. Each row ran shift, area and time
+  together in bold over two lines.
+- Open shifts carried a small Claim beside the ticket, while every other
+  request answer is a full-width button under it.
+
+## Fix
+
+- `buildRequestResolvers`: an unnamed default job reads as the shift alone,
+  as the web's resolvers name it.
+- `describeRequestText` takes the reader's side (`viewer`) and says "you",
+  "your" and "you're" for them; `describeRequestForViewer` passes it. The
+  web's grid text passes none and is unchanged.
+- The page's title is the kind of request ("Pickup request"), with who asked
+  whom as one sentence under it ("You asked Diane Patterson to cover your
+  shift"); a settled request's status sits above.
+- "Working today, Dec 6": each shift is its name (and area) with its hours
+  on the line under it, the hours most people work; anyone working others
+  shows theirs beside their name.
+- Claim is a full-width button under the ticket on the Requests tab and on
+  Home's open shifts, like Cancel request, Decline and Accept.
+
+## Build steps
+
+1. [x] Name an unnamed default job by its shift, with a test.
+2. [x] Request text says "you" to the reader, with tests.
+3. [x] Request page title and the Working list.
+4. [x] Claim under the ticket, full width.
+
+## Verify
+
+- Mobile type-check, eslint and prettier on the changed files; the
+  shift-requests, onboarding and schedule tests (145) and the schedule-core
+  request text tests pass.
+- Simulator (worktree Metro): the onboarding "Cover shifts" page shows Claim
+  full width under the open shift.
+- Not found: why the reader's own shift was missing from the Working list
+  on the owner's phone. No server filter drops the reader; it needs the
+  production data to reproduce.

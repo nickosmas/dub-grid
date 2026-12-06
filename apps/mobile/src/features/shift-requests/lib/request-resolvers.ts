@@ -21,10 +21,14 @@ export function buildRequestResolvers(
       const match = segments.find(
         (segment) => (segment.shiftId ?? null) === shiftId && segment.jobId === jobId,
       );
-      if (!match?.jobName) return null;
+      if (!match) return null;
+      // A shift's default job arrives unnamed: the shift's name stands alone,
+      // as the web's resolvers name it.
+      const jobName = match.jobName || (shiftId == null ? null : match.shiftName);
+      if (!jobName) return null;
       return {
-        shiftName: match.shiftName ?? null,
-        jobName: match.jobName,
+        shiftName: match.jobName ? (match.shiftName ?? null) : null,
+        jobName,
         focusAreaId: match.focusAreaId ?? null,
         defaultStart: match.shiftStartTime ?? match.startTime ?? null,
         defaultEnd: match.shiftEndTime ?? match.endTime ?? null,
