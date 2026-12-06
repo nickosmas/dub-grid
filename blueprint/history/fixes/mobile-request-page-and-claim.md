@@ -36,8 +36,8 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
   Home's open shifts, like Cancel request, Decline and Accept.
 - Owner (2026-12-06): the Working list includes everyone the request
   involves, for every kind of request, highlighted so they stand out. They
-  come first on their shift on a tinted row, named in bold ("You" for the
-  reader) with a tag for their part: Swapping, Calling off, Needs cover and
+  come first on their shift, named in bold ("You" for the reader) with a
+  tag for their part (owner, 2026-12-06: bold, no tinted row): Swapping, Calling off, Needs cover and
   Covering, Giving away and Claiming, Called off and Claiming, Offering,
   Volunteering. Someone the schedule doesn't list there (a teammate who
   would cover, a volunteer, or the asker missing from the team schedule) is
@@ -78,7 +78,7 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
   full width under the open shift. With an offer made through the app on
   the local stack, the request page reads "Pickup request", the card and
   the list say "Mon 3:30 PM - Tue 12:00 AM", and the list opens on "You"
-  tagged Offering on a tinted row; tab switching as in step 9. The local
+  tagged Offering; tab switching as in step 9. The local
   test requests were deleted afterwards.
 - Not found: why the team schedule left the reader's own shift out on the
   owner's phone. No server filter drops the reader. The list now adds the

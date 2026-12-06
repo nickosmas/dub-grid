@@ -120,7 +120,7 @@ function requestDays(request: MobileShiftRequest): { date: string; shifts: Reado
 
 /**
  * Shifts on one day, with everyone working them now. The people a request
- * involves come first on their shift, tinted and tagged with their part.
+ * involves come first on their shift, named in bold and tagged with their part.
  */
 export function ShiftRoster({
   date,
@@ -167,7 +167,7 @@ export function ShiftRoster({
             {shift.people.map((person, personIndex) => (
               <View
                 key={`${person.employeeId}-${personIndex}`}
-                style={[styles.rosterPerson, person.role ? styles.rosterParty : null]}
+                style={styles.rosterPerson}
                 testID={person.role ? "roster-request-party" : undefined}
               >
                 <View style={styles.rosterNameLine}>
@@ -250,13 +250,6 @@ function createStyles(mobileColors: MobileColors) {
     },
     rosterName: {
       flexShrink: 1,
-    },
-    rosterParty: {
-      backgroundColor: mobileColors.brandSoft,
-      borderRadius: mobileRadii.control,
-      marginHorizontal: -mobileSpace.sm,
-      paddingHorizontal: mobileSpace.sm,
-      paddingVertical: mobileSpace.xs,
     },
     rosterRowDivider: {
       borderTopColor: mobileColors.borderSubtle,
