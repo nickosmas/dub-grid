@@ -43,15 +43,13 @@ export const OPEN_SHIFT_CARD_MIN_HEIGHT = 180;
  * The hero's collaborator stack: each avatar sits in a frame painted the
  * block's own color, and the frame is exactly the avatar plus the ring, so
  * where frames overlap the ring reads as a clean 1pt cut of the neighbour.
- * Avatars carry no outline. Faces sit 33.6pt apart, center to center: the
- * face on top hides 3.4pt of the next, leaving even WM (27pt of ink at 15pt
- * Inter) 1pt clear, so no initial is ever cut (owner, 2026-12-05, the
- * "Overlapping avatars" canvas).
+ * Faces sit 28pt apart, center to center, with the first person on top and no
+ * outline (owner, 2026-12-05, the "Overlapping avatars" canvas).
  */
 export const ME_HERO_AVATAR_SIZE = 36;
 export const ME_HERO_AVATAR_RING = 1;
 export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
-const ME_HERO_AVATAR_SPACING = 33.6;
+const ME_HERO_AVATAR_SPACING = 28;
 export const ME_HERO_AVATAR_FRAME_OVERLAP = ME_HERO_AVATAR_SPACING - ME_HERO_AVATAR_FRAME_SIZE;
 // The hero's corners curve around the same centres as the date tile's: card
 // radius = padding + tile radius. The Working with block shares the tile's
@@ -455,15 +453,16 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: ME_HERO_AVATAR_SIZE,
       height: ME_HERO_AVATAR_SIZE,
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      // One step darker than the gray Working with box; the blue card swaps in
-      // its own fill.
-      backgroundColor: isDark ? mobileColors.border : mobileColors.borderSubtle,
+      borderWidth: 1,
+      // White on the gray Working with box, so "+3" reads apart from it.
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
     },
     meHeroCollaboratorOverflowText: {
       ...mobileText.bodyStrong,
-      color: isDark ? mobileColors.textSecondary : mobileColors.textMuted,
+      color: mobileColors.textSecondary,
     },
     meSectionBlock: {
       gap: 12,
