@@ -1285,16 +1285,19 @@ export default function RequestsScreen({
               {rowList(teamRequests.slice(0, OVERVIEW_PREVIEW).map((request) => teamRow(request)))}
             </RequestListSection>
           ) : null}
+          {/* With nothing to show, the empty state itself opens Past requests;
+              otherwise their row closes the page (owner, 2026-12-06). */}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
             />
-          ) : null}
-          <RequestListLinkRow
-            label="Past requests"
-            onPress={() => router.push("/(tabs)/requests/history")}
-          />
+          ) : (
+            <RequestListLinkRow
+              label="Past requests"
+              onPress={() => router.push("/(tabs)/requests/history")}
+            />
+          )}
         </View>
       )}
       {actionModals}
@@ -1408,13 +1411,13 @@ function OpenShiftDetail({
 
 function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   const state = getMineEmptyState(props);
-  const action = state.action;
 
   return (
     <EmptyStateCard
-      actionLabel={action?.label}
+      actionLabel="See past requests"
       body={state.body}
-      onAction={action ? () => router.push(action.href) : undefined}
+      fillScreen
+      onAction={() => router.push("/(tabs)/requests/history")}
       scene="requests-none"
       title={state.title}
     />

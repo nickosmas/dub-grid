@@ -30,8 +30,10 @@ something:
   else, as rows that open each request's page; three before **See all**.
 - **Past requests**: a row that opens the history page.
 
-With nothing to show, "Nothing needs you" points to the person's shifts in
-Schedule (or Home), where a request starts. Section counts sit beside the
+With nothing to show, "Nothing needs you" fills the page, points to the
+person's shifts in Schedule (or Home), where a request starts, and its
+button is See past requests (owner, 2026-12-06); the Past requests row
+closes the page only when something is on it. Section counts sit beside the
 title and See all at the header's end. Each See all and Past requests is a
 page of its own (`/requests/open-shifts`, `/requests/team`,
 `/requests/history`) with a native large title and Back. Old links that

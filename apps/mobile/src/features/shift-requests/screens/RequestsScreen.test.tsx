@@ -356,7 +356,9 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Nothing needs you")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "Past requests" }));
+    // The empty state's own button opens Past requests; no row repeats it.
+    expect(screen.queryByRole("link", { name: "Past requests" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "See past requests" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/history");
   });
 
@@ -385,8 +387,6 @@ describe("RequestsScreen", () => {
         "Open shifts you can pick up show here. To drop or swap a shift, open it in Schedule.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Go to Schedule" }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/team");
   });
 
   it("tells the asker, in Your requests, who their request waits on", () => {
@@ -453,8 +453,6 @@ describe("RequestsScreen", () => {
         "Open shifts you can pick up show here. To drop or swap a shift, open it on Home.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Go to Home" }));
-    expect(routerPush).toHaveBeenCalledWith("/(tabs)/home");
   });
 
   it("shows coverage-gap open shifts and volunteers from the requests tab", () => {
