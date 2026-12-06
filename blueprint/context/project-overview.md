@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 64,
+which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -96,6 +96,7 @@ in progress.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
+- **64** (in progress) - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -274,6 +275,24 @@ one it names.
   canvas.
 - A period's first publication is where a later change starts from, never a
   change (2026-12-05).
+
+### Day on the Schedule (item 64)
+
+- The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
+  timeline of who works one day across every focus area, stepping a day at a
+  time, for everyone who can see the Schedule; it shows what the grid shows
+  (drafts for editors, the published schedule for staff). Not at phone
+  width, where the schedule is already a day view (owner, 2026-12-06).
+- The timeline starts at midnight, so the night before shows as it ends. A
+  bar names its shift, its job unless it's the default, and times only when
+  they differ from the shift's regular hours; an absence beside a shift
+  shows the time it covers. Certifications stay beside names, there is no
+  legend, areas fold, today has a now line, and work with no set hours sits
+  in its own group naming its area.
+- Day is read only, except that schedulers add open shifts (shift, job, how
+  many up to 10) to the draft, published with the period (item 64b).
+  Managers reach Day from Home. Design: "Working today on web Home" canvas,
+  board B3.
 
 ### Work limits (item 60)
 

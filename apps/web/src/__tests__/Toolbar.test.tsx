@@ -625,6 +625,29 @@ describe("Toolbar — callbacks", () => {
     await user.click(screen.getByRole("button", { name: "1 Week" }));
     expect(screen.getByRole("option", { name: "2 Weeks" })).toBeInTheDocument();
   });
+
+  it("offers Day first only when asked, and picks it", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Toolbar {...defaultProps} />);
+    await user.click(screen.getByRole("button", { name: "1 Week" }));
+    expect(screen.queryByRole("option", { name: "Day" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<Toolbar {...defaultProps} showDayOption />);
+    await user.click(screen.getByRole("button", { name: "1 Week" }));
+    const options = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(options[0]).toBe("Day");
+    await user.click(screen.getByRole("option", { name: "Day" }));
+    expect(defaultProps.onSpanChange).toHaveBeenCalledWith("day");
+  });
+
+  it("names the day and steps by days while Day is on", () => {
+    render(<Toolbar {...defaultProps} showDayOption dayViewDate={new Date(2024, 0, 9)} />);
+    expect(screen.getByText("Tuesday, January 9")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Day" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to previous day" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to next day" })).toBeInTheDocument();
+  });
 });
 
 describe("Toolbar — staff search", () => {

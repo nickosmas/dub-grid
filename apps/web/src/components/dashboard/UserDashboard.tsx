@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTheme } from "next-themes";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
@@ -832,6 +833,13 @@ export default function UserDashboard(props: DashboardContentProps) {
             </span>
           )}
         </div>
+        <Link
+          href="/schedule?view=day"
+          className="dg-btn dg-btn-ghost"
+          style={{ alignItems: "center", display: "inline-flex", height: 34, marginLeft: "auto" }}
+        >
+          {"See who's working today"}
+        </Link>
       </div>
       {team}
     </div>

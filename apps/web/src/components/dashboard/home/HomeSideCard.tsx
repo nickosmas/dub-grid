@@ -13,6 +13,26 @@ export const HOME_SIDE_CARD_WIDTH = 384;
 
 export type HomeViewMode = "week" | "2weeks" | "month";
 
+/** Managers' way to the Schedule's Day view on today (item 64a). */
+function WorkingTodayLink() {
+  return (
+    <Link
+      href="/schedule?view=day"
+      style={{
+        color: "inherit",
+        display: "inline-block",
+        fontSize: 13,
+        fontWeight: 600,
+        marginTop: 6,
+        textDecoration: "underline",
+        textUnderlineOffset: 3,
+      }}
+    >
+      {"See who's working today"}
+    </Link>
+  );
+}
+
 export interface HomeSideCardProps {
   dateLine: string;
   greeting: string;
@@ -600,6 +620,7 @@ function HomeBand(props: HomeSideCardProps) {
           {props.caption}
           {props.team ? ` · ${props.team.caption}` : ""}
         </div>
+        {props.team ? <WorkingTodayLink /> : null}
         {props.isCurrentPeriod ? null : (
           <button
             type="button"
@@ -915,6 +936,7 @@ function HomeFloatingCard(props: HomeSideCardProps) {
                 props.team.caption
               )}
             </div>
+            <WorkingTodayLink />
           </div>
         </div>
       ) : (
