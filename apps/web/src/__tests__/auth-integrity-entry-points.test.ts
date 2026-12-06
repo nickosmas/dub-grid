@@ -82,6 +82,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/people/change-requests/[id]/route.ts",
   "apps/web/src/app/api/request-demo/route.ts",
   "apps/web/src/app/api/schedule/actor-names/route.ts",
+  "apps/web/src/app/api/schedule/changes/route.ts",
   "apps/web/src/app/api/schedule/editor-sessions/route.ts",
   "apps/web/src/app/api/schedule/manage/route.ts",
   "apps/web/src/app/api/schedule/recurring/route.ts",

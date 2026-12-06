@@ -45,16 +45,11 @@ describe("heroStatusLabel", () => {
 });
 
 describe("showsHeroStatus", () => {
-  it("shows no status once a shift is over", () => {
-    expect(showsHeroStatus("scheduled", "2026-11-30", "2026-12-01")).toBe(false);
-    expect(showsHeroStatus("scheduled", "2026-12-01", "2026-12-01")).toBe(false);
-  });
-
-  it("keeps every other status, and a later day's", () => {
-    expect(showsHeroStatus("active", "2026-12-01", "2026-12-01")).toBe(true);
-    expect(showsHeroStatus("upcoming", "2026-12-01", "2026-12-01")).toBe(true);
-    expect(showsHeroStatus("away", "2026-11-30", "2026-12-01")).toBe(true);
-    expect(showsHeroStatus("scheduled", "2026-12-02", "2026-12-01")).toBe(true);
+  it("shows only Upcoming, On duty and Away", () => {
+    expect(showsHeroStatus("upcoming")).toBe(true);
+    expect(showsHeroStatus("active")).toBe(true);
+    expect(showsHeroStatus("away")).toBe(true);
+    expect(showsHeroStatus("scheduled")).toBe(false);
   });
 });
 
