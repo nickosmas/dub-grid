@@ -47,8 +47,9 @@ vi.mock("expo-router/unstable-native-tabs", async () => {
   const Trigger = ({ name, children }: { name: string; children: React.ReactNode }) =>
     React.createElement("span", { "data-testid": `tab-${name}` }, children);
   NativeTabs.Trigger = Object.assign(Trigger, {
+    // As expo-router does: a value shows even when hidden; hidden only hides the dot.
     Badge: ({ children, hidden }: { children?: string; hidden?: boolean }) =>
-      hidden ? null : React.createElement("span", {}, `badge:${children}`),
+      children || !hidden ? React.createElement("span", {}, `badge:${children ?? " "}`) : null,
     Label: ({ children }: { children: React.ReactNode }) =>
       React.createElement(React.Fragment, null, children),
     Icon: () => null,
@@ -137,6 +138,17 @@ describe("TabsLayoutAndroid", () => {
   // StartupSplashGate owns the launch splash and is still covering the
   // screen for the entire window the session takes to restore, so this
   // renders nothing rather than a second, competing loading screen.
+  it("badges Home with the work waiting on you, and nothing at zero", () => {
+    needsYou.count = 3;
+    const { unmount } = render(<TabsLayoutAndroid />);
+    expect(screen.getAllByText("badge:3")).toHaveLength(1);
+    unmount();
+
+    needsYou.count = 0;
+    render(<TabsLayoutAndroid />);
+    expect(screen.queryByText(/badge:/)).not.toBeInTheDocument();
+  });
+
   it("exports the tab error screen, as the iOS layout does", async () => {
     const androidLayout = await import("../../app/(tabs)/_layout.android");
     const { TabsErrorBoundary } = await import("../shared/components/TabsErrorBoundary");
