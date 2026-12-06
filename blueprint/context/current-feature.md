@@ -98,7 +98,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       details on and absent with them off, a metadata test shows it never
       appears as a detail line for either audience, and a sender test shows
       it never reaches push data.
-- [ ] **Step 4 - The toolbar and bulk controls go** - `InboxView` loses the
+- [x] **Step 4 - The toolbar and bulk controls go** - `InboxView` loses the
       toolbar, facets, filters, selection, bulk actions, Mark all read and the
       per-row archive / read controls; it loads with `archived: "all"`, and
       Load more is renamed Show older. Rows still render as today otherwise.
@@ -107,13 +107,13 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       and are deleted; `AlertsInbox.open-param.test.tsx` keeps passing.
       _Done when:_ `/alerts` and the Gridmaster portal's alerts show the
       plain list, and type-check, lint and the web tests pass.
-- [ ] **Step 5 - Grouped rows** - the list renders through `groupAlertsByDay`
+- [x] **Step 5 - Grouped rows** - the list renders through `groupAlertsByDay`
       with the prototype's row (dot slot, title, message, any human note
       inline, time from `formatAlertTime`, chevron), one bordered list per
       group. Loading, error and empty states stay ("No alerts", "You're all
       caught up."). _Done when:_ screenshots of `/alerts` in light and dark at
       1280px and at 390px show the groups, with no horizontal scroll.
-- [ ] **Step 6 - New since your last look** - the ids unread when the first
+- [x] **Step 6 - New since your last look** - the ids unread when the first
       page loads show the dot; the page then calls
       `markAllNotificationsRead` once and invalidates the notifications query,
       so the bell's badge drops. An alert that arrives while the page is open
@@ -121,7 +121,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       needs to mark it read. _Done when:_ with unread alerts, opening
       `/alerts` shows their dots and the bell badge goes to 0; a reload shows
       no dots; a test covers the "dot set is captured before the mark".
-- [ ] **Step 7 - Shift changes open to Before and After** - a `shift_change`
+- [x] **Step 7 - Shift changes open to Before and After** - a `shift_change`
       row whose metadata has `changes` toggles open in place instead of
       navigating: one `ShiftChangeCard` per day, then a link "Open <day> on the
       schedule" (or "Open the schedule" for several days) to the existing
@@ -129,7 +129,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       a published change to a QA staff member's day shows Before and After in
       the opened row, and an older shift change row still goes to the
       schedule.
-- [ ] **Step 8 - End-to-end and evidence** - update
+- [ ] **Step 8 - End-to-end, docs and evidence** - update `docs/features/alerts.mdx` for the new page (re-recording its evidence fingerprint), update
       `e2e/alerts-states.spec.ts` and the bell spec for the new page, and add
       one test that opens `/alerts` with an unread alert and sees its dot,
       then reloads and sees none. _Done when:_ `npm run test:e2e -- alerts`

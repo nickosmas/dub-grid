@@ -133,3 +133,73 @@ test.describe("alerts from the header bell", () => {
     await expect(popover).toBeHidden();
   });
 });
+
+// The page is a record of what happened (item 62): day groups, and a dot on
+// what was new when you arrived, which the page then marks seen. The search
+// and the mark are pinned so seeded alerts stay untouched.
+test.describe("alerts as a record", () => {
+  test("groups alerts by day, dots the new ones, and marks them seen", async ({ page }) => {
+    test.setTimeout(90_000);
+    await loginAsQaSuperAdmin(page, QA_CALM_HAVEN_ORIGIN);
+    await page.waitForLoadState("networkidle");
+
+    const now = new Date().toISOString();
+    const row = (id: string, title: string, readAt: string | null) => ({
+      id,
+      type: "employee_status_changed",
+      channel: "in_app",
+      category: "account",
+      priority: "normal",
+      title,
+      message: "Return date: Mon, Jan 4.",
+      metadata: {},
+      readAt,
+      archivedAt: null,
+      createdAt: now,
+    });
+    let readAt: string | null = null;
+    await page.route(`**${SEARCH_PATH}`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          notifications: [
+            row("aaaaaaaa-0000-4000-8000-000000000001", "Dana Kim is Away", readAt),
+            row("aaaaaaaa-0000-4000-8000-000000000002", "Jordan Park joined", now),
+          ],
+          nextCursor: null,
+          facets: null,
+        }),
+      });
+    });
+    let marked = 0;
+    await page.route(`**${BELL_PATH}`, async (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      marked += 1;
+      readAt = now;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true }),
+      });
+    });
+
+    await page.goto(`${QA_CALM_HAVEN_ORIGIN}/alerts`);
+    const today = page.getByRole("region", { name: "Today" });
+    await expect(today.getByRole("button", { name: /^Dana Kim is Away.*\(new\)/ })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(today.getByRole("button", { name: /^Jordan Park joined/ })).not.toHaveAttribute(
+      "aria-label",
+      /\(new\)/,
+    );
+    await expect.poll(() => marked).toBe(1);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Dana Kim is Away/ })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("button", { name: /\(new\)/ })).toHaveCount(0);
+    expect(marked).toBe(1);
+  });
+});
