@@ -82,6 +82,11 @@
   `tailwind.config.js`
 - No inline styles
 - Dark mode first, light mode as an option
+- Every fill and outline stays visible where it sits, in both themes (owner,
+  2026-12-05): on mobile a fill clears 1.1:1 on the card in light and 1.2:1 in
+  dark, outlines are as strong in dark as in light, and captions and
+  placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
+  the tokens to it; a new fill or ground joins that test.
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing
