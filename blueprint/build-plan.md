@@ -1453,7 +1453,7 @@
   - [x] 63b. **Web bell** - the count is what's new since you last opened
         it; the menu shows the latest alerts and View all alerts, with no
         Mark all read.
-  - [ ] 63c. **Pending count** - one shared count of what needs you, from
+  - [x] 63c. **Pending count** - one shared count of what needs you, from
         the same builder as the Dashboard's queue (moved out of
         `ActionQueueCard.tsx` into a shared package), shown beside Dashboard
         in the web nav. Managers: requests to approve, urgent open shifts and
