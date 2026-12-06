@@ -43,6 +43,10 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient,
 }));
 
+vi.mock("../../dashboard/hooks/usePrefetchAdjacentHomeWeeks", () => ({
+  usePrefetchAdjacentHomeWeeks: vi.fn(),
+}));
+
 const useLocalSearchParams = vi.fn(() => ({}));
 
 vi.mock("expo-router", () => ({
@@ -1964,6 +1968,43 @@ describe("ScheduleScreen", () => {
 
     expect(screen.getByLabelText("Mon, Apr 20")).toBeInTheDocument();
     expect(screen.getAllByText("Monday First Shift").length).toBeGreaterThan(1);
+  });
+
+  it("shows nothing of the week before until every read of the next week lands", () => {
+    // The person's own week and the requests have landed for the next week;
+    // the team's, which names who they work with, still holds the week before.
+    useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
+      const nextWeek = queryKey.includes("2026-04-19");
+      if (queryKey[1] === "requests") {
+        return createQueryResult({ openShifts, requests: shiftRequests });
+      }
+      if (queryKey[2] === "team") {
+        return {
+          ...createQueryResult({
+            entries: teamScheduleEntries,
+            range: { startDate: "2026-04-12", endDate: "2026-04-18" },
+          }),
+          isPlaceholderData: nextWeek,
+        };
+      }
+      return createQueryResult({
+        employee: { id: "emp-1" },
+        entries: nextWeek ? [] : meScheduleEntries,
+        range: nextWeek
+          ? { startDate: "2026-04-19", endDate: "2026-04-25" }
+          : { startDate: "2026-04-12", endDate: "2026-04-18" },
+      });
+    });
+
+    render(<HomeScheduleScreen />);
+    expect(screen.getByLabelText("24 hours scheduled")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+
+    // No empty state, no week list and no hours until the week is whole.
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/hours scheduled/)).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText("Loading week").length).toBeGreaterThan(0);
   });
 
   it("updates the active shift remaining time as the clock advances", () => {
