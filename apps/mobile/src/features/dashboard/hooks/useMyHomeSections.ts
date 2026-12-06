@@ -95,7 +95,15 @@ export function useMyHomeSections({
       isResolved(requestsQuery, isOn) &&
       isResolved(teamQuery, isOn && canViewTeam),
     isLoading: isOn && (scheduleQuery.isLoading || requestsQuery.isLoading),
-    isPlaceholderData: scheduleQuery.isPlaceholderData || requestsQuery.isPlaceholderData,
+    // Any read still holding the week before, so its shifts, requests or
+    // shiftmates would sit under this week's dates. The week shows whole or
+    // not at all.
+    isSwitchingWeek:
+      isOn &&
+      (scheduleQuery.isPlaceholderData ||
+        requestsQuery.isPlaceholderData ||
+        (canViewTeam && teamQuery.isPlaceholderData)),
+    canViewTeam,
     linkedEmployeeId: linkedEmployee?.id ?? null,
     timeZone: bootstrapQuery.data?.currentOrg?.timezone ?? null,
     showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
