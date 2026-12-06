@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS public.schedule_change_views (
 CREATE INDEX IF NOT EXISTS idx_schedule_change_views_user
   ON public.schedule_change_views (user_id);
 
+-- A row never moves to another organization (124).
+DROP TRIGGER IF EXISTS trg_refuse_org_id_change ON public.schedule_change_views;
+CREATE TRIGGER trg_refuse_org_id_change BEFORE UPDATE OF org_id ON public.schedule_change_views
+  FOR EACH ROW EXECUTE FUNCTION public.refuse_org_id_change();
+
 ALTER TABLE public.schedule_change_views ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.schedule_change_views FROM anon, authenticated;
 
