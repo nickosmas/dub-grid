@@ -47,10 +47,10 @@ vi.mock("../hooks/useMyHomeSections", () => ({
   useMyHomeSections,
 }));
 
-const usePrefetchAdjacentDashboardWeeks = vi.fn();
+const usePrefetchAdjacentHomeWeeks = vi.fn();
 
-vi.mock("../hooks/usePrefetchAdjacentDashboardWeeks", () => ({
-  usePrefetchAdjacentDashboardWeeks,
+vi.mock("../hooks/usePrefetchAdjacentHomeWeeks", () => ({
+  usePrefetchAdjacentHomeWeeks,
 }));
 
 // The sections have their own tests; here only whether and where they show,
@@ -153,7 +153,8 @@ function makeMine(overrides: Record<string, unknown> = {}) {
     isOn: true,
     isResolved: true,
     isLoading: false,
-    isPlaceholderData: false,
+    isSwitchingWeek: false,
+    canViewTeam: true,
     linkedEmployeeId: "emp-me",
     timeZone: "America/Los_Angeles",
     entries: [{ id: "shift-1", employeeId: "emp-me", date: "2026-05-12" }],
@@ -444,7 +445,7 @@ describe("AdminHomeScreen", () => {
     expect(screen.getByText("Casey Lee")).toBeInTheDocument();
   });
 
-  it("warms the weeks either side of the one shown", () => {
+  it("warms every read of My schedule for the weeks either side of the one shown", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -458,16 +459,23 @@ describe("AdminHomeScreen", () => {
     });
 
     render(<AdminHomeScreen />);
+    showView("My schedule");
 
     const range = useAdminDashboard.mock.calls.at(-1)?.[1];
-    expect(usePrefetchAdjacentDashboardWeeks).toHaveBeenLastCalledWith(
+    expect(usePrefetchAdjacentHomeWeeks).toHaveBeenLastCalledWith(
       expect.objectContaining({
         range,
-        includeSchedule: true,
+        reads: { mySchedule: true, teamSchedule: true, requests: true },
         ready: true,
         currentLoaded: true,
       }),
     );
+
+    showView("Team");
+    expect(usePrefetchAdjacentHomeWeeks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reads: { dashboard: true }, currentLoaded: true }),
+    );
+    showView("My schedule");
   });
 
   it("gives the You group the same week as the rest of the page", () => {
@@ -497,7 +505,32 @@ describe("AdminHomeScreen", () => {
     );
   });
 
-  it("shows a small spinner beside the week, with the page undimmed, while the next period is still fetching", () => {
+  it("shows nothing of the week before while My schedule's next week is still fetching", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isPlaceholderData: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+    });
+    useMyHomeSections.mockReturnValue(makeMine({ isSwitchingWeek: true }));
+
+    render(<AdminHomeScreen />);
+    showView("My schedule");
+
+    expect(screen.getByTestId("period-loading")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading week")).toBeInTheDocument();
+    // The week before's shifts and hours are gone, not left under this week's dates.
+    expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/hours scheduled/)).not.toBeInTheDocument();
+    // The stepper still works while it loads.
+    expect(screen.getByLabelText("Next week")).toBeEnabled();
+  });
+
+  it("shows nothing of the week before while Team's next week is still fetching", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -510,11 +543,12 @@ describe("AdminHomeScreen", () => {
     });
 
     render(<AdminHomeScreen />);
+    showView("Team");
 
     expect(screen.getByTestId("period-loading")).toBeInTheDocument();
-    expect(screen.getByLabelText("Loading week")).toBeInTheDocument();
-    // The page stays on screen and usable underneath: the stepper still works.
-    expect(screen.getByLabelText("Next week")).toBeEnabled();
+    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Coverage/)).not.toBeInTheDocument();
+    showView("My schedule");
   });
 
   it("drops the spinner once the period has landed", () => {
