@@ -570,7 +570,7 @@ export default function Header({ orgName }: HeaderProps) {
                   {isTablet ? null : <Icon size={16} />}
                   {item.label}
                   {item.id === "dashboard" ? (
-                    <NumericBadge count={needsYou} size="sm" tone="neutral" />
+                    <NumericBadge count={needsYou} size="sm" tone="brand" />
                   ) : null}
                 </Link>
               );

@@ -5,7 +5,7 @@ import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
 import ScheduleChangesNotice from "./home/ScheduleChangesNotice";
-import HomeStaffLists from "./home/HomeStaffLists";
+import HomeStaffLists, { HomeNeedsYouList } from "./home/HomeStaffLists";
 import HomeMonthGrid from "./home/HomeMonthGrid";
 import Modal from "@/components/Modal";
 import {
@@ -209,6 +209,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     periodLabel,
     greetingName = null,
     team = null,
+    needsYou = null,
     teamFigure = null,
     onPrevPeriod,
     onNextPeriod,
@@ -786,6 +787,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         paddingBottom: 20,
       }}
     >
+      {needsYou}
       {/* With no card, the period controls sit above the team. */}
       <div
         data-testid="user-dashboard-team-period"
@@ -963,42 +965,57 @@ export default function UserDashboard(props: DashboardContentProps) {
   );
 
   const periodHeading = describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey);
+  const renderAskActions = (request: (typeof coverRequests)[number]) => (
+    <>
+      <AsyncActionButton
+        label="Accept"
+        onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
+        variant="primary"
+      />
+      <AsyncActionButton
+        label="Decline"
+        onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
+        variant="secondary"
+      />
+    </>
+  );
+  const staffListsModel = buildHomeStaffLists({
+    viewerId: currentEmpId,
+    open: availableShiftItems.map((item) => ({
+      key: item.id,
+      dateKey: item.dateKey,
+      title: item.title,
+      time: item.timeRange,
+      detail: item.subtitle,
+      sortTime: getAvailableShiftSortTime(item),
+      payload: item,
+    })),
+    asks: coverRequests.map((request) => ({
+      key: request.id,
+      dateKey: getRelevantRequestDateKey(request, currentEmpId),
+      requesterName: request.requesterName,
+      type: request.type,
+      shiftLabel: formatRequestShiftLabel(request, shiftById),
+      time: formatRequestTimeRange(request),
+      payload: request,
+    })),
+    own: shiftRequests.myRequests.map((request) => ({
+      id: request.id,
+      type: request.type,
+      status: request.status,
+      requesterEmpId: request.requesterEmpId,
+      requesterShiftDate: request.requesterShiftDate,
+      targetName: request.targetName,
+      shiftLabel: formatRequestShiftLabel(request, shiftById),
+    })),
+    periodWords: /^(This|These|Next|Last) /.test(periodHeading)
+      ? periodHeading.toLowerCase()
+      : "in this period",
+  });
   const staffLists = (
     <HomeStaffLists
       stacked={stackLayout}
-      lists={buildHomeStaffLists({
-        viewerId: currentEmpId,
-        open: availableShiftItems.map((item) => ({
-          key: item.id,
-          dateKey: item.dateKey,
-          title: item.title,
-          time: item.timeRange,
-          detail: item.subtitle,
-          sortTime: getAvailableShiftSortTime(item),
-          payload: item,
-        })),
-        asks: coverRequests.map((request) => ({
-          key: request.id,
-          dateKey: getRelevantRequestDateKey(request, currentEmpId),
-          requesterName: request.requesterName,
-          type: request.type,
-          shiftLabel: formatRequestShiftLabel(request, shiftById),
-          time: formatRequestTimeRange(request),
-          payload: request,
-        })),
-        own: shiftRequests.myRequests.map((request) => ({
-          id: request.id,
-          type: request.type,
-          status: request.status,
-          requesterEmpId: request.requesterEmpId,
-          requesterShiftDate: request.requesterShiftDate,
-          targetName: request.targetName,
-          shiftLabel: formatRequestShiftLabel(request, shiftById),
-        })),
-        periodWords: /^(This|These|Next|Last) /.test(periodHeading)
-          ? periodHeading.toLowerCase()
-          : "in this period",
-      })}
+      lists={staffListsModel}
       renderOpenAction={(item) => {
         const volunteerInput =
           item.kind === "coverage"
@@ -1024,21 +1041,14 @@ export default function UserDashboard(props: DashboardContentProps) {
           />
         );
       }}
-      renderAskActions={(request) => (
-        <>
-          <AsyncActionButton
-            label="Accept"
-            onClick={() => shiftRequests.respond(request.id, currentEmpId, true)}
-            variant="primary"
-          />
-          <AsyncActionButton
-            label="Decline"
-            onClick={() => shiftRequests.respond(request.id, currentEmpId, false)}
-            variant="secondary"
-          />
-        </>
-      )}
+      renderAskActions={renderAskActions}
     />
+  );
+  // What waits on you opens the Home: a manager's queue, or teammates' asks.
+  const needsYouFirst = team ? (
+    needsYou
+  ) : (
+    <HomeNeedsYouList asks={staffListsModel.asks} renderAskActions={renderAskActions} />
   );
 
   const periodStartKeyForCard = periodDates[0] ? formatDateKey(periodDates[0]) : todayKey;
@@ -1099,6 +1109,7 @@ export default function UserDashboard(props: DashboardContentProps) {
           paddingBottom: 20,
         }}
       >
+        {needsYouFirst}
         {changesNotice}
         <ScheduleEmptyState
           isMobile={isMobile}
@@ -1117,6 +1128,7 @@ export default function UserDashboard(props: DashboardContentProps) {
 
   const mainContent = isMonth ? (
     <>
+      {needsYouFirst}
       {changesNotice}
       <HomeMonthGrid
         style={{ flex: 1 }}
@@ -1140,6 +1152,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     </>
   ) : (
     <>
+      {needsYouFirst}
       {changesNotice}
       {shiftCard}
       {team ?? staffLists}

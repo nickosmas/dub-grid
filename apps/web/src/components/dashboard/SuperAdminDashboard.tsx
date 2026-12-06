@@ -62,11 +62,13 @@ export default function SuperAdminDashboard(props: DashboardContentProps) {
     [currentHours],
   );
 
+  const queue =
+    actionItems.length > 0 ? <ActionQueueCard items={actionItems} maxVisible={5} grouped /> : null;
+  if (props.teamPart === "needs-you") return queue;
+
   return (
     <>
-      {actionItems.length > 0 ? (
-        <ActionQueueCard items={actionItems} maxVisible={5} grouped />
-      ) : null}
+      {props.teamPart === "rest" ? null : queue}
       <div
         style={{
           display: "grid",
