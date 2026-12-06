@@ -43,6 +43,7 @@ export function SplitShiftBadge({
 
 export function SplitShiftSegmentList({
   dashedDividers = false,
+  date = null,
   getSegmentTimingLabel,
   inverse = false,
   leadingDivider = false,
@@ -56,6 +57,8 @@ export function SplitShiftSegmentList({
   variant,
 }: {
   dashedDividers?: boolean;
+  /** The shifts' day; given, a shift ending at or past midnight names both days. */
+  date?: string | null;
   getSegmentTimingLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
   inverse?: boolean;
   leadingDivider?: boolean;
@@ -98,7 +101,7 @@ export function SplitShiftSegmentList({
       {leadingDivider && dashedDividers ? <SplitShiftDashedDivider inverse={inverse} /> : null}
       {segments.map((segment, index) => {
         const title = segment.shiftName?.trim() || segment.label?.trim() || "Shift";
-        const timeRange = getScheduleEntrySegmentTimeRange(segment);
+        const timeRange = getScheduleEntrySegmentTimeRange(segment, date);
         const timingLabel = getSegmentTimingLabel?.(segment, index) ?? null;
         const chip = renderSegmentChip?.(segment, index) ?? null;
         const header = renderSegmentHeader?.(segment, index) ?? null;

@@ -71,8 +71,18 @@ export function getScheduleEntryDisplayFocusAreaName(entry: ScheduleEntryLike): 
   return entry.presentation?.displayFocusAreaName ?? entry.displayFocusAreaName ?? null;
 }
 
-export function getScheduleEntryBaseTimeRange(entry: ScheduleEntryLike): string | null {
-  return formatScheduleTimeRange(getScheduleEntryStartTime(entry), getScheduleEntryEndTime(entry));
+/** Options for an entry's hours: `namesDays` names both days of an overnight shift. */
+export type ScheduleTimeRangeOptions = { namesDays?: boolean };
+
+export function getScheduleEntryBaseTimeRange(
+  entry: ScheduleEntryLike,
+  options?: ScheduleTimeRangeOptions,
+): string | null {
+  return formatScheduleTimeRange(
+    getScheduleEntryStartTime(entry),
+    getScheduleEntryEndTime(entry),
+    options?.namesDays ? entry.date : null,
+  );
 }
 
 export function getScheduleEntrySegments(entry: ScheduleEntryLike): MobileScheduleEntrySegment[] {
@@ -113,9 +123,13 @@ function getExplicitScheduleEntrySegmentCount(entry: ScheduleEntryLike): number 
   return 0;
 }
 
-export function getScheduleEntryCustomTimeRange(entry: ScheduleEntryLike): string | null {
+export function getScheduleEntryCustomTimeRange(
+  entry: ScheduleEntryLike,
+  options?: ScheduleTimeRangeOptions,
+): string | null {
   const customStartTime = getScheduleEntryCustomStartTime(entry);
   const customEndTime = getScheduleEntryCustomEndTime(entry);
+  const date = options?.namesDays ? entry.date : null;
 
   if (hasPipeParts(customStartTime) || hasPipeParts(customEndTime)) {
     if (getExplicitScheduleEntrySegmentCount(entry) !== 1) {
@@ -125,16 +139,19 @@ export function getScheduleEntryCustomTimeRange(entry: ScheduleEntryLike): strin
     return formatScheduleTimeRange(
       splitPipeParts(customStartTime)[0] ?? null,
       splitPipeParts(customEndTime)[0] ?? null,
+      date,
     );
   }
 
-  return formatScheduleTimeRange(customStartTime, customEndTime);
+  return formatScheduleTimeRange(customStartTime, customEndTime, date);
 }
 
+/** A segment's hours; given its day, an overnight one names both days. */
 export function getScheduleEntrySegmentTimeRange(
   segment: Pick<MobileScheduleEntrySegment, "startTime" | "endTime">,
+  date?: string | null,
 ): string | null {
-  return formatScheduleTimeRange(segment.startTime, segment.endTime);
+  return formatScheduleTimeRange(segment.startTime, segment.endTime, date);
 }
 
 export function getScheduleEntrySegmentShiftTimeRange(
@@ -143,7 +160,11 @@ export function getScheduleEntrySegmentShiftTimeRange(
   return formatScheduleTimeRange(segment.shiftStartTime ?? null, segment.shiftEndTime ?? null);
 }
 
-export function getScheduleEntryTimeRange(entry: ScheduleEntryLike): string | null {
+/** The entry's hours; with `namesDays`, an overnight shift names both days. */
+export function getScheduleEntryTimeRange(
+  entry: ScheduleEntryLike,
+  options?: ScheduleTimeRangeOptions,
+): string | null {
   const customStartTime = getScheduleEntryCustomStartTime(entry);
   const customEndTime = getScheduleEntryCustomEndTime(entry);
   const hasPipeCustomTime = hasPipeParts(customStartTime) || hasPipeParts(customEndTime);
@@ -160,6 +181,7 @@ export function getScheduleEntryTimeRange(entry: ScheduleEntryLike): string | nu
   return formatScheduleTimeRange(
     (shouldUseCustomTime ? resolvedCustomStartTime : null) ?? getScheduleEntryStartTime(entry),
     (shouldUseCustomTime ? resolvedCustomEndTime : null) ?? getScheduleEntryEndTime(entry),
+    options?.namesDays ? entry.date : null,
   );
 }
 

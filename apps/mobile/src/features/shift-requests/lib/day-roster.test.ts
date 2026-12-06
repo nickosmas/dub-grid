@@ -79,6 +79,25 @@ describe("buildDayRoster", () => {
     expect(roster.map((shift) => shift.focusArea)).toEqual([null, null]);
   });
 
+  it("gives the shift the hours most people work and names anyone who works others", () => {
+    const early = entry("Rae Lindqvist", EVENING);
+    early.state = {
+      ...early.state,
+      customStartTime: "14:00",
+      customEndTime: "23:00",
+    } as typeof early.state;
+    early.presentation = { ...early.presentation, startTime: "14:00", endTime: "23:00" };
+    const roster = buildDayRoster(
+      [entry("Grace Kim", EVENING), early, entry("Omar Haddad", EVENING)],
+      "2026-11-19",
+    );
+    const [evening] = roster;
+    const rae = evening?.people.find((person) => person.name === "Rae Lindqvist");
+    expect(evening?.time).toMatch(/^3:00 PM/);
+    expect(rae?.time).toMatch(/^2:00 PM/);
+    expect(evening?.people.filter((person) => person.time == null)).toHaveLength(2);
+  });
+
   it("names the focus area of shifts that share a name", () => {
     const rehab = entry("Ana Cruz", segment(3, "Day Shift", "07:00:00", "15:00:00"));
     rehab.presentation = { ...rehab.presentation, displayFocusAreaName: "Rehab" };

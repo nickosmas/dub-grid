@@ -93,6 +93,6 @@ export function findViewerDay(
       (shiftNames.length > 0 ? shiftNames.join(" + ") : null) ??
       entry.presentation.shiftName ??
       entry.presentation.label,
-    time: getScheduleEntryTimeRange(entry),
+    time: getScheduleEntryTimeRange(entry, { namesDays: true }),
   };
 }

@@ -410,6 +410,38 @@ describe("RequestsScreen", () => {
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/team");
   });
 
+  it("tells the asker in Mine who their request waits on", () => {
+    useLocalSearchParams.mockReturnValue({ tab: "mine" });
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          {
+            id: "req-cover",
+            requesterName: "Alex Kim",
+            requesterShiftDate: "2026-04-18",
+            status: "open",
+            type: "pickup",
+            requesterShiftLabel: "Evening",
+            requesterEmpId: "emp-1",
+            targetEmpId: "emp-4",
+            targetName: "Laura Marshall",
+            absenceTypeId: 4,
+            requesterPresentation: { label: "Evening Shift" },
+          },
+        ],
+        openShifts: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
+  });
+
   it("leaves History out of an empty Mine tab when only other people's requests are there", () => {
     useLocalSearchParams.mockReturnValue({ tab: "mine" });
     useQuery.mockReturnValue({
@@ -1062,7 +1094,7 @@ describe("RequestsScreen", () => {
     // The group's heading, and the call-off's own status beside who asked.
     expect(screen.getAllByText("Pending approval")).toHaveLength(2);
     expect(screen.getByText("Pickups")).toBeInTheDocument();
-    expect(screen.getByText("Swaps awaiting a response")).toBeInTheDocument();
+    expect(screen.getByText("Waiting on a teammate")).toBeInTheDocument();
     expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
     // Only the call-off can be decided; the open swap can only be withdrawn.
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);

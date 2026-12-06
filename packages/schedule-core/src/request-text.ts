@@ -41,6 +41,39 @@ export interface RequestText {
 
 const firstName = (name: string | null) => (name ?? "").trim().split(/\s+/)[0] || "They";
 
+/** One person in the text: their first name, or "you" when they're reading it. */
+interface RequestTextPerson {
+  /** Mid-sentence: "Laura", "you". */
+  name: string;
+  /** Opening a sentence: "Laura", "You". */
+  Name: string;
+  /** "Laura's", "your". */
+  poss: string;
+  /** "Laura is", "you're". */
+  is: string;
+  /** Third person or not: "works" or "work". */
+  verb: (thirdPerson: string, plain: string) => string;
+}
+
+function person(name: string, isViewer: boolean): RequestTextPerson {
+  if (isViewer) {
+    return {
+      name: "you",
+      Name: "You",
+      poss: "your",
+      is: "you're",
+      verb: (_thirdPerson, plain) => plain,
+    };
+  }
+  return {
+    name,
+    Name: name,
+    poss: `${name}'s`,
+    is: `${name} is`,
+    verb: (thirdPerson) => thirdPerson,
+  };
+}
+
 function shiftText(
   state: ScheduleCellState | null | undefined,
   date: string,
@@ -87,18 +120,20 @@ export function describeRequestText(args: {
   resolvers: ShiftChangeResolvers;
   /** Formats when it was asked, in the organization's time zone. */
   formatAsked: (date: Date) => string;
+  /** Which person is reading, so the text calls them "you". */
+  viewer?: "asker" | "other" | null;
 }): RequestText {
   const { mark, request, resolvers, formatAsked } = args;
   const asker = request.requesterName;
   const other = request.targetName ?? "a teammate";
-  const askerFirst = firstName(asker);
-  const otherFirst = firstName(request.targetName);
+  const a = person(firstName(asker), args.viewer === "asker");
+  const o = person(firstName(request.targetName), args.viewer === "other");
   const waiting = (teammate: string) =>
     mark.waitingOn === "manager" ? "awaiting approval" : `waiting for ${teammate}`;
   const at = formatAsked(new Date(request.createdAt));
   const askerShift = shiftText(request.requesterState, request.requesterShiftDate, resolvers);
   // On the asker's own day the times are already shown; the name says which shift on a day with two.
-  const askerShiftName = `${askerFirst}'s ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)}`;
+  const askerShiftName = `${a.poss} ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)}`;
   const absence =
     request.absenceTypeId != null
       ? (resolvers.absenceType(request.absenceTypeId)?.name ?? "absent")
@@ -108,7 +143,7 @@ export function describeRequestText(args: {
     return {
       status: `Call-off (${absence}) · awaiting approval`,
       // Named, since a day can hold two shifts and only one may be called off.
-      body: `If approved, ${askerFirst} is marked ${absence} and the ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)} opens for pickup.`,
+      body: `If approved, ${a.is} marked ${absence} and the ${shiftTitle(request.requesterState, request.requesterShiftDate, resolvers)} opens for pickup.`,
       asked: `Called off ${at}.`,
     };
   }
@@ -122,12 +157,12 @@ export function describeRequestText(args: {
     // The day's own shift is already on screen beside this text; name only the other side.
     const body =
       mark.role === "asker"
-        ? `${askerFirst} would work ${otherFirst}'s ${partnerShift}${partnerOn}. ` +
-          `${otherFirst} would work ${askerShiftName}.`
-        : `${otherFirst} would work ${askerFirst}'s ${askerShift}${askerOn}. ` +
-          `${askerFirst} would work ${otherFirst}'s ${shiftTitle(request.targetState, partnerDate, resolvers)}.`;
+        ? `${a.Name} would work ${o.poss} ${partnerShift}${partnerOn}. ` +
+          `${o.Name} would work ${askerShiftName}.`
+        : `${o.Name} would work ${a.poss} ${askerShift}${askerOn}. ` +
+          `${a.Name} would work ${o.poss} ${shiftTitle(request.targetState, partnerDate, resolvers)}.`;
     return {
-      status: `Swap with ${mark.role === "asker" ? other : asker} · ${waiting(otherFirst)}`,
+      status: `Swap with ${mark.role === "asker" ? other : asker} · ${waiting(o.name)}`,
       body,
       asked: `Asked ${at}.`,
     };
@@ -137,37 +172,37 @@ export function describeRequestText(args: {
   if (mark.role === "volunteer") {
     return {
       status: "Volunteered for an open shift · awaiting approval",
-      body: `${askerFirst} would work ${askerShift}.`,
+      body: `${a.Name} would work ${askerShift}.`,
       asked: `Volunteered ${at}.`,
     };
   }
   if (mark.role === "open-shift") {
     return {
       status: `Claimed by ${other} · awaiting approval`,
-      body: `If approved, ${otherFirst} works this shift.`,
+      body: `If approved, ${o.name} ${o.verb("works", "work")} this shift.`,
       asked: `Opened ${at}.`,
     };
   }
   if (request.targetEmpId == null) {
     return {
       status: "Offered for pickup · waiting for a teammate",
-      body: `${askerFirst} keeps this shift until a claim is approved.`,
+      body: `${a.Name} ${a.verb("keeps", "keep")} this shift until a claim is approved.`,
       asked: `Offered ${at}.`,
     };
   }
 
   const named = request.absenceTypeId != null || request.status === "open";
   if (named) {
-    const shift = mark.role === "asker" ? askerShiftName : `${askerFirst}'s ${askerShift}`;
-    const outcome = `${otherFirst} works ${shift} and ${askerFirst} is ${absence}.`;
+    const shift = mark.role === "asker" ? askerShiftName : `${a.poss} ${askerShift}`;
+    const outcome = `${o.name} ${o.verb("works", "work")} ${shift} and ${a.is} ${absence}.`;
     const status =
       mark.role === "asker"
         ? mark.waitingOn === "manager"
           ? `Pickup by ${other} · awaiting approval`
-          : `Asked ${other} to pick up · waiting for ${otherFirst}`
+          : `Asked ${other} to pick up · waiting for ${o.name}`
         : mark.waitingOn === "manager"
           ? `Picking up ${asker}'s shift · awaiting approval`
-          : `Asked by ${asker} to pick up · waiting for ${otherFirst}`;
+          : `Asked by ${asker} to pick up · waiting for ${o.name}`;
     return {
       status,
       body: `${mark.waitingOn === "manager" ? "If approved" : "If accepted and approved"}, ${outcome}`,
@@ -179,12 +214,12 @@ export function describeRequestText(args: {
   return mark.role === "asker"
     ? {
         status: `Claimed by ${other} · awaiting approval`,
-        body: `If approved, ${otherFirst} works ${askerShiftName}.`,
+        body: `If approved, ${o.name} ${o.verb("works", "work")} ${askerShiftName}.`,
         asked: `Offered ${at}.`,
       }
     : {
         status: `Claiming ${asker}'s shift · awaiting approval`,
-        body: `${otherFirst} would work ${askerShift}.`,
+        body: `${o.Name} would work ${askerShift}.`,
         // A call-off's open shift was opened when the call-off was approved.
         asked: request.parentRequestId != null ? `Opened ${at}.` : `Offered ${at}.`,
       };
@@ -238,10 +273,19 @@ export function describeRequestForViewer(args: {
 }): RequestText | null {
   const mark = requestTextMarkFor(args.request, args.viewerEmpId);
   if (!mark) return null;
+  const { viewerEmpId } = args;
   return describeRequestText({
     mark,
     request: args.request,
     resolvers: args.resolvers,
     formatAsked: args.formatAsked,
+    viewer:
+      viewerEmpId == null
+        ? null
+        : viewerEmpId === args.request.requesterEmpId
+          ? "asker"
+          : viewerEmpId === args.request.targetEmpId
+            ? "other"
+            : null,
   });
 }

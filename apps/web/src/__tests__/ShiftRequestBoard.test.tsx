@@ -534,8 +534,8 @@ describe("ShiftRequestBoard", () => {
     await user.click(screen.getByRole("tab", { name: /to approve/i }));
 
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Pending approval1", "Pickups1", "Swaps awaiting a response1"]);
-    const swapColumn = screen.getByRole("region", { name: /swaps awaiting a response/i });
+    expect(headings).toEqual(["Pending approval1", "Pickups1", "Waiting on a teammate1"]);
+    const swapColumn = screen.getByRole("region", { name: /waiting on a teammate/i });
     expect(swapColumn).toHaveTextContent("Waiting for Bob to respond");
     expect(swapColumn).toHaveTextContent("Cancel request");
     expect(screen.getByRole("region", { name: /pending approval/i })).toHaveTextContent("Approve");

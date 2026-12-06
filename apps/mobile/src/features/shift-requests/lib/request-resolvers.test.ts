@@ -71,6 +71,25 @@ describe("buildRequestResolvers", () => {
     );
   });
 
+  it("names a shift whose default job is unnamed by the shift alone", () => {
+    const shiftOnly = {
+      ...request,
+      requesterPresentation: {
+        ...presentation,
+        segments: [{ ...presentation.segments[0], jobName: null }],
+      },
+    } as MobileShiftRequest;
+    const text = describeRequestForViewer({
+      request: shiftOnly,
+      viewerEmpId: "boss",
+      resolvers: buildRequestResolvers(shiftOnly, bootstrap),
+      formatAsked: () => "Nov 16, 7:00 AM",
+    });
+    expect(text?.body).toBe(
+      "If approved, Laura is marked Sick and the Day Shift opens for pickup.",
+    );
+  });
+
   it("finds nothing it wasn't given", () => {
     const resolvers = buildRequestResolvers(request, null);
     expect(resolvers.segment(99, 8)).toBeNull();

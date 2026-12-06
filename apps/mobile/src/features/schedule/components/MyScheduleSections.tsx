@@ -42,7 +42,6 @@ import {
   RequestWho,
   lowerFirst,
 } from "../../shift-requests/components/RequestTicket";
-import { Button } from "../../../shared/components/Button";
 import { describeShiftRequest } from "@dubgrid/domain";
 import {
   buildAvailableOpenShiftFeed,
@@ -181,24 +180,32 @@ function getRequestTimeRange(
   which: "requester" | "target",
 ): string | null {
   const segments = getRequestSegments(request, which);
+  // On its day, an overnight shift names both days.
+  const date = which === "requester" ? request.requesterShiftDate : request.targetShiftDate;
   const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
   const lastSegmentWithTime =
     [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
 
   if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(firstSegmentWithTime.startTime, lastSegmentWithTime.endTime);
+    return formatScheduleTimeRange(
+      firstSegmentWithTime.startTime,
+      lastSegmentWithTime.endTime,
+      date,
+    );
   }
 
   if (which === "requester") {
     return formatScheduleTimeRange(
       request.requesterState?.customStartTime ?? null,
       request.requesterState?.customEndTime ?? null,
+      date,
     );
   }
 
   return formatScheduleTimeRange(
     request.targetState?.customStartTime ?? null,
     request.targetState?.customEndTime ?? null,
+    date,
   );
 }
 
@@ -802,7 +809,7 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem);
+  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -964,6 +971,7 @@ export function MeHeroCard({
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
+          date={featuredItem?.entry.date ?? null}
           inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
@@ -1175,7 +1183,7 @@ export function UpcomingShiftsSection({
                       const shiftName = getScheduleItemShiftName(item);
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);
-                      const timeRange = getScheduleItemTimeRange(item);
+                      const timeRange = getScheduleItemTimeRange(item, { namesDays: true });
 
                       return (
                         <Fragment key={item.key}>
@@ -1508,33 +1516,33 @@ export function OpenShiftsSection({
                 />
               ) : undefined
             }
-            time={getOpenShiftTimeRange(item.openShift)}
+            time={getOpenShiftTimeRange(item.openShift, { namesDays: true })}
             title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
-            trailing={
-              showsClaim ? (
-                <Button
-                  accessibilityLabel="Claim"
-                  disabled={
+          />
+          {showsClaim && volunteerBlockReason ? (
+            <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
+          ) : null}
+          {showsClaim ? (
+            <RequestCardActions
+              actions={[
+                {
+                  key: "claim",
+                  label: "Claim",
+                  emphasis: "primary",
+                  disabled:
                     Boolean(pendingAction) ||
                     !linkedEmployeeId ||
-                    item.openShift.canVolunteer === false
-                  }
-                  fullWidth={false}
-                  label="Claim"
-                  loading={isVolunteerLoading}
-                  size="sm"
-                  onPress={() => {
+                    item.openShift.canVolunteer === false,
+                  loading: isVolunteerLoading,
+                  onPress: () => {
                     if (item.openShift.canVolunteer === false) {
                       return;
                     }
                     runAction(() => onVolunteer(item.openShift));
-                  }}
-                />
-              ) : null
-            }
-          />
-          {showsClaim && volunteerBlockReason ? (
-            <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
+                  },
+                },
+              ]}
+            />
           ) : null}
           {moreThisDay}
         </>,
@@ -1589,19 +1597,23 @@ export function OpenShiftsSection({
                 label="Pending approval"
                 textColor={mobileColors.warningText}
               />
-            ) : (
-              <Button
-                accessibilityLabel="Claim"
-                disabled={Boolean(pendingAction) || !linkedEmployeeId}
-                fullWidth={false}
-                label="Claim"
-                loading={isClaimLoading}
-                size="sm"
-                onPress={() => runAction(() => onClaim(item.request.id))}
-              />
-            )
+            ) : null
           }
         />
+        {isPendingVolunteerRequest ? null : (
+          <RequestCardActions
+            actions={[
+              {
+                key: "claim",
+                label: "Claim",
+                emphasis: "primary",
+                disabled: Boolean(pendingAction) || !linkedEmployeeId,
+                loading: isClaimLoading,
+                onPress: () => runAction(() => onClaim(item.request.id)),
+              },
+            ]}
+          />
+        )}
         {moreThisDay}
       </>,
     );
