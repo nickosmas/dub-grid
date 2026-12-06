@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDayTimeline,
+  dayTimelineTicks,
+  type DayTimelineCell,
+  type DayTimelineInput,
+} from "./day-timeline";
+
+const DAY_SHIFT = 1;
+const EVENING = 2;
+const NIGHT = 3;
+const DEFAULT_JOB = 100;
+const SUPERVISOR = 101;
+const OFFICE = 102;
+const NURSING = 10;
+const MEMORY = 20;
+const SICK = 7;
+
+const worked = (
+  shiftId: number | null,
+  extra: Partial<DayTimelineCell> = {},
+  jobId = DEFAULT_JOB,
+): DayTimelineCell => ({
+  segments: [{ shiftId, jobId, position: 0, isShiftless: shiftId == null }],
+  ...extra,
+});
+
+function input(
+  cells: Record<string, DayTimelineCell>,
+  overrides: Partial<DayTimelineInput> = {},
+): DayTimelineInput {
+  return {
+    dateKey: "2026-12-06",
+    people: [
+      { id: "maria", name: "Maria Santos", certification: "RN", focusAreaIds: [NURSING] },
+      { id: "leo", name: "Leo Martins", certification: "CNA", focusAreaIds: [MEMORY] },
+    ],
+    viewerEmployeeId: null,
+    cellFor: (employeeId, dateKey) => cells[`${employeeId}_${dateKey}`] ?? null,
+    focusAreas: [
+      { id: NURSING, name: "Skilled Nursing" },
+      { id: MEMORY, name: "Memory Care" },
+    ],
+    shifts: new Map([
+      [DAY_SHIFT, { name: "Day", startTime: "07:00", endTime: "15:00" }],
+      [EVENING, { name: "Evening", startTime: "15:00", endTime: "23:00" }],
+      [NIGHT, { name: "Night", startTime: "23:00", endTime: "07:00" }],
+    ]),
+    jobs: new Map([
+      [DEFAULT_JOB, { name: "Default shift job", shown: false, durationMinutes: null }],
+      [SUPERVISOR, { name: "Supervisor", shown: true, durationMinutes: null }],
+      [OFFICE, { name: "Office", shown: true, durationMinutes: 480 }],
+    ]),
+    absenceNames: new Map([[SICK, "Sick"]]),
+    openShifts: [],
+    nowMinute: null,
+    ...overrides,
+  };
+}
+
+const onlyBar = (model: ReturnType<typeof buildDayTimeline>) => model.areas[0].rows[0].bars;
+
+describe("buildDayTimeline", () => {
+  it("names a shift on its regular hours by its name alone", () => {
+    const model = buildDayTimeline(input({ "maria_2026-12-06": worked(DAY_SHIFT) }));
+    expect(model.areas.map((area) => area.name)).toEqual(["Skilled Nursing"]);
+    expect(onlyBar(model)).toEqual([
+      expect.objectContaining({ kind: "work", start: 420, end: 900, label: "Day" }),
+    ]);
+    expect(model.workingCount).toBe(1);
+    expect(model.onDutyCount).toBeNull();
+  });
+
+  it("adds the job unless it's the default", () => {
+    const model = buildDayTimeline(
+      input({ "maria_2026-12-06": worked(DAY_SHIFT, {}, SUPERVISOR) }),
+    );
+    expect(onlyBar(model)[0].label).toBe("Day · Supervisor");
+  });
+
+  it("shows times only when they differ from the shift's", () => {
+    const model = buildDayTimeline(
+      input({
+        "maria_2026-12-06": worked(DAY_SHIFT, { customStartTime: "09:00", customEndTime: "13:00" }),
+      }),
+    );
+    expect(onlyBar(model)[0]).toMatchObject({
+      start: 540,
+      end: 780,
+      label: "Day · 9:00 AM - 1:00 PM",
+    });
+  });
+
+  it("runs a shift past midnight and stretches the axis to its end", () => {
+    const model = buildDayTimeline(input({ "maria_2026-12-06": worked(NIGHT) }));
+    expect(onlyBar(model)[0]).toMatchObject({ start: 1380, end: 1860, label: "Night" });
+    expect(onlyBar(model)[0].title).toBe("Maria Santos · Night · 11:00 PM - Mon 7:00 AM");
+    expect(model.axisEnd).toBe(1860);
+  });
+
+  it("shows the night before from midnight, as it ends", () => {
+    const model = buildDayTimeline(input({ "maria_2026-12-05": worked(NIGHT) }));
+    expect(onlyBar(model)[0]).toMatchObject({
+      start: 0,
+      end: 420,
+      clippedStart: true,
+      label: "Night · from Sat 11:00 PM",
+    });
+  });
+
+  it("leaves out a shift from the day before that ended by midnight", () => {
+    const model = buildDayTimeline(input({ "maria_2026-12-05": worked(EVENING) }));
+    expect(model.areas).toEqual([]);
+    expect(model.workingCount).toBe(0);
+  });
+
+  it("draws an absence that cut a shift short beside it, without the cut as own hours", () => {
+    const model = buildDayTimeline(
+      input({
+        "maria_2026-12-06": worked(DAY_SHIFT, {
+          customEndTime: "11:00",
+          restOfDayAbsenceTypeId: SICK,
+          restOfDayAbsenceStartTime: "11:00",
+          restOfDayAbsenceEndTime: "15:00",
+        }),
+      }),
+    );
+    expect(onlyBar(model)).toEqual([
+      expect.objectContaining({ kind: "work", start: 420, end: 660, label: "Day" }),
+      expect.objectContaining({
+        kind: "absence",
+        start: 660,
+        end: 900,
+        label: "Sick · 11:00 AM - 3:00 PM",
+      }),
+    ]);
+  });
+
+  it("draws an absence before a shift someone arrived late to", () => {
+    const model = buildDayTimeline(
+      input({
+        "maria_2026-12-06": worked(DAY_SHIFT, {
+          customStartTime: "10:00",
+          restOfDayAbsenceTypeId: SICK,
+          restOfDayAbsenceStartTime: "07:00",
+          restOfDayAbsenceEndTime: "10:00",
+        }),
+      }),
+    );
+    expect(onlyBar(model).map((bar) => [bar.kind, bar.start, bar.end, bar.label])).toEqual([
+      ["work", 600, 900, "Day"],
+      ["absence", 420, 600, "Sick · 7:00 AM - 10:00 AM"],
+    ]);
+  });
+
+  it("puts work with no set hours in its own group, naming its area", () => {
+    const model = buildDayTimeline(input({ "leo_2026-12-06": worked(null, {}, OFFICE) }));
+    expect(model.areas).toEqual([]);
+    expect(model.noSetHours).toEqual([
+      expect.objectContaining({ name: "Leo Martins", text: "Office · 8h · Memory Care" }),
+    ]);
+    expect(model.workingCount).toBe(1);
+  });
+
+  it("adds an open shift to its area after the people who start with it", () => {
+    const model = buildDayTimeline(
+      input(
+        { "maria_2026-12-06": worked(EVENING) },
+        {
+          openShifts: [
+            {
+              id: "o1",
+              date: "2026-12-06",
+              focusAreaId: NURSING,
+              shiftIds: [EVENING],
+              jobIds: [DEFAULT_JOB],
+              customStartTime: null,
+              customEndTime: null,
+              calledOffBy: "Ana Ruiz",
+            },
+            {
+              id: "o2",
+              date: "2026-12-07",
+              focusAreaId: NURSING,
+              shiftIds: [DAY_SHIFT],
+              customStartTime: null,
+              customEndTime: null,
+            },
+          ],
+        },
+      ),
+    );
+    const rows = model.areas[0].rows;
+    expect(rows.map((row) => row.kind)).toEqual(["person", "open"]);
+    expect(rows[1].bars[0].label).toBe("Open Evening shift · Ana Ruiz called off");
+    expect(model.areas[0].headcount).toBe(1);
+    expect(model.openShiftCount).toBe(1);
+  });
+
+  it("counts who is on duty now and fades what's over, on today", () => {
+    const model = buildDayTimeline(
+      input(
+        {
+          "maria_2026-12-06": worked(DAY_SHIFT),
+          "leo_2026-12-05": worked(NIGHT),
+        },
+        { nowMinute: 640, viewerEmployeeId: "maria" },
+      ),
+    );
+    expect(model.onDutyCount).toBe(1);
+    expect(model.areas.map((area) => [area.name, area.onDutyCount])).toEqual([
+      ["Skilled Nursing", 1],
+      ["Memory Care", 0],
+    ]);
+    expect(model.areas[0].rows[0]).toMatchObject({ name: "You", isYou: true, onDuty: true });
+    expect(model.areas[1].rows[0].bars[0].past).toBe(true);
+    expect(model.workingCount).toBe(2);
+  });
+
+  it("drops areas the viewer filtered away", () => {
+    const model = buildDayTimeline(
+      input(
+        { "maria_2026-12-06": worked(DAY_SHIFT), "leo_2026-12-06": worked(DAY_SHIFT) },
+        { focusAreas: [{ id: MEMORY, name: "Memory Care" }] },
+      ),
+    );
+    expect(model.areas.map((area) => area.name)).toEqual(["Memory Care"]);
+    expect(model.workingCount).toBe(1);
+  });
+
+  it("is empty on a day nobody works", () => {
+    const model = buildDayTimeline(input({}));
+    expect(model).toMatchObject({ areas: [], noSetHours: [], workingCount: 0, axisEnd: 1440 });
+  });
+});
+
+describe("dayTimelineTicks", () => {
+  it("marks every two hours and names the next day at its midnight", () => {
+    const ticks = dayTimelineTicks("2026-12-06", 1860);
+    expect(ticks[0]).toEqual({ minute: 0, label: "12 AM" });
+    expect(ticks[4]).toEqual({ minute: 480, label: "8 AM" });
+    expect(ticks.find((tick) => tick.minute === 1440)?.label).toBe("Mon 12 AM");
+    expect(ticks.at(-1)?.minute).toBe(1800);
+  });
+});
