@@ -65,6 +65,7 @@ import {
   WeekNavigatorHeader,
 } from "../components/WeekNavigatorHeader";
 import { ScheduleChangesLine } from "../components/ScheduleChanges";
+import { getMeHeroHeading } from "../lib/hero-status";
 import { SplitShiftBadge } from "../components/SplitShift";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
@@ -1738,6 +1739,26 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ]}
         >
           <ScheduleChangesLine />
+          {!isMeScheduleEmpty ? (
+            <ShiftCoverRequestsSection
+              linkedEmployeeId={linkedEmployee?.id ?? null}
+              pendingAction={pendingAction}
+              onRespond={(requestId, accept) => {
+                if (!linkedEmployee?.id) {
+                  return;
+                }
+
+                runRequestAction(requestId, {
+                  action: "respond",
+                  empId: linkedEmployee.id,
+                  accept,
+                });
+              }}
+              requests={meRequestSections.coverRequests}
+              requestsError={requestsQuery.error}
+              todayDate={todayDate}
+            />
+          ) : null}
           {homeSplit.split && hasScheduledWeekDay ? null : (
             <MeHeroCard
               currentDate={todayDate}
@@ -1750,67 +1771,53 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               status={meHeroState.status}
               showPastChanges={showPastChanges}
               surface
+              heading={getMeHeroHeading(
+                meHeroState.status,
+                !isMeScheduleEmpty &&
+                  !requestsQuery.error &&
+                  meRequestSections.coverRequests.length > 0,
+              )}
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
               }
             />
           )}
           {!isMeScheduleEmpty ? (
-            <>
-              <ShiftCoverRequestsSection
-                linkedEmployeeId={linkedEmployee?.id ?? null}
-                pendingAction={pendingAction}
-                onRespond={(requestId, accept) => {
-                  if (!linkedEmployee?.id) {
-                    return;
-                  }
+            <OpenShiftsSection
+              linkedEmployeeId={linkedEmployee?.id ?? null}
+              pendingAction={pendingAction}
+              now={now}
+              onClaim={(requestId) => {
+                if (!linkedEmployee?.id) {
+                  return;
+                }
 
-                  runRequestAction(requestId, {
-                    action: "respond",
-                    empId: linkedEmployee.id,
-                    accept,
-                  });
-                }}
-                requests={meRequestSections.coverRequests}
-                requestsError={requestsQuery.error}
-                todayDate={todayDate}
-              />
-              <OpenShiftsSection
-                linkedEmployeeId={linkedEmployee?.id ?? null}
-                pendingAction={pendingAction}
-                now={now}
-                onClaim={(requestId) => {
-                  if (!linkedEmployee?.id) {
-                    return;
-                  }
+                runRequestAction(requestId, {
+                  action: "claim",
+                  claimerEmpId: linkedEmployee.id,
+                });
+              }}
+              onVolunteer={(openShift) => {
+                if (!linkedEmployee?.id) {
+                  return;
+                }
 
-                  runRequestAction(requestId, {
-                    action: "claim",
-                    claimerEmpId: linkedEmployee.id,
-                  });
-                }}
-                onVolunteer={(openShift) => {
-                  if (!linkedEmployee?.id) {
-                    return;
-                  }
-
-                  runRequestAction(openShift.id, {
-                    action: "volunteer_open_shift",
-                    empId: linkedEmployee.id,
-                    shiftDate: openShift.date,
-                    focusAreaId: openShift.focusAreaId,
-                    state: openShift.state,
-                  });
-                }}
-                onSeeAll={() => router.push("/(tabs)/requests")}
-                openShifts={meOpenShifts}
-                requests={meRequestSections.openShiftRequests}
-                requestsError={requestsQuery.error}
-                scheduleEntries={scheduleEntries}
-                timeZone={timeZone}
-                openShiftVisibility={openShiftVisibility}
-              />
-            </>
+                runRequestAction(openShift.id, {
+                  action: "volunteer_open_shift",
+                  empId: linkedEmployee.id,
+                  shiftDate: openShift.date,
+                  focusAreaId: openShift.focusAreaId,
+                  state: openShift.state,
+                });
+              }}
+              onSeeAll={() => router.push("/(tabs)/requests")}
+              openShifts={meOpenShifts}
+              requests={meRequestSections.openShiftRequests}
+              requestsError={requestsQuery.error}
+              scheduleEntries={scheduleEntries}
+              timeZone={timeZone}
+              openShiftVisibility={openShiftVisibility}
+            />
           ) : null}
           {hasScheduledWeekDay ? (
             <UpcomingShiftsSection

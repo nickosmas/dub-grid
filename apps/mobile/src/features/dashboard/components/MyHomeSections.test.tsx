@@ -175,6 +175,8 @@ describe("MyHomeSections", () => {
     expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-14")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-15")).toBeInTheDocument();
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
+    // With nothing to answer the shift card leads alone, with no heading.
+    expect(screen.queryByText("Up next")).not.toBeInTheDocument();
   });
 
   it("leaves shifts taken off, past or later, out of the week", () => {
@@ -289,7 +291,14 @@ describe("MyHomeSections", () => {
       />,
     );
 
-    expect(screen.getByText("Needs your response")).toBeInTheDocument();
+    const needs = screen.getByText("Needs your response");
+    // The ask comes first, and the shift under it gets its own heading.
+    const upNext = screen.getByText("Up next");
+    expect(needs.compareDocumentPosition(upNext) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      upNext.compareDocumentPosition(screen.getByTestId("me-hero-card")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(screen.getByText("Accept"));
     expect(runRequestAction).toHaveBeenCalledWith("request-cover-1", {
       action: "respond",
