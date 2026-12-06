@@ -42,6 +42,8 @@ const TECHNICAL_METADATA_KEYS = new Set<string>([
   "before",
   "after",
   "fields",
+  // a shift change alert's days, shown as Before and After cards (item 63)
+  "changes",
   // already rendered via dedicated UI affordances
   "actionUrl",
   "actionLabel",

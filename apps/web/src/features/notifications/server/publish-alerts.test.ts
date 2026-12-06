@@ -138,11 +138,15 @@ describe("notifyPublishedShiftChanges", () => {
     expect(message).toMatch(
       /^Tue, Oct 20: Day Shift .* → No shift\nThu, Oct 22: Day Shift .* → Night Shift/,
     );
-    expect(metadata).toEqual({
+    expect(metadata).toMatchObject({
       date: "2026-10-20",
       dates: ["2026-10-20", "2026-10-22"],
       publishHistoryId: "history-1",
     });
+    expect((metadata?.changes as { date: string }[]).map((day) => day.date)).toEqual([
+      "2026-10-20",
+      "2026-10-22",
+    ]);
     expect(email?.details).toHaveLength(4);
     expect(JSON.stringify(sent())).not.toContain(PUBLISHER);
   });

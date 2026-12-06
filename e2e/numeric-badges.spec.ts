@@ -18,7 +18,9 @@ const port = process.env.PORT || 3000;
 const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN || "localhost";
 const organizationOrigin = `http://ardenwood.${baseDomain}:${port}`;
 
-const routes = ["/alerts", "/schedule", "/people"] as const;
+// Not /alerts: it carries no count, and opening it marks the seeded unread
+// alert seen, which would empty the bell before the routes after it.
+const routes = ["/schedule", "/people"] as const;
 const themes = ["light", "dark"] as const;
 const viewports = [
   { name: "desktop", width: 1440, height: 900 },
@@ -91,8 +93,8 @@ async function measureBadges(
 
 test("numeric badges keep one pill contract across values, themes, and zoom", async ({ page }) => {
   test.slow();
-  // The seed leaves the inbox empty, and the Alerts page and the header bell
-  // only draw a count for an unread alert.
+  // The seed leaves the inbox empty, and the header bell only draws a count
+  // for an unread alert.
   await ensureLocalUnreadAlert(QA_SUPER_ADMIN_EMAIL, "ardenwood");
   await loginAsQaSuperAdmin(page);
 

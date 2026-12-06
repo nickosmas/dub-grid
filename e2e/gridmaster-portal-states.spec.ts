@@ -51,7 +51,7 @@ test.describe("gridmaster portal states", () => {
         marker: (c) => c.getByRole("heading", { name: "Compliance Oversight" }),
       },
       { item: "Audit Log", marker: (c) => c.getByRole("heading", { name: "Audit log" }) },
-      { item: "Alerts", marker: (c) => c.getByText("Inbox") },
+      { item: "Alerts", marker: (c) => c.getByRole("heading", { name: "Alerts", exact: true }) },
       { item: "Security", marker: (c) => c.getByRole("heading", { name: "Security Oversight" }) },
     ]);
 

@@ -104,6 +104,20 @@ const MAX_EMAILS_PER_HOUR = 10;
  */
 const MAX_SECURITY_EMAILS_PER_HOUR = 20;
 
+/**
+ * Push data carries the alert's metadata for routing, but a push payload is
+ * capped at 4 KB, so the Before and After a shift change keeps for Alerts
+ * (item 63) stays out of it.
+ */
+function pushData(
+  notificationId: string | null,
+  type: string,
+  metadata: Record<string, unknown>,
+): Record<string, unknown> {
+  const { changes: _changes, ...routing } = metadata;
+  return { notificationId, type, ...routing };
+}
+
 function getServiceClient() {
   const url = getSupabaseUrl();
   const key = getSupabaseSecretKey();
@@ -196,11 +210,7 @@ export async function sendNotification(
       {
         title,
         body: message,
-        data: {
-          notificationId: insertedNotificationId,
-          type,
-          ...metadata,
-        },
+        data: pushData(insertedNotificationId, type, metadata),
       },
       { accountWide: isAccountWidePushType(type) },
     );
@@ -346,7 +356,7 @@ export async function sendNotificationsToMany(
         {
           title: item.title,
           body: item.message,
-          data: { notificationId: notificationIdFor.get(item.userId) ?? null, type, ...metadata },
+          data: pushData(notificationIdFor.get(item.userId) ?? null, type, metadata),
         },
         { accountWide: isAccountWidePushType(type) },
       );

@@ -176,7 +176,6 @@ const documentedHeavyWeightCounts = {
 };
 
 const documentedUppercaseStyleCounts = {
-  "app/(app)/alerts/AlertsInboxPage.tsx": 1,
   "components/MobileDayView.tsx": 2,
   "components/PillTimeEditor.tsx": 2,
   "components/ScheduleOperationModal.tsx": 1,
