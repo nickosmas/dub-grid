@@ -89,13 +89,15 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       `includeArchived` (which keeps its meaning for older phone builds and
       today's tests). _Done when:_ a route test shows `"all"` applies no
       `archived_at` filter and the old values still filter as before.
-- [ ] **Step 3 - Shift change alerts carry their days** -
+- [x] **Step 3 - Shift change alerts carry their days** -
       `buildShiftChangeAlert` adds `changes: [{ date, change }]` to metadata
       only when `showDetails` is true; `changes` joins the technical keys in
-      `notification-metadata.ts` so no surface prints it as a detail line.
+      `notification-metadata.ts` so no surface prints it as a detail line, and
+      the sender leaves it out of push data (a push payload is capped at 4 KB).
       _Done when:_ `shift-change-alert` tests show `changes` present with
-      details on and absent with them off, and a metadata test shows it never
-      appears as a detail line for either audience.
+      details on and absent with them off, a metadata test shows it never
+      appears as a detail line for either audience, and a sender test shows
+      it never reaches push data.
 - [ ] **Step 4 - The toolbar and bulk controls go** - `InboxView` loses the
       toolbar, facets, filters, selection, bulk actions, Mark all read and the
       per-row archive / read controls; it loads with `archived: "all"`, and

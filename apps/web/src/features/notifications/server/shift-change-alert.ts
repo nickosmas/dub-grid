@@ -17,7 +17,8 @@ export interface ShiftChangeAlert {
   title: string;
   /** The inbox row and the push body: the compact form, one line per day. */
   message: string;
-  metadata: { date: string; dates: string[]; publishHistoryId: string };
+  /** `changes` rides along only when staff may see what changed, so Alerts can show Before and After. */
+  metadata: { date: string; dates: string[]; publishHistoryId: string; changes?: ChangedDay[] };
   email: {
     intro: string;
     details: NotificationEmailDetail[];
@@ -103,10 +104,11 @@ export function buildShiftChangeAlert(input: {
         .join("\n")
     : summary;
 
-  const metadata = {
+  const metadata: ShiftChangeAlert["metadata"] = {
     date: days[0]!.date,
     dates: days.map((day) => day.date),
     publishHistoryId: input.publishHistoryId,
+    ...(input.showDetails ? { changes: days } : {}),
   };
   const action = resolveAlertDestination({ type: "shift_change", metadata }) ?? undefined;
 

@@ -121,6 +121,20 @@ describe("sendNotificationsToMany", () => {
     sendMobilePushNotifications.mockResolvedValue(undefined);
   });
 
+  it("keeps a shift change's days out of the push payload", async () => {
+    person("user-0");
+    await sendNotificationsToMany(ORG, "shift_change", [
+      {
+        ...alertFor("user-0"),
+        metadata: { date: "2026-10-22", changes: [{ date: "2026-10-22", change: {} }] },
+      },
+    ]);
+
+    const data = sendMobilePushNotifications.mock.calls[0]![2].data as Record<string, unknown>;
+    expect(data).toMatchObject({ notificationId: "n-0", type: "shift_change", date: "2026-10-22" });
+    expect(data).not.toHaveProperty("changes");
+  });
+
   it("reads each fact once for everyone, however many people (F-146)", async () => {
     const ids = Array.from({ length: 40 }, (_, index) => `user-${index}`);
     for (const id of ids) person(id);

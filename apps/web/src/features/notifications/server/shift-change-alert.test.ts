@@ -56,7 +56,12 @@ describe("buildShiftChangeAlert", () => {
       title: "Your schedule for Thu, Oct 22 changed",
       message:
         "Thu, Oct 22: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs) → Day Shift · Registered Nurse · Memory Care · 7:00 AM - 3:00 PM (8 hrs)",
-      metadata: { date: "2026-10-22", dates: ["2026-10-22"], publishHistoryId: "h-1" },
+      metadata: {
+        date: "2026-10-22",
+        dates: ["2026-10-22"],
+        publishHistoryId: "h-1",
+        changes: [moved],
+      },
       email: {
         intro: "The latest published schedule changed these days for you.",
         details: [
@@ -151,6 +156,7 @@ describe("buildShiftChangeAlert", () => {
       action: { label: "Open schedule", href: "/schedule?date=2026-10-20" },
     });
     expect(JSON.stringify(alert)).not.toMatch(/Day Shift|Skilled Nursing/);
+    expect(alert?.metadata).not.toHaveProperty("changes");
   });
 
   it("sends nothing when no day changed", () => {
