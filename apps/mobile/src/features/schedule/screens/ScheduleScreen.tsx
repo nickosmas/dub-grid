@@ -90,6 +90,7 @@ import {
 } from "../../../shared/lib/mobile-query-keys";
 import { useMobileContentState } from "../../../shared/hooks/useMobileContentState";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
+import { usePrefetchAdjacentHomeWeeks } from "../../dashboard/hooks/usePrefetchAdjacentHomeWeeks";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileMotion, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
@@ -625,9 +626,25 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // Paging to another week serves the old week's data as a placeholder until
   // the new one arrives. Filtered to the new dates that is an empty week, so
   // every empty state fired for a beat on each page; the skeleton holds the
-  // page instead until the fetch settles.
+  // page instead until every read of the week settles, shiftmates included,
+  // and the header shows no figure from the week before.
   const isRangeSwitching =
-    scheduleQuery.isPlaceholderData || (canLoadRequests && requestsQuery.isPlaceholderData);
+    scheduleQuery.isPlaceholderData ||
+    (canLoadRequests && requestsQuery.isPlaceholderData) ||
+    (canLoadMeTeamSchedule && meTeamScheduleQuery.isPlaceholderData);
+  // The weeks either side of Home's are fetched once it lands, so the stepper
+  // finds the whole week in cache.
+  usePrefetchAdjacentHomeWeeks({
+    accessToken: isTeamScope ? null : accessToken,
+    range,
+    reads: { mySchedule: true, teamSchedule: canLoadMeTeamSchedule, requests: canLoadRequests },
+    ready: hasBootstrap,
+    currentLoaded:
+      scheduleQuery.data !== undefined &&
+      !isRangeSwitching &&
+      (!canLoadRequests || requestsQuery.data !== undefined) &&
+      (!canLoadMeTeamSchedule || meTeamScheduleQuery.data !== undefined),
+  });
   // Gated like a first load, so a quick page holds a blank beat, not a flash.
   const showRangeSkeleton = useSkeletonGate(isRangeSwitching);
   const linkedEmployee = bootstrapQuery.data?.linkedEmployee ?? null;
@@ -1407,7 +1424,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
 
   const meStickyHeader = !isTeamScope ? (
     <WeekNavigatorHeader
-      hoursLabel={formatScheduledHours(meWeeklyHours)}
+      hoursLabel={isRangeSwitching ? null : formatScheduledHours(meWeeklyHours)}
+      loading={isRangeSwitching}
       range={range}
       timeZone={timeZone}
       todayDate={todayDate}
@@ -1891,7 +1909,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           null
         }
         hour={Number(getCurrentTimeValue(now, timeZone).slice(0, 2))}
-        hours={meWeeklyHours?.scheduledHours ?? 0}
+        hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
+        loading={isRangeSwitching}
         range={range}
         shiftCount={countScheduledShifts(activeEntries)}
         sideColumn={sideColumn}
@@ -1910,7 +1929,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     !isTeamScope && homeSplit.split && !homeMonthView ? (
       <View style={styles.duoWeekFigure}>
         <HomeGlassWeek
-          hours={meWeeklyHours?.scheduledHours ?? 0}
+          hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
+          loading={isRangeSwitching}
           range={range}
           shiftCount={countScheduledShifts(activeEntries)}
           timeZone={timeZone}
@@ -2077,7 +2097,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                   onVisibleMonthChange={homeMonth.setVisibleMonth}
                 />
               </View>
-            ) : homeWeekEmpty ? (
+            ) : homeWeekEmpty || isRangeSwitching ? (
+              // The list holds the skeleton while the week switches; no pane
+              // beside it showing the week before.
               listScreen
             ) : (
               <SplitView
