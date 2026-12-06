@@ -51,6 +51,8 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
 3. [x] Request page title and the Working list.
 4. [x] Claim under the ticket, full width.
 5. [x] The request's people highlighted and tagged in the Working list.
+6. [x] Mine shows "Waiting for Diane to respond" on a request its teammate
+       hasn't answered; only managers saw it before.
 
 ## Verify
 

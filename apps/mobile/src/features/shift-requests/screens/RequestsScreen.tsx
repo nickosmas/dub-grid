@@ -1574,8 +1574,9 @@ export function RequestCard({
     );
   }
 
+  // Everyone but the person asked sees who it waits on; they see the answers.
   const awaitingNote =
-    canApprove && awaitingRecipient && request.targetName ? (
+    awaitingRecipient && request.targetName && request.targetEmpId !== linkedEmployeeId ? (
       <Text style={styles.awaitingNote}>{describeAwaitingRecipient(request.targetName)}</Text>
     ) : null;
   const todayDate = getIsoDateInTimeZone(now, timeZone);

@@ -410,6 +410,38 @@ describe("RequestsScreen", () => {
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/team");
   });
 
+  it("tells the asker in Mine who their request waits on", () => {
+    useLocalSearchParams.mockReturnValue({ tab: "mine" });
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          {
+            id: "req-cover",
+            requesterName: "Alex Kim",
+            requesterShiftDate: "2026-04-18",
+            status: "open",
+            type: "pickup",
+            requesterShiftLabel: "Evening",
+            requesterEmpId: "emp-1",
+            targetEmpId: "emp-4",
+            targetName: "Laura Marshall",
+            absenceTypeId: 4,
+            requesterPresentation: { label: "Evening Shift" },
+          },
+        ],
+        openShifts: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
+  });
+
   it("leaves History out of an empty Mine tab when only other people's requests are there", () => {
     useLocalSearchParams.mockReturnValue({ tab: "mine" });
     useQuery.mockReturnValue({
