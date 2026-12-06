@@ -884,10 +884,6 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
   // pick it shows the first request in the tab.
   const split = useSplitLayout();
   const foldEntering = useFoldEntering(split !== null);
-  const pageStackOptions = useMemo(
-    () => createDetailStackOptions(mobileColors, "Request"),
-    [mobileColors],
-  );
   const [pickedRequestId, setPickedRequestId] = useState<string | null>(null);
   const tabRequests = useMemo((): MobileShiftRequest[] => {
     if (activeTab === "available") {
@@ -934,6 +930,23 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
     [mobileColors, showsSplit],
   );
   const pageRequestId = page ? (Array.isArray(params.id) ? params.id[0] : params.id) : null;
+  const pageRequest = useMemo(
+    () =>
+      pageRequestId
+        ? ([...requests, ...historyRequests].find((request) => request.id === pageRequestId) ??
+          null)
+        : null,
+    [historyRequests, pageRequestId, requests],
+  );
+  // The request's kind is the page's native large title, collapsing into the
+  // bar as it scrolls, as People's pages read.
+  const pageTitle = pageRequest
+    ? describeShiftRequestPill(pageRequest.type, "open").label
+    : "Request";
+  const pageStackOptions = useMemo(
+    () => createDetailStackOptions(mobileColors, pageTitle, { largeTitle: true }),
+    [mobileColors, pageTitle],
+  );
   // Opening the Duo on a request's page goes back to the list with it picked.
   useEffect(() => {
     if (pageRequestId && split) {
@@ -1089,9 +1102,6 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
     </>
   );
 
-  const pageRequest = pageRequestId
-    ? ([...requests, ...historyRequests].find((request) => request.id === pageRequestId) ?? null)
-    : null;
   const pageScreen = (
     <Screen
       bottomPaddingMode="tabbed"
@@ -1102,6 +1112,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
       {pageRequest ? (
         <RequestDetail
           heading={describeRequestHeading(pageRequest, linkedEmployeeId)}
+          titleInHeader
           card={
             <RequestCard
               variant="detail"

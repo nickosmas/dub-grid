@@ -363,10 +363,14 @@ export function buildAvailableOpenShiftFeed(input: {
   );
   const openShiftRequests = input.requests
     .filter((request) => {
+      // Only a shift offered to everyone can be taken from here: never your
+      // own, even when you see every open shift, and never a pickup asked of
+      // one teammate, which waits on their answer.
       if (
         request.type !== "pickup" ||
         request.status !== "open" ||
-        (!showAll && request.requesterEmpId === input.linkedEmployeeId)
+        request.targetEmpId != null ||
+        request.requesterEmpId === input.linkedEmployeeId
       ) {
         return false;
       }

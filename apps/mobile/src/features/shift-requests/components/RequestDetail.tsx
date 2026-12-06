@@ -40,6 +40,7 @@ export function RequestDetail({
   viewerEmpId,
   now,
   timeZone,
+  titleInHeader = false,
 }: {
   request: MobileShiftRequest;
   /** Who asked and what, its kind and status above. */
@@ -49,6 +50,8 @@ export function RequestDetail({
   viewerEmpId: string | null;
   now: Date;
   timeZone: string | null | undefined;
+  /** The page's native bar holds the title; the page shows only what's under it. */
+  titleInHeader?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -69,7 +72,15 @@ export function RequestDetail({
   return (
     <View style={styles.page}>
       <View style={styles.heading}>
-        <PaneTitle eyebrow={heading.eyebrow} title={heading.title} />
+        {titleInHeader ? (
+          heading.eyebrow ? (
+            <AppText tone="secondary" variant="meta">
+              {heading.eyebrow}
+            </AppText>
+          ) : null
+        ) : (
+          <PaneTitle eyebrow={heading.eyebrow} title={heading.title} />
+        )}
         <AppText tone="secondary" variant="body">
           {heading.subtitle}
         </AppText>
@@ -77,7 +88,11 @@ export function RequestDetail({
       {text ? (
         // The app's info banner, icon included, as every notice is drawn.
         text.body ? (
-          <StatusBanner body={`${text.body} ${text.asked}`} title="What happens next" tone="info" />
+          <StatusBanner
+            body={`${text.body}\n${text.asked}`}
+            title="What happens next"
+            tone="info"
+          />
         ) : (
           <StatusBanner title={text.asked} tone="info" />
         )
