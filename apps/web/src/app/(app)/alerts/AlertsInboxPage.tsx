@@ -39,7 +39,7 @@ import { ButtonLoading } from "@/components/ButtonSpinner";
 
 const PAGE_SIZE = 25;
 
-// Every alert, newest first: the page is a record of what happened (item 62).
+// Every alert, newest first: the page is a record of what happened (item 63).
 const LIST_QUERY: NotificationSearchParams = { limit: PAGE_SIZE, archived: "all", sort: "desc" };
 
 interface ChangedDay {

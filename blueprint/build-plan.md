@@ -1423,7 +1423,18 @@
         days outside the month shaded. Clicking a day opens its shift card in
         a popup. Coverage by focus area, Open gaps and Recent activity stay in
         2 Weeks. Design: M2 on the canvas (owner, 2026-12-02).
-- [ ] 62. **Alerts say what happened** - the alerts page stops reading like
+- [x] 62. **Schedule changes are news** - a published change to your own
+      shifts is told once and then goes quiet (owner, 2026-12-05). Home on
+      the phone and the web opens with "Your schedule changed" (how many
+      days, who published, when) until you open What changed: each changed
+      shift with each field that moved and what it was, new shifts as
+      Added, removed ones as Removed. Opening it marks it seen on every
+      device (migration 156, `schedule_change_views`). The shift itself
+      says what each field was under what it is now. Change pills, the
+      Scheduled status, the What changed button, the stack icon and removed
+      shifts on Home go; the status line reads only Upcoming, On duty or
+      Away. Design: "Schedule changes, from first principles" canvas.
+- [ ] 63. **Alerts say what happened** - the alerts page stops reading like
       mail. It lists what happened, newest first, grouped Today, Yesterday
       and Earlier, each row going to its subject, with shift changes opening
       to Before and After; requests arrive as alerts and open the request.
@@ -1436,17 +1447,17 @@
       the web nav and on the mobile Home tab, and drops only when answered.
       For staff the pending count is only swaps waiting on their answer.
       Owner decisions, 2026-12-05.
-  - [ ] 62a. **Web Alerts page** - the grouped list replaces the toolbar;
+  - [ ] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
         the new-since-last-look dot; Show older; shift changes open to Before
         and After in place.
-  - [ ] 62b. **Web bell** - the count is what's new since you last opened
+  - [ ] 63b. **Web bell** - the count is what's new since you last opened
         it; the menu shows the latest alerts and View all alerts, with no
         Mark all read.
-  - [ ] 62c. **Pending count** - one shared count of what needs you, from
+  - [ ] 63c. **Pending count** - one shared count of what needs you, from
         the same builder as the Dashboard's queue (moved out of
         `ActionQueueCard.tsx` into a shared package), shown beside Dashboard
         in the web nav. Managers: requests to approve, urgent open shifts and
         unpublished changes; staff: swaps waiting on their answer.
-  - [ ] 62d. **Mobile** - the Alerts screen gets the same grouped list and
+  - [ ] 63d. **Mobile** - the Alerts screen gets the same grouped list and
         dot, the header bell counts what's new, and the Home tab badge counts
         what needs you.

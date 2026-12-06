@@ -107,7 +107,7 @@ const MAX_SECURITY_EMAILS_PER_HOUR = 20;
 /**
  * Push data carries the alert's metadata for routing, but a push payload is
  * capped at 4 KB, so the Before and After a shift change keeps for Alerts
- * (item 62) stays out of it.
+ * (item 63) stays out of it.
  */
 function pushData(
   notificationId: string | null,

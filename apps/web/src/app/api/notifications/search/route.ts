@@ -22,7 +22,7 @@ const searchBodySchema = z.object({
   category: z.string().nullable().optional(),
   priority: z.enum(["low", "normal", "high", "critical"]).nullable().optional(),
   includeArchived: z.boolean().optional(),
-  // The alerts page lists every alert, archived or not (item 62). Older phone
+  // The alerts page lists every alert, archived or not (item 63). Older phone
   // builds still send includeArchived, which keeps its meaning.
   archived: z.literal("all").optional(),
   search: z.string().nullable().optional(),

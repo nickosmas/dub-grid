@@ -134,7 +134,7 @@ test.describe("alerts from the header bell", () => {
   });
 });
 
-// The page is a record of what happened (item 62): day groups, and a dot on
+// The page is a record of what happened (item 63): day groups, and a dot on
 // what was new when you arrived, which the page then marks seen. The search
 // and the mark are pinned so seeded alerts stay untouched.
 test.describe("alerts as a record", () => {

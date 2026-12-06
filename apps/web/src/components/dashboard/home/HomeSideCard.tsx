@@ -6,7 +6,6 @@ import { getHeroBackgroundCss } from "@dubgrid/design-tokens";
 import Link from "next/link";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
-import ChangeTag from "./ChangeTag";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 /** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
@@ -62,7 +61,6 @@ const INK_FAINT = "rgba(255, 255, 255, 0.5)";
 const CONTROL_BORDER = "1px solid rgba(255, 255, 255, 0.28)";
 const CONTROL_FILL = "rgba(255, 255, 255, 0.12)";
 /** A changed or new day reads as a dot in the Month legend's colors, not a chip. */
-const CHANGE_TAGS = new Set(["Changed", "New"]);
 
 function NoteMark({ size }: { size: number }) {
   return (
@@ -97,14 +95,7 @@ const controlStyle: CSSProperties = {
   justifyContent: "center",
 };
 
-function RowLine({
-  line,
-  tag,
-}: {
-  line: HomeWeekRow["lines"][number];
-  /** The row's New or Changed, after the shift's name. */
-  tag?: ReactNode;
-}) {
+function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
   if (line.kind === "absence") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -156,7 +147,6 @@ function RowLine({
           {line.struck ? <span className="sr-only">Removed: </span> : null}
           {line.title}
         </span>
-        {tag}
       </span>
       <span
         className="dg-tabular-nums"
@@ -231,21 +221,6 @@ function WeekRow({
   pickDate: string | null;
   onPick?: (dateKey: string) => void;
 }) {
-  const changes = row.tags.filter((tag) => CHANGE_TAGS.has(tag.label));
-  const changeTags =
-    changes.length > 0 ? (
-      <>
-        {changes.map((tag) => (
-          <ChangeTag
-            key={tag.label}
-            label={tag.label}
-            tone={tag.tone === "green" ? "green" : "amber"}
-          />
-        ))}
-      </>
-    ) : null;
-  // The tag follows the first shift's name; a day of absences only shows it with the other tags.
-  const changeLine = changeTags ? row.lines.findIndex((line) => line.kind === "shift") : -1;
   // Only the shift the card shows is lit: the current or next one by default.
   const wash = picked ? "rgba(255, 255, 255, 0.24)" : "transparent";
   const pickable = Boolean(onPick && pickDate);
@@ -329,41 +304,38 @@ function WeekRow({
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
-            <RowLine key={index} line={line} tag={index === changeLine ? changeTags : undefined} />
+            <RowLine key={index} line={line} />
           ))}
-          {row.tags.some((tag) => !CHANGE_TAGS.has(tag.label)) || (changeTags && changeLine < 0) ? (
+          {row.tags.length > 0 ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
-              {changeLine < 0 ? changeTags : null}
-              {row.tags
-                .filter((tag) => !CHANGE_TAGS.has(tag.label))
-                .map((tag) => (
+              {row.tags.map((tag) => (
+                <span
+                  key={tag.label}
+                  style={{
+                    alignItems: "center",
+                    background: "rgba(255, 255, 255, 0.16)",
+                    borderRadius: 10,
+                    display: "inline-flex",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    gap: 5,
+                    height: 20,
+                    padding: "0 8px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   <span
-                    key={tag.label}
+                    aria-hidden
                     style={{
-                      alignItems: "center",
-                      background: "rgba(255, 255, 255, 0.16)",
-                      borderRadius: 10,
-                      display: "inline-flex",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      gap: 5,
-                      height: 20,
-                      padding: "0 8px",
-                      whiteSpace: "nowrap",
+                      background: TAG_DOT[tag.tone],
+                      borderRadius: 3,
+                      height: 6,
+                      width: 6,
                     }}
-                  >
-                    <span
-                      aria-hidden
-                      style={{
-                        background: TAG_DOT[tag.tone],
-                        borderRadius: 3,
-                        height: 6,
-                        width: 6,
-                      }}
-                    />
-                    {tag.label}
-                  </span>
-                ))}
+                  />
+                  {tag.label}
+                </span>
+              ))}
             </div>
           ) : null}
           {row.hasNote ? (

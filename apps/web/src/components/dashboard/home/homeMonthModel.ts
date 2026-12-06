@@ -23,7 +23,6 @@ export interface HomeMonthCard {
   detail: string | null;
   fill: string;
   ink: string;
-  change: "new" | "modified" | null;
 }
 
 export interface HomeMonthDayNumber {
@@ -130,7 +129,6 @@ function shiftCard(item: HomeMonthItem): HomeMonthCard {
     detail: item.isAbsence ? null : item.focusAreaName,
     fill: item.fill,
     ink: item.ink,
-    change: item.changeKind === "new" || item.changeKind === "modified" ? item.changeKind : null,
   };
 }
 

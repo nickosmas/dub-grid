@@ -1,6 +1,6 @@
 # Feature: Web Alerts page says what happened
 
-**From build-plan:** feature 62a (part of 62, Alerts say what happened)
+**From build-plan:** feature 63a (part of 63, Alerts say what happened)
 **Status:** in progress
 **Branch:** `feature/62a-alerts-say-what-happened`
 
@@ -34,7 +34,7 @@ Needs you on Alerts. That version was superseded the same day; don't build it.
 ## In scope
 
 - Day groups and row time labels, as a shared pure function in `@dubgrid/domain`
-  (62d reuses it on mobile).
+  (63d reuses it on mobile).
 - The search route can return archived and unarchived alerts together, so
   alerts someone archived before this change show again.
 - New shift change alerts carry each changed day's `ShiftChange` in their
@@ -50,9 +50,9 @@ Needs you on Alerts. That version was superseded the same day; don't build it.
 
 ## Out of scope
 
-- The bell's count and menu (62b). Until then the bell keeps counting unread,
+- The bell's count and menu (63b). Until then the bell keeps counting unread,
   which visiting Alerts now clears.
-- The pending count beside Dashboard (62c) and mobile (62d).
+- The pending count beside Dashboard (63c) and mobile (63d).
 - Removing the bulk, facets, search, archive and read-all API routes: older
   phone builds still call them. Removal is a later cleanup.
 - Before and After for shift change alerts written before this ships: they keep
@@ -153,12 +153,12 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
 
 - **Load-bearing:** `groupAlertsByDay(items: { createdAt: string }[], now:
 Date): { label: string; items: T[] }[]` and `formatAlertTime(createdAt:
-string, now: Date): string` in `@dubgrid/domain`. 62d uses both on mobile,
+string, now: Date): string` in `@dubgrid/domain`. 63d uses both on mobile,
   so the labels must match the web.
 - **Load-bearing:** shift change alert metadata gains
   `changes?: { date: string; change: ShiftChange }[]` (`ShiftChange` from
   `@dubgrid/schedule-core`), present only when the organization shows change
-  details to staff. 62d reads it on mobile.
+  details to staff. 63d reads it on mobile.
 - Search body: `archived?: "all"` added; `includeArchived` unchanged.
 - No migration. Read state stays `notifications.read_at`; `archived_at` is no
   longer set by the web.
@@ -178,7 +178,7 @@ string, now: Date): string` in `@dubgrid/domain`. 62d uses both on mobile,
 
 ## Notes for the AI
 
-- Product rules: "Alerts (item 62)" in `project-overview.md`. Needs you never
+- Product rules: "Alerts (item 63)" in `project-overview.md`. Needs you never
   appears on Alerts, and no read, filter, search or archive control comes back.
 - Copy speaks to the viewer as You/your. Times are 12-hour. Web figures use
   `dg-tabular-nums`. No em dashes.

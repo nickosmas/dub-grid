@@ -1,6 +1,6 @@
 /**
  * The Alerts list reads as a timeline: day groups, newest first, each row
- * showing a time that fits its group (item 62). Web and mobile share these so
+ * showing a time that fits its group (item 63). Web and mobile share these so
  * the same alert sits under the same label with the same time on both.
  * Everything is the viewer's local time; weeks run Sunday to Saturday.
  */

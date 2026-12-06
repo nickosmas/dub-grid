@@ -162,32 +162,41 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(defaultHomeCardDate([night], ME, TODAY, at(2, 0))).toBe("2026-11-30");
   });
 
-  it("marks mentored, changed, new and removed shifts", () => {
+  it("tags no published change, says what each field was, and leaves a removed shift off", () => {
     const previous = { before: "Day Shift" };
-    const changed = card([item({ changeKind: "modified", previous, isMentored: true })]).shifts[0];
-    expect(changed.change).toEqual({ label: "Changed", tone: "amber" });
-    expect(changed.previous).toBe(previous);
-    expect(changed.facts).toContainEqual({ label: "Training", value: "Mentored" });
-    expect(card([item({ changeKind: "new" })]).shifts[0].change).toEqual({
-      label: "New",
-      tone: "green",
-    });
-    const removed = card([
-      item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true }),
+    const changed = card([
+      item({
+        changeKind: "modified",
+        previous,
+        isMentored: true,
+        fields: {
+          fields: [
+            { key: "shift", now: "Day Shift", was: "Evening Shift" },
+            { key: "time", now: "7:00 AM - 3:00 PM", was: "3:00 PM - 11:00 PM" },
+            { key: "job", now: "Charge Nurse", was: "Caregiver" },
+          ],
+          wasSummary: null,
+        },
+      }),
     ]).shifts[0];
-    expect(removed.removed).toBe(true);
-    expect(removed.name).toBe("Shift removed");
-    expect(removed.change).toEqual({ label: "Removed", tone: "red" });
-    expect(removed.countdown).toBeNull();
-    expect(removed.time).toBe("");
-    expect(removed.facts).toEqual([]);
+    // A publish's change is news on Home, not a tag (item 62).
+    expect(changed.change).toBeNull();
+    expect(changed.previous).toBe(previous);
+    expect(changed.wasName).toBe("Evening Shift");
+    expect(changed.wasTime).toBe("3:00 PM - 11:00 PM");
+    expect(changed.facts).toContainEqual({ label: "Training", value: "Mentored" });
+    expect(changed.facts).toContainEqual({
+      label: "Job",
+      value: "Certified Nursing Assistant",
+      was: "Caregiver",
+    });
+    expect(card([item({ changeKind: "new" })]).shifts[0].change).toBeNull();
+    // A removed shift is told in What changed, not shown.
     expect(
       card([item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true })]).badge
         .label,
     ).toBe("Nothing scheduled");
-    const shown = card([item({ isDeletedHistory: true, changeKind: "deleted" })]).shifts[0];
-    expect(shown.name).toBe("Day Shift");
-    expect(shown.time).toBe("7:00 AM - 3:00 PM");
+    expect(card([item({ isDeletedHistory: true, changeKind: "deleted" })]).shifts).toEqual([]);
   });
 
   it("places an absence beside a shift in the box it meets", () => {

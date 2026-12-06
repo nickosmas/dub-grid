@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 0b6470e07458c62d6b5d0dbb4ea87bf20c4869f15ca62e6376dc20131ece0935 -->
+<!-- blueprint:source-hash 35a35c8a25164f781e598bd3fca1df416c060351e6dab2cee0f8b3d676fb5a98 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,7 +30,7 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 62,
+Items appear in build-plan order. Every item has shipped except 40 and 63,
 which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
@@ -94,7 +94,8 @@ which are in progress.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
-- **62** (in progress) - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
+- **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows what each field was, and shifts carry no change tags.
+- **63** (in progress) - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -110,10 +111,10 @@ phone (Android evidence is mandatory) and is the only mobile evidence the 40e
 gate accepts. Simulator and emulator evidence (40e4a) is recorded but not
 counted.
 
-### In progress: item 62
+### In progress: item 63
 
-Alerts say what happened. 62a (the web Alerts page) is being built; 62b (the
-web bell), 62c (the pending count beside Dashboard) and 62d (mobile) follow.
+Alerts say what happened. 63a (the web Alerts page) is being built; 63b (the
+web bell), 63c (the pending count beside Dashboard) and 63d (mobile) follow.
 
 ## Product rules
 
@@ -218,8 +219,8 @@ one it names.
   Details view. Managers see their own week and their team's on one screen,
   with Team coverage beside Your hours and no My schedule | Team switch
   (owner, 2026-12-01).
-- On the Home shift card, Before opens in a popup and the card itself is the
-  after; elsewhere a shift change keeps Before and After (2026-12-01).
+- On the Home shift card, what a changed shift was sits under each field
+  that moved (item 62, 2026-12-05, replacing 2026-12-01's Before popup).
 - Staff with nothing scheduled see a full-page empty state with no card, and
   still see Open shifts for you and Your requests. A manager with nothing
   scheduled gets no card but keeps the team sections (2026-12-01, 2026-12-02).
@@ -232,7 +233,7 @@ one it names.
   shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
   Design: M2 on the canvas.
 
-### Alerts (item 62)
+### Alerts (item 63)
 
 - The alerts page lists only what happened: newest first, grouped Today,
   Yesterday and Earlier, each row going to its subject, shift changes opening
@@ -246,6 +247,30 @@ one it names.
   and drops only when answered. Managers count requests to approve, urgent
   open shifts and unpublished changes; staff count only swaps waiting on
   their answer (2026-12-05).
+
+### Schedule changes (item 62)
+
+- A published change to your own shifts is news, told once (owner,
+  2026-12-05). After a publish that changes your shifts from today on, Home
+  on the phone and the web opens with "Your schedule changed" (how many
+  days, who published, when) until you open What changed: each changed shift
+  with each field that moved and "Was …" under it, a new one as Added, a
+  removed one as Removed with its time struck through. Opening it marks it
+  seen on every device (`schedule_change_views`, migration 156); someone never
+  asked starts at their first look, so nobody opens the app to old news.
+- The shift itself says what each field was under what it is now ("Was 3:00
+  PM - 11:00 PM"), with no button to find it. Shift detail's footer reads
+  "Changed … by …". Settings > Display still hides what a shift was, and the
+  publisher, from staff.
+- Cards, lists, the Month and the schedule carry no publish change tags; a
+  removed shift is told in What changed, not drawn. An approved request's
+  outcome (Picked up, Called off, Swapped, Given away) stays, with the shift
+  it took away (item 57). The status line reads only Upcoming (your next
+  shift), On duty or Away; Scheduled goes. Highlight changes on the web grid
+  stays the editors' tool. Design: "Schedule changes, from first principles"
+  canvas.
+- A period's first publication is where a later change starts from, never a
+  change (2026-12-05).
 
 ### Work limits (item 60)
 
@@ -529,7 +554,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `142`.
+  checksum-locked through `156`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
