@@ -1326,7 +1326,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ff598dc345f25e7f0ed359ddec0af37cd33f44a43ef183b77e726cccc076bb68"
+      "evidenceFingerprint": "sha256:2510eb0eb339a24c1717d328849e48669b7cb698c1a8b787339a5b19e99590aa"
     },
     {
       "id": "alerts",
@@ -2108,7 +2108,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:489e73340c172ae0fc037a9c64bd771b27f4e400b3446b686fe683efe5c7352b"
+      "evidenceFingerprint": "sha256:ca181020f6a33b2d855045cf381055e3b6cc8b846b1d01c5d39970071d7e8b9f"
     },
     {
       "id": "integrations-exports",
