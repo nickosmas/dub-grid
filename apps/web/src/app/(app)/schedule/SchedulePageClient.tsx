@@ -252,6 +252,7 @@ import {
   describeOtherPeriodPublishes,
   describeOwnChangedDays,
   groupPublishesByPeriod,
+  onlyOwnPublishChanges,
   ownChangedDays,
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
@@ -2258,6 +2259,14 @@ function SchedulerContent({
         : describeOwnChangedDays(ownChangedDays(inWindowPublishHistory, currentEmpId)),
     [currentEmpId, inWindowPublishHistory, seesOrgPublishChanges],
   );
+  // Show changes marks only the viewer's own row unless they edit or publish.
+  const highlightPublishHistory = useMemo(
+    () =>
+      seesOrgPublishChanges
+        ? inWindowPublishHistory
+        : onlyOwnPublishChanges(inWindowPublishHistory, currentEmpId),
+    [currentEmpId, inWindowPublishHistory, seesOrgPublishChanges],
+  );
   const showInWindowPublishBanner =
     inWindowPublishHistory.length > 0 && (seesOrgPublishChanges || ownPublishNotice != null);
   const outOfWindowPublishGroups = useMemo(
@@ -2295,12 +2304,12 @@ function SchedulerContent({
   // One change per cell, compared with the cell before its first in-window
   // publish: staff are assumed to have seen none of the versions in between.
   const publishChangesMap = useMemo(() => {
-    if (inWindowPublishHistory.length === 0) return null;
+    if (highlightPublishHistory.length === 0) return null;
     type DatedChange = HighlightedPublishChange;
     const byCell = new Map<string, DatedChange[]>();
-    // inWindowPublishHistory is newest-first; collect each cell's changes oldest first.
-    for (let i = inWindowPublishHistory.length - 1; i >= 0; i--) {
-      const entry = inWindowPublishHistory[i];
+    // highlightPublishHistory is newest-first; collect each cell's changes oldest first.
+    for (let i = highlightPublishHistory.length - 1; i >= 0; i--) {
+      const entry = highlightPublishHistory[i];
       for (const change of entry.changes) {
         const key = `${change.empId}_${change.date}`;
         const dated = { ...change, publishedAt: entry.publishedAt, publishedBy: entry.publishedBy };
@@ -2331,7 +2340,7 @@ function SchedulerContent({
       );
     }
     return map;
-  }, [employeeNameById, inWindowPublishHistory]);
+  }, [employeeNameById, highlightPublishHistory]);
 
   /**
    * Published note changes, per cell and indicator.
@@ -2341,10 +2350,10 @@ function SchedulerContent({
    * sections of one employee's day.
    */
   const publishNoteChangesMap = useMemo(() => {
-    if (inWindowPublishHistory.length === 0) return null;
+    if (highlightPublishHistory.length === 0) return null;
     const map = new Map<string, Map<number, NotePublishChange>>();
-    for (let i = inWindowPublishHistory.length - 1; i >= 0; i--) {
-      for (const change of inWindowPublishHistory[i].noteChanges ?? []) {
+    for (let i = highlightPublishHistory.length - 1; i >= 0; i--) {
+      for (const change of highlightPublishHistory[i].noteChanges ?? []) {
         // A period's first publication is the baseline, not a set of additions.
         // Marking its notes would ring every dot on a week whose shifts are all
         // deliberately unmarked.
@@ -2356,7 +2365,7 @@ function SchedulerContent({
       }
     }
     return map.size > 0 ? map : null;
-  }, [inWindowPublishHistory]);
+  }, [highlightPublishHistory]);
 
   // What the "Highlight Changes" toggle puts on the grid, counted by kind so
   // the banner can name and key each one. A publish can carry any mix of new,
@@ -4342,7 +4351,8 @@ function SchedulerContent({
 
   // The open shift an approved call-off left, while Highlight changes shows it (57c).
   const gridOpenShifts = useMemo<GridOpenShift[]>(() => {
-    if (!showPublishDiff) return openShifts;
+    // Someone who doesn't edit or publish sees only their own row marked.
+    if (!showPublishDiff || !seesOrgPublishChanges) return openShifts;
     const approvedCallOffs = new Map<
       string,
       { publishedAt: string; publishedBy: string | null; requesterEmpId: string }
@@ -4393,6 +4403,7 @@ function SchedulerContent({
     inWindowPublishHistory,
     openShifts,
     org?.timezone,
+    seesOrgPublishChanges,
     showPublishDiff,
   ]);
 

@@ -45,6 +45,24 @@ export function ownChangedDays(entries: readonly NoticeEntry[], empId: string | 
   return days.sort();
 }
 
+/**
+ * The same publishes holding only the viewer's own cell and note changes, for
+ * a viewer who doesn't edit or publish: Show changes marks their row alone.
+ */
+export function onlyOwnPublishChanges<
+  TEntry extends Pick<PublishHistoryEntry, "changes" | "noteChanges">,
+>(entries: readonly TEntry[], empId: string | null): TEntry[] {
+  return entries.map((entry) => ({
+    ...entry,
+    changes: empId ? entry.changes.filter((change) => change.empId === empId) : [],
+    ...(entry.noteChanges
+      ? {
+          noteChanges: empId ? entry.noteChanges.filter((change) => change.empId === empId) : [],
+        }
+      : {}),
+  }));
+}
+
 function joinWithAnd(items: string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
