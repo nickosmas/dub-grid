@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash d44cd5b3c836e119fac200bcb2174ab9fafb8f0bfaf276a42ac2ca090bea9f8b -->
+<!-- blueprint:source-hash 0b6470e07458c62d6b5d0dbb4ea87bf20c4869f15ca62e6376dc20131ece0935 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, which is
-in progress.
+Items appear in build-plan order. Every item has shipped except 40 and 62,
+which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -94,6 +94,7 @@ in progress.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
+- **62** (in progress) - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -108,6 +109,11 @@ physical-device pass**, is planned: it needs a physical iPhone and Android
 phone (Android evidence is mandatory) and is the only mobile evidence the 40e
 gate accepts. Simulator and emulator evidence (40e4a) is recorded but not
 counted.
+
+### In progress: item 62
+
+Alerts say what happened. 62a (the web Alerts page) is being built; 62b (the
+web bell), 62c (the pending count beside Dashboard) and 62d (mobile) follow.
 
 ## Product rules
 
@@ -225,6 +231,21 @@ one it names.
   one bar per week, days outside the month shaded. Clicking a day opens its
   shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
   Design: M2 on the canvas.
+
+### Alerts (item 62)
+
+- The alerts page lists only what happened: newest first, grouped Today,
+  Yesterday and Earlier, each row going to its subject, shift changes opening
+  to Before and After, requests opening the request. No actions, filters,
+  search, read controls or archive, and Needs you never appears there. A dot
+  marks what's new since your last look and clears by itself; Show older
+  pages back through the 180 days alerts are kept. Security notices are
+  ordinary alerts (2026-12-05).
+- Two counts, two jobs: the bell counts what's new and clears when opened;
+  pending work is counted beside Dashboard on web and on the mobile Home tab
+  and drops only when answered. Managers count requests to approve, urgent
+  open shifts and unpublished changes; staff count only swaps waiting on
+  their answer (2026-12-05).
 
 ### Work limits (item 60)
 
