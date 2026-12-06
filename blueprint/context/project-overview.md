@@ -94,7 +94,7 @@ in progress.
 - **59** - On the iPhone Duo open or partly folded, every app page is a split view: the page as a list on the left and a useful detail on the right.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
-- **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows what each field was, and shifts carry no change tags.
+- **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
 
 Each item's parts, what each part shipped and its migration live in
@@ -214,8 +214,9 @@ one it names.
   Details view. Managers see their own week and their team's on one screen,
   with Team coverage beside Your hours and no My schedule | Team switch
   (owner, 2026-12-01).
-- On the Home shift card, what a changed shift was sits under each field
-  that moved (item 62, 2026-12-05, replacing 2026-12-01's Before popup).
+- The Home shift card shows a shift only as it is now; what it was is told
+  once, in What changed (item 62, owner, 2026-12-05, replacing the "Was"
+  lines and 2026-12-01's Before popup).
 - Staff with nothing scheduled see a full-page empty state with no card, and
   still see Open shifts for you and Your requests. A manager with nothing
   scheduled gets no card but keeps the team sections (2026-12-01, 2026-12-02).
@@ -254,15 +255,16 @@ one it names.
 - A published change to your own shifts is news, told once (owner,
   2026-12-05). After a publish that changes your shifts from today on, Home
   on the phone and the web opens with "Your schedule changed" (how many
-  days, who published, when) until you open What changed: each changed shift
-  with each field that moved and "Was …" under it, a new one as Added, a
-  removed one as Removed with its time struck through. Opening it marks it
+  days, who published, when) until you open What changed: each changed day
+  as Before and After, the same card alerts use, a day that had nothing as
+  New, a removed shift with No shift after it. Opening it marks it
   seen on every device (`schedule_change_views`, migration 156); someone never
   asked starts at their first look, so nobody opens the app to old news.
-- The shift itself says what each field was under what it is now ("Was 3:00
-  PM - 11:00 PM"), with no button to find it. Shift detail's footer reads
-  "Changed … by …". Settings > Display still hides what a shift was, and the
-  publisher, from staff.
+- The shift itself shows only what it is now: no "Was" lines, and its
+  footer always reads "Published … by …", never "Changed" (owner,
+  2026-12-05, replacing the "Was" lines under each field). Settings >
+  Display still hides what a shift was, and the publisher, from staff; What
+  changed then says only Added, Changed or Removed.
 - Cards, lists, the Month and the schedule carry no publish change tags; a
   removed shift is told in What changed, not drawn. An approved request's
   outcome (Picked up, Called off, Swapped, Given away) stays, with the shift

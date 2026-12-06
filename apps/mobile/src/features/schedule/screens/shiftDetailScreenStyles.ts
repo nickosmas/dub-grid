@@ -215,16 +215,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       minWidth: 0,
       gap: mobileSpace.xs,
     },
-    // "Was …" under what a field reads now (item 62).
-    detailWasText: {
-      ...mobileText.meta,
-      color: mobileColors.textSubtle,
-    },
-    // Under the time row, aligned with its text past the clock glyph.
-    detailWasTextIndented: {
-      marginLeft: mobileSpace["3xl"],
-      marginTop: mobileSpace.xs,
-    },
     detailInfoLabel: {
       ...mobileText.label,
       color: mobileColors.textMuted,

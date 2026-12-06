@@ -2,8 +2,6 @@ import {
   callOffStretches,
   compareShiftmates,
   type CallOffStretch,
-  type ShiftChangeFieldKey,
-  type ShiftChangeFields,
   type ShiftmateRank,
 } from "@dubgrid/schedule-core";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
@@ -42,8 +40,6 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
   previous: Change | null;
   /** The older one-line "Was ..." for changes stored without their states. */
   previousText?: string | null;
-  /** What each changed field was, said under it (item 62); absent when Settings hides it. */
-  fields?: ShiftChangeFields | null;
   notes: readonly Note[];
 }
 
@@ -76,10 +72,6 @@ export interface HomeCardShift<Change = unknown, Note = unknown> {
   removed: boolean;
   previous: Change | null;
   previousText: string | null;
-  /** "Was ..." under the name and the time (item 62), or one line for a day that read differently. */
-  wasName: string | null;
-  wasTime: string | null;
-  wasSummary: string | null;
   absences: Array<{ name: string; time: string }>;
   /** The shift's scheduled time when part of it was called off: worked and absent stretches. */
   callOff: HomeCallOffPart[] | null;
@@ -92,8 +84,6 @@ export type HomeCallOffPart = CallOffStretch;
 export interface HomeCardFact {
   label: string;
   value: string;
-  /** What it was before the last change (item 62). */
-  was?: string | null;
 }
 
 export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFirstDay" | "empty";
@@ -351,10 +341,6 @@ function boxOfAbsence(absence: HomeCardItem, shifts: readonly HomeCardItem[]): n
   return overlap >= 0 ? overlap : 0;
 }
 
-function withWas(fact: HomeCardFact, was: string | null): HomeCardFact {
-  return was ? { ...fact, was } : fact;
-}
-
 function nextShiftLine(mine: readonly HomeCardItem[], afterDateKey: string): string | null {
   const next = mine
     .filter((item) => isWorked(item) && item.dateKey > afterDateKey)
@@ -490,15 +476,11 @@ function buildBaseCard<Change, Note>(
       if (!removed) states.push(when.state);
       const hidden = removed && Boolean(item.removalHidden);
       const times = span(item, todayKey);
-      const wasOf = (key: ShiftChangeFieldKey) =>
-        item.fields?.fields.find((field) => field.key === key)?.was ?? null;
       const facts: HomeCardFact[] = hidden
         ? []
         : [
-            item.jobName ? withWas({ label: "Job", value: item.jobName }, wasOf("job")) : null,
-            item.focusAreaName
-              ? withWas({ label: input.areaLabel, value: item.focusAreaName }, wasOf("focusArea"))
-              : null,
+            item.jobName ? { label: "Job", value: item.jobName } : null,
+            item.focusAreaName ? { label: input.areaLabel, value: item.focusAreaName } : null,
             times ? { label: "Hours", value: formatHours(times.end - times.start) } : null,
             item.isMentored ? { label: "Training", value: "Mentored" } : null,
           ].filter((fact): fact is HomeCardFact => fact != null);
@@ -526,9 +508,6 @@ function buildBaseCard<Change, Note>(
         removed,
         previous: removed ? null : item.previous,
         previousText: removed ? null : (item.previousText ?? null),
-        wasName: wasOf("shift"),
-        wasTime: wasOf("time"),
-        wasSummary: item.fields?.wasSummary ?? null,
         // The bar names and times a timed absence, so only an untimed one keeps its line.
         absences:
           placedIndex >= 0
