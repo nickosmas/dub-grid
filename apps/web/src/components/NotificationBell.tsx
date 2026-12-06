@@ -425,6 +425,11 @@ function BellRow({
             color: "var(--dg-color-text-secondary)",
             marginTop: 2,
             lineHeight: 1.45,
+            // An alert is a line: a long one stops at three.
+            display: "-webkit-box",
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
           }}
         >
           {n.message}

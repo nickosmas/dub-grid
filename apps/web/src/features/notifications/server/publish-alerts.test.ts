@@ -135,9 +135,7 @@ describe("notifyPublishedShiftChanges", () => {
     expect(sent()).toHaveLength(1);
     const { userId, title, message, metadata, email } = sent()[0]!;
     expect([userId, title]).toEqual(["user-staff", "Your schedule changed on 2 days"]);
-    expect(message).toMatch(
-      /^Tue, Oct 20: Day Shift .* → No shift\nThu, Oct 22: Day Shift .* → Night Shift/,
-    );
+    expect(message).toBe("On Tue, Oct 20 and Thu, Oct 22.");
     expect(metadata).toMatchObject({
       date: "2026-10-20",
       dates: ["2026-10-20", "2026-10-22"],

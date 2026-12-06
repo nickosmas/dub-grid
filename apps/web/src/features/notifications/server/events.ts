@@ -730,6 +730,15 @@ function joinWithAnd(items: string[]): string {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
+const MAX_LISTED_NAMES = 3;
+
+/** Names at most three; a longer list counts the rest, so one alert stays one line. */
+function joinBriefly(items: string[]): string {
+  if (items.length <= MAX_LISTED_NAMES) return joinWithAnd(items);
+  const more = items.length - MAX_LISTED_NAMES;
+  return `${items.slice(0, MAX_LISTED_NAMES).join(", ")}, and ${more} more`;
+}
+
 function capitalizeFirst(value: string): string {
   return value.length > 0 ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : value;
 }
@@ -1776,8 +1785,8 @@ async function dispatchNotificationEventInternal(
       const removed = event.removedDepartmentNames;
       if (added.length === 0 && removed.length === 0) return;
       const parts: string[] = [];
-      if (added.length > 0) parts.push(`added to ${joinWithAnd(added)}`);
-      if (removed.length > 0) parts.push(`removed from ${joinWithAnd(removed)}`);
+      if (added.length > 0) parts.push(`added to ${joinBriefly(added)}`);
+      if (removed.length > 0) parts.push(`removed from ${joinBriefly(removed)}`);
       const message = `You were ${parts.join(" and ")}.`;
       await sendNotification(
         event.targetUserId,

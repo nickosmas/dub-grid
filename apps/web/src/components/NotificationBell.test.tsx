@@ -168,6 +168,7 @@ describe("NotificationBell rows", () => {
     expect(column.style.whiteSpace).toBe("normal");
     expect(column.style.overflowWrap).toBe("anywhere");
     expect(column.style.minWidth).toBe("0");
+    expect(message.style.webkitLineClamp).toBe("3");
   });
 
   it("marks everything seen once the opened list arrives, and keeps the new dot", async () => {

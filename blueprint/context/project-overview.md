@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 55cd884cd5ab91f57660c9cc8de78d20ad1ba550c51c5fc7740904bae56fa9ab -->
+<!-- blueprint:source-hash cb40ff57e736726742b905dffd4d725ee4fba6683ba42ea4c70694461bc3aab6 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -242,6 +242,10 @@ one it names.
   marks what's new since your last look and clears by itself; Show older
   pages back through the 180 days alerts are kept. Security notices are
   ordinary alerts (2026-12-05).
+- An alert stays short: a list in it names three and how many more (a
+  publish's days, departments), a line stops at three, and a shift change
+  that opens to Before and After shows no line; the email keeps every item
+  (2026-12-05).
 - Two counts, two jobs: the bell counts what's new and clears when opened;
   pending work is counted beside Dashboard on web and on the mobile Home tab
   and drops only when answered. Managers count requests to approve, urgent

@@ -48,7 +48,15 @@ brand dot for new, the time from `formatAlertTime`.
 - [x] **Step 3 - Docs** - `docs/features/alerts.mdx` says the bell counts
       what's new and clears when opened, and its evidence fingerprint is
       recorded again. _Done when:_ `npm run docs:check` passes.
-- [ ] **Step 4 - Checks** - type-check, lint, the web tests touching the bell
+- [x] **Step 4 - Alerts stay short** (owner, 2026-12-05: "make sure each alert
+      isn't too long, bulk items do not have to show all details") - a list in
+      an alert names at most three and how many more: a shift change about
+      several days names the days (one day keeps its line), and department
+      changes their departments; emails keep every item. On the Alerts page and
+      in the bell a line stops at three, and a shift change with Before and
+      After shows no line, which only repeated the cards. `draft-publish.mdx`
+      and `alerts.mdx` say so. _Done when:_ the alert and row tests pass.
+- [ ] **Step 5 - Checks** - type-check, lint, the web tests touching the bell
       and Header, and the alerts E2E spec in CI.
 
 ## Files / areas

@@ -403,6 +403,13 @@ export function InboxView({
   );
 }
 
+const CLAMP_THREE_LINES = {
+  display: "-webkit-box",
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: "vertical",
+  overflow: "hidden",
+} as const;
+
 interface AlertRowProps {
   notification: Notification;
   isFirst: boolean;
@@ -485,14 +492,16 @@ function AlertRow({
           >
             {notification.title}
           </span>
-          {/* Open, the Before and After cards say what the message line does. */}
-          {!(expanded && days.length > 0) && (
+          {/* A shift change with its days says it in Before and After, so its
+              line would only repeat them. Any other line stops at three. */}
+          {days.length === 0 && (
             <span
               style={{
                 fontSize: "var(--dg-fs-label)",
                 color: "var(--dg-color-text-secondary)",
                 lineHeight: 1.5,
                 whiteSpace: "pre-line",
+                ...CLAMP_THREE_LINES,
               }}
             >
               {notification.message}
