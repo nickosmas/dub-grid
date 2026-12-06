@@ -682,6 +682,13 @@ export const mobileScheduleEntrySchema = z.object({
  * Your days from today on whose change was published since you last looked
  * (item 62): what "Your schedule changed" counts and What changed lists.
  */
+/** How much work waits on you, for the Home tab badge (item 63d). */
+export const needsYouResponseSchema = z.object({
+  count: z.number().int().min(0),
+});
+
+export type NeedsYouResponse = z.infer<typeof needsYouResponseSchema>;
+
 export const scheduleChangesResponseSchema = z.object({
   seenAt: z.string(),
   entries: z.array(mobileScheduleEntrySchema),

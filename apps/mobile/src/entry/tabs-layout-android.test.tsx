@@ -35,6 +35,11 @@ vi.mock("expo-router", async () => {
   };
 });
 
+const needsYou = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
+  useNeedsYouCount: () => needsYou.count,
+}));
+
 vi.mock("expo-router/unstable-native-tabs", async () => {
   const React = await import("react");
   const NativeTabs = ({ children }: { children: React.ReactNode }) =>
@@ -42,6 +47,8 @@ vi.mock("expo-router/unstable-native-tabs", async () => {
   const Trigger = ({ name, children }: { name: string; children: React.ReactNode }) =>
     React.createElement("span", { "data-testid": `tab-${name}` }, children);
   NativeTabs.Trigger = Object.assign(Trigger, {
+    Badge: ({ children, hidden }: { children?: string; hidden?: boolean }) =>
+      hidden ? null : React.createElement("span", {}, `badge:${children}`),
     Label: ({ children }: { children: React.ReactNode }) =>
       React.createElement(React.Fragment, null, children),
     Icon: () => null,

@@ -3,9 +3,6 @@ import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import type { MobileColors } from "../theme/tokens";
 
-/** Alerts' placeholder: both its route option and its screen name it. */
-export const ALERTS_SEARCH_PLACEHOLDER = "Search title or message";
-
 export type ScreenSearchProps = {
   placeholder: string;
   onSearchChange: (text: string) => void;

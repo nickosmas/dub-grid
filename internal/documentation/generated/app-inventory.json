@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:616517a8e0cfe3a134c4454ae680dcc6cac56c6b568a2b0964964583a570ede5",
+  "sourceDigest": "sha256:05ba64cc06ba9737ba714cf2576207c53e7523cb07f8080474697109b5ab79db",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1622,6 +1622,18 @@
       }
     },
     {
+      "id": "http:GET:/api/mobile/v1/me/needs-you",
+      "method": "GET",
+      "path": "/api/mobile/v1/me/needs-you",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/me/needs-you/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/me-needs-you.ts"
+      }
+    },
+    {
       "id": "http:GET:/api/mobile/v1/me/schedule",
       "method": "GET",
       "path": "/api/mobile/v1/me/schedule",
@@ -2084,6 +2096,18 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/dashboard.ts"
+      }
+    },
+    {
+      "id": "http:OPTIONS:/api/mobile/v1/me/needs-you",
+      "method": "OPTIONS",
+      "path": "/api/mobile/v1/me/needs-you",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/me/needs-you/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/me-needs-you.ts"
       }
     },
     {

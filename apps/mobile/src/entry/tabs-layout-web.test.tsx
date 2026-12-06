@@ -34,14 +34,29 @@ vi.mock("../features/notifications/hooks/usePushResponseHandler", () => ({
   usePushResponseHandler: vi.fn(),
 }));
 
+const needsYou = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
+  useNeedsYouCount: () => needsYou.count,
+}));
+
 vi.mock("expo-router", async () => {
   const React = await import("react");
 
   const Tabs = ({ children }: { children: React.ReactNode }) =>
     React.createElement("div", {}, children);
 
-  Tabs.Screen = ({ name, options }: { name: string; options?: { title?: string } }) =>
-    React.createElement("span", {}, `${name}:${options?.title ?? name}`);
+  Tabs.Screen = ({
+    name,
+    options,
+  }: {
+    name: string;
+    options?: { title?: string; tabBarBadge?: number };
+  }) =>
+    React.createElement(
+      "span",
+      {},
+      `${name}:${options?.title ?? name}${options?.tabBarBadge ? `:badge:${options.tabBarBadge}` : ""}`,
+    );
 
   return { Tabs };
 });
@@ -92,6 +107,14 @@ describe("TabsLayoutWeb", () => {
     expect(screen.getByText("people:People")).toBeInTheDocument();
     expect(screen.getByText("profile:Profile")).toBeInTheDocument();
     expect(screen.queryByText(/alerts/i)).not.toBeInTheDocument();
+  });
+
+  it("badges Home with the work waiting on you", () => {
+    needsYou.count = 3;
+    render(<TabsLayoutWeb />);
+    expect(screen.getByText("home:Home:badge:3")).toBeInTheDocument();
+    expect(screen.getByText("people:People")).toBeInTheDocument();
+    needsYou.count = 0;
   });
 
   it("hides the Schedule tab when the gate withholds team schedule access", () => {
