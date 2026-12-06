@@ -347,6 +347,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import MobileDayView from "@/components/MobileDayView";
+import DayTimeline from "./_components/DayTimeline";
 import { useMediaQuery, MOBILE, AUTO_ONE_WEEK } from "@/hooks";
 import { useSetMobileSubNav, SubNavItem } from "@/components/MobileSubNavContext";
 import {
@@ -639,12 +640,15 @@ function parseDateParam(value: string | null): string | null {
 
 function SchedulerContent({
   initialDate,
+  initialView = null,
   openRequests,
   openShiftRequest = null,
   onDeepLinkHandled,
 }: {
   /** A `YYYY-MM-DD` the page should open on, from an alert or a link. */
   initialDate: string | null;
+  /** Open Day on today (`?view=day`, the Home link, item 64a). */
+  initialView?: "day" | null;
   /** Open the viewer's own cell on `initialDate` in this request panel. */
   openShiftRequest?: ShiftRequestParam | null;
   /** Open the request board on this tab on arrival. */
@@ -906,12 +910,26 @@ function SchedulerContent({
   editSessionDraftRef.current = editSessionDraft;
   const isApplyingEditSessionRef = useRef(false);
   const [preferredSpan, setPreferredSpan] = useState<1 | 2 | "month">(2);
+  // Day (item 64a) is a view of the week holding the day, so every reader of
+  // the span keeps working; the span chosen before comes back on leaving it.
+  // Phones already show a day view, so Day is off there.
+  const [dayViewDate, setDayViewDate] = useState<Date | null>(() =>
+    initialView === "day" ? todayAnchor : null,
+  );
+  const dayViewActive = dayViewDate != null && !isMobile;
   // Auto-downgrade 2-week to 1-week on cramped tablet and small-desktop widths.
   // Wider desktops keep 2-week available and rely on the grid's readable min widths.
-  const spanWeeks: 1 | 2 | "month" = resolveScheduleSpan(preferredSpan, shouldAutoUseOneWeek);
+  const spanWeeks: 1 | 2 | "month" = dayViewActive
+    ? 1
+    : resolveScheduleSpan(preferredSpan, shouldAutoUseOneWeek);
   useEffect(() => {
     setWeekStart((current) => realignTwoWeekScheduleStart(current, spanWeeks, payPeriodStartDate));
   }, [payPeriodStartDate, spanWeeks]);
+  useEffect(() => {
+    if (!dayViewActive || !dayViewDate) return;
+    const start = getScheduleStartForSpan({ date: dayViewDate, span: 1, payPeriodStartDate });
+    setWeekStart((current) => (current.getTime() === start.getTime() ? current : start));
+  }, [dayViewActive, dayViewDate, payPeriodStartDate]);
   const [scheduleLoading, setScheduleLoading] = useState(true);
   // Set when the grid has been seeded from the previous visit's snapshot.
   // Deliberately separate from scheduleLoading, which still has to mean "a
@@ -976,7 +994,7 @@ function SchedulerContent({
   // A deep link that arrives while the page is already mounted (a bell click
   // from the schedule itself) moves the grid and opens the board the same way
   // a fresh load does; the caller then clears the parameters from the URL.
-  const deepLinkKey = `${initialDate ?? ""}|${openRequests ?? ""}`;
+  const deepLinkKey = `${initialDate ?? ""}|${openRequests ?? ""}|${initialView ?? ""}`;
   // Applied once the week, the staff and the requests have loaded (see below).
   const [pendingShiftRequest, setPendingShiftRequest] = useState<{
     date: string;
@@ -984,13 +1002,14 @@ function SchedulerContent({
   } | null>(initialDate && openShiftRequest ? { date: initialDate, mode: openShiftRequest } : null);
   const handledDeepLinkRef = useRef(deepLinkKey);
   useEffect(() => {
-    if (deepLinkKey === "|") {
+    if (deepLinkKey === "||") {
       handledDeepLinkRef.current = deepLinkKey;
       return;
     }
     if (handledDeepLinkRef.current !== deepLinkKey) {
       handledDeepLinkRef.current = deepLinkKey;
       if (initialDate) setWeekStart(getWeekStart(parseLocalDateKey(initialDate)));
+      if (initialView === "day") setDayViewDate(todayAnchor);
       if (initialDate && openShiftRequest) {
         setPendingShiftRequest({ date: initialDate, mode: openShiftRequest });
       }
@@ -1000,7 +1019,15 @@ function SchedulerContent({
       }
     }
     onDeepLinkHandled();
-  }, [deepLinkKey, initialDate, openRequests, openShiftRequest, onDeepLinkHandled]);
+  }, [
+    deepLinkKey,
+    initialDate,
+    initialView,
+    openRequests,
+    openShiftRequest,
+    onDeepLinkHandled,
+    todayAnchor,
+  ]);
 
   const currentEmpId = useMemo(
     () => (authUser ? (employees.find((e) => e.userId === authUser.id)?.id ?? null) : null),
@@ -3291,6 +3318,20 @@ function SchedulerContent({
         .map((employee) => employee.id),
     );
   }, [scheduleEmployees, normalizedStaffSearch]);
+  const dayTimelinePeople = useMemo(
+    () =>
+      searchMatchedEmployeeIds
+        ? filteredGridEmployees.filter((employee) => searchMatchedEmployeeIds.has(employee.id))
+        : filteredGridEmployees,
+    [filteredGridEmployees, searchMatchedEmployeeIds],
+  );
+  const dayTimelineFocusAreas = useMemo(
+    () =>
+      activeFocusArea == null
+        ? focusAreas
+        : focusAreas.filter((area) => area.id === activeFocusArea),
+    [activeFocusArea, focusAreas],
+  );
   const refetchPublishedRanges = useCallback(async () => {
     if (!org) {
       setPublicationRangeState(beginPublicationRangeLoad());
@@ -4519,6 +4560,7 @@ function SchedulerContent({
                   request,
                   resolvers: requestMarkResolvers,
                   timeZone: org?.timezone ?? null,
+                  viewerEmpId: currentEmpId,
                 }),
               },
             ]
@@ -4539,7 +4581,13 @@ function SchedulerContent({
       ].sort((left, right) => left - right);
       return { waitingOn, requests, wouldGetAssignmentIds, affectedSegmentIndexes };
     },
-    [org?.timezone, requestMarkResolvers, segmentCompatibility, shiftRequests.requests],
+    [
+      currentEmpId,
+      org?.timezone,
+      requestMarkResolvers,
+      segmentCompatibility,
+      shiftRequests.requests,
+    ],
   );
 
   /** The waiting requests on a day: its corner fold and hover lines. */
@@ -7209,6 +7257,10 @@ function SchedulerContent({
   // inside the current period and the pay-period snap pulls it straight back,
   // which is how "next period" used to do nothing at all on a phone.
   const handlePrev = useCallback(() => {
+    if (dayViewActive) {
+      setDayViewDate((day) => (day ? addDays(day, -1) : day));
+      return;
+    }
     if (spanWeeks === "month") {
       setWeekStart((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
     } else {
@@ -7220,9 +7272,13 @@ function SchedulerContent({
         }),
       );
     }
-  }, [spanWeeks, payPeriodStartDate]);
+  }, [dayViewActive, spanWeeks, payPeriodStartDate]);
 
   const handleNext = useCallback(() => {
+    if (dayViewActive) {
+      setDayViewDate((day) => (day ? addDays(day, 1) : day));
+      return;
+    }
     if (spanWeeks === "month") {
       setWeekStart((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
     } else {
@@ -7234,9 +7290,13 @@ function SchedulerContent({
         }),
       );
     }
-  }, [spanWeeks, payPeriodStartDate]);
+  }, [dayViewActive, spanWeeks, payPeriodStartDate]);
 
   const handleToday = useCallback(() => {
+    if (dayViewActive) {
+      setDayViewDate(todayAnchor);
+      return;
+    }
     if (spanWeeks === "month") {
       setWeekStart(new Date(todayAnchor.getFullYear(), todayAnchor.getMonth(), 1));
       return;
@@ -7249,10 +7309,25 @@ function SchedulerContent({
         payPeriodStartDate,
       }),
     );
-  }, [payPeriodStartDate, spanWeeks, todayAnchor]);
+  }, [dayViewActive, payPeriodStartDate, spanWeeks, todayAnchor]);
 
   const handleSpanChange = useCallback(
-    (next: 1 | 2 | "month") => {
+    (next: 1 | 2 | "month" | "day") => {
+      if (next === "day") {
+        const periodEnd =
+          spanWeeks === "month"
+            ? new Date(weekStart.getFullYear(), weekStart.getMonth() + 1, 0)
+            : addDays(weekStart, spanWeeks * 7 - 1);
+        const periodStart =
+          spanWeeks === "month"
+            ? new Date(weekStart.getFullYear(), weekStart.getMonth(), 1)
+            : weekStart;
+        const showsToday = todayAnchor >= periodStart && todayAnchor <= periodEnd;
+        setShowCoveragePanel(false);
+        setDayViewDate(showsToday ? todayAnchor : periodStart);
+        return;
+      }
+      setDayViewDate(null);
       if (next !== "month") {
         setWeekStart((prev) =>
           getScheduleStartForSpan({
@@ -7266,11 +7341,12 @@ function SchedulerContent({
       }
       setPreferredSpan(next);
     },
-    [payPeriodStartDate, spanWeeks, todayAnchor],
+    [payPeriodStartDate, spanWeeks, todayAnchor, weekStart],
   );
 
   const handleOpenWeek = useCallback(
     (date: Date) => {
+      setDayViewDate(null);
       setWeekStart(getScheduleStartForSpan({ date, span: 1, payPeriodStartDate }));
       setPreferredSpan(1);
     },
@@ -9976,20 +10052,29 @@ function SchedulerContent({
                 onNext={handleNext}
                 onToday={handleToday}
                 onSpanChange={handleSpanChange}
+                showDayOption={!isMobile}
+                dayViewDate={dayViewActive ? dayViewDate : null}
                 onFocusAreaChange={setActiveFocusArea}
                 onStaffSearchChange={setStaffSearch}
-                canApplyRecurringSchedule={canEditShifts && canApplyRecurringSchedule}
+                canApplyRecurringSchedule={
+                  canEditShifts && canApplyRecurringSchedule && !dayViewActive
+                }
                 onApplyRecurring={handleAutoFillPreview}
                 isApplyingRecurring={isApplyingRecurring}
                 canImportPrevious={canEditShifts}
-                onImportPrevious={spanWeeks !== "month" ? handleImportPreviousPreview : undefined}
+                onImportPrevious={
+                  spanWeeks !== "month" && !dayViewActive ? handleImportPreviousPreview : undefined
+                }
                 isImportingPrevious={isImportingPrevious}
                 onPrintOpen={featureFlags.printing ? () => setShowPrintOptions(true) : undefined}
                 onExportCSV={
                   // /api/export already requires canEditShifts for a schedule
                   // export; this client-side one was handing the same roster to
                   // anyone with the page open.
-                  canEditShifts && dates.length > 0 && filteredEmployees.length > 0
+                  canEditShifts &&
+                  !dayViewActive &&
+                  dates.length > 0 &&
+                  filteredEmployees.length > 0
                     ? () =>
                         exportScheduleCSV(filteredEmployees, dates, scheduleCsvTextForKey, {
                           focusAreaColumn: capitalizeFirst(
@@ -10021,13 +10106,18 @@ function SchedulerContent({
                   setShowRequestBoard((prev) => !prev);
                 }}
                 onCoverageToggle={
-                  canViewCoveragePanel ? () => setShowCoveragePanel((prev) => !prev) : undefined
+                  canViewCoveragePanel && !dayViewActive
+                    ? () => setShowCoveragePanel((prev) => !prev)
+                    : undefined
                 }
                 builderStatus={builderStatus}
                 hideTwoWeek={shouldAutoUseOneWeek}
                 onPublishHistory={canEditShifts ? () => setShowPublishHistory(true) : undefined}
                 onBulkDeleteToggle={
-                  canEditShifts && !isMobile && spanWeeks !== "month"
+                  canEditShifts &&
+                  !isMobile &&
+                  spanWeeks !== "month" &&
+                  (!dayViewActive || isBulkDeleteMode)
                     ? handleToggleBulkDeleteMode
                     : undefined
                 }
@@ -10119,8 +10209,26 @@ function SchedulerContent({
               />
             )}
 
+            {dayViewActive && dayViewDate && !hideScheduleGrid && (
+              <DayTimeline
+                dateKey={formatDateKey(dayViewDate)}
+                todayKey={todayKey}
+                nowTick={currentTimeTick}
+                timeZone={orgTimeZone}
+                people={dayTimelinePeople}
+                viewerEmployeeId={currentEmpId}
+                shifts={shifts}
+                focusAreas={dayTimelineFocusAreas}
+                shiftCategories={shiftCategories}
+                jobs={jobs}
+                absenceTypes={allAbsenceTypes}
+                openShifts={gridOpenShifts}
+                certifications={certifications}
+              />
+            )}
+
             {/* Desktop/Tablet Grid */}
-            {spanWeeks !== "month" && !isMobile && !hideScheduleGrid && (
+            {spanWeeks !== "month" && !isMobile && !dayViewActive && !hideScheduleGrid && (
               <div data-tour="schedule-grid">
                 <ScheduleGrid
                   model={scheduleGridModel}
@@ -11247,9 +11355,14 @@ export default function SchedulerPageClient() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialDate = parseDateParam(searchParams.get("date"));
+  const initialView = searchParams.get("view") === "day" ? ("day" as const) : null;
   const openRequests = parseRequestsParam(searchParams.get("requests"));
   const openShiftRequest = parseShiftRequestParam(searchParams.get("request"));
-  const hasDeepLink = initialDate !== null || openRequests !== null || openShiftRequest !== null;
+  const hasDeepLink =
+    initialDate !== null ||
+    initialView !== null ||
+    openRequests !== null ||
+    openShiftRequest !== null;
   // Once applied, the parameters leave the URL so a later navigation or a
   // refresh does not replay them.
   const clearDeepLink = useCallback(() => {
@@ -11261,6 +11374,7 @@ export default function SchedulerPageClient() {
       <SetupGuard>
         <SchedulerContent
           initialDate={initialDate}
+          initialView={initialView}
           openRequests={openRequests}
           openShiftRequest={openShiftRequest}
           onDeepLinkHandled={clearDeepLink}

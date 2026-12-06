@@ -2030,8 +2030,12 @@ describe("UserDashboard schedule notes", () => {
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Training/);
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Float/);
       expect(
-        within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?$/),
+        within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?: /),
       ).toHaveLength(1);
+      // The week row has room, so it names the notes.
+      expect(
+        within(screen.getByTestId("home-side-card")).getByText(/^Shift notes?: /).textContent,
+      ).toMatch(/Training/);
       // Spelled out: no icon and no dots, which stay on the schedule grid.
       const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
       expect(marks).toHaveLength(0);
