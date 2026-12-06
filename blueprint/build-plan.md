@@ -1447,7 +1447,7 @@
       the web nav and on the mobile Home tab, and drops only when answered.
       For staff the pending count is only swaps waiting on their answer.
       Owner decisions, 2026-12-05.
-  - [ ] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
+  - [x] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
         the new-since-last-look dot; Show older; shift changes open to Before
         and After in place.
   - [ ] 63b. **Web bell** - the count is what's new since you last opened

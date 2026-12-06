@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 35a35c8a25164f781e598bd3fca1df416c060351e6dab2cee0f8b3d676fb5a98 -->
+<!-- blueprint:source-hash 55cd884cd5ab91f57660c9cc8de78d20ad1ba550c51c5fc7740904bae56fa9ab -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -113,8 +113,8 @@ counted.
 
 ### In progress: item 63
 
-Alerts say what happened. 63a (the web Alerts page) is being built; 63b (the
-web bell), 63c (the pending count beside Dashboard) and 63d (mobile) follow.
+Alerts say what happened. 63a (the web Alerts page) has shipped; 63b (the web
+bell), 63c (the pending count beside Dashboard) and 63d (mobile) follow.
 
 ## Product rules
 
