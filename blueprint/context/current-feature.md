@@ -129,7 +129,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       a published change to a QA staff member's day shows Before and After in
       the opened row, and an older shift change row still goes to the
       schedule.
-- [ ] **Step 8 - End-to-end, docs and evidence** - update `docs/features/alerts.mdx` for the new page (re-recording its evidence fingerprint), update
+- [x] **Step 8 - End-to-end, docs and evidence** - update `docs/features/alerts.mdx` for the new page (re-recording its evidence fingerprint), update
       `e2e/alerts-states.spec.ts` and the bell spec for the new page, and add
       one test that opens `/alerts` with an unread alert and sees its dot,
       then reloads and sees none. _Done when:_ `npm run test:e2e -- alerts`
@@ -192,3 +192,17 @@ string, now: Date): string` in `@dubgrid/domain`. 63d uses both on mobile,
 - `InboxView` serves the Gridmaster portal too; keep its `audience` handling
   and the platform Details disclosure.
 - Work in `/tmp/dg-alerts62-1796520364` on `feature/62a-alerts-say-what-happened`.
+
+## Verification notes
+
+- Unit: `npm run test:web` 8,420 of 8,421 passed. The one failure,
+  `org-isolation.integration.test.ts`, compares the shared local database with
+  the policy inventory and flipped as another session added and removed
+  `schedule_change_views` (item 62) mid-run; this branch has no migration.
+- E2E locally on the worktree's webpack dev server: the new "alerts as a
+  record" test and the alerts states passed in Firefox and WebKit; Chromium
+  runs timed out while the server recompiled. The pull request's E2E workflow
+  is the gate.
+- Browser: `/alerts` checked with local alerts in light at 1280px and dark at
+  375px: day groups, a live arrival with its dot marked seen, and a shift
+  change opened to Before and After.
