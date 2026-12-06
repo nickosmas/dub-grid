@@ -11,6 +11,7 @@ vi.mock("react-native", async () => createReactNativeModule(await import("react"
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("expo-router", () => ({ router: { push: routerPush } }));
 vi.mock("../../schedule/lib/useMyNextShift", () => ({ useMyNextShift: () => undefined }));
+vi.mock("../../schedule/components/ScheduleChanges", () => ({ ScheduleChangesLine: () => null }));
 vi.mock("../../../shared/lib/query-client", () => ({ queryClient: { setQueryData } }));
 vi.mock("../../../shared/providers/ToastProvider", () => ({
   useToast: () => ({ pushToast: vi.fn() }),
@@ -176,7 +177,7 @@ describe("MyHomeSections", () => {
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
   });
 
-  it("leaves a shift taken off a past day out of the week, and keeps a later one", () => {
+  it("leaves shifts taken off, past or later, out of the week", () => {
     const removed = (date: string) => {
       const base = shift(date);
       const previousSegments = [
@@ -208,10 +209,10 @@ describe("MyHomeSections", () => {
       />,
     );
 
-    expect(screen.getAllByLabelText(/^Previous shift:/)).toHaveLength(1);
+    expect(screen.queryAllByLabelText(/^Previous shift:/)).toHaveLength(0);
   });
 
-  it("keeps a shift taken off a past day for an Admin", () => {
+  it("leaves a shift taken off a past day out for an Admin too", () => {
     const removed = (date: string) => {
       const base = shift(date);
       const previousSegments = [
@@ -244,7 +245,7 @@ describe("MyHomeSections", () => {
       />,
     );
 
-    expect(screen.getAllByLabelText(/^Previous shift:/)).toHaveLength(2);
+    expect(screen.queryAllByLabelText(/^Previous shift:/)).toHaveLength(0);
   });
 
   describe("beside the day on an open iPhone Duo", () => {

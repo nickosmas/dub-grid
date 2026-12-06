@@ -390,11 +390,14 @@ describe("schedule payloads and what staff may see (46f)", () => {
     const payload = await loadForStaff({ staffSeePublisher: false, staffSeeShiftChanges: false });
     expect(payload.entries.map((item) => item.publishedByName)).toEqual([null, null]);
     expect(payload.entries[0]!.publishedAt).toBe("2026-09-18T03:31:00Z");
+    // What each field was and who published it are withheld too (item 62).
     expect(payload.entries[0]!.change).toEqual({
       kind: "modified",
       isNewAddition: false,
       previousPresentation: null,
       shiftChange: null,
+      fields: null,
+      publishedByName: null,
     });
   });
 

@@ -108,9 +108,11 @@ import {
   type SegmentsForEmployeeDate,
   cellStateToChangeDay,
   describeShiftChange,
+  describeShiftChangeFields,
   selectOriginalCellChange,
   withoutFirstPublication,
   type ShiftChange,
+  type ShiftChangeFields,
   type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
@@ -861,13 +863,20 @@ export function findPublishedChangeForCell(
   | (MobilePublishHistoryEntry["changes"][number] & {
       isNewAddition: boolean;
       publishedAt: string;
+      publishedByName: string | null;
     })
   | null {
   const newest = changesByCell.get(`${employeeId}:${date}`)?.[0];
   if (!newest) return null;
   const { entryIndex, change } = newest;
   const isNewAddition = change.kind === "new" && isNewAdditionAt(history, entryIndex, date);
-  return { ...change, isNewAddition, publishedAt: history[entryIndex]!.publishedAt };
+  const entry = history[entryIndex]!;
+  return {
+    ...change,
+    isNewAddition,
+    publishedAt: entry.publishedAt,
+    publishedByName: entry.publishedByName,
+  };
 }
 
 /** Whether an older publish already covered the date, so a "new" there was an addition. */
@@ -894,7 +903,7 @@ function describeCellPublishChange(
   employeeId: string,
   date: string,
   resolvers: ShiftChangeResolvers,
-): ShiftChange | null {
+): { shiftChange: ShiftChange; fields: ShiftChangeFields | null } | null {
   const changes = withoutFirstPublication(
     (changesByCell.get(`${employeeId}:${date}`) ?? [])
       .map(({ entryIndex, change }) => ({
@@ -910,12 +919,11 @@ function describeCellPublishChange(
     })),
   );
   if (!original) return null;
-  const change = describeShiftChange(
-    cellStateToChangeDay(original.fromState, resolvers),
-    cellStateToChangeDay(original.toState, resolvers),
-    { date },
-  );
-  return change.kind === "none" ? null : change;
+  const before = cellStateToChangeDay(original.fromState, resolvers);
+  const after = cellStateToChangeDay(original.toState, resolvers);
+  const change = describeShiftChange(before, after, { date });
+  if (change.kind === "none") return null;
+  return { shiftChange: change, fields: describeShiftChangeFields(before, after, change) };
 }
 
 function getMissingDeletedPublishedChanges(
@@ -1267,6 +1275,16 @@ export async function fetchMobileScheduleEntries(
     const previousPresentation = publishedChange?.fromState
       ? buildPresentation(publishedChange.fromState)
       : null;
+    const described =
+      !publishedChange || (publishedChange.kind === "new" && !publishedChange.isNewAddition)
+        ? null
+        : describeCellPublishChange(
+            publishHistory,
+            changesByCell,
+            row.employees.id,
+            row.date as string,
+            shiftChangeResolvers,
+          );
 
     entries.push({
       employeeId: row.employees.id,
@@ -1282,16 +1300,10 @@ export async function fetchMobileScheduleEntries(
             kind: publishedChange.kind,
             isNewAddition: publishedChange.isNewAddition,
             previousPresentation,
-            shiftChange:
-              publishedChange.kind === "new" && !publishedChange.isNewAddition
-                ? null
-                : describeCellPublishChange(
-                    publishHistory,
-                    changesByCell,
-                    row.employees.id,
-                    row.date as string,
-                    shiftChangeResolvers,
-                  ),
+            shiftChange: described?.shiftChange ?? null,
+            fields: described?.fields ?? null,
+            publishedAt: publishedChange.publishedAt,
+            publishedByName: publishedChange.publishedByName,
           }
         : null,
       publishedAt: publishEntry?.publishedAt ?? null,

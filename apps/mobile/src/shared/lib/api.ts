@@ -72,6 +72,7 @@ import {
   type MobileScheduleRange,
   type MobileUpdateShiftRequestBody,
   MOBILE_REQUEST_TIMEOUT_MS,
+  scheduleChangesResponseSchema,
 } from "@dubgrid/contracts";
 import {
   ApiResponseError,
@@ -941,6 +942,26 @@ export function getMySchedule(
     accessToken,
     { method: "GET", signal },
     (value) => mobileMeScheduleResponseSchema.parse(value),
+  );
+}
+
+/** Your days whose change was published since you last looked (item 62). */
+export function getScheduleChanges(accessToken: string, signal?: AbortSignal) {
+  return mobileApiRequest(
+    "/api/mobile/v1/me/schedule-changes",
+    accessToken,
+    { method: "GET", signal },
+    (value) => scheduleChangesResponseSchema.parse(value),
+  );
+}
+
+/** Marks what you were shown as seen, on every device. */
+export function markScheduleChangesSeen(accessToken: string, through: string) {
+  return mobileApiRequest(
+    "/api/mobile/v1/me/schedule-changes",
+    accessToken,
+    { method: "POST", body: JSON.stringify({ through }) },
+    (value) => value as { seenAt: string },
   );
 }
 

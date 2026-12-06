@@ -496,7 +496,7 @@ describe("UserDashboard", () => {
     expect(screen.getByTestId("home-shift-card")).toBeInTheDocument();
   });
 
-  it("marks a recently published shift as changed and shows what changed in a popup", () => {
+  it("tags no recently published change on the card or its row (item 62)", () => {
     const todayKey = formatDateKey(new Date());
     render(
       <UserDashboard
@@ -521,15 +521,16 @@ describe("UserDashboard", () => {
     );
 
     const shiftCard = screen.getByTestId("home-shift-card");
-    expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
-    // The blue card's row says so in a word, never a dot a note could be mistaken for.
-    expect(within(screen.getByTestId("home-side-card")).getByText("Changed")).toBeInTheDocument();
-    expect(within(shiftCard).getByTestId("home-shift-card-change")).toHaveTextContent("Changed");
-    fireEvent.click(within(shiftCard).getByRole("button", { name: "See what changed" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("What changed");
-    // A change stored without its states keeps its one-line "Was" in the popup.
-    expect(dialog).toHaveTextContent("Was Day shift Care · Memory Care · 12:00 AM - 11:59 PM");
+    // A publish's change is news at the top of Home, never a tag on the card or
+    // its row (item 62).
+    expect(within(shiftCard).queryByText("Changed")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("home-side-card")).queryByText("Changed"),
+    ).not.toBeInTheDocument();
+    expect(within(shiftCard).queryByTestId("home-shift-card-change")).not.toBeInTheDocument();
+    expect(
+      within(shiftCard).queryByRole("button", { name: "See what changed" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the day picked in the floating card's rows", () => {
@@ -694,7 +695,7 @@ describe("UserDashboard", () => {
     }
   });
 
-  it("keeps a deleted published shift visible in Your Week history", () => {
+  it("leaves a removed shift out of Your Week (item 62)", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);
     render(
@@ -718,11 +719,12 @@ describe("UserDashboard", () => {
 
     const card = screen.getByTestId("home-side-card");
     expect(within(card).getAllByText("No shift")).not.toHaveLength(0);
-    expect(within(card).getByText("Removed")).toBeInTheDocument();
-    expect(within(card).getByText("Removed:")).toBeInTheDocument();
+    // A removed shift is told in What changed, not drawn (item 62).
+    expect(within(card).queryByText("Removed")).not.toBeInTheDocument();
+    expect(within(card).queryByText("Removed:")).not.toBeInTheDocument();
   });
 
-  it("marks a hidden edit without saying what the shift was (46f)", () => {
+  it("tags no hidden edit and says nothing of what the shift was (46f, 62)", () => {
     const todayKey = formatDateKey(new Date());
     render(
       <UserDashboard
@@ -744,12 +746,12 @@ describe("UserDashboard", () => {
     );
 
     const shiftCard = screen.getByTestId("home-shift-card");
-    expect(within(shiftCard).getByText("Changed")).toBeInTheDocument();
+    expect(within(shiftCard).queryByText("Changed")).not.toBeInTheDocument();
     expect(within(shiftCard).queryByRole("button", { name: "See before" })).not.toBeInTheDocument();
     expect(within(shiftCard).queryByText(/^Was/)).not.toBeInTheDocument();
   });
 
-  it("says only that a shift was removed when the details are hidden (46f)", () => {
+  it("says nothing of a removal whose details are hidden (46f, 62)", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);
     render(
@@ -774,11 +776,11 @@ describe("UserDashboard", () => {
     );
 
     const card = screen.getByTestId("home-side-card");
-    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Removed")).not.toBeInTheDocument();
     expect(within(card).queryByText("Removed:")).not.toBeInTheDocument();
   });
 
-  it("shows a removed shift's Was card from its stored state, once", () => {
+  it("leaves a removed shift with a stored state out of Your Week (62)", () => {
     const props = makeProps();
     const deletedDate = formatDateKey(props.periodDates[1]!);
     render(
@@ -810,9 +812,9 @@ describe("UserDashboard", () => {
     );
 
     const card = screen.getByTestId("home-side-card");
-    expect(within(card).getByText("Removed")).toBeInTheDocument();
-    expect(within(card).getAllByText("Removed:")).toHaveLength(1);
-    expect(card).toHaveTextContent("Removed: Day shift");
+    expect(within(card).queryByText("Removed")).not.toBeInTheDocument();
+    expect(within(card).queryByText("Removed:")).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent("Removed: Day shift");
   });
 
   it("boxes each shift of a two-shift day with its own Working with", () => {
@@ -1754,7 +1756,7 @@ describe("UserDashboard", () => {
     expect(within(shiftCard).getAllByText("Sick")).toHaveLength(1);
   });
 
-  it("names a removed shift's absence in its Your Week history line", () => {
+  it("leaves a removed absence out of Your Week (62)", () => {
     const props = makeProps({
       absenceTypeById: new Map([
         [
@@ -1795,7 +1797,7 @@ describe("UserDashboard", () => {
     );
 
     const card = screen.getByTestId("home-side-card");
-    expect(within(card).getByText("Removed")).toBeInTheDocument();
+    expect(within(card).queryByText("Removed")).not.toBeInTheDocument();
     expect(within(card).queryByText("Sick")).not.toBeInTheDocument();
   });
 

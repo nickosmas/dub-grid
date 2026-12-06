@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
 import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
+import ScheduleChangesNotice from "./home/ScheduleChangesNotice";
 import HomeStaffLists from "./home/HomeStaffLists";
 import HomeMonthGrid from "./home/HomeMonthGrid";
 import Modal from "@/components/Modal";
@@ -57,7 +58,7 @@ import { absenceStripeFill } from "@/lib/absence-stripes";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
-import type { ShiftChange, ShiftChangeResolvers } from "@dubgrid/schedule-core";
+import type { ShiftChange, ShiftChangeFields, ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import {
   buildShiftChangeResolvers,
   describeCellStateChange,
@@ -65,6 +66,8 @@ import {
   publishChangeHasStates,
 } from "@/lib/shift-change-web";
 import {
+  cellStateToChangeDay,
+  describeShiftChangeFields,
   getCurrentTimeValueInTimeZone,
   getIsoDateInTimeZone,
   hasShiftRequestStarted,
@@ -134,6 +137,8 @@ type DashboardScheduleItem = {
   previousLabel: string | null;
   /** The cell's change against its original, for the Was card. */
   previousChange: ShiftChange | null;
+  /** What each changed field was, said under it on Home (item 62). */
+  previousFields: ShiftChangeFields | null;
   /** The same change as one block of text, starting "Was", for one-line places. */
   previousText: string | null;
   /** This pill's schedule notes, by the one-half rule. */
@@ -571,6 +576,7 @@ export default function UserDashboard(props: DashboardContentProps) {
                 ? "modified"
                 : null,
         previous: item.previousChange,
+        fields: item.previousFields,
         previousText:
           !item.previousChange && showsPreviousLabel(item) ? `Was ${item.previousLabel}` : null,
         notes: item.noteMarks,
@@ -1081,6 +1087,15 @@ export default function UserDashboard(props: DashboardContentProps) {
   // with the shifts to take and requests still under it (owner, 2026-12-02).
   // Only on a period holding today: one stepped to keeps the card and its
   // arrows, so an empty period never leaves the way back off the page.
+  const changesNotice = (
+    <ScheduleChangesNotice
+      orgId={org.id}
+      timeZone={timeZone}
+      focusAreaLabel={capitalizeFirst(
+        singularLabelNoun(org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea),
+      )}
+    />
+  );
   if (!hasScheduleItems && teamOnly) return teamOnly;
   if (!hasScheduleItems && periodDateKeys.includes(todayKey)) {
     return (
@@ -1097,6 +1112,7 @@ export default function UserDashboard(props: DashboardContentProps) {
           paddingBottom: 20,
         }}
       >
+        {changesNotice}
         <ScheduleEmptyState
           isMobile={isMobile}
           periodLabel={periodLabel}
@@ -1114,6 +1130,7 @@ export default function UserDashboard(props: DashboardContentProps) {
 
   const mainContent = isMonth ? (
     <>
+      {changesNotice}
       <HomeMonthGrid
         style={{ flex: 1 }}
         title={monthName(monthKey)}
@@ -1136,6 +1153,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     </>
   ) : (
     <>
+      {changesNotice}
       {shiftCard}
       {team ?? staffLists}
     </>
@@ -1343,6 +1361,14 @@ function buildScheduleItemsFromShiftMap(input: {
           });
     const previousLabel = legacySummary;
     const previousText = previousChange ? formatShiftChangeWasText(previousChange) : null;
+    const previousFields =
+      previousChange && publishedChange
+        ? describeShiftChangeFields(
+            cellStateToChangeDay(publishedChange.fromState, input.shiftChangeResolvers),
+            cellStateToChangeDay(publishedChange.toState, input.shiftChangeResolvers),
+            previousChange,
+          )
+        : null;
 
     const rawSegments = absenceTypeId != null ? [] : getWorkedSegments(entry);
     // A worked cell's absence for the rest of the day (item 45), its last item.
@@ -1381,6 +1407,7 @@ function buildScheduleItemsFromShiftMap(input: {
         isDeletedHistory,
         previousLabel,
         previousChange,
+        previousFields,
         previousText,
         noteMarks: [],
         dayNoteMarks: [],
@@ -1432,6 +1459,7 @@ function buildScheduleItemsFromShiftMap(input: {
         isDeletedHistory,
         previousLabel,
         previousChange,
+        previousFields,
         previousText,
         noteMarks: marksBySegment[segmentIndex] ?? [],
         dayNoteMarks,
@@ -1462,6 +1490,7 @@ function buildScheduleItemsFromShiftMap(input: {
         isDeletedHistory,
         previousLabel,
         previousChange,
+        previousFields,
         previousText,
         noteMarks: [],
         dayNoteMarks,
@@ -1496,6 +1525,7 @@ function buildScheduleItemsFromShiftMap(input: {
       removalHidden: true,
       previousLabel: null,
       previousChange: null,
+      previousFields: null,
       previousText: null,
       noteMarks: [],
       dayNoteMarks: [],
@@ -1511,6 +1541,7 @@ function buildScheduleItemsFromShiftMap(input: {
     if (!showsPreviousLabel(item)) continue;
     if (toldCells.has(cellKey)) {
       item.previousChange = null;
+      item.previousFields = null;
       item.previousText = null;
     } else {
       toldCells.add(cellKey);

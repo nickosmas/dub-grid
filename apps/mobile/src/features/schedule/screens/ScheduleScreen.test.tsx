@@ -1238,7 +1238,7 @@ describe("ScheduleScreen", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps prior values off the Home hero while retaining them in schedule cards", () => {
+  it("keeps prior values off the Home hero and the schedule cards", () => {
     const change = {
       kind: "modified",
       previousPresentation: {
@@ -1278,16 +1278,16 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     const heroCard = screen.getByTestId("me-hero-card");
-    expect(within(heroCard).getByLabelText("Shift changed")).toHaveTextContent("Changed");
+    expect(within(heroCard).queryByLabelText("Shift changed")).toBeNull();
     expect(
-      within(screen.getByTestId("upcoming-today-row-2026-04-16")).getByLabelText("Shift changed"),
-    ).toHaveTextContent("Changed");
+      within(screen.getByTestId("upcoming-today-row-2026-04-16")).queryByLabelText("Shift changed"),
+    ).toBeNull();
     expect(within(heroCard).queryByLabelText(/Previous shift:/)).toBeNull();
-    expect(screen.getAllByLabelText("Shift changed").length).toBeGreaterThan(1);
-    expect(screen.getAllByLabelText(/Previous shift: Day Shift/)).toHaveLength(1);
+    expect(screen.queryAllByLabelText("Shift changed")).toHaveLength(0);
+    expect(screen.queryAllByLabelText(/Previous shift: Day Shift/)).toHaveLength(0);
   });
 
-  it("combines the edited status with only the affected personal double-shift pill", () => {
+  it("shows no change pill on a double shift on Home", () => {
     const change = {
       kind: "modified",
       previousPresentation: {
@@ -1369,15 +1369,15 @@ describe("ScheduleScreen", () => {
     // The edited evening leads the card, so "Changed" sits beside its own name.
     expect(heroCard.queryByLabelText(/^Shift \d/)).toBeNull();
     expect(heroCard.queryByLabelText(/Multiple shifts/)).toBeNull();
-    expect(heroCard.getAllByLabelText(/changed/i).length).toBeGreaterThan(0);
+    expect(heroCard.queryAllByLabelText(/changed/i)).toHaveLength(0);
     expect(heroCard.queryByLabelText(/Previous shift:/)).toBeNull();
     expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(todayRow.getAllByLabelText(/changed/i)).toHaveLength(1);
+    expect(todayRow.queryAllByLabelText(/changed/i)).toHaveLength(0);
     expect(
-      todayRow.getByLabelText(
+      todayRow.queryByLabelText(
         "Previous shift: Evening Shift · Skilled Nursing · 2:00 PM - 11:00 PM",
       ),
-    ).toHaveTextContent("Was Evening Shift · Skilled Nursing · 2:00 PM - 11:00 PM");
+    ).toBeNull();
     expect(todayRow.queryByLabelText(/Previous shift: Day Shift/)).toBeNull();
 
     personal.unmount();
@@ -1390,7 +1390,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText("Shift changed")).toBeNull();
   });
 
-  it("labels only the added second shift as New", () => {
+  it("shows no New pill on a second shift added on Home", () => {
     const daySegment = {
       shiftId: 1,
       jobId: 10,
@@ -1441,7 +1441,7 @@ describe("ScheduleScreen", () => {
 
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
     expect(todayRow.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(todayRow.getAllByLabelText(/new/i)).toHaveLength(1);
+    expect(todayRow.queryAllByLabelText(/new/i)).toHaveLength(0);
     expect(todayRow.queryByLabelText(/edited/i)).toBeNull();
     expect(todayRow.queryByLabelText(/Previous shift:/)).toBeNull();
 
@@ -1456,7 +1456,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByText(/^Was /)).toBeNull();
   });
 
-  it("marks a new shift only on today and later, not on a day that has passed", () => {
+  it("shows no New pill on Home, today or later", () => {
     const change = { kind: "new", isNewAddition: true };
     meScheduleEntries = [
       createScheduleEntry({ date: "2026-04-14", change }),
@@ -1471,10 +1471,8 @@ describe("ScheduleScreen", () => {
 
     // Thursday the 16th is today: Tuesday's shift is done, Friday's is ahead
     // (on its row and as the next shift in the hero).
-    expect(screen.getAllByLabelText("Shift new")).toHaveLength(2);
-    expect(
-      within(screen.getByTestId("me-hero-card")).getByLabelText("Shift new"),
-    ).toBeInTheDocument();
+    expect(screen.queryAllByLabelText("Shift new")).toHaveLength(0);
+    expect(within(screen.getByTestId("me-hero-card")).queryByLabelText("Shift new")).toBeNull();
   });
 
   it("keeps the team schedule free of Was lines", () => {
@@ -1539,7 +1537,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText(/^Previous shift:/)).toBeNull();
   });
 
-  it("shows deleted general shifts in Your Week rows", () => {
+  it("leaves a removed general shift out of Your Week", () => {
     const change = {
       kind: "deleted",
       previousPresentation: {
@@ -1593,13 +1591,13 @@ describe("ScheduleScreen", () => {
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
     expect(within(todayRow).queryByLabelText("Shift removed")).toBeNull();
     expect(
-      within(screen.getByTestId("upcoming-today-row-2026-04-16")).getByLabelText(
+      within(screen.getByTestId("upcoming-today-row-2026-04-16")).queryByLabelText(
         "Previous shift: Admin · 9:00 AM - 5:00 PM",
       ),
-    ).toHaveTextContent("Was Admin · 9:00 AM - 5:00 PM");
+    ).toBeNull();
   });
 
-  it("keeps a deleted shift visible when its day has no effective schedule", () => {
+  it("leaves a removed shift out of a day with nothing else", () => {
     const change = {
       kind: "deleted",
       previousPresentation: {
@@ -1641,13 +1639,13 @@ describe("ScheduleScreen", () => {
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
     expect(within(todayRow).queryByLabelText("Shift removed")).toBeNull();
     expect(
-      within(todayRow).getByLabelText(
+      within(todayRow).queryByLabelText(
         "Previous shift: Day Shift · Skilled Nursing · 7:00 AM - 3:00 PM",
       ),
-    ).toHaveTextContent("Was Day Shift · Skilled Nursing · 7:00 AM - 3:00 PM");
+    ).toBeNull();
   });
 
-  it("renders a deleted entry as one quiet Was line beneath an active shift", () => {
+  it("leaves a removed shift out beside a shift that stays", () => {
     const deletedChange = {
       kind: "deleted",
       previousPresentation: {
@@ -1686,14 +1684,14 @@ describe("ScheduleScreen", () => {
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
     expect(todayRow.getByText("Day Shift")).toBeInTheDocument();
     expect(
-      todayRow.getByLabelText(
+      todayRow.queryByLabelText(
         "Previous shift: Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM",
       ),
-    ).toHaveTextContent("Was Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM");
+    ).toBeNull();
     expect(todayRow.queryByLabelText("Shift removed")).toBeNull();
   });
 
-  it("shows Was details for a deleted absence on an otherwise unscheduled day", () => {
+  it("leaves a removed absence out of an unscheduled day", () => {
     const change = {
       kind: "deleted",
       previousPresentation: {
@@ -1735,12 +1733,10 @@ describe("ScheduleScreen", () => {
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
     expect(within(todayRow).queryByLabelText("Shift removed")).toBeNull();
-    expect(within(todayRow).getByLabelText("Previous shift: Paid Time Off")).toHaveTextContent(
-      "Was Paid Time Off",
-    );
+    expect(within(todayRow).queryByLabelText("Previous shift: Paid Time Off")).toBeNull();
   });
 
-  it("summarizes a deleted double shift once instead of repeating it per segment", () => {
+  it("leaves a removed double shift out of its day", () => {
     const change = {
       kind: "deleted",
       previousPresentation: {
@@ -1796,17 +1792,15 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
-    expect(todayRow.getAllByLabelText(/Previous shift:/)).toHaveLength(1);
+    expect(todayRow.queryAllByLabelText(/Previous shift:/)).toHaveLength(0);
     expect(
-      todayRow.getByLabelText(
+      todayRow.queryByLabelText(
         "Previous shift: Day Shift · Skilled Nursing · 7:00 AM - 3:00 PM; Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM",
       ),
-    ).toHaveTextContent(
-      "Was Day Shift · Skilled Nursing · 7:00 AM - 3:00 PM; Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM",
-    );
+    ).toBeNull();
   });
 
-  it("keeps unscheduled dates and published edited or deleted shifts visible in Your Week", () => {
+  it("keeps unscheduled dates in Your Week, with no change pills or removed shifts", () => {
     const editedChange = {
       kind: "modified",
       previousPresentation: {
@@ -1871,16 +1865,16 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText(/^Unscheduled .* to /)).toBeNull();
     expect(screen.queryByText("No shift scheduled")).not.toBeInTheDocument();
     expect(
-      within(screen.getByTestId("upcoming-today-row-2026-04-16")).getByLabelText("Shift changed"),
-    ).toHaveTextContent("Changed");
+      within(screen.getByTestId("upcoming-today-row-2026-04-16")).queryByLabelText("Shift changed"),
+    ).toBeNull();
     const deletedDay = screen.getByTestId("upcoming-unscheduled-row-2026-04-18");
     expect(within(deletedDay).getByText("Unscheduled")).toBeInTheDocument();
     expect(within(deletedDay).queryByLabelText("Shift removed")).toBeNull();
     expect(
-      within(deletedDay).getByLabelText(
+      within(deletedDay).queryByLabelText(
         "Previous shift: Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM",
       ),
-    ).toHaveTextContent("Was Evening Shift · Skilled Nursing · 3:00 PM - 11:00 PM");
+    ).toBeNull();
   });
 
   it("shows the first shift in the week on the top card after next-week navigation", () => {
