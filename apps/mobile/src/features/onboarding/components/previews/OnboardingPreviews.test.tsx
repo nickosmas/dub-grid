@@ -105,13 +105,28 @@ describe("CoverShiftsPreview", () => {
   it("shows the Available list with an open shift to claim", () => {
     render(<CoverShiftsPreview />);
 
-    expect(screen.getByText("Open shift")).toBeInTheDocument();
-    expect(screen.getByText("Day Shift")).toBeInTheDocument();
-    expect(screen.getByText("Skilled Nursing")).toBeInTheDocument();
-    expect(screen.getByText("1 teammate needed")).toBeInTheDocument();
+    expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
+    expect(screen.getByText("Skilled Nursing · 1 needed")).toBeInTheDocument();
     // The stage is decorative and hidden from assistive tech, so the role
     // query has to look past `aria-hidden`.
     expect(screen.getByRole("button", { name: "Claim", hidden: true })).toBeInTheDocument();
+  });
+
+  it("adds a teammate's swap to answer, and nothing more", () => {
+    render(<CoverShiftsPreview />);
+
+    expect(screen.getByText("Chloe Park").parentElement).toHaveTextContent(
+      "Chloe Park asked you to swap shifts",
+    );
+    expect(screen.getByText("Chloe Park's shift")).toBeInTheDocument();
+    expect(screen.getByText("Your shift")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline", hidden: true })).toBeInTheDocument();
+
+    expect(screen.queryByText("Pending approval")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel request", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("leaves the page title and tab strip behind", () => {

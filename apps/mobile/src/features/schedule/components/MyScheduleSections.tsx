@@ -9,7 +9,7 @@ import {
 } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
@@ -19,9 +19,6 @@ import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
-import { NumericBadge } from "../../../shared/components/NumericBadge";
-import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { CardActionRows } from "./CardActionRows";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { WeekDayLabel } from "./WeekDayLabel";
 import type {
@@ -40,11 +37,21 @@ import { useToast } from "../../../shared/providers/ToastProvider";
 import { mobileOnAccent, MAX_FONT_SCALE, type MobileColors } from "../../../shared/theme/tokens";
 import { useModalHandoff } from "../../../shared/hooks/useModalHandoff";
 import { getMobileRequestActionKey } from "../../shift-requests/lib/request-action-feedback";
+import { RequestCardActions } from "../../shift-requests/components/RequestCardActions";
+import {
+  RequestTag,
+  RequestTicket,
+  RequestWho,
+  lowerFirst,
+} from "../../shift-requests/components/RequestTicket";
+import { Button } from "../../../shared/components/Button";
+import { describeShiftRequest } from "@dubgrid/domain";
 import {
   buildAvailableOpenShiftFeed,
   formatCompactScheduleDate,
   formatScheduleTimeRange,
   getCompactScheduleDateParts,
+  getIsoDateInTimeZone,
   getScheduleEntrySegments,
   getSplitShiftSegmentsForEntry,
   getSplitShiftSegmentsFromPresentation,
@@ -74,7 +81,6 @@ import {
   buildGeneralShiftChip,
   buildJobChip,
   getMeHeroSupplementalSplitSegments,
-  getRequestDateLabel,
   buildRestOfDayAbsenceChip,
   getSegmentCallOff,
   restOfDayAbsenceComesFirst,
@@ -232,10 +238,6 @@ function getOpenShiftJobChip(
 
   const jobSegment = openShift.presentation.segments.find((segment) => segment.jobName);
   return buildJobChip(mobileColors, isDark, jobSegment?.jobName ?? null, jobSegment ?? null);
-}
-
-function formatOpenShiftCardCountLabel(count: number): string {
-  return `${count} open shift card${count === 1 ? "" : "s"}`;
 }
 
 function getRequestJobChip(
@@ -1546,6 +1548,7 @@ export function OpenShiftsSection({
   // The day whose full list is open in the sheet; the carousel itself never
   // grows, a day with more than one shift shows its first and opens the rest.
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const todayDate = getIsoDateInTimeZone(now, timeZone);
   const handoff = useModalHandoff();
   useEffect(() => {
     if (requestsError) {
@@ -1600,21 +1603,32 @@ export function OpenShiftsSection({
        * behind an open sheet anyway.
        */
       runAction?: (action: () => void) => void;
+      /** How many more open shifts the day holds, behind this first one. */
+      moreCount?: number;
     },
   ) => {
     const runAction = options?.runAction ?? ((action: () => void) => action());
-    const cardStyle = styles.openShiftCard;
-    const cardWithActionsStyle = [
-      styles.openShiftCard,
-      IS_NATIVE_LIST && styles.cardWithActionRows,
-    ];
-    const cardSurfaceProps =
-      options?.onToggle != null
-        ? {
-            accessibilityLabel: options.accessibilityLabel,
-            onPress: options.onToggle,
-          }
-        : null;
+    // A day with more than one shift opens the rest from its first ticket.
+    const moreThisDay =
+      options?.moreCount != null && options.moreCount > 0 ? (
+        <Text style={styles.ticketMoreText}>{options.moreCount} more this day</Text>
+      ) : null;
+    const wrap = (key: string, children: ReactNode) =>
+      options?.onToggle != null ? (
+        <Pressable
+          accessibilityLabel={options.accessibilityLabel}
+          accessibilityRole="button"
+          key={key}
+          onPress={options.onToggle}
+          style={styles.homeTicketCard}
+        >
+          {children}
+        </Pressable>
+      ) : (
+        <View key={key} style={styles.homeTicketCard}>
+          {children}
+        </View>
+      );
 
     if (item.kind === "open_shift") {
       const volunteerBody: RequestActionBody | null = linkedEmployeeId
@@ -1632,109 +1646,79 @@ export function OpenShiftsSection({
       const jobChip = getOpenShiftJobChip(mobileColors, isDark, item.openShift);
       const isMentored = hasMentoredSegments(item.openShift.presentation.segments);
       const shiftName = getOpenShiftShiftName(item.openShift);
-      const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, jobChip);
       const focusAreaName = getOpenShiftFocusAreaName(item.openShift);
-      const timeRange = getOpenShiftTimeRange(item.openShift);
       const splitSegments = getSplitShiftSegmentsFromPresentation(
         item.openShift.presentation,
         item.openShift.state,
       );
       const hasSplitSegments = splitSegments.length > 1;
-      const content = (
-        <>
-          {shouldShowShiftName ? (
-            <View style={styles.scheduleRowTitleWithBadge}>
-              <Text style={styles.scheduleRowTitle}>{shiftName}</Text>
-            </View>
-          ) : null}
-          {hasSplitSegments ? (
-            <View style={styles.openShiftSplitPanel}>
-              <SplitShiftSegmentList
-                renderSegmentChip={(segment) => (
-                  <JobPill
-                    chip={getSegmentJobChip(mobileColors, isDark, segment)}
-                    compact
-                    eyebrowDisplay="outside"
-                    isMentored={segment.isMentored === true}
-                  />
-                )}
-                segments={splitSegments}
-                variant="compact"
-              />
-            </View>
-          ) : jobChip || focusAreaName || isMentored ? (
-            <View style={styles.scheduleRowContextStack}>
-              {jobChip || isMentored ? (
-                <View style={styles.scheduleRowContext}>
-                  <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-                </View>
-              ) : null}
-              {focusAreaName ? <Text style={styles.scheduleRowMeta}>{focusAreaName}</Text> : null}
-            </View>
-          ) : null}
-          <Text style={styles.scheduleRowMeta}>
-            {item.openShift.needed} teammate
-            {item.openShift.needed === 1 ? "" : "s"} needed
-          </Text>
-          {!hasSplitSegments && timeRange ? (
-            <View style={styles.scheduleRowTime}>
-              <Ionicons color={mobileColors.textMuted} name="time-outline" size={18} />
-              <Text style={styles.scheduleRowTimeText}>{timeRange}</Text>
-            </View>
-          ) : null}
-        </>
-      );
-      const cardSurface = cardSurfaceProps ? (
-        <PressableRow
-          accessibilityLabel={cardSurfaceProps.accessibilityLabel}
-          onPress={cardSurfaceProps.onPress}
-          style={styles.openShiftCardSurface}
-        >
-          {content}
-        </PressableRow>
-      ) : (
-        <View style={styles.openShiftCardSurface}>{content}</View>
-      );
       const volunteerBlockReason =
         item.openShift.canVolunteer === false
           ? (item.openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now.")
           : null;
+      // A manager sees every gap; one they can't work shows the shift alone.
+      const showsClaim = !(showEveryGap && item.openShift.canVolunteer === false);
 
-      if (showEveryGap && item.openShift.canVolunteer === false) {
-        return (
-          <View key={item.key} style={cardStyle}>
-            {cardSurface}
-          </View>
-        );
-      }
-
-      return (
-        <View key={item.key} style={cardWithActionsStyle}>
-          {cardSurface}
-          {volunteerBlockReason ? (
+      return wrap(
+        item.key,
+        <>
+          <RequestTicket
+            chips={
+              !hasSplitSegments && (jobChip || isMentored) ? (
+                <MeTypePill chip={jobChip} compact isMentored={isMentored} />
+              ) : null
+            }
+            date={item.openShift.date}
+            isToday={item.openShift.date === todayDate}
+            meta={[hasSplitSegments ? null : focusAreaName, `${item.openShift.needed} needed`]
+              .filter(Boolean)
+              .join(" · ")}
+            segments={
+              hasSplitSegments ? (
+                <SplitShiftSegmentList
+                  renderSegmentChip={(segment) => (
+                    <JobPill
+                      chip={getSegmentJobChip(mobileColors, isDark, segment)}
+                      compact
+                      eyebrowDisplay="outside"
+                      isMentored={segment.isMentored === true}
+                    />
+                  )}
+                  segments={splitSegments}
+                  variant="compact"
+                />
+              ) : undefined
+            }
+            time={getOpenShiftTimeRange(item.openShift)}
+            title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
+            trailing={
+              showsClaim ? (
+                <Button
+                  accessibilityLabel="Claim"
+                  disabled={
+                    Boolean(pendingAction) ||
+                    !linkedEmployeeId ||
+                    item.openShift.canVolunteer === false
+                  }
+                  fullWidth={false}
+                  label="Claim"
+                  loading={isVolunteerLoading}
+                  size="sm"
+                  onPress={() => {
+                    if (item.openShift.canVolunteer === false) {
+                      return;
+                    }
+                    runAction(() => onVolunteer(item.openShift));
+                  }}
+                />
+              ) : null
+            }
+          />
+          {showsClaim && volunteerBlockReason ? (
             <Text style={styles.scheduleRowMeta}>{volunteerBlockReason}</Text>
           ) : null}
-          <CardActionRows
-            actions={[
-              {
-                key: "claim",
-                label: "Claim",
-                disabled:
-                  Boolean(pendingAction) ||
-                  !linkedEmployeeId ||
-                  item.openShift.canVolunteer === false,
-                loading: isVolunteerLoading,
-                onPress: () => {
-                  if (item.openShift.canVolunteer === false) {
-                    return;
-                  }
-                  runAction(() => onVolunteer(item.openShift));
-                },
-              },
-            ]}
-            style={styles.cardActionRowsFoot}
-          />
-        </View>
+          {moreThisDay}
+        </>,
       );
     }
 
@@ -1756,72 +1740,51 @@ export function OpenShiftsSection({
     const jobChip = getRequestJobChip(mobileColors, isDark, item.request, "requester");
     const isMentored = hasMentoredSegments(getRequestSegments(item.request, "requester"));
     const shiftName = getRequestShiftName(item.request, "requester");
-    const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, jobChip);
-    const focusAreaName = getRequestFocusAreaName(item.request, "requester");
-    const timeRange = getRequestTimeRange(item.request, "requester");
-    const cardSurface = cardSurfaceProps ? (
-      <PressableRow
-        accessibilityLabel={cardSurfaceProps.accessibilityLabel}
-        onPress={cardSurfaceProps.onPress}
-        style={styles.openShiftCardSurface}
-      >
-        {shouldShowShiftName ? <Text style={styles.scheduleRowTitle}>{shiftName}</Text> : null}
-        {jobChip || focusAreaName || isMentored ? (
-          <View style={styles.scheduleRowContextStack}>
-            {jobChip || isMentored ? (
-              <View style={styles.scheduleRowContext}>
-                <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-              </View>
-            ) : null}
-            {focusAreaName ? <Text style={styles.scheduleRowMeta}>{focusAreaName}</Text> : null}
-          </View>
-        ) : null}
-        {timeRange ? (
-          <View style={styles.scheduleRowTime}>
-            <Ionicons color={mobileColors.textMuted} name="time-outline" size={18} />
-            <Text style={styles.scheduleRowTimeText}>{timeRange}</Text>
-          </View>
-        ) : null}
-      </PressableRow>
-    ) : (
-      <View style={styles.openShiftCardSurface}>
-        {shouldShowShiftName ? <Text style={styles.scheduleRowTitle}>{shiftName}</Text> : null}
-        {jobChip || focusAreaName || isMentored ? (
-          <View style={styles.scheduleRowContextStack}>
-            {jobChip || isMentored ? (
-              <View style={styles.scheduleRowContext}>
-                <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-              </View>
-            ) : null}
-            {focusAreaName ? <Text style={styles.scheduleRowMeta}>{focusAreaName}</Text> : null}
-          </View>
-        ) : null}
-        {timeRange ? (
-          <View style={styles.scheduleRowTime}>
-            <Ionicons color={mobileColors.textMuted} name="time-outline" size={18} />
-            <Text style={styles.scheduleRowTimeText}>{timeRange}</Text>
-          </View>
-        ) : null}
-      </View>
-    );
+    const copy = describeShiftRequest(item.request, linkedEmployeeId);
 
-    return (
-      <View key={item.key} style={cardWithActionsStyle}>
-        {cardSurface}
-        <CardActionRows
-          actions={[
-            {
-              key: "claim",
-              label: isPendingVolunteerRequest ? "Pending approval" : "Claim",
-              disabled: isPendingVolunteerRequest || Boolean(pendingAction) || !linkedEmployeeId,
-              loading: isClaimLoading,
-              onPress: () => runAction(() => onClaim(item.request.id)),
-              webIcon: isPendingVolunteerRequest ? "hourglass-outline" : undefined,
-            },
-          ]}
-          style={styles.cardActionRowsFoot}
+    return wrap(
+      item.key,
+      <>
+        {isPendingVolunteerRequest ? null : (
+          <RequestWho
+            avatarSeed={item.request.requesterEmpId}
+            name={copy.title}
+            sentence={lowerFirst(copy.subtitle)}
+          />
+        )}
+        <RequestTicket
+          chips={
+            jobChip || isMentored ? (
+              <MeTypePill chip={jobChip} compact isMentored={isMentored} />
+            ) : null
+          }
+          date={item.request.requesterShiftDate}
+          isToday={item.request.requesterShiftDate === todayDate}
+          meta={getRequestFocusAreaName(item.request, "requester")}
+          time={getRequestTimeRange(item.request, "requester")}
+          title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
+          trailing={
+            isPendingVolunteerRequest ? (
+              <RequestTag
+                backgroundColor={mobileColors.warningSoft}
+                label="Pending approval"
+                textColor={mobileColors.warningText}
+              />
+            ) : (
+              <Button
+                accessibilityLabel="Claim"
+                disabled={Boolean(pendingAction) || !linkedEmployeeId}
+                fullWidth={false}
+                label="Claim"
+                loading={isClaimLoading}
+                size="sm"
+                onPress={() => runAction(() => onClaim(item.request.id))}
+              />
+            )
+          }
         />
-      </View>
+        {moreThisDay}
+      </>,
     );
   };
 
@@ -1846,34 +1809,24 @@ export function OpenShiftsSection({
         {dateGroups.map((group) => {
           const dateLabel = formatCompactScheduleDate(group.date);
           const leadItem = group.items[0];
-          // A day with more than one shift shows its first, flat like the
-          // rest, and opens the whole day in a sheet; the count beside the
-          // date says how many there are.
+          // Each ticket carries its own day. A day with more than one shift
+          // shows its first and says how many more, which open in a sheet.
           const opensDay = group.items.length > 1;
 
           return (
             <View key={group.date} style={styles.openShiftDateCard}>
-              <View style={styles.openShiftDateHeader}>
-                <Text style={styles.scheduleRowDate}>{dateLabel}</Text>
-                <NumericBadge
-                  count={group.itemCount}
-                  label={formatOpenShiftCardCountLabel(group.itemCount)}
-                  tone="secondary"
-                />
-              </View>
-              <View style={styles.openShiftDateCardItems}>
-                {leadItem
-                  ? renderFeedCard(
-                      leadItem,
-                      opensDay
-                        ? {
-                            accessibilityLabel: `Show all open shifts for ${dateLabel}`,
-                            onToggle: () => setOpenDate(group.date),
-                          }
-                        : undefined,
-                    )
-                  : null}
-              </View>
+              {leadItem
+                ? renderFeedCard(
+                    leadItem,
+                    opensDay
+                      ? {
+                          accessibilityLabel: `Show all open shifts for ${dateLabel}`,
+                          onToggle: () => setOpenDate(group.date),
+                          moreCount: group.itemCount - 1,
+                        }
+                      : undefined,
+                  )
+                : null}
             </View>
           );
         })}
@@ -1913,12 +1866,15 @@ export function ShiftCoverRequestsSection({
   linkedEmployeeId,
   pendingAction,
   requestsError,
+  todayDate = null,
   onRespond,
 }: {
   requests: MobileShiftRequest[];
   linkedEmployeeId: string | null;
   pendingAction: PendingRequestAction;
   requestsError: unknown;
+  /** Fills a ticket's date tile blue on the day itself. */
+  todayDate?: string | null;
   onRespond: (requestId: string, accept: boolean) => void;
 }) {
   const mobileColors = useMobileColors();
@@ -1947,92 +1903,56 @@ export function ShiftCoverRequestsSection({
 
       <View style={styles.requestList}>
         {requests.map((request) => {
-          const avatarTone = getAvatarTone(request.requesterEmpId, isDark);
           const jobChip = getRequestJobChip(mobileColors, isDark, request, "requester");
           const shiftName = getRequestShiftName(request, "requester");
-          const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, jobChip);
-          const focusAreaName = getRequestFocusAreaName(request, "requester");
           const isMentored = hasMentoredSegments(getRequestSegments(request, "requester"));
-          const timeRange = getRequestTimeRange(request, "requester");
           const acceptBody: RequestActionBody | null = linkedEmployeeId
             ? { action: "respond", empId: linkedEmployeeId, accept: true }
             : null;
           const declineBody: RequestActionBody | null = linkedEmployeeId
             ? { action: "respond", empId: linkedEmployeeId, accept: false }
             : null;
-          const isAcceptLoading =
-            acceptBody != null &&
-            pendingAction?.key === getMobileRequestActionKey(request.id, acceptBody);
-          const isDeclineLoading =
-            declineBody != null &&
-            pendingAction?.key === getMobileRequestActionKey(request.id, declineBody);
 
           return (
-            <View
-              key={request.id}
-              style={[styles.requestCard, IS_NATIVE_LIST && styles.cardWithActionRows]}
-            >
-              <View style={styles.requestHeaderRow}>
-                <View style={styles.requestHeaderCopy}>
-                  <View
-                    style={[
-                      styles.requestAvatar,
-                      {
-                        backgroundColor: avatarTone.backgroundColor,
-                        borderColor: avatarTone.borderColor,
-                      },
-                    ]}
-                  >
-                    <Text
-                      fit="fixed"
-                      style={[styles.requestAvatarText, { color: avatarTone.textColor }]}
-                    >
-                      {getInitials(request.requesterName)}
-                    </Text>
-                  </View>
-                  <View style={styles.requestHeaderTextStack}>
-                    <Text style={styles.requestHeaderText}>{request.requesterName}</Text>
-                    <Text style={styles.requestHeaderSubtext}>Asked you to cover a shift</Text>
-                  </View>
-                </View>
-                <Text style={styles.requestDateText}>{getRequestDateLabel(request)}</Text>
-              </View>
-
-              {shouldShowShiftName ? (
-                <Text style={styles.scheduleRowTitle}>{shiftName}</Text>
-              ) : null}
-              {jobChip || focusAreaName || isMentored ? (
-                <View style={styles.scheduleRowContext}>
-                  <MeTypePill chip={jobChip} compact isMentored={isMentored} />
-                  {focusAreaName ? (
-                    <Text style={styles.scheduleRowMeta}>{focusAreaName}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {timeRange ? (
-                <View style={styles.scheduleRowTime}>
-                  <Ionicons color={mobileColors.textMuted} name="time-outline" size={18} />
-                  <Text style={styles.scheduleRowTimeText}>{timeRange}</Text>
-                </View>
-              ) : null}
-
-              <CardActionRows
+            <View key={request.id} style={styles.homeTicketCard}>
+              <RequestWho
+                avatarSeed={request.requesterEmpId}
+                name={request.requesterName}
+                sentence="asked you to cover a shift"
+              />
+              <RequestTicket
+                chips={
+                  jobChip || isMentored ? (
+                    <MeTypePill chip={jobChip} compact isMentored={isMentored} />
+                  ) : null
+                }
+                date={request.requesterShiftDate}
+                isToday={request.requesterShiftDate === todayDate}
+                meta={getRequestFocusAreaName(request, "requester")}
+                time={getRequestTimeRange(request, "requester")}
+                title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
+              />
+              <RequestCardActions
                 actions={[
-                  {
-                    key: "accept",
-                    label: "Accept",
-                    primary: true,
-                    disabled: Boolean(pendingAction) || !linkedEmployeeId,
-                    loading: isAcceptLoading,
-                    onPress: () => onRespond(request.id, true),
-                  },
                   {
                     key: "decline",
                     label: "Decline",
-                    webTone: "neutral",
+                    emphasis: "plain",
                     disabled: Boolean(pendingAction) || !linkedEmployeeId,
-                    loading: isDeclineLoading,
+                    loading:
+                      declineBody != null &&
+                      pendingAction?.key === getMobileRequestActionKey(request.id, declineBody),
                     onPress: () => onRespond(request.id, false),
+                  },
+                  {
+                    key: "accept",
+                    label: "Accept",
+                    emphasis: "primary",
+                    disabled: Boolean(pendingAction) || !linkedEmployeeId,
+                    loading:
+                      acceptBody != null &&
+                      pendingAction?.key === getMobileRequestActionKey(request.id, acceptBody),
+                    onPress: () => onRespond(request.id, true),
                   },
                 ]}
               />
