@@ -226,9 +226,11 @@ function getPresentationShiftLabel(presentation: ResolvedSchedulePresentation | 
   return primarySegment?.shiftName ?? presentation?.shiftName ?? presentation?.label ?? "Shift";
 }
 
+/** The shift's hours; on its day, an overnight shift names both days. */
 function getPresentationTimeRange(
   presentation: ResolvedSchedulePresentation | null,
   state: ScheduleCellState | null,
+  date: string | null,
 ): string | null {
   const segments = presentation?.segments ?? [];
   const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
@@ -236,14 +238,22 @@ function getPresentationTimeRange(
     [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
 
   if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(firstSegmentWithTime.startTime, lastSegmentWithTime.endTime);
+    return formatScheduleTimeRange(
+      firstSegmentWithTime.startTime,
+      lastSegmentWithTime.endTime,
+      date,
+    );
   }
 
   if (presentation?.startTime && presentation.endTime) {
-    return formatScheduleTimeRange(presentation.startTime, presentation.endTime);
+    return formatScheduleTimeRange(presentation.startTime, presentation.endTime, date);
   }
 
-  return formatScheduleTimeRange(state?.customStartTime ?? null, state?.customEndTime ?? null);
+  return formatScheduleTimeRange(
+    state?.customStartTime ?? null,
+    state?.customEndTime ?? null,
+    date,
+  );
 }
 
 function getOpenShiftLabel(openShift: MobileOpenShift): string {
@@ -1127,6 +1137,11 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
   const listScreen = (
     <Screen
       bottomPaddingMode="tabbed"
+      // Each tab is its own scroll view, opening at its top under the large
+      // title. Kept as one, a shorter tab inherited the last one's offset and
+      // sat tucked under the collapsed title: iOS doesn't pull it back, and
+      // scrollTo can't reach the top above a native large title.
+      key={activeTab}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -1749,7 +1764,7 @@ function RequestShift({
           />
         ) : undefined
       }
-      time={getPresentationTimeRange(presentation, state)}
+      time={getPresentationTimeRange(presentation, state, date)}
       title={getPresentationShiftLabel(presentation)}
     />
   );
@@ -1785,7 +1800,7 @@ export function OpenShiftCard({
   const focusAreaName = getOpenShiftFocusAreaName(openShift);
   const jobChip = getOpenShiftJobChip(mobileColors, isDark, openShift);
   const isMentored = hasMentoredSegments(openShift.presentation.segments);
-  const timeRange = getOpenShiftTimeRange(openShift);
+  const timeRange = getOpenShiftTimeRange(openShift, { namesDays: true });
   const splitSegments = getSplitShiftSegmentsFromPresentation(
     openShift.presentation,
     openShift.state,

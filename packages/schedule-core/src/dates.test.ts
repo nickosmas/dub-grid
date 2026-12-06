@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDaysToIsoDate,
+  formatScheduleTimeRange,
   formatLocalDateKey,
   getIsoDateInTimeZone,
   getElapsedShiftMinutes,
@@ -229,5 +230,21 @@ describe("getElapsedShiftMinutes", () => {
   it("is clock arithmetic when the organization has no timezone", () => {
     expect(getElapsedShiftMinutes("2026-10-31", "23:00", "07:00", null)).toBe(8 * 60);
     expect(getElapsedShiftMinutes("2026-10-31", "07:30", "15:00", undefined)).toBe(450);
+  });
+});
+
+describe("formatScheduleTimeRange", () => {
+  it("names both days when a shift ends at or past midnight on a known day", () => {
+    expect(formatScheduleTimeRange("14:30", "00:00", "2026-12-06")).toBe(
+      "Sun 2:30 PM - Mon 12:00 AM",
+    );
+    expect(formatScheduleTimeRange("23:00:00", "07:00:00", "2026-12-12")).toBe(
+      "Sat 11:00 PM - Sun 7:00 AM",
+    );
+  });
+
+  it("keeps a same-day shift, or one with no day, to its times", () => {
+    expect(formatScheduleTimeRange("07:00", "15:30", "2026-12-06")).toBe("7:00 AM - 3:30 PM");
+    expect(formatScheduleTimeRange("14:30", "00:00")).toBe("2:30 PM - 12:00 AM");
   });
 });

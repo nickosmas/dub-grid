@@ -71,7 +71,7 @@ function shiftOf(
   return {
     shiftKey: key,
     title: getScheduleEntryCategoryTitle(entry),
-    time: getScheduleEntryTimeRange(entry),
+    time: getScheduleEntryTimeRange(entry, { namesDays: true }),
   };
 }
 

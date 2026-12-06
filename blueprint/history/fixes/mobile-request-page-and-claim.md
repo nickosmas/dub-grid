@@ -56,6 +56,18 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
 7. [x] The approval queue's group for requests a teammate must answer is
        "Waiting on a teammate", not "Swaps awaiting a response": it holds
        pickups asked of someone too. Web and mobile share the label.
+8. [x] Request and open-shift cards, on the Requests tab and Home, and the
+       Working list name both days of a shift that ends at or past midnight
+       ("Sun 2:30 PM - Mon 12:00 AM"), as the product rule and web Home do.
+       `formatScheduleTimeRange` takes the shift's day for it; without one
+       it reads as before, so other surfaces are unchanged.
+9. [x] Each Requests tab is its own scroll view. Kept as one, a shorter tab
+       inherited the last one's offset and opened tucked under the collapsed
+       title: iOS doesn't pull it back, and React Native clamps `scrollTo`
+       to the scroll view's own inset, so it can't reach the top above a
+       native large title. Seen on the simulator: scrolled to the end of
+       Mine, Available opens at its top, and the large title still follows
+       the new scroll view.
 
 ## Verify
 
@@ -63,7 +75,11 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
   shift-requests, onboarding and schedule tests (145) and the schedule-core
   request text tests pass.
 - Simulator (worktree Metro): the onboarding "Cover shifts" page shows Claim
-  full width under the open shift.
+  full width under the open shift. With an offer made through the app on
+  the local stack, the request page reads "Pickup request", the card and
+  the list say "Mon 3:30 PM - Tue 12:00 AM", and the list opens on "You"
+  tagged Offering on a tinted row; tab switching as in step 9. The local
+  test requests were deleted afterwards.
 - Not found: why the team schedule left the reader's own shift out on the
   owner's phone. No server filter drops the reader. The list now adds the
   request's people itself, so the page reads right either way.

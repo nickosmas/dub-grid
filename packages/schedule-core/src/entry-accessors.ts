@@ -143,7 +143,11 @@ export function getScheduleEntrySegmentShiftTimeRange(
   return formatScheduleTimeRange(segment.shiftStartTime ?? null, segment.shiftEndTime ?? null);
 }
 
-export function getScheduleEntryTimeRange(entry: ScheduleEntryLike): string | null {
+/** The entry's hours; with `namesDays`, an overnight shift names both days. */
+export function getScheduleEntryTimeRange(
+  entry: ScheduleEntryLike,
+  options?: { namesDays?: boolean },
+): string | null {
   const customStartTime = getScheduleEntryCustomStartTime(entry);
   const customEndTime = getScheduleEntryCustomEndTime(entry);
   const hasPipeCustomTime = hasPipeParts(customStartTime) || hasPipeParts(customEndTime);
@@ -160,6 +164,7 @@ export function getScheduleEntryTimeRange(entry: ScheduleEntryLike): string | nu
   return formatScheduleTimeRange(
     (shouldUseCustomTime ? resolvedCustomStartTime : null) ?? getScheduleEntryStartTime(entry),
     (shouldUseCustomTime ? resolvedCustomEndTime : null) ?? getScheduleEntryEndTime(entry),
+    options?.namesDays ? entry.date : null,
   );
 }
 

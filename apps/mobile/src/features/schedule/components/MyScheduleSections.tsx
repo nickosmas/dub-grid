@@ -180,24 +180,32 @@ function getRequestTimeRange(
   which: "requester" | "target",
 ): string | null {
   const segments = getRequestSegments(request, which);
+  // On its day, an overnight shift names both days.
+  const date = which === "requester" ? request.requesterShiftDate : request.targetShiftDate;
   const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
   const lastSegmentWithTime =
     [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
 
   if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(firstSegmentWithTime.startTime, lastSegmentWithTime.endTime);
+    return formatScheduleTimeRange(
+      firstSegmentWithTime.startTime,
+      lastSegmentWithTime.endTime,
+      date,
+    );
   }
 
   if (which === "requester") {
     return formatScheduleTimeRange(
       request.requesterState?.customStartTime ?? null,
       request.requesterState?.customEndTime ?? null,
+      date,
     );
   }
 
   return formatScheduleTimeRange(
     request.targetState?.customStartTime ?? null,
     request.targetState?.customEndTime ?? null,
+    date,
   );
 }
 
@@ -1507,7 +1515,7 @@ export function OpenShiftsSection({
                 />
               ) : undefined
             }
-            time={getOpenShiftTimeRange(item.openShift)}
+            time={getOpenShiftTimeRange(item.openShift, { namesDays: true })}
             title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
           />
           {showsClaim && volunteerBlockReason ? (

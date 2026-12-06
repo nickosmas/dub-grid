@@ -99,7 +99,9 @@ export function buildDayRoster(
   const roster = groups.map((group) => {
     const first = group.entries[0];
     const sharesName = groups.some((other) => other !== group && other.title === group.title);
-    const times = group.entries.map((entry) => getScheduleEntryTimeRange(entry));
+    const times = group.entries.map((entry) =>
+      getScheduleEntryTimeRange(entry, { namesDays: true }),
+    );
     const time = mostCommon(times);
     const people = group.entries.map((entry, index) => ({
       employeeId: entry.employeeId,
