@@ -76,9 +76,10 @@ function shiftOf(
 }
 
 /**
- * Everyone a request involves, on the day and shift it touches for them: the
- * asker on their shift, a swap partner on theirs, and whoever would cover,
- * claim or volunteer on the asker's shift. The reader is "You".
+ * The people a request involves who work the shift it touches: the asker on
+ * their own shift, and a swap partner on theirs. Whoever would cover, claim or
+ * volunteer isn't working it, and someone whose call-off left it open no
+ * longer is, so neither is listed. The reader is "You".
  */
 export function requestParties(request: PartyRequest, viewerEmpId: string | null): RequestParty[] {
   const roles = requestPartyRoles(request);
@@ -93,7 +94,10 @@ export function requestParties(request: PartyRequest, viewerEmpId: string | null
     request.requesterState,
     request.requesterPresentation,
   );
-  if (askerShift) {
+  // A volunteer asks for an open shift, and a call-off's open shift is one
+  // its asker has left: neither works the shift.
+  const askerWorksIt = request.parentRequestId == null && roles.requester !== "Volunteering";
+  if (askerShift && askerWorksIt) {
     parties.push({
       date: request.requesterShiftDate,
       employeeId: request.requesterEmpId,
@@ -103,33 +107,25 @@ export function requestParties(request: PartyRequest, viewerEmpId: string | null
     });
   }
 
-  if (request.targetEmpId == null || roles.target == null) return parties;
+  if (request.type !== "swap" || request.targetEmpId == null || roles.target == null) {
+    return parties;
+  }
   const targetName = named(request.targetEmpId, request.targetName ?? "A teammate");
-  if (request.type === "swap") {
-    const date = request.targetShiftDate ?? request.requesterShiftDate;
-    const partnerShift = shiftOf(
-      request.targetEmpId,
-      targetName,
-      date,
-      request.targetState,
-      request.targetPresentation,
-    );
-    if (partnerShift) {
-      parties.push({
-        date,
-        employeeId: request.targetEmpId,
-        name: targetName,
-        role: roles.target,
-        ...partnerShift,
-      });
-    }
-  } else if (askerShift) {
+  const date = request.targetShiftDate ?? request.requesterShiftDate;
+  const partnerShift = shiftOf(
+    request.targetEmpId,
+    targetName,
+    date,
+    request.targetState,
+    request.targetPresentation,
+  );
+  if (partnerShift) {
     parties.push({
-      date: request.requesterShiftDate,
+      date,
       employeeId: request.targetEmpId,
       name: targetName,
       role: roles.target,
-      ...askerShift,
+      ...partnerShift,
     });
   }
   return parties;

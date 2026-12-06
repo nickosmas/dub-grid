@@ -99,11 +99,20 @@ describe("requestPartyRoles", () => {
 });
 
 describe("requestParties", () => {
-  it("puts the asker and whoever would cover on the asker's shift, the reader as You", () => {
-    expect(requestParties(request(cover), "emp-ava")).toMatchObject([
-      { date: "2026-12-06", name: "You", role: "Needs cover", title: "Evening Shift" },
-      { date: "2026-12-06", name: "Dee Park", role: "Covering", title: "Evening Shift" },
+  it("lists only who works the shift: the asker, not whoever would cover it", () => {
+    expect(requestParties(request(cover), "emp-ava")).toEqual([
+      expect.objectContaining({ name: "You", role: "Needs cover", title: "Evening Shift" }),
     ]);
+    expect(
+      requestParties(request({ targetEmpId: "emp-dee", targetName: "Dee Park" }), null),
+    ).toHaveLength(1);
+  });
+
+  it("leaves out a volunteer and the asker of a call-off's open shift", () => {
+    expect(requestParties(request({ status: "pending_approval" }), null)).toEqual([]);
+    expect(
+      requestParties(request({ parentRequestId: "c1", targetEmpId: "emp-dee" }), null),
+    ).toEqual([]);
   });
 
   it("puts a swap partner on their own day and shift", () => {
@@ -126,7 +135,7 @@ describe("requestParties", () => {
 });
 
 describe("withRequestParties", () => {
-  it("lists the request's people first on their shift, adding anyone the schedule leaves out", () => {
+  it("lists the request's people first on their shift, adding them if the schedule leaves them out", () => {
     const entry = (employeeId: string, employeeName: string) =>
       ({
         employeeId,
@@ -135,14 +144,10 @@ describe("withRequestParties", () => {
         state: worked(2),
         presentation: EVENING,
       }) as Parameters<typeof buildDayRoster>[0][number];
-    const roster = buildDayRoster(
-      [entry("emp-tom", "Tom Reyes"), entry("emp-ava", "Ava Stone")],
-      "2026-12-06",
-    );
+    const roster = buildDayRoster([entry("emp-tom", "Tom Reyes")], "2026-12-06");
     const [evening] = withRequestParties(roster, requestParties(request(cover), "emp-ava"));
     expect(evening?.people.map((person) => [person.name, person.role ?? null])).toEqual([
       ["You", "Needs cover"],
-      ["Dee Park", "Covering"],
       ["Tom Reyes", null],
     ]);
   });
