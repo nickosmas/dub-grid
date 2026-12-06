@@ -161,3 +161,58 @@ describe("POST /api/notifications/search by id", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("POST /api/notifications/search archive filter", () => {
+  let calls: Array<[string, ...unknown[]]>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    validateCsrfOrigin.mockReturnValue(null);
+    requireAuthenticatedUserWithClaims.mockResolvedValue({
+      user: { id: USER_ID },
+      session: { access_token: "test-token" },
+      claims: { sub: USER_ID, org_id: ORG_ID },
+    });
+    calls = [];
+    const builder = {} as MockBuilder;
+    const record =
+      (name: string) =>
+      (...args: unknown[]) => {
+        calls.push([name, ...args]);
+        return builder;
+      };
+    builder.eq = vi.fn(record("eq"));
+    builder.is = vi.fn(record("is"));
+    builder.not = vi.fn(record("not"));
+    builder.or = vi.fn(record("or"));
+    builder.order = vi.fn(record("order"));
+    builder.limit = vi.fn(record("limit"));
+    builder.then = (resolve) => resolve({ data: [], error: null });
+    createRequestSupabaseClient.mockReturnValue({
+      from: vi.fn(() => ({ select: vi.fn(() => builder) })),
+      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+  });
+
+  const archiveFilters = () =>
+    calls.filter(([, column]) => column === "archived_at").map(([name]) => name);
+
+  it("applies no archive filter for archived: all, even beside includeArchived", async () => {
+    const response = await POST(makeRequest({ archived: "all", includeArchived: true }));
+    expect(response.status).toBe(200);
+    expect(archiveFilters()).toEqual([]);
+  });
+
+  it("keeps unarchived only by default and archived only with includeArchived", async () => {
+    await POST(makeRequest({}));
+    expect(archiveFilters()).toEqual(["is"]);
+    calls.length = 0;
+    await POST(makeRequest({ includeArchived: true }));
+    expect(archiveFilters()).toEqual(["not"]);
+  });
+
+  it("rejects any other archived value", async () => {
+    const response = await POST(makeRequest({ archived: "only" }));
+    expect(response.status).toBe(400);
+  });
+});

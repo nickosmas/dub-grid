@@ -22,6 +22,9 @@ const searchBodySchema = z.object({
   category: z.string().nullable().optional(),
   priority: z.enum(["low", "normal", "high", "critical"]).nullable().optional(),
   includeArchived: z.boolean().optional(),
+  // The alerts page lists every alert, archived or not (item 62). Older phone
+  // builds still send includeArchived, which keeps its meaning.
+  archived: z.literal("all").optional(),
   search: z.string().nullable().optional(),
   sort: z.enum(["asc", "desc"]).optional(),
   facets: z.boolean().optional(),
@@ -80,10 +83,10 @@ export async function POST(req: NextRequest) {
       if (params.read === "unread") query = query.is("read_at", null);
       else if (params.read === "read") query = query.not("read_at", "is", null);
 
-      if (params.includeArchived) {
-        query = query.not("archived_at", "is", null);
-      } else {
-        query = query.is("archived_at", null);
+      if (params.archived !== "all") {
+        query = params.includeArchived
+          ? query.not("archived_at", "is", null)
+          : query.is("archived_at", null);
       }
 
       if (params.category) query = query.eq("category", params.category);

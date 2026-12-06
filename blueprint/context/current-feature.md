@@ -84,7 +84,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       "Mon 7:58 AM", older "Nov 12". Both take `now` and use the viewer's local
       time. _Done when:_ unit tests cover each boundary (midnight, Sunday,
       first of the month, New Year) and `npm run build:packages` exports both.
-- [ ] **Step 2 - Search returns every alert** - the search route and
+- [x] **Step 2 - Search returns every alert** - the search route and
       `searchNotifications` accept `archived: "all"` beside the existing
       `includeArchived` (which keeps its meaning for older phone builds and
       today's tests). _Done when:_ a route test shows `"all"` applies no
