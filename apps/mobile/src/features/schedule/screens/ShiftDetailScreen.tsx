@@ -1780,8 +1780,8 @@ export default function ShiftDetailScreen({
                         label="View in Requests"
                         onPress={() =>
                           router.push({
-                            pathname: "/(tabs)/requests",
-                            params: { tab: "mine", requestId: activeShiftRequest.id },
+                            pathname: "/(tabs)/requests/[id]",
+                            params: { id: activeShiftRequest.id },
                           })
                         }
                         size="sm"

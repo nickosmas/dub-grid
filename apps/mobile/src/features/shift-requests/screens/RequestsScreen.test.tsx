@@ -355,10 +355,12 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("No requests yet")).toBeInTheDocument();
+    expect(screen.getByText("Nothing needs you")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Past requests" }));
+    expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/history");
   });
 
-  it("points an empty Mine tab at the schedule and at past requests", () => {
+  it("points an empty page at the schedule, where requests start", () => {
     const bootstrap = useBootstrap();
     useBootstrap.mockReturnValue({
       ...bootstrap,
@@ -367,7 +369,6 @@ describe("RequestsScreen", () => {
         permissions: { ...bootstrap.data.permissions, canViewSchedule: true },
       },
     });
-    useLocalSearchParams.mockReturnValue({ tab: "mine" });
     useQuery.mockReturnValue({
       data: { requests: [], openShifts: [] },
       error: null,
@@ -375,43 +376,20 @@ describe("RequestsScreen", () => {
       isLoading: false,
       refetch: vi.fn(),
     });
-    useInfiniteQuery.mockReturnValue({
-      data: {
-        pages: [
-          {
-            requests: [
-              {
-                ...buildHistoryRequest("history-1", "Alex Kim", "2025-12-01"),
-                requesterEmpId: "emp-1",
-              },
-            ],
-            nextCursor: null,
-          },
-        ],
-      },
-      error: null,
-      fetchNextPage: vi.fn(),
-      hasNextPage: false,
-      isFetchingNextPage: false,
-      isLoading: false,
-      refetch: vi.fn(),
-    });
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("No open requests")).toBeInTheDocument();
+    expect(screen.getByText("Nothing needs you")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Open one of your shifts in Schedule to drop or swap it. Your past requests are in History.",
+        "Open shifts you can pick up show here. To drop or swap a shift, open it in Schedule.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText("No requests yet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Go to Schedule" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/team");
   });
 
-  it("tells the asker in Mine who their request waits on", () => {
-    useLocalSearchParams.mockReturnValue({ tab: "mine" });
+  it("tells the asker, in Your requests, who their request waits on", () => {
     useQuery.mockReturnValue({
       data: {
         requests: [
@@ -442,8 +420,7 @@ describe("RequestsScreen", () => {
     expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
   });
 
-  it("leaves History out of an empty Mine tab when only other people's requests are there", () => {
-    useLocalSearchParams.mockReturnValue({ tab: "mine" });
+  it("points someone without the Schedule tab at Home, where their shifts are", () => {
     useQuery.mockReturnValue({
       data: { requests: [], openShifts: [] },
       error: null,
@@ -472,7 +449,9 @@ describe("RequestsScreen", () => {
 
     // No Schedule tab for this viewer, so their own shifts are on Home.
     expect(
-      screen.getByText("Open one of your shifts on Home to drop or swap it."),
+      screen.getByText(
+        "Open shifts you can pick up show here. To drop or swap a shift, open it on Home.",
+      ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Go to Home" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/home");
@@ -637,7 +616,7 @@ describe("RequestsScreen", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("lists available open shifts and pickup requests in day order, each ticket carrying its day", () => {
+  it("lists open shifts and teammates' offers in day order, each ticket carrying its day", () => {
     useQuery.mockReturnValue({
       data: {
         openShifts: [
@@ -714,9 +693,9 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    fireEvent.click(screen.getByText("Available"));
-
-    // No day headings: each card's tile names its day, in day order.
+    // Open shifts on the page itself: no day headings, each card's tile names
+    // its day, in day order.
+    expect(screen.getByText("Open shifts")).toBeInTheDocument();
     expect(screen.queryByText("Sat, Apr 18")).not.toBeInTheDocument();
     const saturdays = screen.getAllByLabelText("Sat, Apr 18");
     const sundays = screen.getAllByLabelText("Sun, Apr 19");
@@ -859,12 +838,11 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    fireEvent.click(screen.getByText("Available"));
+    // One page: the open shift and the swap asked of you are both on it.
     expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).toBeNull();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getByText("Evening Shift")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("All"));
     // A swap is one card holding both shifts: the requester heads the card, a
     // sentence says whom they asked, and each panel says whose shift it is,
     // with "you" wherever the viewer is that person.
@@ -1038,7 +1016,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByText("Nothing to approve")).not.toBeInTheDocument();
   });
 
-  it("groups the approval queue by what each request waits on, and lets a manager withdraw a swap its recipient has not answered", () => {
+  it("puts a request to approve in Needs you and a teammate's waiting swap in Team requests, withdrawn from its page", () => {
     const mutate = vi.fn();
     useMutation.mockReturnValue({ error: null, isPending: false, mutate });
     useQuery.mockReturnValue({
@@ -1066,8 +1044,9 @@ describe("RequestsScreen", () => {
             requesterEmpId: "emp-3",
             targetEmpId: "emp-4",
             targetName: "Laura Marshall",
-            requesterPresentation: { label: "Day Shift" },
-            targetPresentation: { label: "Evening Shift" },
+            createdAt: "2026-04-15T16:00:00.000Z",
+            requesterPresentation: { label: "Day Shift", segments: [] },
+            targetPresentation: { label: "Evening Shift", segments: [] },
           },
           {
             id: "req-4",
@@ -1089,17 +1068,26 @@ describe("RequestsScreen", () => {
       refetch: vi.fn(),
     });
 
-    render(<RequestsScreen />);
+    const { unmount } = render(<RequestsScreen />);
 
-    // The group's heading, and the call-off's own status beside who asked.
-    expect(screen.getAllByText("Pending approval")).toHaveLength(2);
-    expect(screen.getByText("Pickups")).toBeInTheDocument();
-    expect(screen.getByText("Waiting on a teammate")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
-    // Only the call-off can be decided; the open swap can only be withdrawn.
+    // The call-off waits on the manager: Needs you, with Approve.
+    expect(screen.getByText("Needs you")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Cancel request" })).toHaveLength(1);
+    // The swap waits on Laura: a Team requests row that opens its page.
+    expect(screen.getByText("Team requests")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show Jane Morgan's request" }));
+    expect(routerPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "req-3" },
+    });
+    // The offer anyone can take is an open shift, not a team request.
+    expect(screen.queryByRole("button", { name: "Show Owen Lee's request" })).toBeNull();
+    unmount();
 
+    // On its page, the manager can withdraw the unanswered swap, with a note.
+    useLocalSearchParams.mockReturnValue({ id: "req-3" });
+    render(<RequestsScreen page />);
+    expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
     // A manager's cancel takes an optional note to both people, so it opens
     // the note sheet rather than a bare confirmation.
@@ -1252,7 +1240,114 @@ describe("RequestsScreen", () => {
     expect(screen.queryByText("Approve request?")).not.toBeInTheDocument();
   });
 
-  it("shows the all-requests tab for schedule editors without a linked employee", () => {
+  it("orders the page by urgency and shows three open shifts before See all", () => {
+    const offer = (id: string, name: string, date: string) => ({
+      id,
+      requesterName: name,
+      requesterShiftDate: date,
+      status: "open",
+      type: "pickup",
+      requesterShiftLabel: "Day",
+      requesterEmpId: `emp-${id}`,
+      targetEmpId: null,
+      requesterPresentation: { label: "Day Shift", segments: [] },
+      requesterState: { customStartTime: "07:00:00", customEndTime: "15:00:00" },
+    });
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          offer("o1", "Ana Ruiz", "2026-04-18"),
+          offer("o2", "Ben Ortiz", "2026-04-19"),
+          offer("o3", "Cy Park", "2026-04-20"),
+          offer("o4", "Dee Lane", "2026-04-21"),
+          {
+            id: "ask",
+            requesterName: "Mina Diaz",
+            requesterShiftDate: "2026-04-22",
+            targetShiftDate: "2026-04-23",
+            status: "open",
+            type: "swap",
+            requesterShiftLabel: "Day",
+            requesterEmpId: "emp-2",
+            targetEmpId: "emp-1",
+            targetName: "Alex Kim",
+            requesterPresentation: { label: "Day Shift", segments: [] },
+            targetPresentation: { label: "Evening Shift", segments: [] },
+          },
+          {
+            id: "mine",
+            requesterName: "Alex Kim",
+            requesterShiftDate: "2026-04-24",
+            status: "open",
+            type: "pickup",
+            requesterShiftLabel: "Day",
+            requesterEmpId: "emp-1",
+            targetEmpId: null,
+            requesterPresentation: { label: "Day Shift", segments: [] },
+          },
+        ],
+        openShifts: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    const needsYou = screen.getByText("Needs you");
+    const yours = screen.getByText("Your requests");
+    const openShifts = screen.getByText("Open shifts");
+    const follows = (first: Element, second: Element) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(needsYou, yours)).toBe(true);
+    expect(follows(yours, openShifts)).toBe(true);
+    // Your own offer is yours, never an open shift; three of four show here.
+    expect(screen.getByText("Ana Ruiz")).toBeInTheDocument();
+    expect(screen.getByText("Cy Park")).toBeInTheDocument();
+    expect(screen.queryByText("Dee Lane")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "See all open shifts" }));
+    expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/open-shifts");
+  });
+
+  it("lists every open shift on its own page", () => {
+    const offer = (id: string, name: string, date: string) => ({
+      id,
+      requesterName: name,
+      requesterShiftDate: date,
+      status: "open",
+      type: "pickup",
+      requesterShiftLabel: "Day",
+      requesterEmpId: `emp-${id}`,
+      targetEmpId: null,
+      requesterPresentation: { label: "Day Shift", segments: [] },
+      requesterState: { customStartTime: "07:00:00", customEndTime: "15:00:00" },
+    });
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          offer("o1", "Ana Ruiz", "2026-04-18"),
+          offer("o2", "Ben Ortiz", "2026-04-19"),
+          offer("o3", "Cy Park", "2026-04-20"),
+          offer("o4", "Dee Lane", "2026-04-21"),
+        ],
+        openShifts: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen view="open-shifts" />);
+
+    expect(screen.getByText("Dee Lane")).toBeInTheDocument();
+    expect(screen.getByText("Tue, Apr 21")).toBeInTheDocument();
+    expect(screen.queryByText("Needs you")).toBeNull();
+  });
+
+  it("shows team requests to schedule editors without a linked employee", () => {
     useBootstrap.mockReturnValue({
       data: {
         linkedEmployee: null,
@@ -1312,9 +1407,9 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("All")).toBeInTheDocument();
-    expect(screen.getByText(/Mina Diaz/)).toBeInTheDocument();
-    expect(screen.queryByText("Nothing to approve")).not.toBeInTheDocument();
+    expect(screen.getByText("Team requests")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show Mina Diaz's request" })).toBeInTheDocument();
+    expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
   });
 
   it("shows terminal requests whose shift dates are older than the active window", () => {
@@ -1361,7 +1456,7 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("No history yet")).toBeInTheDocument();
+    expect(screen.getByText("No past requests")).toBeInTheDocument();
   });
 
   it("retries history after its first page fails", () => {
@@ -1386,7 +1481,7 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("Couldn't load history")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load past requests")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Try again"));
     expect(historyRefetch).toHaveBeenCalledTimes(1);
   });
@@ -1435,7 +1530,7 @@ describe("RequestsScreen", () => {
 
     expect(screen.getByText("Active Request")).toBeInTheDocument();
     expect(screen.getByText("Approve")).toBeInTheDocument();
-    expect(screen.queryByText("Couldn't load history")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load past requests")).not.toBeInTheDocument();
   });
 
   it("loads another history page and deduplicates repeated boundary rows", () => {
@@ -1481,7 +1576,7 @@ describe("RequestsScreen", () => {
     expect(fetchNextPage).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps loaded history available across tab transitions", () => {
+  it("opens Past requests from an old link to the History tab", () => {
     useLocalSearchParams.mockReturnValue({ tab: "history" });
     useQuery.mockReturnValue({
       data: { requests: [], openShifts: [] },
@@ -1510,9 +1605,6 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Saved History")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Available"));
-    expect(screen.getByText("No requests yet")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("History"));
-    expect(screen.getByText("Saved History")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
   });
 });
