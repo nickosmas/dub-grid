@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 55cd884cd5ab91f57660c9cc8de78d20ad1ba550c51c5fc7740904bae56fa9ab -->
+<!-- blueprint:source-hash 4d575372ae1044431bb84bce71cb9de7efe0dd23d68c706a24fb2f899e8b4836 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -113,8 +113,9 @@ counted.
 
 ### In progress: item 63
 
-Alerts say what happened. 63a (the web Alerts page) has shipped; 63b (the web
-bell), 63c (the pending count beside Dashboard) and 63d (mobile) follow.
+Alerts say what happened. 63a (the web Alerts page) and 63b (the web bell)
+have shipped; 63c (the pending count beside Dashboard) and 63d (mobile)
+follow.
 
 ## Product rules
 
@@ -242,6 +243,10 @@ one it names.
   marks what's new since your last look and clears by itself; Show older
   pages back through the 180 days alerts are kept. Security notices are
   ordinary alerts (2026-12-05).
+- An alert stays short: a list in it names three and how many more (a
+  publish's days, departments), a line stops at three, and a shift change
+  that opens to Before and After shows no line; the email keeps every item
+  (2026-12-05).
 - Two counts, two jobs: the bell counts what's new and clears when opened;
   pending work is counted beside Dashboard on web and on the mobile Home tab
   and drops only when answered. Managers count requests to approve, urgent

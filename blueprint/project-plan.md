@@ -206,7 +206,8 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   pending work is counted beside Dashboard on web and on the mobile Home tab
   and drops only when answered (for staff, only swaps waiting on their
   answer). Security notices are ordinary alerts. Alerts keep their 180-day
-  history with Show older.
+  history with Show older. An alert stays short: a list in it names three
+  and how many more, and the email keeps every item.
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their

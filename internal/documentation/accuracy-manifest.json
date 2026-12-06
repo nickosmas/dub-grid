@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6a4f7f9f751157dfca1557514601ee0df5cea3ff2e900d43c27d4c13d367669b"
+      "evidenceFingerprint": "sha256:b775206bb2356be18188bce3ff375457157e43f0835ad2ee319b6fffa8fcbccc"
     },
     {
       "id": "recurring-shifts",
@@ -1394,7 +1394,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:81e22d157654b68f201ecfc11939c7a26cee44ef2ac199eafffd07c45b261bb9"
+      "evidenceFingerprint": "sha256:49c250c643f2057609809a086ea65d635e1195849f5d7921d2ac6c598aa60cc9"
     },
     {
       "id": "reports",
@@ -1603,7 +1603,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1c7f7a4a5642ab0ba5ba27e0b05035a617d424f08e2cadc064d1ac9153126f3c"
+      "evidenceFingerprint": "sha256:93f69bc7965e87e7b32d8f87307a9a3d6fbfe443393d7a24546e5514ce59567b"
     },
     {
       "id": "privacy-controls",

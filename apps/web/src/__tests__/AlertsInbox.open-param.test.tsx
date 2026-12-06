@@ -305,6 +305,8 @@ describe("InboxView rows", () => {
     await renderInbox({ navigate });
     const row = await screen.findByRole("button", { name: /^Your schedule for Tue, Dec 8/ });
     expect(row.getAttribute("aria-expanded")).toBe("false");
+    // Before and After say it; the line would only repeat them, open or not.
+    expect(screen.queryByText("Message for Your schedule for Tue, Dec 8 changed")).toBeNull();
     fireEvent.click(row);
 
     expect(navigate).not.toHaveBeenCalled();
@@ -312,6 +314,14 @@ describe("InboxView rows", () => {
     expect(screen.getByText("Before and After: changed")).toBeTruthy();
     const link = screen.getByRole("link", { name: "Open Tue, Dec 8 on the schedule" });
     expect(link.getAttribute("href")).toBe("/schedule?date=2026-12-08");
+  });
+
+  it("stops any other alert's line at three", async () => {
+    searchNotifications.mockResolvedValue(page([ON_PAGE]));
+    await renderInbox({ navigate: vi.fn() });
+    const line = await screen.findByText("Message for Schedule updated for week 38");
+    expect(line.style.webkitLineClamp).toBe("3");
+    expect(line.style.overflow).toBe("hidden");
   });
 
   it("goes to the schedule for a shift change that kept no days", async () => {

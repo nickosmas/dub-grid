@@ -1,12 +1,9 @@
 "use client";
-import { User } from "lucide-react";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import ConfirmDialog from "@/components/ConfirmDialog";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
@@ -17,180 +14,13 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/features/notifications/client";
-import { resolveAlertDestination } from "@dubgrid/domain";
+import { formatAlertTime, resolveAlertDestination } from "@dubgrid/domain";
 import { useAuth } from "@/components/AuthProvider";
 import { usePermissions } from "@/hooks";
 import { useNotificationsRealtime } from "@/hooks/useNotificationsRealtime";
 import { useAccountRealtimeInvalidation } from "@/hooks/useAccountRealtimeInvalidation";
-import { formatClientErrorMessage } from "@/lib/client-facing";
 import { queryKeys } from "@/lib/query-keys";
-import { formatRelativeTime } from "@/lib/utils";
 import type { Notification } from "@/types";
-
-function CalendarIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-function UserIcon() {
-  return <User size={16} />;
-}
-
-function ShieldIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-  );
-}
-
-function CreditCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="5" width="20" height="14" rx="2" />
-      <line x1="2" y1="10" x2="22" y2="10" />
-    </svg>
-  );
-}
-
-function BuildingIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="4" y="2" width="16" height="20" rx="2" />
-      <line x1="9" y1="22" x2="9" y2="18" />
-      <line x1="15" y1="22" x2="15" y2="18" />
-      <line x1="8" y1="6" x2="10" y2="6" />
-      <line x1="14" y1="6" x2="16" y2="6" />
-      <line x1="8" y1="10" x2="10" y2="10" />
-      <line x1="14" y1="10" x2="16" y2="10" />
-      <line x1="8" y1="14" x2="10" y2="14" />
-      <line x1="14" y1="14" x2="16" y2="14" />
-    </svg>
-  );
-}
-
-function BellIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="8" x2="12" y2="12" />
-      <line x1="12" y1="16" x2="12.01" y2="16" />
-    </svg>
-  );
-}
-
-function NotificationIcon({ type }: { type: string }) {
-  if (
-    type === "shift_change" ||
-    type === "schedule_published" ||
-    type === "recurring_shift_updated" ||
-    type === "shift_series_updated" ||
-    type === "schedule_note_published" ||
-    type === "recurring_schedules_applied"
-  ) {
-    return <CalendarIcon />;
-  }
-  if (
-    type === "shift_request_new" ||
-    type === "shift_request_approved" ||
-    type === "shift_request_rejected" ||
-    type === "invitation_received" ||
-    type === "invitation_accepted" ||
-    type === "invitation_revoked" ||
-    type === "invitation_resent" ||
-    type === "membership_removed" ||
-    type === "admin_permissions_changed"
-  ) {
-    return <UserIcon />;
-  }
-  if (
-    type === "billing_subscription_changed" ||
-    type === "billing_payment_failed" ||
-    type === "billing_payment_succeeded" ||
-    type === "org_subscription_converted" ||
-    type === "org_subscription_canceled" ||
-    type === "org_payment_failed"
-  ) {
-    return <CreditCardIcon />;
-  }
-  if (
-    type === "employee_created" ||
-    type === "employee_status_changed" ||
-    type === "employee_profile_changed" ||
-    type === "org_settings_changed" ||
-    type === "org_suspended" ||
-    type === "org_unsuspended" ||
-    type === "org_created" ||
-    type === "org_trial_started" ||
-    type === "org_archived" ||
-    type === "org_restored"
-  ) {
-    return <BuildingIcon />;
-  }
-  if (
-    type === "impersonation_start" ||
-    type === "impersonation_end" ||
-    type === "security_email_changed" ||
-    type === "security_password_changed" ||
-    type === "security_mfa_changed" ||
-    type === "security_new_device" ||
-    type === "security_session_revoked"
-  ) {
-    return <ShieldIcon />;
-  }
-  return <BellIcon />;
-}
 
 /**
  * @param onViewAll Optional override for the "View all" footer. When provided,
@@ -223,8 +53,10 @@ export default function NotificationBell({
   const { orgId } = usePermissions();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [confirmingMarkAllRead, setConfirmingMarkAllRead] = useState(false);
-  const [markingAllRead, setMarkingAllRead] = useState(false);
+  // What was unread when this opening's list arrived: it keeps its dot while
+  // the menu stays open, though opening marks it seen so the count clears.
+  const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(new Set());
+  const markedThisOpening = useRef(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const { data: unreadCount = 0 } = useQuery({
@@ -244,7 +76,11 @@ export default function NotificationBell({
     refetchOnWindowFocus: true,
   });
 
-  const { data: notifications = [], isFetching: loading } = useQuery<Notification[]>({
+  const {
+    data: notifications = [],
+    isFetching: refreshing,
+    isLoading: loading,
+  } = useQuery<Notification[]>({
     queryKey: userId
       ? queryKeys.notifications.recent(userId, orgId)
       : ["notifications", "anon", "recent"],
@@ -302,19 +138,25 @@ export default function NotificationBell({
     }
   }
 
-  async function handleConfirmMarkAllRead() {
-    setMarkingAllRead(true);
-    try {
-      await markAllNotificationsRead();
-      invalidateAll();
-      toast.success("All alerts marked as read");
-    } catch (err) {
-      toast.error(formatClientErrorMessage(err, "Couldn't mark all read"));
-    } finally {
-      setMarkingAllRead(false);
-      setConfirmingMarkAllRead(false);
+  // Opening the bell is looking at it (item 63): once the list is in, what
+  // was new keeps its dot for this opening and everything is marked seen.
+  useEffect(() => {
+    if (!open) {
+      markedThisOpening.current = false;
+      return;
     }
-  }
+    // Waits for this opening's own fetch, so the dots are the current ones.
+    if (refreshing || markedThisOpening.current) return;
+    markedThisOpening.current = true;
+    const unread = notifications.filter((n) => !n.readAt).map((n) => n.id);
+    setFreshIds(new Set(unread));
+    if (unread.length === 0 && unreadCount === 0) return;
+    markAllNotificationsRead()
+      .then(invalidateAll)
+      .catch(() => {
+        // The count stays until the next opening; nothing to show here.
+      });
+  }, [open, refreshing, notifications, unreadCount, invalidateAll]);
 
   // Holds the bell's width so the rest of the header stays put on that page.
   if (hidden) return <div aria-hidden style={{ width: 36, height: 36, flexShrink: 0 }} />;
@@ -323,7 +165,7 @@ export default function NotificationBell({
     <div ref={ref} style={{ position: "relative", display: "flex", alignItems: "center" }}>
       <Button
         onClick={handleToggle}
-        aria-label={`Alerts${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+        aria-label={`Alerts${unreadCount > 0 ? ` (${unreadCount} new)` : ""}`}
         aria-expanded={open}
         aria-haspopup="true"
         style={{
@@ -367,7 +209,7 @@ export default function NotificationBell({
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         <NumericBadge
-          label={`${unreadCount} unread alerts`}
+          label={`${unreadCount} new alerts`}
           size="sm"
           tone="danger"
           count={unreadCount}
@@ -415,24 +257,6 @@ export default function NotificationBell({
             >
               Alerts
             </span>
-            {unreadCount > 0 && (
-              <Button
-                onClick={() => setConfirmingMarkAllRead(true)}
-                aria-label="Mark all alerts as read"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "var(--dg-fs-caption)",
-                  fontWeight: 600,
-                  color: "var(--dg-color-link)",
-                  fontFamily: "inherit",
-                  padding: 0,
-                }}
-              >
-                Mark all read
-              </Button>
-            )}
           </div>
 
           {/* List */}
@@ -463,6 +287,7 @@ export default function NotificationBell({
                 <BellRow
                   key={n.id}
                   notification={n}
+                  fresh={freshIds.has(n.id) || !n.readAt}
                   onOpenItem={onOpenItem}
                   onNavigate={() => {
                     setOpen(false);
@@ -523,27 +348,15 @@ export default function NotificationBell({
           <ScrollOverflowCue />
         </div>
       )}
-      {confirmingMarkAllRead && (
-        <ConfirmDialog
-          title={
-            unreadCount === 1
-              ? "Mark your unread alert as read?"
-              : `Mark all ${unreadCount} unread alerts as read?`
-          }
-          confirmLabel="Mark all read"
-          variant="info"
-          onConfirm={handleConfirmMarkAllRead}
-          onCancel={() => setConfirmingMarkAllRead(false)}
-          isLoading={markingAllRead}
-        />
-      )}
     </div>
   );
 }
 
 const ROW_STYLE = {
   display: "flex",
+  alignItems: "flex-start",
   gap: 12,
+  background: "transparent",
   width: "100%",
   boxSizing: "border-box",
   padding: "12px 16px",
@@ -559,14 +372,16 @@ const ROW_STYLE = {
 
 function BellRow({
   notification: n,
+  fresh,
   onOpenItem,
   onNavigate,
 }: {
   notification: Notification;
+  /** New when this opening's list arrived: shows the dot. */
+  fresh: boolean;
   onOpenItem?: (id: string) => void;
   onNavigate: () => void;
 }) {
-  const isUnread = !n.readAt;
   const destination = resolveAlertDestination(n);
   // The popup renders on every page, so the rows do not prefetch on mount;
   // hovering or focusing one is the signal that a click is likely, and by
@@ -575,55 +390,34 @@ function BellRow({
   const warm = () => {
     if (destination) router.prefetch(destination.href);
   };
-  const label = `${n.title}: ${n.message}${isUnread ? " (unread)" : ""}${
+  const label = `${n.title}: ${n.message}${fresh ? " (new)" : ""}${
     destination ? `. ${destination.label}` : ""
   }`;
-  const style = {
-    ...ROW_STYLE,
-    background: isUnread ? "var(--dg-color-info-bg)" : "transparent",
-  };
   const content = (
     <>
-      <div
+      <span
+        aria-hidden
         style={{
           flexShrink: 0,
-          width: 32,
-          height: 32,
+          width: 8,
+          height: 8,
+          marginTop: 6,
           borderRadius: "50%",
-          background: "var(--dg-color-bg-secondary)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: isUnread ? "var(--dg-color-info)" : "var(--dg-color-text-muted)",
+          background: fresh ? "var(--dg-color-brand)" : "transparent",
         }}
-      >
-        <NotificationIcon type={n.type} />
-      </div>
+      />
       {/* The global button rule is nowrap; a row is prose, so it wraps here
           and breaks a bare URL or email rather than widening the popover. */}
       <div style={{ flex: 1, minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span
-            style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: isUnread ? 700 : 600,
-              lineHeight: 1.35,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
-            {n.title}
-          </span>
-          {isUnread && (
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: "var(--dg-color-info)",
-                flexShrink: 0,
-              }}
-            />
-          )}
+        <div
+          style={{
+            fontSize: "var(--dg-fs-label)",
+            fontWeight: 600,
+            lineHeight: 1.35,
+            color: "var(--dg-color-text-primary)",
+          }}
+        >
+          {n.title}
         </div>
         <div
           style={{
@@ -631,20 +425,27 @@ function BellRow({
             color: "var(--dg-color-text-secondary)",
             marginTop: 2,
             lineHeight: 1.45,
+            // An alert is a line: a long one stops at three.
+            display: "-webkit-box",
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
           }}
         >
           {n.message}
         </div>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            color: "var(--dg-color-text-subtle)",
-            marginTop: 4,
-          }}
-        >
-          {formatRelativeTime(n.createdAt)}
-        </div>
       </div>
+      <span
+        className="dg-tabular-nums"
+        style={{
+          flexShrink: 0,
+          fontSize: "var(--dg-fs-footnote)",
+          color: "var(--dg-color-text-subtle)",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {formatAlertTime(n.createdAt, new Date())}
+      </span>
     </>
   );
 
@@ -653,7 +454,7 @@ function BellRow({
       <Button
         spinner={false}
         aria-label={label}
-        style={style}
+        style={ROW_STYLE}
         onClick={() => {
           onNavigate();
           onOpenItem(n.id);
@@ -668,7 +469,7 @@ function BellRow({
       href={destination?.href ?? "/alerts"}
       prefetch={false}
       aria-label={label}
-      style={style}
+      style={ROW_STYLE}
       onClick={onNavigate}
       onPointerEnter={warm}
       onFocus={warm}
