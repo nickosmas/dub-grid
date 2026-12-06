@@ -1,7 +1,15 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import {
+  NoteDots,
+  overlayNoteDotsWidth,
+  splitNoteMarks,
+} from "@/components/schedule-grid/noteDots";
+import type { IndicatorType } from "@/types";
 import type { HomeMonthCard, HomeMonthWeek } from "./homeMonthModel";
+
+const NOTE_DOT_SIZE = 6;
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -13,7 +21,18 @@ const line: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-function MonthCard({ card }: { card: HomeMonthCard }) {
+function MonthCard({
+  card,
+  indicatorTypes,
+  isDark,
+}: {
+  card: HomeMonthCard;
+  indicatorTypes: IndicatorType[];
+  isDark: boolean;
+}) {
+  const dotsRoom = card.noteMarks.length
+    ? overlayNoteDotsWidth(splitNoteMarks(card.noteMarks).shown.length, NOTE_DOT_SIZE)
+    : 0;
   return (
     <div
       style={{
@@ -22,6 +41,8 @@ function MonthCard({ card }: { card: HomeMonthCard }) {
         color: card.ink,
         minWidth: 0,
         padding: "4px 6px 5px",
+        paddingRight: dotsRoom ? 6 + dotsRoom : undefined,
+        position: "relative",
       }}
     >
       <div style={{ ...line, alignItems: "center", display: "flex", fontWeight: 600, gap: 4 }}>
@@ -33,6 +54,14 @@ function MonthCard({ card }: { card: HomeMonthCard }) {
         </div>
       ) : null}
       {card.detail ? <div style={line}>{card.detail}</div> : null}
+      <NoteDots
+        marks={card.noteMarks}
+        indicatorTypes={indicatorTypes}
+        placement="overlay"
+        rimColor={card.ink}
+        isDark={isDark}
+        dotSize={NOTE_DOT_SIZE}
+      />
     </div>
   );
 }
@@ -42,12 +71,16 @@ export default function HomeMonthGrid({
   title,
   year,
   weeks,
+  indicatorTypes,
+  isDark,
   onPickDay,
   style,
 }: {
   title: string;
   year: string;
   weeks: readonly HomeMonthWeek[];
+  indicatorTypes: IndicatorType[];
+  isDark: boolean;
   onPickDay: (dateKey: string) => void;
   style?: CSSProperties;
 }) {
@@ -182,7 +215,12 @@ export default function HomeMonthGrid({
                     ))}
                   </span>
                   {cell.cards.map((card) => (
-                    <MonthCard key={card.key} card={card} />
+                    <MonthCard
+                      key={card.key}
+                      card={card}
+                      indicatorTypes={indicatorTypes}
+                      isDark={isDark}
+                    />
                   ))}
                 </button>
               );

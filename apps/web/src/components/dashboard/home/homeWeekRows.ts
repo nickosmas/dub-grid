@@ -1,4 +1,5 @@
 import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
+import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 
 export type HomeWeekRowTone = "green" | "amber" | "red" | "slate" | "white";
 
@@ -36,6 +37,8 @@ export interface HomeWeekRow {
   hasNote: boolean;
   /** How many schedule notes the day's shifts carry, for "Shift note(s)". */
   noteCount?: number;
+  /** The day's notes, spelled out in a row and drawn as dots on a tile. */
+  noteMarks?: ScheduleNoteMark[];
   /** A pickup claim waiting on a manager: the row gets a dashed outline. */
   claimOutline: boolean;
 }
@@ -60,6 +63,7 @@ export interface HomeWeekItem {
   changeKind: "new" | "modified" | "deleted" | null;
   hasNotes: boolean;
   noteCount?: number;
+  noteMarks?: ScheduleNoteMark[];
 }
 
 /** What an approved request did to a day (57c). */
@@ -295,6 +299,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
     tags,
     hasNote: active.some((item) => item.hasNotes),
     noteCount: active.reduce((sum, item) => sum + (item.noteCount ?? (item.hasNotes ? 1 : 0)), 0),
+    noteMarks: active.flatMap((item) => item.noteMarks ?? []),
     claimOutline,
   };
 }
