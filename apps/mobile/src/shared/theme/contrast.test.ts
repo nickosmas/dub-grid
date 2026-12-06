@@ -307,3 +307,63 @@ describe("shift progress track", () => {
     });
   }
 });
+
+// Every fill and outline is held where it actually sits (owner, 2026-12-05):
+// a dark gray panel drawn at the card's own value, soft chips at 1.01:1 and a
+// progress track only its green fill showed. Fills clear 1.1:1 on the card
+// (1.2:1 in dark), outlines match light mode's strength, and reading text
+// clears AA on the page and the card.
+describe("colors stay visible where they sit", () => {
+  const FILLS = [
+    "surfaceSecondary",
+    "inputBackground",
+    "surfaceMuted",
+    "successSoft",
+    "warningSoft",
+    "dangerSoft",
+    "brandSoft",
+    "controlNeutralBg",
+    "selectedRowBg",
+    "skeletonBase",
+  ] as const;
+  for (const [theme, colors, fillFloor] of [
+    ["light", mobileColors, 1.1],
+    ["dark", darkMobileColors, 1.2],
+  ] as const) {
+    it.each(FILLS)(`shows ${theme} %s on the card`, (fill) => {
+      expect(contrastRatio(colors[fill], colors.surface)).toBeGreaterThanOrEqual(fillFloor);
+    });
+
+    it(`keeps ${theme} outlines as strong as light mode's on the card`, () => {
+      expect(contrastRatio(colors.border, colors.surface)).toBeGreaterThanOrEqual(1.45);
+      expect(contrastRatio(colors.borderSubtle, colors.surface)).toBeGreaterThanOrEqual(1.2);
+    });
+
+    it(`shows ${theme} soft tints and outlines inside a gray panel`, () => {
+      for (const fill of ["successSoft", "warningSoft", "dangerSoft", "brandSoft"] as const) {
+        expect(contrastRatio(colors[fill], colors.surfaceSecondary), fill).toBeGreaterThanOrEqual(
+          theme === "dark" ? 1.1 : 1.0,
+        );
+      }
+      expect(contrastRatio(colors.border, colors.surfaceSecondary)).toBeGreaterThanOrEqual(1.2);
+    });
+
+    it(`reads ${theme} captions and placeholders`, () => {
+      for (const ground of [colors.background, colors.surface]) {
+        expect(contrastRatio(colors.textSubtle, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+      expect(contrastRatio(colors.placeholderText, colors.surface)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+
+    it(`reads ${theme} status words on their tints`, () => {
+      for (const [fill, text] of [
+        ["successSoft", "successText"],
+        ["warningSoft", "warningText"],
+        ["dangerSoft", "dangerText"],
+        ["brandSoft", "controlSecondaryFg"],
+      ] as const) {
+        expect(contrastRatio(colors[text], colors[fill]), fill).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});

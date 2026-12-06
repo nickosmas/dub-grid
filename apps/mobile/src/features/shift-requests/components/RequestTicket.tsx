@@ -190,12 +190,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       alignItems: "center",
       gap: mobileSpace.md,
     },
-    // Dark mode's card is the same gray as `surfaceSecondary`, so the panel
-    // takes the control fill.
     panel: {
       padding: mobileSpace.md,
       borderRadius: mobileRadii.control,
-      backgroundColor: isDark ? mobileColors.controlNeutralBg : mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surfaceSecondary,
     },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,
