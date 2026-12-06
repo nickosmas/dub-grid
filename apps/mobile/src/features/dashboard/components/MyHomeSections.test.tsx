@@ -307,6 +307,38 @@ describe("MyHomeSections", () => {
     });
   });
 
+  it("marks a shift with a waiting request with a badge, on the card and in the week", () => {
+    render(
+      <MyHomeSections
+        data={makeData({
+          entries: [shift("2026-04-13"), shift("2026-04-18")],
+          requests: [swapAskedOfMe()],
+        })}
+        range={WEEK}
+        selectedDate="2026-04-16"
+      />,
+    );
+
+    // The 18th leads the card and has its row in the week; the 13th has none.
+    expect(screen.getAllByTestId("pending-request-badge")).toHaveLength(2);
+    expect(screen.getAllByText("Request pending")).toHaveLength(2);
+  });
+
+  it("shows no badge once the request is settled", () => {
+    render(
+      <MyHomeSections
+        data={makeData({
+          entries: [shift("2026-04-18")],
+          requests: [{ ...swapAskedOfMe(), status: "approved" }],
+        })}
+        range={WEEK}
+        selectedDate="2026-04-16"
+      />,
+    );
+
+    expect(screen.queryByTestId("pending-request-badge")).not.toBeInTheDocument();
+  });
+
   // Shift detail reads `mySchedule` for the same range, the entry Home already holds.
   it("opens a tapped shift's detail for this period without copying the schedule", () => {
     const scheduleResponse = { range: WEEK, entries: [shift("2026-04-18")] };

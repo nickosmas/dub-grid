@@ -1,4 +1,5 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
+import { pendingRequestDayKey, pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -87,6 +88,7 @@ export function MyHomeSections({
     () => getMeHeroShiftmates(hero.item, data.teamEntries),
     [data.teamEntries, hero.item],
   );
+  const pendingDays = useMemo(() => pendingRequestDays(data.requests), [data.requests]);
   const { coverRequests, openShiftRequests } = useMemo(
     () =>
       buildMeShiftRequestSections({
@@ -152,6 +154,11 @@ export function MyHomeSections({
           weekDays={weekDays}
           status={hero.status}
           showPastChanges={data.showPastChanges}
+          hasPendingRequest={
+            hero.item
+              ? pendingDays.has(pendingRequestDayKey(hero.item.entry.employeeId, hero.item.date))
+              : false
+          }
           surface
           heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}
           timing={heroTiming}
@@ -190,6 +197,7 @@ export function MyHomeSections({
         <UpcomingShiftsSection
           items={upcomingItems}
           showPastChanges={data.showPastChanges}
+          pendingRequestDays={pendingDays}
           todayDate={todayDate}
           weekDays={weekDays}
           onPressEntry={openShiftDetail}

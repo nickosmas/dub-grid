@@ -1,4 +1,6 @@
 import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
+import { pendingRequestDayKey, pendingRequestDays } from "../lib/pending-request-days";
+import { PendingRequestBadge } from "../components/PendingRequestBadge";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -580,15 +582,31 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     placeholderData: (previousData, previousQuery) =>
       keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
+  // The team's view marks each shift that has a waiting request on it. It
+  // never holds the page: the badges come in when the requests do.
+  const teamRequestsQuery = useQuery({
+    queryKey: mobileQueryKeys.shiftRequests(accessToken, range),
+    queryFn: ({ signal }) => getShiftRequests(accessToken!, range, signal),
+    enabled: canLoadSchedule && isTeamScope,
+    placeholderData: (previousData, previousQuery) =>
+      keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
+  });
+  const shownRequests = (isTeamScope ? teamRequestsQuery : requestsQuery).data?.requests;
+  const pendingDays = useMemo(() => pendingRequestDays(shownRequests ?? []), [shownRequests]);
   const refetchBootstrap = bootstrapQuery.refetch;
   const refetchSchedule = scheduleQuery.refetch;
   const refetchMeTeamSchedule = meTeamScheduleQuery.refetch;
   const refetchRequests = requestsQuery.refetch;
+  const refetchTeamRequests = teamRequestsQuery.refetch;
+  const canLoadTeamRequests = canLoadSchedule && isTeamScope;
   const handleShiftRequestsRealtimeChange = useCallback(() => {
     if (canLoadRequests) {
       void refetchRequests();
     }
-  }, [canLoadRequests, refetchRequests]);
+    if (canLoadTeamRequests) {
+      void refetchTeamRequests();
+    }
+  }, [canLoadRequests, canLoadTeamRequests, refetchRequests, refetchTeamRequests]);
   useMobileShiftRequestsRealtime({
     orgId: bootstrapQuery.data?.currentOrg.id ?? null,
     onChange: handleShiftRequestsRealtimeChange,
@@ -1770,6 +1788,16 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
               showPastChanges={showPastChanges}
+              hasPendingRequest={
+                meHeroState.item
+                  ? pendingDays.has(
+                      pendingRequestDayKey(
+                        meHeroState.item.entry.employeeId,
+                        meHeroState.item.date,
+                      ),
+                    )
+                  : false
+              }
               surface
               heading={getMeHeroHeading(
                 meHeroState.status,
@@ -1822,6 +1850,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           {hasScheduledWeekDay ? (
             <UpcomingShiftsSection
               showPastChanges={showPastChanges}
+              pendingRequestDays={pendingDays}
               items={meUpcomingItems}
               onPressEntry={handleOpenShiftDetail}
               onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
@@ -1887,6 +1916,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                             : undefined
                         }
                         row={row}
+                        hasPendingRequest={pendingDays.has(
+                          pendingRequestDayKey(row.entry.employeeId, row.entry.date),
+                        )}
                         narrow={narrowList}
                         selected={
                           split
@@ -2126,6 +2158,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     teamEntries={meTeamScheduleQuery.data?.entries ?? []}
                     todayDate={todayDate}
                     showPastChanges={showPastChanges}
+                    pendingRequestDays={pendingDays}
                   />
                 }
               />
@@ -2220,6 +2253,7 @@ function TeamShiftMemberRow({
   row,
   selected,
   narrow = false,
+  hasPendingRequest = false,
   onPress,
 }: {
   groupTimeRange: string | null;
@@ -2232,6 +2266,8 @@ function TeamShiftMemberRow({
   selected?: boolean;
   /** A narrow list (the iPhone Duo held tall) puts the role pill under the name. */
   narrow?: boolean;
+  /** The shift has a waiting request on it. */
+  hasPendingRequest?: boolean;
   onPress: () => void;
 }) {
   const mobileColors = useMobileColors();
@@ -2346,12 +2382,13 @@ function TeamShiftMemberRow({
             </View>
             {stackRolePill ? null : rolePill}
           </View>
-          {memberTimeRange || restOfDayChip ? (
+          {memberTimeRange || restOfDayChip || hasPendingRequest ? (
             <View style={styles.teamMemberTimeRow}>
               {memberTimeRange ? (
                 <Text style={styles.teamMemberTime}>{memberTimeRange}</Text>
               ) : null}
               {restOfDayChip ? <AbsenceMark label={restOfDayChip.label} /> : null}
+              {hasPendingRequest ? <PendingRequestBadge /> : null}
             </View>
           ) : null}
           <ScheduleNoteLabels notes={notes} />
