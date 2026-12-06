@@ -59,7 +59,11 @@ test.describe("role variance: qa-admin route entry contract", () => {
         finalUrl: /\/reports$/,
         marker: (p) => p.getByRole("button", { name: "Generate report" }),
       },
-      { path: "/alerts", finalUrl: /\/alerts$/, marker: (p) => p.getByText("Inbox") },
+      {
+        path: "/alerts",
+        finalUrl: /\/alerts$/,
+        marker: (p) => p.getByRole("heading", { name: "Alerts", exact: true }),
+      },
       {
         // proxy.ts admits level >= admin; canAccessSettings holds through the
         // view permissions, and Labels is offered to anyone with canViewOrgLabels.

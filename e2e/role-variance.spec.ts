@@ -51,7 +51,11 @@ test.describe("role variance: route entry contract", () => {
       // canViewReports is false for the user role: ReportsPageContent
       // replaces the route with /dashboard.
       { path: "/reports", finalUrl: /\/dashboard$/ },
-      { path: "/alerts", finalUrl: /\/alerts$/, marker: (p) => p.getByText("Inbox") },
+      {
+        path: "/alerts",
+        finalUrl: /\/alerts$/,
+        marker: (p) => p.getByRole("heading", { name: "Alerts", exact: true }),
+      },
       // proxy.ts sends anyone below admin to /schedule before the page renders.
       { path: "/settings", finalUrl: /\/schedule$/ },
     ]);
@@ -98,7 +102,11 @@ test.describe("role variance: route entry contract", () => {
         marker: (p) => p.getByRole("tab", { name: "Schedule", exact: true }),
       },
       { path: "/reports", finalUrl: /\/dashboard$/ },
-      { path: "/alerts", finalUrl: /\/alerts$/, marker: (p) => p.getByText("Inbox") },
+      {
+        path: "/alerts",
+        finalUrl: /\/alerts$/,
+        marker: (p) => p.getByRole("heading", { name: "Alerts", exact: true }),
+      },
       { path: "/settings", finalUrl: /\/schedule$/ },
     ]);
 
