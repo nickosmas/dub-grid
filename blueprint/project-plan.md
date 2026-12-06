@@ -208,6 +208,10 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   answer). Security notices are ordinary alerts. Alerts keep their 180-day
   history with Show older. An alert stays short: a list in it names three
   and how many more, and the email keeps every item.
+- Day on the Schedule (owner, 2026-12-06): a timeline of who works a day
+  across every focus area, for everyone who can see the Schedule; read only
+  except that schedulers add open shifts to the draft; managers reach it
+  from Home. Web only.
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their
@@ -241,6 +245,8 @@ runtime evidence.
   absence, or up to two worked shifts plus one absence covering scheduled
   time that wasn't worked, before or after them
 - Shift requests (pickup/swap/call-off) and their approval/status events
+- Open shifts a scheduler adds for a day and focus area (shift, job), draft
+  until published, beside the ones call-offs and coverage gaps leave
 - Absence types (`absence_types`)
 - Coverage and reporting aggregates
 - Notifications

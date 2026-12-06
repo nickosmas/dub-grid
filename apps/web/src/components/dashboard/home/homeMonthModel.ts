@@ -1,3 +1,5 @@
+import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
+
 /** One pill of the viewer's month, with the colors the grid draws it in. */
 export interface HomeMonthItem {
   key: string;
@@ -14,6 +16,7 @@ export interface HomeMonthItem {
   ink: string;
   isDeletedHistory: boolean;
   changeKind: "new" | "modified" | "deleted" | null;
+  noteMarks?: ScheduleNoteMark[];
 }
 
 export interface HomeMonthCard {
@@ -23,6 +26,8 @@ export interface HomeMonthCard {
   detail: string | null;
   fill: string;
   ink: string;
+  /** Drawn as dots, as the schedule's Month draws them. */
+  noteMarks: ScheduleNoteMark[];
 }
 
 export interface HomeMonthDayNumber {
@@ -129,6 +134,7 @@ function shiftCard(item: HomeMonthItem): HomeMonthCard {
     detail: item.isAbsence ? null : item.focusAreaName,
     fill: item.fill,
     ink: item.ink,
+    noteMarks: item.noteMarks ?? [],
   };
 }
 
@@ -181,6 +187,7 @@ export function buildHomeMonthWeeks(input: {
               ...shiftCard(absence),
               title: length > 1 ? `${name} ×${length}` : name,
               time: "All day",
+              noteMarks: [],
             },
           ],
         } as HomeMonthCell);
