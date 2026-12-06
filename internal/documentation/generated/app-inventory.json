@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:46a49f18c3c5af2d8faf94cac8e88521f0729867edd4bf6d84e9491cf600c4ee",
+  "sourceDigest": "sha256:616517a8e0cfe3a134c4454ae680dcc6cac56c6b568a2b0964964583a570ede5",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1811,6 +1811,15 @@
       },
       "implementationSource": {
         "path": "apps/web/src/features/mobile/server/routes/shift-swap-options.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/needs-you",
+      "method": "GET",
+      "path": "/api/needs-you",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/needs-you/route.ts"
       }
     },
     {

@@ -28,3 +28,14 @@ export function fetchDashboardAnalytics(input: {
 
   return requestJson<DashboardAnalyticsResponse>(`/api/dashboard/analytics?${params.toString()}`);
 }
+
+/** How much work waits on you, for the count beside Dashboard (item 63c). */
+export async function fetchNeedsYouCount(input: {
+  orgId: string;
+  asUser: boolean;
+}): Promise<number> {
+  const params = new URLSearchParams({ orgId: input.orgId });
+  if (input.asUser) params.set("as", "user");
+  const body = await requestJson<{ count: number }>(`/api/needs-you?${params.toString()}`);
+  return body.count;
+}

@@ -121,6 +121,10 @@ export const queryKeys = {
       ["notifications", userId, orgId ?? "no-org", "search"] as const,
     facets: (userId: string, orgId: string | null) =>
       ["notifications", userId, orgId ?? "no-org", "facets"] as const,
+    // Under notifications so a new alert, which is how a request reaches the
+    // person who must answer it, refreshes the count beside Dashboard.
+    needsYou: (userId: string, orgId: string, view: "manager" | "user") =>
+      ["notifications", userId, orgId, "needsYou", view] as const,
   },
   gridmaster: {
     all: () => ["gm"] as const,
