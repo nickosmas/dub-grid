@@ -4,6 +4,7 @@ import {
   describeOwnChangedDays,
   formatDayLabel,
   groupPublishesByPeriod,
+  onlyOwnPublishChanges,
   ownChangedDays,
 } from "@/lib/publish-notice";
 import type { PublishChange, PublishHistoryEntry, ScheduleCellState } from "@/types";
@@ -91,6 +92,37 @@ describe("ownChangedDays", () => {
 
   it("returns nothing without a staff record", () => {
     expect(ownChangedDays([entry({ changes: [change()] })], null)).toEqual([]);
+  });
+});
+
+describe("onlyOwnPublishChanges", () => {
+  it("keeps only the viewer's cell and note changes, and every publish", () => {
+    const note = (empId: string) =>
+      ({
+        empId,
+        date: "2026-11-03",
+        focusAreaId: 1,
+        indicatorTypeId: 2,
+        kind: "new",
+      }) as NonNullable<PublishHistoryEntry["noteChanges"]>[number];
+    const entries = [
+      entry({
+        changes: [change(), change({ empId: "someone-else" })],
+        noteChanges: [note("me"), note("someone-else")],
+      }),
+      entry({ changes: [change({ empId: "someone-else" })] }),
+    ];
+    const own = onlyOwnPublishChanges(entries, "me");
+    expect(own).toHaveLength(2);
+    expect(own[0].changes.map((item) => item.empId)).toEqual(["me"]);
+    expect(own[0].noteChanges?.map((item) => item.empId)).toEqual(["me"]);
+    expect(own[1].changes).toEqual([]);
+    expect(own[1]).not.toHaveProperty("noteChanges");
+    expect(entries[0].changes).toHaveLength(2);
+  });
+
+  it("keeps nothing for a viewer with no staff record", () => {
+    expect(onlyOwnPublishChanges([entry({ changes: [change()] })], null)[0].changes).toEqual([]);
   });
 });
 
