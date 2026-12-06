@@ -1088,18 +1088,12 @@ export function UpcomingShiftsSection({
       <View style={[styles.upcomingShiftsCard, inSplit && styles.upcomingShiftsCardSplit]}>
         {groupedItems.map((group, groupIndex) => {
           const isToday = group.date === todayDate;
-          // Beside the day on an open iPhone Duo the rows are compact, and the
-          // picked day's gray, not a tint, marks where you are.
+          // Today's blue date marks it, so its row has no tint (owner,
+          // 2026-12-06). Beside the day on an open iPhone Duo the rows are
+          // compact, and the picked day's gray marks where you are.
           const groupStyle = inSplit
             ? [styles.upcomingDateGroup, styles.upcomingDateGroupSplit]
-            : [
-                styles.upcomingDateGroup,
-                isToday && styles.upcomingShiftRowToday,
-                isToday && groupIndex === 0 && styles.upcomingShiftRowTodayFirst,
-                isToday &&
-                  groupIndex === groupedItems.length - 1 &&
-                  styles.upcomingShiftRowTodayLast,
-              ];
+            : styles.upcomingDateGroup;
           const besidePick =
             group.date === highlightedDate ||
             groupedItems[groupIndex - 1]?.date === highlightedDate;

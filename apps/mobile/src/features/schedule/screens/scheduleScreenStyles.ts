@@ -607,30 +607,21 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // Above every day but the first, inset to the card's content on both
     // sides as a grouped list's separators are. Laid over the day's top edge,
     // since the day itself bleeds to the card's edges for today's tint.
+    // A full point in `border`: a hairline in `borderSubtle` all but vanished
+    // between the days (owner, 2026-12-06).
     upcomingDaySeparator: {
       position: "absolute",
       top: 0,
       left: 20,
       right: 20,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: mobileColors.borderSubtle,
+      height: 1,
+      backgroundColor: mobileColors.border,
     },
-    // Between shifts on one day: the same hairline, starting at the shift's
-    // text rather than under the date tile.
+    // Between shifts on one day: the same line, starting at the shift's text
+    // rather than under the date tile.
     upcomingShiftDivider: {
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: mobileColors.borderSubtle,
-    },
-    upcomingShiftRowToday: {
-      backgroundColor: mobileColors.brandSoft,
-    },
-    upcomingShiftRowTodayFirst: {
-      borderTopLeftRadius: mobileRadii.card,
-      borderTopRightRadius: mobileRadii.card,
-    },
-    upcomingShiftRowTodayLast: {
-      borderBottomLeftRadius: mobileRadii.card,
-      borderBottomRightRadius: mobileRadii.card,
+      height: 1,
+      backgroundColor: mobileColors.border,
     },
     upcomingShiftCopy: {
       flex: 1,
