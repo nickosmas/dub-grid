@@ -809,7 +809,7 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem);
+  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -971,6 +971,7 @@ export function MeHeroCard({
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
+          date={featuredItem?.entry.date ?? null}
           inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
@@ -1182,7 +1183,7 @@ export function UpcomingShiftsSection({
                       const shiftName = getScheduleItemShiftName(item);
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);
-                      const timeRange = getScheduleItemTimeRange(item);
+                      const timeRange = getScheduleItemTimeRange(item, { namesDays: true });
 
                       return (
                         <Fragment key={item.key}>

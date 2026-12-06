@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getScheduleEntrySegmentTimeRange, getScheduleEntryTimeRange } from "./entry-accessors";
 import {
   addDaysToIsoDate,
   formatScheduleTimeRange,
@@ -246,5 +247,30 @@ describe("formatScheduleTimeRange", () => {
   it("keeps a same-day shift, or one with no day, to its times", () => {
     expect(formatScheduleTimeRange("07:00", "15:30", "2026-12-06")).toBe("7:00 AM - 3:30 PM");
     expect(formatScheduleTimeRange("14:30", "00:00")).toBe("2:30 PM - 12:00 AM");
+  });
+});
+
+describe("entry time ranges with namesDays", () => {
+  const entry = {
+    employeeId: "e1",
+    employeeName: "Ava Stone",
+    date: "2026-12-06",
+    presentation: {
+      label: "E",
+      shiftName: "Evening Shift",
+      startTime: "15:30",
+      endTime: "00:00",
+      segments: [],
+    },
+  } as Parameters<typeof getScheduleEntryTimeRange>[0];
+
+  it("names both days only when asked", () => {
+    expect(getScheduleEntryTimeRange(entry)).toBe("3:30 PM - 12:00 AM");
+    expect(getScheduleEntryTimeRange(entry, { namesDays: true })).toBe(
+      "Sun 3:30 PM - Mon 12:00 AM",
+    );
+    expect(
+      getScheduleEntrySegmentTimeRange({ startTime: "23:00", endTime: "07:00" }, "2026-12-06"),
+    ).toBe("Sun 11:00 PM - Mon 7:00 AM");
   });
 });

@@ -580,23 +580,29 @@ export function shouldShowMePrimaryTitle(
   return normalizeScheduleLabel(title) !== normalizeScheduleLabel(chip.label);
 }
 
-export function getScheduleItemTimeRange(item: FeaturedMeScheduleSegment["item"]): string | null {
+/** The item's hours; with `namesDays`, an overnight shift names both days. */
+export function getScheduleItemTimeRange(
+  item: FeaturedMeScheduleSegment["item"],
+  options?: { namesDays?: boolean },
+): string | null {
   if (!item) {
     return null;
   }
 
+  const date = options?.namesDays ? item.entry.date : null;
   const segmentCount = getScheduleEntrySegments(item.entry).length;
 
   if (segmentCount <= 1) {
     return (
-      getScheduleEntryCustomTimeRange(item.entry) ??
-      getScheduleEntrySegmentTimeRange(item.segment) ??
-      getScheduleEntryBaseTimeRange(item.entry)
+      getScheduleEntryCustomTimeRange(item.entry, options) ??
+      getScheduleEntrySegmentTimeRange(item.segment, date) ??
+      getScheduleEntryBaseTimeRange(item.entry, options)
     );
   }
 
   return (
-    getScheduleEntrySegmentTimeRange(item.segment) ?? getScheduleEntryBaseTimeRange(item.entry)
+    getScheduleEntrySegmentTimeRange(item.segment, date) ??
+    getScheduleEntryBaseTimeRange(item.entry, options)
   );
 }
 

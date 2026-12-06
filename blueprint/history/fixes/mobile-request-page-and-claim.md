@@ -68,6 +68,14 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
        native large title. Seen on the simulator: scrolled to the end of
        Mine, Available opens at its top, and the large title still follows
        the new scroll view.
+10. [x] Owner (2026-12-06): Home and Schedule name both days too: Home's
+        shift card and week list (also the Schedule tab's own view), the
+        Schedule tab's team groups and custom times, the shift detail's
+        time and its two-shift list, and the iPhone Duo day overview. The
+        shift detail keeps a plain time for comparing teammates' hours under
+        Working with. Seen on the simulator at normal text size: the shift
+        detail reads "Mon 3:30 PM - Tue 12:00 AM" beside its countdown, and
+        Home's week list the same. The month grid stays as it is.
 
 ## Verify
 
