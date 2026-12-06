@@ -1,4 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { pendingRequestDayKey, pendingRequestDays } from "../lib/pending-request-days";
+import { PendingRequestBadge } from "../components/PendingRequestBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -545,6 +547,14 @@ export default function ShiftDetailScreen({
       ) ?? null
     );
   }, [linkedEmployeeId, requestsQuery.data?.requests, shiftEntry, shouldCheckExistingRequests]);
+  const hasPendingRequest = useMemo(
+    () =>
+      shiftEntry != null &&
+      pendingRequestDays(requestsQuery.data?.requests ?? []).has(
+        pendingRequestDayKey(shiftEntry.employeeId, shiftEntry.date),
+      ),
+    [requestsQuery.data?.requests, shiftEntry],
+  );
   const isCheckingExistingRequests = shouldCheckExistingRequests && requestsQuery.isLoading;
   const showExistingRequestsSkeleton = useSkeletonGate(isCheckingExistingRequests);
   const showSwapOptionsSkeleton = useSkeletonGate(swapOptionsQuery.isLoading);
@@ -1545,6 +1555,7 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
+                        {hasPendingRequest ? <PendingRequestBadge /> : null}
                       </View>
                     ) : null}
                     {hasSplitShift && daySummary ? (
