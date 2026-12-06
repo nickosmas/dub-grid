@@ -251,7 +251,11 @@ function getTeamShiftSegmentSortKey(
   );
 }
 
-function getTeamShiftSegmentTimeRange(segment: MobileScheduleEntrySegment | null): string | null {
+/** A shift group's hours on its day; an overnight shift names both days. */
+function getTeamShiftSegmentTimeRange(
+  segment: MobileScheduleEntrySegment | null,
+  date: string,
+): string | null {
   if (!segment) {
     return null;
   }
@@ -259,6 +263,7 @@ function getTeamShiftSegmentTimeRange(segment: MobileScheduleEntrySegment | null
   return formatScheduleTimeRange(
     segment.shiftStartTime ?? segment.startTime ?? null,
     segment.shiftEndTime ?? segment.endTime ?? null,
+    date,
   );
 }
 
@@ -266,7 +271,7 @@ function getTeamShiftRowTimeRange(
   row: TeamScheduleShiftRow,
   groupTimeRange: string | null,
 ): string | null {
-  const customTimeRange = getScheduleEntryCustomTimeRange(row.entry);
+  const customTimeRange = getScheduleEntryCustomTimeRange(row.entry, { namesDays: true });
   return customTimeRange && customTimeRange !== groupTimeRange ? customTimeRange : null;
 }
 
@@ -395,7 +400,7 @@ function buildTeamScheduleShiftGroupsForView(
         key: getTeamShiftSegmentGroupKey(segment, name),
         segment,
         sortKey: getTeamShiftSegmentSortKey(entry, segment),
-        timeRange: getTeamShiftSegmentTimeRange(segment),
+        timeRange: getTeamShiftSegmentTimeRange(segment, entry.date),
         title: name,
         focusArea: area,
         // The "Also" badge is one line, so it names the area inline.

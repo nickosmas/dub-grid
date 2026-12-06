@@ -39,17 +39,23 @@ export function getOpenShiftFocusAreaName(openShift: MobileOpenShift): string | 
   );
 }
 
-export function getOpenShiftTimeRange(openShift: MobileOpenShift): string | null {
+/** The open shift's hours; with `namesDays`, an overnight shift names both days. */
+export function getOpenShiftTimeRange(
+  openShift: MobileOpenShift,
+  options?: { namesDays?: boolean },
+): string | null {
+  const date = options?.namesDays ? openShift.date : null;
   const segment = openShift.presentation.segments.find((item) => item.startTime && item.endTime);
 
   if (segment?.startTime && segment.endTime) {
-    return formatScheduleTimeRange(segment.startTime, segment.endTime);
+    return formatScheduleTimeRange(segment.startTime, segment.endTime, date);
   }
 
   if (openShift.presentation.startTime && openShift.presentation.endTime) {
     return formatScheduleTimeRange(
       openShift.presentation.startTime,
       openShift.presentation.endTime,
+      date,
     );
   }
 
@@ -57,5 +63,9 @@ export function getOpenShiftTimeRange(openShift: MobileOpenShift): string | null
     return null;
   }
 
-  return formatScheduleTimeRange(openShift.state.customStartTime, openShift.state.customEndTime);
+  return formatScheduleTimeRange(
+    openShift.state.customStartTime,
+    openShift.state.customEndTime,
+    date,
+  );
 }

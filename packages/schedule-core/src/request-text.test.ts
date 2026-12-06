@@ -81,18 +81,27 @@ const swap = {
 
 describe("describeRequestForViewer", () => {
   it("shows an unclaimed offer from the asker's side", () => {
-    expect(describeFor({}, "laura")?.body).toBe(
-      "Laura keeps this shift until a claim is approved.",
-    );
+    expect(describeFor({}, "laura")?.body).toBe("You keep this shift until a claim is approved.");
   });
 
   it("shows the teammate a named pickup asks their own side", () => {
     expect(describeFor(named, "carol")).toMatchObject({
-      status: "Asked by Laura Marshall to pick up · waiting for Carol",
+      status: "Asked by Laura Marshall to pick up · waiting for you",
       body:
-        "If accepted and approved, Carol works Laura's Day Shift · Supervisor · Skilled Nursing · " +
+        "If accepted and approved, you work Laura's Day Shift · Supervisor · Skilled Nursing · " +
         "7:00 AM - 3:30 PM (8.5 hrs) and Laura is Sick.",
     });
+  });
+
+  it("calls the asker you on their own request", () => {
+    expect(describeFor(named, "laura")).toMatchObject({
+      status: "Asked Carol Henderson to pick up · waiting for Carol",
+      body: "If accepted and approved, Carol works your Day Shift · Supervisor and you're Sick.",
+    });
+    expect(describeFor(swap, "laura")?.body).toBe(
+      "You would work Carol's Evening Shift · Supervisor · Skilled Nursing · " +
+        "Thu 3:30 PM - Fri 12:00 AM (8.5 hrs). Carol would work your Day Shift · Supervisor.",
+    );
   });
 
   it("shows an approver what approving does", () => {
@@ -107,8 +116,8 @@ describe("describeRequestForViewer", () => {
 
   it("shows each side of a swap the shift it would take", () => {
     expect(describeFor(swap, "carol")?.body).toBe(
-      "Carol would work Laura's Day Shift · Supervisor · Skilled Nursing · 7:00 AM - 3:30 PM " +
-        "(8.5 hrs). Laura would work Carol's Evening Shift · Supervisor.",
+      "You would work Laura's Day Shift · Supervisor · Skilled Nursing · 7:00 AM - 3:30 PM " +
+        "(8.5 hrs). Laura would work your Evening Shift · Supervisor.",
     );
     expect(describeFor({ ...swap, status: "pending_approval" }, "boss")?.status).toBe(
       "Swap with Carol Henderson · awaiting approval",

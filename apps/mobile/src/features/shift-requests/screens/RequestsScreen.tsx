@@ -226,9 +226,11 @@ function getPresentationShiftLabel(presentation: ResolvedSchedulePresentation | 
   return primarySegment?.shiftName ?? presentation?.shiftName ?? presentation?.label ?? "Shift";
 }
 
+/** The shift's hours; on its day, an overnight shift names both days. */
 function getPresentationTimeRange(
   presentation: ResolvedSchedulePresentation | null,
   state: ScheduleCellState | null,
+  date: string | null,
 ): string | null {
   const segments = presentation?.segments ?? [];
   const firstSegmentWithTime = segments.find((segment) => segment.startTime && segment.endTime);
@@ -236,14 +238,22 @@ function getPresentationTimeRange(
     [...segments].reverse().find((segment) => segment.startTime && segment.endTime) ?? null;
 
   if (firstSegmentWithTime && lastSegmentWithTime) {
-    return formatScheduleTimeRange(firstSegmentWithTime.startTime, lastSegmentWithTime.endTime);
+    return formatScheduleTimeRange(
+      firstSegmentWithTime.startTime,
+      lastSegmentWithTime.endTime,
+      date,
+    );
   }
 
   if (presentation?.startTime && presentation.endTime) {
-    return formatScheduleTimeRange(presentation.startTime, presentation.endTime);
+    return formatScheduleTimeRange(presentation.startTime, presentation.endTime, date);
   }
 
-  return formatScheduleTimeRange(state?.customStartTime ?? null, state?.customEndTime ?? null);
+  return formatScheduleTimeRange(
+    state?.customStartTime ?? null,
+    state?.customEndTime ?? null,
+    date,
+  );
 }
 
 function getOpenShiftLabel(openShift: MobileOpenShift): string {
@@ -1127,6 +1137,11 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
   const listScreen = (
     <Screen
       bottomPaddingMode="tabbed"
+      // Each tab is its own scroll view, opening at its top under the large
+      // title. Kept as one, a shorter tab inherited the last one's offset and
+      // sat tucked under the collapsed title: iOS doesn't pull it back, and
+      // scrollTo can't reach the top above a native large title.
+      key={activeTab}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
@@ -1574,8 +1589,9 @@ export function RequestCard({
     );
   }
 
+  // Everyone but the person asked sees who it waits on; they see the answers.
   const awaitingNote =
-    canApprove && awaitingRecipient && request.targetName ? (
+    awaitingRecipient && request.targetName && request.targetEmpId !== linkedEmployeeId ? (
       <Text style={styles.awaitingNote}>{describeAwaitingRecipient(request.targetName)}</Text>
     ) : null;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
@@ -1668,12 +1684,19 @@ function describeRequestShiftLine(
 }
 
 /** The pane's title for a request: who asked and what, its kind and status above. */
+/**
+ * The page names the kind of request; who asked whom is one sentence under
+ * it, as the card says it. A settled request's status sits above.
+ */
 function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
+  const isOpen = request.status === "open";
   return {
-    title: copy.title,
-    eyebrow: describeShiftRequestPill(request.type, request.status).label,
-    subtitle: copy.subtitle,
+    title: describeShiftRequestPill(request.type, "open").label,
+    eyebrow: isOpen
+      ? undefined
+      : describeShiftRequestPill(request.type, request.status).label.split(" · ").at(-1),
+    subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
 }
 
@@ -1741,7 +1764,7 @@ function RequestShift({
           />
         ) : undefined
       }
-      time={getPresentationTimeRange(presentation, state)}
+      time={getPresentationTimeRange(presentation, state, date)}
       title={getPresentationShiftLabel(presentation)}
     />
   );
@@ -1777,7 +1800,7 @@ export function OpenShiftCard({
   const focusAreaName = getOpenShiftFocusAreaName(openShift);
   const jobChip = getOpenShiftJobChip(mobileColors, isDark, openShift);
   const isMentored = hasMentoredSegments(openShift.presentation.segments);
-  const timeRange = getOpenShiftTimeRange(openShift);
+  const timeRange = getOpenShiftTimeRange(openShift, { namesDays: true });
   const splitSegments = getSplitShiftSegmentsFromPresentation(
     openShift.presentation,
     openShift.state,
@@ -1860,27 +1883,28 @@ export function OpenShiftCard({
         }
         time={timeRange}
         title={shiftLabel}
-        trailing={
-          volunteerBody ? (
-            <Button
-              accessibilityLabel="Claim"
-              disabled={Boolean(pendingAction) || openShift.canVolunteer === false}
-              fullWidth={false}
-              label="Claim"
-              loading={pendingAction?.key === claimKey}
-              size="sm"
-              onPress={() => {
+      />
+      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
+      {volunteerBody ? (
+        <RequestCardActions
+          actions={[
+            {
+              key: "claim",
+              label: "Claim",
+              emphasis: "primary",
+              disabled: Boolean(pendingAction) || openShift.canVolunteer === false,
+              loading: pendingAction?.key === claimKey,
+              onPress: () => {
                 if (openShift.canVolunteer === false) {
                   return;
                 }
 
                 onAction(volunteerBody);
-              }}
-            />
-          ) : null
-        }
-      />
-      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
+              },
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

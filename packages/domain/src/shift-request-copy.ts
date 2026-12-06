@@ -163,7 +163,7 @@ export type ShiftRequestQueueGroup<T extends ShiftRequestQueueInput> = {
 const QUEUE_GROUP_LABEL: Record<ShiftRequestQueueGroupKey, string> = {
   pending_approval: "Pending approval",
   pickups: "Pickups",
-  awaiting_recipient: "Swaps awaiting a response",
+  awaiting_recipient: "Waiting on a teammate",
 };
 
 function queueGroupKey(request: ShiftRequestQueueInput): ShiftRequestQueueGroupKey | null {

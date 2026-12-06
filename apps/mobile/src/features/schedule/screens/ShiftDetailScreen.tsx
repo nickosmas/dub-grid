@@ -812,6 +812,11 @@ export default function ShiftDetailScreen({
       (needsTeamScheduleForShift ? teamScheduleQuery.error : null),
   });
   const timeRange = shiftEntry ? getScheduleEntryTimeRange(shiftEntry) : null;
+  // The page's own time names both days of an overnight shift; `timeRange`
+  // stays plain to compare with the times under Working with.
+  const heroTimeRange = shiftEntry
+    ? getScheduleEntryTimeRange(shiftEntry, { namesDays: true })
+    : null;
   // The same status line as Home's shift card, so the card reads the same here.
   const detailStatus = shiftEntry
     ? getHeroStatus({
@@ -1638,11 +1643,11 @@ export default function ShiftDetailScreen({
                   value={focusAreaName}
                 />
               ) : null}
-              {!hasMultipleSegments && timeRange ? (
+              {!hasMultipleSegments && heroTimeRange ? (
                 // Home's shift card's own row: the time, its countdown or time
                 // left, and the progress bar while it runs.
-                <View accessibilityLabel={`Shift time ${timeRange}`}>
-                  <HeroTimeAndProgress surface timeRange={timeRange} timing={detailTiming} />
+                <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
+                  <HeroTimeAndProgress surface timeRange={heroTimeRange} timing={detailTiming} />
                 </View>
               ) : null}
               {!hasMultipleSegments && detailCallOff ? (
@@ -2636,6 +2641,7 @@ function ShiftEntrySegmentList({
   return (
     <SplitShiftSegmentList
       dashedDividers={variant === "detail"}
+      date={entry.date}
       getSegmentTimingLabel={
         now
           ? (segment) =>

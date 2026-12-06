@@ -465,10 +465,25 @@ export function formatScheduleSectionSubtitle(entryCount: number, scope: "mine" 
   return `${entryCount} ${entryCount === 1 ? "shift" : "shifts"}`;
 }
 
-export function formatScheduleTimeRange(start: string | null, end: string | null): string | null {
+const RANGE_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/**
+ * "7:00 AM - 3:30 PM". Given the shift's day ("YYYY-MM-DD"), one that ends at
+ * or past midnight names both days: "Sun 3:30 PM - Mon 12:00 AM".
+ */
+export function formatScheduleTimeRange(
+  start: string | null,
+  end: string | null,
+  date?: string | null,
+): string | null {
   if (!start || !end) return null;
 
-  return `${formatScheduleTimeValue(start)} - ${formatScheduleTimeValue(end)}`;
+  const from = formatScheduleTimeValue(start);
+  const to = formatScheduleTimeValue(end);
+  if (!date || end.slice(0, 5) > start.slice(0, 5)) return `${from} - ${to}`;
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${RANGE_WEEKDAYS[weekday]} ${from} - ${RANGE_WEEKDAYS[(weekday + 1) % 7]} ${to}`;
 }
 
 export function formatScheduleTimeValue(value: string): string {

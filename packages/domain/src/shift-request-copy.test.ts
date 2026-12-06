@@ -166,7 +166,7 @@ describe("groupManagerQueue", () => {
     ).toEqual([
       ["pending_approval", "Pending approval", [3, 4]],
       ["pickups", "Pickups", [2]],
-      ["awaiting_recipient", "Swaps awaiting a response", [1]],
+      ["awaiting_recipient", "Waiting on a teammate", [1]],
     ]);
     expect(groupManagerQueue([])).toEqual([]);
   });
