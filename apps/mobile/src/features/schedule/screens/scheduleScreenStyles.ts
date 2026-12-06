@@ -1197,8 +1197,8 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     dateWeekday: { color: mobileColors.textSecondary },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
-    // The neutral control fill, not surfaceSecondary: in dark that is the
-    // card's own #1C1C1E, which left only the green fill showing.
+    // The neutral control fill: a track is a control, and it held only the
+    // green fill when it shared the card's gray (2026-12-05).
     progressTrack: {
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.controlNeutralBg,
     },
