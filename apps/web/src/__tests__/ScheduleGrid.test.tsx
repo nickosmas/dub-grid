@@ -35,8 +35,10 @@ import type {
   AssignmentDefinition,
 } from "@/types";
 
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
+
 vi.mock("@/components/AuthProvider", () => ({
-  useAuth: () => ({ user: null, signOut: vi.fn(), isLoading: false }),
+  useAuth: () => ({ user: auth.user, signOut: vi.fn(), isLoading: false }),
 }));
 
 const focusAreas: FocusArea[] = [
@@ -3796,6 +3798,45 @@ describe("ScheduleGrid", () => {
     // The card's lines carry a dot; the fold stays on the pill's corner.
     expect(document.querySelectorAll("[data-request-detail] [data-request-dot]")).toHaveLength(2);
     expect(document.querySelector("[data-request-detail] [data-request-fold]")).toBeNull();
+  });
+
+  it("marks the viewer's own row You in the hover card, beside their name", async () => {
+    observedWidth = 1600;
+    auth.user = { id: "user-1" };
+    try {
+      const own = [{ ...employees[0], userId: "user-1" }];
+      renderGrid({
+        showShiftDetailHoverCards: true,
+        filteredEmployees: own,
+        allEmployees: own,
+      });
+      fireEvent.mouseEnter(
+        screen.getAllByRole("gridcell")[0].querySelector("[data-shift-pill]") as HTMLElement,
+      );
+      const name = await waitFor(() => {
+        const found = document.querySelector("[data-shift-detail-name]");
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      expect(name).toHaveTextContent(/^Alex Taylor/);
+      expect(within(name).getByText("You")).toBeInTheDocument();
+    } finally {
+      auth.user = null;
+    }
+  });
+
+  it("names someone else's row without a You marker", async () => {
+    observedWidth = 1600;
+    renderGrid({ showShiftDetailHoverCards: true });
+    fireEvent.mouseEnter(
+      screen.getAllByRole("gridcell")[0].querySelector("[data-shift-pill]") as HTMLElement,
+    );
+    const name = await waitFor(() => {
+      const found = document.querySelector("[data-shift-detail-name]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(within(name).queryByText("You")).toBeNull();
   });
 
   it("leaves a shift with no request unfolded", () => {

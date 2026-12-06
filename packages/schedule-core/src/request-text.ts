@@ -124,9 +124,11 @@ export function describeRequestText(args: {
   viewer?: "asker" | "other" | null;
 }): RequestText {
   const { mark, request, resolvers, formatAsked } = args;
-  const asker = request.requesterName;
-  const other = request.targetName ?? "a teammate";
-  const a = person(firstName(asker), args.viewer === "asker");
+  // Status lines name people in full, or "you" for whoever is reading.
+  const asker = args.viewer === "asker" ? "you" : request.requesterName;
+  const other = args.viewer === "other" ? "you" : (request.targetName ?? "a teammate");
+  const askerPoss = args.viewer === "asker" ? "your" : `${request.requesterName}'s`;
+  const a = person(firstName(request.requesterName), args.viewer === "asker");
   const o = person(firstName(request.targetName), args.viewer === "other");
   const waiting = (teammate: string) =>
     mark.waitingOn === "manager" ? "awaiting approval" : `waiting for ${teammate}`;
@@ -201,7 +203,7 @@ export function describeRequestText(args: {
           ? `Pickup by ${other} · awaiting approval`
           : `Asked ${other} to pick up · waiting for ${o.name}`
         : mark.waitingOn === "manager"
-          ? `Picking up ${asker}'s shift · awaiting approval`
+          ? `Picking up ${askerPoss} shift · awaiting approval`
           : `Asked by ${asker} to pick up · waiting for ${o.name}`;
     return {
       status,
@@ -218,7 +220,7 @@ export function describeRequestText(args: {
         asked: `Offered ${at}.`,
       }
     : {
-        status: `Claiming ${asker}'s shift · awaiting approval`,
+        status: `Claiming ${askerPoss} shift · awaiting approval`,
         body: `${o.Name} would work ${askerShift}.`,
         // A call-off's open shift was opened when the call-off was approved.
         asked: request.parentRequestId != null ? `Opened ${at}.` : `Offered ${at}.`,
