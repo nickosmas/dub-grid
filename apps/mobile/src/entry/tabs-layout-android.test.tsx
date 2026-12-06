@@ -35,11 +35,6 @@ vi.mock("expo-router", async () => {
   };
 });
 
-const needsYou = vi.hoisted(() => ({ count: 0 }));
-vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
-  useNeedsYouCount: () => needsYou.count,
-}));
-
 vi.mock("expo-router/unstable-native-tabs", async () => {
   const React = await import("react");
   const NativeTabs = ({ children }: { children: React.ReactNode }) =>
@@ -138,13 +133,8 @@ describe("TabsLayoutAndroid", () => {
   // StartupSplashGate owns the launch splash and is still covering the
   // screen for the entire window the session takes to restore, so this
   // renders nothing rather than a second, competing loading screen.
-  it("badges Home with the work waiting on you, and nothing at zero", () => {
-    needsYou.count = 3;
-    const { unmount } = render(<TabsLayoutAndroid />);
-    expect(screen.getAllByText("badge:3")).toHaveLength(1);
-    unmount();
-
-    needsYou.count = 0;
+  // Tab bar items never carry a count badge (owner, 2026-12-06).
+  it("puts no badge on any tab", () => {
     render(<TabsLayoutAndroid />);
     expect(screen.queryByText(/badge:/)).not.toBeInTheDocument();
   });
