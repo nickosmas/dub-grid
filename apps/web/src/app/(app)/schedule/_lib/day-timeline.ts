@@ -1,0 +1,546 @@
+import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
+import { withoutAbsenceBesideShifts } from "@/lib/absence-pill";
+import type { ScheduleCellInput } from "@/types";
+
+const DAY = 1440;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export interface DayTimelineSegment {
+  shiftId: number | null;
+  jobId: number;
+  position?: number;
+  shiftName?: string | null;
+  focusAreaId?: number | null;
+  isShiftless?: boolean;
+  startTime?: string | null;
+  endTime?: string | null;
+}
+
+/** One person's cell on a day, as the viewer sees it (a draft for editors). */
+export interface DayTimelineCell {
+  segments: DayTimelineSegment[];
+  customStartTime?: string | null;
+  customEndTime?: string | null;
+  restOfDayAbsenceTypeId?: number | null;
+  restOfDayAbsenceStartTime?: string | null;
+  restOfDayAbsenceEndTime?: string | null;
+}
+
+export interface DayTimelinePerson {
+  id: string;
+  name: string;
+  certification: string;
+  focusAreaIds: number[];
+}
+
+export interface DayTimelineOpenShift {
+  id: string;
+  date: string;
+  focusAreaId: number;
+  segments?: DayTimelineSegment[];
+  shiftIds?: Array<number | null>;
+  jobIds?: number[];
+  customStartTime: string | null;
+  customEndTime: string | null;
+  calledOffBy?: string;
+  needed?: number;
+}
+
+export interface DayTimelineInput {
+  dateKey: string;
+  people: DayTimelinePerson[];
+  viewerEmployeeId: string | null;
+  cellFor: (employeeId: string, dateKey: string) => DayTimelineCell | null;
+  /** In the organization's order; an area left out is filtered away. */
+  focusAreas: Array<{ id: number; name: string }>;
+  shifts: ReadonlyMap<
+    number,
+    {
+      name: string;
+      startTime?: string | null;
+      endTime?: string | null;
+      focusAreaId?: number | null;
+    }
+  >;
+  jobs: ReadonlyMap<number, { name: string; shown: boolean; durationMinutes: number | null }>;
+  absenceNames: ReadonlyMap<number, string>;
+  openShifts: DayTimelineOpenShift[];
+  /** Minutes since the day's midnight when the day is today, else null. */
+  nowMinute: number | null;
+}
+
+export interface DayTimelineBar {
+  kind: "work" | "absence" | "open";
+  /** The shift whose color a work or open bar takes. */
+  shiftId: number | null;
+  /** The absence type an absence bar is drawn in. */
+  absenceTypeId: number | null;
+  /** Minutes from the day's midnight; never below 0. */
+  start: number;
+  end: number;
+  /** It began the day before. */
+  clippedStart: boolean;
+  /** On today, already over. */
+  past: boolean;
+  label: string;
+  title: string;
+}
+
+export interface DayTimelineRow {
+  key: string;
+  kind: "person" | "open";
+  name: string;
+  certification: string;
+  isYou: boolean;
+  onDuty: boolean;
+  bars: DayTimelineBar[];
+}
+
+export interface DayTimelineArea {
+  key: string;
+  name: string;
+  headcount: number;
+  onDutyCount: number;
+  rows: DayTimelineRow[];
+}
+
+export interface DayTimelineNoSetHoursRow {
+  key: string;
+  name: string;
+  certification: string;
+  isYou: boolean;
+  text: string;
+}
+
+export interface DayTimelineModel {
+  areas: DayTimelineArea[];
+  noSetHours: DayTimelineNoSetHoursRow[];
+  workingCount: number;
+  /** Null unless the day is today. */
+  onDutyCount: number | null;
+  openShiftCount: number;
+  /** Where the axis ends, in minutes from midnight: at least the next midnight. */
+  axisEnd: number;
+  nowMinute: number | null;
+}
+
+export function clockMinutes(value: string): number {
+  const [hours, minutes] = value.slice(0, 5).split(":").map(Number);
+  return hours * 60 + (minutes || 0);
+}
+
+function clockText(minutes: number): string {
+  const wrapped = ((minutes % DAY) + DAY) % DAY;
+  const hours = `${Math.floor(wrapped / 60)}`.padStart(2, "0");
+  const mins = `${wrapped % 60}`.padStart(2, "0");
+  return formatScheduleTimeValue(`${hours}:${mins}`);
+}
+
+function weekdayOf(dateKey: string, offsetDays: number): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  date.setDate(date.getDate() + offsetDays);
+  return WEEKDAYS[date.getDay()];
+}
+
+function previousDateKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  date.setDate(date.getDate() - 1);
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** "7:00 AM", "Mon 7:00 AM" past midnight, "Sat 11:00 PM" before it. */
+function momentText(minutes: number, dateKey: string): string {
+  if (minutes >= DAY) return `${weekdayOf(dateKey, 1)} ${clockText(minutes)}`;
+  if (minutes < 0) return `${weekdayOf(dateKey, -1)} ${clockText(minutes)}`;
+  return clockText(minutes);
+}
+
+function part(value: string | null | undefined, index: number, count: number): string | null {
+  return (value ?? "").split("|")[count === 1 ? 0 : index]?.trim().slice(0, 5) || null;
+}
+
+function hoursText(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours && rest) return `${hours}h ${rest}m`;
+  return hours ? `${hours}h` : `${rest}m`;
+}
+
+interface TimedSegment {
+  shiftId: number | null;
+  shiftName: string;
+  jobName: string | null;
+  start: number;
+  end: number;
+  /** Its own hours, when they differ from the shift's regular hours. */
+  ownHours: string | null;
+  focusAreaId: number | null;
+}
+
+function sortedSegments(segments: DayTimelineSegment[]): DayTimelineSegment[] {
+  return [...segments].sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
+}
+
+function scheduledTimes(
+  segment: DayTimelineSegment,
+  input: DayTimelineInput,
+): { start: string; end: string } | null {
+  const shift = segment.shiftId != null ? input.shifts.get(segment.shiftId) : undefined;
+  const start = (segment.startTime ?? shift?.startTime ?? null)?.slice(0, 5) ?? null;
+  const end = (segment.endTime ?? shift?.endTime ?? null)?.slice(0, 5) ?? null;
+  return start && end ? { start, end } : null;
+}
+
+function jobLabel(jobId: number, input: DayTimelineInput): string | null {
+  const job = input.jobs.get(jobId);
+  return job?.shown ? job.name : null;
+}
+
+/** The custom times an absence beside a shift didn't cut. */
+function baseCustomTimes(
+  cell: DayTimelineCell,
+  segments: DayTimelineSegment[],
+  input: DayTimelineInput,
+) {
+  if (cell.restOfDayAbsenceTypeId == null) {
+    return { start: cell.customStartTime ?? null, end: cell.customEndTime ?? null };
+  }
+  const state: ScheduleCellInput = {
+    kind: "worked",
+    segments: segments.map((segment, index) => ({
+      shiftId: segment.shiftId,
+      jobId: segment.jobId,
+      position: index,
+    })),
+    absenceTypeId: cell.restOfDayAbsenceTypeId,
+    customStartTime: cell.customStartTime ?? null,
+    customEndTime: cell.customEndTime ?? null,
+    absenceStartTime: cell.restOfDayAbsenceStartTime ?? null,
+    absenceEndTime: cell.restOfDayAbsenceEndTime ?? null,
+    seriesId: null,
+    fromRecurring: false,
+  };
+  const scheduled = segments.map((segment) => {
+    const times = scheduledTimes(segment, input);
+    return { startTime: times?.start ?? null, endTime: times?.end ?? null };
+  });
+  const base = withoutAbsenceBesideShifts(state, scheduled);
+  return { start: base.customStartTime ?? null, end: base.customEndTime ?? null };
+}
+
+function timedSegments(
+  cell: DayTimelineCell,
+  input: DayTimelineInput,
+): { timed: TimedSegment[]; untimed: DayTimelineSegment[] } {
+  const segments = sortedSegments(cell.segments);
+  const count = segments.length;
+  const base = baseCustomTimes(cell, segments, input);
+  const timed: TimedSegment[] = [];
+  const untimed: DayTimelineSegment[] = [];
+  segments.forEach((segment, index) => {
+    const scheduled = scheduledTimes(segment, input);
+    if (!scheduled || segment.isShiftless) {
+      untimed.push(segment);
+      return;
+    }
+    const start = clockMinutes(part(cell.customStartTime, index, count) ?? scheduled.start);
+    let end = clockMinutes(part(cell.customEndTime, index, count) ?? scheduled.end);
+    if (end <= start) end += DAY;
+    const baseStart = part(base.start, index, count) ?? scheduled.start;
+    const baseEnd = part(base.end, index, count) ?? scheduled.end;
+    const differs = baseStart !== scheduled.start || baseEnd !== scheduled.end;
+    const shift = segment.shiftId != null ? input.shifts.get(segment.shiftId) : undefined;
+    timed.push({
+      shiftId: segment.shiftId,
+      shiftName: segment.shiftName ?? shift?.name ?? "Shift",
+      jobName: jobLabel(segment.jobId, input),
+      start,
+      end,
+      ownHours: differs
+        ? `${clockText(clockMinutes(baseStart))} - ${clockText(clockMinutes(baseEnd))}`
+        : null,
+      focusAreaId: segment.focusAreaId ?? shift?.focusAreaId ?? null,
+    });
+  });
+  return { timed, untimed };
+}
+
+function isPast(end: number, nowMinute: number | null): boolean {
+  return nowMinute != null && end <= nowMinute;
+}
+
+function workBar(
+  segment: TimedSegment,
+  offset: number,
+  personName: string,
+  input: DayTimelineInput,
+): DayTimelineBar | null {
+  const start = segment.start + offset;
+  const end = segment.end + offset;
+  if (end <= 0) return null;
+  const clipped = start < 0;
+  const detail = clipped ? `from ${momentText(start, input.dateKey)}` : segment.ownHours;
+  const label = [segment.shiftName, segment.jobName, detail].filter(Boolean).join(" · ");
+  const range = `${momentText(start, input.dateKey)} - ${momentText(end, input.dateKey)}`;
+  return {
+    kind: "work",
+    shiftId: segment.shiftId,
+    absenceTypeId: null,
+    start: Math.max(0, start),
+    end,
+    clippedStart: clipped,
+    past: isPast(end, input.nowMinute),
+    label,
+    title: [personName, segment.shiftName, segment.jobName, range].filter(Boolean).join(" · "),
+  };
+}
+
+function absenceBar(
+  cell: DayTimelineCell,
+  personName: string,
+  input: DayTimelineInput,
+): DayTimelineBar | null {
+  const typeId = cell.restOfDayAbsenceTypeId;
+  if (typeId == null || !cell.restOfDayAbsenceStartTime || !cell.restOfDayAbsenceEndTime) {
+    return null;
+  }
+  const name = input.absenceNames.get(typeId) ?? "Absence";
+  const start = clockMinutes(cell.restOfDayAbsenceStartTime);
+  let end = clockMinutes(cell.restOfDayAbsenceEndTime);
+  if (end <= start) end += DAY;
+  const range = `${clockText(start)} - ${clockText(end)}`;
+  return {
+    kind: "absence",
+    shiftId: null,
+    absenceTypeId: typeId,
+    start,
+    end,
+    clippedStart: false,
+    past: isPast(end, input.nowMinute),
+    label: `${name} · ${range}`,
+    title: `${personName} · ${name} · ${range}`,
+  };
+}
+
+interface AreaBucket {
+  key: string;
+  name: string;
+  order: number;
+  rows: DayTimelineRow[];
+}
+
+function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput): DayTimelineRow {
+  const segments =
+    openShift.segments && openShift.segments.length > 0
+      ? openShift.segments
+      : (openShift.shiftIds ?? []).map((shiftId, index) => ({
+          shiftId,
+          jobId: openShift.jobIds?.[index] ?? -1,
+          position: index,
+        }));
+  const { timed } = timedSegments(
+    {
+      segments,
+      customStartTime: openShift.customStartTime,
+      customEndTime: openShift.customEndTime,
+    },
+    input,
+  );
+  const needed = openShift.needed && openShift.needed > 1 ? `${openShift.needed} needed` : null;
+  const calledOff = openShift.calledOffBy ? `${openShift.calledOffBy} called off` : null;
+  const bars = timed.map((segment) => {
+    const range = `${momentText(segment.start, input.dateKey)} - ${momentText(segment.end, input.dateKey)}`;
+    const label = [
+      `Open ${segment.shiftName} shift`,
+      segment.jobName,
+      segment.ownHours,
+      needed,
+      calledOff,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      kind: "open" as const,
+      shiftId: segment.shiftId,
+      absenceTypeId: null,
+      start: segment.start,
+      end: segment.end,
+      clippedStart: false,
+      past: isPast(segment.end, input.nowMinute),
+      label,
+      title: [`Open ${segment.shiftName} shift`, segment.jobName, range, needed, calledOff]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
+  return {
+    key: `open:${openShift.id}`,
+    kind: "open",
+    name: "Open shift",
+    certification: "",
+    isYou: false,
+    onDuty: false,
+    bars,
+  };
+}
+
+function rowStart(row: DayTimelineRow): number {
+  return row.bars.length > 0 ? Math.min(...row.bars.map((bar) => bar.start)) : DAY;
+}
+
+/** Who works one day, by area, for the Schedule's Day view (item 64a). */
+export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
+  const areaOrder = new Map(input.focusAreas.map((area, index) => [area.id, index]));
+  const areaName = new Map(input.focusAreas.map((area) => [area.id, area.name]));
+  const buckets = new Map<string, AreaBucket>();
+  const bucketFor = (areaId: number | null): AreaBucket | null => {
+    if (areaId == null || !areaOrder.has(areaId)) return null;
+    const key = `area:${areaId}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { key, name: areaName.get(areaId)!, order: areaOrder.get(areaId)!, rows: [] };
+      buckets.set(key, bucket);
+    }
+    return bucket;
+  };
+  const yesterday = previousDateKey(input.dateKey);
+  const noSetHours: DayTimelineNoSetHoursRow[] = [];
+  let working = 0;
+  let onDuty = 0;
+  let maxEnd = DAY;
+
+  for (const person of input.people) {
+    const isYou = person.id === input.viewerEmployeeId;
+    const name = isYou ? "You" : person.name;
+    const bars: DayTimelineBar[] = [];
+    let areaId: number | null = null;
+    let worksToday = false;
+
+    const before = input.cellFor(person.id, yesterday);
+    if (before) {
+      for (const segment of timedSegments(before, input).timed) {
+        const bar = workBar(segment, -DAY, name, input);
+        if (!bar) continue;
+        bars.push(bar);
+        areaId ??= segment.focusAreaId;
+      }
+    }
+
+    const cell = input.cellFor(person.id, input.dateKey);
+    if (cell) {
+      const { timed, untimed } = timedSegments(cell, input);
+      for (const segment of timed) {
+        const bar = workBar(segment, 0, name, input);
+        if (bar) bars.push(bar);
+        if (timed[0] === segment) areaId = segment.focusAreaId ?? areaId;
+      }
+      const absence = timed.length > 0 ? absenceBar(cell, name, input) : null;
+      if (absence) bars.push(absence);
+      for (const segment of untimed) {
+        const shiftlessArea =
+          segment.focusAreaId ?? person.focusAreaIds.find((id) => areaOrder.has(id)) ?? null;
+        if (shiftlessArea == null || !areaOrder.has(shiftlessArea)) continue;
+        const job = input.jobs.get(segment.jobId);
+        noSetHours.push({
+          key: `${person.id}:${segment.jobId}:${segment.position ?? 0}`,
+          name,
+          certification: person.certification,
+          isYou,
+          text: [
+            job?.name ?? segment.shiftName ?? "Work",
+            job?.durationMinutes ? hoursText(job.durationMinutes) : null,
+            areaName.get(shiftlessArea),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        });
+        worksToday = true;
+      }
+    }
+
+    if (bars.length > 0) {
+      areaId ??= person.focusAreaIds.find((id) => areaOrder.has(id)) ?? null;
+      const bucket = bucketFor(areaId);
+      if (bucket) {
+        const isOnDuty =
+          input.nowMinute != null &&
+          bars.some(
+            (bar) =>
+              bar.kind === "work" && bar.start <= input.nowMinute! && input.nowMinute! < bar.end,
+          );
+        if (isOnDuty) onDuty += 1;
+        maxEnd = Math.max(maxEnd, ...bars.map((bar) => bar.end));
+        bucket.rows.push({
+          key: `person:${person.id}`,
+          kind: "person",
+          name,
+          certification: person.certification,
+          isYou,
+          onDuty: isOnDuty,
+          bars,
+        });
+        worksToday = true;
+      }
+    }
+    if (worksToday) working += 1;
+  }
+
+  let openShiftCount = 0;
+  for (const openShift of input.openShifts) {
+    if (openShift.date !== input.dateKey) continue;
+    const bucket = bucketFor(openShift.focusAreaId);
+    if (!bucket) continue;
+    const row = openShiftRow(openShift, input);
+    if (row.bars.length === 0) continue;
+    if (row.bars.some((bar) => !bar.past)) openShiftCount += Math.max(1, openShift.needed ?? 1);
+    maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
+    bucket.rows.push(row);
+  }
+
+  const areas = [...buckets.values()]
+    .sort((left, right) => left.order - right.order)
+    .map((bucket) => {
+      const rows = [...bucket.rows].sort(
+        (left, right) =>
+          rowStart(left) - rowStart(right) ||
+          (left.kind === right.kind ? 0 : left.kind === "person" ? -1 : 1),
+      );
+      const people = rows.filter((row) => row.kind === "person");
+      return {
+        key: bucket.key,
+        name: bucket.name,
+        headcount: people.length,
+        onDutyCount: people.filter((row) => row.onDuty).length,
+        rows,
+      };
+    });
+
+  return {
+    areas,
+    noSetHours,
+    workingCount: working,
+    onDutyCount: input.nowMinute == null ? null : onDuty,
+    openShiftCount,
+    axisEnd: Math.max(DAY, Math.ceil(maxEnd / 60) * 60),
+    nowMinute: input.nowMinute,
+  };
+}
+
+/** Hour marks every two hours from midnight to the axis's end. */
+export function dayTimelineTicks(
+  dateKey: string,
+  axisEnd: number,
+): Array<{ minute: number; label: string }> {
+  const ticks: Array<{ minute: number; label: string }> = [];
+  for (let minute = 0; minute <= axisEnd - 60; minute += 120) {
+    const clock = clockText(minute).replace(":00", "");
+    ticks.push({ minute, label: minute === DAY ? `${weekdayOf(dateKey, 1)} ${clock}` : clock });
+  }
+  return ticks;
+}
+
+export function dayTimelineNowText(nowMinute: number): string {
+  return clockText(nowMinute);
+}
