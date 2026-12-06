@@ -45,16 +45,12 @@ export function heroStatusLabel(status: HeroStatus): string {
 }
 
 /**
- * Whether a card shows its status line. A finished shift (a past day, or
- * today once it has ended) shows none, as on web Home: the day already says
- * it is past, and "Scheduled" there read as if it were still to come.
+ * Whether a card shows its status line: only Upcoming (your next shift), On
+ * duty and Away (owner, 2026-12-05). Any other shift, ahead or done, has no
+ * status; its day and time already say when it is.
  */
-export function showsHeroStatus(
-  status: HeroStatus | "empty",
-  date: string,
-  todayDate: string,
-): boolean {
-  return !(status === "scheduled" && date <= todayDate);
+export function showsHeroStatus(status: HeroStatus | "empty"): boolean {
+  return status !== "scheduled";
 }
 
 /**

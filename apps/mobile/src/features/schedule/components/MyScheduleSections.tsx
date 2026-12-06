@@ -25,11 +25,9 @@ import type {
   PendingRequestAction,
   RequestActionBody,
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
-import { ShiftChangeBadge, getShiftChangeLabel } from "./ShiftChangeBadge";
 import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { SplitShiftSegmentList } from "./SplitShift";
-import { ShiftChangeButton } from "./ShiftChangeView";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -86,8 +84,6 @@ import {
   restOfDayAbsenceComesFirst,
   restOfDayAbsenceTimeLabel,
   getScheduleEntrySegmentChange,
-  summariseScheduleSegment,
-  type MobileScheduleSegmentChange,
   getScheduleItemFocusArea,
   getScheduleItemShiftName,
   getScheduleItemTimeRange,
@@ -113,7 +109,6 @@ import {
   getOpenShiftPrimarySegment,
   getOpenShiftTimeRange,
 } from "../lib/openShiftPresentation";
-import { visibleDayChange } from "../lib/past-day-changes";
 
 /**
  * Shared by the two personal-scope sections that read the shift-requests query,
@@ -568,106 +563,6 @@ function MeTypePill({
   );
 }
 
-type PreviousShiftSummary = { prefix: "Was" | "Removed"; text: string };
-
-function getPreviousShiftSummary(
-  change: MobileScheduleSegmentChange | null | undefined,
-): PreviousShiftSummary | null {
-  // A first publication has no earlier published state. Keep the underlying
-  // change type for reconciliation, but never imply history in the UI.
-  if (change?.kind === "new") {
-    return null;
-  }
-  const previous = change?.previousPresentation;
-  if (!previous) {
-    return null;
-  }
-
-  if (change.kind === "deleted" && previous.segments.length > 1) {
-    return { prefix: "Was", text: previous.segments.map(summariseScheduleSegment).join("; ") };
-  }
-
-  // A `modified` cell read for one segment names the published segment that
-  // segment continues; a survivor with no counterpart of its own names what
-  // its removed sibling was instead.
-  if (change.previousSegment) {
-    return { prefix: "Was", text: summariseScheduleSegment(change.previousSegment) };
-  }
-  if (change.removedSegments?.length) {
-    return {
-      prefix: "Removed",
-      text: change.removedSegments.map(summariseScheduleSegment).join("; "),
-    };
-  }
-
-  const title = previous.shiftName?.trim() || previous.label?.trim() || null;
-  const timeRange = formatScheduleTimeRange(previous.startTime, previous.endTime);
-  const focusAreaName = previous.displayFocusAreaName?.trim() || null;
-  const parts = [title, focusAreaName, timeRange].filter((part): part is string =>
-    Boolean(part && part.trim()),
-  );
-
-  return parts.length > 0 ? { prefix: "Was", text: parts.join(" · ") } : null;
-}
-
-/**
- * The day's "What changed" button, the one shift detail shows, when
- * the server sent the whole day's change (item 46d), once per day;
- * otherwise the older one-line summary.
- */
-function PreviousChange({
-  entry,
-  change,
-  firstOfDay,
-}: {
-  entry: MobileScheduleEntry;
-  change: MobileScheduleSegmentChange | null | undefined;
-  firstOfDay: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const shiftChange = entry.change?.shiftChange ?? null;
-  if (shiftChange && shiftChange.kind !== "none") {
-    return firstOfDay ? (
-      <View style={styles.upcomingWhatChanged}>
-        <ShiftChangeButton change={shiftChange} />
-      </View>
-    ) : null;
-  }
-  return <PreviousShiftRow change={change} />;
-}
-
-export function PreviousShiftRow({
-  change,
-  inverse = false,
-}: {
-  change: MobileScheduleSegmentChange | null | undefined;
-  inverse?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const summary = getPreviousShiftSummary(change);
-
-  if (!summary) {
-    return null;
-  }
-
-  return (
-    <View accessibilityLabel={`Previous shift: ${summary.text}`} style={styles.previousShiftRow}>
-      <Ionicons
-        color={inverse ? mobileOnAccent.tertiary : mobileColors.textSubtle}
-        name="arrow-undo-outline"
-        size={14}
-      />
-      <Text style={[styles.previousShiftText, inverse && styles.previousShiftTextInverse]}>
-        {summary.prefix} {summary.text}
-      </Text>
-    </View>
-  );
-}
-
 function MeHeroShiftmates({
   entries,
   isLast,
@@ -878,7 +773,7 @@ export function MeHeroCard({
     ? []
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
-  const badgeLabel = !showsHeroStatus(status, featuredItem.date, currentDate)
+  const badgeLabel = !showsHeroStatus(status)
     ? null
     : status === "active"
       ? "On duty"
@@ -890,12 +785,6 @@ export function MeHeroCard({
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
-  // A past day's shifts are done: never New, and to staff not edited either.
-  const heroDay = { date: featuredItem.date, today: currentDate, showPastChanges };
-  const change = visibleDayChange(
-    getScheduleEntrySegmentChange(featuredItem.entry, featuredItem.segment),
-    heroDay,
-  );
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
   // An absence is one fact: the "Away" badge already says the kind, so the
   // card leads with the absence's own name and skips the "Absence" eyebrow
@@ -925,8 +814,6 @@ export function MeHeroCard({
   );
   // Beside a shift's name, only what happened to that shift: the other shift
   // follows under its own name, so no count is needed.
-  const heroChange = change;
-  const heroChangeLabel = getShiftChangeLabel(heroChange);
   // Two shifts: the card is headed by the day, as Shift detail is.
   // Only while the card shows more than one shift: once the first is done the
   // card holds the shift left, as on any one-shift day.
@@ -986,11 +873,11 @@ export function MeHeroCard({
     const found = index >= 0 ? splitStatuses[index] : undefined;
     if (!found) return null;
     const own = found === "upcoming" && status === "upcoming" ? "scheduled" : found;
-    return showsHeroStatus(own, featuredItem.date, currentDate) ? own : null;
+    return showsHeroStatus(own) ? own : null;
   };
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {(badgeLabel && !isSplitDay) || heroDateParts || shouldShowShiftName || heroChangeLabel ? (
+      {(badgeLabel && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
         <View style={styles.meHeroHeader}>
           <View style={styles.meHeroHeaderCopy}>
             {isSplitDay ? null : statusBadge}
@@ -1002,16 +889,9 @@ export function MeHeroCard({
                 ) : null}
               </>
             ) : null}
-            {!isSplitDay && (shouldShowShiftName || heroChangeLabel) ? (
+            {!isSplitDay && shouldShowShiftName ? (
               <View style={styles.meHeroTitleRow}>
-                {shouldShowShiftName ? (
-                  <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
-                ) : null}
-                {heroChangeLabel ? (
-                  <View style={styles.meHeroTitleBadgeSlot}>
-                    <ShiftChangeBadge change={heroChange} />
-                  </View>
-                ) : null}
+                <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
               </View>
             ) : null}
             {isSplitDay ? null : rolePills}
@@ -1037,11 +917,6 @@ export function MeHeroCard({
           {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
-            {heroChangeLabel ? (
-              <View style={styles.meHeroTitleBadgeSlot}>
-                <ShiftChangeBadge change={heroChange} />
-              </View>
-            ) : null}
           </View>
           {rolePills}
         </View>
@@ -1115,9 +990,6 @@ export function MeHeroCard({
               currentTime,
             )?.label ?? null
           }
-          getSegmentChange={(segment) =>
-            visibleDayChange(getScheduleEntrySegmentChange(featuredItem.entry, segment), heroDay)
-          }
           segmentLabelTotalCount={splitShiftCount}
           segments={heroSplitSegments.segments}
           showWhenSingle
@@ -1189,27 +1061,15 @@ export function UpcomingShiftsSection({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const dayRule = (date: string) => ({ date, today: todayDate, showPastChanges });
 
   if (weekDays.length === 0) {
     return null;
   }
 
   const itemsByDate = new Map<string, Array<NonNullable<FeaturedMeScheduleSegment["item"]>>>();
-  const deletedEntriesByDate = new Map<string, MobileScheduleEntry[]>();
   items.forEach((item) => {
-    const isDeleted = getScheduleEntrySegmentChange(item.entry, item.segment)?.kind === "deleted";
-    if (isDeleted) {
-      // To staff, a shift taken off a day that has passed is just a day
-      // without it.
-      if (!visibleDayChange({ kind: "deleted" }, dayRule(item.date))) return;
-      const deletedEntries = deletedEntriesByDate.get(item.date) ?? [];
-      if (!deletedEntries.includes(item.entry)) {
-        deletedEntries.push(item.entry);
-        deletedEntriesByDate.set(item.date, deletedEntries);
-      }
-      return;
-    }
+    // A removed shift is told in What changed, never shown as a row (item 62).
+    if (getScheduleEntrySegmentChange(item.entry, item.segment)?.kind === "deleted") return;
 
     const dateItems = itemsByDate.get(item.date) ?? [];
     dateItems.push(item);
@@ -1219,7 +1079,6 @@ export function UpcomingShiftsSection({
   const groupedItems = weekDays.map((day) => ({
     date: day.date,
     items: itemsByDate.get(day.date) ?? [],
-    deletedEntries: deletedEntriesByDate.get(day.date) ?? [],
   }));
 
   return (
@@ -1259,7 +1118,7 @@ export function UpcomingShiftsSection({
                   date={group.date}
                   isPast={group.date < todayDate}
                   isToday={isToday}
-                  muted={inSplit && group.items.length === 0 && group.deletedEntries.length === 0}
+                  muted={inSplit && group.items.length === 0}
                   todayTestID={`upcoming-today-date-${group.date}`}
                 />
               </View>
@@ -1281,14 +1140,6 @@ export function UpcomingShiftsSection({
                     >
                       Unscheduled
                     </Text>
-                    {group.deletedEntries.map((entry) => (
-                      <PreviousChange
-                        key={`${entry.employeeId}:${entry.date}`}
-                        entry={entry}
-                        change={entry.change}
-                        firstOfDay
-                      />
-                    ))}
                   </View>
                 ) : (
                   <>
@@ -1327,12 +1178,6 @@ export function UpcomingShiftsSection({
                     })}
                     {group.items.map((item, itemIndex) => {
                       const typeChip = getScheduleItemTypeChip(mobileColors, isDark, item);
-                      // A past day's shifts are done: never New, and to staff
-                      // not edited either.
-                      const change = visibleDayChange(
-                        getScheduleEntrySegmentChange(item.entry, item.segment),
-                        dayRule(group.date),
-                      );
                       const shiftName = getScheduleItemShiftName(item);
                       const shouldShowShiftName = shouldShowMePrimaryTitle(shiftName, typeChip);
                       const focusAreaName = getScheduleItemFocusArea(item);
@@ -1359,19 +1204,16 @@ export function UpcomingShiftsSection({
                               back, so at a raised OS text size the name was
                               squeezed into a column narrow enough to break
                               mid-word ("Visitin / g Nursin / g"). */}
-                              {shouldShowShiftName || change || timeRange ? (
+                              {shouldShowShiftName || timeRange ? (
                                 <View style={styles.upcomingShiftHeading}>
-                                  {shouldShowShiftName || change ? (
+                                  {shouldShowShiftName ? (
                                     <View style={styles.upcomingShiftTitleMeta}>
-                                      {shouldShowShiftName ? (
-                                        <Text
-                                          maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                          style={styles.upcomingShiftTitle}
-                                        >
-                                          {shiftName}
-                                        </Text>
-                                      ) : null}
-                                      <ShiftChangeBadge change={change} />
+                                      <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={styles.upcomingShiftTitle}
+                                      >
+                                        {shiftName}
+                                      </Text>
                                     </View>
                                   ) : null}
                                 </View>
@@ -1401,15 +1243,6 @@ export function UpcomingShiftsSection({
                               ) : null}
                               <ScheduleNoteLabels
                                 notes={getSegmentScheduleNotes(item.entry, item.segment)}
-                              />
-                              <PreviousChange
-                                entry={item.entry}
-                                change={change}
-                                firstOfDay={
-                                  group.items.findIndex(
-                                    (candidate) => candidate.entry === item.entry,
-                                  ) === itemIndex
-                                }
                               />
                             </View>
                           </PressableRow>
@@ -1450,14 +1283,6 @@ export function UpcomingShiftsSection({
                         </Fragment>
                       ) : null;
                     })}
-                    {group.deletedEntries.map((entry) => (
-                      <Fragment key={`${entry.employeeId}:${entry.date}`}>
-                        <UpcomingShiftDivider />
-                        <View style={styles.upcomingDeletedHistoryRow}>
-                          <PreviousChange entry={entry} change={entry.change} firstOfDay />
-                        </View>
-                      </Fragment>
-                    ))}
                   </>
                 )}
               </View>

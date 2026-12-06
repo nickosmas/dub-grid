@@ -212,8 +212,6 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   // A day that has passed is done: staff see no change on it, only that a
   // manager corrected it (owner, 2026-12-01).
   const past = dateKey < input.todayKey;
-  const pastHidesChanges = past && !input.showPastChanges;
-  const removed = pastHidesChanges ? [] : day.removed;
   const lines: HomeWeekRowLine[] = [];
   const tags: HomeWeekRowTag[] = [];
   const approved = past ? null : (input.approvedByDate?.get(dateKey) ?? null);
@@ -247,15 +245,13 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
           : "All day",
       });
     }
-    if (pastHidesChanges || approved) continue;
-    if (item.changeKind === "new" && !past) pushTag(tags, { label: "New", tone: "green" });
-    if (item.changeKind === "modified") {
-      pushTag(tags, { label: "Changed", tone: "amber" });
-    }
   }
-
-  for (const item of removed) {
-    if (!item.removalHidden && !item.isAbsence) {
+  // What a publish changed is news on Home, not a tag, and a removed shift
+  // is told there, not drawn (item 62), unless an approved request took it
+  // away: that outcome is the row's (61a).
+  if (approved) {
+    for (const item of day.removed) {
+      if (item.removalHidden || item.isAbsence) continue;
       lines.push({
         kind: "shift",
         title: item.title,
@@ -264,7 +260,6 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         struck: true,
       });
     }
-    if (!approved) pushTag(tags, { label: "Removed", tone: "red" });
   }
 
   for (const mark of waiting) {
@@ -355,8 +350,6 @@ function collectDays(input: HomeWeekRowsInput): DayFacts[] {
 /** Days that need their own row: anything a request, correction or change marks. */
 function isMarked(day: DayFacts, input: HomeWeekRowsInput): boolean {
   return (
-    day.removed.length > 0 ||
-    day.active.some((item) => item.changeKind != null) ||
     input.approvedByDate?.has(day.dateKey) === true ||
     (input.waitingByDate?.get(day.dateKey)?.length ?? 0) > 0 ||
     input.correctedDates?.has(day.dateKey) === true

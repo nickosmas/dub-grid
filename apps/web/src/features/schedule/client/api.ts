@@ -1,5 +1,6 @@
 "use client";
 
+import type { ScheduleChangesResponse } from "@dubgrid/contracts";
 import type {
   GridOpenShift,
   PublishHistoryEntry,
@@ -61,6 +62,23 @@ async function requestScheduleJson<T>(input: string, init?: RequestInit): Promis
   }
 
   return body as T;
+}
+
+/** Your days whose change was published since you last looked (item 62). */
+export function fetchScheduleChanges(orgId: string): Promise<ScheduleChangesResponse> {
+  return requestScheduleJson(`/api/schedule/changes?${new URLSearchParams({ orgId })}`);
+}
+
+/** Marks what you were shown as seen, on every device. */
+export function markScheduleChangesSeen(input: {
+  orgId: string;
+  through: string;
+}): Promise<{ seenAt: string }> {
+  return requestScheduleJson("/api/schedule/changes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }
 
 export function fetchScheduleActorNames(input: {

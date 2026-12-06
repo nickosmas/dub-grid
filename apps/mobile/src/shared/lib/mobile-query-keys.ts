@@ -57,6 +57,9 @@ export const mobileQueryKeys = {
       range?.startDate,
       range?.endDate,
     ] as const,
+  // Under "mine", so whatever refreshes your schedule refreshes this too.
+  scheduleChanges: (accessToken: string | null) =>
+    ["mobile", "schedule", "mine", "changes", getMobileAuthIdentityKey(accessToken)] as const,
   /**
    * The person's own `/me/schedule`, one entry per range wherever it is read
    * (Home, Schedule, calendars, shift detail, request availability), so one

@@ -193,26 +193,26 @@ export function withScheduleIndicators<
   }));
 }
 
+type ScheduleVisibleEntry = {
+  publishedByName: string | null;
+  change: {
+    kind: string;
+    previousPresentation: unknown;
+    shiftChange?: unknown;
+    fields?: unknown;
+    publishedByName?: string | null;
+  } | null;
+};
+
 /**
- * What a viewer may see about a publish (item 46f): who published, and what
- * each shift changed from. The web routes apply the same rule; the publish
- * time stays for everyone, since it says whether the schedule is current.
+ * Withholds what a viewer may not see about a publish (item 46f): who
+ * published, and what each shift changed from. The publish time stays for
+ * everyone, since it says whether the schedule is current.
  */
-export function withScheduleVisibility<
-  TEntry extends {
-    publishedByName: string | null;
-    change: { kind: string; previousPresentation: unknown; shiftChange?: unknown } | null;
-  },
->(entries: TEntry[], permissions: MobilePublisherViewerPermissions, org: MobileScheduleViewerOrg) {
-  const { showChangeDetails, showPublisher } = scheduleViewerVisibility(
-    {
-      canEditShifts: permissions.canEditShifts,
-      canPublishSchedule: permissions.canPublishSchedule,
-      isSuperAdmin: permissions.level >= 3,
-      isGridmaster: false,
-    },
-    org,
-  );
+export function applyScheduleVisibility<TEntry extends ScheduleVisibleEntry>(
+  entries: TEntry[],
+  { showChangeDetails, showPublisher }: { showChangeDetails: boolean; showPublisher: boolean },
+): TEntry[] {
   if (showChangeDetails && showPublisher) return entries;
   return (
     entries
@@ -221,11 +221,36 @@ export function withScheduleVisibility<
       .map((entry) => ({
         ...entry,
         publishedByName: showPublisher ? entry.publishedByName : null,
-        change:
-          showChangeDetails || !entry.change
-            ? entry.change
-            : { ...entry.change, previousPresentation: null, shiftChange: null },
+        change: !entry.change
+          ? entry.change
+          : {
+              ...entry.change,
+              ...(showChangeDetails
+                ? {}
+                : { previousPresentation: null, shiftChange: null, fields: null }),
+              ...(showPublisher ? {} : { publishedByName: null }),
+            },
       }))
+  );
+}
+
+/** The same rule for a mobile viewer, from their permissions. The web routes apply it too. */
+export function withScheduleVisibility<TEntry extends ScheduleVisibleEntry>(
+  entries: TEntry[],
+  permissions: MobilePublisherViewerPermissions,
+  org: MobileScheduleViewerOrg,
+): TEntry[] {
+  return applyScheduleVisibility(
+    entries,
+    scheduleViewerVisibility(
+      {
+        canEditShifts: permissions.canEditShifts,
+        canPublishSchedule: permissions.canPublishSchedule,
+        isSuperAdmin: permissions.level >= 3,
+        isGridmaster: false,
+      },
+      org,
+    ),
   );
 }
 
