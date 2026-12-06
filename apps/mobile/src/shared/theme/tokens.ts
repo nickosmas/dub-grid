@@ -9,7 +9,6 @@ import {
   getMobileElevationExtent,
   getMobileIconToneColor,
   getSoftGradientStops,
-  lightShadcnTokens,
   mobileMotionTokens,
   mobileNavigationTheme,
   mobileBrandTypographyTokens,
@@ -113,8 +112,11 @@ const BUTTON_SOLID_FILLS = {
 
 const MOBILE_LIGHT = {
   ...BUTTON_SOLID_FILLS,
-  /** A picked row's fill: the web sidebar's active item (owner, 2026-11-20). */
-  selectedRowBg: lightShadcnTokens.sidebarAccent,
+  /**
+   * A picked row's fill, lighter than the web sidebar's active item so a chip,
+   * a button or a divider on it still shows (owner, 2026-12-05).
+   */
+  selectedRowBg: "#EEF0F4",
   /**
    * The grouped page: iOS's `systemGroupedBackground`, the gray a Settings
    * list sits on, used on Android too. White cards separate from it by fill
@@ -205,19 +207,36 @@ const MOBILE_LIGHT = {
    * over gray, so the same darkness is carried on a near-neutral slate instead.
    */
   overlay: "rgba(12, 17, 26, 0.6)",
+  /**
+   * Fills that show on a white card and text that reads on the gray page
+   * (owner, 2026-12-05): the shared light tints sat at 1.04:1, and the
+   * caption gray at 4.34:1 on the page.
+   */
+  surfaceSecondary: "#EEF1F5",
+  inputBackground: "#EEF1F5",
+  surfaceMuted: "#F1F3F6",
+  successSoft: "#D1FADF",
+  warningSoft: "#FEF3C7",
+  dangerSoft: "#FEE2E2",
+  inputBackgroundError: "#FEE2E2",
+  brandSoft: "#DBEAFE",
+  textSubtle: "#5E6B80",
+  placeholderText: "#6B7789",
 } as const;
 
 const MOBILE_DARK = {
   ...BUTTON_SOLID_FILLS,
   selectedRowBg: darkShadcnTokens.sidebarAccent,
   /**
-   * iOS's dark grouped pair: a black page under `secondarySystemGroupedBackground`
-   * cards, which separate by fill without a shadow or an edge.
+   * A black page under cards that separate by fill, without a shadow or an
+   * edge. The card is the web's dark card, a step darker than iOS's grouped
+   * #1C1C1E, so outlines on it read as strongly as light mode's (owner,
+   * 2026-12-05).
    */
   background: "#000000",
-  surface: "#1C1C1E",
-  /** The dark sidebar: iOS's secondary system background beside a black pane. */
-  sidebarBackground: "#1C1C1E",
+  surface: "#121214",
+  /** The dark sidebar, the card's fill beside a black pane. */
+  sidebarBackground: "#121214",
   controlNeutralBg: "#26262B",
   /**
    * Dark counterpart, softened alongside the light one. A dark hairline needs
@@ -235,7 +254,7 @@ const MOBILE_DARK = {
    * Sits between `surface` (#121214) and `borderSubtle` (#2A2A2F): light
    * enough to read as a filled shape on a card, dark enough not to glow.
    */
-  skeletonBase: "#232329",
+  skeletonBase: "#2C2C32",
   /**
    * Far lower alpha than light mode's, because a white band over a near-black
    * fill is a much larger perceptual step. Tuned so the sweep reads at the
@@ -248,6 +267,22 @@ const MOBILE_DARK = {
    * whole screen bluer. Black at a higher alpha darkens instead of tinting.
    */
   overlay: "rgba(0, 0, 0, 0.72)",
+  /**
+   * Fills and outlines that show on the card (owner, 2026-12-05). The shared
+   * dark tokens drew the gray panel at the card's own value and the soft tints
+   * at 1.01 to 1.07:1 against it, so a chip read as its word alone. Each now
+   * clears the bar `contrast.test.ts` holds, inside a gray panel too.
+   */
+  surfaceSecondary: "#242426",
+  inputBackground: "#242426",
+  surfaceMuted: "#242426",
+  border: "#323237",
+  successSoft: "#173A25",
+  warningSoft: "#3A2D0E",
+  dangerSoft: "#4A1F1F",
+  inputBackgroundError: "#4A1F1F",
+  brandSoft: "#1B2E4E",
+  placeholderText: "#8E8E96",
 } as const;
 
 /**
