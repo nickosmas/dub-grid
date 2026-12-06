@@ -909,6 +909,26 @@ describe("dispatchNotificationEvent", () => {
     );
   });
 
+  it("names three departments at most in member_dept_changed and counts the rest", async () => {
+    const added = ["Surgery", "Recovery", "Memory Care", "East Wing", "West Wing"];
+    await dispatchNotificationEvent("admin-user", {
+      action: "member_dept_changed",
+      orgId: "org-1",
+      targetUserId: "target-user",
+      addedDepartmentNames: added,
+      removedDepartmentNames: [],
+    });
+
+    expect(sendNotification).toHaveBeenCalledWith(
+      "target-user",
+      "org-1",
+      "member_dept_changed",
+      "Your departments changed",
+      "You were added to Surgery, Recovery, Memory Care, and 2 more.",
+      { added, removed: [] },
+    );
+  });
+
   it("skips member_dept_changed when actor == target or no changes", async () => {
     await dispatchNotificationEvent("self-user", {
       action: "member_dept_changed",

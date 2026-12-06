@@ -102,7 +102,7 @@ describe("buildShiftChangeAlert", () => {
     ]);
   });
 
-  it("lists every changed day in date order, a removed shift against No shift", () => {
+  it("names the changed days in date order, with each day's sides by email", () => {
     const alert = buildShiftChangeAlert({
       days: [moved, removed],
       showDetails: true,
@@ -110,12 +110,33 @@ describe("buildShiftChangeAlert", () => {
     });
 
     expect(alert?.title).toBe("Your schedule changed on 2 days");
-    expect(alert?.message.split("\n")).toEqual([
-      "Tue, Oct 20: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs) → No shift",
-      expect.stringMatching(/^Thu, Oct 22: /),
-    ]);
+    expect(alert?.message).toBe("On Tue, Oct 20 and Thu, Oct 22.");
     expect(alert?.metadata.date).toBe("2026-10-20");
     expect(alert?.email.details[1]).toEqual({ label: "Tue, Oct 20 After", value: "No shift" });
+  });
+
+  it("names three days at most, then counts the rest, while the email keeps every day", () => {
+    const day = (date: string) => ({
+      date,
+      change: describeShiftChange({ items: [shift()] }, { items: [] }, { date }),
+    });
+    const dates = ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"];
+    const withDetails = buildShiftChangeAlert({
+      days: dates.map(day),
+      showDetails: true,
+      publishHistoryId: "h-1",
+    });
+    const withoutDetails = buildShiftChangeAlert({
+      days: dates.map(day),
+      showDetails: false,
+      publishHistoryId: "h-1",
+    });
+
+    expect(withDetails?.message).toBe("On Mon, Oct 19, Tue, Oct 20, Wed, Oct 21 and 2 more days.");
+    expect(withDetails?.email.details).toHaveLength(10);
+    expect(withoutDetails?.message).toBe(
+      "On Mon, Oct 19, Tue, Oct 20, Wed, Oct 21 and 2 more days. Open the schedule to see what changed.",
+    );
   });
 
   it("gives a double shift day its totals and labeled items by email", () => {

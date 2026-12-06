@@ -45,8 +45,15 @@ export function readCellState(state: unknown): ScheduleCellState | null | undefi
   return parsed.success ? parsed.data : undefined;
 }
 
+const MAX_LISTED_DAYS = 3;
+
+/** Names at most three days; an alert is a line, and the email keeps every one. */
 function listDays(labels: string[]): string {
   if (labels.length <= 1) return labels.join("");
+  if (labels.length > MAX_LISTED_DAYS) {
+    const more = labels.length - MAX_LISTED_DAYS;
+    return `${labels.slice(0, MAX_LISTED_DAYS).join(", ")} and ${more} more ${more === 1 ? "day" : "days"}`;
+  }
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
 
@@ -98,11 +105,13 @@ export function buildShiftChangeAlert(input: {
     days.length === 1
       ? "Open the schedule to see what changed."
       : `On ${listDays(labels)}. Open the schedule to see what changed.`;
-  const message = input.showDetails
-    ? days
-        .map((day, index) => `${labels[index]}: ${formatShiftChangeCompact(day.change)}`)
-        .join("\n")
-    : summary;
+  // One day says what changed; several only name the days, since the alert
+  // opens to each day's Before and After and the email spells them all out.
+  const message = !input.showDetails
+    ? summary
+    : days.length === 1
+      ? `${labels[0]}: ${formatShiftChangeCompact(days[0]!.change)}`
+      : `On ${listDays(labels)}.`;
 
   const metadata: ShiftChangeAlert["metadata"] = {
     date: days[0]!.date,
