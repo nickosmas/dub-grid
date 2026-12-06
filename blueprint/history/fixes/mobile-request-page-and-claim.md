@@ -76,6 +76,9 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
         Working with. Seen on the simulator at normal text size: the shift
         detail reads "Mon 3:30 PM - Tue 12:00 AM" beside its countdown, and
         Home's week list the same. The month grid stays as it is.
+11. [x] Owner (2026-12-06): every banner carries its icon. The request page's
+        "what would happen" box is the app's info `StatusBanner`, titled
+        "What happens next", instead of a hand-built blue box.
 
 ## Verify
 

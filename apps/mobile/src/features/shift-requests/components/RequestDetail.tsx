@@ -14,6 +14,7 @@ import { buildRequestResolvers } from "../lib/request-resolvers";
 import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
 import { RequestTag } from "./RequestTicket";
+import { StatusBanner } from "../../../shared/components/StatusBanner";
 
 export { shiftRosterKey };
 
@@ -74,12 +75,12 @@ export function RequestDetail({
         </AppText>
       </View>
       {text ? (
-        <View style={styles.outcome}>
-          {text.body ? <AppText variant="body">{text.body}</AppText> : null}
-          <AppText tone="secondary" variant="meta">
-            {text.asked}
-          </AppText>
-        </View>
+        // The app's info banner, icon included, as every notice is drawn.
+        text.body ? (
+          <StatusBanner body={`${text.body} ${text.asked}`} title="What happens next" tone="info" />
+        ) : (
+          <StatusBanner title={text.asked} tone="info" />
+        )
       ) : null}
       {card}
       {days.map((day) => (
@@ -215,12 +216,6 @@ function createStyles(mobileColors: MobileColors) {
     },
     heading: {
       gap: mobileSpace.xs,
-    },
-    outcome: {
-      gap: mobileSpace.xs,
-      backgroundColor: mobileColors.brandSoft,
-      borderRadius: mobileRadii.control,
-      padding: mobileSpace.lg,
     },
     roster: {
       backgroundColor: mobileColors.surface,
