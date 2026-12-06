@@ -2743,6 +2743,58 @@ describe("mobile schedule helpers", () => {
     expect(feed.totalCount).toBe(1);
   });
 
+  it("offers only shifts given to everyone, never your own or one asked of a teammate", () => {
+    const pickup = (id: string, requesterEmpId: string, targetEmpId: string | null) => ({
+      id,
+      type: "pickup",
+      status: "open",
+      requesterEmpId,
+      requesterName: "Jordan Lee",
+      requesterShiftDate: "2026-04-18",
+      targetEmpId,
+      targetName: targetEmpId ? "Dee Park" : null,
+      targetShiftDate: null,
+      absenceTypeId: targetEmpId ? 4 : null,
+      parentRequestId: null,
+      createdAt: "2026-04-15T00:00:00.000Z",
+      requesterPresentation: {
+        label: "Day Shift",
+        startTime: "07:00:00",
+        endTime: "15:00:00",
+        segments: [],
+      },
+      requesterState: {
+        kind: "worked",
+        segments: [{ shiftId: 3, jobId: 12, position: 0 }],
+        absenceTypeId: null,
+        customStartTime: "07:00:00",
+        customEndTime: "15:00:00",
+        seriesId: null,
+        fromRecurring: false,
+      },
+      targetPresentation: null,
+      targetState: null,
+    });
+    for (const showAll of [false, true]) {
+      const feed = buildAvailableOpenShiftFeed({
+        linkedEmployeeId: "emp-1",
+        scheduleEntries: [],
+        openShifts: [],
+        requests: [
+          pickup("teammate-offer", "emp-2", null),
+          pickup("own-offer", "emp-1", null),
+          pickup("own-ask", "emp-1", "emp-3"),
+          pickup("teammate-ask", "emp-2", "emp-1"),
+        ] as never,
+        now: new Date("2026-04-16T18:00:00.000Z"),
+        showAll,
+        calloffVisibility: "always",
+        timeZone: "America/Los_Angeles",
+      });
+      expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["teammate-offer"]);
+    }
+  });
+
   it("calculates weekly scheduled hours against a 40h target", () => {
     const summary = buildWeeklyHoursSummary([
       {
