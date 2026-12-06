@@ -34,6 +34,15 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
   shows theirs beside their name.
 - Claim is a full-width button under the ticket on the Requests tab and on
   Home's open shifts, like Cancel request, Decline and Accept.
+- Owner (2026-12-06): the Working list includes everyone the request
+  involves, for every kind of request, highlighted so they stand out. They
+  come first on their shift on a tinted row, named in bold ("You" for the
+  reader) with a tag for their part: Swapping, Calling off, Needs cover and
+  Covering, Giving away and Claiming, Called off and Claiming, Offering,
+  Volunteering. Someone the schedule doesn't list there (a teammate who
+  would cover, a volunteer, or the asker missing from the team schedule) is
+  added, and so is the shift when nobody else works it. This also puts the
+  owner back on their own request's list.
 
 ## Build steps
 
@@ -41,6 +50,7 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
 2. [x] Request text says "you" to the reader, with tests.
 3. [x] Request page title and the Working list.
 4. [x] Claim under the ticket, full width.
+5. [x] The request's people highlighted and tagged in the Working list.
 
 ## Verify
 
@@ -49,6 +59,6 @@ The owner's phone (2026-12-06), on a pickup they asked a teammate to cover:
   request text tests pass.
 - Simulator (worktree Metro): the onboarding "Cover shifts" page shows Claim
   full width under the open shift.
-- Not found: why the reader's own shift was missing from the Working list
-  on the owner's phone. No server filter drops the reader; it needs the
-  production data to reproduce.
+- Not found: why the team schedule left the reader's own shift out on the
+  owner's phone. No server filter drops the reader. The list now adds the
+  request's people itself, so the page reads right either way.

@@ -1,14 +1,5 @@
-import type {
-  MobileShiftRequest,
-  ResolvedSchedulePresentation,
-  ScheduleCellState,
-} from "@dubgrid/contracts";
-import {
-  describeRequestForViewer,
-  formatScheduleDayLabel,
-  getScheduleEntryAbsenceTypeId,
-  getScheduleEntryCategoryKey,
-} from "@dubgrid/schedule-core";
+import type { MobileShiftRequest } from "@dubgrid/contracts";
+import { describeRequestForViewer, formatScheduleDayLabel } from "@dubgrid/schedule-core";
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../../../shared/components/AppText";
@@ -18,8 +9,13 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useDayRoster } from "../hooks/useDayRoster";
 import { PaneTitle } from "../../../shared/layout/PaneTitle";
+import { withRequestParties, type DayRosterParty } from "../lib/day-roster";
 import { buildRequestResolvers } from "../lib/request-resolvers";
+import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
+import { RequestTag } from "./RequestTicket";
+
+export { shiftRosterKey };
 
 const askedFormatter = (timeZone: string | null | undefined) =>
   new Intl.DateTimeFormat(undefined, {
@@ -67,6 +63,7 @@ export function RequestDetail({
     });
   }, [request, viewerEmpId, bootstrap, timeZone]);
   const days = useMemo(() => requestDays(request), [request]);
+  const parties = useMemo(() => requestParties(request, viewerEmpId), [request, viewerEmpId]);
 
   return (
     <View style={styles.page}>
@@ -90,6 +87,7 @@ export function RequestDetail({
           date={day.date}
           key={day.date}
           now={now}
+          parties={parties.filter((party) => party.date === day.date)}
           shifts={day.shifts}
           timeZone={timeZone}
         />
@@ -120,38 +118,41 @@ function requestDays(request: MobileShiftRequest): { date: string; shifts: Reado
   return [...days].map(([date, shifts]) => ({ date, shifts }));
 }
 
-/** A schedule cell's shift, as the day's roster groups it. */
-export function shiftRosterKey(
-  state: ScheduleCellState,
-  presentation: ResolvedSchedulePresentation,
-): string | null {
-  const cell = { state, presentation } as Parameters<typeof getScheduleEntryCategoryKey>[0];
-  return getScheduleEntryAbsenceTypeId(cell) == null ? getScheduleEntryCategoryKey(cell) : null;
-}
-
-/** Shifts on one day, with everyone working them now. */
+/**
+ * Shifts on one day, with everyone working them now. The people a request
+ * involves come first on their shift, tinted and tagged with their part.
+ */
 export function ShiftRoster({
   date,
   shifts,
+  parties,
   now,
   timeZone,
 }: {
   date: string;
   shifts: ReadonlySet<string>;
+  parties?: readonly DayRosterParty[];
   now: Date;
   timeZone: string | null | undefined;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const roster = useDayRoster(date, shifts);
-  if (!roster.shifts || roster.shifts.length === 0) return null;
+  const dayRoster = useDayRoster(date, shifts);
+  const rosterShifts = useMemo(
+    () =>
+      dayRoster.shifts && parties?.length
+        ? withRequestParties(dayRoster.shifts, parties)
+        : dayRoster.shifts,
+    [dayRoster.shifts, parties],
+  );
+  if (!rosterShifts || rosterShifts.length === 0) return null;
 
   return (
     <RequestListSection
       title={`Working ${lowerRelativeDay(formatScheduleDayLabel(date, now, timeZone))}`}
     >
       <View style={styles.roster}>
-        {roster.shifts.map((shift, index) => (
+        {rosterShifts.map((shift, index) => (
           <View key={shift.key} style={[styles.rosterRow, index > 0 && styles.rosterRowDivider]}>
             <View style={styles.rosterShift}>
               <AppText variant="rowTitle">
@@ -164,15 +165,28 @@ export function ShiftRoster({
               ) : null}
             </View>
             {shift.people.map((person, personIndex) => (
-              <View key={`${person.employeeId}-${personIndex}`} style={styles.rosterPerson}>
-                <AppText
-                  numberOfLines={1}
-                  style={styles.rosterName}
-                  tone="secondary"
-                  variant="body"
-                >
-                  {person.name}
-                </AppText>
+              <View
+                key={`${person.employeeId}-${personIndex}`}
+                style={[styles.rosterPerson, person.role ? styles.rosterParty : null]}
+                testID={person.role ? "roster-request-party" : undefined}
+              >
+                <View style={styles.rosterNameLine}>
+                  <AppText
+                    numberOfLines={1}
+                    style={styles.rosterName}
+                    tone={person.role ? undefined : "secondary"}
+                    variant={person.role ? "rowTitle" : "body"}
+                  >
+                    {person.name}
+                  </AppText>
+                  {person.role ? (
+                    <RequestTag
+                      backgroundColor={mobileColors.surface}
+                      label={person.role}
+                      textColor={mobileColors.brand}
+                    />
+                  ) : null}
+                </View>
                 {person.time ? (
                   <AppText tone="secondary" variant="meta">
                     {person.time}
@@ -228,8 +242,21 @@ function createStyles(mobileColors: MobileColors) {
       gap: mobileSpace.sm,
       justifyContent: "space-between",
     },
+    rosterNameLine: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexShrink: 1,
+      gap: mobileSpace.sm,
+    },
     rosterName: {
       flexShrink: 1,
+    },
+    rosterParty: {
+      backgroundColor: mobileColors.brandSoft,
+      borderRadius: mobileRadii.control,
+      marginHorizontal: -mobileSpace.sm,
+      paddingHorizontal: mobileSpace.sm,
+      paddingVertical: mobileSpace.xs,
     },
     rosterRowDivider: {
       borderTopColor: mobileColors.borderSubtle,
