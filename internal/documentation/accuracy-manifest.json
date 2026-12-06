@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d4e7c7bb4942dee50bc3ef48d8123ad668509f3f06ca2e3e0ee94f48bf829534"
+      "evidenceFingerprint": "sha256:8446e6e638c185c1ba6fc910a97170a63856fc9da45d379b9166b8b5680ffe75"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6cb1472688ea306b512a2bc4366f0441ef6ef385db5f4bbd179ea976cef86bb7"
+      "evidenceFingerprint": "sha256:22ab88f0b890898a17392c7b3ab93daa5c8638fa30dad5ee546edf380f2beba1"
     },
     {
       "id": "quickstart",
@@ -310,7 +310,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c14beb1d2d9fe56d08246e4e9e8616585cba33becbc67ebb539b6247420e2b33"
+      "evidenceFingerprint": "sha256:96b081cccf71d5f66a6f3087bb22789ea3ab4151ecee491f20f3d1f72596c604"
     },
     {
       "id": "schedule-grid",
@@ -695,7 +695,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a2feb914cb9aa286367cf51a633a845ac14d1f91dce4b194b63065e22b7e2b44"
+      "evidenceFingerprint": "sha256:01b2c9f088fa34de6e50ed8a3997de8855e616bb357e35696f3c7453cf750aad"
     },
     {
       "id": "roster",
@@ -969,7 +969,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:dc169f006e2d09c25377c2feb7d46084e51b4286cc68ae6797124afeef99c05e"
+      "evidenceFingerprint": "sha256:6f22f481b279ef93ff3e392894bfc6adafba1f19c76a0312bf3de1a30076d187"
     },
     {
       "id": "coverage",
@@ -1446,7 +1446,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b40a8e3ed2d3b6fca7a1f97ba274b485f7352fefa4642beab2f3498eb0742e10"
+      "evidenceFingerprint": "sha256:3f3c66a2caf8ad34fa7ea20453b768115c3e842f34e6259833acd227da657444"
     },
     {
       "id": "profile",
@@ -1524,7 +1524,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:72d40473ac2bca962e815fc3f0db23386a13f1089136fbccfc60b443506a8149"
+      "evidenceFingerprint": "sha256:380158f1739d04c0460cc02eddd4333ac823cff758fc9637b19a79f1949154bf"
     },
     {
       "id": "security-sessions",
