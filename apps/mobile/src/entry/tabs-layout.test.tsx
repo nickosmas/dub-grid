@@ -73,8 +73,9 @@ vi.mock("expo-router/unstable-native-tabs", async () => {
     return React.createElement("div");
   };
 
+  // As expo-router does: a value shows even when hidden; hidden only hides the dot.
   const Badge = ({ children, hidden }: { children?: string; hidden?: boolean }) =>
-    hidden ? null : React.createElement("span", {}, `badge:${children}`);
+    children || !hidden ? React.createElement("span", {}, `badge:${children ?? " "}`) : null;
 
   NativeTabs.Trigger = Object.assign(Trigger, { Icon, Label, Badge });
 

@@ -68,10 +68,9 @@ export default function TabsLayout() {
     <NativeTabs.Trigger key={tab.name} name={tab.name}>
       <Label>{tab.label}</Label>
       <Icon sf={tab.sf} />
-      {tab.name === "home" ? (
-        <NativeTabs.Trigger.Badge hidden={needsYou === 0}>
-          {String(needsYou)}
-        </NativeTabs.Trigger.Badge>
+      {/* A Badge with a value shows it even when hidden, so at zero it gets none. */}
+      {tab.name === "home" && needsYou > 0 ? (
+        <NativeTabs.Trigger.Badge>{String(needsYou)}</NativeTabs.Trigger.Badge>
       ) : null}
     </NativeTabs.Trigger>
   ));
