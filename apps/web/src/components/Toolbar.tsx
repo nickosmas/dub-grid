@@ -81,7 +81,11 @@ interface ToolbarProps {
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
-  onSpanChange: (n: 1 | 2 | "month") => void;
+  onSpanChange: (n: 1 | 2 | "month" | "day") => void;
+  /** Offer Day in the view picker (item 64a); not at phone width. */
+  showDayOption?: boolean;
+  /** The day on show while Day is chosen. */
+  dayViewDate?: Date | null;
   onFocusAreaChange: (id: number | null) => void;
   onStaffSearchChange: (q: string) => void;
   onSortByChange: (sortBy: "seniority" | "name") => void;
@@ -591,6 +595,8 @@ export default function Toolbar({
   onCoverageToggle,
   builderStatus = null,
   hideTwoWeek,
+  showDayOption = false,
+  dayViewDate = null,
   onPublishHistory,
   onBulkDeleteToggle,
   isBulkDeleteMode,
@@ -695,16 +701,33 @@ export default function Toolbar({
   // resolves the span to match. Filtering on `isMobile` separately once left
   // the select with a value that wasn't in its own option list, so it rendered
   // as "—".
-  const spanOptions = hideTwoWeek ? SPAN_OPTIONS.filter((o) => o.value !== "2") : SPAN_OPTIONS;
+  const spanOptions = useMemo(() => {
+    const options: Array<{ value: "day" | "1" | "2" | "month"; label: string }> = hideTwoWeek
+      ? SPAN_OPTIONS.filter((o) => o.value !== "2")
+      : [...SPAN_OPTIONS];
+    return showDayOption ? [{ value: "day" as const, label: "Day" }, ...options] : options;
+  }, [hideTwoWeek, showDayOption]);
+  const spanValue = dayViewDate ? "day" : String(spanWeeks);
+  const handleSpanSelect = (val: string) =>
+    onSpanChange(val === "day" ? "day" : val === "month" ? "month" : (Number(val) as 1 | 2));
+  const prevLabel = dayViewDate ? "Go to previous day" : "Go to previous period";
+  const nextLabel = dayViewDate ? "Go to next day" : "Go to next period";
 
   const weekLabel = useMemo(() => {
+    if (dayViewDate) {
+      return dayViewDate.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      });
+    }
     if (spanWeeks === "month") {
       return `${MONTH_NAMES[weekStart.getMonth()]} ${weekStart.getFullYear()}`;
     }
     return spanWeeks === 2
       ? `${formatDate(weekStart)} - ${formatDate(addDays(weekStart, 13))}`
       : `${formatDate(weekStart)} - ${formatDate(addDays(weekStart, 6))}`;
-  }, [weekStart, spanWeeks]);
+  }, [weekStart, spanWeeks, dayViewDate]);
 
   const focusAreaOptions: { id: number | null; name: string }[] = [
     { id: null, name: "All" },
@@ -755,7 +778,7 @@ export default function Toolbar({
             gap: 6,
           }}
         >
-          <Hint content={hint("Go to previous period")} side="bottom">
+          <Hint content={hint(prevLabel)} side="bottom">
             <Button
               onClick={onPrev}
               className="dg-btn dg-btn-secondary"
@@ -769,7 +792,7 @@ export default function Toolbar({
                 borderRadius: "var(--dg-btn-radius)",
                 flexShrink: 0,
               }}
-              aria-label="Go to previous period"
+              aria-label={prevLabel}
             >
               <ChevronLeft size={16} strokeWidth={2.5} />
             </Button>
@@ -787,7 +810,7 @@ export default function Toolbar({
           >
             {weekLabel}
           </span>
-          <Hint content={hint("Go to next period")} side="bottom">
+          <Hint content={hint(nextLabel)} side="bottom">
             <Button
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
@@ -801,7 +824,7 @@ export default function Toolbar({
                 borderRadius: "var(--dg-btn-radius)",
                 flexShrink: 0,
               }}
-              aria-label="Go to next period"
+              aria-label={nextLabel}
             >
               <ChevronRight size={16} strokeWidth={2.5} />
             </Button>
@@ -811,9 +834,9 @@ export default function Toolbar({
         {/* Row 2: View controls — how to view */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <CustomSelect
-            value={String(spanWeeks)}
+            value={spanValue}
             options={spanOptions}
-            onChange={(val) => onSpanChange(val === "month" ? "month" : (Number(val) as 1 | 2))}
+            onChange={handleSpanSelect}
             fontSize="var(--dg-fs-navigation-item)"
             fontWeight="var(--dg-type-control-weight)"
             activeFontWeight="var(--dg-type-control-weight)"
@@ -964,7 +987,7 @@ export default function Toolbar({
       >
         {/* Chevrons + date label */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-          <Hint content={hint("Go to previous period")} side="bottom">
+          <Hint content={hint(prevLabel)} side="bottom">
             <Button
               onClick={onPrev}
               className="dg-btn dg-btn-secondary"
@@ -978,7 +1001,7 @@ export default function Toolbar({
                 borderRadius: "var(--dg-btn-radius)",
                 flexShrink: 0,
               }}
-              aria-label="Go to previous period"
+              aria-label={prevLabel}
             >
               <ChevronLeft size={14} strokeWidth={2.5} />
             </Button>
@@ -994,7 +1017,7 @@ export default function Toolbar({
           >
             {weekLabel}
           </span>
-          <Hint content={hint("Go to next period")} side="bottom">
+          <Hint content={hint(nextLabel)} side="bottom">
             <Button
               onClick={onNext}
               className="dg-btn dg-btn-secondary"
@@ -1008,7 +1031,7 @@ export default function Toolbar({
                 borderRadius: "var(--dg-btn-radius)",
                 flexShrink: 0,
               }}
-              aria-label="Go to next period"
+              aria-label={nextLabel}
             >
               <ChevronRight size={14} strokeWidth={2.5} />
             </Button>
@@ -1030,9 +1053,9 @@ export default function Toolbar({
 
         {/* Span selector */}
         <CustomSelect
-          value={String(spanWeeks)}
+          value={spanValue}
           options={spanOptions}
-          onChange={(val) => onSpanChange(val === "month" ? "month" : (Number(val) as 1 | 2))}
+          onChange={handleSpanSelect}
           fontSize="var(--dg-fs-navigation-item)"
           fontWeight="var(--dg-type-control-weight)"
           activeFontWeight="var(--dg-type-control-weight)"
