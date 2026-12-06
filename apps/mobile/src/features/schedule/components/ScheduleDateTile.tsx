@@ -30,11 +30,17 @@ export function ScheduleDateTile({
   isToday = false,
   accessibilityLabel,
   todayTestID,
+  size = "regular",
+  fill = "tinted",
 }: {
   date: string;
   isToday?: boolean;
   accessibilityLabel?: string;
   todayTestID?: string;
+  /** "compact": the smaller tile a request ticket leads with. */
+  size?: "regular" | "compact";
+  /** "surface": the card's own fill, for a tile inside a gray panel. */
+  fill?: "tinted" | "surface";
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -43,13 +49,21 @@ export function ScheduleDateTile({
   return (
     <View
       accessibilityLabel={accessibilityLabel}
-      style={[styles.tile, isToday && styles.tileToday]}
+      style={[
+        styles.tile,
+        size === "compact" && styles.tileCompact,
+        fill === "surface" && styles.tileSurface,
+        isToday && styles.tileToday,
+      ]}
       testID={isToday ? todayTestID : undefined}
     >
       <Text fit="fixed" style={[styles.weekday, isToday && styles.textToday]}>
         {parts.weekdayLabel}
       </Text>
-      <Text fit="fixed" style={[styles.day, isToday && styles.textToday]}>
+      <Text
+        fit="fixed"
+        style={[styles.day, size === "compact" && styles.dayCompact, isToday && styles.textToday]}
+      >
         {parts.dayLabel}
       </Text>
     </View>
@@ -76,6 +90,18 @@ const createStyles = (mobileColors: MobileColors) =>
     day: {
       ...mobileTextWeighted("title", "bold"),
       color: mobileColors.textSecondary,
+    },
+    tileCompact: {
+      minWidth: 48,
+      minHeight: 56,
+      gap: 0,
+    },
+    tileSurface: {
+      backgroundColor: mobileColors.surface,
+    },
+    dayCompact: {
+      ...mobileTextWeighted("title", "semibold"),
+      color: mobileColors.textPrimary,
     },
     tileToday: {
       backgroundColor: mobileColors.brand,

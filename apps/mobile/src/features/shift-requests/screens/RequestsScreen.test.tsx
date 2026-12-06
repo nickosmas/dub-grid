@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createScreenModule } from "../../../test/native";
 
@@ -502,19 +502,21 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("Sun, Apr 19")).toBeInTheDocument();
+    // The day is the ticket's tile, with no heading above the card.
+    expect(screen.getByLabelText("Sun, Apr 19")).toHaveTextContent("SUN19");
+    expect(screen.queryByText("Sun, Apr 19")).not.toBeInTheDocument();
     expect(screen.getByText("Day Shift")).toBeInTheDocument();
     const mentoredJobPill = screen.getByLabelText("Job Nurse mentored assignment");
     expect(mentoredJobPill).toHaveTextContent("Nurse");
     expect(mentoredJobPill).toHaveTextContent("(Mentored)");
     expect(mentoredJobPill).not.toHaveTextContent("(MENTORED)");
     expect(screen.queryByLabelText("Mentored assignment")).not.toBeInTheDocument();
-    expect(screen.getByText("Skilled Nursing")).toBeInTheDocument();
+    expect(screen.getByText(/^Skilled Nursing · \d+ needed$/)).toBeInTheDocument();
     expect(screen.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
     expect(screen.getAllByText("7:00 AM - 3:00 PM")).toHaveLength(1);
     const pageText = document.body.textContent ?? "";
     // Shift name, then its job pill on the same row, then the time, then the
-    // focus area.
+    // focus area and how many are needed.
     expect(pageText.indexOf("Day Shift")).toBeLessThan(pageText.indexOf("Nurse"));
     expect(pageText.indexOf("Nurse")).toBeLessThan(pageText.indexOf("7:00 AM - 3:00 PM"));
     expect(pageText.indexOf("7:00 AM - 3:00 PM")).toBeLessThan(pageText.indexOf("Skilled Nursing"));
@@ -603,7 +605,7 @@ describe("RequestsScreen", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("groups available open shifts and pickup requests under each date", () => {
+  it("lists available open shifts and pickup requests in day order, each ticket carrying its day", () => {
     useQuery.mockReturnValue({
       data: {
         openShifts: [
@@ -682,13 +684,16 @@ describe("RequestsScreen", () => {
 
     fireEvent.click(screen.getByText("Available"));
 
-    // Each day heads its cards as a grouped list's header.
-    const saturday = screen.getByText("Sat, Apr 18");
-    const sunday = screen.getByText("Sun, Apr 19");
+    // No day headings: each card's tile names its day, in day order.
+    expect(screen.queryByText("Sat, Apr 18")).not.toBeInTheDocument();
+    const saturdays = screen.getAllByLabelText("Sat, Apr 18");
+    const sundays = screen.getAllByLabelText("Sun, Apr 19");
     const follows = (first: Element, second: Element) =>
       Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(saturday, screen.getByText("Mina Diaz"))).toBe(true);
-    expect(follows(screen.getByText("Ivy Stone"), sunday)).toBe(true);
+    expect(follows(saturdays[saturdays.length - 1]!, sundays[0]!)).toBe(true);
+    expect(saturdays).toHaveLength(2);
+    expect(follows(screen.getByText("Mina Diaz"), saturdays[0]!)).toBe(true);
+    expect(follows(screen.getByText("Ivy Stone"), sundays[0]!)).toBe(true);
   });
 
   it("shows split-shift segments on open shifts and request cards", () => {
@@ -832,7 +837,9 @@ describe("RequestsScreen", () => {
     // sentence says whom they asked, and each panel says whose shift it is,
     // with "you" wherever the viewer is that person.
     expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
-    expect(screen.getByText("Asked you to swap shifts")).toBeInTheDocument();
+    expect(screen.getByText("Mina Diaz").parentElement).toHaveTextContent(
+      "Mina Diaz asked you to swap shifts",
+    );
     expect(screen.getByText("Mina Diaz's shift")).toBeInTheDocument();
     expect(screen.getByText("Your shift")).toBeInTheDocument();
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();
@@ -841,13 +848,13 @@ describe("RequestsScreen", () => {
     expect(screen.getByText("Target Evening")).toBeInTheDocument();
     // Each shift shows by its own name, never "Shift 1" or "Shift 2".
     expect(screen.queryByText(/^Shift \d$/)).toBeNull();
-    // The one pill names the kind, as "Open shift" does on the other card;
+    // While open, the sentence names the kind, so the card carries no pill;
     // "Open" on a swap read as an open shift.
-    expect(screen.getByText("Swap request")).toBeInTheDocument();
+    expect(screen.queryByText("Swap request")).not.toBeInTheDocument();
     expect(screen.queryByText("Open")).not.toBeInTheDocument();
   });
 
-  it("uses the org timezone for available day labels", () => {
+  it("uses the org timezone to mark today's ticket", () => {
     useBootstrap.mockReturnValue({
       data: {
         linkedEmployee: {
@@ -908,7 +915,14 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("Tomorrow, Apr 16")).toBeInTheDocument();
+    // Apr 16 in UTC, but still Apr 15 in Los Angeles: the tile isn't today's.
+    expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
+    expect(screen.queryByTestId("request-ticket-today")).not.toBeInTheDocument();
+
+    vi.setSystemTime(new Date("2026-04-16T09:00:00.000Z"));
+    cleanup();
+    render(<RequestsScreen />);
+    expect(screen.getByTestId("request-ticket-today")).toHaveAccessibleName("Thu, Apr 16");
   });
 
   it("does not render an inline error card when mutation state carries an error", () => {
@@ -956,7 +970,8 @@ describe("RequestsScreen", () => {
     expect(screen.getByText(/Mina Diaz/)).toBeInTheDocument();
     expect(screen.getByLabelText("Mentored assignment")).toHaveTextContent("Mentored");
     expect(screen.queryByText("(Mentored)")).not.toBeInTheDocument();
-    expect(screen.getByText("Tomorrow, Apr 17 \u00b7 7:00 AM - 3:00 PM")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fri, Apr 17")).toBeInTheDocument();
+    expect(screen.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
   });
 
   it("defaults managers into the approval tab when a request is waiting for review", () => {
@@ -1044,7 +1059,8 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByText("Pending approval")).toBeInTheDocument();
+    // The group's heading, and the call-off's own status beside who asked.
+    expect(screen.getAllByText("Pending approval")).toHaveLength(2);
     expect(screen.getByText("Pickups")).toBeInTheDocument();
     expect(screen.getByText("Swaps awaiting a response")).toBeInTheDocument();
     expect(screen.getByText("Waiting for Laura to respond")).toBeInTheDocument();
@@ -1298,7 +1314,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Older Request")).toBeInTheDocument();
-    expect(screen.getByText(/Mon, Dec 1/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Mon, Dec 1")).toBeInTheDocument();
   });
 
   it("shows a history-specific empty state", () => {

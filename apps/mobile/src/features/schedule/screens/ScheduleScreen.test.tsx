@@ -573,13 +573,16 @@ describe("ScheduleScreen", () => {
     expect(screen.getAllByText("7:00 AM - 3:00 PM").length).toBeGreaterThan(0);
 
     expect(screen.getByText("Needs your response")).toBeInTheDocument();
-    expect(screen.getByText("Sarah Jenkins")).toBeInTheDocument();
-    expect(screen.getByText("Asked you to cover a shift")).toBeInTheDocument();
+    expect(screen.getByText(/asked you to cover a shift/)).toHaveTextContent(
+      "Sarah Jenkins asked you to cover a shift",
+    );
     expect(screen.getByText("Accept")).toBeInTheDocument();
     expect(screen.getByText("Decline")).toBeInTheDocument();
 
     expect(screen.getByText("Open shifts")).toBeInTheDocument();
-    expect(screen.getByText("Sun, Apr 19")).toBeInTheDocument();
+    // Each ticket carries its own day; no date sits above the cards.
+    expect(screen.getAllByLabelText("Sun, Apr 19").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sun, Apr 19")).not.toBeInTheDocument();
     // One word for taking an open shift, whether it is a coverage gap or a
     // posted pickup.
     expect(screen.getAllByRole("button", { name: "Claim" })).toHaveLength(2);
@@ -597,7 +600,8 @@ describe("ScheduleScreen", () => {
     expect(screen.getByText(/^\d+ SHIFTS? · APR 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
-    expect(screen.getByText("FRI")).toBeInTheDocument();
+    // Your week's Friday, and the cover request's ticket on the same day.
+    expect(screen.getAllByText("FRI").length).toBeGreaterThan(0);
     expect(screen.getAllByText("17").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(screen.getByText("Telemetry")).toBeInTheDocument();
@@ -2082,7 +2086,7 @@ describe("ScheduleScreen", () => {
     );
   });
 
-  it("shows Me open-shift opportunities in a date-grouped carousel", () => {
+  it("shows Me open-shift opportunities as one ticket per day in a carousel", () => {
     openShifts = [
       createOpenShift({
         id: "open-sunday",
@@ -2147,15 +2151,19 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByLabelText("Open shifts carousel")).toBeInTheDocument();
-    expect(screen.getByLabelText("2 open shift cards")).toBeInTheDocument();
-    expect(screen.getByLabelText("1 open shift card")).toBeInTheDocument();
-    expect(screen.getByText("Sat, Apr 18")).toBeInTheDocument();
-    expect(screen.getByText("Sun, Apr 19")).toBeInTheDocument();
-    expect(screen.getByText("3 teammates needed")).toBeInTheDocument();
+    // One ticket per day, its day on the tile; a second Saturday shift is
+    // counted on the first and opens with it.
+    expect(screen.getByLabelText("Show all open shifts for Sat, Apr 18")).toHaveTextContent(
+      "1 more this day",
+    );
+    expect(screen.getByLabelText("Sat, Apr 18")).toBeInTheDocument();
+    expect(screen.getByLabelText("Sun, Apr 19")).toBeInTheDocument();
+    expect(screen.getByText(/3 needed$/)).toBeInTheDocument();
+    expect(screen.queryByText("Saturday Pickup Late")).not.toBeInTheDocument();
 
     const content = document.body.textContent ?? "";
-    expect(content.indexOf("Sat, Apr 18")).toBeLessThan(content.indexOf("Saturday Pickup Early"));
-    expect(content.indexOf("Saturday Pickup Late")).toBeLessThan(content.indexOf("Sun, Apr 19"));
+    expect(content.indexOf("SAT18")).toBeLessThan(content.indexOf("Saturday Pickup Early"));
+    expect(content.indexOf("Saturday Pickup Early")).toBeLessThan(content.indexOf("SUN19"));
   });
 
   it("opens a stacked Me open-shift day in a sheet instead of growing the deck", () => {
@@ -2245,7 +2253,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByLabelText("5 open shift cards")).toBeInTheDocument();
+    expect(screen.getByText("4 more this day")).toBeInTheDocument();
     expect(screen.queryByText("Saturday Pickup Extra")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Show all open shifts for Sat, Apr 18"));

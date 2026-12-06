@@ -378,7 +378,7 @@ describe("MyHomeSections open shifts", () => {
     );
 
     expect(screen.getByText("Open shifts")).toBeInTheDocument();
-    expect(screen.getAllByText("1 teammate needed")).toHaveLength(2);
+    expect(screen.getAllByText(/· 1 needed$/)).toHaveLength(2);
     expect(
       screen.queryByText("You already have a shift during that time."),
     ).not.toBeInTheDocument();

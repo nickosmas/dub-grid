@@ -1750,6 +1750,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 }}
                 requests={meRequestSections.coverRequests}
                 requestsError={requestsQuery.error}
+                todayDate={todayDate}
               />
               <OpenShiftsSection
                 linkedEmployeeId={linkedEmployee?.id ?? null}
