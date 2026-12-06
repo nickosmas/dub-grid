@@ -52,7 +52,7 @@ export function NumericBadge({
   size?: NumericBadgeSize;
   tone?: NumericBadgeTone;
   /**
-   * Accessible name for a badge floating on an icon ("26 unread alerts"). An
+   * Accessible name for a badge floating on an icon ("26 new alerts"). An
    * inline count inside a labeled control omits it and the control's own
    * accessible name carries the number.
    */

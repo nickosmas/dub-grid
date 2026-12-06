@@ -40,10 +40,6 @@ import {
 } from "../src/shared/providers/ThemeModeProvider";
 import { ToastProvider } from "../src/shared/providers/ToastProvider";
 import {
-  ALERTS_SEARCH_PLACEHOLDER,
-  screenSearchRouteOptions,
-} from "../src/shared/components/ScreenSearch";
-import {
   createCommonStackOptions,
   createDetailStackOptions,
 } from "../src/shared/navigation/top-level-stack";
@@ -146,18 +142,9 @@ function RootLayoutContent({
                                   gets the same native back as every drill-in. */}
                                 <Stack.Screen
                                   name="alerts/index"
-                                  options={{
-                                    ...createDetailStackOptions(mobileColors, "Alerts", {
-                                      largeTitle: true,
-                                    }),
-                                    // The search field belongs to the route, not only the
-                                    // screen: added after the push had laid out the large
-                                    // title, iOS 26 drew it over the title.
-                                    ...screenSearchRouteOptions(
-                                      ALERTS_SEARCH_PLACEHOLDER,
-                                      mobileColors,
-                                    ),
-                                  }}
+                                  options={createDetailStackOptions(mobileColors, "Alerts", {
+                                    largeTitle: true,
+                                  })}
                                 />
                                 <Stack.Screen
                                   name="alerts/[id]"

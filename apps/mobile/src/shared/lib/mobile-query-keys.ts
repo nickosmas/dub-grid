@@ -91,6 +91,10 @@ export const mobileQueryKeys = {
       range.startDate,
       range.endDate,
     ] as const,
+  // Under "requests", so whatever refreshes requests, the schedule or staff
+  // through realtime refreshes the Home tab badge too (item 63d).
+  needsYou: (accessToken: string | null) =>
+    ["mobile", "requests", "needs-you", getMobileAuthIdentityKey(accessToken)] as const,
   shiftRequestHistory: (accessToken: string | null, pageSize: number) =>
     ["mobile", "requests", "history", getMobileAuthIdentityKey(accessToken), pageSize] as const,
   shiftSwapOptions: (

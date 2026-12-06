@@ -236,7 +236,7 @@ export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
           badge={
             <NumericBadge
               count={unreadCount}
-              label={`${unreadCount} unread alerts`}
+              label={`${unreadCount} new alerts`}
               max={9}
               size="sm"
               style={styles.badge}

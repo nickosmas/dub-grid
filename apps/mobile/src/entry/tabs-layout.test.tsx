@@ -43,6 +43,11 @@ vi.mock("expo-router", async () => {
   };
 });
 
+const needsYou = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
+  useNeedsYouCount: () => needsYou.count,
+}));
+
 vi.mock("expo-router/unstable-native-tabs", async () => {
   const React = await import("react");
 
@@ -68,7 +73,10 @@ vi.mock("expo-router/unstable-native-tabs", async () => {
     return React.createElement("div");
   };
 
-  NativeTabs.Trigger = Object.assign(Trigger, { Icon, Label });
+  const Badge = ({ children, hidden }: { children?: string; hidden?: boolean }) =>
+    hidden ? null : React.createElement("span", {}, `badge:${children}`);
+
+  NativeTabs.Trigger = Object.assign(Trigger, { Icon, Label, Badge });
 
   return { NativeTabs };
 });
@@ -217,6 +225,18 @@ describe("TabsLayout", () => {
     expect(nativeTabsLabelStyles).toHaveLength(rendersBefore + 1);
     expect(nativeTabsLabelStyles.at(-1)).not.toBe(nativeTabsLabelStyles.at(-2));
     expect(nativeTabsLabelStyles.at(-1)).toEqual(nativeTabsLabelStyles.at(-2));
+  });
+
+  // Work waiting on you is counted on Home, where it is done (item 63d).
+  it("badges Home with the work waiting on you, and nothing at zero", () => {
+    needsYou.count = 2;
+    const { unmount } = render(<TabsLayout />);
+    expect(screen.getAllByText("badge:2")).toHaveLength(1);
+    unmount();
+
+    needsYou.count = 0;
+    render(<TabsLayout />);
+    expect(screen.queryByText(/badge:/)).not.toBeInTheDocument();
   });
 
   // A vector icon loads its normal and selected images separately; when the
