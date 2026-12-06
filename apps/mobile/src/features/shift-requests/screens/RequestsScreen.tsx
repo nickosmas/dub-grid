@@ -113,6 +113,7 @@ import {
   hasShiftRequestStarted,
 } from "../../schedule/lib/schedule";
 import { RequestCardActions, type RequestCardAction } from "../components/RequestCardActions";
+import { RequestTag, RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
 import { RequestListActionRow, RequestListSection } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
 
@@ -959,7 +960,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
   // and the whole request opens beside it; closed, each is its own card.
   const requestItem = (
     request: MobileShiftRequest,
-    { canApprove: canApproveHere, showDate = true }: { canApprove: boolean; showDate?: boolean },
+    { canApprove: canApproveHere }: { canApprove: boolean },
   ) => (
     <RequestCard
       key={request.id}
@@ -976,7 +977,6 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
       highlighted={!split && highlightedRequestId === request.id}
       onOpen={split ? undefined : () => openRequestPage(request.id)}
       request={request}
-      showDate={showDate}
     />
   );
   const grouped = (items: ReactNode[]) =>
@@ -1178,34 +1178,43 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
           {availableOpenShiftFeed.totalCount === 0 ? (
             <EmptyStateCard fillScreen scene="pickup-none" title="Nothing to pick up" />
           ) : (
-            availableOpenShiftFeed.groups.map((group) => (
-              <RequestListSection
-                key={group.date}
-                title={formatScheduleDayLabel(group.date, now, timeZone)}
-              >
+            (() => {
+              const availableItem = (
+                item: (typeof availableOpenShiftFeed.groups)[number]["items"][number],
+              ) =>
+                item.kind === "open_shift" ? (
+                  <OpenShiftCard
+                    key={item.key}
+                    variant={split ? "row" : "card"}
+                    selected={isShown(item.openShift.id)}
+                    onSelect={() => setPickedRequestId(item.openShift.id)}
+                    linkedEmployeeId={linkedEmployeeId}
+                    pendingAction={pendingAction}
+                    onAction={(body) => runRequestAction(item.openShift.id, body)}
+                    openShift={item.openShift}
+                    todayDate={todayDate}
+                  />
+                ) : (
+                  requestItem(item.request, { canApprove: false })
+                );
+
+              // Closed, every ticket carries its own day, so the list is one
+              // run of cards; the split list's rows keep their day headings.
+              return split ? (
+                availableOpenShiftFeed.groups.map((group) => (
+                  <RequestListSection
+                    key={group.date}
+                    title={formatScheduleDayLabel(group.date, now, timeZone)}
+                  >
+                    <View style={styles.groupItems}>{grouped(group.items.map(availableItem))}</View>
+                  </RequestListSection>
+                ))
+              ) : (
                 <View style={styles.groupItems}>
-                  {grouped(
-                    group.items.map((item) =>
-                      item.kind === "open_shift" ? (
-                        <OpenShiftCard
-                          key={item.key}
-                          variant={split ? "row" : "card"}
-                          selected={isShown(item.openShift.id)}
-                          onSelect={() => setPickedRequestId(item.openShift.id)}
-                          linkedEmployeeId={linkedEmployeeId}
-                          pendingAction={pendingAction}
-                          onAction={(body) => runRequestAction(item.openShift.id, body)}
-                          openShift={item.openShift}
-                          showDate={false}
-                        />
-                      ) : (
-                        requestItem(item.request, { canApprove: false, showDate: false })
-                      ),
-                    ),
-                  )}
+                  {availableOpenShiftFeed.groups.flatMap((group) => group.items.map(availableItem))}
                 </View>
-              </RequestListSection>
-            ))
+              );
+            })()
           )}
         </View>
       ) : activeTab === "all" ? (
@@ -1327,7 +1336,7 @@ export default function RequestsScreen({ page = false }: { page?: boolean }) {
                     onAction={(body) => runRequestAction(shownItem.openShift.id, body)}
                     openShift={shownItem.openShift}
                     pendingAction={pendingAction}
-                    showDate={false}
+                    todayDate={todayDate}
                   />
                 }
                 now={now}
@@ -1403,7 +1412,8 @@ function MineEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   );
 }
 
-function RequestCard({
+// Exported for the first-run tour's live preview of a swap and a call-off.
+export function RequestCard({
   request,
   linkedEmployeeId,
   canApprove,
@@ -1412,7 +1422,6 @@ function RequestCard({
   onAction,
   now,
   timeZone,
-  showDate = true,
   stackHeader = false,
   variant = "card",
   selected = false,
@@ -1439,7 +1448,6 @@ function RequestCard({
   onAction: (body: RequestActionBody) => void;
   now: Date;
   timeZone: string | null | undefined;
-  showDate?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -1570,90 +1578,75 @@ function RequestCard({
     canApprove && awaitingRecipient && request.targetName ? (
       <Text style={styles.awaitingNote}>{describeAwaitingRecipient(request.targetName)}</Text>
     ) : null;
+  const todayDate = getIsoDateInTimeZone(now, timeZone);
+  // The sentence already says what was asked; once it is no longer open the
+  // tag beside it says where it stands.
+  const statusTag =
+    request.status === "open" ? null : (
+      <RequestTag
+        backgroundColor={pillTone.backgroundColor}
+        label={pill.label.split(" · ").pop() ?? pill.label}
+        textColor={pillTone.textColor}
+      />
+    );
+  const adminNote = formatShiftRequestNote(request.adminNote);
 
   return (
-    <View style={[styles.requestCard, highlighted && styles.requestCardHighlighted]}>
+    <View
+      style={[styles.requestCard, styles.ticketCard, highlighted && styles.requestCardHighlighted]}
+    >
       {variant === "detail" ? (
-        awaitingNote ? (
-          <>
-            <View style={styles.cardRow}>{awaitingNote}</View>
-            <View style={styles.cardSeparator} />
-          </>
-        ) : null
+        awaitingNote
       ) : (
         <>
-          <Pressable
-            accessibilityHint={onOpen ? "Opens the whole request" : undefined}
-            accessibilityRole={onOpen ? "button" : undefined}
-            disabled={!onOpen}
+          <RequestWho
+            avatarSeed={request.requesterEmpId}
+            name={copy.title}
             onPress={onOpen}
-            style={({ pressed }) => [styles.cardRow, pressed && styles.cardRowPressed]}
-          >
-            <View style={[styles.cardHeader, stackHeader && styles.cardHeaderStacked]}>
-              <Text style={[styles.requestTitle, stackHeader && styles.requestTitleStacked]}>
-                {copy.title}
-              </Text>
-              {statusPill}
-              {onOpen && !stackHeader ? (
-                <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-              ) : null}
-            </View>
-            <Text style={styles.metaText}>{copy.subtitle}</Text>
-            {awaitingNote}
-          </Pressable>
-          <View style={styles.cardSeparator} />
+            sentence={lowerFirst(copy.subtitle)}
+            tag={statusTag}
+          />
+          {awaitingNote}
         </>
       )}
-      <View style={styles.cardRow}>
-        {isSwap ? (
-          // A swap is one card about two shifts: each shift is its own panel,
-          // and the swap disc straddles the seam between them.
-          <View>
-            <RequestShift
-              date={request.requesterShiftDate}
-              now={now}
-              personName={copy.requesterShiftLabel}
-              presentation={request.requesterPresentation}
-              seam="below"
-              state={request.requesterState}
-              timeZone={timeZone}
-            />
-            {/* A fixed strip between the panels owns the disc, so it sits on
-                the seam whatever the panels' heights or the text size. */}
-            <View pointerEvents="none" style={styles.swapSeam}>
-              <View accessibilityLabel="Swap" accessibilityRole="image" style={styles.swapArrow}>
-                <Ionicons color={mobileColors.brand} name="swap-vertical" size={16} />
-              </View>
-            </View>
-            <RequestShift
-              date={request.targetShiftDate}
-              now={now}
-              personName={copy.targetShiftLabel}
-              presentation={request.targetPresentation ?? null}
-              seam="above"
-              state={request.targetState ?? null}
-              timeZone={timeZone}
-            />
-          </View>
-        ) : (
+      {isSwap ? (
+        // A swap is one card about two shifts: each shift is its own panel,
+        // and the swap disc straddles the seam between them.
+        <View>
           <RequestShift
-            date={showDate ? request.requesterShiftDate : null}
-            now={now}
-            personName={null}
+            date={request.requesterShiftDate}
+            panel="seam-below"
+            personName={copy.requesterShiftLabel}
             presentation={request.requesterPresentation}
             state={request.requesterState}
-            timeZone={timeZone}
+            todayDate={todayDate}
           />
-        )}
-      </View>
-      {formatShiftRequestNote(request.adminNote) ? (
-        <>
-          <View style={styles.cardSeparator} />
-          <View style={styles.cardRow}>
-            <Text style={styles.metaText}>{formatShiftRequestNote(request.adminNote)}</Text>
+          {/* A fixed strip between the panels owns the disc, so it sits on
+              the seam whatever the panels' heights or the text size. */}
+          <View pointerEvents="none" style={styles.swapSeam}>
+            <View accessibilityLabel="Swap" accessibilityRole="image" style={styles.swapArrow}>
+              <Ionicons color={mobileColors.brand} name="swap-vertical" size={16} />
+            </View>
           </View>
-        </>
-      ) : null}
+          <RequestShift
+            date={request.targetShiftDate}
+            panel="seam-above"
+            personName={copy.targetShiftLabel}
+            presentation={request.targetPresentation ?? null}
+            state={request.targetState ?? null}
+            todayDate={todayDate}
+          />
+        </View>
+      ) : (
+        <RequestShift
+          date={request.requesterShiftDate}
+          personName={null}
+          presentation={request.requesterPresentation}
+          state={request.requesterState}
+          todayDate={todayDate}
+        />
+      )}
+      {adminNote ? <Text style={styles.metaText}>{adminNote}</Text> : null}
       <RequestCardActions actions={actions} />
     </View>
   );
@@ -1685,33 +1678,28 @@ function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: s
 }
 
 /**
- * One shift in a request card: whose it is (only when the card holds more
- * than one person's shift), the shift and its focus area, and the day and
- * time on one line. A swap's two shifts are panels meeting at a seam; any
- * other request's shift is text in the card's own row. Split shifts list
- * their segments the way the open-shift card does.
+ * One shift in a request card as a ticket: whose it is (only when the card
+ * holds more than one person's shift), its day, the shift and its jobs, the
+ * time and its focus area. A swap's two shifts are panels meeting at a seam.
+ * Split shifts list their segments the way the open-shift card does.
  */
 function RequestShift({
   date,
-  now,
   personName,
   presentation,
-  seam,
+  panel,
   state,
-  timeZone,
+  todayDate,
 }: {
   date: string | null;
-  now: Date;
   personName: string | null;
   presentation: ResolvedSchedulePresentation | null;
   state: ScheduleCellState | null;
-  timeZone: string | null | undefined;
-  /** A swap panel's edge that meets the other panel, leaving room for the disc. */
-  seam?: "above" | "below";
+  todayDate: string;
+  panel?: "seam-below" | "seam-above";
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const splitSegments = getSplitShiftSegmentsFromPresentation(presentation, state);
   const segments = presentation?.segments ?? [];
   // One pill per named job (the default shift job arrives unnamed and draws
@@ -1722,9 +1710,6 @@ function RequestShift({
       isMentored: segment.isMentored === true,
     }))
     .filter(({ chip, isMentored }) => chip != null || isMentored);
-  const timeRange = getPresentationTimeRange(presentation, state);
-  const dayLabel = date ? formatScheduleDayLabel(date, now, timeZone) : null;
-  const whenLabel = [dayLabel, timeRange].filter(Boolean).join(" · ");
   const focusAreaName =
     presentation?.displayFocusAreaName ??
     presentation?.focusAreaName ??
@@ -1732,17 +1717,17 @@ function RequestShift({
     null;
 
   return (
-    <View
-      style={[
-        styles.shiftBlock,
-        seam && styles.shiftPanel,
-        seam === "below" && styles.shiftPanelSeamBelow,
-        seam === "above" && styles.shiftPanelSeamAbove,
-      ]}
-    >
-      {personName ? <Text style={styles.shiftPerson}>{personName}</Text> : null}
-      {splitSegments.length > 1 ? (
-        <View style={styles.splitShiftPanel}>
+    <RequestTicket
+      chips={jobChips.map(({ chip, isMentored: segmentMentored }, index) => (
+        <JobPill chip={chip} compact isMentored={segmentMentored} key={index} />
+      ))}
+      date={date}
+      isToday={date === todayDate}
+      label={personName}
+      meta={splitSegments.length > 1 ? null : focusAreaName}
+      panel={panel}
+      segments={
+        splitSegments.length > 1 ? (
           <SplitShiftSegmentList
             renderSegmentChip={(segment) => (
               <JobPill
@@ -1754,20 +1739,11 @@ function RequestShift({
             segments={splitSegments}
             variant="compact"
           />
-        </View>
-      ) : (
-        <>
-          <View style={styles.shiftTitleRow}>
-            <Text style={styles.shiftTitle}>{getPresentationShiftLabel(presentation)}</Text>
-            {jobChips.map(({ chip, isMentored: segmentMentored }, index) => (
-              <JobPill chip={chip} compact isMentored={segmentMentored} key={index} />
-            ))}
-          </View>
-          {focusAreaName ? <Text style={styles.shiftContext}>{focusAreaName}</Text> : null}
-        </>
-      )}
-      {whenLabel ? <Text style={styles.shiftWhen}>{whenLabel}</Text> : null}
-    </View>
+        ) : undefined
+      }
+      time={getPresentationTimeRange(presentation, state)}
+      title={getPresentationShiftLabel(presentation)}
+    />
   );
 }
 
@@ -1777,7 +1753,7 @@ export function OpenShiftCard({
   linkedEmployeeId,
   pendingAction,
   onAction,
-  showDate = true,
+  todayDate = null,
   variant = "card",
   selected = false,
   onSelect,
@@ -1786,7 +1762,8 @@ export function OpenShiftCard({
   linkedEmployeeId: string | null;
   pendingAction: PendingRequestAction;
   onAction: (body: RequestActionBody) => void;
-  showDate?: boolean;
+  /** Fills the date tile blue on the day itself. */
+  todayDate?: string | null;
   /** "row": one line of a split view's grouped list, as a request's row. */
   variant?: "card" | "row";
   selected?: boolean;
@@ -1851,37 +1828,23 @@ export function OpenShiftCard({
     );
   }
 
+  const claimKey = volunteerBody ? getMobileRequestActionKey(openShift.id, volunteerBody) : null;
+
   return (
-    <View style={styles.requestCard}>
-      <View style={styles.cardRow}>
-        <View style={styles.openShiftTitleRow}>
-          <View style={styles.shiftTitleTimeRow}>
-            <View style={styles.shiftTitleRow}>
-              <Text style={styles.openShiftTitle}>{shiftLabel}</Text>
-              {splitSegments.length <= 1 && (jobChip || isMentored) ? (
-                <JobPill chip={jobChip} compact isMentored={isMentored} />
-              ) : null}
-            </View>
-            {splitSegments.length <= 1 && timeRange ? (
-              <Text style={styles.shiftTitleTimeText}>{timeRange}</Text>
-            ) : null}
-          </View>
-          <View style={[styles.statusChip, { backgroundColor: openShiftChipTone.backgroundColor }]}>
-            <Text
-              fit="compact"
-              style={[styles.statusChipText, { color: openShiftChipTone.textColor }]}
-            >
-              Open shift
-            </Text>
-          </View>
-        </View>
-        {/* Shift and job, then its focus area, then when. */}
-        {splitSegments.length <= 1 && focusAreaName ? (
-          <Text style={styles.openShiftContextText}>{focusAreaName}</Text>
-        ) : null}
-        {showDate ? <Text style={styles.metaText}>{openShift.date}</Text> : null}
-        {splitSegments.length > 1 ? (
-          <View style={styles.splitShiftPanel}>
+    <View style={[styles.requestCard, styles.ticketCard]}>
+      <RequestTicket
+        chips={
+          splitSegments.length <= 1 && (jobChip || isMentored) ? (
+            <JobPill chip={jobChip} compact isMentored={isMentored} />
+          ) : null
+        }
+        date={openShift.date}
+        isToday={todayDate != null && openShift.date === todayDate}
+        meta={[splitSegments.length <= 1 ? focusAreaName : null, `${openShift.needed} needed`]
+          .filter(Boolean)
+          .join(" · ")}
+        segments={
+          splitSegments.length > 1 ? (
             <SplitShiftSegmentList
               renderSegmentChip={(segment) => (
                 <JobPill
@@ -1893,34 +1856,31 @@ export function OpenShiftCard({
               segments={splitSegments}
               variant="compact"
             />
-          </View>
-        ) : null}
-        <Text style={styles.metaText}>
-          {openShift.needed} teammate{openShift.needed === 1 ? "" : "s"} needed
-        </Text>
-        {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
-      </View>
-      {volunteerBody ? (
-        <RequestCardActions
-          actions={[
-            {
-              key: getMobileRequestActionKey(openShift.id, volunteerBody),
-              label: "Claim",
-              emphasis: "primary",
-              disabled: Boolean(pendingAction) || openShift.canVolunteer === false,
-              loading:
-                pendingAction?.key === getMobileRequestActionKey(openShift.id, volunteerBody),
-              onPress: () => {
+          ) : undefined
+        }
+        time={timeRange}
+        title={shiftLabel}
+        trailing={
+          volunteerBody ? (
+            <Button
+              accessibilityLabel="Claim"
+              disabled={Boolean(pendingAction) || openShift.canVolunteer === false}
+              fullWidth={false}
+              label="Claim"
+              loading={pendingAction?.key === claimKey}
+              size="sm"
+              onPress={() => {
                 if (openShift.canVolunteer === false) {
                   return;
                 }
 
                 onAction(volunteerBody);
-              },
-            },
-          ]}
-        />
-      ) : null}
+              }}
+            />
+          ) : null
+        }
+      />
+      {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
     </View>
   );
 }
