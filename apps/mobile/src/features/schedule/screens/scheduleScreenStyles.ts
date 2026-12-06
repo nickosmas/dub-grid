@@ -1197,7 +1197,11 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     dateWeekday: { color: mobileColors.textSecondary },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
-    progressTrack: { backgroundColor: mobileColors.surfaceSecondary },
+    // The neutral control fill, not surfaceSecondary: in dark that is the
+    // card's own #1C1C1E, which left only the green fill showing.
+    progressTrack: {
+      backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.controlNeutralBg,
+    },
     rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,

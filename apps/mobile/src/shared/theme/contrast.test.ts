@@ -7,6 +7,7 @@ import {
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
 import { darkMobileColors, mobileColors, mobileElevation } from "./tokens";
+import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
 function relativeLuminance(hex: string): number {
@@ -289,6 +290,20 @@ describe("brand-tinted ground contrast", () => {
           AA_TEXT,
         );
       }
+    });
+  }
+});
+
+describe("shift progress track", () => {
+  // Dark mode drew the track in surfaceSecondary, the card's own #1C1C1E, so
+  // only the green fill showed (owner, 2026-12-05).
+  for (const [theme, colors, isDark] of [
+    ["light", mobileColors, false],
+    ["dark", darkMobileColors, true],
+  ] as const) {
+    it(`shows the ${theme} track against the white or dark shift card`, () => {
+      const track = createHeroSurfaceStyles(colors, isDark).progressTrack.backgroundColor;
+      expect(contrastRatio(track, colors.surface)).toBeGreaterThanOrEqual(1.2);
     });
   }
 });
