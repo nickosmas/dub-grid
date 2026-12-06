@@ -102,6 +102,7 @@ describe("NotificationBell rows", () => {
     fetchUnreadNotificationCount.mockResolvedValue(1);
     fetchNotifications.mockResolvedValue(alerts);
     markNotificationRead.mockResolvedValue(undefined);
+    markAllNotificationsRead.mockResolvedValue(undefined);
   });
 
   it("keeps only an empty slot while the reader is already on the alerts page", () => {
@@ -119,9 +120,9 @@ describe("NotificationBell rows", () => {
     const read = screen.getByRole("link", { name: /^Schedule updated/ });
     expect(unread.getAttribute("href")).toBe("/schedule?requests=approval");
     expect(read.getAttribute("href")).toBe("/schedule?date=2026-09-21");
-    expect(unread.getAttribute("aria-label")).toMatch(/\(unread\)\. Open requests$/);
+    expect(unread.getAttribute("aria-label")).toMatch(/\(new\)\. Open requests$/);
     expect(read.getAttribute("aria-label")).toMatch(/\. Open schedule$/);
-    expect(read.getAttribute("aria-label")).not.toMatch(/unread/);
+    expect(read.getAttribute("aria-label")).not.toMatch(/\(new\)/);
     expect(screen.queryByRole("button", { name: /^New swap request/ })).toBeNull();
   });
 
@@ -167,5 +168,40 @@ describe("NotificationBell rows", () => {
     expect(column.style.whiteSpace).toBe("normal");
     expect(column.style.overflowWrap).toBe("anywhere");
     expect(column.style.minWidth).toBe("0");
+  });
+
+  it("marks everything seen once the opened list arrives, and keeps the new dot", async () => {
+    // The server marks them read; what the refresh reads back reflects it.
+    markAllNotificationsRead.mockImplementation(async () => {
+      fetchUnreadNotificationCount.mockResolvedValue(0);
+      fetchNotifications.mockResolvedValue(
+        alerts.map((n) => ({ ...n, readAt: n.readAt ?? "now" })),
+      );
+    });
+    renderBell();
+    expect(await screen.findByRole("button", { name: "Alerts (1 new)" })).toBeTruthy();
+    await openPopover();
+
+    await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy());
+    expect(
+      screen.getByRole("link", { name: /^New swap request/ }).getAttribute("aria-label"),
+    ).toMatch(/\(new\)/);
+    expect(markAllNotificationsRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks nothing when the bell opens with nothing new", async () => {
+    fetchUnreadNotificationCount.mockResolvedValue(0);
+    fetchNotifications.mockResolvedValue([alerts[1]]);
+    renderBell();
+    fireEvent.click(screen.getByRole("button", { name: /^Alerts/ }));
+    await screen.findByText("Schedule updated");
+    expect(markAllNotificationsRead).not.toHaveBeenCalled();
+  });
+
+  it("offers no Mark all read", async () => {
+    renderBell();
+    await openPopover();
+    expect(screen.queryByRole("button", { name: /Mark all/ })).toBeNull();
   });
 });
