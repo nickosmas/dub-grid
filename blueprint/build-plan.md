@@ -1434,7 +1434,7 @@
       Scheduled status, the What changed button, the stack icon and removed
       shifts on Home go; the status line reads only Upcoming, On duty or
       Away. Design: "Schedule changes, from first principles" canvas.
-- [ ] 63. **Alerts say what happened** - the alerts page stops reading like
+- [x] 63. **Alerts say what happened** - the alerts page stops reading like
       mail. It lists what happened, newest first, grouped Today, Yesterday
       and Earlier, each row going to its subject, with shift changes opening
       to Before and After; requests arrive as alerts and open the request.
@@ -1453,11 +1453,11 @@
   - [x] 63b. **Web bell** - the count is what's new since you last opened
         it; the menu shows the latest alerts and View all alerts, with no
         Mark all read.
-  - [ ] 63c. **Pending count** - one shared count of what needs you, from
+  - [x] 63c. **Pending count** - one shared count of what needs you, from
         the same builder as the Dashboard's queue (moved out of
         `ActionQueueCard.tsx` into a shared package), shown beside Dashboard
         in the web nav. Managers: requests to approve, urgent open shifts and
         unpublished changes; staff: swaps waiting on their answer.
-  - [ ] 63d. **Mobile** - the Alerts screen gets the same grouped list and
+  - [x] 63d. **Mobile** - the Alerts screen gets the same grouped list and
         dot, the header bell counts what's new, and the Home tab badge counts
         what needs you.

@@ -37,6 +37,7 @@ vi.mock("expo-router", async () => ({
   router: {
     push,
   },
+  useIsFocused: () => true,
   // The search field and bar buttons live in the native header.
   Stack: createNativeStackMock(await import("react")),
 }));
@@ -46,7 +47,6 @@ vi.mock("../../../shared/components/Screen", async () => createScreenModule(awai
 vi.mock("../../../shared/lib/api", () => ({
   bulkUpdateNotifications,
   getNotifications: vi.fn(),
-  getNotificationFacets: vi.fn(),
   markAllNotificationsRead,
   markNotificationRead,
 }));
@@ -217,82 +217,137 @@ describe("NotificationsScreen", () => {
   // The filter row was a third hand-rolled chip strip, so selecting a filter
   // that sat off the right edge left it scrolled out of view. It now rides on
   // ScrollableTabStrip, which is what scrolls the active tab back in.
-  it("renders the filters as a scrollable tab strip", () => {
+  it("offers no filters, search, Mark all read or swipe actions", () => {
+    useInfiniteQuery.mockReturnValue(
+      buildInfiniteQueryResult({ notifications: [SAMPLE_NOTIFICATION], unreadCount: 1 }),
+    );
+    markAllNotificationsRead.mockResolvedValue({ success: true, unreadCount: 0 });
+
+    render(<NotificationsScreen />);
+
+    expect(screen.queryByText("Unread")).not.toBeInTheDocument();
+    expect(screen.queryByText("Archived")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mark all read")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Archive")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Mark as read")).not.toBeInTheDocument();
+  });
+
+  it("lists every alert, archived or not", async () => {
+    const getNotifications = (await import("../../../shared/lib/api"))
+      .getNotifications as unknown as ReturnType<typeof vi.fn>;
     useInfiniteQuery.mockReturnValue(buildInfiniteQueryResult());
 
     render(<NotificationsScreen />);
 
-    expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
-    for (const label of ["Unread", "Schedule", "Requests", "System", "Archived"]) {
-      expect(screen.getByRole("tab", { name: label })).toHaveAttribute("aria-selected", "false");
-    }
-
-    fireEvent.click(screen.getByRole("tab", { name: "Archived" }));
-    expect(screen.getByRole("tab", { name: "Archived" })).toHaveAttribute("aria-selected", "true");
+    const options = useInfiniteQuery.mock.calls[0]![0] as {
+      queryFn: (input: { pageParam: null; signal: undefined }) => unknown;
+    };
+    void options.queryFn({ pageParam: null, signal: undefined });
+    expect(getNotifications).toHaveBeenCalledWith(
+      "token-123",
+      expect.objectContaining({ archived: "any", limit: 25 }),
+      undefined,
+    );
   });
 
-  // Search and filter are both in the query key, so a keystroke starts a new
-  // query. `hasData` used to be derived from the rendered list's length, which
-  // meant the skeleton repainted over alerts the user was mid-read.
-  it("does not repaint a skeleton over alerts that are already on screen", async () => {
+  it("puts each alert under its day", () => {
     useInfiniteQuery.mockReturnValue(
-      buildInfiniteQueryResult({ notifications: [SAMPLE_NOTIFICATION], unreadCount: 1 }),
+      buildInfiniteQueryResult({
+        notifications: [
+          {
+            ...SAMPLE_NOTIFICATION,
+            createdAt: new Date().toISOString(),
+            readAt: "2026-04-24T13:00:00.000Z" as unknown as null,
+          },
+        ],
+      }),
     );
 
     render(<NotificationsScreen />);
+
+    expect(screen.getByText("Today")).toBeInTheDocument();
     expect(screen.getByText("Pickup available")).toBeInTheDocument();
-
-    // A new key resolving: still fetching, and the derived list is momentarily
-    // empty, but the query itself has previous data to show.
-    useInfiniteQuery.mockReturnValue({
-      ...buildInfiniteQueryResult({ notifications: [], isLoading: true }),
-      data: { pages: [{ notifications: [], unreadCount: 0, nextCursor: null }] },
-    });
-
-    fireEvent.click(screen.getByText("Unread"));
-
-    await waitFor(() => {
-      expect(screen.queryByTestId("skeleton")).not.toBeInTheDocument();
-    });
   });
 
-  it("goes to the alert's subject the moment it is tapped and marks it read behind the navigation", async () => {
-    const queryResult = buildInfiniteQueryResult({
-      notifications: [SAMPLE_NOTIFICATION],
-      unreadCount: 1,
-    });
-    useInfiniteQuery.mockReturnValue(queryResult);
-    const facetsRefetch = vi.fn().mockResolvedValue(undefined);
-    useQuery.mockReturnValue({
-      data: undefined,
-      error: null,
-      isLoading: false,
-      refetch: facetsRefetch,
-    });
-    markNotificationRead.mockResolvedValue({
-      success: true,
-      unreadCount: 0,
-    });
+  it("marks what was new as seen on arrival, keeps its dot, and leaves seen ones plain", async () => {
+    useInfiniteQuery.mockReturnValue(
+      buildInfiniteQueryResult({
+        notifications: [
+          SAMPLE_NOTIFICATION,
+          {
+            ...SAMPLE_NOTIFICATION,
+            id: "00000000-0000-4000-8000-000000000003",
+            title: "Seen before",
+            readAt: "2026-04-24T13:00:00.000Z" as unknown as null,
+          },
+        ],
+        unreadCount: 1,
+      }),
+    );
+    markAllNotificationsRead.mockResolvedValue({ success: true, unreadCount: 0 });
+
+    render(<NotificationsScreen />);
+
+    await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledWith("token-123"));
+    expect(markAllNotificationsRead).toHaveBeenCalledTimes(1);
+    expect(bulkUpdateNotifications).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("New: Pickup available")).toBeInTheDocument();
+    expect(screen.getByLabelText("Seen before")).toBeInTheDocument();
+  });
+
+  it("marks an alert archived unread by id, since mark all skips archived ones", async () => {
+    const archived = {
+      ...SAMPLE_NOTIFICATION,
+      id: "00000000-0000-4000-8000-000000000004",
+      title: "Archived unread",
+      archivedAt: "2026-04-24T13:00:00.000Z" as unknown as null,
+    };
+    useInfiniteQuery.mockReturnValue(
+      buildInfiniteQueryResult({ notifications: [archived], unreadCount: 0 }),
+    );
+    markAllNotificationsRead.mockResolvedValue({ success: true, unreadCount: 0 });
+    bulkUpdateNotifications.mockResolvedValue({ success: true, unreadCount: 0 });
+
+    render(<NotificationsScreen />);
+
+    await waitFor(() =>
+      expect(bulkUpdateNotifications).toHaveBeenCalledWith("token-123", {
+        ids: [archived.id],
+        action: "read",
+      }),
+    );
+  });
+
+  it("marks nothing when everything was already seen", async () => {
+    useInfiniteQuery.mockReturnValue(
+      buildInfiniteQueryResult({
+        notifications: [
+          { ...SAMPLE_NOTIFICATION, readAt: "2026-04-24T13:00:00.000Z" as unknown as null },
+        ],
+      }),
+    );
+
+    render(<NotificationsScreen />);
+
+    await screen.findByText("Pickup available");
+    expect(markAllNotificationsRead).not.toHaveBeenCalled();
+  });
+
+  it("goes to the alert's subject the moment it is tapped", async () => {
+    useInfiniteQuery.mockReturnValue(
+      buildInfiniteQueryResult({
+        notifications: [
+          { ...SAMPLE_NOTIFICATION, readAt: "2026-04-24T13:00:00.000Z" as unknown as null },
+        ],
+      }),
+    );
 
     render(<NotificationsScreen />);
 
     fireEvent.click(screen.getByText("Pickup available"));
 
-    // The alert is about a request, so the tap lands on the Requests tab, and
-    // it does so synchronously: no network wait sits in front of it.
+    // The alert is about a request, so the tap lands on the Requests tab.
     expect(push).toHaveBeenCalledWith({ pathname: "/(tabs)/requests", params: { tab: "mine" } });
-    // The row is marked read in the cached pages before the write resolves.
-    expect(setQueryData).toHaveBeenCalled();
-    await waitFor(() => {
-      expect(markNotificationRead).toHaveBeenCalledWith("token-123", SAMPLE_NOTIFICATION.id);
-    });
-    // Sidebar/chip badge bug: row-press must refetch both list + facets so
-    // filter chip counts stay accurate. handleArchive/handleMarkAllRead already
-    // do this — handleRowPress used to skip the facets refetch.
-    await waitFor(() => {
-      expect(queryResult.refetch).toHaveBeenCalled();
-      expect(facetsRefetch).toHaveBeenCalled();
-    });
   });
 
   it("stays put with a hint when the subject only exists on the web", async () => {
@@ -322,83 +377,5 @@ describe("NotificationsScreen", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
-    expect(markNotificationRead).not.toHaveBeenCalled();
-  });
-
-  it("marks all unread alerts as read", async () => {
-    const queryResult = buildInfiniteQueryResult({
-      notifications: [SAMPLE_NOTIFICATION],
-      unreadCount: 1,
-    });
-    useInfiniteQuery.mockReturnValue(queryResult);
-    markAllNotificationsRead.mockResolvedValue({
-      success: true,
-      unreadCount: 0,
-    });
-
-    render(<NotificationsScreen />);
-
-    fireEvent.click(screen.getByText("Mark all read"));
-
-    const confirmDialog = await screen.findByRole("alert");
-    fireEvent.click(within(confirmDialog).getByRole("button", { name: "Mark all read" }));
-
-    await waitFor(() => {
-      expect(markAllNotificationsRead).toHaveBeenCalledWith("token-123");
-    });
-    expect(queryResult.refetch).toHaveBeenCalled();
-  });
-
-  it("archives and toggles read state from the row's swipe actions", async () => {
-    const queryResult = buildInfiniteQueryResult({
-      notifications: [SAMPLE_NOTIFICATION],
-      unreadCount: 1,
-    });
-    useInfiniteQuery.mockReturnValue(queryResult);
-    bulkUpdateNotifications.mockResolvedValue({ success: true, unreadCount: 0 });
-
-    render(<NotificationsScreen />);
-
-    // The row carries no buttons of its own; the actions sit behind a left
-    // swipe, which the test stub renders inline.
-    fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
-    await waitFor(() => {
-      expect(bulkUpdateNotifications).toHaveBeenCalledWith("token-123", {
-        ids: [SAMPLE_NOTIFICATION.id],
-        action: "read",
-      });
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
-    await waitFor(() => {
-      expect(bulkUpdateNotifications).toHaveBeenCalledWith("token-123", {
-        ids: [SAMPLE_NOTIFICATION.id],
-        action: "archive",
-      });
-    });
-    expect(queryResult.refetch).toHaveBeenCalled();
-  });
-
-  it("still navigates when marking the alert read fails, and says so", async () => {
-    useInfiniteQuery.mockReturnValue(
-      buildInfiniteQueryResult({
-        notifications: [SAMPLE_NOTIFICATION],
-        unreadCount: 1,
-      }),
-    );
-    markNotificationRead.mockRejectedValue(new Error("Database is unavailable"));
-
-    render(<NotificationsScreen />);
-
-    fireEvent.click(screen.getByText("Pickup available"));
-
-    expect(push).toHaveBeenCalledWith({ pathname: "/(tabs)/requests", params: { tab: "mine" } });
-    await waitFor(() => {
-      expect(pushToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Couldn't update alerts" }),
-      );
-    });
-    // Marked read on tap, put back when the write failed.
-    expect(setQueryData).toHaveBeenCalledTimes(2);
   });
 });

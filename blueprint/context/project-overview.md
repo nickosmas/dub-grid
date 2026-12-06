@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 4d575372ae1044431bb84bce71cb9de7efe0dd23d68c706a24fb2f899e8b4836 -->
+<!-- blueprint:source-hash a6e47b93691a7f6d2aec0880165a145bf559b88df84a9d12b8427239adf583d2 -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 63,
-which are in progress.
+Items appear in build-plan order. Every item has shipped except 40, which is
+in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -95,7 +95,7 @@ which are in progress.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows what each field was, and shifts carry no change tags.
-- **63** (in progress) - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
+- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -110,12 +110,6 @@ physical-device pass**, is planned: it needs a physical iPhone and Android
 phone (Android evidence is mandatory) and is the only mobile evidence the 40e
 gate accepts. Simulator and emulator evidence (40e4a) is recorded but not
 counted.
-
-### In progress: item 63
-
-Alerts say what happened. 63a (the web Alerts page) and 63b (the web bell)
-have shipped; 63c (the pending count beside Dashboard) and 63d (mobile)
-follow.
 
 ## Product rules
 

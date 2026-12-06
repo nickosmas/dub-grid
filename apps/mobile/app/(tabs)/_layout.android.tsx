@@ -1,5 +1,6 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
+import { useNeedsYouCount } from "../../src/features/notifications/hooks/useNeedsYouCount";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
 import { useMobileColors } from "../../src/shared/providers/ThemeModeProvider";
 import { mobileText, mobileTypography } from "../../src/shared/theme/tokens";
@@ -14,6 +15,8 @@ const { Icon, Label } = NativeTabs.Trigger;
  */
 export default function TabsLayoutAndroid() {
   const gate = useTabsGate();
+  // Work waiting on you, on Home where it is done (item 63d).
+  const needsYou = useNeedsYouCount();
   const mobileColors = useMobileColors();
 
   if (gate.kind === "blocked") {
@@ -46,6 +49,11 @@ export default function TabsLayoutAndroid() {
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <Label>{tab.label}</Label>
           <Icon md={tab.material} />
+          {tab.name === "home" ? (
+            <NativeTabs.Trigger.Badge hidden={needsYou === 0}>
+              {String(needsYou)}
+            </NativeTabs.Trigger.Badge>
+          ) : null}
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

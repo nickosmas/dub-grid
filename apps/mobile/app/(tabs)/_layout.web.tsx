@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
+import { useNeedsYouCount } from "../../src/features/notifications/hooks/useNeedsYouCount";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
 import { useMobileColors } from "../../src/shared/providers/ThemeModeProvider";
 import { mobileText, mobileTypography } from "../../src/shared/theme/tokens";
@@ -14,6 +15,7 @@ export { TabsErrorBoundary as ErrorBoundary } from "../../src/shared/components/
 
 export default function TabsLayoutWeb() {
   const gate = useTabsGate();
+  const needsYou = useNeedsYouCount();
   const mobileColors = useMobileColors();
 
   if (gate.kind === "blocked") {
@@ -37,7 +39,14 @@ export default function TabsLayoutWeb() {
       }}
     >
       {visibleAppTabs(gate).map((tab) => (
-        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label }} />
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.label,
+            tabBarBadge: tab.name === "home" && needsYou > 0 ? needsYou : undefined,
+          }}
+        />
       ))}
     </Tabs>
   );

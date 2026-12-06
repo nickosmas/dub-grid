@@ -50,7 +50,7 @@ export function AlertsHeaderButton() {
       <View pointerEvents="none" style={styles.badge}>
         <NumericBadge
           count={unreadCount}
-          label={`${unreadCount} unread alerts`}
+          label={`${unreadCount} new alerts`}
           max={9}
           size="sm"
           tone="danger"

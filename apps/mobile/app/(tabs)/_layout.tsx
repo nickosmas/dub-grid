@@ -7,6 +7,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 const { Icon, Label } = NativeTabs.Trigger;
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
+import { useNeedsYouCount } from "../../src/features/notifications/hooks/useNeedsYouCount";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
 import { NativeTabBarPresenceProvider } from "../../src/shared/navigation/NativeTabBarPresence";
 import { useMobileColors, useThemeMode } from "../../src/shared/providers/ThemeModeProvider";
@@ -19,6 +20,8 @@ const WIDE_MIN_WIDTH = 744;
 
 export default function TabsLayout() {
   const gate = useTabsGate();
+  // Work waiting on you, on Home where it is done (item 63d).
+  const needsYou = useNeedsYouCount();
   const mobileColors = useMobileColors();
   const { resolvedTheme } = useThemeMode();
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
@@ -65,6 +68,11 @@ export default function TabsLayout() {
     <NativeTabs.Trigger key={tab.name} name={tab.name}>
       <Label>{tab.label}</Label>
       <Icon sf={tab.sf} />
+      {tab.name === "home" ? (
+        <NativeTabs.Trigger.Badge hidden={needsYou === 0}>
+          {String(needsYou)}
+        </NativeTabs.Trigger.Badge>
+      ) : null}
     </NativeTabs.Trigger>
   ));
 

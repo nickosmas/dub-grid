@@ -59,6 +59,11 @@ vi.mock("@/hooks", () => ({
   }),
 }));
 
+const fetchNeedsYouCount = vi.fn();
+vi.mock("@/features/dashboard/client", () => ({
+  fetchNeedsYouCount: (...args: unknown[]) => fetchNeedsYouCount(...args),
+}));
+
 vi.mock("@/components/AuthProvider", () => ({
   useAuth: () => ({ user: mockAuthUser, signOut: vi.fn(), isLoading: false }),
 }));
@@ -531,5 +536,33 @@ describe("Header Gridmaster button", () => {
     mockPermissions.isGridmaster = true;
     renderHeader(<Header />);
     expect(screen.getByRole("button", { name: /Gridmaster/i })).toBeInTheDocument();
+  });
+});
+
+describe("Header count beside Dashboard (item 63c)", () => {
+  it("shows the work waiting on you beside Dashboard, and nothing at zero", async () => {
+    mockAuthUser = { id: "u-1", email: "a@b.com" };
+    fetchNeedsYouCount.mockResolvedValue(3);
+    renderHeader(<Header />);
+    const dashboard = await screen.findByRole("link", { name: "Dashboard, 3 waiting on you" });
+    expect(dashboard.textContent).toContain("3");
+    expect(fetchNeedsYouCount).toHaveBeenCalledWith({
+      orgId: mockPermissions.orgId,
+      asUser: false,
+    });
+  });
+
+  it("asks as a user while a manager looks at the app as a user", async () => {
+    mockAuthUser = { id: "u-1", email: "a@b.com" };
+    mockPermissions.isUserViewActive = true;
+    fetchNeedsYouCount.mockResolvedValue(0);
+    renderHeader(<Header />);
+    await waitFor(() =>
+      expect(fetchNeedsYouCount).toHaveBeenCalledWith({
+        orgId: mockPermissions.orgId,
+        asUser: true,
+      }),
+    );
+    expect(screen.getByRole("link", { name: /^Dashboard$/ })).toBeInTheDocument();
   });
 });
