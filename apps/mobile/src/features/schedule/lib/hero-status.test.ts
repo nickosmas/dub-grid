@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getHeroStatus, heroStatusLabel, showsHeroStatus } from "./hero-status";
+import {
+  getHeroStatus,
+  getSegmentHeroStatuses,
+  heroStatusLabel,
+  showsHeroStatus,
+} from "./hero-status";
 
 const base = {
   isAbsence: false,
@@ -67,5 +72,45 @@ describe("getHeroStatus and the next shift", () => {
 
   it("says Upcoming while the next shift isn't known yet", () => {
     expect(getHeroStatus(shift("2026-12-20"))).toBe("upcoming");
+  });
+});
+
+describe("getSegmentHeroStatuses", () => {
+  const day = { date: "2026-12-01", todayDate: "2026-12-01" };
+  const double = [
+    { start: "07:00", end: "15:30" },
+    { start: "15:30", end: "00:00" },
+  ];
+
+  it("puts On duty on the running shift and Upcoming on the next", () => {
+    expect(getSegmentHeroStatuses({ ...day, segments: double, now: "10:00" })).toEqual([
+      "active",
+      "upcoming",
+    ]);
+    expect(getSegmentHeroStatuses({ ...day, segments: double, now: "18:00" })).toEqual([
+      "scheduled",
+      "active",
+    ]);
+  });
+
+  it("reads a break between the shifts as on duty for neither", () => {
+    const split = [
+      { start: "07:00", end: "11:00" },
+      { start: "15:00", end: "19:00" },
+    ];
+    expect(getSegmentHeroStatuses({ ...day, segments: split, now: "12:00" })).toEqual([
+      "scheduled",
+      "upcoming",
+    ]);
+  });
+
+  it("gives Upcoming to one shift only", () => {
+    expect(getSegmentHeroStatuses({ ...day, segments: double, now: "06:00" })).toEqual([
+      "upcoming",
+      "scheduled",
+    ]);
+    expect(
+      getSegmentHeroStatuses({ ...day, date: "2026-12-03", segments: double, now: "10:00" }),
+    ).toEqual(["upcoming", "scheduled"]);
   });
 });

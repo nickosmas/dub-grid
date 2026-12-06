@@ -1,7 +1,12 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
-import { heroStatusLabel, showsHeroStatus, type HeroStatus } from "../lib/hero-status";
+import {
+  getSegmentHeroStatuses,
+  heroStatusLabel,
+  showsHeroStatus,
+  type HeroStatus,
+} from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -343,35 +348,71 @@ export function HeroTimeAndProgress({
         </View>
       ) : null}
       {timing?.progress != null ? (
-        <View style={[styles.meHeroProgressTrack, sf?.progressTrack]}>
-          <AnimatedMeterFill
-            percent={Math.max(timing.progress, 0.08) * 100}
-            style={styles.meHeroProgressFill}
-          />
-        </View>
+        <HeroProgressBar progress={timing.progress} surface={surface} />
       ) : null}
     </>
   );
 }
 
-/** A shift card's status line on a white card, as Home's shift card draws it. */
-export function HeroStatusBadge({ status }: { status: HeroStatus }) {
+/** How far through a running shift is, as Home's shift card draws it. */
+export function HeroProgressBar({
+  progress,
+  surface = false,
+}: {
+  progress: number;
+  /** On a white card, as on Home and in the detail; otherwise the blue card. */
+  surface?: boolean;
+}) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const sf = useMemo(() => createHeroSurfaceStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const surfaceStyles = useMemo(
+    () => createHeroSurfaceStyles(mobileColors, isDark),
+    [mobileColors, isDark],
+  );
+
+  return (
+    <View
+      style={[styles.meHeroProgressTrack, surface && surfaceStyles.progressTrack]}
+      testID="shift-progress-bar"
+    >
+      <AnimatedMeterFill
+        percent={Math.max(progress, 0.08) * 100}
+        style={styles.meHeroProgressFill}
+      />
+    </View>
+  );
+}
+
+/** A shift card's status line, as Home's shift card draws it: on a white card, or on blue. */
+export function HeroStatusBadge({
+  status,
+  inverse = false,
+}: {
+  status: HeroStatus;
+  /** On the blue card rather than a white one. */
+  inverse?: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const surfaceStyles = useMemo(
+    () => createHeroSurfaceStyles(mobileColors, isDark),
+    [mobileColors, isDark],
+  );
+  const sf = inverse ? null : surfaceStyles;
   const dot =
     status === "active"
-      ? [styles.meHeroBadgeDotActive, sf.dotActive]
+      ? [styles.meHeroBadgeDotActive, sf?.dotActive]
       : status === "away"
-        ? [styles.meHeroBadgeDotMuted, sf.dotMuted]
-        : [styles.meHeroBadgeDotScheduled, sf.dotScheduled];
+        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
+        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
 
   return (
     <View style={styles.meHeroBadgeRow}>
       <View style={styles.meHeroBadge}>
         <View style={[styles.meHeroBadgeDot, dot]} />
-        <Text fit="compact" style={[styles.meHeroBadgeText, sf.badgeText]}>
+        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
           {heroStatusLabel(status)}
         </Text>
       </View>
@@ -814,21 +855,42 @@ export function MeHeroCard({
     ) : featuredItem.segment.isMentored ? (
       <MentoredPill />
     ) : null;
+  const statusBadge = badgeLabel ? (
+    <View style={styles.meHeroBadgeRow}>
+      <View style={styles.meHeroBadge}>
+        <View style={[styles.meHeroBadgeDot, badgeDotStyle]} />
+        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
+          {badgeLabel}
+        </Text>
+      </View>
+    </View>
+  ) : null;
+  // Two shifts each carry their own status, so the card says which is on
+  // duty: the featured shift keeps the card's, the others get theirs.
+  const splitStatuses = isSplitDay
+    ? getSegmentHeroStatuses({
+        segments: splitSegments.map((segment) => ({
+          start: getSegmentStartTime(segment),
+          end: getSegmentEndTime(segment),
+        })),
+        date: featuredItem.date,
+        todayDate: currentDate,
+        now: currentTime,
+      })
+    : [];
+  const getListedSegmentStatus = (segment: MobileScheduleEntrySegment): HeroStatus | null => {
+    const index = splitSegments.indexOf(segment);
+    const found = index >= 0 ? splitStatuses[index] : undefined;
+    if (!found) return null;
+    const own = found === "upcoming" && status === "upcoming" ? "scheduled" : found;
+    return showsHeroStatus(own) ? own : null;
+  };
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {badgeLabel || heroDateParts || shouldShowShiftName ? (
+      {(badgeLabel && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
         <View style={styles.meHeroHeader}>
           <View style={styles.meHeroHeaderCopy}>
-            {badgeLabel ? (
-              <View style={styles.meHeroBadgeRow}>
-                <View style={styles.meHeroBadge}>
-                  <View style={[styles.meHeroBadgeDot, badgeDotStyle]} />
-                  <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
-                    {badgeLabel}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
+            {isSplitDay ? null : statusBadge}
             {isSplitDay ? (
               <>
                 <Text style={[styles.meHeroTitle, sf?.primary]}>{`${splitShiftCount} shifts`}</Text>
@@ -862,6 +924,7 @@ export function MeHeroCard({
       {isSplitDay ? <View style={[styles.meHeroDayRule, sf?.rule]} /> : null}
       {isSplitDay ? (
         <View style={styles.meHeroShiftGroup}>
+          {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
           </View>
@@ -921,6 +984,12 @@ export function MeHeroCard({
               isMentored={segment.isMentored === true}
             />
           )}
+          renderSegmentHeader={(segment) => {
+            const segmentStatus = getListedSegmentStatus(segment);
+            return segmentStatus ? (
+              <HeroStatusBadge inverse={!surface} status={segmentStatus} />
+            ) : null;
+          }}
           getSegmentTimingLabel={(segment) =>
             getHeroTiming(
               featuredItem.entry,

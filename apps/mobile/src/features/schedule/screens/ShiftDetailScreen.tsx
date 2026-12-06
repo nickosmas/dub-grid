@@ -22,6 +22,7 @@ import {
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import {
   getSegmentScheduleNotes,
+  HeroProgressBar,
   HeroStatusBadge,
   HeroTimeAndProgress,
 } from "../components/MyScheduleSections";
@@ -31,7 +32,12 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
-import { getHeroStatus, showsHeroStatus } from "../lib/hero-status";
+import {
+  getHeroStatus,
+  getSegmentHeroStatuses,
+  showsHeroStatus,
+  type HeroStatus,
+} from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { requestHomePick } from "../lib/home-pick";
 import {
@@ -852,6 +858,20 @@ export default function ShiftDetailScreen({
     : "";
   const splitSegments = shiftEntry ? getSplitShiftSegmentsForEntry(shiftEntry) : [];
   const hasSplitShift = splitSegments.length > 1;
+  // Two shifts each carry their own status, so the card says which is on duty.
+  const segmentStatuses =
+    shiftEntry && hasSplitShift
+      ? getSegmentHeroStatuses({
+          segments: shiftSegments.map((segment) => ({
+            start: getSegmentStartTime(segment),
+            end: getSegmentEndTime(segment),
+          })),
+          date: shiftEntry.date,
+          todayDate: todayDateKey,
+          now: getCurrentDateTimeParts(timeZone).timeKey,
+          nextShift: isOwnShift ? nextShift : undefined,
+        })
+      : [];
   const shiftmateSegmentGroups = useMemo(
     () => (hasSplitShift ? buildShiftmateSegmentGroups(shiftEntry, scheduleEntries) : []),
     [hasSplitShift, scheduleEntries, shiftEntry],
@@ -1519,7 +1539,7 @@ export default function ShiftDetailScreen({
               <View style={styles.detailSummaryContent}>
                 <View style={styles.detailHeroHeader}>
                   <View style={styles.detailHeroCopy}>
-                    {detailStatus && showsHeroStatus(detailStatus) ? (
+                    {detailStatus && !hasSplitShift && showsHeroStatus(detailStatus) ? (
                       <HeroStatusBadge status={detailStatus} />
                     ) : null}
                     {shouldShowDetailTitle ? (
@@ -1566,6 +1586,10 @@ export default function ShiftDetailScreen({
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
+                  getSegmentStatus={(_segment, index) => {
+                    const status = segmentStatuses[index];
+                    return status && showsHeroStatus(status) ? status : null;
+                  }}
                   now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
                   renderSegmentActions={
                     canCreateRequestsForShift
@@ -2626,12 +2650,15 @@ function SwapOptionCard({
 
 function ShiftEntrySegmentList({
   entry,
+  getSegmentStatus,
   now,
   renderSegmentActions,
   suppressCountAccessibilityLabel = false,
   variant,
 }: {
   entry: MobileScheduleEntry;
+  /** A shift's own On duty or Upcoming above its name; its bar runs while on duty. */
+  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => HeroStatus | null;
   /** The org's date and time: each shift of the day counts down to its own start. */
   now?: { date: string; time: string };
   /** A shift's own Drop shift | Swap, under its lines. */
@@ -2665,13 +2692,29 @@ function ShiftEntrySegmentList({
           isMentored={segment.isMentored === true}
         />
       )}
-      renderSegmentFooter={(segment) => {
+      renderSegmentHeader={(segment, index) => {
+        const status = getSegmentStatus?.(segment, index) ?? null;
+        return status ? <HeroStatusBadge status={status} /> : null;
+      }}
+      renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);
         const notes = variant === "detail" ? getSegmentScheduleNotes(entry, segment) : [];
         const actions = renderSegmentActions?.(segment) ?? null;
-        return stretches || notes.length > 0 || actions ? (
+        const progress =
+          now && getSegmentStatus?.(segment, index) === "active"
+            ? (getHeroTiming(
+                entry,
+                getSegmentStartTime(segment),
+                getSegmentEndTime(segment),
+                "active",
+                now.date,
+                now.time,
+              )?.progress ?? null)
+            : null;
+        return progress != null || stretches || notes.length > 0 || actions ? (
           <>
-            {stretches ? <CallOffBar stretches={stretches} /> : null}
+            {progress != null ? <HeroProgressBar progress={progress} surface /> : null}
+            {stretches ? <CallOffBar live={progress != null} stretches={stretches} /> : null}
             {notes.length > 0 ? <ScheduleNoteLabels notes={notes} textVariant="body" /> : null}
             {actions}
           </>
