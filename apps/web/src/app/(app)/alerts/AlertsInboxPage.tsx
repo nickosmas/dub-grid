@@ -148,13 +148,19 @@ export function InboxView({
   /** Looking at the page counts as seeing everything on it. */
   const markSeen = useCallback(async () => {
     if (document.visibilityState === "hidden") return;
-    const unread = notificationsRef.current.filter((n) => !n.readAt).map((n) => n.id);
+    const unread = notificationsRef.current.filter((n) => !n.readAt);
     if (unread.length === 0) return;
-    setFreshIds((prev) => new Set([...prev, ...unread]));
+    setFreshIds((prev) => new Set([...prev, ...unread.map((n) => n.id)]));
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+    // Mark all skips archived alerts, and one archived unread on the phone
+    // would otherwise keep its dot here for good.
+    const archived = unread.filter((n) => n.archivedAt).map((n) => n.id);
     try {
-      await markAllNotificationsRead();
+      await Promise.all([
+        markAllNotificationsRead(),
+        archived.length > 0 ? markNotificationsRead(archived) : Promise.resolve(),
+      ]);
       refreshBell();
     } catch {
       // The dots still show; the bell catches up on the next visit.

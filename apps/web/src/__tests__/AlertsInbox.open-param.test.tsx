@@ -209,6 +209,19 @@ describe("InboxView list", () => {
     expect(seen.getAttribute("aria-label")).not.toMatch(/\(new\)/);
   });
 
+  it("marks an alert archived unread on the phone by id, since mark all skips archived ones", async () => {
+    searchNotifications.mockResolvedValue(
+      page([
+        ON_PAGE,
+        alert("arch", "Archived unread", null, { archivedAt: "2026-09-19T00:00:00.000Z" }),
+      ]),
+    );
+    await renderInbox({ navigate: vi.fn() });
+
+    await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalledTimes(1));
+    expect(markNotificationsRead).toHaveBeenCalledWith(["arch"]);
+  });
+
   it("marks nothing when everything was already seen", async () => {
     searchNotifications.mockResolvedValue(page([ARCHIVED]));
     await renderInbox({ navigate: vi.fn() });
