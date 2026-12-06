@@ -2000,7 +2000,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-footer-bar {
   flex: 0 0 auto;
   padding: 12px var(--dg-footer-bar-px, 20px);
-  border-top: 1px solid var(--dg-color-border-light);
+  border-top: 1px solid var(--dg-color-surface-footer-rule, var(--dg-color-border-light));
   background: var(--dg-color-surface-footer);
 }
 /* For a row that ends a padded card body it doesn't own, reaching out to the
@@ -2080,7 +2080,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin-top: -17px;
   padding: 12px var(--dg-unsaved-bar-host-px, 20px);
   border: 1px solid var(--dg-color-border);
-  border-top-color: var(--dg-color-border-light);
+  border-top-color: var(--dg-color-surface-footer-rule, var(--dg-color-border-light));
   border-radius: 0 0 var(--dg-unsaved-bar-radius) var(--dg-unsaved-bar-radius);
   background: var(--dg-color-surface-footer);
   box-shadow: var(--dg-unsaved-bar-host-shadow, none);
@@ -2143,7 +2143,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   flex: 0 0 auto;
   margin: 0 calc(-1 * var(--dg-modal-px));
   padding: 12px var(--dg-modal-px);
-  border-top: 1px solid var(--dg-color-border-light);
+  border-top: 1px solid var(--dg-color-surface-footer-rule, var(--dg-color-border-light));
   border-radius: 0 0 calc(var(--dg-radius-xl) - 1px) calc(var(--dg-radius-xl) - 1px);
   background: var(--dg-color-surface-footer);
 }

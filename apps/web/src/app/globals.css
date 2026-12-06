@@ -491,7 +491,8 @@
   --dg-color-surface: #121214;
   --dg-color-surface-alt: #0a0a0b;
   --dg-color-surface-hover: #1c1c1f;
-  --dg-color-surface-footer: #17171a;
+  --dg-color-surface-footer: #26262b;
+  --dg-color-surface-footer-rule: #3f3f46;
   --dg-color-surface-editor: #151517;
   --dg-color-field: #0a0a0b;
   --dg-color-bg-secondary: #1c1c1f;
@@ -499,7 +500,7 @@
      segment takes a lighter step of its own to read as raised. */
   --dg-segment-thumb: #2c2c31;
   --dg-segment-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --dg-color-row-alt: #0a0a0b;
+  --dg-color-row-alt: #1c1c20;
   --dg-color-row-hover: #1c1c1f;
   --dg-color-border: #2e2e33;
   --dg-color-border-light: #2a2a2f;
