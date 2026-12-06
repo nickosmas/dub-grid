@@ -1450,7 +1450,7 @@
   - [x] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
         the new-since-last-look dot; Show older; shift changes open to Before
         and After in place.
-  - [ ] 63b. **Web bell** - the count is what's new since you last opened
+  - [x] 63b. **Web bell** - the count is what's new since you last opened
         it; the menu shows the latest alerts and View all alerts, with no
         Mark all read.
   - [ ] 63c. **Pending count** - one shared count of what needs you, from
