@@ -21,6 +21,8 @@ export interface NotificationSearchParams {
   category?: string | null;
   priority?: NotificationPriority | null;
   includeArchived?: boolean;
+  /** "all" lists archived and unarchived alerts together; it wins over includeArchived. */
+  archived?: "all";
   search?: string | null;
   sort?: "asc" | "desc";
   facets?: boolean;

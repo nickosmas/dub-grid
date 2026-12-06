@@ -1434,3 +1434,30 @@
       Scheduled status, the What changed button, the stack icon and removed
       shifts on Home go; the status line reads only Upcoming, On duty or
       Away. Design: "Schedule changes, from first principles" canvas.
+- [ ] 63. **Alerts say what happened** - the alerts page stops reading like
+      mail. It lists what happened, newest first, grouped Today, Yesterday
+      and Earlier, each row going to its subject, with shift changes opening
+      to Before and After; requests arrive as alerts and open the request.
+      A dot marks what's new since your last look and clears by itself. Show
+      older pages back through the 180 days alerts are kept. Inbox /
+      Archived, the read filter, search, category, priority, sort,
+      select-all with bulk actions, Mark all read, and archive or mark unread
+      on each row go. Two counts with two jobs: the bell counts what's new
+      and clears when opened; pending work is counted beside Dashboard in
+      the web nav and on the mobile Home tab, and drops only when answered.
+      For staff the pending count is only swaps waiting on their answer.
+      Owner decisions, 2026-12-05.
+  - [x] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
+        the new-since-last-look dot; Show older; shift changes open to Before
+        and After in place.
+  - [ ] 63b. **Web bell** - the count is what's new since you last opened
+        it; the menu shows the latest alerts and View all alerts, with no
+        Mark all read.
+  - [ ] 63c. **Pending count** - one shared count of what needs you, from
+        the same builder as the Dashboard's queue (moved out of
+        `ActionQueueCard.tsx` into a shared package), shown beside Dashboard
+        in the web nav. Managers: requests to approve, urgent open shifts and
+        unpublished changes; staff: swaps waiting on their answer.
+  - [ ] 63d. **Mobile** - the Alerts screen gets the same grouped list and
+        dot, the header bell counts what's new, and the Home tab badge counts
+        what needs you.

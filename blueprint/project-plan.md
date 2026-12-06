@@ -200,6 +200,13 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   the shift detail does. Managers see their own week and their team's on one
   screen. A 2 Weeks | Month switch shows the month as the open iPhone Duo
   does, with a day's shift card in a popup (owner, 2026-12-02).
+- Alerts say what happened (owner, 2026-12-05): the alerts page lists only
+  what happened, with no actions, filters, search or archive; Needs you
+  never appears there. The bell counts what's new and clears when opened;
+  pending work is counted beside Dashboard on web and on the mobile Home tab
+  and drops only when answered (for staff, only swaps waiting on their
+  answer). Security notices are ordinary alerts. Alerts keep their 180-day
+  history with Show older.
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their

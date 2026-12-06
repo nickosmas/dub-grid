@@ -168,7 +168,11 @@ test.describe("role variance: gridmaster impersonation", () => {
         },
         { path: "/profile", finalUrl: /\/profile/ },
         { path: "/reports", finalUrl: /\/dashboard$/ },
-        { path: "/alerts", finalUrl: /\/alerts$/, marker: (p) => p.getByText("Inbox") },
+        {
+          path: "/alerts",
+          finalUrl: /\/alerts$/,
+          marker: (p) => p.getByRole("heading", { name: "Alerts", exact: true }),
+        },
         // The proxy gates by the DB-verified target role (user), so the
         // admin-tier settings redirect applies to the gridmaster's own session.
         { path: "/settings", finalUrl: /\/schedule$/ },

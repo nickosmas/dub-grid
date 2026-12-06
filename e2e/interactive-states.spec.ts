@@ -46,19 +46,12 @@ const CASES: SelectedCase[] = [
     // text, so colour is the property the two rules actually contend over.
     property: "color",
   },
-  {
-    name: "span tab (alerts, light variant)",
-    route: "/alerts",
-    group: ".dg-span-tab",
-    selected: ".dg-span-tab.active",
-    property: "color",
-  },
 ];
 
 /** Routes that must contribute at least one measured case between them. */
 const ROUTES = [...new Set(CASES.map((testCase) => testCase.route))];
 
-const MINIMUM_CASES_MEASURED = 3;
+const MINIMUM_CASES_MEASURED = 2;
 
 async function styleOf(locator: Locator, property: string): Promise<string> {
   return locator.evaluate(
@@ -74,7 +67,7 @@ async function unhover(page: Page): Promise<void> {
 }
 
 test.describe("interactive states", () => {
-  // Signing in, then three routes hovered twice each with a settle between:
+  // Signing in, then two routes hovered twice each with a settle between:
   // well past the default budget on a cold development server.
   test.describe.configure({ timeout: 180_000 });
 

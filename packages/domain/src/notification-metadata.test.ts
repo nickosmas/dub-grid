@@ -85,3 +85,21 @@ describe("extractNotificationAction", () => {
     expect(extractNotificationAction(null)).toBeNull();
   });
 });
+
+describe("a shift change alert's days", () => {
+  const shiftChange = {
+    date: "2026-10-22",
+    dates: ["2026-10-22"],
+    publishHistoryId: "h-1",
+    changes: [{ date: "2026-10-22", change: { kind: "changed" } }],
+  };
+
+  it("never print as a detail line for either audience", () => {
+    for (const audience of ["org", "platform"] as const) {
+      const labels = formatNotificationMetadata(shiftChange, { audience }).map(
+        (entry) => entry.label,
+      );
+      expect(labels).not.toContain("Changes");
+    }
+  });
+});
