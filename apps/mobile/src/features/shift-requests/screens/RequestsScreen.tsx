@@ -1415,6 +1415,8 @@ function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   return (
     <EmptyStateCard
       actionLabel="See past requests"
+      // It points elsewhere rather than asking for an action: a link.
+      actionVariant="link"
       body={state.body}
       fillScreen
       onAction={() => router.push("/(tabs)/requests/history")}
