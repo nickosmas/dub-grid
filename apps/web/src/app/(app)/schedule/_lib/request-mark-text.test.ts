@@ -77,7 +77,7 @@ function request(overrides: Partial<ShiftRequest>): ShiftRequest {
 }
 
 /** The text for each day the request marks, keyed by cell or open shift. */
-function texts(req: ShiftRequest) {
+function texts(req: ShiftRequest, viewerEmpId: string | null = null) {
   const marks = buildRequestMarks([req]);
   const out: Record<string, ReturnType<typeof describeRequestMark>> = {};
   for (const [key, list] of marks.byCell) {
@@ -86,6 +86,7 @@ function texts(req: ShiftRequest) {
       request: req,
       resolvers,
       timeZone: "America/Los_Angeles",
+      viewerEmpId,
     });
   }
   for (const [key, mark] of marks.byOpenShift) {
@@ -94,6 +95,7 @@ function texts(req: ShiftRequest) {
       request: req,
       resolvers,
       timeZone: "America/Los_Angeles",
+      viewerEmpId,
     });
   }
   return out;
@@ -239,5 +241,31 @@ describe("describeRequestMark", () => {
     expect(out[T]?.body).toBe(
       "Thomas would work Evening Shift · Supervisor · Skilled Nursing · Thu 3:30 PM - Fri 12:00 AM (8.5 hrs).",
     );
+  });
+
+  it("calls the viewer you on every row the request marks", () => {
+    const req = request({ ...thomas, absenceTypeId: 4 });
+    const asker = texts(req, "laura");
+    expect(asker[L]).toMatchObject({
+      status: "Asked Thomas Crawford to pick up · waiting for Thomas",
+      body: "If accepted and approved, Thomas works your Day Shift · Supervisor and you're Off.",
+    });
+    expect(asker[T]).toMatchObject({
+      status: "Asked by you to pick up · waiting for Thomas",
+      body: `If accepted and approved, Thomas works your ${DAY_FULL} and you're Off.`,
+    });
+    const target = texts(req, "thomas");
+    expect(target[L]).toMatchObject({
+      status: "Asked you to pick up · waiting for you",
+      body: "If accepted and approved, you work Laura's Day Shift · Supervisor and Laura is Off.",
+    });
+    expect(texts({ ...req, status: "pending_approval" }, "laura")[T]?.status).toBe(
+      "Picking up your shift · awaiting approval",
+    );
+  });
+
+  it("leaves names alone for someone the request doesn't involve", () => {
+    const req = request({ ...thomas, absenceTypeId: 4 });
+    expect(texts(req, "boss")).toEqual(texts(req));
   });
 });
