@@ -34,11 +34,6 @@ vi.mock("../features/notifications/hooks/usePushResponseHandler", () => ({
   usePushResponseHandler: vi.fn(),
 }));
 
-const needsYou = vi.hoisted(() => ({ count: 0 }));
-vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
-  useNeedsYouCount: () => needsYou.count,
-}));
-
 vi.mock("expo-router", async () => {
   const React = await import("react");
 
@@ -109,12 +104,11 @@ describe("TabsLayoutWeb", () => {
     expect(screen.queryByText(/alerts/i)).not.toBeInTheDocument();
   });
 
-  it("badges Home with the work waiting on you", () => {
-    needsYou.count = 3;
+  // Tab bar items never carry a count badge (owner, 2026-12-06).
+  it("puts no badge on any tab", () => {
     render(<TabsLayoutWeb />);
-    expect(screen.getByText("home:Home:badge:3")).toBeInTheDocument();
-    expect(screen.getByText("people:People")).toBeInTheDocument();
-    needsYou.count = 0;
+    expect(screen.getByText("home:Home")).toBeInTheDocument();
+    expect(screen.queryByText(/badge:/)).not.toBeInTheDocument();
   });
 
   it("hides the Schedule tab when the gate withholds team schedule access", () => {

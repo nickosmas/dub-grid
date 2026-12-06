@@ -95,7 +95,7 @@ in progress.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows what each field was, and shifts carry no change tags.
-- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard and on the mobile Home tab.
+- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -242,10 +242,12 @@ one it names.
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
 - Two counts, two jobs: the bell counts what's new and clears when opened;
-  pending work is counted beside Dashboard on web and on the mobile Home tab
-  and drops only when answered. Managers count requests to approve, urgent
-  open shifts and unpublished changes; staff count only swaps waiting on
-  their answer (2026-12-05).
+  pending work is counted beside Dashboard on web and drops only when
+  answered. Managers count requests to approve, urgent open shifts and
+  unpublished changes; staff count only swaps waiting on their answer
+  (2026-12-05).
+- Tab bar items never carry a count badge, on any platform (owner,
+  2026-12-06, replacing 63d's Home tab badge).
 
 ### Schedule changes (item 62)
 

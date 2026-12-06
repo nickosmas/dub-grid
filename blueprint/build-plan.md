@@ -1444,7 +1444,8 @@
       select-all with bulk actions, Mark all read, and archive or mark unread
       on each row go. Two counts with two jobs: the bell counts what's new
       and clears when opened; pending work is counted beside Dashboard in
-      the web nav and on the mobile Home tab, and drops only when answered.
+      the web nav, and drops only when answered. Tab bar items never carry
+      a count badge (owner, 2026-12-06).
       For staff the pending count is only swaps waiting on their answer.
       Owner decisions, 2026-12-05.
   - [x] 63a. **Web Alerts page** - the grouped list replaces the toolbar;
@@ -1459,5 +1460,5 @@
         in the web nav. Managers: requests to approve, urgent open shifts and
         unpublished changes; staff: swaps waiting on their answer.
   - [x] 63d. **Mobile** - the Alerts screen gets the same grouped list and
-        dot, the header bell counts what's new, and the Home tab badge counts
-        what needs you.
+        dot, and the header bell counts what's new. Its Home tab badge was
+        removed (fix/no-tab-bar-badges, 2026-12-06).

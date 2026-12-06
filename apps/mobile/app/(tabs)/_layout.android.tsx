@@ -1,6 +1,5 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
-import { useNeedsYouCount } from "../../src/features/notifications/hooks/useNeedsYouCount";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
 import { useMobileColors } from "../../src/shared/providers/ThemeModeProvider";
 import { mobileText, mobileTypography } from "../../src/shared/theme/tokens";
@@ -15,8 +14,6 @@ const { Icon, Label } = NativeTabs.Trigger;
  */
 export default function TabsLayoutAndroid() {
   const gate = useTabsGate();
-  // Work waiting on you, on Home where it is done (item 63d).
-  const needsYou = useNeedsYouCount();
   const mobileColors = useMobileColors();
 
   if (gate.kind === "blocked") {
@@ -26,7 +23,6 @@ export default function TabsLayoutAndroid() {
   return (
     <NativeTabs
       backgroundColor={mobileColors.surface}
-      badgeBackgroundColor={mobileColors.danger}
       iconColor={{ default: mobileColors.textSubtle, selected: mobileColors.brand }}
       indicatorColor={mobileColors.brandSoft}
       // Material 3's label: 12sp medium, the same weight selected or not.
@@ -49,10 +45,6 @@ export default function TabsLayoutAndroid() {
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <Label>{tab.label}</Label>
           <Icon md={tab.material} />
-          {/* A Badge with a value shows it even when hidden, so at zero it gets none. */}
-          {tab.name === "home" && needsYou > 0 ? (
-            <NativeTabs.Trigger.Badge>{String(needsYou)}</NativeTabs.Trigger.Badge>
-          ) : null}
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

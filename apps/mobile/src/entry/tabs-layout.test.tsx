@@ -43,11 +43,6 @@ vi.mock("expo-router", async () => {
   };
 });
 
-const needsYou = vi.hoisted(() => ({ count: 0 }));
-vi.mock("../features/notifications/hooks/useNeedsYouCount", () => ({
-  useNeedsYouCount: () => needsYou.count,
-}));
-
 vi.mock("expo-router/unstable-native-tabs", async () => {
   const React = await import("react");
 
@@ -228,14 +223,8 @@ describe("TabsLayout", () => {
     expect(nativeTabsLabelStyles.at(-1)).toEqual(nativeTabsLabelStyles.at(-2));
   });
 
-  // Work waiting on you is counted on Home, where it is done (item 63d).
-  it("badges Home with the work waiting on you, and nothing at zero", () => {
-    needsYou.count = 2;
-    const { unmount } = render(<TabsLayout />);
-    expect(screen.getAllByText("badge:2")).toHaveLength(1);
-    unmount();
-
-    needsYou.count = 0;
+  // Tab bar items never carry a count badge (owner, 2026-12-06).
+  it("puts no badge on any tab", () => {
     render(<TabsLayout />);
     expect(screen.queryByText(/badge:/)).not.toBeInTheDocument();
   });
