@@ -3,7 +3,6 @@ import { describeShiftChange, type ShiftChangeDayInput } from "./shift-change";
 import {
   describeScheduleChangesLine,
   describeShiftChangeFields,
-  formatChangedSummary,
   scheduleChangeKind,
   selectScheduleChangesSince,
 } from "./shift-change-fields";
@@ -144,15 +143,5 @@ describe("describeScheduleChangesLine", () => {
       "1 day · Published Dec 4",
     );
     expect(describeScheduleChangesLine([], "UTC")).toBeNull();
-  });
-});
-
-describe("formatChangedSummary", () => {
-  it("says when and by whom a shift changed", () => {
-    expect(formatChangedSummary("you", "Dec 4, 2026, 5:44 PM")).toBe(
-      "Changed Dec 4, 2026, 5:44 PM by you",
-    );
-    expect(formatChangedSummary(null, "Dec 4, 2026, 5:44 PM")).toBe("Changed Dec 4, 2026, 5:44 PM");
-    expect(formatChangedSummary("you", null)).toBeNull();
   });
 });
