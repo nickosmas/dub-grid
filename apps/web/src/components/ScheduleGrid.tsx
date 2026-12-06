@@ -50,6 +50,7 @@ import {
   publishChangeHasStates,
 } from "@/lib/shift-change-web";
 import { formatDateKey } from "@/lib/utils";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   computeDailyTallies,
   resolveRequirementByAssignment,
@@ -747,6 +748,7 @@ const SHIFT_DETAIL_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
 function ShiftDetailHoverCard({
   enabled,
   employeeName,
+  isViewer = false,
   date,
   entries,
   indicators,
@@ -762,6 +764,8 @@ function ShiftDetailHoverCard({
 }: {
   enabled: boolean;
   employeeName: string;
+  /** The signed-in person's own row, marked "You" beside the name. */
+  isViewer?: boolean;
   date: Date;
   entries: ShiftDetailEntry[];
   indicators: string[];
@@ -850,7 +854,33 @@ function ShiftDetailHoverCard({
                 borderRadius: "var(--dg-radius-sm)",
               }}
             >
-              <div style={{ fontSize: "var(--dg-fs-label)", fontWeight: 700 }}>{employeeName}</div>
+              <div
+                data-shift-detail-name
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  minWidth: 0,
+                  fontSize: "var(--dg-fs-label)",
+                  fontWeight: 700,
+                }}
+              >
+                <span
+                  style={{
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {employeeName}
+                </span>
+                {isViewer ? (
+                  <StatusPill variant="category" className="shrink-0">
+                    You
+                  </StatusPill>
+                ) : null}
+              </div>
               <div
                 style={{
                   marginTop: 2,
@@ -3896,6 +3926,7 @@ const SectionBlock = memo(function SectionBlock({
                                           <ShiftDetailHoverCard
                                             enabled={showShiftDetailHoverCards}
                                             employeeName={getEmployeeDisplayName(emp)}
+                                            isViewer={isCurrentUser}
                                             date={date}
                                             entries={hoverDetailEntries}
                                             indicators={hoverIndicatorNames}
@@ -4374,6 +4405,7 @@ const SectionBlock = memo(function SectionBlock({
                                         <ShiftDetailHoverCard
                                           enabled={showShiftDetailHoverCards}
                                           employeeName={getEmployeeDisplayName(emp)}
+                                          isViewer={isCurrentUser}
                                           date={date}
                                           entries={hoverDetailEntries}
                                           indicators={hoverIndicatorNames}
@@ -5226,6 +5258,7 @@ const SectionBlock = memo(function SectionBlock({
                                     <ShiftDetailHoverCard
                                       enabled={showShiftDetailHoverCards}
                                       employeeName={getEmployeeDisplayName(emp)}
+                                      isViewer={isCurrentUser}
                                       date={date}
                                       entries={deletedHoverEntries}
                                       indicators={hoverIndicatorNames}
@@ -5267,6 +5300,7 @@ const SectionBlock = memo(function SectionBlock({
                                 <ShiftDetailHoverCard
                                   enabled={showShiftDetailHoverCards}
                                   employeeName={getEmployeeDisplayName(emp)}
+                                  isViewer={isCurrentUser}
                                   date={date}
                                   entries={[
                                     {

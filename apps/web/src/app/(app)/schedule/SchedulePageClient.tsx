@@ -4519,6 +4519,7 @@ function SchedulerContent({
                   request,
                   resolvers: requestMarkResolvers,
                   timeZone: org?.timezone ?? null,
+                  viewerEmpId: currentEmpId,
                 }),
               },
             ]
@@ -4539,7 +4540,13 @@ function SchedulerContent({
       ].sort((left, right) => left - right);
       return { waitingOn, requests, wouldGetAssignmentIds, affectedSegmentIndexes };
     },
-    [org?.timezone, requestMarkResolvers, segmentCompatibility, shiftRequests.requests],
+    [
+      currentEmpId,
+      org?.timezone,
+      requestMarkResolvers,
+      segmentCompatibility,
+      shiftRequests.requests,
+    ],
   );
 
   /** The waiting requests on a day: its corner fold and hover lines. */
