@@ -162,34 +162,16 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(defaultHomeCardDate([night], ME, TODAY, at(2, 0))).toBe("2026-11-30");
   });
 
-  it("tags no published change, says what each field was, and leaves a removed shift off", () => {
+  it("tags no published change, says nothing of what it was, and leaves a removed shift off", () => {
     const previous = { before: "Day Shift" };
-    const changed = card([
-      item({
-        changeKind: "modified",
-        previous,
-        isMentored: true,
-        fields: {
-          fields: [
-            { key: "shift", now: "Day Shift", was: "Evening Shift" },
-            { key: "time", now: "7:00 AM - 3:00 PM", was: "3:00 PM - 11:00 PM" },
-            { key: "job", now: "Charge Nurse", was: "Caregiver" },
-          ],
-          wasSummary: null,
-        },
-      }),
-    ]).shifts[0];
-    // A publish's change is news on Home, not a tag (item 62).
+    const changed = card([item({ changeKind: "modified", previous, isMentored: true })]).shifts[0];
+    // A publish's change is news on Home, told once in What changed (item 62).
     expect(changed.change).toBeNull();
     expect(changed.previous).toBe(previous);
-    expect(changed.wasName).toBe("Evening Shift");
-    expect(changed.wasTime).toBe("3:00 PM - 11:00 PM");
+    expect(changed).not.toHaveProperty("wasName");
+    expect(changed).not.toHaveProperty("wasTime");
     expect(changed.facts).toContainEqual({ label: "Training", value: "Mentored" });
-    expect(changed.facts).toContainEqual({
-      label: "Job",
-      value: "Certified Nursing Assistant",
-      was: "Caregiver",
-    });
+    expect(changed.facts).toContainEqual({ label: "Job", value: "Certified Nursing Assistant" });
     expect(card([item({ changeKind: "new" })]).shifts[0].change).toBeNull();
     // A removed shift is told in What changed, not shown.
     expect(

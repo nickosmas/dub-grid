@@ -73,7 +73,6 @@ import {
   type MobileUpdateShiftRequestBody,
   MOBILE_REQUEST_TIMEOUT_MS,
   scheduleChangesResponseSchema,
-  needsYouResponseSchema,
 } from "@dubgrid/contracts";
 import {
   ApiResponseError,
@@ -953,16 +952,6 @@ export function getScheduleChanges(accessToken: string, signal?: AbortSignal) {
     accessToken,
     { method: "GET", signal },
     (value) => scheduleChangesResponseSchema.parse(value),
-  );
-}
-
-/** How much work waits on you, for the Home tab badge (item 63d). */
-export function getNeedsYouCount(accessToken: string, signal?: AbortSignal) {
-  return mobileApiRequest(
-    "/api/mobile/v1/me/needs-you",
-    accessToken,
-    { method: "GET", signal },
-    (value) => needsYouResponseSchema.parse(value),
   );
 }
 
