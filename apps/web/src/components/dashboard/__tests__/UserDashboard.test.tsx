@@ -2024,9 +2024,9 @@ describe("UserDashboard schedule notes", () => {
       expect(
         within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?$/),
       ).toHaveLength(1);
-      // Under "Shift note", no icon, a dot in each note's colour.
+      // Spelled out: no icon and no dots, which stay on the schedule grid.
       const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
-      expect(marks).toHaveLength(2);
+      expect(marks).toHaveLength(0);
       expect(noteLines.some((line) => line.querySelector("svg"))).toBe(false);
       expect(noteLines.every((line) => /^Shift note:/.test(line.textContent ?? ""))).toBe(true);
     } finally {
