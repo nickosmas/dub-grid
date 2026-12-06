@@ -7,6 +7,7 @@ import { AnimatedListItem } from "../../../shared/motion/AnimatedListItem";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { Screen, type ScreenScrollHandle } from "../../../shared/components/Screen";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
+import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { queryClient } from "../../../shared/lib/query-client";
@@ -34,7 +35,7 @@ import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
-import { usePrefetchAdjacentDashboardWeeks } from "../hooks/usePrefetchAdjacentDashboardWeeks";
+import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DashboardHeroCard } from "../components/DashboardHeroCard";
@@ -167,21 +168,29 @@ export function AdminHomeScreen() {
     isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading || mine.isLoading,
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
-  // A week change keeps the previous week's cards on screen, undimmed, with a
-  // small spinner beside the header's week until the new one lands, instead
-  // of locking the stepper or dropping to a skeleton. Placeholder data is
-  // exactly that state, the other week still on screen while this one loads;
-  // a background refetch of the week already shown, from a pull or a realtime
-  // nudge, is not.
-  const isRefetching = dashboardQuery.isPlaceholderData || mine.isPlaceholderData;
-  // The weeks either side are fetched shortly after this one, so the stepper
-  // usually finds them in cache and moves without a spinner.
-  usePrefetchAdjacentDashboardWeeks({
+  // A week change holds the previous week's data as a placeholder until every
+  // read of the new one lands. None of it is shown: the old week's shifts
+  // under the new week's dates read as this week's, and reads landing one by
+  // one flashed an empty state beside a week list. The view's cards give way
+  // to a blank beat, then a skeleton, and the week appears whole; the header
+  // keeps its dates with a spinner. A background refetch of the week already
+  // shown, from a pull or a realtime nudge, is not a switch.
+  const isSwitchingWeek = view === "mine" ? mine.isSwitchingWeek : dashboardQuery.isPlaceholderData;
+  const showSwitchSkeleton = useSkeletonGate(isSwitchingWeek);
+  // The weeks either side are fetched once this one lands, every read the
+  // view draws, so the stepper finds the whole week in cache.
+  usePrefetchAdjacentHomeWeeks({
     accessToken,
     range,
-    includeSchedule: !managementOnly,
+    reads:
+      view === "mine"
+        ? { mySchedule: true, teamSchedule: mine.canViewTeam, requests: true }
+        : { dashboard: true },
     ready: bootstrapQuery.data !== undefined,
-    currentLoaded: dashboardQuery.data !== undefined && !dashboardQuery.isPlaceholderData,
+    currentLoaded:
+      view === "mine"
+        ? mine.isResolved && !mine.isSwitchingWeek
+        : dashboardQuery.data !== undefined && !dashboardQuery.isPlaceholderData,
   });
   // The web build keeps the login page's aurora in the period's coverage
   // colour behind everything; on device the page is the plain grouped gray.
@@ -194,8 +203,8 @@ export function AdminHomeScreen() {
     <View style={styles.header}>
       <WeekNavigatorHeader
         controls={splitLayout === null}
-        loading={isRefetching}
-        hoursLabel={view === "mine" ? formatScheduledHours(weeklyHours) : null}
+        loading={isSwitchingWeek}
+        hoursLabel={view === "mine" && !isSwitchingWeek ? formatScheduledHours(weeklyHours) : null}
         range={range}
         timeZone={timeZone}
         todayDate={todayDate}
@@ -220,10 +229,12 @@ export function AdminHomeScreen() {
   const firstName =
     bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
   const hour = Number(getCurrentTimeValue(now, timeZone).slice(0, 2));
+  // While the week switches the figure is the new week's dates alone: the
+  // old week's hours or coverage would read as this week's.
   const weekFigure = {
-    hours: view === "mine" ? weeklyHours.scheduledHours : null,
+    hours: view === "mine" && !isSwitchingWeek ? weeklyHours.scheduledHours : null,
     coverage:
-      view === "team" && dashboardQuery.data
+      view === "team" && dashboardQuery.data && !isSwitchingWeek
         ? {
             percent:
               dashboardQuery.data.metrics.coverageWindow === "unpublished"
@@ -232,7 +243,7 @@ export function AdminHomeScreen() {
             openGaps: dashboardQuery.data.metrics.openGapCount,
           }
         : null,
-    loading: isRefetching,
+    loading: isSwitchingWeek,
     range,
     shiftCount: countScheduledShifts(mine.entries),
     timeZone,
@@ -387,8 +398,11 @@ export function AdminHomeScreen() {
       ),
     },
   ];
-  const sections: Array<{ key: string; node: ReactNode }> =
-    view === "mine"
+  const sections: Array<{ key: string; node: ReactNode }> = isSwitchingWeek
+    ? showSwitchSkeleton
+      ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
+      : []
+    : view === "mine"
       ? [
           {
             key: "mine",
@@ -492,7 +506,7 @@ export function AdminHomeScreen() {
         <DuoHomeLayout
           background={monthView ? undefined : glassWash}
           greeting={duoGlass ? duoGreeting : undefined}
-          loading={isRefetching}
+          loading={isSwitchingWeek}
           meta={duoMeta}
           span={view === "mine" ? spanControl : undefined}
           // Week and Month keep the switches where they are; only their colors change.
@@ -520,6 +534,9 @@ export function AdminHomeScreen() {
                 onVisibleMonthChange={month.setVisibleMonth}
               />
             </View>
+          ) : isSwitchingWeek ? (
+            // The page holds the skeleton; no pane beside it until the week lands.
+            page
           ) : mine.isResolved &&
             isHomeWeekEmpty({
               entries: mine.entries,
