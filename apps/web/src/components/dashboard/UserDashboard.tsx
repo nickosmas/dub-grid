@@ -467,6 +467,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               : null,
       hasNotes: item.noteMarks.length > 0,
       noteCount: item.noteMarks.length,
+      noteMarks: item.noteMarks,
     }));
     const approvedByDate = new Map<string, HomeApprovedOutcome>();
     if (currentEmpId) {
@@ -708,6 +709,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               : item.changeBadge
                 ? "modified"
                 : null,
+        noteMarks: item.isDeletedHistory ? [] : item.noteMarks,
       })),
     [myScheduleItems],
   );
@@ -1083,6 +1085,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       onViewModeChange={onViewModeChange}
       legend={monthLegend}
       team={teamFigure}
+      indicatorTypes={indicatorTypes}
     />
   );
 
@@ -1131,6 +1134,8 @@ export default function UserDashboard(props: DashboardContentProps) {
         title={monthName(monthKey)}
         year={monthKey.slice(0, 4)}
         weeks={monthWeeks}
+        indicatorTypes={indicatorTypes}
+        isDark={isDarkTheme}
         onPickDay={(dateKey) => {
           setPickedDate(dateKey);
           setMonthDayOpen(true);
@@ -1140,7 +1145,11 @@ export default function UserDashboard(props: DashboardContentProps) {
         <Modal
           title={formatHomeDay(cardDate)}
           onClose={() => setMonthDayOpen(false)}
-          style={{ minWidth: 480 }}
+          style={{
+            maxWidth: "calc(100vw - 32px)",
+            minWidth: "min(480px, calc(100vw - 32px))",
+            width: 720,
+          }}
         >
           {shiftCard}
         </Modal>
