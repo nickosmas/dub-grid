@@ -149,7 +149,7 @@ export default function ReadOnlyScheduleView({
             style={{ fontSize: "var(--dg-fs-caption)", padding: "4px 10px" }}
             onClick={() => setPeriodOffset((current) => current - 1)}
           >
-            ← Prev
+            Previous
           </Button>
           <Button
             className="dg-btn dg-btn-secondary"
@@ -163,7 +163,7 @@ export default function ReadOnlyScheduleView({
             style={{ fontSize: "var(--dg-fs-caption)", padding: "4px 10px" }}
             onClick={() => setPeriodOffset((current) => current + 1)}
           >
-            Next →
+            Next
           </Button>
         </div>
         <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-muted)" }}>

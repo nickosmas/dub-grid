@@ -62,7 +62,7 @@ export function HeroHomePhone() {
 
         <div className="landing-home-card">
           <div className="landing-home-card-title">
-            Coverage <span>See all ›</span>
+            Coverage <span>See all</span>
           </div>
           <div className="landing-home-figure">
             <strong>{coverage}%</strong> covered
@@ -93,7 +93,7 @@ export function HeroHomePhone() {
 
         <div className="landing-home-card">
           <div className="landing-home-card-title">
-            Pending approvals <span>See all ›</span>
+            Pending approvals <span>See all</span>
           </div>
           <div className="landing-home-row">
             <span>Sam R.</span>
@@ -105,7 +105,7 @@ export function HeroHomePhone() {
 
         <div className="landing-home-card">
           <div className="landing-home-card-title">
-            Overtime watch <span>See all ›</span>
+            Overtime watch <span>See all</span>
           </div>
           <div className="landing-home-row landing-home-row-split">
             <span>

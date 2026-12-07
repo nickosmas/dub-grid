@@ -1181,7 +1181,7 @@ export default function PrintScheduleView({
           className="dg-btn dg-btn-secondary"
           style={{ padding: "7px 14px" }}
         >
-          ← Back
+          Back
         </Button>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <PrintBrandLockup
