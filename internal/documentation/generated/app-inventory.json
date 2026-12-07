@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a43831292babaceac5d7c3924f0eb2104de4329bacb160f02cbf9e44d9519fa4",
+  "sourceDigest": "sha256:d9a01066161881090d7b0bf7c1b02d4c35e4ba6e9f06024fba51a5fc3dd8ee73",
   "webRoutes": [
     {
       "id": "web:/",
@@ -2036,6 +2036,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/schedule/published-ranges/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/schedule/request-results",
+      "method": "GET",
+      "path": "/api/schedule/request-results",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/schedule/request-results/route.ts"
       }
     },
     {

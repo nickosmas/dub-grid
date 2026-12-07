@@ -7,12 +7,18 @@ import {
   MobileApiAuthorizationError,
 } from "@dubgrid/mobile-api-core";
 import {
+  fetchLinkedEmployeeForUser,
   fetchMobileHiddenPeople,
   fetchMobileScheduleEntries,
   fetchMobileScheduleNotes,
   requireMobileAuth,
   resolveMobileDateRange,
 } from "@/features/mobile/server";
+import {
+  fetchMobileRequestResults,
+  seesEveryRequestResult,
+  withRequestResults,
+} from "@/features/mobile/server/request-results";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +56,23 @@ export async function GET(req: NextRequest) {
         }),
       fetchMobileScheduleNotes,
     });
-    return json(mobileOrgScheduleResponseSchema.parse(payload));
+    let requestResults: Awaited<ReturnType<typeof fetchMobileRequestResults>> = [];
+    if (seesEveryRequestResult(auth.permissions)) {
+      requestResults = await fetchMobileRequestResults(auth, null, range);
+    } else {
+      const own = await fetchLinkedEmployeeForUser(
+        auth.serviceClient,
+        auth.currentOrg.id,
+        auth.user.id,
+      );
+      if (own) requestResults = await fetchMobileRequestResults(auth, own.id, range);
+    }
+    return json(
+      mobileOrgScheduleResponseSchema.parse({
+        ...payload,
+        entries: withRequestResults(payload.entries, requestResults),
+      }),
+    );
   } catch (error) {
     if (error instanceof MobileApiAuthorizationError) {
       return json(
