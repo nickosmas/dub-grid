@@ -174,8 +174,22 @@ describe("schedule grid layout", () => {
     });
 
     expect(layout.fitToContainer).toBe(false);
-    expect(layout.nameColWidth).toBe(132);
+    expect(layout.nameColWidth).toBe(140);
     expect(layout.colWidth).toBe(72);
-    expect(layout.minGridWidth).toBe(132 + 7 * 72);
+    expect(layout.minGridWidth).toBe(140 + 7 * 72);
+  });
+
+  it("uses the measured Staff width in place of the default, on a phone and on a desktop", () => {
+    for (const containerWidth of [390, 1600]) {
+      const layout = getScheduleGridLayout({
+        spanWeeks: 2,
+        shiftDisplayMode: "code",
+        containerWidth,
+        hasOpenShifts: false,
+        hasStackedCellContent: false,
+        staffColumnWidth: 248,
+      });
+      expect(layout.nameColWidth).toBe(248);
+    }
   });
 });

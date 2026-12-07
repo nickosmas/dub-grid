@@ -44,10 +44,10 @@ import {
 } from "@/features/schedule/client";
 import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
-import { getCertAbbr, getCertName, getEmployeeDisplayName, getInitials } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { getCertAbbr, getCertName, getEmployeeDisplayName } from "@/lib/utils";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { MaybeHint } from "@/components/ui/hint";
-import { getAvatarTone, getAvatarTypography, resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { useStaffColumnWidth } from "@/lib/staff-column-width";
 import { describePreferences, PreferencesModal, type PreferencesSave } from "./PreferencesModal";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useCloseOnWindowResize, usePopupCornerAlign } from "@/hooks/useAnchoredPopup";
@@ -656,7 +656,6 @@ export function RecurringScheduleSection({
   defaultShiftEnabled = true,
   focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
 }: RecurringScheduleSectionProps) {
-  const { resolvedTheme } = useTheme();
   const isMobile = useMediaQuery(MOBILE);
   const isNameMode = shiftDisplayMode === "name";
   const absenceTypeMap = useMemo(
@@ -728,7 +727,16 @@ export function RecurringScheduleSection({
     (focusAreaId: number) => focusAreas.find((area) => area.id === focusAreaId)?.name,
     [focusAreas],
   );
-  const gridColumns = `${isMobile ? 140 : 220}px repeat(7, minmax(${isMobile ? 44 : 72}px, 1fr)) ${
+  const staffColumnWidth = useStaffColumnWidth(
+    employees.map((employee) => ({
+      name: getEmployeeDisplayName(employee),
+      designation: getCertAbbr(employee.certificationId, certifications, true) || null,
+    })),
+    { name: [600, 14], detail: [400, 12], designation: [400, 12] },
+    // Padding (12 + 12), the 24px avatar and its 8px gap, and a little slack for borders.
+    { chrome: 60, designationGap: 8, min: isMobile ? 140 : 220, max: 360 },
+  );
+  const gridColumns = `${staffColumnWidth}px repeat(7, minmax(${isMobile ? 44 : 72}px, 1fr)) ${
     isMobile ? "128px" : "minmax(180px, 1.6fr)"
   }`;
   // The shifts a person can be given: their focus areas' own and the global ones.
@@ -1446,11 +1454,6 @@ export function RecurringScheduleSection({
                 ? getCertAbbr(employee.certificationId, certifications, true)
                 : null;
             const displayName = getEmployeeDisplayName(employee);
-            const avatarTone = getAvatarTone(
-              resolveAvatarSeed(employee),
-              resolvedTheme === "dark",
-              employee.avatarColor,
-            );
 
             return (
               <div
@@ -1479,47 +1482,35 @@ export function RecurringScheduleSection({
                     boxShadow: isMobile ? undefined : "2px 0 4px rgba(0,0,0,0.02)",
                   }}
                 >
-                  <Avatar size="sm">
-                    <AvatarFallback
-                      style={{
-                        ...getAvatarTypography(24),
-                        background: avatarTone.backgroundColor,
-                        color: avatarTone.textColor,
-                        border: `1px solid ${avatarTone.borderColor}`,
-                      }}
-                    >
-                      {getInitials(displayName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: "var(--dg-fs-body-sm)",
-                        color: "var(--dg-color-text-secondary)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {displayName}
-                    </div>
-                    {certAbbr ? (
-                      <MaybeHint content={getCertName(employee.certificationId, certifications)}>
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: "var(--dg-color-text-subtle)",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {certAbbr}
-                        </div>
-                      </MaybeHint>
-                    ) : null}
+                  <PersonAvatar person={employee} name={displayName} size={24} />
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      fontWeight: 600,
+                      fontSize: "var(--dg-fs-body-sm)",
+                      color: "var(--dg-color-text-secondary)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {displayName}
                   </div>
+                  {certAbbr ? (
+                    <MaybeHint content={getCertName(employee.certificationId, certifications)}>
+                      <span
+                        style={{
+                          flexShrink: 0,
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {certAbbr}
+                      </span>
+                    </MaybeHint>
+                  ) : null}
                 </div>
 
                 {DAY_LABELS.map((_, dayIdx) => {

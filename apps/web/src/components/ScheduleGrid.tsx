@@ -1,5 +1,6 @@
 "use client";
 
+import { useStaffColumnWidth } from "@/lib/staff-column-width";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 import React, {
   Fragment,
@@ -5853,12 +5854,31 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   ]);
 
   const hasOpenShifts = (openShifts?.length ?? 0) > 0;
+  // Everyone the grid can show, not just the current filter, so the column doesn't jump.
+  const staffColumnWidth = useStaffColumnWidth(
+    allEmployees.map((emp) => ({
+      name: getEmployeeDisplayName(emp),
+      detail: getRoleAbbrs(emp.roleIds, orgRoles, true).join(", "),
+      designation: getCertAbbr(emp.certificationId, certifications, true) || null,
+    })),
+    { name: [600, 14], detail: [400, 12], designation: [400, 12] },
+    {
+      // Padding (12 + 12), the 24px avatar and its 8px gap, and a little slack for borders.
+      chrome: 60,
+      designationGap: 8,
+      // The suspended mark and its gap beside the name.
+      nameExtra: 18,
+      min: (containerWidth ?? 0) > 0 && (containerWidth ?? 0) < 640 ? 140 : 220,
+      max: 360,
+    },
+  );
   const gridLayout = getScheduleGridLayout({
     spanWeeks,
     shiftDisplayMode,
     containerWidth: containerWidth ?? 0,
     hasOpenShifts,
     hasStackedCellContent: false,
+    staffColumnWidth,
   });
   const { nameColWidth, colWidth, fitToContainer } = gridLayout;
   const dayColumnWidth = Math.max(
