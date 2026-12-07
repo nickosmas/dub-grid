@@ -37,12 +37,7 @@ export function ActionQueueRow({ request }: { request: MobileShiftRequest }) {
   return (
     <PressableRow
       accessibilityLabel={`${request.requesterName}, ${REQUEST_TYPE_LABEL[request.type]} request`}
-      onPress={() =>
-        router.push({
-          pathname: "/(tabs)/requests",
-          params: { tab: "approval", requestId: request.id },
-        })
-      }
+      onPress={() => router.push({ pathname: "/(tabs)/requests/[id]", params: { id: request.id } })}
       style={styles.row}
     >
       <View style={styles.copy}>
