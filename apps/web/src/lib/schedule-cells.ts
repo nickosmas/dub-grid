@@ -167,6 +167,7 @@ export function scheduleCellSnapshotToInput(
       jobId: segment.jobId,
       position: segment.position,
       isMentored: segment.isMentored ?? false,
+      ...(segment.shiftKey ? { shiftKey: segment.shiftKey } : {}),
     })),
     absenceTypeId:
       snapshot.kind === "worked"
@@ -217,6 +218,7 @@ export function resolveScheduleCellSnapshotFromInput(
           ...segment,
           position: orderedSegments[index]?.position ?? index,
           isMentored: orderedSegments[index]?.isMentored ?? false,
+          shiftKey: orderedSegments[index]?.shiftKey ?? null,
         }))
       : orderedSegments.map((segment): ScheduleCellSegmentSnapshot => ({
           shiftId: segment.shiftId,
@@ -233,6 +235,7 @@ export function resolveScheduleCellSnapshotFromInput(
           isShiftless: segment.shiftId == null,
           isShiftOnly: false,
           isMentored: segment.isMentored ?? false,
+          shiftKey: segment.shiftKey ?? null,
           startTime: null,
           endTime: null,
         }));
@@ -501,6 +504,7 @@ function buildResolvedSegmentsFromNormalizedSnapshot(
         isShiftless: segment.shift_id == null,
         isShiftOnly: false,
         isMentored: segment.is_mentored ?? false,
+        shiftKey: segment.shift_key ?? null,
         startTime: null,
         endTime: null,
       };
@@ -517,6 +521,7 @@ function buildResolvedSegmentsFromNormalizedSnapshot(
     ...segment,
     position: orderedSegments[index]?.position ?? index,
     isMentored: orderedSegments[index]?.is_mentored ?? false,
+    shiftKey: orderedSegments[index]?.shift_key ?? null,
   }));
 }
 

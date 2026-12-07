@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApprovedRequestChange } from "@/types";
-import { approvedRequestOutcome } from "./approved-request-outcome";
+import { approvedRequestOutcome, approvedShiftOutcomes } from "./approved-request-outcome";
 
 const NAMES: Record<string, string> = {
   diane: "Diane Patterson",
@@ -104,5 +104,98 @@ describe("approvedRequestOutcome", () => {
         nameOf,
       )?.title,
     ).toBe("Given away");
+  });
+});
+
+describe("approvedShiftOutcomes", () => {
+  const day = { shiftId: 1, jobId: 10, start: null, end: null };
+  const request = (type: ApprovedRequestChange["type"]): ApprovedRequestChange => ({
+    requestId: "r1",
+    type,
+    requesterEmpId: "laura",
+    targetEmpId: "brian",
+    fromCallOff: false,
+  });
+
+  it("tags only the shift a pickup moved, not the day's other shift", () => {
+    const outcomes = approvedShiftOutcomes({
+      approvedRequest: request("pickup"),
+      shiftChanges: [
+        {
+          item: "shift",
+          shiftKey: "picked",
+          kind: "added",
+          from: null,
+          to: day,
+          requestRole: "taken",
+        },
+      ],
+    });
+    expect(outcomes).toEqual(new Map([["picked", { label: "Picked up", kind: "new" }]]));
+  });
+
+  it("names a swap both ways, and a given or called-off shift by what happened", () => {
+    expect(
+      approvedShiftOutcomes({
+        approvedRequest: request("swap"),
+        shiftChanges: [
+          {
+            item: "shift",
+            shiftKey: "a",
+            kind: "removed",
+            from: day,
+            to: null,
+            requestRole: "given",
+          },
+          {
+            item: "shift",
+            shiftKey: "b",
+            kind: "added",
+            from: null,
+            to: day,
+            requestRole: "taken",
+          },
+        ],
+      }),
+    ).toEqual(
+      new Map([
+        ["a", { label: "Swapped", kind: "modified" }],
+        ["b", { label: "Swapped", kind: "modified" }],
+      ]),
+    );
+    expect(
+      approvedShiftOutcomes({
+        approvedRequest: request("pickup"),
+        shiftChanges: [
+          {
+            item: "shift",
+            shiftKey: "a",
+            kind: "removed",
+            from: day,
+            to: null,
+            requestRole: "given",
+          },
+        ],
+      })?.get("a"),
+    ).toEqual({ label: "Given away", kind: "deleted" });
+    expect(
+      approvedShiftOutcomes({
+        approvedRequest: request("calloff"),
+        shiftChanges: [
+          {
+            item: "shift",
+            shiftKey: "a",
+            kind: "removed",
+            from: day,
+            to: null,
+            requestRole: "called_off",
+          },
+        ],
+      })?.get("a"),
+    ).toEqual({ label: "Called off", kind: "deleted" });
+  });
+
+  it("knows nothing per shift for a change read without its shifts", () => {
+    expect(approvedShiftOutcomes({ approvedRequest: request("pickup") })).toBeNull();
   });
 });

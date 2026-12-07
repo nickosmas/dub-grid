@@ -1,4 +1,5 @@
 import { isNotePublishChangeState, type NotePublishChangeState } from "@dubgrid/contracts";
+import { shiftChangeRecordFromRow, type ShiftChangeRecordRow } from "@dubgrid/schedule-core";
 import type { NotePublishChange, PublishChange, ShiftJobSegment } from "@/types";
 import { mergeCellPublishChanges } from "@/lib/shift-change-web";
 
@@ -15,6 +16,8 @@ export interface ScheduleChangeRow {
   from_custom_end: string | null;
   to_custom_start: string | null;
   to_custom_end: string | null;
+  /** The day's change per shift (item 65b), where the read embeds them. */
+  shift_changes?: ShiftChangeRecordRow[] | null;
 }
 
 /**
@@ -112,6 +115,9 @@ export function toPublishChanges(rows: ScheduleChangeRow[] | null | undefined): 
         fromCustomEnd: row.from_custom_end,
         toCustomStart: row.to_custom_start,
         toCustomEnd: row.to_custom_end,
+        ...(row.shift_changes
+          ? { shiftChanges: row.shift_changes.map(shiftChangeRecordFromRow) }
+          : {}),
       };
     });
 }
@@ -188,6 +194,9 @@ export function withoutChangeDetails<
           fromCustomStart: null,
           fromCustomEnd: null,
           updatedBy: null,
+          ...(merged.shiftChanges
+            ? { shiftChanges: merged.shiftChanges.map((record) => ({ ...record, from: null })) }
+            : {}),
         },
       ];
     }),

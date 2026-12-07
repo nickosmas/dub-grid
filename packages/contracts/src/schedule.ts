@@ -7,6 +7,8 @@ export const scheduleCellSegmentSchema = z.object({
   jobId: z.number().int(),
   position: z.number().int().nonnegative(),
   isMentored: z.boolean().optional(),
+  /** The shift's lasting key (item 65a); absent from states stored before it. */
+  shiftKey: z.string().uuid().nullish(),
 });
 
 export const scheduleCellStateSchema = z

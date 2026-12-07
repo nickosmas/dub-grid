@@ -12,6 +12,9 @@ export interface DbShiftRequest {
   target_emp_id: string | null;
   target_shift_date: string | null;
   target_state?: ScheduleCellState | null;
+  /** The key of the shift each side offers (item 65a); null for requests made before it. */
+  requester_shift_key?: string | null;
+  target_shift_key?: string | null;
   absence_type_id: number | null;
   parent_request_id: string | null;
   admin_user_id: string | null;

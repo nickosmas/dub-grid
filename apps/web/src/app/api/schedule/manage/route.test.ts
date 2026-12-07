@@ -367,7 +367,7 @@ describe("POST /api/schedule/manage", () => {
       expect.objectContaining({ actor: expect.objectContaining({ id: "actor-user" }) }),
     );
     expect(userRpc).toHaveBeenCalledWith(
-      "write_schedule_cell_snapshot",
+      "write_schedule_cell_snapshot_with_keys",
       expect.objectContaining({ p_org_id: sandboxOrgId, p_emp_id: employeeId }),
     );
   });
@@ -499,7 +499,7 @@ describe("POST /api/schedule/manage", () => {
 
     expect(response.status).toBe(200);
     expect(userRpc).toHaveBeenCalledWith(
-      "write_schedule_cell_snapshot",
+      "write_schedule_cell_snapshot_with_keys",
       expect.objectContaining({
         p_state_kind: "worked",
         p_shift_ids: [3],
@@ -534,7 +534,7 @@ describe("POST /api/schedule/manage", () => {
 
     expect(response.status).toBe(200);
     expect(userRpc).toHaveBeenCalledWith(
-      "write_schedule_cell_snapshot",
+      "write_schedule_cell_snapshot_with_keys",
       expect.objectContaining({ p_absence_start_time: "07:00", p_absence_end_time: "11:00" }),
     );
   });
@@ -1317,7 +1317,7 @@ describe("POST /api/schedule/manage", () => {
       expect(response.status).toBe(200);
       expect(userRpc).toHaveBeenCalledTimes(1);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({ p_emp_id: empId }),
       );
     });
@@ -1343,7 +1343,7 @@ describe("POST /api/schedule/manage", () => {
       expect(response.status).toBe(200);
       expect(userRpc).toHaveBeenCalledTimes(1);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({ p_emp_id: empId }),
       );
     });
@@ -1417,7 +1417,7 @@ describe("POST /api/schedule/manage", () => {
       ]);
       expect(userRpc).toHaveBeenCalledTimes(1);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({ p_emp_id: empId }),
       );
     });
@@ -1515,7 +1515,7 @@ describe("POST /api/schedule/manage", () => {
         { empId, date: dateKey, label: "Vacation", absenceTypeId: 9 },
       ]);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({
           p_org_id: orgId,
           p_emp_id: empId,
@@ -1548,7 +1548,7 @@ describe("POST /api/schedule/manage", () => {
       ]);
       expect(userRpc).toHaveBeenCalledTimes(1);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({ p_date: "2026-08-10" }),
       );
     });
@@ -1603,7 +1603,7 @@ describe("POST /api/schedule/manage", () => {
 
       expect(response.status).toBe(200);
       expect(userRpc).toHaveBeenCalledWith(
-        "write_schedule_cell_snapshot",
+        "write_schedule_cell_snapshot_with_keys",
         expect.objectContaining({
           p_emp_id: doubleEmpId,
           p_state_kind: "worked",
@@ -2492,7 +2492,7 @@ describe("POST /api/schedule/manage upsertShifts", () => {
     expect(requireOrgPermissions).toHaveBeenCalledTimes(1);
     expect(userRpc).toHaveBeenCalledTimes(3);
     expect(userRpc).toHaveBeenCalledWith(
-      "write_schedule_cell_snapshot",
+      "write_schedule_cell_snapshot_with_keys",
       expect.objectContaining({ p_emp_id: employeeIds[1], p_expected_version: 2 }),
     );
     expect(auditInsert).toHaveBeenCalledTimes(3);
