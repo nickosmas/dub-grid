@@ -54,6 +54,9 @@ CREATE TABLE public.day_staffing_needs (
 
 CREATE INDEX idx_day_staffing_needs_org_date ON public.day_staffing_needs (org_id, date);
 
+CREATE TRIGGER trg_refuse_org_id_change BEFORE UPDATE OF org_id ON public.day_staffing_needs
+  FOR EACH ROW EXECUTE FUNCTION public.refuse_org_id_change();
+
 ALTER TABLE public.day_staffing_needs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.day_staffing_needs FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.day_staffing_needs TO service_role;

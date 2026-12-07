@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:fa432c5a4fb191440814781d8f0cb660da53fc899ff878b98d3c153e0b705ff1",
+  "sourceDigest": "sha256:a43831292babaceac5d7c3924f0eb2104de4329bacb160f02cbf9e44d9519fa4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5658,7 +5658,7 @@
       "version": "161",
       "name": "day_staffing_needs",
       "file": "161_day_staffing_needs.sql",
-      "sha256": "d127088ca73cd97c32a5ac8eda2c47390245052e66ba8c3fcb627cdaef5f2a7c",
+      "sha256": "ab1dbb0a503d212c559460761560ff0a6f1d016e700586265b5a7edb4859461f",
       "source": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
       }
