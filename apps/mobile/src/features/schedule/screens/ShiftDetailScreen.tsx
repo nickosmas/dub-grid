@@ -127,6 +127,7 @@ import {
   getScheduleWeekStartDate,
   getSplitShiftSegmentsForEntry,
   getScheduleEntryTitle,
+  sortSplitShiftSegments,
 } from "../lib/schedule";
 import { sortShiftmateEntries } from "@dubgrid/schedule-core";
 import { scheduleNoteGroups } from "../lib/scheduleNotes";
@@ -869,7 +870,7 @@ export default function ShiftDetailScreen({
   const segmentStatuses =
     shiftEntry && hasSplitShift
       ? getSegmentHeroStatuses({
-          segments: shiftSegments.map((segment) => ({
+          segments: sortSplitShiftSegments(shiftSegments).map((segment) => ({
             start: getSegmentStartTime(segment),
             end: getSegmentEndTime(segment),
           })),
@@ -2647,7 +2648,7 @@ function ShiftEntrySegmentList({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const segments = getScheduleEntrySegments(entry);
+  const segments = sortSplitShiftSegments(getScheduleEntrySegments(entry));
 
   return (
     <SplitShiftSegmentList
