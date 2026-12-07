@@ -1245,6 +1245,71 @@ describe("ShiftDetailScreen", () => {
     expect(within(card).getAllByTestId("shift-progress-bar")).toHaveLength(1);
   });
 
+  it("lists two shifts in time order whichever was picked first", () => {
+    const order = (text: string, ...words: string[]) =>
+      words.every(
+        (word, index) => index === 0 || text.indexOf(words[index - 1]!) < text.indexOf(word),
+      );
+    const segments = [
+      {
+        shiftId: 2,
+        shiftName: "Evening Shift",
+        startTime: "15:30:00",
+        endTime: "23:30:00",
+        displayFocusAreaName: "Sheltered Care",
+      },
+      {
+        shiftId: 1,
+        shiftName: "Day Shift",
+        startTime: "07:00:00",
+        endTime: "15:30:00",
+        displayFocusAreaName: "Skilled Nursing",
+      },
+    ];
+    const selectedEntry = {
+      employeeId: "emp-1",
+      employeeName: "Alex Kim",
+      date: "2026-04-16",
+      state: {
+        kind: "worked",
+        segments: [
+          { shiftId: 2, jobId: null, position: 0 },
+          { shiftId: 1, jobId: null, position: 1 },
+        ],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      presentation: {
+        label: "Evening Shift",
+        shiftName: "Evening Shift",
+        startTime: "07:00:00",
+        endTime: "23:30:00",
+        segments,
+      },
+      change: null,
+      publishedAt: null,
+      publishedByName: null,
+      indicators: [],
+    };
+    useQuery.mockImplementation(() => ({
+      data: { entries: [selectedEntry] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
+
+    render(<ShiftDetailScreen />);
+    const card = screen.getByTestId("shift-detail-card");
+    expect(
+      order(card.textContent ?? "", "2 shifts", "Upcoming", "Day Shift", "Evening Shift"),
+    ).toBe(true);
+  });
+
   it("shows no change pill on an edited double shift's segments", () => {
     const selectedEntry = {
       employeeId: "emp-1",
