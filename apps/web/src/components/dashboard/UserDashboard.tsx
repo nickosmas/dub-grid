@@ -33,7 +33,7 @@ import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
-import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
+import { approvedRequestOutcome, approvedShiftOutcomes } from "@/lib/approved-request-outcome";
 import { formatCompactRangeLabel } from "@/lib/period-presets";
 import {
   capitalizeFirst,
@@ -107,6 +107,8 @@ type DashboardScheduleSegment = {
   jobName: string | null;
   shiftAbbr: string | null;
   shiftId: number | null;
+  /** The shift's lasting key (item 65a); null for an absence. */
+  shiftKey: string | null;
   shiftName: string | null;
   sortTime: string;
   startTime: string | null;
@@ -475,7 +477,15 @@ export default function UserDashboard(props: DashboardContentProps) {
       for (const [key, change] of recentPublishedChanges) {
         if (!key.startsWith(`${currentEmpId}_`)) continue;
         const outcome = approvedRequestOutcome(change, () => null);
-        if (outcome) approvedByDate.set(change.date, { label: outcome.label, kind: outcome.kind });
+        if (!outcome) continue;
+        // The day reads as its shifts did: a pickup beside a kept shift gained one.
+        const byShift = [...(approvedShiftOutcomes(change)?.values() ?? [])];
+        const kinds = new Set(byShift.map((shift) => shift.kind));
+        const labels = new Set(byShift.map((shift) => shift.label));
+        approvedByDate.set(change.date, {
+          label: labels.size === 1 ? byShift[0]!.label : outcome.label,
+          kind: kinds.size === 1 ? byShift[0]!.kind : outcome.kind,
+        });
       }
     }
     const waitingByDate = new Map<string, HomeWaitingMark[]>();
@@ -557,6 +567,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         endTime: item.segment.endTime,
         sortTime: item.segment.sortTime,
         shiftId: item.segment.shiftId,
+        shiftKey: item.segment.shiftKey,
         focusAreaId: item.segment.focusAreaId,
         focusAreaName: item.segment.focusAreaName,
         jobName: item.segment.jobName,
@@ -602,7 +613,12 @@ export default function UserDashboard(props: DashboardContentProps) {
       "publishedBy" in change
         ? ((change as { publishedBy?: string | null }).publishedBy ?? null)
         : null;
-    return { label: outcome.label, kind: outcome.kind, approverId };
+    return {
+      label: outcome.label,
+      kind: outcome.kind,
+      approverId,
+      byShiftKey: approvedShiftOutcomes(change),
+    };
   }, [cardDate, currentEmpId, recentPublishedChanges]);
   const actorIds = useMemo(() => {
     const ids = new Set<string>();
@@ -660,6 +676,7 @@ export default function UserDashboard(props: DashboardContentProps) {
               approvedBy: cardOutcome.approverId
                 ? (actorNames.get(cardOutcome.approverId) ?? null)
                 : null,
+              byShiftKey: cardOutcome.byShiftKey,
             }
           : null,
       }),
@@ -1667,6 +1684,7 @@ function buildAbsenceSegment(
     jobName: null,
     shiftAbbr: null,
     shiftId: null,
+    shiftKey: null,
     shiftName: null,
     sortTime: times ? `${times.start}:00` : "99:99:99",
     startTime: times?.start ?? null,
@@ -1780,6 +1798,7 @@ function buildWorkedSegment(input: {
     jobName,
     shiftAbbr,
     shiftId,
+    shiftKey: input.rawSegment.shiftKey ?? null,
     shiftName,
     sortTime: startTime ?? "99:99:99",
     startTime,

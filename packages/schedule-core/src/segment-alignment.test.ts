@@ -50,4 +50,49 @@ describe("alignSegmentsToBefore", () => {
     expect(alignment).toEqual([]);
     expect(unclaimedBeforeIndices(alignment, 2)).toEqual([0, 1]);
   });
+
+  describe("with lasting shift keys", () => {
+    interface Shift {
+      pair: string;
+      key: string | null;
+    }
+    const pair = (shift: Shift) => shift.pair;
+    const key = (shift: Shift) => shift.key;
+    const day = { pair: "day:sup", key: "k-day" };
+    const evening = { pair: "eve:cn", key: "k-eve" };
+
+    it("pairs the same shift by its key wherever it sits", () => {
+      expect(alignSegmentsToBefore([evening], [day, evening], pair, key)).toEqual([null, 0]);
+    });
+
+    it("follows an edited shift by key even when its shift and job changed", () => {
+      const before = [day, evening];
+      const after = [day, { pair: "eve:sup", key: "k-eve" }];
+      expect(alignSegmentsToBefore(before, after, pair, key)).toEqual([0, 1]);
+    });
+
+    it("tells two shifts with the same shift and job apart", () => {
+      const first = { pair: "day:sup", key: "k-1" };
+      const second = { pair: "day:sup", key: "k-2" };
+      const alignment = alignSegmentsToBefore([first, second], [second], pair, key);
+      expect(alignment).toEqual([1]);
+      expect(unclaimedBeforeIndices(alignment, 2)).toEqual([0]);
+    });
+
+    it("never reads a removed shift and an added one as one edit", () => {
+      const alignment = alignSegmentsToBefore(
+        [day],
+        [{ pair: "day:sup", key: "k-new" }],
+        pair,
+        key,
+      );
+      expect(alignment).toEqual([null]);
+      expect(unclaimedBeforeIndices(alignment, 1)).toEqual([0]);
+    });
+
+    it("falls back to shift and job for a side stored before keys", () => {
+      const legacy = { pair: "day:sup", key: null };
+      expect(alignSegmentsToBefore([legacy], [day], pair, key)).toEqual([0]);
+    });
+  });
 });

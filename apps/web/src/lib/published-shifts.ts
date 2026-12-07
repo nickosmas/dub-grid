@@ -54,6 +54,7 @@ export interface PublishedScheduleSegment {
   jobId: number;
   label: string;
   isMentored?: boolean;
+  shiftKey?: string | null;
   startTime: string | null;
   endTime: string | null;
   durationHours?: number;
@@ -123,7 +124,8 @@ function buildNormalizedPublishedShiftSelect(extraSelects: string[] = []): strin
         position,
             shift_id,
             job_id,
-            is_mentored
+            is_mentored,
+            shift_key
       )
     )`,
     ...extraSelects,
@@ -159,7 +161,13 @@ export function mapNormalizedScheduleCellToPublishedShiftRow(
         const detail = segmentDetailsByPair.get(
           buildShiftJobPairKey(segment.shift_id ?? null, segment.job_id),
         );
-        return detail ? { ...detail, isMentored: segment.is_mentored ?? false } : null;
+        return detail
+          ? {
+              ...detail,
+              isMentored: segment.is_mentored ?? false,
+              shiftKey: segment.shift_key ?? null,
+            }
+          : null;
       })
       .filter((segment): segment is PublishedScheduleSegment => segment != null),
     published_absence_type_id:

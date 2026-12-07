@@ -33,7 +33,7 @@ const MAX_RECENT_HISTORY_ROWS = 200;
 const MAX_RECENT_APPROVAL_CHANGE_ROWS = 1000;
 
 const CHANGE_COLUMNS =
-  "emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end";
+  "emp_id, date, kind, from_state, to_state, from_absence_type_id, to_absence_type_id, updated_by, from_custom_start, from_custom_end, to_custom_start, to_custom_end, shift_changes:schedule_shift_changes(item, shift_key, kind, from_item, to_item, request_role)";
 
 /** A publish or an approved request, before masking: both carry the same change rows. */
 interface RecordedChangeSet {

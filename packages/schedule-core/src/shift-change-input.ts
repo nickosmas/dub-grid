@@ -83,6 +83,7 @@ export function cellStateToChangeDay(
     return {
       kind: "shift",
       key: buildShiftJobPairKey(segment.shiftId, segment.jobId),
+      shiftKey: segment.shiftKey ?? null,
       shiftName:
         segment.shiftId == null ? null : definition ? definition.shiftName : UNKNOWN_SHIFT_NAME,
       jobName: definition?.jobName ?? UNKNOWN_JOB_NAME,

@@ -2,6 +2,7 @@ import {
   buildShiftJobPairKey,
   cellStateToChangeDay,
   describeShiftChange,
+  foldShiftChangeRecords,
   formatShiftChangeHours,
   isNewShiftChange,
   selectOriginalCellChange,
@@ -181,6 +182,9 @@ export function mergeCellPublishChanges<T extends PublishChange>(
     fromRestOfDayAbsenceTypeId: first.fromRestOfDayAbsenceTypeId,
     fromCustomStart: first.fromCustomStart,
     fromCustomEnd: first.fromCustomEnd,
+    ...(changes.every((change) => change.shiftChanges)
+      ? { shiftChanges: foldShiftChangeRecords(changes.map((change) => change.shiftChanges ?? [])) }
+      : {}),
   };
 }
 

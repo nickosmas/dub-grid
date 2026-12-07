@@ -18,7 +18,7 @@ import type {
   ShiftRequestType,
   ResolvedBillingPolicy,
 } from "@dubgrid/domain";
-import type { ShiftChange } from "@dubgrid/schedule-core";
+import type { ShiftChange, ShiftChangeRecord } from "@dubgrid/schedule-core";
 export type {
   AdminPermissions,
   AssignableOrganizationRole,
@@ -265,6 +265,8 @@ export interface ShiftJobSegment {
   isShiftless?: boolean;
   isShiftOnly?: boolean;
   isMentored?: boolean;
+  /** The shift's lasting key (item 65a): which shift this is, across edits and publish. */
+  shiftKey?: string | null;
   startTime?: string | null;
   endTime?: string | null;
 }
@@ -346,6 +348,8 @@ export interface PublishChange {
   kind: "new" | "modified" | "deleted";
   /** Set when an approved request made this change rather than a publish. */
   approvedRequest?: ApprovedRequestChange | null;
+  /** The same change per shift and absence (item 65b); absent where not read. */
+  shiftChanges?: ShiftChangeRecord[];
   /** True when this `new` change was added after an earlier publication covered its date. */
   isNewAddition?: boolean;
   /**

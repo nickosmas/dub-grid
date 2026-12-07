@@ -25,6 +25,8 @@ export interface HomeCardItem<Change = unknown, Note = unknown> {
   endTime: string | null;
   sortTime: string;
   shiftId: number | null;
+  /** The shift's lasting key (item 65a): which shift an approved request moved. */
+  shiftKey?: string | null;
   focusAreaId: number | null;
   focusAreaName: string | null;
   jobName: string | null;
@@ -139,6 +141,11 @@ export interface HomeCardOutcome {
   label: string;
   kind: "new" | "modified" | "deleted";
   approvedBy?: string | null;
+  /**
+   * What the request did to each shift it touched, by shift key (item 65b).
+   * Present, it tags those shifts alone; absent, the day's outcome stands.
+   */
+  byShiftKey?: ReadonlyMap<string, { label: string; kind: "new" | "modified" | "deleted" }> | null;
 }
 
 export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
@@ -700,7 +707,21 @@ export function buildHomeShiftCard<Change, Note>(
 
   let { badge, shifts } = card;
   const outcome = input.outcome;
-  if (outcome && card.kind === "shifts") {
+  if (outcome?.byShiftKey && card.kind === "shifts") {
+    const byShiftKey = outcome.byShiftKey;
+    const itemByKey = new Map(input.items.map((item) => [item.key, item]));
+    shifts = shifts.map((shift) => {
+      const shiftKey = itemByKey.get(shift.key)?.shiftKey;
+      const touched = shiftKey ? byShiftKey.get(shiftKey) : undefined;
+      return touched
+        ? { ...shift, change: { label: touched.label, tone: OUTCOME_TONE[touched.kind] } }
+        : shift;
+    });
+    const removedTags = shifts.map((shift) => (shift.removed ? shift.change : null));
+    if (shifts.length > 0 && removedTags.every((tag) => tag != null)) {
+      badge = removedTags[0]!;
+    }
+  } else if (outcome && card.kind === "shifts") {
     const tone = OUTCOME_TONE[outcome.kind];
     const change = { label: outcome.label, tone };
     shifts = shifts.map((shift) =>

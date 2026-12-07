@@ -212,6 +212,10 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
   across every focus area, for everyone who can see the Schedule; read only
   except that schedulers add open shifts to the draft; managers reach it
   from Home. Web only.
+- Changes per shift (owner, 2026-12-07): a published or approved change
+  belongs to the shift it changed, not the whole day; what a request did
+  shows only on the shift it moved. Days stay the unit where people read
+  days: What changed, alerts and email.
 - Platform and access rules (owner, 2026-11-08 and 2026-11-13): the mobile
   app stays signed in until the person signs out, while web sessions end
   after 35 minutes idle; suspending or offboarding someone ends only their
@@ -243,7 +247,10 @@ runtime evidence.
 - Schedules: recurring shifts, published schedule entries, draft state,
   shift snapshots for audit history. A cell holds worked shifts, an
   absence, or up to two worked shifts plus one absence covering scheduled
-  time that wasn't worked, before or after them
+  time that wasn't worked, before or after them. Each shift keeps one
+  lasting key through edits, publish and requests. Publish and approval
+  changes are recorded per shift, with the day's before and after kept
+  beside them
 - Shift requests (pickup/swap/call-off) and their approval/status events
 - Open shifts a scheduler adds for a day and focus area (shift, job), draft
   until published, beside the ones call-offs and coverage gaps leave
