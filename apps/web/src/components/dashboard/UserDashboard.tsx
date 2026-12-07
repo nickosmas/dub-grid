@@ -477,7 +477,15 @@ export default function UserDashboard(props: DashboardContentProps) {
       for (const [key, change] of recentPublishedChanges) {
         if (!key.startsWith(`${currentEmpId}_`)) continue;
         const outcome = approvedRequestOutcome(change, () => null);
-        if (outcome) approvedByDate.set(change.date, { label: outcome.label, kind: outcome.kind });
+        if (!outcome) continue;
+        // The day reads as its shifts did: a pickup beside a kept shift gained one.
+        const byShift = [...(approvedShiftOutcomes(change)?.values() ?? [])];
+        const kinds = new Set(byShift.map((shift) => shift.kind));
+        const labels = new Set(byShift.map((shift) => shift.label));
+        approvedByDate.set(change.date, {
+          label: labels.size === 1 ? byShift[0]!.label : outcome.label,
+          kind: kinds.size === 1 ? byShift[0]!.kind : outcome.kind,
+        });
       }
     }
     const waitingByDate = new Map<string, HomeWaitingMark[]>();
