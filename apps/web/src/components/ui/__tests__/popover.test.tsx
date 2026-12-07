@@ -24,11 +24,11 @@ function makeAnchor(): HTMLDivElement {
 }
 
 describe("ui/popover", () => {
-  it("renders controlled content in a portal with an external anchor and optional arrow", async () => {
+  it("renders controlled content in a portal with an external anchor and card outline", async () => {
     const anchor = makeAnchor();
     const { container, rerender } = render(
       <Popover open>
-        <PopoverContent anchor={anchor} showArrow>
+        <PopoverContent anchor={anchor} card>
           <div>Popover body</div>
         </PopoverContent>
       </Popover>,
@@ -39,14 +39,16 @@ describe("ui/popover", () => {
     expect(
       screen.getByText("Popover body").closest('[data-slot="popover-content"]')?.parentElement,
     ).toHaveStyle({ zIndex: "10020" });
-    const arrow = document.body.querySelector('[data-slot="popover-arrow"]');
-    expect(arrow).not.toBeNull();
-    expect(arrow?.tagName).toBe("svg");
-    expect(arrow).toHaveStyle({ height: "16px", width: "16px" });
+    const popup = screen.getByText("Popover body").closest('[data-slot="popover-content"]');
+    expect(popup).toHaveStyle({ background: "transparent", boxShadow: "none" });
+    expect(popup?.querySelector('[data-slot="card-outline"] path')).not.toBeNull();
+    expect(popup?.querySelector('[data-slot="popover-arrow"]')).toHaveStyle({
+      visibility: "hidden",
+    });
 
     rerender(
       <Popover open={false}>
-        <PopoverContent anchor={anchor} showArrow>
+        <PopoverContent anchor={anchor} card>
           <div>Popover body</div>
         </PopoverContent>
       </Popover>,
