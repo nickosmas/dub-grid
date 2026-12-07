@@ -347,21 +347,23 @@ describe.skipIf(!reachable)("160 changes are recorded per shift (live DB)", () =
 
       expect(rows).toEqual(
         [
-          expect.objectContaining({
+          {
             emp_id: fx.asker.empId,
             item: "shift",
             kind: "removed",
             shift_key: askerDay,
             request_role: "given",
-          }),
-          expect.objectContaining({
+          },
+          {
             emp_id: fx.claimer.empId,
             item: "shift",
             kind: "added",
             shift_key: askerDay,
             request_role: "taken",
-          }),
-        ].sort((a, b) => (a.emp_id < b.emp_id ? -1 : 1)),
+          },
+        ]
+          .sort((a, b) => (a.emp_id < b.emp_id ? -1 : 1))
+          .map((row) => expect.objectContaining(row)),
       );
     });
 
