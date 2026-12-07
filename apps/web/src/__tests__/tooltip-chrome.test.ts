@@ -35,8 +35,8 @@ describe("tooltip chrome", () => {
     expect(tooltipPrimitive).toContain("text-[var(--dg-color-text-primary)]");
     expect(tooltipPrimitive).toContain("z-[11000]");
     expect(tooltipPrimitive).not.toContain("rotate-45");
-    expect(globalsCss).toContain(
-      "--card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.14)) drop-shadow(0 0 18px rgba(0, 0, 0, 0.1));",
+    expect(globalsCss).toMatch(
+      /--card-shadow-filter: drop-shadow\(0 0 9px rgba\(0, 0, 0, 0\.14\)\)\s+drop-shadow\(0 0 18px rgba\(0, 0, 0, 0\.1\)\);/,
     );
   });
 
