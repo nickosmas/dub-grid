@@ -345,8 +345,10 @@ describe.skipIf(!reachable)("160 changes are recorded per shift (live DB)", () =
 
       const rows = await shiftChangesForRequest(await pickUp());
 
+      // The rows come back by employee id, which the seed draws at random.
+      expect(rows).toHaveLength(2);
       expect(rows).toEqual(
-        [
+        expect.arrayContaining([
           expect.objectContaining({
             emp_id: fx.asker.empId,
             item: "shift",
@@ -361,7 +363,7 @@ describe.skipIf(!reachable)("160 changes are recorded per shift (live DB)", () =
             shift_key: askerDay,
             request_role: "taken",
           }),
-        ].sort((a, b) => (a.emp_id < b.emp_id ? -1 : 1)),
+        ]),
       );
     });
 
