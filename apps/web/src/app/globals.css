@@ -442,9 +442,6 @@
   --shadow-panel: -8px 0 40px rgba(0, 0, 0, 0.14);
   --shadow-drag: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.14), 0 0 36px rgba(0, 0, 0, 0.1);
-  /* --tooltip-shadow cast by a shape, so it follows a card's pointer. */
-  --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.14))
-    drop-shadow(0 0 18px rgba(0, 0, 0, 0.1));
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.08);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.16), 0 2px 12px rgba(0, 0, 0, 0.08);
   --dg-shadow-auth-card: none;
@@ -593,8 +590,6 @@
   --shadow-panel: -8px 0 40px rgba(0, 0, 0, 0.8);
   --shadow-drag: 0 8px 24px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.5);
   --tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.6), 0 0 36px rgba(0, 0, 0, 0.5);
-  --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
   --dg-shadow-sidebar-toggle: 0 1px 4px rgba(0, 0, 0, 0.5);
   --dg-shadow-staff-detail: 0 8px 40px rgba(0, 0, 0, 0.7), 0 2px 12px rgba(0, 0, 0, 0.5);
   --dg-shadow-auth-card: none;
