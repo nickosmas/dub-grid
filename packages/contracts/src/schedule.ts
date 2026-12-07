@@ -155,6 +155,8 @@ export const resolvedSchedulePresentationSegmentSchema = z.object({
   focusAreaId: z.number().int().nullable().optional(),
   displayFocusAreaName: z.string().nullable().optional(),
   isMentored: z.boolean().optional(),
+  /** The shift's lasting key (item 65a); absent from older servers. */
+  shiftKey: z.string().nullable().optional(),
 });
 
 /**

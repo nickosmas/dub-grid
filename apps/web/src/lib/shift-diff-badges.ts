@@ -20,6 +20,8 @@ export type ShiftDiffState = {
   restOfDayAbsenceTypeId?: number | null;
   timeRanges?: ShiftDiffTimeRange[] | null;
   isMentoredFlags?: boolean[] | null;
+  /** Each pill's lasting shift key (item 65a), in pill order, where known. */
+  shiftKeys?: Array<string | null | undefined> | null;
 };
 
 export type ShiftDiffBadgeDescriptor = {
@@ -237,9 +239,28 @@ function buildMentoredBadge(args: {
       };
 }
 
-/** Pills are keyed by assignment-definition id; the shared aligner does the rest. */
-function alignPillsToBefore(before: number[], after: number[]): Array<number | null> {
-  return alignSegmentsToBefore(before, after, (assignmentId) => assignmentId);
+/**
+ * Pills are keyed by assignment-definition id, and by each shift's lasting key
+ * first where both sides have them; the shared aligner does the rest. A key
+ * list that doesn't line up with its pills is left out.
+ */
+function alignPillsToBefore(
+  before: number[],
+  after: number[],
+  beforeKeys?: ShiftDiffState["shiftKeys"],
+  afterKeys?: ShiftDiffState["shiftKeys"],
+): Array<number | null> {
+  const pills = (ids: number[], keys: ShiftDiffState["shiftKeys"]) =>
+    ids.map((id, index) => ({
+      id,
+      key: keys && keys.length === ids.length ? (keys[index] ?? null) : null,
+    }));
+  return alignSegmentsToBefore(
+    pills(before, beforeKeys),
+    pills(after, afterKeys),
+    (pill) => pill.id,
+    (pill) => pill.key,
+  );
 }
 
 function buildNewShiftBadge(label: string): ShiftDiffBadgeDescriptor {
@@ -350,6 +371,8 @@ function buildShiftOnlyDiffDescriptors(
   const pillAlignment = alignPillsToBefore(
     beforeAssignmentDefinitionIds,
     afterAssignmentDefinitionIds,
+    input.before.shiftKeys,
+    input.after.shiftKeys,
   );
 
   const pillDiffs = afterAssignmentDefinitionIds.map<ShiftPillDiffDescriptor>(

@@ -348,3 +348,29 @@ describe("getSegmentCallOff (call-off bar)", () => {
     expect(getSegmentCallOff(withAbsence([day], {}), null)).toBeNull();
   });
 });
+
+describe("getScheduleEntrySegmentChange with lasting shift keys", () => {
+  it("follows each shift by key when both changed shift", () => {
+    // The first shift became an evening and the second a day: by shift and job
+    // each looks unchanged, by key each one changed.
+    const before = [
+      { ...day, shiftKey: "k1" },
+      { ...evening, shiftKey: "k2" },
+    ];
+    const after = [
+      { ...evening, startTime: "07:00:00", endTime: "15:30:00", shiftKey: "k1" },
+      { ...day, startTime: "15:30:00", endTime: "00:00:00", shiftKey: "k2" },
+    ];
+    const edited = entry(after, modified(before));
+    expect(getScheduleEntrySegmentChange(edited, after[0]!)?.previousSegment).toEqual(before[0]);
+    expect(getScheduleEntrySegmentChange(edited, after[1]!)?.previousSegment).toEqual(before[1]);
+  });
+
+  it("leaves a kept shift beside a picked-up one unchanged", () => {
+    const kept = { ...evening, shiftKey: "kept" };
+    const picked = { ...day, shiftKey: "picked" };
+    const edited = entry([picked, kept], modified([kept]));
+    expect(getScheduleEntrySegmentChange(edited, kept)).toBeNull();
+    expect(getScheduleEntrySegmentChange(edited, picked)?.kind).toBe("new");
+  });
+});
