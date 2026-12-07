@@ -12,6 +12,7 @@ import {
   fetchMobileIndicatorTypeRows,
   fetchMobilePublishHistoryRows,
   fetchMobileShiftRequestHistoryRows,
+  withLapsedRequestsExpired,
   insertMobileAuditLogEntry,
   type MobilePeopleQueryRow,
   type MobileShiftRequestQueryRow,
@@ -168,12 +169,11 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     ).resolves.toEqual({ rows: [oldRequest], nextCursor: null });
 
     expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
-    expect(chain.in).toHaveBeenCalledWith("status", [
-      "approved",
-      "rejected",
-      "cancelled",
-      "expired",
-    ]);
+    expect(chain.or).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^status\.in\.\(approved,rejected,cancelled,expired\),and\(status\.in\.\(open,pending_approval\),expires_at\.lte\.\d{4}-\d\d-\d\dT[\d:.]+Z\)$/,
+      ),
+    );
     expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
     expect(chain.limit).toHaveBeenCalledWith(26);
   });
@@ -211,6 +211,24 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.or).toHaveBeenCalledWith(
       "created_at.lt.2026-04-04T10:00:00.000Z,and(created_at.eq.2026-04-04T10:00:00.000Z,id.lt.00000000-0000-4000-8000-000000000004)",
     );
+  });
+});
+
+describe("withLapsedRequestsExpired", () => {
+  it("reads a waiting request past its expiry as expired and leaves the rest", () => {
+    const now = Date.parse("2026-12-06T22:30:00.000Z");
+    const rows = [
+      { id: "lapsed", status: "open", expires_at: "2026-12-06T22:30:00.000Z" },
+      { id: "approving", status: "pending_approval", expires_at: "2026-12-06T22:00:00.000Z" },
+      { id: "waiting", status: "open", expires_at: "2026-12-07T15:00:00.000Z" },
+      { id: "done", status: "approved", expires_at: "2026-12-06T20:00:00.000Z" },
+    ];
+    expect(withLapsedRequestsExpired(rows, now).map((row) => [row.id, row.status])).toEqual([
+      ["lapsed", "expired"],
+      ["approving", "expired"],
+      ["waiting", "open"],
+      ["done", "approved"],
+    ]);
   });
 });
 

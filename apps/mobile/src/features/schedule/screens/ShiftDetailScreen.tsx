@@ -1,5 +1,11 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { pendingRequestDayKey, pendingRequestDays } from "../lib/pending-request-days";
+import {
+  hasPendingRequestOn,
+  isRequestShift,
+  pendingRequestDays,
+  type RequestShift,
+} from "../lib/pending-request-days";
+import { ShiftRequestRow } from "../components/ShiftRequestRow";
 import { PendingRequestBadge } from "../components/PendingRequestBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -48,7 +54,6 @@ import {
   SheetActions,
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
-import { ActionButtons } from "../../../shared/components/ActionButtons";
 import { Button } from "../../../shared/components/Button";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -57,7 +62,7 @@ import { FullPageSheet } from "../../../shared/components/FullPageSheet";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { SelectionRow, SelectionSection } from "../../../shared/components/FilterSheet";
 import { InlineError } from "../../../shared/components/InlineError";
-import { Card, Screen } from "../../../shared/components/Screen";
+import { Screen } from "../../../shared/components/Screen";
 import { AppText } from "../../../shared/components/AppText";
 import { PUSHED_BY_FOLD_PARAM, shouldReturnToSplit } from "../../../shared/layout/fold-rule";
 import { useSplitLayout } from "../../../shared/layout/SplitView";
@@ -146,8 +151,6 @@ import {
   formatPublishedAt,
   formatPublishedSummary,
   formatShiftDate,
-  formatShiftRequestStatus,
-  formatShiftRequestType,
   formatWeekRangeLabel,
   getAbsenceTypeLabelForEntry,
   getAbsenceTypeOptionLabel,
@@ -184,7 +187,6 @@ import {
   type JobChip,
 } from "../lib/scheduleScreenChips";
 import { getShiftRequestAvailability } from "../lib/shiftRequestAvailability";
-import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import {
   ACTION_SEGMENT_OPTION_RADIUS,
   ACTION_SEGMENT_PANEL_PADDING,
@@ -534,25 +536,37 @@ export default function ShiftDetailScreen({
   );
   const shouldCheckExistingRequests = isOwnShift;
   const nextShift = useMyNextShift({ enabled: isOwnShift });
-  const activeShiftRequest = useMemo(() => {
+  // Your waiting requests on this day: one per shift, so a double can have
+  // one on each (migration 157).
+  const activeShiftRequests = useMemo(() => {
     if (!shouldCheckExistingRequests || !shiftEntry || !linkedEmployeeId) {
-      return null;
+      return [];
     }
 
-    return (
-      (requestsQuery.data?.requests ?? []).find(
-        (request) =>
-          request.requesterEmpId === linkedEmployeeId &&
-          request.requesterShiftDate === shiftEntry.date &&
-          ACTIVE_SHIFT_REQUEST_STATUSES.has(request.status),
-      ) ?? null
+    return (requestsQuery.data?.requests ?? []).filter(
+      (request) =>
+        request.requesterEmpId === linkedEmployeeId &&
+        request.requesterShiftDate === shiftEntry.date &&
+        ACTIVE_SHIFT_REQUEST_STATUSES.has(request.status),
     );
   }, [linkedEmployeeId, requestsQuery.data?.requests, shiftEntry, shouldCheckExistingRequests]);
+  const requestOnShift = (shift: RequestShift) =>
+    activeShiftRequests.find((request) =>
+      isRequestShift(request.requesterPresentation?.segments?.[0] ?? {}, shift),
+    ) ?? null;
+  // A call-off or a cover gives the day an absence and a day holds one, so
+  // while one waits the other shift can't have a request of its own.
+  const dayHasAbsenceRequest = activeShiftRequests.some((request) => request.absenceTypeId != null);
+  const requestableShiftCount = shiftEntry ? getActionSegmentOptions(shiftEntry).length : 0;
+  const openShiftRequest = (requestId: string) =>
+    router.push({ pathname: "/(tabs)/requests/[id]", params: { id: requestId } });
   const hasPendingRequest = useMemo(
     () =>
       shiftEntry != null &&
-      pendingRequestDays(requestsQuery.data?.requests ?? []).has(
-        pendingRequestDayKey(shiftEntry.employeeId, shiftEntry.date),
+      hasPendingRequestOn(
+        pendingRequestDays(requestsQuery.data?.requests ?? []),
+        shiftEntry.employeeId,
+        shiftEntry.date,
       ),
     [requestsQuery.data?.requests, shiftEntry],
   );
@@ -562,12 +576,6 @@ export default function ShiftDetailScreen({
   // Said once, beside the actions it turns off (see `requestAvailability`),
   // with a Try again there rather than a toast that leaves no way back.
   const hasShiftRequestCheckError = shouldCheckExistingRequests && Boolean(requestsQuery.error);
-  const cancelRequestFlow = useShiftRequestActionFlow({
-    accessToken,
-    viewerCanApprove: canApproveShiftRequests,
-    requests: requestsQuery.data?.requests,
-    onSucceeded: () => requestsQuery.refetch(),
-  });
   const shiftmates = useMemo(() => {
     if (!shiftEntry) {
       return [];
@@ -794,7 +802,9 @@ export default function ShiftDetailScreen({
     timeZone,
     isCheckingExistingRequests,
     hasExistingRequestCheckError: hasShiftRequestCheckError,
-    hasActiveRequest: activeShiftRequest != null,
+    hasActiveRequest:
+      dayHasAbsenceRequest ||
+      (activeShiftRequests.length > 0 && activeShiftRequests.length >= requestableShiftCount),
   });
   const canCreateRequestsForShift = requestAvailability.canDrop;
   const canCreateSwapForShift = requestAvailability.canSwap;
@@ -1272,7 +1282,7 @@ export default function ShiftDetailScreen({
                 tone="neutral"
               />
             ) : null}
-            {coverageRequestType !== "pickup" ? (
+            {coverageRequestType !== "pickup" && activeShiftRequests.length === 0 ? (
               <CoverageOptionCard
                 active={coverageRequestType === "calloff"}
                 body="You're marked absent once approved, and the shift opens for pickup."
@@ -1303,7 +1313,9 @@ export default function ShiftDetailScreen({
                 onPress={() => setSelectedTargetedPickupEmployeeId(null)}
                 selected={selectedTargetedPickupEmployeeId == null}
               />
-              {targetedPickupOptions.map((entry) => (
+              {/* A cover gives the day an absence, which can't join another
+                  shift's waiting request (migration 157). */}
+              {(activeShiftRequests.length === 0 ? targetedPickupOptions : []).map((entry) => (
                 <SelectionRow
                   detail={getPickupTargetDetailLabel(activeAbsenceTypes, entry)}
                   disabled={createRequestMutation.isPending}
@@ -1556,7 +1568,8 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
-                        {hasPendingRequest ? <PendingRequestBadge /> : null}
+                        {/* Your own request has its row at the card's end. */}
+                        {hasPendingRequest && !isOwnShift ? <PendingRequestBadge /> : null}
                       </View>
                     ) : null}
                     {hasSplitShift && daySummary ? (
@@ -1595,8 +1608,20 @@ export default function ShiftDetailScreen({
                   }}
                   now={{ date: todayDateKey, time: getCurrentDateTimeParts(timeZone).timeKey }}
                   renderSegmentActions={
-                    canCreateRequestsForShift
+                    isOwnShift
                       ? (segment) => {
+                          const request = requestOnShift(segment);
+                          if (request) {
+                            return (
+                              <ShiftRequestRow
+                                onPress={() => openShiftRequest(request.id)}
+                                request={request}
+                              />
+                            );
+                          }
+                          if (!canCreateRequestsForShift) {
+                            return null;
+                          }
                           const option = actionSegmentOptions.find((candidate) =>
                             doScheduleSegmentsMatch(candidate.segment, segment),
                           );
@@ -1738,6 +1763,14 @@ export default function ShiftDetailScreen({
                 summary={publishedSummary}
               />
             ) : null}
+            {/* Your request closes the card of the shift it is about; on a
+                double it sits in that shift's own section instead. */}
+            {!hasSplitShift && activeShiftRequests[0] ? (
+              <ShiftRequestRow
+                onPress={() => openShiftRequest(activeShiftRequests[0].id)}
+                request={activeShiftRequests[0]}
+              />
+            ) : null}
           </View>
 
           {shouldRenderShiftmatesSection ? (
@@ -1775,55 +1808,6 @@ export default function ShiftDetailScreen({
               <SkeletonLine variant="body" width="90%" />
             </SkeletonCardSurface>
           ) : null}
-          {activeShiftRequest ? (
-            <Card
-              title="You already asked about this shift"
-              body={`Your ${formatShiftRequestType(activeShiftRequest.type).toLowerCase()} request is ${formatShiftRequestStatus(activeShiftRequest.status).toLowerCase()}.`}
-              detail={
-                <View style={styles.activeRequestDetail}>
-                  {formatShiftRequestNote(
-                    activeShiftRequest.adminNote,
-                    shiftRequestViewerName(activeShiftRequest, linkedEmployeeId),
-                  ) ? (
-                    <Text style={styles.detailFootnote}>
-                      {formatShiftRequestNote(
-                        activeShiftRequest.adminNote,
-                        shiftRequestViewerName(activeShiftRequest, linkedEmployeeId),
-                      )}
-                    </Text>
-                  ) : null}
-                  <ActionButtons
-                    primaryAction={
-                      <Button
-                        label="View in Requests"
-                        onPress={() =>
-                          router.push({
-                            pathname: "/(tabs)/requests/[id]",
-                            params: { id: activeShiftRequest.id },
-                          })
-                        }
-                        size="sm"
-                      />
-                    }
-                  >
-                    <Button
-                      label="Cancel request"
-                      loading={cancelRequestFlow.pendingAction != null}
-                      onPress={() =>
-                        cancelRequestFlow.runRequestAction(activeShiftRequest.id, {
-                          action: "cancel",
-                          empId: activeShiftRequest.requesterEmpId,
-                        })
-                      }
-                      size="sm"
-                      tone="secondary"
-                    />
-                  </ActionButtons>
-                </View>
-              }
-            />
-          ) : null}
-          {cancelRequestFlow.confirmationModal}
         </>
       )}
       {/* Drop and pickup are a short choice and stay in the bottom sheet.

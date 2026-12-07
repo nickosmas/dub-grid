@@ -68,9 +68,10 @@ export function EmptyStateCard({
    * `"link"` renders the action as underlined-weight text with a trailing
    * arrow instead of a filled pill — for a card whose empty state points at a
    * fuller view of the same thing ("View full schedule") rather than asking
-   * for a new action.
+   * for a new action. `"wide"` is a full-size button across the state, as a
+   * page's own action is ("Add to an administrative team").
    */
-  actionVariant?: "button" | "link";
+  actionVariant?: "button" | "link" | "wide";
   compact?: boolean;
   fillScreen?: boolean;
 }) {
@@ -174,6 +175,10 @@ export function EmptyStateCard({
                 onPress={onAction}
                 tone="link"
               />
+            ) : actionVariant === "wide" ? (
+              <View style={styles.wideAction}>
+                <Button label={actionLabel} onPress={onAction} tone="secondary" />
+              </View>
             ) : (
               <Button compact label={actionLabel} onPress={onAction} tone="secondary" />
             )}
@@ -204,6 +209,9 @@ const CARD_CONTENT_GAP = 12;
 // Owns the page: sits on the ground itself, with no panel behind it.
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
+    wideAction: {
+      alignSelf: "stretch",
+    },
     card: {
       // No panel. This sits inside a card, and information belongs directly on
       // that card's surface rather than in a box drawn on top of it. The

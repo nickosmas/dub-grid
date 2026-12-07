@@ -1245,6 +1245,77 @@ describe("ShiftDetailScreen", () => {
     expect(within(card).getAllByTestId("shift-progress-bar")).toHaveLength(1);
   });
 
+  it("puts a request on a double in its own shift, leaving the other shift's actions", () => {
+    const segments = [
+      { shiftId: 1, jobId: 10, shiftName: "Day Shift", startTime: "07:30:00", endTime: "15:30:00" },
+      {
+        shiftId: 2,
+        jobId: 10,
+        shiftName: "Evening Shift",
+        startTime: "15:30:00",
+        endTime: "23:30:00",
+      },
+    ];
+    const selectedEntry = {
+      employeeId: "emp-1",
+      employeeName: "Alex Kim",
+      date: "2026-04-16",
+      state: {
+        kind: "worked",
+        segments: [
+          { shiftId: 1, jobId: 10, position: 0 },
+          { shiftId: 2, jobId: 10, position: 1 },
+        ],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      presentation: {
+        label: "Day Shift",
+        shiftName: "Day Shift",
+        startTime: "07:30:00",
+        endTime: "23:30:00",
+        segments,
+      },
+      change: null,
+      publishedAt: null,
+      publishedByName: null,
+      indicators: [],
+    };
+    const eveningRequest = {
+      id: "request-2",
+      requesterEmpId: "emp-1",
+      requesterShiftDate: "2026-04-16",
+      requesterPresentation: { segments: [segments[1]] },
+      status: "open",
+      type: "pickup",
+      targetEmpId: null,
+      targetName: null,
+      absenceTypeId: null,
+    };
+    useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => ({
+      data:
+        queryKey[1] === "requests"
+          ? { requests: [eveningRequest], openShifts: [] }
+          : { entries: [selectedEntry] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
+
+    render(<ShiftDetailScreen />);
+
+    expect(screen.getAllByTestId("shift-request-row")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Drop Day Shift" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Drop Evening Shift" })).not.toBeInTheDocument();
+    const card = screen.getByTestId("shift-detail-card").textContent ?? "";
+    expect(card.indexOf("Evening Shift")).toBeLessThan(card.indexOf("Pickup request"));
+  });
+
   it("shows no change pill on an edited double shift's segments", () => {
     const selectedEntry = {
       employeeId: "emp-1",
@@ -2071,7 +2142,7 @@ describe("ShiftDetailScreen", () => {
     expect(refetchRequests).toHaveBeenCalledTimes(1);
   });
 
-  it("hides shift actions when an active request already exists for the shift", () => {
+  it("closes the shift's card with its waiting request in place of the actions", () => {
     useQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) => {
       if (queryKey[1] === "requests") {
         return {
@@ -2167,21 +2238,23 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByText("You already asked about this shift")).toBeInTheDocument();
-    expect(screen.getByText("Manager note: Reviewing coverage now.")).toBeInTheDocument();
+    // The request closes the shift's card in place of Drop shift and Swap.
+    expect(screen.getByTestId("shift-request-row")).toHaveTextContent(
+      "Pickup requestWaiting for a manager",
+    );
+    expect(screen.queryByText("You already asked about this shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Drop shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
     expect(screen.queryByText(/can't be dropped or swapped/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "View in Requests" }));
+    fireEvent.click(screen.getByRole("link", { name: "Pickup request. Waiting for a manager" }));
     expect(routerPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/requests/[id]",
       params: { id: "request-1" },
     });
   });
 
-  it("cancels the shift's request in place after a confirmation", () => {
-    const mutate = vi.fn();
+  it("leaves cancelling to the request's page", () => {
     const defaultQuery = useQuery.getMockImplementation()!;
     const request = {
       id: "request-1",
@@ -2206,22 +2279,14 @@ describe("ShiftDetailScreen", () => {
 
       return defaultQuery(options);
     });
-    useMutation.mockReturnValue({ error: null, isPending: false, mutate, reset: vi.fn() });
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
 
     render(<ShiftDetailScreen />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
-    expect(mutate).not.toHaveBeenCalled();
-    expect(screen.getByText("Cancel request?")).toBeInTheDocument();
-    confirmDialog("Cancel request");
-    expect(mutate).toHaveBeenCalledWith(
-      {
-        requestId: "request-1",
-        body: { action: "cancel", empId: "emp-1" },
-        requestType: "pickup",
-      },
-      expect.objectContaining({ onSettled: expect.any(Function) }),
+    expect(screen.getByTestId("shift-request-row")).toHaveTextContent(
+      "Waiting for someone to pick it up",
     );
+    expect(screen.queryByRole("button", { name: "Cancel request" })).not.toBeInTheDocument();
   });
 
   it("filters swap options to meaningful teammate worked shifts only", () => {

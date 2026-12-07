@@ -1023,10 +1023,8 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText("Multiple shifts, 2 shifts")).not.toBeInTheDocument();
     expect(screen.queryByText("Shift 1")).not.toBeInTheDocument();
     expect(screen.queryByText("Shift 2")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Also Evening Shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("Also Day Shift")).toBeInTheDocument();
-    expect(screen.getByText("Also Evening Shift")).toBeInTheDocument();
-    expect(screen.getByText("Also Day Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Evening Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Day Shift")).toBeInTheDocument();
     expect(screen.getAllByText("7:00 AM - 3:00 PM").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3:00 PM - 11:00 PM").length).toBeGreaterThan(0);
     expect(screen.getByText("Nurse")).toBeInTheDocument();
@@ -1052,6 +1050,63 @@ describe("ScheduleScreen", () => {
     render(<TeamScheduleScreen />);
 
     expect(screen.getByLabelText("Schedule notes: Float")).toHaveTextContent("Float");
+  });
+
+  it("marks only the shift of a double that has the waiting request", () => {
+    teamScheduleEntries = [
+      createScheduleEntry({
+        employeeId: "emp-2",
+        employeeName: "Bri Shaw",
+        shiftName: "Day Shift / Evening Shift",
+        startTime: "07:00:00",
+        endTime: "23:00:00",
+        segments: [
+          {
+            shiftId: 1,
+            jobId: 10,
+            shiftName: "Day Shift",
+            jobName: "Nurse",
+            startTime: "07:00:00",
+            endTime: "15:00:00",
+            focusAreaId: 2,
+            displayFocusAreaName: "Skilled Nursing",
+          },
+          {
+            shiftId: 2,
+            jobId: 10,
+            shiftName: "Evening Shift",
+            jobName: "Nurse",
+            startTime: "15:00:00",
+            endTime: "23:00:00",
+            focusAreaId: 2,
+            displayFocusAreaName: "Skilled Nursing",
+          },
+        ],
+      }),
+    ];
+    shiftRequests = [
+      {
+        id: "request-evening",
+        type: "pickup",
+        status: "open",
+        requesterEmpId: "emp-2",
+        requesterShiftDate: teamScheduleEntries[0].date,
+        requesterPresentation: {
+          segments: [{ shiftId: 2, jobId: 10, startTime: "15:00:00", endTime: "23:00:00" }],
+        },
+        targetEmpId: null,
+        targetShiftDate: null,
+        parentRequestId: null,
+      },
+    ];
+
+    render(<TeamScheduleScreen />);
+
+    const rows = screen.getAllByText("Bri Shaw").map((name) => name.closest("[role=button]"));
+    const withNote = rows.filter((row) => row?.textContent?.includes("Request pending"));
+    expect(rows).toHaveLength(2);
+    expect(withNote).toHaveLength(1);
+    expect(withNote[0]).toHaveTextContent("Also working Day Shift");
   });
 
   it("gives each half of a double shift its own shift's notes, each under its own area", () => {
@@ -1122,14 +1177,14 @@ describe("ScheduleScreen", () => {
       .getByLabelText("Schedule notes: Float; New hire")
       .closest("[role=button]");
     expect(dayHalf).toHaveTextContent("Nurse");
-    expect(dayHalf).toHaveTextContent("Also Evening Shift · Telemetry");
+    expect(dayHalf).toHaveTextContent("Also working Evening Shift in Telemetry");
     expect(screen.queryByLabelText("Schedule notes: Training")).not.toBeInTheDocument();
     expect(screen.getAllByText(/New hire/)).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("tab", { name: "Telemetry" }));
     const eveningHalf = screen.getByLabelText("Schedule notes: Training").closest("[role=button]");
     expect(eveningHalf).toHaveTextContent("Lead");
-    expect(eveningHalf).toHaveTextContent("Also Day Shift · Skilled Nursing");
+    expect(eveningHalf).toHaveTextContent("Also working Day Shift in Skilled Nursing");
     expect(screen.queryByLabelText("Schedule notes: Float; New hire")).not.toBeInTheDocument();
   });
 
@@ -1401,8 +1456,8 @@ describe("ScheduleScreen", () => {
     render(<TeamScheduleScreen />);
 
     // The team rows name no change: what changed belongs to the shift's page.
-    expect(screen.getByLabelText("Also Day Shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("Also Evening Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Day Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Evening Shift")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Changed/)).toBeNull();
     expect(screen.queryByLabelText("Shift changed")).toBeNull();
   });
@@ -1465,8 +1520,8 @@ describe("ScheduleScreen", () => {
     personal.unmount();
     render(<TeamScheduleScreen />);
 
-    expect(screen.getByLabelText("Also Day Shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("Also Evening Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Day Shift")).toBeInTheDocument();
+    expect(screen.getByText("Also working Evening Shift")).toBeInTheDocument();
     expect(screen.queryByLabelText(/New/)).toBeNull();
     expect(screen.queryByLabelText("Shift new")).toBeNull();
     expect(screen.queryByLabelText(/Edited/)).toBeNull();

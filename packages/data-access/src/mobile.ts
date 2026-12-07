@@ -1367,7 +1367,7 @@ export async function fetchMobileShiftRequestRows(
   const { data, error } = await query;
   if (error) throw error;
 
-  return (data ?? []) as MobileShiftRequestQueryRow[];
+  return withLapsedRequestsExpired((data ?? []) as MobileShiftRequestQueryRow[]);
 }
 
 const MOBILE_SHIFT_REQUEST_HISTORY_STATUSES = [
@@ -1376,6 +1376,23 @@ const MOBILE_SHIFT_REQUEST_HISTORY_STATUSES = [
   "cancelled",
   "expired",
 ] as const;
+
+/**
+ * A request still waiting past its expiry (its shift has started, migration
+ * 157) is over: the database refuses any answer. It reads as expired before
+ * the hourly sweeper marks it so.
+ */
+export function withLapsedRequestsExpired<Row extends { status: string; expires_at: string }>(
+  rows: Row[],
+  now: number = Date.now(),
+): Row[] {
+  return rows.map((row) =>
+    (row.status === "open" || row.status === "pending_approval") &&
+    Date.parse(row.expires_at) <= now
+      ? { ...row, status: "expired" }
+      : row,
+  );
+}
 
 export async function fetchMobileShiftRequestHistoryRows(
   serviceClient: SupabaseClient,
@@ -1398,7 +1415,9 @@ export async function fetchMobileShiftRequestHistoryRows(
        target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
     )
     .eq("org_id", input.orgId)
-    .in("status", [...MOBILE_SHIFT_REQUEST_HISTORY_STATUSES])
+    .or(
+      `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
+    )
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1);
@@ -1421,7 +1440,7 @@ export async function fetchMobileShiftRequestHistoryRows(
   const { data, error } = await query;
   if (error) throw error;
 
-  const fetchedRows = (data ?? []) as MobileShiftRequestQueryRow[];
+  const fetchedRows = withLapsedRequestsExpired((data ?? []) as MobileShiftRequestQueryRow[]);
   const rows = fetchedRows.slice(0, limit);
   const last = fetchedRows.length > limit ? rows.at(-1) : null;
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:f7c1b7ebabae295a73a0389b10e5254c6625131d21babb9db9e87bf6c406c1df",
+  "sourceDigest": "sha256:97d87bf1c690da51f1e95eb1e3cfd152f62c92b78c52dfae93a3fce18cd1cd14",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5611,6 +5611,16 @@
       "sha256": "47896f8549093bdafc895a07cacdd87ba415680a4a30212f970d687a224aa8f5",
       "source": {
         "path": "supabase/migrations/156_schedule_change_views.sql"
+      }
+    },
+    {
+      "id": "migration:157_requests_end_when_their_shift_starts.sql",
+      "version": "157",
+      "name": "requests_end_when_their_shift_starts",
+      "file": "157_requests_end_when_their_shift_starts.sql",
+      "sha256": "3dd16904183872387040976a452bef57c0739120a8bbc12ed34fb1be7b7c62cb",
+      "source": {
+        "path": "supabase/migrations/157_requests_end_when_their_shift_starts.sql"
       }
     }
   ],

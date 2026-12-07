@@ -8,6 +8,7 @@ import {
   isAwaitingRecipient,
   describeShiftRequest,
   shiftRequestViewerName,
+  describeShiftRequestWaitingOn,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   describeShiftRequestSubmitted,
@@ -61,6 +62,24 @@ describe("describeShiftRequest", () => {
     );
     expect(describeShiftRequest({ ...volunteer, status: "expired" }, null).subtitle).toBe(
       "Offered this shift for pickup",
+    );
+  });
+
+  it("says who a waiting request waits on", () => {
+    expect(describeShiftRequestWaitingOn({ ...swap, status: "open" })).toBe(
+      "Waiting for Jane to respond",
+    );
+    expect(
+      describeShiftRequestWaitingOn({
+        ...swap,
+        type: "pickup",
+        status: "open",
+        targetEmpId: null,
+        targetName: null,
+      }),
+    ).toBe("Waiting for someone to pick it up");
+    expect(describeShiftRequestWaitingOn({ ...swap, status: "pending_approval" })).toBe(
+      "Waiting for a manager",
     );
   });
 

@@ -182,6 +182,20 @@ export function describeAwaitingRecipient(targetName: string): string {
   return `Waiting for ${firstName(targetName)} to respond`;
 }
 
+/**
+ * Who a waiting request is waiting on, from its asker's side: the teammate it
+ * asks, anyone who can pick it up, or a manager.
+ */
+export function describeShiftRequestWaitingOn(
+  request: Pick<ShiftRequestCopyInput, "targetName"> & ShiftRequestQueueInput,
+): string {
+  if (request.status === "pending_approval") return "Waiting for a manager";
+  if (isAwaitingRecipient(request) && request.targetName) {
+    return describeAwaitingRecipient(request.targetName);
+  }
+  return "Waiting for someone to pick it up";
+}
+
 /** The confirm-dialog warning for cancelling a request the recipient has not answered. */
 export function describeCancelAwaitingRecipientCaution(
   request: Pick<ShiftRequestCopyInput, "type" | "targetName">,
