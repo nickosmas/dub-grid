@@ -55,6 +55,8 @@ const TRACK_INSET = SIDE_PADDING + NAME_COLUMN + COLUMN_GAP;
 const NOW_LABEL_CLEARANCE = 75;
 /** The now label sits this far above the hour row's edge, where its line meets it. */
 const NOW_LABEL_BOTTOM = 6;
+/** An absence all day spans midnight to midnight, not into the next morning. */
+const DAY_MINUTES = 1440;
 
 interface DayTimelineColors {
   background: string;
@@ -591,13 +593,17 @@ function DayTimelineChart({
                             certification={row.certification}
                             avatar={avatarFor(row.personId)}
                           />
-                          <div>
+                          <div style={{ position: "relative", height: 26, background: gridLines }}>
                             <span
                               style={{
-                                display: "inline-flex",
+                                position: "absolute",
+                                top: 0,
+                                bottom: 0,
+                                left: 0,
+                                width: pct(DAY_MINUTES, axisEnd),
+                                display: "flex",
                                 alignItems: "center",
                                 gap: 8,
-                                height: 26,
                                 boxSizing: "border-box",
                                 padding: "0 10px",
                                 borderRadius: 6,
@@ -607,6 +613,7 @@ function DayTimelineChart({
                                 fontSize: 12,
                                 fontWeight: 600,
                                 whiteSpace: "nowrap",
+                                overflow: "hidden",
                               }}
                             >
                               {row.text}

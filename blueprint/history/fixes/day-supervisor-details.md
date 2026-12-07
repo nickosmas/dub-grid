@@ -20,7 +20,7 @@ Absent group, and chose notes spelled out rather than dots.
   manager must answer and gray while a teammate must; and an unpublished
   change: New, Changed from what staff still see, or Removed (struck
   through, outlined, and not counted as working or on duty).
-- An **Absent** group after No set hours lists who is off all day: a
+- An **Absent** group after No set hours lists who is off all day, each as a bar across the whole day: a
   whole-day absence by name, or Away with its absence and return date. The
   organization's day off absence is left out.
 - The line above the table adds the absent count, requests waiting (amber)
