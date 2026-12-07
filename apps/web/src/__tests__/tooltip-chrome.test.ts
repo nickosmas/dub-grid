@@ -26,27 +26,18 @@ const chartTooltipStyles = readFileSync(
 );
 
 describe("tooltip chrome", () => {
-  it("uses an elevated white surface for shared hover tooltips", () => {
+  it("draws shared hover tooltips with the hover card surface", () => {
     expect(tooltipPrimitive).toContain("@base-ui/react/tooltip");
     expect(tooltipPrimitive).toContain("delay={delay}");
-    expect(tooltipPrimitive).toContain("sideOffset = 4");
-    expect(tooltipPrimitive).toContain("bg-[var(--dg-color-surface)]");
+    expect(tooltipPrimitive).toContain("useCardSurface");
+    expect(tooltipPrimitive).toContain("CARD_SURFACE_STYLE");
+    expect(tooltipPrimitive).toContain("render={renderArrow}");
     expect(tooltipPrimitive).toContain("text-[var(--dg-color-text-primary)]");
-    expect(tooltipPrimitive).toContain("shadow-[var(--tooltip-shadow)]");
     expect(tooltipPrimitive).toContain("z-[11000]");
-    expect(globalsCss).toContain(
-      "--tooltip-shadow: 0 0 18px rgba(0, 0, 0, 0.14), 0 0 36px rgba(0, 0, 0, 0.1);",
+    expect(tooltipPrimitive).not.toContain("rotate-45");
+    expect(globalsCss).toMatch(
+      /--card-shadow-filter: drop-shadow\(0 0 9px rgba\(0, 0, 0, 0\.14\)\)\s+drop-shadow\(0 0 18px rgba\(0, 0, 0, 0\.1\)\);/,
     );
-    expect(tooltipPrimitive).not.toContain("border-[var(--dg-color-border-light)]");
-  });
-
-  it("uses the shadcn base tooltip arrow so the pointer tip is rendered", () => {
-    expect(globalsCss).not.toContain("--tooltip-pointer-size: 10px;");
-    expect(globalsCss).not.toContain(".dg-tooltip::before");
-    expect(globalsCss).not.toContain(".dg-tooltip::after");
-    expect(tooltipPrimitive).toContain("TooltipPrimitive.Arrow");
-    expect(tooltipPrimitive).toContain("rotate-45");
-    expect(tooltipPrimitive).toContain("fill-[var(--dg-color-surface)]");
   });
 
   it("reuses the elevated white hover treatment for chart tooltips", () => {

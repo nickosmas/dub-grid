@@ -4,6 +4,7 @@ import * as React from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
 import { cn } from "@/lib/utils";
+import { CARD_SURFACE_STYLE, pointerGap, useCardSurface } from "./card-surface";
 
 type MaybeStateValue<State, Value> = Value | ((state: State) => Value | undefined) | undefined;
 
@@ -16,49 +17,9 @@ function resolveStateValue<State, Value>(
     : value;
 }
 
-const arrowBaseClassName =
-  "z-50 pointer-events-none origin-center data-[side=bottom]:-top-[9px] data-[side=left]:-right-[9px] data-[side=left]:rotate-90 data-[side=right]:-left-[9px] data-[side=right]:-rotate-90 data-[side=top]:-bottom-[9px] data-[side=top]:rotate-180";
-
-const arrowBaseStyle = {
-  display: "block",
-  height: 16,
-  width: 16,
-} satisfies React.CSSProperties;
-
-const defaultArrowRender = (
-  <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M1.5 9.5L8 2.5L14.5 9.5V16H1.5Z" fill="var(--dg-color-surface)" />
-    <path
-      d="M1.5 9.5L8 2.5L14.5 9.5"
-      stroke="var(--dg-color-border)"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.5"
-    />
-  </svg>
-);
-
 function Popover<Payload = unknown>({ ...props }: PopoverPrimitive.Root.Props<Payload>) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />;
 }
-
-const PopoverArrow = React.forwardRef<HTMLDivElement, PopoverPrimitive.Arrow.Props>(
-  function PopoverArrow({ className, render, style, ...props }, ref) {
-    return (
-      <PopoverPrimitive.Arrow
-        ref={ref}
-        data-slot="popover-arrow"
-        className={(state) => cn(arrowBaseClassName, resolveStateValue(className, state))}
-        render={render ?? defaultArrowRender}
-        style={(state) => ({
-          ...arrowBaseStyle,
-          ...resolveStateValue(style, state),
-        })}
-        {...props}
-      />
-    );
-  },
-);
 
 type PopoverContentProps = PopoverPrimitive.Popup.Props &
   Pick<
@@ -75,17 +36,49 @@ type PopoverContentProps = PopoverPrimitive.Popup.Props &
   > & {
     positionerClassName?: MaybeStateValue<PopoverPrimitive.Positioner.State, string>;
     positionerStyle?: MaybeStateValue<PopoverPrimitive.Positioner.State, React.CSSProperties>;
-    showArrow?: boolean;
-    arrowClassName?: MaybeStateValue<PopoverPrimitive.Arrow.State, string>;
+    /**
+     * Draws the popup as a card pointing at its anchor: fill, line, shadow and
+     * pointer as one outline. The card's own border, background and shadow are
+     * ignored, and `sideOffset` is the gap between the anchor and the pointer's
+     * tip. Set `borderRadius` in `style` for the corners.
+     */
+    card?: boolean;
   };
 
 const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
-  function PopoverContent(
+  function PopoverContent({ card = false, ...props }, ref) {
+    return card ? (
+      <CardPopoverContent ref={ref} {...props} />
+    ) : (
+      <PopoverContentBase ref={ref} {...props} />
+    );
+  },
+);
+
+const CardPopoverContent = React.forwardRef<HTMLDivElement, Omit<PopoverContentProps, "card">>(
+  function CardPopoverContent({ children, sideOffset = 2, style, ...props }, ref) {
+    const { outline, renderArrow } = useCardSurface();
+    return (
+      <PopoverContentBase
+        ref={ref}
+        sideOffset={pointerGap(sideOffset)}
+        style={(state) => ({ ...resolveStateValue(style, state), ...CARD_SURFACE_STYLE })}
+        {...props}
+      >
+        {outline}
+        {children}
+        <PopoverPrimitive.Arrow data-slot="popover-arrow" render={renderArrow} />
+      </PopoverContentBase>
+    );
+  },
+);
+
+const PopoverContentBase = React.forwardRef<HTMLDivElement, Omit<PopoverContentProps, "card">>(
+  function PopoverContentBase(
     {
       align = "center",
       alignOffset = 0,
       anchor,
-      arrowClassName,
       arrowPadding = 12,
       children,
       className,
@@ -96,7 +89,6 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
       positionerStyle,
       side = "bottom",
       sideOffset = 0,
-      showArrow = false,
       ...props
     },
     ref,
@@ -134,7 +126,6 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
             {...props}
           >
             {children}
-            {showArrow ? <PopoverArrow className={arrowClassName} /> : null}
           </PopoverPrimitive.Popup>
         </PopoverPrimitive.Positioner>
       </PopoverPrimitive.Portal>
@@ -142,4 +133,4 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
   },
 );
 
-export { Popover, PopoverArrow, PopoverContent };
+export { Popover, PopoverContent };

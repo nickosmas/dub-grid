@@ -181,17 +181,14 @@ function ChangeHoverCard({
           collisionPadding={12}
           positionMethod="fixed"
           side="top"
-          sideOffset={8}
+          card
           role="tooltip"
           style={{
             width: "max-content",
             maxWidth: 260,
             padding: "8px 10px",
             borderRadius: "var(--dg-radius-sm)",
-            border: "1px solid var(--dg-color-border)",
-            background: "var(--dg-color-surface)",
             color: "var(--dg-color-text-primary)",
-            boxShadow: "var(--tooltip-shadow)",
             fontSize: "var(--dg-fs-caption)",
             lineHeight: 1.4,
             whiteSpace: "pre-line",
