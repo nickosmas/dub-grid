@@ -5,7 +5,8 @@ import { loginAsQaSuperAdmin, QA_CALM_HAVEN_ORIGIN, QA_SUPER_ADMIN_EMAIL } from 
 
 // Item 65: someone who already works an Evening Shift picks up a teammate's
 // Day Shift the same day, and a manager approves it. Home tags the Day Shift
-// "Picked up" and leaves the Evening Shift alone. The request runs through the
+// "Picked up" and leaves the Evening Shift alone, and the Schedule's hover card
+// says how the Day Shift was got, with Highlight changes off. The request runs through the
 // real SQL functions, signed in as each person, on tomorrow in the
 // organization's own time zone.
 
@@ -262,5 +263,37 @@ test.describe("home: an approved pickup beside a shift you already have", () => 
     const eveningSection = sections.filter({ hasText: "Evening Shift" });
     await expect(daySection.getByTestId("home-shift-card-change")).toContainText("Picked up");
     await expect(eveningSection.getByTestId("home-shift-card-change")).toHaveCount(0);
+  });
+
+  test("the Schedule says how the picked-up shift was got", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The seeded day is set up once, for chromium.");
+    expect(fx).not.toBeNull();
+    test.setTimeout(90_000);
+    const askerName = await withDatabase(async (db) =>
+      one<{ name: string }>(
+        db,
+        `SELECT trim(first_name || ' ' || last_name) AS name FROM public.employees WHERE id = $1`,
+        [fx!.asker.empId],
+      ),
+    );
+    await loginAsQaSuperAdmin(page, QA_CALM_HAVEN_ORIGIN);
+    await page.goto(`${QA_CALM_HAVEN_ORIGIN}/schedule?date=${fx!.day}`);
+
+    const cell = page
+      .locator(`[data-emp-id="${fx!.viewer.empId}"][data-date-key="${fx!.day}"]`)
+      .first();
+    await expect(cell).toBeVisible({ timeout: 30_000 });
+    await cell.locator("[data-shift-pill]").first().hover();
+
+    const entries = page.locator("[data-shift-detail-entry]");
+    await expect(entries).toHaveCount(2, { timeout: 15_000 });
+    const dayEntry = entries.filter({ hasText: "Day Shift" });
+    const eveningEntry = entries.filter({ hasText: "Evening Shift" });
+    await expect(dayEntry.locator("[data-shift-request-result]")).toContainText(
+      `Picked up from ${askerName.name}`,
+    );
+    await expect(dayEntry.locator("[data-shift-request-result]")).toContainText("Approved by");
+    await expect(eveningEntry.locator("[data-shift-request-result]")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/schedule-picked-up-hover.png" });
   });
 });

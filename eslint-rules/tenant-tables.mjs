@@ -28,6 +28,7 @@ export const TENANT_TABLES = new Set([
   "schedule_cells",
   "schedule_notes",
   "schedule_publish_changes",
+  "schedule_shift_changes",
   "shift_categories",
   "shift_request_changes",
   "shift_requests",

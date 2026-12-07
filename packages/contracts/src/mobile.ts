@@ -3,6 +3,7 @@ import {
   resolvedSchedulePresentationSchema,
   resolvedSchedulePresentationSegmentSchema,
   scheduleCellStateSchema,
+  shiftRequestResultSchema,
 } from "./schedule";
 import {
   optionalStaffEmailSchema,
@@ -676,6 +677,9 @@ export const mobileScheduleEntrySchema = z.object({
   // the schedule endpoints fill it; others (shift requests, swap options) send
   // an empty list, which there means "not looked up", not "none".
   indicators: z.array(mobileScheduleIndicatorSchema).default([]),
+  // How a shift on this day came to its person through an approved request.
+  // Only the schedule endpoints fill it; an older server sends none.
+  requestResults: z.array(shiftRequestResultSchema).optional(),
 });
 
 /**
