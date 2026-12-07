@@ -17,6 +17,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
+import { router } from "expo-router";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
@@ -319,6 +320,12 @@ function MeSectionHeader({
  * A shift card's time, its countdown or time left, and the progress bar while
  * it runs: Home's shift card and the shift's detail draw the same row.
  */
+
+/** A request's page, or an open shift's: both live under Requests. */
+function openRequestOrOpenShift(id: string) {
+  router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
+}
+
 export function HeroTimeAndProgress({
   timeRange,
   timing,
@@ -1466,6 +1473,9 @@ export function OpenShiftsSection({
       options?.moreCount != null && options.moreCount > 0 ? (
         <Text style={styles.ticketMoreText}>{options.moreCount} more this day</Text>
       ) : null;
+    // A day with more shifts opens them from its first ticket; any other
+    // card opens its own page from anywhere on it, its buttons still doing
+    // their own job (owner, 2026-12-07).
     const wrap = (key: string, children: ReactNode) =>
       options?.onToggle != null ? (
         <Pressable
@@ -1478,9 +1488,17 @@ export function OpenShiftsSection({
           {children}
         </Pressable>
       ) : (
-        <View key={key} style={styles.homeTicketCard}>
+        <Pressable
+          accessible={false}
+          key={key}
+          onPress={() =>
+            openRequestOrOpenShift(item.kind === "open_shift" ? item.openShift.id : item.request.id)
+          }
+          style={styles.homeTicketCard}
+          testID="home-ticket-card"
+        >
           {children}
-        </View>
+        </Pressable>
       );
 
     if (item.kind === "open_shift") {
@@ -1602,6 +1620,7 @@ export function OpenShiftsSection({
           <RequestWho
             avatarSeed={item.request.requesterEmpId}
             name={copy.title}
+            onPress={() => openRequestOrOpenShift(item.request.id)}
             sentence={lowerFirst(copy.subtitle)}
           />
         )}
@@ -1771,10 +1790,17 @@ export function ShiftCoverRequestsSection({
             : null;
 
           return (
-            <View key={request.id} style={styles.homeTicketCard}>
+            <Pressable
+              accessible={false}
+              key={request.id}
+              onPress={() => openRequestOrOpenShift(request.id)}
+              style={styles.homeTicketCard}
+              testID="home-ticket-card"
+            >
               <RequestWho
                 avatarSeed={request.requesterEmpId}
                 name={request.requesterName}
+                onPress={() => openRequestOrOpenShift(request.id)}
                 sentence="asked you to cover a shift"
               />
               <RequestTicket
@@ -1813,7 +1839,7 @@ export function ShiftCoverRequestsSection({
                   },
                 ]}
               />
-            </View>
+            </Pressable>
           );
         })}
       </View>
