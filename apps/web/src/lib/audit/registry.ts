@@ -200,6 +200,15 @@ function dateFromResourceId(ctx: AuditContext): string | null {
   });
 }
 
+/** An added open shift's area, shift and job, as the Day popup named them. */
+function openShiftRows(d: AuditDetails): Array<{ label: string; value: string }> {
+  return [
+    { label: "Area", value: d.text("focusAreaName") },
+    { label: "Shift", value: d.text("shiftName") },
+    { label: "Job", value: d.text("jobName") },
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
+}
+
 function onDate(ctx: AuditContext): string {
   const date = dateFromResourceId(ctx);
   return date ? ` on ${date}` : "";
@@ -796,6 +805,24 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const reason = d.text("reason");
       return reason ? [{ label: "Reason", value: correctionReasonLabel(reason) }] : [];
     },
+  },
+  "open_shifts.added": {
+    category: "schedule",
+    severity: "create",
+    headline: (d, ctx) => {
+      const count = d.count("count");
+      return `Added ${count === 1 ? "an open shift" : `${count} open shifts`}${onDate(ctx)}`;
+    },
+    details: (d) => openShiftRows(d),
+  },
+  "open_shifts.removed": {
+    category: "schedule",
+    severity: "delete",
+    headline: (d, ctx) => {
+      const count = d.count("count");
+      return `Removed ${count === 1 ? "an open shift" : `${count} open shifts`}${onDate(ctx)}`;
+    },
+    details: (d) => openShiftRows(d),
   },
   "schedule.published": {
     category: "schedule",

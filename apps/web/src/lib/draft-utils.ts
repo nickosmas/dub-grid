@@ -113,6 +113,9 @@ export interface DraftBreakdown {
   deletedShifts: number;
   newNotes: number;
   deletedNotes: number;
+  /** Open shifts added from Day (item 64b), and taken back; absent where nobody counts them. */
+  openShiftsAdded?: number;
+  openShiftsRemoved?: number;
   totalChanges: number;
 }
 
@@ -318,6 +321,14 @@ export function formatDraftBreakdownSummary(breakdown: DraftBreakdown): string {
   if (breakdown.deletedNotes > 0) {
     parts.push(`${breakdown.deletedNotes} removed note${breakdown.deletedNotes === 1 ? "" : "s"}`);
   }
+  const added = breakdown.openShiftsAdded ?? 0;
+  if (added > 0) {
+    parts.push(`${added} open shift${added === 1 ? "" : "s"} added`);
+  }
+  const removed = breakdown.openShiftsRemoved ?? 0;
+  if (removed > 0) {
+    parts.push(`${removed} open shift${removed === 1 ? "" : "s"} removed`);
+  }
 
   return parts.length > 0 ? parts.join(", ") : "No unpublished changes";
 }
@@ -347,4 +358,18 @@ export function describeKeptStatusDrafts(names: readonly string[]): string | nul
       ? `${names[0]}'s Away changes`
       : `Away changes for ${names.length === 2 ? `${names[0]} and ${names[1]}` : `${names.length} people`}`;
   return `${subject} stay. Change their status to undo them.`;
+}
+
+/** A breakdown with the period's added open shifts counted in. */
+export function withOpenShiftDrafts(
+  breakdown: DraftBreakdown,
+  counts: { added: number; removed: number; changes: number },
+): DraftBreakdown {
+  if (counts.changes === 0) return breakdown;
+  return {
+    ...breakdown,
+    openShiftsAdded: counts.added,
+    openShiftsRemoved: counts.removed,
+    totalChanges: breakdown.totalChanges + counts.changes,
+  };
 }

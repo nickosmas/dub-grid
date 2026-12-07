@@ -134,6 +134,9 @@ import { startedShiftsKey } from "@/lib/started-shifts-key";
 import {
   buildCoverageMatrix,
   computeCoverageCategorySnapshots,
+  formatScheduleTimeValue,
+  getCurrentTimeValueInTimeZone,
+  resolveRequirementByJobShift,
   describeCoverageCellChanges,
   describeCoverageRuledOut,
   describeCoverageRuledOutReason,
@@ -191,7 +194,7 @@ import {
   recurringOverlapSkippedLine,
   recurringSkippedLine,
 } from "./_lib/recurring-fills";
-import { jobIdTakesNewWork } from "@/lib/system-jobs";
+import { isDefaultShiftSystemJob, jobIdTakesNewWork } from "@/lib/system-jobs";
 import {
   ARCHIVED_JOB_MESSAGE,
   addsJobKeptOnlyWhereHeld,
@@ -293,6 +296,9 @@ import {
   upsertScheduleNote,
   correctShift,
   fetchCorrections,
+  fetchDayStaffingNeeds,
+  addOpenShifts,
+  removeAddedOpenShifts,
   upsertShift,
   upsertShiftBatch,
   upsertShiftTimes,
@@ -302,6 +308,7 @@ import {
 } from "@/features/schedule/client";
 import {
   computeDraftBreakdown,
+  withOpenShiftDrafts,
   computeOutOfWindowDraftGroups,
   describeKeptStatusDrafts,
   extractDateKeyFromCellKey,
@@ -347,6 +354,8 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
 import DayTimeline from "./_components/DayTimeline";
+import AddOpenShiftsDialog, { type AddOpenShiftOption } from "./_components/AddOpenShiftsDialog";
+import type { DayTimelineOpenShiftTarget } from "./_lib/day-timeline";
 import { useMediaQuery, MOBILE, AUTO_ONE_WEEK } from "@/hooks";
 import { useSetMobileSubNav, SubNavItem } from "@/components/MobileSubNavContext";
 import {
@@ -425,6 +434,12 @@ import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  draftDatedNeeds,
+  openShiftDraftCounts,
+  publishedDatedNeeds,
+  type DayStaffingNeed,
+} from "@/lib/day-staffing-needs";
 import {
   buildScheduleNoteMap,
   removeScheduleNotesForCell,
@@ -551,6 +566,8 @@ const scheduleEditorSessionIds = new Map<string, string>();
 
 /** How long teardown waits for a joining channel to settle before forcing it. */
 const CHANNEL_SETTLE_TIMEOUT_MS = 5_000;
+const NO_STAFFING_NEEDS: DayStaffingNeed[] = [];
+const NO_OPEN_SHIFT_DRAFTS = { added: 0, removed: 0, changes: 0 };
 /** The work limits a build plans with; 6 days in a week and in a row when allowed. */
 function planningLimits(allowSixthDay: boolean | undefined): WorkLimits {
   return {
@@ -881,6 +898,21 @@ function SchedulerContent({
     };
   }, [org?.id, canEditShifts, shiftFetchStart, shiftFetchEnd]);
 
+  // Added open shifts (item 64b): editors count the draft, everyone else what
+  // was published. A need is a requirement, so coverage reads it with them.
+  const staffingNeedsQuery = useQuery({
+    queryKey: queryKeys.shifts.needs(org?.id ?? "", shiftFetchStart, shiftFetchEnd, canEditShifts),
+    queryFn: () => fetchDayStaffingNeeds(org!.id, shiftFetchStart, shiftFetchEnd),
+    enabled: Boolean(org?.id) && !permsLoading,
+  });
+  const staffingNeeds = staffingNeedsQuery.data ?? NO_STAFFING_NEEDS;
+  const datedNeeds = useMemo(
+    () => (canEditShifts ? draftDatedNeeds(staffingNeeds) : publishedDatedNeeds(staffingNeeds)),
+    [canEditShifts, staffingNeeds],
+  );
+  const publishedNeeds = useMemo(() => publishedDatedNeeds(staffingNeeds), [staffingNeeds]);
+  const hasCoverageRules = coverageRequirements.length > 0 || datedNeeds.length > 0;
+
   const [weekStart, setWeekStart] = useState<Date>(() =>
     getWeekStart(initialDate ? parseLocalDateKey(initialDate) : todayAnchor),
   );
@@ -1123,9 +1155,20 @@ function SchedulerContent({
   // DraftBanner and the publish confirm dialog. Scoping is critical: the
   // publish RPC only commits cells whose date falls in [startDate, endDate],
   // so the banner count and the publish button must agree on the same set.
+  const openShiftDrafts = useMemo(
+    () =>
+      canEditShifts
+        ? openShiftDraftCounts(staffingNeeds, publishWindowDateRange)
+        : NO_OPEN_SHIFT_DRAFTS,
+    [canEditShifts, staffingNeeds, publishWindowDateRange],
+  );
   const draftBreakdown = useMemo(
-    () => computeDraftBreakdown(shifts, notes, publishWindowDateRange),
-    [shifts, notes, publishWindowDateRange],
+    () =>
+      withOpenShiftDrafts(
+        computeDraftBreakdown(shifts, notes, publishWindowDateRange),
+        openShiftDrafts,
+      ),
+    [shifts, notes, publishWindowDateRange, openShiftDrafts],
   );
 
   // Drafts that exist in the loaded ±90-day data but fall OUTSIDE the current
@@ -1180,8 +1223,12 @@ function SchedulerContent({
     return kept;
   }, [shifts, isStatusDraftDay]);
   const discardAllBreakdown = useMemo(
-    () => computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
-    [discardableShifts, notes, publishWindowDateRange],
+    () =>
+      withOpenShiftDrafts(
+        computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
+        openShiftDrafts,
+      ),
+    [discardableShifts, notes, publishWindowDateRange, openShiftDrafts],
   );
   // Local "my drafts" breakdown — filter shifts by updatedBy. Notes can't be
   // filtered client-side (no updatedBy on the local ScheduleNote shape), so
@@ -1195,8 +1242,19 @@ function SchedulerContent({
     for (const [key, entry] of Object.entries(discardableShifts)) {
       if (entry?.updatedBy === uid) mineShifts[key] = entry;
     }
-    return computeDraftBreakdown(mineShifts, notes, publishWindowDateRange);
-  }, [authUser?.id, discardAllBreakdown, discardableShifts, notes, publishWindowDateRange]);
+    // Added open shifts carry no author here either; counted whole, like notes.
+    return withOpenShiftDrafts(
+      computeDraftBreakdown(mineShifts, notes, publishWindowDateRange),
+      openShiftDrafts,
+    );
+  }, [
+    authUser?.id,
+    discardAllBreakdown,
+    discardableShifts,
+    notes,
+    publishWindowDateRange,
+    openShiftDrafts,
+  ]);
   const outOfWindowDraftGroups = useMemo(
     () =>
       computeOutOfWindowDraftGroups(
@@ -3281,15 +3339,15 @@ function SchedulerContent({
     [dates, publicationRangeState],
   );
   const publishedWindowState = useMemo(() => {
-    if (coverageRequirements.length === 0 || dates.length === 0) {
+    if (!hasCoverageRules || dates.length === 0) {
       return "published";
     }
     return loadedPublishedWindowState ?? "published";
-  }, [coverageRequirements.length, dates.length, loadedPublishedWindowState]);
+  }, [hasCoverageRules, dates.length, loadedPublishedWindowState]);
   const publishedVisibleDates = useMemo(() => {
-    if (coverageRequirements.length === 0 || dates.length === 0) return dates;
+    if (!hasCoverageRules || dates.length === 0) return dates;
     return filterPublishedDates(dates, publishedDateSet);
-  }, [coverageRequirements.length, dates, publishedDateSet]);
+  }, [hasCoverageRules, dates, publishedDateSet]);
   // Use the raw publish state (ignoring the coverage-requirements shortcut that
   // forces publishedWindowState to "published") so non-editors see the empty
   // state whenever the visible window genuinely has no published dates.
@@ -4038,13 +4096,14 @@ function SchedulerContent({
   );
 
   const allCoverageGaps = useMemo(() => {
-    if (!coverageRequirements.length || !focusAreas.length) return [];
+    if (!hasCoverageRules || !focusAreas.length) return [];
 
     return computeCoverageGaps({
       focusAreas,
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       dates,
       employeesByFocusArea,
       assignmentIdsForKey: coverageAssignmentIdsForKey,
@@ -4055,6 +4114,7 @@ function SchedulerContent({
     });
   }, [
     coverageRequirements,
+    datedNeeds,
     focusAreas,
     shiftCategories,
     assignments,
@@ -4068,7 +4128,7 @@ function SchedulerContent({
   ]);
 
   const publishedCoverageGaps = useMemo(() => {
-    if (!coverageRequirements.length || !focusAreas.length || publishedVisibleDates.length === 0) {
+    if (!hasCoverageRules || !focusAreas.length || publishedVisibleDates.length === 0) {
       return [];
     }
 
@@ -4077,6 +4137,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       dates: publishedVisibleDates,
       employeesByFocusArea,
       assignmentIdsForKey: coverageAssignmentIdsForKey,
@@ -4087,6 +4148,8 @@ function SchedulerContent({
     }).filter((gap) => getActionableCoverageGapAssignmentIds(gap).length > 0);
   }, [
     coverageRequirements,
+    datedNeeds,
+    hasCoverageRules,
     focusAreas,
     shiftCategories,
     assignments,
@@ -4168,6 +4231,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       employeesByFocusArea,
       assignmentIdsByFocusArea,
       assignmentLabelMap,
@@ -4178,6 +4242,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       coverageRequirements,
+      datedNeeds,
       employeesByFocusArea,
       assignmentIdsByFocusArea,
       assignmentLabelMap,
@@ -4214,6 +4279,7 @@ function SchedulerContent({
       }),
       published: computeCoverageCategorySnapshots({
         ...base,
+        datedNeeds: publishedNeeds,
         dates: publishedVisibleDates,
         assignmentIdsForKey: coveragePublishedAssignmentIdsForKey,
         coverageCreditForKey: publishedCoverageCreditForKey,
@@ -4224,6 +4290,7 @@ function SchedulerContent({
       isStarted: isCoverageSnapshotStarted,
     });
   }, [
+    publishedNeeds,
     showCoveragePanel,
     canViewCoveragePanel,
     spanWeeks,
@@ -4449,6 +4516,182 @@ function SchedulerContent({
     showPublishDiff,
   ]);
 
+  // Add open shifts in Day (item 64b): an area's day needs more people than it has.
+  const [addOpenShiftsAreaId, setAddOpenShiftsAreaId] = useState<number | null>(null);
+  const [pendingOpenShiftRemoval, setPendingOpenShiftRemoval] =
+    useState<DayTimelineOpenShiftTarget | null>(null);
+  const [removingOpenShift, setRemovingOpenShift] = useState(false);
+  const dayViewKey = dayViewActive && dayViewDate ? formatDateKey(dayViewDate) : null;
+  // Past days are finished (item 53): Correct this day is how one changes.
+  const canAddOpenShifts = canEditShifts && dayViewKey != null && dayViewKey >= todayKey;
+
+  /** The timed shifts an area offers, each with the jobs that go on it. */
+  const openShiftOptionsFor = useCallback(
+    (focusAreaId: number, dateKey: string): AddOpenShiftOption[] => {
+      // Today, a shift that has started is already open or filled; it isn't offered.
+      const startedBy =
+        dateKey === todayKey
+          ? getCurrentTimeValueInTimeZone(new Date(currentTimeTick), orgTimeZone)
+          : null;
+      const shiftById = new Map(shiftCategories.map((shift) => [shift.id, shift]));
+      const jobById = new Map(jobs.map((job) => [job.id, job]));
+      const byShift = new Map<number, AddOpenShiftOption & { order: number }>();
+      for (const assignment of assignments) {
+        if (assignment.archivedAt || assignment.shiftId == null || assignment.jobId == null) {
+          continue;
+        }
+        if (assignment.focusAreaId != null && assignment.focusAreaId !== focusAreaId) continue;
+        if (!jobTakesNewWork(assignment.jobId) || jobArchived(assignment.jobId)) continue;
+        const shift = shiftById.get(assignment.shiftId);
+        const job = jobById.get(assignment.jobId);
+        if (!shift?.startTime || !shift.endTime || shift.archivedAt || !job) continue;
+        if (startedBy && shift.startTime.slice(0, 5) <= startedBy) continue;
+        let option = byShift.get(shift.id);
+        if (!option) {
+          option = {
+            shiftId: shift.id,
+            shiftName: shift.name,
+            timeLabel: `${formatScheduleTimeValue(shift.startTime)} - ${formatScheduleTimeValue(shift.endTime)}`,
+            jobs: [],
+            order: shift.sortOrder ?? 0,
+          };
+          byShift.set(shift.id, option);
+        }
+        if (!option.jobs.some((item) => item.jobId === job.id)) {
+          option.jobs.push({
+            jobId: job.id,
+            name: isDefaultShiftSystemJob(job) ? "None" : job.name,
+          });
+        }
+      }
+      return [...byShift.values()]
+        .sort((left, right) => left.order - right.order || left.shiftId - right.shiftId)
+        .map(({ order: _order, ...option }) => option);
+    },
+    [
+      assignments,
+      currentTimeTick,
+      jobArchived,
+      jobTakesNewWork,
+      jobs,
+      orgTimeZone,
+      shiftCategories,
+      todayKey,
+    ],
+  );
+
+  /**
+   * The head count an editor sees for an area, shift and job on a day: who is
+   * scheduled, or more if a requirement or an earlier addition asks for it.
+   * Added open shifts go on top of it.
+   */
+  const openShiftBase = useCallback(
+    (target: DayTimelineOpenShiftTarget, dateKey: string): number => {
+      const rowKey = `${target.focusAreaId}:${target.jobId}:${target.shiftId}`;
+      const snapshotWith = (needs: typeof datedNeeds) =>
+        computeCoverageCategorySnapshots({
+          ...coverageBase,
+          focusAreas: orderedFocusAreas.filter((area) => area.id === target.focusAreaId),
+          datedNeeds: needs,
+          dates: [parseLocalDateKey(dateKey)],
+          assignmentIdsForKey: coverageAssignmentIdsForKey,
+          coverageCreditForKey,
+        }).find((snapshot) => snapshot.rowKey === rowKey);
+      const current = snapshotWith(datedNeeds);
+      // A need this large always makes the row, so it counts who is scheduled.
+      const counted = snapshotWith([...datedNeeds, { ...target, date: dateKey, needed: 200 }]);
+      return Math.max(current?.status.required ?? 0, Math.ceil(counted?.status.actual ?? 0));
+    },
+    [
+      coverageAssignmentIdsForKey,
+      coverageBase,
+      coverageCreditForKey,
+      datedNeeds,
+      orderedFocusAreas,
+    ],
+  );
+
+  /** How much of each of the day's open shifts the draft adds, and Remove can take back. */
+  const openShiftAdditions = useMemo(() => {
+    if (!canEditShifts || !dayViewKey) return undefined;
+    const needByKey = new Map(
+      staffingNeeds.map((need) => [
+        `${need.focusAreaId}:${need.shiftId}:${need.jobId}:${need.date}`,
+        need,
+      ]),
+    );
+    const additions = new Map<string, { unpublished: number; removable: number }>();
+    for (const openShift of gridOpenShifts) {
+      if (openShift.source !== "coverage_gap" || openShift.date !== dayViewKey) continue;
+      const shiftId = openShift.shiftIds?.[0];
+      const jobId = openShift.jobIds?.[0];
+      if (shiftId == null || jobId == null) continue;
+      const need = needByKey.get(`${openShift.focusAreaId}:${shiftId}:${jobId}:${openShift.date}`);
+      if (!need) continue;
+      const weekly =
+        resolveRequirementByJobShift(
+          coverageRequirements,
+          openShift.focusAreaId,
+          jobId,
+          shiftId,
+          parseLocalDateKey(openShift.date).getDay(),
+        )?.minStaff ?? 0;
+      const effective = need.draftNeeded ?? need.needed ?? 0;
+      const shortage = Math.max(1, openShift.needed ?? 1);
+      additions.set(openShift.id, {
+        unpublished: Math.min(
+          shortage,
+          Math.max(0, effective - Math.max(weekly, need.needed ?? 0)),
+        ),
+        removable: Math.min(shortage, Math.max(0, effective - weekly)),
+      });
+    }
+    return additions;
+  }, [canEditShifts, coverageRequirements, dayViewKey, gridOpenShifts, staffingNeeds]);
+
+  const refreshStaffingNeeds = useCallback(() => {
+    if (!org?.id) return Promise.resolve();
+    return queryClient.invalidateQueries({ queryKey: queryKeys.shifts.needsAll(org.id) });
+  }, [org?.id, queryClient]);
+
+  const handleAddOpenShifts = useCallback(
+    async (shiftId: number, jobId: number, count: number) => {
+      if (!org?.id || !dayViewKey || addOpenShiftsAreaId == null) return;
+      const target = { focusAreaId: addOpenShiftsAreaId, shiftId, jobId };
+      try {
+        await addOpenShifts(
+          org.id,
+          { ...target, date: dayViewKey },
+          openShiftBase(target, dayViewKey),
+          count,
+        );
+        await refreshStaffingNeeds();
+        setAddOpenShiftsAreaId(null);
+        toast.success(
+          count === 1 ? "Open shift added to the draft" : `${count} open shifts added to the draft`,
+        );
+      } catch (error) {
+        toast.error(formatClientErrorMessage(error, "The open shifts weren't added. Try again."));
+      }
+    },
+    [addOpenShiftsAreaId, dayViewKey, openShiftBase, org?.id, refreshStaffingNeeds],
+  );
+
+  const confirmRemoveOpenShift = useCallback(async () => {
+    if (!org?.id || !dayViewKey || !pendingOpenShiftRemoval) return;
+    setRemovingOpenShift(true);
+    try {
+      await removeAddedOpenShifts(org.id, { ...pendingOpenShiftRemoval, date: dayViewKey });
+      await refreshStaffingNeeds();
+      setPendingOpenShiftRemoval(null);
+      toast.success("Open shift removed from the draft");
+    } catch (error) {
+      toast.error(formatClientErrorMessage(error, "The open shift wasn't removed. Try again."));
+    } finally {
+      setRemovingOpenShift(false);
+    }
+  }, [dayViewKey, org?.id, pendingOpenShiftRemoval, refreshStaffingNeeds]);
+
   const draftKindForKey = useCallback(
     (empId: string, date: Date): DraftKind => {
       // `paintedFromSnapshot` counts as draft data being here: the snapshot is
@@ -4646,7 +4889,7 @@ function SchedulerContent({
   // Month view's shortages, from the same coverage the Schedule Builder
   // measures: the draft for editors, the published days for everyone else.
   const monthCoverage = useMemo(() => {
-    if (spanWeeks !== "month" || !canViewCoveragePanel || coverageRequirements.length === 0) {
+    if (spanWeeks !== "month" || !canViewCoveragePanel || !hasCoverageRules) {
       return null;
     }
     const daysInMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
@@ -4663,7 +4906,7 @@ function SchedulerContent({
   }, [
     spanWeeks,
     canViewCoveragePanel,
-    coverageRequirements.length,
+    hasCoverageRules,
     monthStart,
     coverageBase,
     canEditShifts,
@@ -7956,7 +8199,7 @@ function SchedulerContent({
 
   // Counted only while the Publish dialog is open, over the window it publishes.
   const publishCoverageChange = useMemo((): PublishCoverageChange | null => {
-    if (!showPublishConfirm || !canEditShifts || coverageRequirements.length === 0) return null;
+    if (!showPublishConfirm || !canEditShifts || !hasCoverageRules) return null;
     const windowDates = Array.from(
       iterateDateRange(currentPublishWindow.startDate, currentPublishWindow.endDate),
       ({ dateKey }) => parseLocalDateKey(dateKey),
@@ -7971,6 +8214,7 @@ function SchedulerContent({
       }),
       published: computeCoverageCategorySnapshots({
         ...coverageBase,
+        datedNeeds: publishedNeeds,
         dates: publishedDates,
         assignmentIdsForKey: coveragePublishedAssignmentIdsForKey,
         coverageCreditForKey: publishedCoverageCreditForKey,
@@ -7985,11 +8229,12 @@ function SchedulerContent({
       partial: publishedDates.length < windowDates.length,
     };
   }, [
+    publishedNeeds,
     coverageAssignmentIdsForKey,
     canEditShifts,
     coverageBase,
     coverageCreditForKey,
-    coverageRequirements.length,
+    hasCoverageRules,
     currentPublishWindow.endDate,
     currentPublishWindow.startDate,
     isCoverageSnapshotStarted,
@@ -8071,6 +8316,7 @@ function SchedulerContent({
     const adapterInput = {
       matrix: coverageMatrix,
       coverage: coverageBase,
+      publishedDatedNeeds: publishedNeeds,
       mentoredCredit:
         normalizeCoverageRuleConfig(org?.coverageRuleConfig).mentoredCoverageCreditPercent / 100,
       // Counted as the matrix counts; an Away person is planned only from their return date.
@@ -8094,6 +8340,7 @@ function SchedulerContent({
     // Suggestions about the viewer's own shifts say "you".
     return { ...built, text: { ...built.text, viewerEmpId: currentEmpId }, adapterInput };
   }, [
+    publishedNeeds,
     currentEmpId,
     allAbsenceTypes,
     assignmentById,
@@ -10206,8 +10453,38 @@ function SchedulerContent({
                 dayOffAbsenceTypeId={dayOffAbsenceTypeId}
                 compact={isMobile}
                 showHoverCards={org?.showShiftDetailHoverCards ?? true}
+                openShiftAdditions={openShiftAdditions}
+                onAddOpenShifts={canAddOpenShifts ? setAddOpenShiftsAreaId : undefined}
+                onRemoveOpenShift={canAddOpenShifts ? setPendingOpenShiftRemoval : undefined}
               />
             )}
+
+            {addOpenShiftsAreaId != null && dayViewDate ? (
+              <AddOpenShiftsDialog
+                areaName={focusAreas.find((area) => area.id === addOpenShiftsAreaId)?.name ?? ""}
+                dateLabel={dayViewDate.toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+                options={openShiftOptionsFor(addOpenShiftsAreaId, formatDateKey(dayViewDate))}
+                onAdd={handleAddOpenShifts}
+                onClose={() => setAddOpenShiftsAreaId(null)}
+              />
+            ) : null}
+
+            {pendingOpenShiftRemoval ? (
+              <ConfirmDialog
+                icon={Trash2}
+                title="Remove an added open shift?"
+                message="It comes off the draft. Staff stop seeing it once the schedule is published."
+                confirmLabel="Remove"
+                variant="danger"
+                isLoading={removingOpenShift}
+                onConfirm={() => confirmRemoveOpenShift()}
+                onCancel={() => setPendingOpenShiftRemoval(null)}
+              />
+            ) : null}
 
             {/* On a phone too: the grid scrolls sideways rather than becoming a list. */}
             {spanWeeks !== "month" && !dayViewActive && !hideScheduleGrid && (
@@ -11012,7 +11289,7 @@ function SchedulerContent({
               activeFocusArea={activeFocusArea}
               publishedWindowState={canEditShifts ? publishedWindowState : rawPublishedWindowState}
               canEditShifts={canEditShifts}
-              hasRequirements={coverageRequirements.length > 0}
+              hasRequirements={hasCoverageRules}
               todayKey={todayKey}
               getCellFill={getCoverageCellFill}
               describeCellChanges={describeCoverageCell}
