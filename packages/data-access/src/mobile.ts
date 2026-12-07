@@ -378,6 +378,7 @@ function buildStateFromSnapshot(
           jobId: segment.job_id,
           position: segment.position,
           isMentored: segment.is_mentored ?? false,
+          ...(segment.shift_key ? { shiftKey: segment.shift_key } : {}),
         })),
         // On a worked cell this is the absence for the rest of the day (082),
         // with the time it covers (092).
@@ -1187,7 +1188,8 @@ async function fetchScheduleCellQueryPage(
             position,
             shift_id,
             job_id,
-            is_mentored
+            is_mentored,
+            shift_key
           )
         ),
         employees!inner(id, user_id, first_name, last_name, org_id, seniority, focus_area_ids, avatar_color)

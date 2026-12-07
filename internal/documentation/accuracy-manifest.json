@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3cf2901e4cc8ded69dbbd5734119a5252813bbd983dbae3e8516acd6eb8c114d"
+      "evidenceFingerprint": "sha256:0633f6b5d112aec6c8af1676565f2e83afc2cedbf8fa891dd6e3ad327deda3c8"
     },
     {
       "id": "draft-publish",
@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:748a354c93c7d2d4b781963d5f628e418fd212e16f51e8acdf1e0a541e825d7d"
+      "evidenceFingerprint": "sha256:d368a19ff2af3c546bd89c60dc12ac8ade27e252027fb1867a20cc35d2d89b05"
     },
     {
       "id": "recurring-shifts",
@@ -503,7 +503,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0f979e649523424edc6da8f05842a030700e0b26134ff7b67e400f1bce73e282"
+      "evidenceFingerprint": "sha256:09d68ed28f5782c8e7b2250ad80d283e7cdfb387742730ae0a539a6898874aad"
     },
     {
       "id": "realtime",
@@ -624,7 +624,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c1df94b2251698e58f0bf263f76b9a753012dd9fe6addf1f9a66d5220b13691f"
+      "evidenceFingerprint": "sha256:c0b6e824c4a97c8c715a621f568720b81091f395c079ec4aae767b090e5c1f90"
     },
     {
       "id": "dashboard",
@@ -698,7 +698,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6c624504559d5b0aeba5393e5614b364ec72d525d4027448d9a3d5b228608c67"
+      "evidenceFingerprint": "sha256:267fc416f989890f81bba1add24852cf53b057f748c9144117ebbd158ac57e54"
     },
     {
       "id": "roster",
@@ -853,7 +853,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fe6929f2ada048835aedb71944fae6aa828353ceffe82d843d97a5a32647cbe5"
+      "evidenceFingerprint": "sha256:f8ff1f289a1c1c18cf4248e32db5e858d3d43549b860f383f7c363515cc92955"
     },
     {
       "id": "invitations",
@@ -2005,7 +2005,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:ff3757f30c94fed5fcd712a6d5117e719b5a810ef8ec66971ca4cb3049908f78"
+      "evidenceFingerprint": "sha256:89c3ddd1fa264fdf28f63c2c0cb7401ce7963cc40473bf4ee0dc1d56eae0d698"
     },
     {
       "id": "coverage-open-shifts",

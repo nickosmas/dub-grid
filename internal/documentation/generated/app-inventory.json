@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:4febff1705a890eeb0f444cde0dcf49f969e5364ec28424e6920727af2cafb5c",
+  "sourceDigest": "sha256:2a63b520e350ae4e6101c28c066b981c8f2abc711a67dd45f8e3c069aa18e2e8",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5632,6 +5632,26 @@
       "source": {
         "path": "supabase/migrations/158_cell_shifts_in_time_order.sql"
       }
+    },
+    {
+      "id": "migration:159_shift_keys.sql",
+      "version": "159",
+      "name": "shift_keys",
+      "file": "159_shift_keys.sql",
+      "sha256": "83c6e470d2a45d6654f1841db2e639c4ede0c995ec7bcd483cdcbc2dca685698",
+      "source": {
+        "path": "supabase/migrations/159_shift_keys.sql"
+      }
+    },
+    {
+      "id": "migration:160_shift_changes_per_shift.sql",
+      "version": "160",
+      "name": "shift_changes_per_shift",
+      "file": "160_shift_changes_per_shift.sql",
+      "sha256": "79606397e180c429706d1cfbcdd386ac14e0a027e8a87cd83f78c85830f72bb8",
+      "source": {
+        "path": "supabase/migrations/160_shift_changes_per_shift.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6125,6 +6145,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.schedule_shift_changes",
+      "schema": "public",
+      "table": "schedule_shift_changes",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/160_shift_changes_per_shift.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/160_shift_changes_per_shift.sql"
       }
     },
     {

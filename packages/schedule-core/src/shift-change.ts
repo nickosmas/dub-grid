@@ -15,6 +15,8 @@ export interface ShiftChangeShiftInput {
   kind: "shift";
   /** Pairing identity: `buildShiftJobPairKey(shiftId, jobId)`. */
   key: string;
+  /** The shift's lasting key (item 65a); pairs before the shift and job do. */
+  shiftKey?: string | null;
   /** Null for a job worked without a shift. */
   shiftName: string | null;
   jobName: string;
@@ -390,7 +392,12 @@ function pairSingle(before: ShiftChangeItemInput[], after: ShiftChangeItemInput[
 function pairDay(before: ShiftChangeItemInput[], after: ShiftChangeItemInput[]) {
   const beforeShifts = before.filter((item) => item.kind === "shift");
   const afterShifts = after.filter((item) => item.kind === "shift");
-  const alignment = alignSegmentsToBefore(beforeShifts, afterShifts, (item) => item.key);
+  const alignment = alignSegmentsToBefore(
+    beforeShifts,
+    afterShifts,
+    (item) => item.key,
+    (item) => (item.kind === "shift" ? item.shiftKey : null),
+  );
   const pairs: Array<[ShiftChangeItemInput | null, ShiftChangeItemInput | null]> = alignment.map(
     (beforeIndex, afterIndex) => [
       beforeIndex == null ? null : beforeShifts[beforeIndex],

@@ -392,6 +392,12 @@ function isPastDayDraftRefusal(error: unknown): boolean {
   return typeof message === "string" && message.includes("Past days are corrected, not drafted");
 }
 
+/** 159 refuses a shift key that is no longer on the day: someone changed it since. */
+function isStaleShiftKeyRefusal(error: unknown): boolean {
+  const message = error && typeof error === "object" && "message" in error ? error.message : null;
+  return typeof message === "string" && message.includes("That shift isn't on this day");
+}
+
 /** 129 refuses a new shift without a job while the organization has them off. */
 function isShiftWithoutJobRefusal(error: unknown): boolean {
   const message = error && typeof error === "object" && "message" in error ? error.message : null;
@@ -524,6 +530,7 @@ function normalizeScheduleInput(
       jobId: segment.jobId,
       position: index,
       isMentored: segment.isMentored ?? false,
+      ...(segment.shiftKey ? { shiftKey: segment.shiftKey } : {}),
     })),
     // The absence for the rest of the day, such as D/Bereavement (item 45),
     // and the time it covers (item 50b), kept only beside an absence.
@@ -550,6 +557,7 @@ function getScheduleCellStorage(input: ScheduleCellInput) {
       shiftIds: [] as Array<number | null>,
       jobIds: [] as number[],
       isMentoredFlags: [] as boolean[],
+      shiftKeys: [] as Array<string | null>,
       absenceTypeId: null,
       customStartTime: null,
       customEndTime: null,
@@ -563,6 +571,7 @@ function getScheduleCellStorage(input: ScheduleCellInput) {
       shiftIds: [] as Array<number | null>,
       jobIds: [] as number[],
       isMentoredFlags: [] as boolean[],
+      shiftKeys: [] as Array<string | null>,
       absenceTypeId: input.absenceTypeId ?? null,
       customStartTime: null,
       customEndTime: null,
@@ -576,6 +585,7 @@ function getScheduleCellStorage(input: ScheduleCellInput) {
     shiftIds: orderedSegments.map((segment) => segment.shiftId),
     jobIds: orderedSegments.map((segment) => segment.jobId),
     isMentoredFlags: orderedSegments.map((segment) => segment.isMentored ?? false),
+    shiftKeys: orderedSegments.map((segment) => segment.shiftKey ?? null),
     absenceTypeId: input.absenceTypeId ?? null,
     customStartTime: input.customStartTime ?? null,
     customEndTime: input.customEndTime ?? null,
@@ -635,6 +645,7 @@ async function writeShiftSnapshot(
     shiftIds,
     jobIds,
     isMentoredFlags,
+    shiftKeys,
     absenceTypeId,
     customStartTime,
     customEndTime,
@@ -642,7 +653,8 @@ async function writeShiftSnapshot(
     absenceEndTime,
   } = getScheduleCellStorage(state);
 
-  const { error } = await serviceClient.rpc("write_schedule_cell_snapshot", {
+  // The keyed save names which shift each one is, so an edit keeps its key.
+  const { error } = await serviceClient.rpc("write_schedule_cell_snapshot_with_keys", {
     p_org_id: input.orgId,
     p_emp_id: input.employeeId,
     p_date: input.date,
@@ -659,6 +671,7 @@ async function writeShiftSnapshot(
     p_series_id: state.seriesId ?? null,
     p_from_recurring: state.fromRecurring ?? false,
     p_expected_version: input.expectedVersion ?? null,
+    p_shift_keys: shiftKeys.some((key) => key != null) ? shiftKeys : null,
   });
 
   if (error) {
@@ -677,7 +690,7 @@ async function writeShiftSnapshot(
 
 /** The nested select `fetchShifts` uses, so echoed cells map identically. */
 const SCHEDULE_CELL_SELECT =
-  "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))";
+  "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))";
 
 type CellEcho = z.infer<typeof cellEchoSchema>;
 
@@ -874,7 +887,7 @@ async function readCellStateForAudit(
 }
 
 const AUDIT_CELL_SELECT =
-  "emp_id, date, version, focus_area_id, series_id, from_recurring, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored))";
+  "emp_id, date, version, focus_area_id, series_id, from_recurring, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored, shift_key))";
 
 type AuditCellRow = {
   emp_id: string;
@@ -1175,9 +1188,18 @@ function cellBlocksRecurringFill(cell: DbScheduleCell): boolean {
  */
 function cellWriteRefusal(error: unknown): {
   error: string;
-  code: "PAST_DAY" | "ABSENCE_TIMES" | "SHIFT_OVERLAP" | "SHIFT_WITHOUT_JOB_OFF" | "ARCHIVED_JOB";
+  code:
+    | "PAST_DAY"
+    | "ABSENCE_TIMES"
+    | "SHIFT_OVERLAP"
+    | "SHIFT_WITHOUT_JOB_OFF"
+    | "ARCHIVED_JOB"
+    | "SHIFT_CHANGED";
   status: 409 | 422;
 } | null {
+  if (isStaleShiftKeyRefusal(error)) {
+    return { error: changedElsewhereMessage("this day"), code: "SHIFT_CHANGED", status: 409 };
+  }
   if (isArchivedJobRefusal(error)) {
     return { error: ARCHIVED_JOB_MESSAGE, code: "ARCHIVED_JOB", status: 422 };
   }
@@ -1341,7 +1363,7 @@ export async function POST(req: NextRequest) {
         const buildPage = (from: number, to: number) => {
           let query = orgDb(auth.serviceClient, data.orgId).query("schedule_cells", (rows) =>
             rows.select(
-              "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+              "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))",
             ),
           );
           if (data.startDate) {
@@ -2256,7 +2278,7 @@ export async function POST(req: NextRequest) {
           orgDb(auth.serviceClient, data.orgId)
             .query("schedule_cells", (rows) =>
               rows.select(
-                "date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored))",
+                "date, snapshots:schedule_cell_snapshots(snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, segments:schedule_cell_segments(position, shift_id, job_id, is_mentored, shift_key))",
               ),
             )
             .eq("series_id", data.seriesId)
@@ -2513,7 +2535,7 @@ export async function POST(req: NextRequest) {
           orgDb(auth.serviceClient, data.orgId)
             .query("schedule_cells", (rows) =>
               rows.select(
-                "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+                "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, absence_start_time, absence_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))",
               ),
             )
             .gte("date", data.startDate)

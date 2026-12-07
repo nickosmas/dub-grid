@@ -1476,7 +1476,28 @@
   - [x] 64a. **Day timeline** - Day in the view picker, the read-only
         timeline, and "See who's working today" on the managers' Home.
   - [ ] 64b. **Added open shifts** - Add open shifts on each area in Day
-        (shift, job, how many up to 10) puts them in the draft: a third
-        open-shift source beside call-offs and coverage gaps, published with
-        the period, shown wherever open shifts are, and filled or claimed
-        the same way. Migration.
+        (shift, job, how many up to 10) puts them in the draft: the day
+        needs that many more in the area, so they show as open shifts
+        wherever coverage gaps do and close as anyone is scheduled into
+        them; published with the period; an unfilled one can be removed
+        from Day; no alert (owner, 2026-12-06). Migration 161. Parked
+        behind item 65 (owner, 2026-12-07).
+- [ ] 65. **A shift is one thing, and so is its change** - every shift keeps
+      one lasting key through edits, publish, discard, requests and
+      approvals, and a change is recorded per shift instead of per day: a
+      pickup beside a shift you already have reads Picked up on that shift
+      only, and editing one of two shifts marks only that one. Days still
+      read as Before and After where people read days (What changed,
+      alerts). Built before 64b (owner, 2026-12-07). Migrations 159 and 160.
+  - [ ] 65a. **Shift keys** - each shift gets a lasting key, assigned where
+        every save goes through and carried by publish, requests and
+        approvals; editors send the key of the shift they edit; pairing
+        shifts compares keys first. Migration 159.
+  - [ ] 65b. **Per-shift change records** - publish, approvals and leaving
+        the grid record one change per shift or absence, with the day's
+        Before and After beside it; history is split once; the server
+        returns per-shift changes. Migration 160.
+  - [ ] 65c. **Every surface reads per shift** - web Home and its week, the
+        grid's chips and the shift panel, Publish History, activity,
+        alerts and email, the mobile API and app; docs and one end-to-end
+        check.

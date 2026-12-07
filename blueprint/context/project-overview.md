@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash a6e47b93691a7f6d2aec0880165a145bf559b88df84a9d12b8427239adf583d2 -->
+<!-- blueprint:source-hash 5a7d9691006855f013a5454e04e2e27078bf2cce8070e0856258b882674c369c -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,7 +30,7 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 64,
+Items appear in build-plan order. Every item has shipped except 40, 64 and 65,
 which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
@@ -97,6 +97,7 @@ which are in progress.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
 - **64** (in progress) - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
+- **65** (in progress, before 64b) - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -276,6 +277,14 @@ one it names.
 - A period's first publication is where a later change starts from, never a
   change (2026-12-05).
 
+### Changes per shift (item 65)
+
+- A published or approved change belongs to the shift it changed, not the
+  whole day; what a request did shows only on the shift it moved. Days stay
+  the unit where people read days: What changed, alerts and email (owner,
+  2026-12-07). Every shift keeps one lasting key through edits, publish,
+  discard, requests and approvals, so nothing pairs shifts by guessing.
+
 ### Day on the Schedule (item 64)
 
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
@@ -299,7 +308,11 @@ one it names.
   above the table counts open shifts, requests waiting and changes not
   published (owner, 2026-12-06). Design: board B4.
 - Day is read only, except that schedulers add open shifts (shift, job, how
-  many up to 10) to the draft, published with the period (item 64b).
+  many up to 10) to the draft, published with the period (item 64b). An
+  added open shift means the day needs that many more in the area: it shows
+  as an open shift wherever coverage gaps do, closes as anyone is scheduled
+  into it, an unfilled one can be removed from Day, and nobody is alerted
+  (owner, 2026-12-06).
   Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
 
@@ -465,6 +478,8 @@ one it names.
 - a cell holds worked shifts, an absence, or (item 45) up to two worked
   shifts plus an absence for the rest of the day; item 50 makes that one
   absence cover scheduled time that wasn't worked, before or after them
+- each worked shift has a lasting `shift_key` (item 65a) shared by its draft
+  and published copies and carried by requests and approvals
 - draft and published state with optimistic versioning
 - snapshot fields are the source of truth for schedule-cell audit history
 - recurring shifts generate bounded series through the normal draft workflow
@@ -473,6 +488,15 @@ one it names.
 
 - organization, employee, date, note type, and the shift it belongs to
 - draft and published state; every note records its author
+
+### Schedule change record
+
+- one row per changed shift or absence in a day (item 65b): source (a
+  publish or an approved request), person, date, the shift's `shift_key`,
+  kind (added, removed, changed), the item before and after, and the whole
+  day's before and after beside it
+- an approval's row records the role its shift played (given, taken,
+  swapped, called off)
 
 ### Shift request
 
