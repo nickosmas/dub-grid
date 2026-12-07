@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1a0fafec59f7df239bcf74b452c8167abaea3a47473ecfee9111787268605ae2",
+  "sourceDigest": "sha256:fa432c5a4fb191440814781d8f0cb660da53fc899ff878b98d3c153e0b705ff1",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6542,6 +6542,22 @@
       "exampleFiles": []
     },
     {
+      "id": "env:DUBGRID_TEST_LOCK_WAIT_MINUTES",
+      "name": "DUBGRID_TEST_LOCK_WAIT_MINUTES",
+      "scopes": [
+        "script"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [],
+      "usages": [
+        {
+          "path": "scripts/with-local-db-lock.mjs"
+        }
+      ],
+      "exampleFiles": []
+    },
+    {
       "id": "env:E2E_CLIENT_IP",
       "name": "E2E_CLIENT_IP",
       "scopes": [
@@ -6830,7 +6846,8 @@
       "id": "env:LOCAL_SUPABASE_DB_URL",
       "name": "LOCAL_SUPABASE_DB_URL",
       "scopes": [
-        "provider"
+        "provider",
+        "script"
       ],
       "declaration": "conditional",
       "exposure": "secret",
@@ -6850,6 +6867,9 @@
         },
         {
           "path": "e2e/invitation-reissue.spec.ts"
+        },
+        {
+          "path": "scripts/with-local-db-lock.mjs"
         }
       ],
       "exampleFiles": []
