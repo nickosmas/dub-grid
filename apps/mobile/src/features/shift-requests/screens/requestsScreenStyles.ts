@@ -82,6 +82,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md + mobileSpace.xs,
     },
+    requestCardPressed: {
+      opacity: 0.7,
+    },
     // The one a link opened: the gray of a picked row.
     requestCardHighlighted: {
       backgroundColor: mobileColors.selectedRowBg,
