@@ -1,6 +1,8 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
+import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -14,19 +16,22 @@ import {
 } from "../../../shared/theme/tokens";
 
 /**
- * One group of request cards under its header: a day in Available, or what
- * the requests wait on in Approval. A count, when given, trails the header
- * the way Settings shows a value, rather than as a badge.
+ * One group of request cards under its header: a section of the Requests
+ * page, or a day of open shifts. A count, when given, sits beside the title
+ * rather than as a badge; an action, such as See all, at the header's end.
  */
 export function RequestListSection({
   title,
   accessibilityLabel,
   count,
+  action,
   children,
 }: {
   title: string;
   accessibilityLabel?: string;
   count?: number;
+  /** A link at the header's end, such as See all. */
+  action?: { label: string; accessibilityLabel?: string; onPress: () => void };
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
@@ -44,8 +49,47 @@ export function RequestListSection({
           {title}
         </Text>
         {count != null ? <Text style={styles.count}>{count}</Text> : null}
+        <View style={styles.headerSpacer} />
+        {action ? (
+          <Pressable
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
+            accessibilityRole="link"
+            // A short word: the slop makes it a full-size target.
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 16 }}
+            onPress={action.onPress}
+          >
+            <Text fit="compact" numberOfLines={1} style={styles.headerAction}>
+              {action.label}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {children}
+    </View>
+  );
+}
+
+/** A row that opens a page of its own, such as Past requests: its name and a chevron. */
+export function RequestListLinkRow({ label, onPress }: { label: string; onPress: () => void }) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+
+  return (
+    <View style={styles.actionCard}>
+      <PressableRow
+        accessibilityLabel={label}
+        accessibilityRole="link"
+        onPress={onPress}
+        style={styles.actionRow}
+      >
+        <View style={styles.linkLabelSlot}>
+          <FitText ellipsizeMode="tail" style={styles.linkLabel}>
+            {label}
+          </FitText>
+        </View>
+        <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={18} />
+      </PressableRow>
     </View>
   );
 }
@@ -95,9 +139,13 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     title: {
       ...mobileTextWeighted("sectionTitle", "semibold"),
-      flex: 1,
+      flexShrink: 1,
       minWidth: 0,
       color: mobileColors.textPrimary,
+    },
+    // The count sits beside the title; an action, such as See all, at the end.
+    headerSpacer: {
+      flex: 1,
     },
     // Material 3: a list subheader in the brand colour.
     count: {
@@ -121,5 +169,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     actionLabel: {
       ...mobileTextWeighted("rowTitle", "regular"),
       color: mobileColors.brand,
+    },
+    headerAction: {
+      ...mobileTextWeighted("body", "semibold"),
+      color: mobileColors.brand,
+    },
+    linkLabelSlot: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: "flex-start",
+    },
+    linkLabel: {
+      ...mobileTextWeighted("rowTitle", "semibold"),
+      color: mobileColors.textPrimary,
     },
   });

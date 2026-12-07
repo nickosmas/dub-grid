@@ -42,7 +42,7 @@ export function OpenShiftRow({ shift }: { shift: OpenShift }) {
   return (
     <PressableRow
       accessibilityLabel={`${shift.focusAreaName ?? "Unassigned"} open shift, ${formatUsDate(shift.date)}`}
-      onPress={() => router.push({ pathname: "/(tabs)/requests", params: { tab: "available" } })}
+      onPress={() => router.push("/(tabs)/requests/open-shifts")}
       style={styles.row}
     >
       <View style={styles.copy}>
