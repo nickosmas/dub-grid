@@ -986,11 +986,19 @@ export default function DashboardView({
 
   // One Home for every role: managers see their team beside their own week
   // (owner, 2026-12-01, item 61d).
+  // What waits on a manager opens the Home; the rest of the team follows
+  // their own week (owner, 2026-12-06).
   const teamSections =
     dashboardRoleVariant === "super-admin" ? (
-      <SuperAdminDashboard {...contentProps} />
+      <SuperAdminDashboard {...contentProps} teamPart="rest" />
     ) : dashboardRoleVariant === "admin" ? (
-      <AdminDashboard {...contentProps} />
+      <AdminDashboard {...contentProps} teamPart="rest" />
+    ) : null;
+  const teamNeedsYou =
+    dashboardRoleVariant === "super-admin" ? (
+      <SuperAdminDashboard {...contentProps} teamPart="needs-you" />
+    ) : dashboardRoleVariant === "admin" ? (
+      <AdminDashboard {...contentProps} teamPart="needs-you" />
     ) : null;
   const teamFigure = teamSections
     ? describeHomeTeamFigure({
@@ -1063,7 +1071,12 @@ export default function DashboardView({
         )}
 
         {/* ─── Role-specific dashboard content ─────────────── */}
-        <UserDashboard {...contentProps} team={teamSections} teamFigure={teamFigure} />
+        <UserDashboard
+          {...contentProps}
+          needsYou={teamNeedsYou}
+          team={teamSections}
+          teamFigure={teamFigure}
+        />
 
         {/* ─── Expanded Panels (admin dashboards) ───── */}
         {expandedPanel === "coverage" && (
