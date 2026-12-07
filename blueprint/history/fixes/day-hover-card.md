@@ -32,4 +32,4 @@ reads.
 - `day-timeline.test.ts`: each bar's card rows (shift, job, area, time with
   hours, custom time, mentored, notes, request, draft), and the default job
   and last night's date.
-- Browser, local data: hovering a Day bar shows the card, light and dark.
+- Browser, local data: hovering a Day bar shows the grid's card (name, date, shift, job, area, time with hours, one per row).
