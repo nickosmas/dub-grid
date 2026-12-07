@@ -1269,6 +1269,9 @@ function sectionBlockPropsAreEqual(prev: SectionBlockProps, next: SectionBlockPr
   return true;
 }
 
+/** Name columns narrower than this (a phone's) stack the certification badge under the name. */
+const PHONE_NAME_COL_LIMIT = 160;
+
 const SectionBlock = memo(function SectionBlock({
   sectionId,
   sectionName,
@@ -1338,6 +1341,7 @@ const SectionBlock = memo(function SectionBlock({
   bulkSelectableCellKeys,
   onToggleBulkDeleteCell,
 }: SectionBlockProps) {
+  const stackNameCell = nameColWidth < PHONE_NAME_COL_LIMIT;
   // People away for the whole period sit last under one row that folds them
   // (item 54); each viewer's browser remembers the fold per section.
   const [awayAllPeriodFolded, setAwayAllPeriodFolded] = useRememberedFold(
@@ -2686,6 +2690,7 @@ const SectionBlock = memo(function SectionBlock({
                     >
                       <div
                         style={{
+                          maxWidth: "100%",
                           minWidth: 0,
                           position: "relative",
                           overflow: "hidden",
@@ -2715,30 +2720,88 @@ const SectionBlock = memo(function SectionBlock({
                           </MaybeHint>
                           <StatusMarkIcon person={emp} size={12} only={GRID_STATUS_MARKS} />
                         </div>
-                        {emp.roleIds.length > 0 && (
-                          <EmployeeDetailHoverCard
-                            employeeName={getEmployeeDisplayName(emp)}
-                            certificationName={certificationName}
-                            roleNames={roleNames}
+                        {stackNameCell ? (
+                          // A phone's narrow column puts the badge on the role line, so the name
+                          // keeps the column's width.
+                          <div
+                            style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}
                           >
-                            <div style={{ minWidth: 0 }}>
-                              <span
-                                style={{
-                                  fontSize: "var(--dg-fs-badge)",
-                                  color: "var(--dg-color-text-subtle)",
-                                  whiteSpace: "nowrap",
-                                  overflow: "hidden",
-                                  textOverflow: "ellipsis",
-                                  lineHeight: "var(--dg-lh-tight)",
-                                }}
+                            {emp.roleIds.length > 0 && (
+                              <EmployeeDetailHoverCard
+                                employeeName={getEmployeeDisplayName(emp)}
+                                certificationName={certificationName}
+                                roleNames={roleNames}
                               >
-                                {roleAbbrs.join(", ")}
-                              </span>
-                            </div>
-                          </EmployeeDetailHoverCard>
+                                <div style={{ minWidth: 0 }}>
+                                  <span
+                                    style={{
+                                      display: "block",
+                                      fontSize: "var(--dg-fs-badge)",
+                                      color: "var(--dg-color-text-subtle)",
+                                      whiteSpace: "nowrap",
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                      lineHeight: "var(--dg-lh-tight)",
+                                    }}
+                                  >
+                                    {roleAbbrs.join(", ")}
+                                  </span>
+                                </div>
+                              </EmployeeDetailHoverCard>
+                            )}
+                            {emp.certificationId != null && (
+                              <EmployeeDetailHoverCard
+                                employeeName={getEmployeeDisplayName(emp)}
+                                certificationName={certificationName}
+                                roleNames={roleNames}
+                              >
+                                <div style={{ flexShrink: 0 }}>
+                                  <span
+                                    style={{
+                                      fontSize: "var(--dg-fs-caption)",
+                                      fontWeight: 700,
+                                      background: dc.bg,
+                                      color: dc.text,
+                                      padding: "2px 7px",
+                                      borderRadius: 20,
+                                      whiteSpace: "nowrap",
+                                      letterSpacing: "0.01em",
+                                    }}
+                                  >
+                                    {certAbbr}
+                                  </span>
+                                </div>
+                              </EmployeeDetailHoverCard>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            {emp.roleIds.length > 0 && (
+                              <EmployeeDetailHoverCard
+                                employeeName={getEmployeeDisplayName(emp)}
+                                certificationName={certificationName}
+                                roleNames={roleNames}
+                              >
+                                <div style={{ minWidth: 0 }}>
+                                  <span
+                                    style={{
+                                      fontSize: "var(--dg-fs-badge)",
+                                      color: "var(--dg-color-text-subtle)",
+                                      whiteSpace: "nowrap",
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                      lineHeight: "var(--dg-lh-tight)",
+                                    }}
+                                  >
+                                    {roleAbbrs.join(", ")}
+                                  </span>
+                                </div>
+                              </EmployeeDetailHoverCard>
+                            )}
+                          </>
                         )}
                       </div>
-                      {emp.certificationId != null && (
+                      {!stackNameCell && emp.certificationId != null && (
                         <EmployeeDetailHoverCard
                           employeeName={getEmployeeDisplayName(emp)}
                           certificationName={certificationName}

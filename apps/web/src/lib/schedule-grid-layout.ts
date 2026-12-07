@@ -20,6 +20,10 @@ const ONE_WEEK_CODE_COL_WIDTH = 84;
 const ONE_WEEK_NAME_COL_WIDTH = 160;
 const TWO_WEEK_CODE_COL_WIDTH = 72;
 const TWO_WEEK_NAME_COL_WIDTH = 160;
+/** Below this the grid is on a phone: a narrower name column, and the days scroll sideways. */
+const PHONE_CONTAINER_WIDTH = 640;
+const PHONE_NAME_COL_WIDTH = 132;
+const PHONE_CODE_COL_WIDTH = 72;
 
 function getTwoWeekMinimums(
   shiftDisplayMode: ShiftDisplayMode,
@@ -47,6 +51,16 @@ export function getScheduleGridLayout({
   hasStackedCellContent,
 }: ScheduleGridLayoutInput): ScheduleGridLayoutResult {
   const numDays = spanWeeks * 7;
+
+  if (containerWidth > 0 && containerWidth < PHONE_CONTAINER_WIDTH) {
+    const colWidth = shiftDisplayMode === "name" ? ONE_WEEK_NAME_COL_WIDTH : PHONE_CODE_COL_WIDTH;
+    return {
+      nameColWidth: PHONE_NAME_COL_WIDTH,
+      colWidth,
+      fitToContainer: false,
+      minGridWidth: PHONE_NAME_COL_WIDTH + numDays * colWidth,
+    };
+  }
 
   if (spanWeeks === 1) {
     return {
