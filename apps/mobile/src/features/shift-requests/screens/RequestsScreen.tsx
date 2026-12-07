@@ -903,11 +903,26 @@ export default function RequestsScreen({
         : null,
     [historyRequests, pageRequestId, requests],
   );
+  // An open shift opens on the same page, as the iPhone Duo shows it beside
+  // the list. Its id is not a request's, so once it's taken it says so.
+  const pageOpenShift = useMemo(() => {
+    if (!pageRequestId || pageRequest) return null;
+    for (const item of openShiftItems) {
+      if (item.kind === "open_shift" && item.openShift.id === pageRequestId) {
+        return item.openShift;
+      }
+    }
+    return null;
+  }, [openShiftItems, pageRequest, pageRequestId]);
+  const pageIsOpenShift =
+    pageOpenShift != null || (pageRequestId != null && !isGuid(pageRequestId));
   // The request's kind is the page's native large title, collapsing into the
   // bar as it scrolls, as People's pages read.
   const pageTitle = pageRequest
     ? describeShiftRequestPill(pageRequest.type, "open").label
-    : "Request";
+    : pageIsOpenShift
+      ? "Open shift"
+      : "Request";
   const pageStackOptions = useMemo(
     () => createDetailStackOptions(mobileColors, pageTitle, { largeTitle: true }),
     [mobileColors, pageTitle],
@@ -974,6 +989,7 @@ export default function RequestsScreen({
         variant={split ? "row" : "card"}
         selected={isShown(item.openShift.id)}
         onSelect={() => setPickedRequestId(item.openShift.id)}
+        onOpen={split ? undefined : () => openRequestPage(item.openShift.id)}
         linkedEmployeeId={linkedEmployeeId}
         pendingAction={pendingAction}
         onAction={(body) => runRequestAction(item.openShift.id, body)}
@@ -1122,8 +1138,31 @@ export default function RequestsScreen({
           timeZone={timeZone}
           viewerEmpId={linkedEmployeeId}
         />
+      ) : pageOpenShift ? (
+        <OpenShiftDetail
+          card={
+            <OpenShiftCard
+              linkedEmployeeId={linkedEmployeeId}
+              onAction={(body) => runRequestAction(pageOpenShift.id, body)}
+              openShift={pageOpenShift}
+              pendingAction={pendingAction}
+              todayDate={todayDate}
+            />
+          }
+          now={now}
+          openShift={pageOpenShift}
+          timeZone={timeZone}
+          titleInHeader
+        />
       ) : contentState.kind === "loading" || historyContentState.kind === "loading" ? (
         <CardRowListSkeleton rows={2} />
+      ) : pageIsOpenShift ? (
+        <EmptyStateCard
+          body="Someone may have taken it. Anything you asked for is on the Requests page."
+          fillScreen
+          scene="requests-none"
+          title="This shift isn't open anymore"
+        />
       ) : (
         <EmptyStateCard
           body="It may have been withdrawn, or it's older than your history."
@@ -1369,6 +1408,13 @@ export default function RequestsScreen({
   );
 }
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Requests have GUIDs; an open shift's id is built from its day and shift. */
+function isGuid(id: string): boolean {
+  return GUID.test(id);
+}
+
 function openRequestPage(id: string) {
   router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
 }
@@ -1387,11 +1433,14 @@ function OpenShiftDetail({
   card,
   now,
   timeZone,
+  titleInHeader = false,
 }: {
   openShift: MobileOpenShift;
   card: ReactNode;
   now: Date;
   timeZone: string | null | undefined;
+  /** On its own page the header's large title names it, so the pane's title goes. */
+  titleInHeader?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -1400,10 +1449,12 @@ function OpenShiftDetail({
   const shifts = useMemo(() => new Set(key ? [key] : []), [key]);
   return (
     <View style={styles.detailPage}>
-      <PaneTitle
-        eyebrow={formatScheduleDayLabel(openShift.date, now, timeZone)}
-        title="Open shift"
-      />
+      {titleInHeader ? null : (
+        <PaneTitle
+          eyebrow={formatScheduleDayLabel(openShift.date, now, timeZone)}
+          title="Open shift"
+        />
+      )}
       {card}
       <ShiftRoster date={openShift.date} now={now} shifts={shifts} timeZone={timeZone} />
     </View>
@@ -1451,7 +1502,7 @@ export function RequestCard({
   variant?: "card" | "row" | "detail";
   selected?: boolean;
   onSelect?: () => void;
-  /** The closed list's card opens the request's page from its header row. */
+  /** The closed list's card opens the request's page from anywhere on it. */
   onOpen?: () => void;
   linkedEmployeeId: string | null;
   canApprove: boolean;
@@ -1609,10 +1660,13 @@ export function RequestCard({
     shiftRequestViewerName(request, linkedEmployeeId),
   );
 
-  return (
-    <View
-      style={[styles.requestCard, styles.ticketCard, highlighted && styles.requestCardHighlighted]}
-    >
+  const cardStyle = [
+    styles.requestCard,
+    styles.ticketCard,
+    highlighted && styles.requestCardHighlighted,
+  ];
+  const content = (
+    <>
       {variant === "detail" ? (
         awaitingNote
       ) : (
@@ -1666,7 +1720,23 @@ export function RequestCard({
       )}
       {adminNote ? <Text style={styles.metaText}>{adminNote}</Text> : null}
       <RequestCardActions actions={actions} />
-    </View>
+    </>
+  );
+
+  // Anywhere on the card opens the request; its buttons still do their own
+  // job (owner, 2026-12-07). The header row stays the accessible way in, so
+  // the card itself is hidden from screen readers and its buttons are not.
+  return onOpen ? (
+    <Pressable
+      accessible={false}
+      onPress={onOpen}
+      style={({ pressed }) => [...cardStyle, pressed && styles.requestCardPressed]}
+      testID="request-card"
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={cardStyle}>{content}</View>
   );
 }
 
@@ -1782,6 +1852,7 @@ export function OpenShiftCard({
   variant = "card",
   selected = false,
   onSelect,
+  onOpen,
 }: {
   openShift: MobileOpenShift;
   linkedEmployeeId: string | null;
@@ -1793,6 +1864,8 @@ export function OpenShiftCard({
   variant?: "card" | "row";
   selected?: boolean;
   onSelect?: () => void;
+  /** The closed list's card opens the open shift's page from anywhere on it. */
+  onOpen?: () => void;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -1855,37 +1928,39 @@ export function OpenShiftCard({
 
   const claimKey = volunteerBody ? getMobileRequestActionKey(openShift.id, volunteerBody) : null;
 
-  return (
-    <View style={[styles.requestCard, styles.ticketCard]}>
-      <RequestTicket
-        chips={
-          splitSegments.length <= 1 && (jobChip || isMentored) ? (
-            <JobPill chip={jobChip} compact isMentored={isMentored} />
-          ) : null
-        }
-        date={openShift.date}
-        isToday={todayDate != null && openShift.date === todayDate}
-        meta={[splitSegments.length <= 1 ? focusAreaName : null, `${openShift.needed} needed`]
-          .filter(Boolean)
-          .join(" · ")}
-        segments={
-          splitSegments.length > 1 ? (
-            <SplitShiftSegmentList
-              renderSegmentChip={(segment) => (
-                <JobPill
-                  chip={getSegmentJobChip(mobileColors, isDark, segment)}
-                  compact
-                  isMentored={segment.isMentored === true}
-                />
-              )}
-              segments={splitSegments}
-              variant="compact"
-            />
-          ) : undefined
-        }
-        time={timeRange}
-        title={shiftLabel}
-      />
+  const ticket = (
+    <RequestTicket
+      chips={
+        splitSegments.length <= 1 && (jobChip || isMentored) ? (
+          <JobPill chip={jobChip} compact isMentored={isMentored} />
+        ) : null
+      }
+      date={openShift.date}
+      isToday={todayDate != null && openShift.date === todayDate}
+      meta={[splitSegments.length <= 1 ? focusAreaName : null, `${openShift.needed} needed`]
+        .filter(Boolean)
+        .join(" · ")}
+      segments={
+        splitSegments.length > 1 ? (
+          <SplitShiftSegmentList
+            renderSegmentChip={(segment) => (
+              <JobPill
+                chip={getSegmentJobChip(mobileColors, isDark, segment)}
+                compact
+                isMentored={segment.isMentored === true}
+              />
+            )}
+            segments={splitSegments}
+            variant="compact"
+          />
+        ) : undefined
+      }
+      time={timeRange}
+      title={shiftLabel}
+    />
+  );
+  const rest = (
+    <>
       {volunteerBlockReason ? <Text style={styles.metaText}>{volunteerBlockReason}</Text> : null}
       {volunteerBody ? (
         <RequestCardActions
@@ -1907,6 +1982,37 @@ export function OpenShiftCard({
           ]}
         />
       ) : null}
+    </>
+  );
+
+  // Anywhere on the card opens the open shift's page; Claim still claims
+  // (owner, 2026-12-07). The ticket is the accessible way in, so the card
+  // itself is hidden from screen readers and Claim is not.
+  return onOpen ? (
+    <Pressable
+      accessible={false}
+      onPress={onOpen}
+      style={({ pressed }) => [
+        styles.requestCard,
+        styles.ticketCard,
+        pressed && styles.requestCardPressed,
+      ]}
+      testID="open-shift-card"
+    >
+      <Pressable
+        accessibilityHint="Opens the open shift"
+        accessibilityLabel={`Open ${shiftLabel}`}
+        accessibilityRole="button"
+        onPress={onOpen}
+      >
+        {ticket}
+      </Pressable>
+      {rest}
+    </Pressable>
+  ) : (
+    <View style={[styles.requestCard, styles.ticketCard]}>
+      {ticket}
+      {rest}
     </View>
   );
 }

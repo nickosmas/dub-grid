@@ -589,6 +589,15 @@ describe("ScheduleScreen", () => {
     );
     expect(screen.getByText("Accept")).toBeInTheDocument();
     expect(screen.getByText("Decline")).toBeInTheDocument();
+    // The whole card opens the request, not only its top line.
+    const askCard = screen
+      .getByText(/asked you to cover a shift/)
+      .closest("[data-testid=home-ticket-card]") as HTMLElement;
+    fireEvent.click(within(askCard).getByLabelText(/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/));
+    expect(routerPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "request-cover-1" },
+    });
 
     expect(screen.getByText("Open shifts")).toBeInTheDocument();
     // Each ticket carries its own day; no date sits above the cards.
