@@ -1,4 +1,8 @@
-import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
+import {
+  formatScheduleTimeValue,
+  formatShiftChangeHours,
+  subtractBreakMinutes,
+} from "@dubgrid/schedule-core";
 import { withoutAbsenceBesideShifts } from "@/lib/absence-pill";
 import type { ScheduleCellInput } from "@/types";
 
@@ -44,6 +48,8 @@ export interface DayTimelineRequests {
     id: string;
     kind: string;
     waitingOn: DayTimelineWaitingOn;
+    /** What it waits for, as the grid's hover card words it. */
+    status?: string;
     body: string | null;
     asked: string;
     /** The day's shifts it is about, by their order in the cell. */
@@ -92,6 +98,7 @@ export interface DayTimelineInput {
       startTime?: string | null;
       endTime?: string | null;
       focusAreaId?: number | null;
+      breakMinutes?: number | null;
     }
   >;
   jobs: ReadonlyMap<number, { name: string; shown: boolean; durationMinutes: number | null }>;
@@ -121,6 +128,31 @@ export interface DayTimelineTag {
   waitingOn: DayTimelineWaitingOn | null;
 }
 
+/** A bar's hover card, read the way the grid's shift hover card reads. */
+export interface DayTimelineHover {
+  name: string;
+  isYou: boolean;
+  /** The day the shift belongs to: the day before for last night's. */
+  dateKey: string;
+  entry: {
+    label: string;
+    jobName: string | null;
+    focusAreaName: string | null;
+    timeLabel: string | null;
+    isCustomTime: boolean;
+    isMentored: boolean;
+  };
+  notes: string[];
+  requests: Array<{
+    waitingOn: DayTimelineWaitingOn;
+    status: string;
+    body: string | null;
+    asked: string;
+  }>;
+  /** Lines under the shift: an unpublished change, how many an open shift needs. */
+  details: string[];
+}
+
 export interface DayTimelineBar {
   kind: "work" | "absence" | "open";
   /** The shift whose color a work or open bar takes. */
@@ -136,6 +168,7 @@ export interface DayTimelineBar {
   past: boolean;
   label: string;
   title: string;
+  hover: DayTimelineHover;
   tags: DayTimelineTag[];
   /** The corner fold of a waiting request (item 57). */
   fold: DayTimelineWaitingOn | null;
@@ -249,6 +282,9 @@ interface TimedSegment {
   shiftId: number | null;
   shiftName: string;
   jobName: string | null;
+  /** The job spelled out, the default one included, for the hover card. */
+  fullJobName: string | null;
+  breakMinutes: number | null;
   start: number;
   end: number;
   /** Its own hours, when they differ from the shift's regular hours. */
@@ -336,6 +372,8 @@ function timedSegments(
       shiftId: segment.shiftId,
       shiftName: segment.shiftName ?? shift?.name ?? "Shift",
       jobName: jobLabel(segment.jobId, input),
+      fullJobName: input.jobs.get(segment.jobId)?.name ?? null,
+      breakMinutes: shift?.breakMinutes ?? null,
       start,
       end,
       ownHours: differs
@@ -353,12 +391,40 @@ function isPast(end: number, nowMinute: number | null): boolean {
   return nowMinute != null && end <= nowMinute;
 }
 
+function rangeText(start: number, end: number): string {
+  return `${clockText(start)} - ${clockText(end)}`;
+}
+
+function shiftEntry(segment: TimedSegment, input: DayTimelineInput): DayTimelineHover["entry"] {
+  const worked = subtractBreakMinutes(segment.end - segment.start, segment.breakMinutes);
+  return {
+    label: segment.shiftName,
+    jobName: segment.fullJobName,
+    focusAreaName: areaNameOf(segment.focusAreaId, input),
+    timeLabel: [
+      rangeText(segment.start, segment.end),
+      worked > 0 ? formatShiftChangeHours(worked) : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    isCustomTime: segment.ownHours != null,
+    isMentored: segment.source.isMentored ?? false,
+  };
+}
+
+function areaNameOf(areaId: number | null, input: DayTimelineInput): string | null {
+  return areaId == null
+    ? null
+    : (input.focusAreas.find((area) => area.id === areaId)?.name ?? null);
+}
+
 function workBar(
   segment: TimedSegment,
   offset: number,
-  personName: string,
+  person: { name: string; titleName: string; isYou: boolean; dateKey: string },
   input: DayTimelineInput,
 ): DayTimelineBar | null {
+  const personName = person.titleName;
   const start = segment.start + offset;
   const end = segment.end + offset;
   if (end <= 0) return null;
@@ -376,6 +442,15 @@ function workBar(
     past: isPast(end, input.nowMinute),
     label,
     title: [personName, segment.shiftName, segment.jobName, range].filter(Boolean).join(" · "),
+    hover: {
+      name: person.name,
+      isYou: person.isYou,
+      dateKey: person.dateKey,
+      entry: shiftEntry(segment, input),
+      notes: [],
+      requests: [],
+      details: [],
+    },
     tags: [],
     fold: null,
     draft: null,
@@ -406,11 +481,13 @@ function withDetails(
   const { personId, dateKey, cell, requests, input } = context;
   const tags: DayTimelineTag[] = [];
   const titles = [bar.title];
+  const hover: DayTimelineHover = { ...bar.hover, notes: [], requests: [], details: [] };
   if (segment.source.isMentored) titles.push("Mentored shift");
   for (const note of input.notesFor?.(personId, dateKey, segment.focusAreaId, segment.source) ??
     []) {
     tags.push({ kind: "note", text: note.name, color: note.color, waitingOn: null });
     titles.push(`Note: ${note.name}`);
+    hover.notes.push(note.name);
   }
   const waiting = (requests?.requests ?? []).filter((request) =>
     request.segmentIndexes.includes(segment.index),
@@ -423,17 +500,24 @@ function withDetails(
       waitingOn: request.waitingOn,
     });
     titles.push([request.body, request.asked].filter(Boolean).join(" "));
+    hover.requests.push({
+      waitingOn: request.waitingOn,
+      status: request.status ?? `${request.kind} waiting`,
+      body: request.body,
+      asked: request.asked,
+    });
   }
   const draft = cell.draft ?? null;
   if (draft) {
     tags.push({ kind: "draft", text: draftText(draft), color: null, waitingOn: null });
-    titles.push(
+    const sentence =
       draft.kind === "removed"
         ? "Removed in the draft. Staff still see it until it's published."
         : draft.kind === "new"
-          ? "Added in the draft."
-          : `Changed in the draft${draft.was ? `. Staff still see ${draft.was}` : ""}.`,
-    );
+          ? "Added in the draft. Not published yet, so staff can't see it."
+          : `Changed in the draft${draft.was ? `. Staff still see ${draft.was}` : ""}.`;
+    titles.push(sentence);
+    hover.details.push(sentence);
   }
   const fold = waiting.some((request) => request.waitingOn === "manager")
     ? "manager"
@@ -447,14 +531,16 @@ function withDetails(
     fold,
     draft: draft?.kind ?? null,
     title: titles.join("\n"),
+    hover,
   };
 }
 
 function absenceBar(
   cell: DayTimelineCell,
-  personName: string,
+  person: { name: string; titleName: string; isYou: boolean; dateKey: string },
   input: DayTimelineInput,
 ): DayTimelineBar | null {
+  const personName = person.titleName;
   const typeId = cell.restOfDayAbsenceTypeId;
   if (typeId == null || !cell.restOfDayAbsenceStartTime || !cell.restOfDayAbsenceEndTime) {
     return null;
@@ -474,6 +560,22 @@ function absenceBar(
     past: isPast(end, input.nowMinute),
     label: `${name} · ${range}`,
     title: `${personName} · ${name} · ${range}`,
+    hover: {
+      name: person.name,
+      isYou: person.isYou,
+      dateKey: person.dateKey,
+      entry: {
+        label: name,
+        jobName: null,
+        focusAreaName: null,
+        timeLabel: `${range}, not worked`,
+        isCustomTime: false,
+        isMentored: false,
+      },
+      notes: [],
+      requests: [],
+      details: [],
+    },
     tags: [],
     fold: null,
     draft: null,
@@ -529,6 +631,18 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
       title: [`Open ${segment.shiftName} shift`, segment.jobName, range, needed, calledOff]
         .filter(Boolean)
         .join(" · "),
+      hover: {
+        name: "Open shift",
+        isYou: false,
+        dateKey: input.dateKey,
+        entry: {
+          ...shiftEntry(segment, input),
+          focusAreaName: areaNameOf(openShift.focusAreaId, input),
+        },
+        notes: [],
+        requests: [],
+        details: [needed, calledOff].filter((line): line is string => !!line),
+      },
       tags: [],
       fold: null,
       draft: null,
@@ -588,7 +702,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     if (before && before.draft?.kind !== "removed") {
       const requests = input.requestsFor?.(person.id, yesterday) ?? null;
       for (const segment of timedSegments(before, input).timed) {
-        const bar = workBar(segment, -DAY, titleName, input);
+        const bar = workBar(segment, -DAY, { name, titleName, isYou, dateKey: yesterday }, input);
         if (!bar) continue;
         bars.push(
           withDetails(bar, segment, {
@@ -613,7 +727,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
       }
       if (cell.draft) unpublishedCount += 1;
       for (const segment of timed) {
-        const bar = workBar(segment, 0, titleName, input);
+        const bar = workBar(segment, 0, { name, titleName, isYou, dateKey: input.dateKey }, input);
         if (bar) {
           bars.push(
             withDetails(bar, segment, {
@@ -627,7 +741,10 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
         }
         if (timed[0] === segment) areaId = segment.focusAreaId ?? areaId;
       }
-      const absence = timed.length > 0 ? absenceBar(cell, titleName, input) : null;
+      const absence =
+        timed.length > 0
+          ? absenceBar(cell, { name, titleName, isYou, dateKey: input.dateKey }, input)
+          : null;
       if (absence) bars.push(absence);
       for (const segment of untimed) {
         const shiftlessArea =
@@ -677,7 +794,18 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
           isYou,
           onDuty: isOnDuty,
           removed,
-          bars,
+          // A shift with no area of its own is in the row's area, as the grid's card says.
+          bars: bars.map((bar) =>
+            bar.kind === "work" && !bar.hover.entry.focusAreaName
+              ? {
+                  ...bar,
+                  hover: {
+                    ...bar.hover,
+                    entry: { ...bar.hover.entry, focusAreaName: bucket.name },
+                  },
+                }
+              : bar,
+          ),
         });
         worksToday = !removed;
       }

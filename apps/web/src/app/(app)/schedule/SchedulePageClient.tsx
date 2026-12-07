@@ -10205,6 +10205,7 @@ function SchedulerContent({
                 awayRanges={awayRanges}
                 dayOffAbsenceTypeId={dayOffAbsenceTypeId}
                 compact={isMobile}
+                showHoverCards={org?.showShiftDetailHoverCards ?? true}
               />
             )}
 
