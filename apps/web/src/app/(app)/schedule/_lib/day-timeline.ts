@@ -113,7 +113,7 @@ export interface DayTimelineInput {
 }
 
 export interface DayTimelineTag {
-  kind: "mentored" | "note" | "request" | "draft";
+  kind: "note" | "request" | "draft";
   text: string;
   /** A note's own color. */
   color: string | null;
@@ -406,10 +406,7 @@ function withDetails(
   const { personId, dateKey, cell, requests, input } = context;
   const tags: DayTimelineTag[] = [];
   const titles = [bar.title];
-  if (segment.source.isMentored) {
-    tags.push({ kind: "mentored", text: "Mentored", color: null, waitingOn: null });
-    titles.push("Mentored shift");
-  }
+  if (segment.source.isMentored) titles.push("Mentored shift");
   for (const note of input.notesFor?.(personId, dateKey, segment.focusAreaId, segment.source) ??
     []) {
     tags.push({ kind: "note", text: note.name, color: note.color, waitingOn: null });
@@ -443,7 +440,14 @@ function withDetails(
     : waiting.length > 0
       ? "teammate"
       : null;
-  return { ...bar, tags, fold, draft: draft?.kind ?? null, title: titles.join("\n") };
+  return {
+    ...bar,
+    label: segment.source.isMentored ? `${bar.label} (Mentored)` : bar.label,
+    tags,
+    fold,
+    draft: draft?.kind ?? null,
+    title: titles.join("\n"),
+  };
 }
 
 function absenceBar(

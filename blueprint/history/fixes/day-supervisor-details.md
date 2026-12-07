@@ -14,7 +14,9 @@ Absent group, and chose notes spelled out rather than dots.
 
 ## What shipped
 
-- Each shift bar carries tags after its label: **Mentored**; each schedule
+- A mentored shift reads "Day · Supervisor (Mentored)": in its label, not a
+  tag, to keep tags few (owner, 2026-12-06). Each shift bar carries tags
+  after its label: each schedule
   note with its color dot and name; for schedule editors, a waiting request
   ("Call-off waiting") with the grid's own `RequestCornerFold`, amber while a
   manager must answer and gray while a teammate must; and an unpublished

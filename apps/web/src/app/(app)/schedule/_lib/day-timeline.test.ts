@@ -249,7 +249,7 @@ describe("dayTimelineTicks", () => {
 });
 
 describe("buildDayTimeline details a supervisor shouldn't miss", () => {
-  it("marks a mentored shift and spells out its notes", () => {
+  it("names a mentored shift in parentheses and spells out its notes", () => {
     const model = buildDayTimeline(
       input(
         {
@@ -265,8 +265,8 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
         },
       ),
     );
+    expect(onlyBar(model)[0].label).toBe("Day (Mentored)");
     expect(onlyBar(model)[0].tags).toEqual([
-      { kind: "mentored", text: "Mentored", color: null, waitingOn: null },
       { kind: "note", text: "Readings", color: "#2563eb", waitingOn: null },
     ]);
     expect(onlyBar(model)[0].title).toContain("Note: Readings");

@@ -116,7 +116,6 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
 }
 
 const TAG_TONES: Record<DayTimelineTag["kind"], { background: string; color: string }> = {
-  mentored: { background: "var(--dg-color-success-bg)", color: "var(--dg-color-success-text)" },
   note: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-primary)" },
   request: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-secondary)" },
   draft: { background: "var(--dg-color-brand-bg)", color: "var(--dg-color-brand)" },
