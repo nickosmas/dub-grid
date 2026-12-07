@@ -201,6 +201,7 @@ import {
   restOfDayAbsenceTypeIdFromPublishState,
   joinedCustomTimes,
   mentoredFlagsFromPublishState,
+  shiftKeysFromPublishState,
   timeRangesFromPublishState,
   formatCorrectionLabel,
   SINGLE_SHIFT_PILL_RADIUS,
@@ -243,7 +244,7 @@ interface LegacyScheduleGridProps {
   publishedSegmentsForKey?: (
     empId: string,
     date: Date,
-  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored">>;
+  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored" | "shiftKey">>;
   /** Pass focusAreaId for context-aware label resolution */
   getShiftStyle: (type: string, focusAreaName?: string) => AssignmentDefinition;
   handleCellClick: (
@@ -381,7 +382,7 @@ interface SectionBlockProps {
   publishedSegmentsForKey?: (
     empId: string,
     date: Date,
-  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored">>;
+  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored" | "shiftKey">>;
   /** Pass focusAreaId for context-aware label resolution */
   getShiftStyle: (type: string, focusAreaName?: string) => AssignmentDefinition;
   handleCellClick: (
@@ -3532,6 +3533,9 @@ const SectionBlock = memo(function SectionBlock({
                                             isMentoredFlags: publishedSegments.map(
                                               (segment) => segment.isMentored ?? false,
                                             ),
+                                            shiftKeys: publishedSegments.map(
+                                              (segment) => segment.shiftKey ?? null,
+                                            ),
                                             timeRanges: timeRangesFromCustomTimes({
                                               customTimes: publishedCustomTimes,
                                               count: publishedCodeIds.length,
@@ -3543,6 +3547,9 @@ const SectionBlock = memo(function SectionBlock({
                                             restOfDayAbsenceTypeId,
                                             isMentoredFlags: cellSegments.map(
                                               (segment) => segment.isMentored ?? false,
+                                            ),
+                                            shiftKeys: cellSegments.map(
+                                              (segment) => segment.shiftKey ?? null,
                                             ),
                                             timeRanges: timeRangesFromCustomTimes({
                                               customTimes,
@@ -3601,6 +3608,9 @@ const SectionBlock = memo(function SectionBlock({
                                                 isMentoredFlags: mentoredFlagsFromPublishState(
                                                   isPubDiff.fromState,
                                                 ),
+                                                shiftKeys: shiftKeysFromPublishState(
+                                                  isPubDiff.fromState,
+                                                ),
                                               },
                                               after: {
                                                 assignmentIds: publishTo,
@@ -3619,6 +3629,9 @@ const SectionBlock = memo(function SectionBlock({
                                                   publishTo.length,
                                                 ),
                                                 isMentoredFlags: mentoredFlagsFromPublishState(
+                                                  isPubDiff.toState,
+                                                ),
+                                                shiftKeys: shiftKeysFromPublishState(
                                                   isPubDiff.toState,
                                                 ),
                                               },

@@ -14,6 +14,7 @@ import {
   cellLevelDiffBadge,
   cellShowsDraftDiffBadge,
   mentoredFlagsFromPublishState,
+  shiftKeysFromPublishState,
   publishCellLevelBadge,
   splitShiftLabelParts,
   timeRangesFromPublishState,
@@ -100,6 +101,7 @@ function buildDraftDiff(
       isMentoredFlags: sortedSegments(entry.publishedSegments).map(
         (segment) => segment.isMentored ?? false,
       ),
+      shiftKeys: sortedSegments(entry.publishedSegments).map((segment) => segment.shiftKey ?? null),
       timeRanges: expandDelimitedTimeRanges(
         entry.publishedCustomStartTime,
         entry.publishedCustomEndTime,
@@ -111,6 +113,7 @@ function buildDraftDiff(
       absenceTypeId: entry.absenceTypeId ?? null,
       restOfDayAbsenceTypeId: entry.restOfDayAbsenceTypeId ?? null,
       isMentoredFlags: sortedSegments(entry.segments).map((segment) => segment.isMentored ?? false),
+      shiftKeys: sortedSegments(entry.segments).map((segment) => segment.shiftKey ?? null),
       timeRanges: expandDelimitedTimeRanges(
         entry.customStartTime,
         entry.customEndTime,
@@ -154,6 +157,7 @@ export function buildPublishChangeDiff(
         from.length,
       ),
       isMentoredFlags: mentoredFlagsFromPublishState(change.fromState),
+      shiftKeys: shiftKeysFromPublishState(change.fromState),
     },
     after: {
       assignmentIds: to,
@@ -167,6 +171,7 @@ export function buildPublishChangeDiff(
         to.length,
       ),
       isMentoredFlags: mentoredFlagsFromPublishState(change.toState),
+      shiftKeys: shiftKeysFromPublishState(change.toState),
     },
     beforeShiftLabels: from.map(input.resolveAssignmentLabel),
     afterShiftLabels: to.map(input.resolveAssignmentLabel),

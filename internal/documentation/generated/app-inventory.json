@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:266184e6e0ad7490a76ebeaa85380981f696ff96f9196d692f9028ae5fb3c2a6",
+  "sourceDigest": "sha256:304e4487306ff8c9f4e082e755653f9c11753c7d9bbaee4533643db514af70d7",
   "webRoutes": [
     {
       "id": "web:/",
@@ -6819,6 +6819,9 @@
         },
         {
           "path": "e2e/helpers/local-auth-state.ts"
+        },
+        {
+          "path": "e2e/home-picked-up-shift.spec.ts"
         },
         {
           "path": "e2e/invitation-reissue.spec.ts"

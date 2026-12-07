@@ -49,7 +49,7 @@ export interface ScheduleGridAccessors {
   publishedSegmentsForKey?: (
     empId: string,
     date: Date,
-  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored">>;
+  ) => Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored" | "shiftKey">>;
   getShiftStyle: (type: string, focusAreaName?: string) => AssignmentDefinition;
   noteMarksForKey?: (
     empId: string,
