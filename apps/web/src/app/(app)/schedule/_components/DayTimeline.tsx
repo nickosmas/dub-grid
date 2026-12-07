@@ -593,7 +593,7 @@ function DayTimelineChart({
                       width: "max-content",
                       textAlign: "center",
                       background: NOW_RED,
-                      color: "#ffffff",
+                      color: "var(--dg-color-text-inverse)",
                       fontSize: "var(--dg-fs-micro)",
                       fontWeight: 600,
                       borderRadius: 5,
