@@ -202,3 +202,26 @@ export type ResolvedSchedulePresentationSegment = z.infer<
   typeof resolvedSchedulePresentationSegmentSchema
 >;
 export type ResolvedSchedulePresentation = z.infer<typeof resolvedSchedulePresentationSchema>;
+
+/**
+ * How a shift came to its person through an approved request: a pickup or a
+ * swap, keyed by the shift's lasting key (item 65). The line it reads as is
+ * `describeShiftRequestResult` in @dubgrid/domain.
+ */
+export const shiftRequestResultSchema = z.object({
+  shiftKey: z.guid(),
+  employeeId: z.guid(),
+  date: z.string().date(),
+  requestType: z.enum(["pickup", "swap"]),
+  fromOpenShift: z.boolean(),
+  otherEmployeeName: z.string().nullable(),
+  approvedAt: z.string(),
+  approvedByName: z.string().nullable(),
+});
+
+export const shiftRequestResultsResponseSchema = z.object({
+  results: z.array(shiftRequestResultSchema),
+});
+
+export type ShiftRequestResult = z.infer<typeof shiftRequestResultSchema>;
+export type ShiftRequestResultsResponse = z.infer<typeof shiftRequestResultsResponseSchema>;

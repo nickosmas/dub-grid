@@ -1,4 +1,5 @@
 "use client";
+import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 
 import type React from "react";
@@ -87,6 +88,11 @@ export interface ScheduleGridAccessors {
     empId: string,
     date: Date,
   ) => { publishedAt: string; publishedBy: string | null; timeZone?: string | null } | null;
+  /** How a shift came to its person through an approved request, worded; shown whatever the toggle. */
+  requestResultForShift?: (
+    empId: string,
+    shiftKey: string | null | undefined,
+  ) => ShiftRequestResultLines | null;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   activeRequestForKey?: (empId: string, date: Date) => ActiveShiftRequestSummary | null;

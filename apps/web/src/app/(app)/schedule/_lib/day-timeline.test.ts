@@ -426,6 +426,37 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
     });
   });
 
+  it("says how a picked-up shift was got, on that shift only", () => {
+    const lines = {
+      title: "Picked up from Ana Ruiz",
+      approvedLine: "Approved by Dana Lee, Dec 6, 2:14 PM",
+    };
+    const model = buildDayTimeline(
+      input(
+        {
+          "maria_2026-12-06": {
+            segments: [
+              { shiftId: DAY_SHIFT, jobId: DEFAULT_JOB, position: 0, shiftKey: "day-key" },
+              { shiftId: EVENING, jobId: DEFAULT_JOB, position: 1, shiftKey: "evening-key" },
+            ],
+          },
+        },
+        {
+          requestResultFor: (employeeId, segment) =>
+            employeeId === "maria" && segment.shiftKey === "day-key" ? lines : null,
+        },
+      ),
+    );
+    const entries = onlyBar(model).map((bar) => [
+      bar.hover.entry.label,
+      bar.hover.entry.requestResult,
+    ]);
+    expect(entries).toEqual([
+      ["Day", lines],
+      ["Evening", undefined],
+    ]);
+  });
+
   it("names the default job and last night's date in the card", () => {
     const model = buildDayTimeline(input({ "maria_2026-12-05": worked(NIGHT) }));
     expect(onlyBar(model)[0].hover).toMatchObject({

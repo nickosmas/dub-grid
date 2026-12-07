@@ -41,6 +41,7 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
+import { requestResultLinesForEntry } from "../lib/requestResultLines";
 import {
   getHeroStatus,
   getSegmentHeroStatuses,
@@ -1705,6 +1706,7 @@ export default function ShiftDetailScreen({
               ) : null}
               {/* Two shifts carry their notes each under its own shift. */}
               {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
+              <RequestResultDetailRows entry={shiftEntry} timeZone={timeZone ?? undefined} />
             </View>
 
             {canCreateRequestsForShift && !hasSplitShift ? (
@@ -1983,6 +1985,41 @@ function ScheduleNotesDetailRow({ entry }: { entry: MobileScheduleEntry }) {
       </View>
     </View>
   );
+}
+
+/** How a picked-up or swapped shift came to its person, and who approved it. */
+function RequestResultDetailRows({
+  entry,
+  timeZone,
+}: {
+  entry: MobileScheduleEntry;
+  timeZone?: string;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  if (isDeletedScheduleHistory(entry)) return null;
+  const lines = requestResultLinesForEntry(entry, timeZone);
+  return lines.map((line) => {
+    const title = line.shiftName ? `${line.shiftName}: ${line.title}` : line.title;
+    return (
+      <View
+        accessibilityLabel={`${title}. ${line.approvedLine}`}
+        key={line.key}
+        style={styles.detailInfoRow}
+        testID="shift-detail-request-result"
+      >
+        <DetailIconTile iconName="swap-horizontal-outline" tone="blue" />
+        <View style={styles.detailInfoCopy}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoValue}>
+            {title}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoLabel}>
+            {line.approvedLine}
+          </Text>
+        </View>
+      </View>
+    );
+  });
 }
 
 function DetailInfoRow({

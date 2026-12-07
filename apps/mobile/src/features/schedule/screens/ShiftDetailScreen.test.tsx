@@ -1245,6 +1245,89 @@ describe("ShiftDetailScreen", () => {
     expect(within(card).getAllByTestId("shift-progress-bar")).toHaveLength(1);
   });
 
+  it("says how a picked-up shift was got, on that shift only", () => {
+    const dayKey = "11111111-1111-4111-8111-111111111111";
+    const selectedEntry = {
+      employeeId: "emp-1",
+      employeeName: "Alex Kim",
+      date: "2026-04-16",
+      state: {
+        kind: "worked",
+        segments: [
+          { shiftId: 1, jobId: null, position: 0, shiftKey: dayKey },
+          { shiftId: 2, jobId: null, position: 1 },
+        ],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      presentation: {
+        label: "Day Shift",
+        shiftName: "Day Shift",
+        startTime: "07:30:00",
+        endTime: "23:30:00",
+        segments: [
+          {
+            shiftId: 1,
+            shiftName: "Day Shift",
+            startTime: "07:30:00",
+            endTime: "15:30:00",
+            shiftKey: dayKey,
+          },
+          {
+            shiftId: 2,
+            shiftName: "Evening Shift",
+            startTime: "15:30:00",
+            endTime: "23:30:00",
+            shiftKey: "22222222-2222-4222-8222-222222222222",
+          },
+        ],
+      },
+      change: null,
+      publishedAt: null,
+      publishedByName: null,
+      indicators: [],
+      requestResults: [
+        {
+          shiftKey: dayKey,
+          employeeId: "emp-1",
+          date: "2026-04-16",
+          requestType: "pickup",
+          fromOpenShift: false,
+          otherEmployeeName: "Aisha Khan",
+          approvedAt: "2026-04-15T21:14:00.000Z",
+          approvedByName: "Dana Lee",
+        },
+      ],
+    };
+    useQuery.mockImplementation(() => ({
+      data: { entries: [selectedEntry] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
+
+    render(<ShiftDetailScreen />);
+
+    const rows = screen.getAllByTestId("shift-detail-request-result");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain("Day Shift: Picked up from Aisha Khan");
+    expect(rows[0]?.textContent).toContain("Approved by Dana Lee, Apr 15, 2:14 PM");
+    expect(screen.queryByText(/Evening Shift: Picked up/)).toBeNull();
+  });
+
+  it("shows no request line on a shift kept as scheduled", () => {
+    patchSelectedEntry({ requestResults: [] });
+
+    render(<ShiftDetailScreen />);
+
+    expect(screen.queryByTestId("shift-detail-request-result")).toBeNull();
+  });
+
   it("lists two shifts in time order whichever was picked first", () => {
     const order = (text: string, ...words: string[]) =>
       words.every(
