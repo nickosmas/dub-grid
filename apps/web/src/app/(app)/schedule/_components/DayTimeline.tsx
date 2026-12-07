@@ -38,6 +38,8 @@ const HOUR_ROW = 38;
 const TRACK_INSET = SIDE_PADDING + NAME_COLUMN + COLUMN_GAP;
 /** An hour label this close to now gives way to the now label, on either side. */
 const NOW_LABEL_CLEARANCE = 75;
+/** The now label sits this far above the hour row's edge, where its line meets it. */
+const NOW_LABEL_BOTTOM = 6;
 
 interface DayTimelineColors {
   background: string;
@@ -349,7 +351,7 @@ function DayTimelineChart({
                     className="dg-tabular-nums"
                     style={{
                       position: "absolute",
-                      bottom: 6,
+                      bottom: NOW_LABEL_BOTTOM,
                       left: pct(nowMinute, axisEnd),
                       transform: "translateX(-50%)",
                       background: "var(--dg-color-danger-text)",
@@ -363,6 +365,21 @@ function DayTimelineChart({
                   >
                     {dayTimelineNowText(nowMinute)}
                   </span>
+                ) : null}
+                {nowMinute != null ? (
+                  <span
+                    aria-hidden
+                    style={{
+                      position: "absolute",
+                      // Through the hour row's border, to meet the line below it.
+                      bottom: -1,
+                      height: NOW_LABEL_BOTTOM + 1,
+                      left: pct(nowMinute, axisEnd),
+                      width: 2,
+                      marginLeft: -1,
+                      background: "var(--dg-color-danger-text)",
+                    }}
+                  />
                 ) : null}
               </div>
             </div>
