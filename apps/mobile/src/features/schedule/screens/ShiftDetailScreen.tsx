@@ -20,6 +20,7 @@ import {
   singularLabelNoun,
   DEFAULT_ORGANIZATION_LABELS,
   formatShiftRequestNote,
+  shiftRequestViewerName,
 } from "@dubgrid/domain";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import {
@@ -1780,9 +1781,15 @@ export default function ShiftDetailScreen({
               body={`Your ${formatShiftRequestType(activeShiftRequest.type).toLowerCase()} request is ${formatShiftRequestStatus(activeShiftRequest.status).toLowerCase()}.`}
               detail={
                 <View style={styles.activeRequestDetail}>
-                  {formatShiftRequestNote(activeShiftRequest.adminNote) ? (
+                  {formatShiftRequestNote(
+                    activeShiftRequest.adminNote,
+                    shiftRequestViewerName(activeShiftRequest, linkedEmployeeId),
+                  ) ? (
                     <Text style={styles.detailFootnote}>
-                      {formatShiftRequestNote(activeShiftRequest.adminNote)}
+                      {formatShiftRequestNote(
+                        activeShiftRequest.adminNote,
+                        shiftRequestViewerName(activeShiftRequest, linkedEmployeeId),
+                      )}
                     </Text>
                   ) : null}
                   <ActionButtons

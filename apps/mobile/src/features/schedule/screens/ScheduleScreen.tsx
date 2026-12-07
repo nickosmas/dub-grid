@@ -361,8 +361,13 @@ function getSharedTeamShiftTitles(entries: ReadonlyArray<MobileScheduleEntry>): 
   return new Set([...keysByTitle].filter(([, keys]) => keys.size > 1).map(([title]) => title));
 }
 
+/**
+ * @param focusAreaId The open tab's area. A day with shifts in two areas
+ *   shows each shift under its own area's tab, naming the other as "Also".
+ */
 function buildTeamScheduleShiftGroupsForView(
   entries: ReadonlyArray<MobileScheduleEntry>,
+  focusAreaId: number | null = null,
 ): TeamScheduleShiftGroup[] {
   const groups = new Map<string, TeamScheduleShiftGroup>();
   const sharedTitles = getSharedTeamShiftTitles(entries);
@@ -399,6 +404,9 @@ function buildTeamScheduleShiftGroupsForView(
     const segmentGroups = segments.map((segment) => {
       const name = getTeamShiftSegmentTitle(segment);
       const area = (sharedTitles.has(name) && segment.displayFocusAreaName?.trim()) || null;
+      const inOtherArea =
+        focusAreaId != null && segment.focusAreaId != null && segment.focusAreaId !== focusAreaId;
+      const inlineArea = area ?? ((inOtherArea && segment.displayFocusAreaName?.trim()) || null);
       return {
         key: getTeamShiftSegmentGroupKey(segment, name),
         segment,
@@ -407,11 +415,15 @@ function buildTeamScheduleShiftGroupsForView(
         title: name,
         focusArea: area,
         // The "Also" badge is one line, so it names the area inline.
-        inlineTitle: area ? `${name} · ${area}` : name,
+        inlineTitle: inlineArea ? `${name} · ${inlineArea}` : name,
       };
     });
 
     for (const segmentGroup of segmentGroups) {
+      const segmentFocusAreaId = segmentGroup.segment.focusAreaId;
+      if (focusAreaId != null && segmentFocusAreaId != null && segmentFocusAreaId !== focusAreaId) {
+        continue;
+      }
       const group =
         groups.get(segmentGroup.key) ??
         ({
@@ -969,8 +981,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     [activeEntries, isTeamScope, timeZone],
   );
   const shiftGroups = useMemo(
-    () => buildTeamScheduleShiftGroupsForView(selectedEntries),
-    [selectedEntries],
+    () =>
+      buildTeamScheduleShiftGroupsForView(
+        selectedEntries,
+        isTeamScope && typeof activeTeamFocusAreaTab?.focusAreaId === "number"
+          ? activeTeamFocusAreaTab.focusAreaId
+          : null,
+      ),
+    [selectedEntries, isTeamScope, activeTeamFocusAreaTab?.focusAreaId],
   );
   // Requests are folded in because the personal view renders cover requests and
   // open shifts inline. Left out, they cleared the page skeleton and then

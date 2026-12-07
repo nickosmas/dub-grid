@@ -1054,7 +1054,7 @@ describe("ScheduleScreen", () => {
     expect(screen.getByLabelText("Schedule notes: Float")).toHaveTextContent("Float");
   });
 
-  it("gives each half of a double shift its own shift's notes", () => {
+  it("gives each half of a double shift its own shift's notes, each under its own area", () => {
     teamScheduleEntries = [
       createScheduleEntry({
         employeeId: "emp-2",
@@ -1081,7 +1081,7 @@ describe("ScheduleScreen", () => {
             startTime: "15:00:00",
             endTime: "23:00:00",
             focusAreaId: 3,
-            displayFocusAreaName: "Memory Care",
+            displayFocusAreaName: "Telemetry",
           },
         ],
         indicators: [
@@ -1121,10 +1121,16 @@ describe("ScheduleScreen", () => {
     const dayHalf = screen
       .getByLabelText("Schedule notes: Float; New hire")
       .closest("[role=button]");
-    const eveningHalf = screen.getByLabelText("Schedule notes: Training").closest("[role=button]");
     expect(dayHalf).toHaveTextContent("Nurse");
-    expect(eveningHalf).toHaveTextContent("Lead");
+    expect(dayHalf).toHaveTextContent("Also Evening Shift · Telemetry");
+    expect(screen.queryByLabelText("Schedule notes: Training")).not.toBeInTheDocument();
     expect(screen.getAllByText(/New hire/)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Telemetry" }));
+    const eveningHalf = screen.getByLabelText("Schedule notes: Training").closest("[role=button]");
+    expect(eveningHalf).toHaveTextContent("Lead");
+    expect(eveningHalf).toHaveTextContent("Also Day Shift · Skilled Nursing");
+    expect(screen.queryByLabelText("Schedule notes: Float; New hire")).not.toBeInTheDocument();
   });
 
   it("shows mentored assignments with a full label on Home", () => {

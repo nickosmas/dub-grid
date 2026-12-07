@@ -16,6 +16,7 @@ import {
   buildTeamScheduleFocusAreaTabs,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
   filterTeamScheduleEntriesByFocusArea,
+  getScheduleEntryFocusAreaIds,
   filterScheduleEntriesByDate,
   formatScheduleDayLabel,
   formatSchedulePillDateLabel,
@@ -1032,6 +1033,60 @@ describe("mobile schedule helpers", () => {
     expect(
       filterTeamScheduleEntriesByFocusArea([scheduledInSkilledNursing], "focus-area:2"),
     ).toEqual([scheduledInSkilledNursing]);
+  });
+
+  it("lists a day with shifts in two areas under both areas and counts the person in each", () => {
+    const splitDay = {
+      employeeId: "00000000-0000-0000-0000-000000000001",
+      employeeName: "Alex Kim",
+      employeeFocusAreaIds: [1, 2],
+      date: "2026-04-16",
+      focusAreaId: 1,
+      focusAreaName: "Sheltered Care",
+      presentation: {
+        label: "D/E",
+        shiftName: "Day Shift",
+        focusAreaId: 1,
+        focusAreaName: "Sheltered Care",
+        displayFocusAreaName: "Sheltered Care",
+        startTime: "07:00:00",
+        endTime: "23:59:00",
+        segments: [
+          {
+            shiftId: 1,
+            jobId: 91,
+            focusAreaId: 2,
+            displayFocusAreaName: "Skilled Nursing",
+            startTime: "07:00:00",
+            endTime: "15:30:00",
+          },
+          {
+            shiftId: 2,
+            jobId: 92,
+            focusAreaId: 1,
+            displayFocusAreaName: "Sheltered Care",
+            startTime: "15:30:00",
+            endTime: "23:59:00",
+          },
+        ],
+      },
+    };
+
+    expect(getScheduleEntryFocusAreaIds(splitDay)).toEqual([2, 1]);
+    expect(filterTeamScheduleEntriesByFocusArea([splitDay], "focus-area:1")).toEqual([splitDay]);
+    expect(filterTeamScheduleEntriesByFocusArea([splitDay], "focus-area:2")).toEqual([splitDay]);
+    expect(
+      buildTeamScheduleFocusAreaTabs(
+        [
+          { id: 1, name: "Sheltered Care" },
+          { id: 2, name: "Skilled Nursing" },
+        ],
+        [splitDay],
+      ).map((tab) => [tab.label, tab.count]),
+    ).toEqual([
+      ["Sheltered Care", 1],
+      ["Skilled Nursing", 1],
+    ]);
   });
 
   it("adds a General shifts tab only for general assignments and filters it separately", () => {

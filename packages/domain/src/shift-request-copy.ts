@@ -13,6 +13,8 @@ export type ShiftRequestCopyInput = {
   absenceTypeId?: number | null;
   /** Set on the open pickup a call-off leaves behind. */
   parentRequestId?: string | null;
+  /** Tells an open-shift volunteer from an offered shift nobody claimed. */
+  status?: ShiftRequestStatus;
 };
 
 export type ShiftRequestCopy = {
@@ -27,6 +29,38 @@ export type ShiftRequestCopy = {
 
 function possessive(name: string): string {
   return name.endsWith("s") ? `${name}'` : `${name}'s`;
+}
+
+/**
+ * Volunteering for an open shift files a pickup with no one asked and goes
+ * straight to a manager, so it never waits open; an offered shift waits open
+ * until a teammate claims it, and a claimed one names them.
+ */
+export function isOpenShiftVolunteer(
+  request: Pick<ShiftRequestCopyInput, "type" | "status" | "targetEmpId" | "parentRequestId">,
+): boolean {
+  return (
+    request.type === "pickup" &&
+    request.targetEmpId == null &&
+    request.parentRequestId == null &&
+    (request.status === "pending_approval" ||
+      request.status === "approved" ||
+      request.status === "rejected")
+  );
+}
+
+/** The reader's own name on a request, when they asked or were asked. */
+export function shiftRequestViewerName(
+  request: Pick<
+    ShiftRequestCopyInput,
+    "requesterEmpId" | "requesterName" | "targetEmpId" | "targetName"
+  >,
+  viewerEmpId: string | null,
+): string | null {
+  if (viewerEmpId == null) return null;
+  if (request.requesterEmpId === viewerEmpId) return request.requesterName;
+  if (request.targetEmpId === viewerEmpId) return request.targetName;
+  return null;
 }
 
 /**
@@ -62,6 +96,11 @@ export function describeShiftRequest(
     // A targeted pickup hands the requester's shift to a teammate who is off
     // that day, and the requester takes the absence.
     subtitle = `Asked ${target} to cover ${requesterIsViewer ? "your" : "their"} shift`;
+  } else if (isOpenShiftVolunteer(request)) {
+    subtitle =
+      request.status === "approved"
+        ? "Picked up this open shift"
+        : "Asked to pick up this open shift";
   } else {
     subtitle = "Offered this shift for pickup";
   }
