@@ -411,6 +411,16 @@ export function assignmentIdsFromPublishState(
   );
 }
 
+/** Each pill's lasting shift key in a stored state, in pill order. */
+export function shiftKeysFromPublishState(
+  state: ScheduleCellState | null | undefined,
+): Array<string | null> {
+  if (state?.kind !== "worked") return [];
+  return [...state.segments]
+    .sort((left, right) => left.position - right.position)
+    .map((segment) => segment.shiftKey ?? null);
+}
+
 export function absenceTypeIdFromPublishState(
   state: ScheduleCellState | null | undefined,
 ): number | null {

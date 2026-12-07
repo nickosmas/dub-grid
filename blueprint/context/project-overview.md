@@ -1,6 +1,6 @@
 # DubGrid - Project Overview
 
-<!-- blueprint:source-hash 5a7d9691006855f013a5454e04e2e27078bf2cce8070e0856258b882674c369c -->
+<!-- blueprint:source-hash a923c4fafd31f4b0ec6890ea2b9bb78b411589414e343382b662c0b4a5716d3b -->
 
 > Multi-tenant employee scheduling for care facilities, delivered through a
 > connected Next.js web app and Expo mobile app.
@@ -30,7 +30,7 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40, 64 and 65,
+Items appear in build-plan order. Every item has shipped except 40 and 64,
 which are in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
@@ -97,7 +97,7 @@ which are in progress.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
 - **64** (in progress) - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
-- **65** (in progress, before 64b) - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
+- **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the

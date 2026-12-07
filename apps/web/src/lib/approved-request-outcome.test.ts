@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ApprovedRequestChange } from "@/types";
-import { approvedRequestOutcome, approvedShiftOutcomes } from "./approved-request-outcome";
+import {
+  approvedDayOutcome,
+  approvedRequestOutcome,
+  approvedShiftOutcomes,
+} from "./approved-request-outcome";
 
 const NAMES: Record<string, string> = {
   diane: "Diane Patterson",
@@ -197,5 +201,74 @@ describe("approvedShiftOutcomes", () => {
 
   it("knows nothing per shift for a change read without its shifts", () => {
     expect(approvedShiftOutcomes({ approvedRequest: request("pickup") })).toBeNull();
+  });
+});
+
+describe("approvedDayOutcome", () => {
+  const day = { shiftId: 1, jobId: 10, start: null, end: null };
+  const pickup: ApprovedRequestChange = {
+    requestId: "r1",
+    type: "pickup",
+    requesterEmpId: "laura",
+    targetEmpId: "brian",
+    fromCallOff: false,
+  };
+
+  it("reads a pickup beside a kept shift as a gained shift, green", () => {
+    const outcome = approvedDayOutcome(
+      {
+        empId: "brian",
+        kind: "modified",
+        approvedRequest: pickup,
+        shiftChanges: [
+          {
+            item: "shift",
+            shiftKey: "k",
+            kind: "added",
+            from: null,
+            to: day,
+            requestRole: "taken",
+          },
+        ],
+      },
+      () => null,
+    );
+    expect(outcome).toMatchObject({ label: "Picked up", kind: "new" });
+  });
+
+  it("reads a swap as a swap", () => {
+    const outcome = approvedDayOutcome(
+      {
+        empId: "laura",
+        kind: "modified",
+        approvedRequest: { ...pickup, type: "swap" },
+        shiftChanges: [
+          {
+            item: "shift",
+            shiftKey: "a",
+            kind: "removed",
+            from: day,
+            to: null,
+            requestRole: "given",
+          },
+          {
+            item: "shift",
+            shiftKey: "b",
+            kind: "added",
+            from: null,
+            to: day,
+            requestRole: "taken",
+          },
+        ],
+      },
+      () => null,
+    );
+    expect(outcome).toMatchObject({ label: "Swapped", kind: "modified" });
+  });
+
+  it("keeps the day's own outcome without per-shift records", () => {
+    expect(
+      approvedDayOutcome({ empId: "brian", kind: "modified", approvedRequest: pickup }, () => null),
+    ).toMatchObject({ label: "Picked up", kind: "modified" });
   });
 });

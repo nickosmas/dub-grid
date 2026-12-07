@@ -4,7 +4,12 @@ import { expandDelimitedTimeRanges } from "@/lib/shift-diff-badges";
 
 /** One side of a published-cell comparison, in the shape both the draft map and publish history can supply. */
 export interface CellChangeSide {
-  segments: ReadonlyArray<{ shiftId: number | null; jobId: number; isMentored?: boolean }>;
+  segments: ReadonlyArray<{
+    shiftId: number | null;
+    jobId: number;
+    isMentored?: boolean;
+    shiftKey?: string | null;
+  }>;
   absenceTypeId: number | null;
   customStartTime: string | null;
   customEndTime: string | null;
@@ -42,6 +47,7 @@ export function countShiftsAddedToPublishedCell(
     before.segments,
     after.segments,
     (segment) => `${segment.shiftId ?? ""}:${segment.jobId}`,
+    (segment) => segment.shiftKey ?? null,
   );
 
   const preserved = before.segments.every((segment, index) => {

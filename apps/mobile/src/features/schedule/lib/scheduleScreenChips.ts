@@ -153,6 +153,7 @@ export function getScheduleEntrySegmentChange(
     previousSegments,
     currentSegments,
     getScheduleSegmentAlignmentKey,
+    (candidate) => candidate.shiftKey ?? null,
   );
   const previousIndex = alignment[segmentIndex];
   if (previousIndex == null) {

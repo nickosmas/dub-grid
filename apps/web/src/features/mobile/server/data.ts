@@ -595,7 +595,7 @@ function buildMobileScheduleEntrySegments(input: {
   rowFocusAreaId: number | null;
   shiftIds: Array<number | null>;
   jobIds: number[];
-  stateSegments?: ReadonlyArray<{ isMentored?: boolean | null }>;
+  stateSegments?: ReadonlyArray<{ isMentored?: boolean | null; shiftKey?: string | null }>;
   assignmentDetailsByPair: Map<string, MobileAssignmentDetails>;
   shiftName: string;
   startTime: string | null;
@@ -647,6 +647,7 @@ function buildMobileScheduleEntrySegments(input: {
       startTime: customStartTimes[index] ?? assignmentDetails?.defaultStartTime ?? null,
       endTime: customEndTimes[index] ?? assignmentDetails?.defaultEndTime ?? null,
       isMentored: input.stateSegments?.[index]?.isMentored ?? false,
+      shiftKey: input.stateSegments?.[index]?.shiftKey ?? null,
       displayFocusAreaName:
         segmentFocusAreaId != null
           ? (input.focusAreaNameMap.get(segmentFocusAreaId) ?? null)
@@ -677,7 +678,7 @@ function buildMobileShiftRequestSegments(input: {
   focusAreaNameMap: Map<number, string>;
   jobIds: number[] | null | undefined;
   jobNameMap: Map<number, string>;
-  stateSegments?: ReadonlyArray<{ isMentored?: boolean | null }>;
+  stateSegments?: ReadonlyArray<{ isMentored?: boolean | null; shiftKey?: string | null }>;
   assignmentDetailsByPair: Map<string, MobileAssignmentDetails>;
   shiftIds: Array<number | null> | null | undefined;
 }): MobileScheduleEntrySegment[] {
@@ -721,6 +722,7 @@ function buildMobileShiftRequestSegments(input: {
       startTime: customStartTimes[index] ?? assignmentDetails?.defaultStartTime ?? null,
       endTime: customEndTimes[index] ?? assignmentDetails?.defaultEndTime ?? null,
       isMentored: input.stateSegments?.[index]?.isMentored ?? false,
+      shiftKey: input.stateSegments?.[index]?.shiftKey ?? null,
       displayFocusAreaName:
         focusAreaId != null ? (input.focusAreaNameMap.get(focusAreaId) ?? null) : null,
     };
@@ -753,6 +755,7 @@ function buildMobileShiftRequestSegments(input: {
       startTime: pickPipeTime(input.customStartTime, "first"),
       endTime: pickPipeTime(input.customEndTime, "last"),
       isMentored: input.stateSegments?.[0]?.isMentored ?? false,
+      shiftKey: input.stateSegments?.[0]?.shiftKey ?? null,
       displayFocusAreaName:
         input.focusAreaId != null ? (input.focusAreaNameMap.get(input.focusAreaId) ?? null) : null,
     },
