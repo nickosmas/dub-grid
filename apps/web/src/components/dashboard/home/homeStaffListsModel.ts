@@ -61,6 +61,9 @@ export type HomeListRow<Payload> =
 
 export interface HomeStaffLists<OpenPayload, AskPayload> {
   open: HomeListRow<OpenPayload>[];
+  /** Teammates' asks waiting on the viewer: Needs you, at the top of the Home. */
+  asks: HomeListRow<AskPayload>[];
+  /** The viewer's own requests. */
   requests: HomeListRow<AskPayload>[];
   openEmpty: string;
   requestsEmpty: string;
@@ -74,7 +77,11 @@ const OWN_VERB: Record<HomeOwnRequestInput["type"], string> = {
   calloff: "Call off",
 };
 
-/** The two lists under the Home shift card (61c): shifts to take, and requests. */
+/**
+ * The Home's lists: teammates' asks waiting on the viewer (Needs you, at the
+ * top of the page), then under the shift card the shifts to take and the
+ * viewer's own requests (61c).
+ */
 export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
   viewerId: string | null;
   open: readonly HomeOpenShiftInput<OpenPayload>[];
@@ -128,7 +135,8 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
 
   return {
     open,
-    requests: [...asks, ...mine],
+    asks,
+    requests: mine,
     openEmpty: `No open shifts fit you ${input.periodWords}`,
     requestsEmpty: "You have no open requests",
   };
