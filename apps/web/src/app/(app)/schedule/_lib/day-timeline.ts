@@ -14,6 +14,14 @@ export interface DayTimelineSegment {
   isShiftless?: boolean;
   startTime?: string | null;
   endTime?: string | null;
+  isMentored?: boolean;
+}
+
+/** An editor's unpublished change to a cell; "removed" cells carry what staff still see. */
+export interface DayTimelineDraft {
+  kind: "new" | "changed" | "removed";
+  /** What staff see now, for "Changed from Day". */
+  was: string | null;
 }
 
 /** One person's cell on a day, as the viewer sees it (a draft for editors). */
@@ -24,6 +32,30 @@ export interface DayTimelineCell {
   restOfDayAbsenceTypeId?: number | null;
   restOfDayAbsenceStartTime?: string | null;
   restOfDayAbsenceEndTime?: string | null;
+  draft?: DayTimelineDraft | null;
+}
+
+export type DayTimelineWaitingOn = "manager" | "teammate";
+
+/** The waiting requests on a person's day, already worded. */
+export interface DayTimelineRequests {
+  waitingOn: DayTimelineWaitingOn;
+  requests: Array<{
+    id: string;
+    kind: string;
+    waitingOn: DayTimelineWaitingOn;
+    body: string | null;
+    asked: string;
+    /** The day's shifts it is about, by their order in the cell. */
+    segmentIndexes: number[];
+  }>;
+}
+
+/** Why someone is off all day: a whole-day absence, or Away. */
+export interface DayTimelineAbsence {
+  name: string;
+  absenceTypeId: number | null;
+  detail: string | null;
 }
 
 export interface DayTimelinePerson {
@@ -67,6 +99,26 @@ export interface DayTimelineInput {
   openShifts: DayTimelineOpenShift[];
   /** Minutes since the day's midnight when the day is today, else null. */
   nowMinute: number | null;
+  /** The schedule notes on one shift, named and colored. */
+  notesFor?: (
+    employeeId: string,
+    dateKey: string,
+    focusAreaId: number | null,
+    segment: DayTimelineSegment,
+  ) => Array<{ name: string; color: string }>;
+  /** Requests waiting on a person's day, for editors. */
+  requestsFor?: (employeeId: string, dateKey: string) => DayTimelineRequests | null;
+  /** Why someone with nothing to work is off all day. */
+  absenceFor?: (employeeId: string, dateKey: string) => DayTimelineAbsence | null;
+}
+
+export interface DayTimelineTag {
+  kind: "mentored" | "note" | "request" | "draft";
+  text: string;
+  /** A note's own color. */
+  color: string | null;
+  /** Who a waiting request waits on. */
+  waitingOn: DayTimelineWaitingOn | null;
 }
 
 export interface DayTimelineBar {
@@ -84,6 +136,10 @@ export interface DayTimelineBar {
   past: boolean;
   label: string;
   title: string;
+  tags: DayTimelineTag[];
+  /** The corner fold of a waiting request (item 57). */
+  fold: DayTimelineWaitingOn | null;
+  draft: DayTimelineDraft["kind"] | null;
 }
 
 export interface DayTimelineRow {
@@ -95,6 +151,8 @@ export interface DayTimelineRow {
   certification: string;
   isYou: boolean;
   onDuty: boolean;
+  /** Every shift on it is removed in the draft: it neither works nor counts. */
+  removed: boolean;
   bars: DayTimelineBar[];
 }
 
@@ -115,9 +173,25 @@ export interface DayTimelineNoSetHoursRow {
   text: string;
 }
 
+export interface DayTimelineAbsentRow {
+  key: string;
+  personId: string;
+  name: string;
+  certification: string;
+  isYou: boolean;
+  absenceTypeId: number | null;
+  text: string;
+  detail: string | null;
+}
+
 export interface DayTimelineModel {
   areas: DayTimelineArea[];
   noSetHours: DayTimelineNoSetHoursRow[];
+  absent: DayTimelineAbsentRow[];
+  /** Waiting requests on the day, each counted once. */
+  requestsWaiting: number;
+  /** People whose day has a change not yet published. */
+  unpublishedCount: number;
   workingCount: number;
   /** Null unless the day is today. */
   onDutyCount: number | null;
@@ -180,6 +254,9 @@ interface TimedSegment {
   /** Its own hours, when they differ from the shift's regular hours. */
   ownHours: string | null;
   focusAreaId: number | null;
+  /** Its place among the cell's shifts. */
+  index: number;
+  source: DayTimelineSegment;
 }
 
 function sortedSegments(segments: DayTimelineSegment[]): DayTimelineSegment[] {
@@ -265,6 +342,8 @@ function timedSegments(
         ? `${clockText(clockMinutes(baseStart))} - ${clockText(clockMinutes(baseEnd))}`
         : null,
       focusAreaId: segment.focusAreaId ?? shift?.focusAreaId ?? null,
+      index,
+      source: segment,
     });
   });
   return { timed, untimed };
@@ -297,7 +376,74 @@ function workBar(
     past: isPast(end, input.nowMinute),
     label,
     title: [personName, segment.shiftName, segment.jobName, range].filter(Boolean).join(" · "),
+    tags: [],
+    fold: null,
+    draft: null,
   };
+}
+
+function draftText(draft: DayTimelineDraft): string {
+  if (draft.kind === "new") return "New, not published";
+  if (draft.kind === "removed") return "Removed, not published";
+  return draft.was ? `Changed from ${draft.was}, not published` : "Changed, not published";
+}
+
+/**
+ * What a supervisor shouldn't miss on one shift: mentored, its notes, a
+ * request waiting on it, and an unpublished change.
+ */
+function withDetails(
+  bar: DayTimelineBar,
+  segment: TimedSegment,
+  context: {
+    personId: string;
+    dateKey: string;
+    cell: DayTimelineCell;
+    requests: DayTimelineRequests | null;
+    input: DayTimelineInput;
+  },
+): DayTimelineBar {
+  const { personId, dateKey, cell, requests, input } = context;
+  const tags: DayTimelineTag[] = [];
+  const titles = [bar.title];
+  if (segment.source.isMentored) {
+    tags.push({ kind: "mentored", text: "Mentored", color: null, waitingOn: null });
+    titles.push("Mentored shift");
+  }
+  for (const note of input.notesFor?.(personId, dateKey, segment.focusAreaId, segment.source) ??
+    []) {
+    tags.push({ kind: "note", text: note.name, color: note.color, waitingOn: null });
+    titles.push(`Note: ${note.name}`);
+  }
+  const waiting = (requests?.requests ?? []).filter((request) =>
+    request.segmentIndexes.includes(segment.index),
+  );
+  for (const request of waiting) {
+    tags.push({
+      kind: "request",
+      text: `${request.kind} waiting`,
+      color: null,
+      waitingOn: request.waitingOn,
+    });
+    titles.push([request.body, request.asked].filter(Boolean).join(" "));
+  }
+  const draft = cell.draft ?? null;
+  if (draft) {
+    tags.push({ kind: "draft", text: draftText(draft), color: null, waitingOn: null });
+    titles.push(
+      draft.kind === "removed"
+        ? "Removed in the draft. Staff still see it until it's published."
+        : draft.kind === "new"
+          ? "Added in the draft."
+          : `Changed in the draft${draft.was ? `. Staff still see ${draft.was}` : ""}.`,
+    );
+  }
+  const fold = waiting.some((request) => request.waitingOn === "manager")
+    ? "manager"
+    : waiting.length > 0
+      ? "teammate"
+      : null;
+  return { ...bar, tags, fold, draft: draft?.kind ?? null, title: titles.join("\n") };
 }
 
 function absenceBar(
@@ -324,6 +470,9 @@ function absenceBar(
     past: isPast(end, input.nowMinute),
     label: `${name} · ${range}`,
     title: `${personName} · ${name} · ${range}`,
+    tags: [],
+    fold: null,
+    draft: null,
   };
 }
 
@@ -376,6 +525,9 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
       title: [`Open ${segment.shiftName} shift`, segment.jobName, range, needed, calledOff]
         .filter(Boolean)
         .join(" · "),
+      tags: [],
+      fold: null,
+      draft: null,
     };
   });
   return {
@@ -386,6 +538,7 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
     certification: "",
     isYou: false,
     onDuty: false,
+    removed: false,
     bars,
   };
 }
@@ -411,6 +564,9 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
   };
   const yesterday = previousDateKey(input.dateKey);
   const noSetHours: DayTimelineNoSetHoursRow[] = [];
+  const absent: DayTimelineAbsentRow[] = [];
+  const waitingRequests = new Set<string>();
+  let unpublishedCount = 0;
   let working = 0;
   let onDuty = 0;
   let maxEnd = DAY;
@@ -423,21 +579,46 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     let worksToday = false;
 
     const before = input.cellFor(person.id, yesterday);
-    if (before) {
+    if (before && before.draft?.kind !== "removed") {
+      const requests = input.requestsFor?.(person.id, yesterday) ?? null;
       for (const segment of timedSegments(before, input).timed) {
         const bar = workBar(segment, -DAY, name, input);
         if (!bar) continue;
-        bars.push(bar);
+        bars.push(
+          withDetails(bar, segment, {
+            personId: person.id,
+            dateKey: yesterday,
+            cell: { ...before, draft: null },
+            requests,
+            input,
+          }),
+        );
         areaId ??= segment.focusAreaId;
       }
     }
 
     const cell = input.cellFor(person.id, input.dateKey);
+    const removedToday = cell?.draft?.kind === "removed";
     if (cell) {
       const { timed, untimed } = timedSegments(cell, input);
+      const requests = input.requestsFor?.(person.id, input.dateKey) ?? null;
+      for (const request of requests?.requests ?? []) {
+        waitingRequests.add(request.id);
+      }
+      if (cell.draft) unpublishedCount += 1;
       for (const segment of timed) {
         const bar = workBar(segment, 0, name, input);
-        if (bar) bars.push(bar);
+        if (bar) {
+          bars.push(
+            withDetails(bar, segment, {
+              personId: person.id,
+              dateKey: input.dateKey,
+              cell,
+              requests,
+              input,
+            }),
+          );
+        }
         if (timed[0] === segment) areaId = segment.focusAreaId ?? areaId;
       }
       const absence = timed.length > 0 ? absenceBar(cell, name, input) : null;
@@ -469,11 +650,15 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
       areaId ??= person.focusAreaIds.find((id) => areaOrder.has(id)) ?? null;
       const bucket = bucketFor(areaId);
       if (bucket) {
+        const removed = bars.every((bar) => bar.draft === "removed");
         const isOnDuty =
           input.nowMinute != null &&
           bars.some(
             (bar) =>
-              bar.kind === "work" && bar.start <= input.nowMinute! && input.nowMinute! < bar.end,
+              bar.kind === "work" &&
+              bar.draft !== "removed" &&
+              bar.start <= input.nowMinute! &&
+              input.nowMinute! < bar.end,
           );
         if (isOnDuty) onDuty += 1;
         maxEnd = Math.max(maxEnd, ...bars.map((bar) => bar.end));
@@ -485,12 +670,30 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
           certification: person.certification,
           isYou,
           onDuty: isOnDuty,
+          removed,
           bars,
         });
-        worksToday = true;
+        worksToday = !removed;
       }
     }
-    if (worksToday) working += 1;
+    if (worksToday) {
+      working += 1;
+    } else if (!cell || removedToday) {
+      const absence = input.absenceFor?.(person.id, input.dateKey) ?? null;
+      const homeArea = person.focusAreaIds.find((id) => areaOrder.has(id)) ?? null;
+      if (absence && homeArea != null) {
+        absent.push({
+          key: `absent:${person.id}`,
+          personId: person.id,
+          name,
+          certification: person.certification,
+          isYou,
+          absenceTypeId: absence.absenceTypeId,
+          text: absence.name,
+          detail: [absence.detail, areaName.get(homeArea)].filter(Boolean).join(" · ") || null,
+        });
+      }
+    }
   }
 
   let openShiftCount = 0;
@@ -513,7 +716,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
           rowStart(left) - rowStart(right) ||
           (left.kind === right.kind ? 0 : left.kind === "person" ? -1 : 1),
       );
-      const people = rows.filter((row) => row.kind === "person");
+      const people = rows.filter((row) => row.kind === "person" && !row.removed);
       return {
         key: bucket.key,
         name: bucket.name,
@@ -526,6 +729,9 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
   return {
     areas,
     noSetHours,
+    absent: absent.sort((left, right) => left.name.localeCompare(right.name)),
+    requestsWaiting: waitingRequests.size,
+    unpublishedCount,
     workingCount: working,
     onDutyCount: input.nowMinute == null ? null : onDuty,
     openShiftCount,
