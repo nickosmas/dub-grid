@@ -139,6 +139,18 @@ describe.skipIf(!reachable)("157 a request ends when its shift starts", () => {
     expect(request.expires).toBeLessThan(request.created + HOURS_72);
   });
 
+  it("leaves 72 hours on a request whose shift it can't read", async () => {
+    await db.query(MIGRATION);
+    const { rows } = await db.query<{ created: Date; expires: Date }>(
+      `INSERT INTO public.shift_requests
+         (org_id, type, status, requester_emp_id, requester_shift_date, requester_state)
+       VALUES ($1, 'pickup', 'open', $2, $3::date, '{}'::jsonb)
+       RETURNING created_at AS created, expires_at AS expires`,
+      [fx.orgId, fx.requesterId, await orgDay(1)],
+    );
+    expect(rows[0].expires.getTime()).toBe(rows[0].created.getTime() + HOURS_72);
+  });
+
   it("keeps 72 hours when the shift is further away", async () => {
     await db.query(MIGRATION);
     const request = await insertPickup(await orgDay(10));
@@ -164,8 +176,11 @@ describe.skipIf(!reachable)("157 a request ends when its shift starts", () => {
 
   it("moves a request already waiting to its shift's start, and leaves settled ones", async () => {
     const day = await orgDay(1);
+    // Rows from before 157, so no trigger sets their expiry (CI has 157 applied).
+    await db.query("SET LOCAL session_replication_role = replica");
     const waiting = await insertPickup(day);
     const settled = await insertPickup(day);
+    await db.query("SET LOCAL session_replication_role = origin");
     await db.query(
       `UPDATE public.shift_requests SET status = 'cancelled', resolved_at = now() WHERE id = $1`,
       [settled.id],

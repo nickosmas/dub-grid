@@ -22,7 +22,9 @@ DECLARE
   v_state RECORD;
   v_earliest TIME;
 BEGIN
-  IF p_shift_date IS NULL OR p_state IS NULL THEN
+  -- Only a worked shift has a start. Expiry is a convenience, so a state it
+  -- can't read leaves the 72 hours rather than refusing the request.
+  IF p_shift_date IS NULL OR p_state IS NULL OR p_state->>'kind' IS DISTINCT FROM 'worked' THEN
     RETURN NULL;
   END IF;
 
@@ -46,6 +48,8 @@ BEGIN
   END IF;
 
   RETURN (p_shift_date + v_earliest) AT TIME ZONE COALESCE(v_timezone, 'UTC');
+EXCEPTION WHEN OTHERS THEN
+  RETURN NULL;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.shift_request_starts_at(UUID, DATE, JSONB)
