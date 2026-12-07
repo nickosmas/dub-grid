@@ -27,6 +27,7 @@ import { Button } from "@/components/Button";
 import { useRememberedFold } from "@/hooks/useRememberedFold";
 import { DAY_LABELS, BOX_SHADOW_CARD } from "@/lib/constants";
 import { MaybeHint } from "@/components/ui/hint";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NumericBadge } from "@/components/ui/numeric-badge";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { formatReturnDate, shiftDisplayName, type StatusMarkKind } from "@dubgrid/domain";
@@ -108,8 +109,6 @@ import {
 } from "@/lib/utils";
 import {
   borderColor,
-  DESIGNATION_COLORS,
-  DEFAULT_DESIG_COLOR,
   DRAFT_BORDER_COLORS,
   FILLED_PILL_BORDER,
   getReadableTextOnSurface,
@@ -1269,9 +1268,6 @@ function sectionBlockPropsAreEqual(prev: SectionBlockProps, next: SectionBlockPr
   return true;
 }
 
-/** Name columns narrower than this (a phone's) stack the certification badge under the name. */
-const PHONE_NAME_COL_LIMIT = 160;
-
 const SectionBlock = memo(function SectionBlock({
   sectionId,
   sectionName,
@@ -1341,7 +1337,6 @@ const SectionBlock = memo(function SectionBlock({
   bulkSelectableCellKeys,
   onToggleBulkDeleteCell,
 }: SectionBlockProps) {
-  const stackNameCell = nameColWidth < PHONE_NAME_COL_LIMIT;
   // People away for the whole period sit last under one row that folds them
   // (item 54); each viewer's browser remembers the fold per section.
   const [awayAllPeriodFolded, setAwayAllPeriodFolded] = useRememberedFold(
@@ -2527,7 +2522,6 @@ const SectionBlock = memo(function SectionBlock({
               const certificationName = getCertName(emp.certificationId, certifications);
               const roleAbbrs = getRoleAbbrs(emp.roleIds, orgRoles, true);
               const roleNames = getRoleAbbrs(emp.roleIds, orgRoles, false);
-              const dc = DESIGNATION_COLORS[certAbbr] ?? DEFAULT_DESIG_COLOR;
               // An absence is one pill even when its name holds a "/".
               // A cell whose content needs more than the normal height (a double
               // shift, or a pill whose notes' row sits below a second line) makes
@@ -2675,7 +2669,6 @@ const SectionBlock = memo(function SectionBlock({
                         padding: "7px var(--dg-space-md)",
                         display: "flex",
                         alignItems: "center",
-                        justifyContent: "space-between",
                         gap: 8,
                         minWidth: 0,
                         borderTop: ri > 0 ? "1px solid var(--dg-color-border-light)" : undefined,
@@ -2688,9 +2681,10 @@ const SectionBlock = memo(function SectionBlock({
                         ),
                       }}
                     >
+                      <PersonAvatar person={emp} name={getEmployeeDisplayName(emp)} size={24} />
                       <div
                         style={{
-                          maxWidth: "100%",
+                          flex: 1,
                           minWidth: 0,
                           position: "relative",
                           overflow: "hidden",
@@ -2699,7 +2693,7 @@ const SectionBlock = memo(function SectionBlock({
                           justifyContent: "center",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                           <MaybeHint content={getEmployeeDisplayName(emp)} side="top">
                             <span
                               style={{
@@ -2720,88 +2714,31 @@ const SectionBlock = memo(function SectionBlock({
                           </MaybeHint>
                           <StatusMarkIcon person={emp} size={12} only={GRID_STATUS_MARKS} />
                         </div>
-                        {stackNameCell ? (
-                          // A phone's narrow column puts the badge on the role line, so the name
-                          // keeps the column's width.
-                          <div
-                            style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}
+                        {emp.roleIds.length > 0 && (
+                          <EmployeeDetailHoverCard
+                            employeeName={getEmployeeDisplayName(emp)}
+                            certificationName={certificationName}
+                            roleNames={roleNames}
                           >
-                            {emp.roleIds.length > 0 && (
-                              <EmployeeDetailHoverCard
-                                employeeName={getEmployeeDisplayName(emp)}
-                                certificationName={certificationName}
-                                roleNames={roleNames}
+                            <div style={{ minWidth: 0 }}>
+                              <span
+                                style={{
+                                  display: "block",
+                                  fontSize: "var(--dg-fs-badge)",
+                                  color: "var(--dg-color-text-subtle)",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  lineHeight: "var(--dg-lh-tight)",
+                                }}
                               >
-                                <div style={{ minWidth: 0 }}>
-                                  <span
-                                    style={{
-                                      display: "block",
-                                      fontSize: "var(--dg-fs-badge)",
-                                      color: "var(--dg-color-text-subtle)",
-                                      whiteSpace: "nowrap",
-                                      overflow: "hidden",
-                                      textOverflow: "ellipsis",
-                                      lineHeight: "var(--dg-lh-tight)",
-                                    }}
-                                  >
-                                    {roleAbbrs.join(", ")}
-                                  </span>
-                                </div>
-                              </EmployeeDetailHoverCard>
-                            )}
-                            {emp.certificationId != null && (
-                              <EmployeeDetailHoverCard
-                                employeeName={getEmployeeDisplayName(emp)}
-                                certificationName={certificationName}
-                                roleNames={roleNames}
-                              >
-                                <div style={{ flexShrink: 0 }}>
-                                  <span
-                                    style={{
-                                      fontSize: "var(--dg-fs-caption)",
-                                      fontWeight: 700,
-                                      background: dc.bg,
-                                      color: dc.text,
-                                      padding: "2px 7px",
-                                      borderRadius: 20,
-                                      whiteSpace: "nowrap",
-                                      letterSpacing: "0.01em",
-                                    }}
-                                  >
-                                    {certAbbr}
-                                  </span>
-                                </div>
-                              </EmployeeDetailHoverCard>
-                            )}
-                          </div>
-                        ) : (
-                          <>
-                            {emp.roleIds.length > 0 && (
-                              <EmployeeDetailHoverCard
-                                employeeName={getEmployeeDisplayName(emp)}
-                                certificationName={certificationName}
-                                roleNames={roleNames}
-                              >
-                                <div style={{ minWidth: 0 }}>
-                                  <span
-                                    style={{
-                                      fontSize: "var(--dg-fs-badge)",
-                                      color: "var(--dg-color-text-subtle)",
-                                      whiteSpace: "nowrap",
-                                      overflow: "hidden",
-                                      textOverflow: "ellipsis",
-                                      lineHeight: "var(--dg-lh-tight)",
-                                    }}
-                                  >
-                                    {roleAbbrs.join(", ")}
-                                  </span>
-                                </div>
-                              </EmployeeDetailHoverCard>
-                            )}
-                          </>
+                                {roleAbbrs.join(", ")}
+                              </span>
+                            </div>
+                          </EmployeeDetailHoverCard>
                         )}
                       </div>
-                      {!stackNameCell && emp.certificationId != null && (
+                      {emp.certificationId != null && certAbbr ? (
                         <EmployeeDetailHoverCard
                           employeeName={getEmployeeDisplayName(emp)}
                           certificationName={certificationName}
@@ -2811,20 +2748,16 @@ const SectionBlock = memo(function SectionBlock({
                             <span
                               style={{
                                 fontSize: "var(--dg-fs-caption)",
-                                fontWeight: 700,
-                                background: dc.bg,
-                                color: dc.text,
-                                padding: "2px 7px",
-                                borderRadius: 20,
+                                color: "var(--dg-color-text-muted)",
                                 whiteSpace: "nowrap",
-                                letterSpacing: "0.01em",
+                                lineHeight: "var(--dg-lh-tight)",
                               }}
                             >
                               {certAbbr}
                             </span>
                           </div>
                         </EmployeeDetailHoverCard>
-                      )}
+                      ) : null}
                     </div>
 
                     {/* Shift cells */}
