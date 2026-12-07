@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:341f2b2ebc50adf9973c93fd4df006904d029db97c0accdd0f5d9c73a52bdfb6"
+      "evidenceFingerprint": "sha256:b0163d84769f5ba31f2454bf4a49239f42ce3ef7c1878bde17edc6c86a3b5e7c"
     },
     {
       "id": "draft-publish",
@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e996a9e93abc7d55104356d989446d73fb9bd2a622128762c6c723a79662ba80"
+      "evidenceFingerprint": "sha256:babfa87a637119a79373749f2ee15c8e4a2556ae19558cca4fb719bfda2c2bc8"
     },
     {
       "id": "recurring-shifts",
@@ -550,7 +550,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:93bc8712c57de2bdae3c3e4d5bc8e3407bd7d25c19e7efc32e90a8c46d8482ff"
+      "evidenceFingerprint": "sha256:c4aa780cc9bddcf6025dcd2af40513b3e44083351039fa0a1cf9e85dce696c3c"
     },
     {
       "id": "shift-requests",
@@ -772,7 +772,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d62a656e57dfed96e38b9fb4a3b2a4c127eaa9931a816267fcc9acbc4e1a6f93"
+      "evidenceFingerprint": "sha256:ff702569350c5c6202d8ae8158163a29bff4e1da903d45a8e3885a05fdd7dddd"
     },
     {
       "id": "person-detail",
@@ -916,7 +916,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f47e504c2b44626b1e6a34d745978b8c449bb14188eab0a96d08365845e02f4c"
+      "evidenceFingerprint": "sha256:70e22cba39a1fd9413f3c7140bc0525e25cc8509952a68336510b1ae9d827894"
     },
     {
       "id": "organization",
@@ -1025,7 +1025,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7e8aac8723e8ea5f5660e59fc744d29825c082f1af47297484d20f33abae6a39"
+      "evidenceFingerprint": "sha256:520176e60fff5f020a759def25c492a0d0eb5f41659b36b8d3b00fe9cb41d60a"
     },
     {
       "id": "terminology",
@@ -1895,7 +1895,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3f6f80a471fe563d8ba70177a71202cc8a4c326968affeb190b3d98dab730731"
+      "evidenceFingerprint": "sha256:9b115b96d195a1995b771f3016f8ef8e069af5ad208b13900e1acb7778a29016"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2169,7 +2169,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:6f5b5f66d8b7dc7af0bcb3edcc1e599f69c6474fce24170170874e0cf62149ae"
+      "evidenceFingerprint": "sha256:ca0540496a84e82011a1a832a9a2cb111aaf3c6e5a95cd7ee1701ec521b286a7"
     }
   ],
   "surfaceExclusions": [

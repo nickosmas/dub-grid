@@ -6,8 +6,9 @@ import type { Employee, Invitation } from "@/types";
 import { describeFirstDay } from "@dubgrid/domain";
 import { formatDateKey } from "@/lib/utils";
 
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
 vi.mock("@/components/AuthProvider", () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => ({ user: auth.user }),
 }));
 
 vi.mock("next/link", () => ({
@@ -172,6 +173,46 @@ describe("StaffTableRow column gating", () => {
       </table>,
     );
   }
+
+  it("says (You) after the viewer's own name, as text and not a badge", () => {
+    const row = (userId: string) =>
+      render(
+        <table>
+          <tbody>
+            <StaffTableRow
+              emp={makeEmployee({
+                id: `emp-${userId}`,
+                firstName: "Alice",
+                lastName: "Smith",
+                userId,
+              })}
+              globalIndex={0}
+              isExpanded={false}
+              isReordering={false}
+              isDragging={false}
+              canManageEmployees={false}
+              canViewEmployeeDetails={false}
+              showStatusColumn={false}
+              canNavigateToDetailsPage={false}
+              isSelected={false}
+              focusAreas={[]}
+              certifications={[]}
+              roles={[]}
+              pendingInviteByEmployeeId={new Map()}
+              onToggleSelect={vi.fn()}
+              onRowClick={vi.fn()}
+            />
+          </tbody>
+        </table>,
+      );
+    auth.user = { id: "viewer" };
+    const own = row("viewer");
+    expect(own.getByText("(You)")).toBeInTheDocument();
+    expect(own.queryByText("You", { exact: true })).toBeNull();
+    own.unmount();
+    expect(row("teammate").queryByText("(You)")).toBeNull();
+    auth.user = null;
+  });
 
   it("hides HR/admin columns when canViewEmployeeDetails is false", () => {
     const { container, queryByText } = renderRow(false);
