@@ -216,7 +216,12 @@ describe("buildDayTimeline", () => {
       ["Skilled Nursing", 1],
       ["Memory Care", 0],
     ]);
-    expect(model.areas[0].rows[0]).toMatchObject({ name: "You", isYou: true, onDuty: true });
+    expect(model.areas[0].rows[0]).toMatchObject({
+      name: "Maria Santos",
+      isYou: true,
+      onDuty: true,
+    });
+    expect(model.areas[0].rows[0].bars[0].title).toContain("Maria Santos (You)");
     expect(model.areas[1].rows[0].bars[0].past).toBe(true);
     expect(model.workingCount).toBe(2);
   });
