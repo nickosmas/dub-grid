@@ -281,14 +281,23 @@ one it names.
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
   timeline of who works one day across every focus area, stepping a day at a
   time, for everyone who can see the Schedule; it shows what the grid shows
-  (drafts for editors, the published schedule for staff). Not at phone
-  width, where the schedule is already a day view (owner, 2026-12-06).
+  (drafts for editors, the published schedule for staff). It is offered at
+  every width: on a phone it scrolls sideways with names pinned, like the
+  grid (owner, 2026-12-06, replacing "not at phone width").
 - The timeline starts at midnight, so the night before shows as it ends. A
   bar names its shift, its job unless it's the default, and times only when
   they differ from the shift's regular hours; an absence beside a shift
   shows the time it covers. Certifications stay beside names, there is no
   legend, areas fold, today has a now line, and work with no set hours sits
   in its own group naming its area.
+- Day shows what a supervisor can't miss on the shift: "(Mentored)" after
+  its name, not a pill, to keep pills few; each schedule note's name and
+  color; and for editors a waiting request (with the grid's corner fold) and
+  an unpublished change (New, Changed from, Removed). An Absent group lists
+  who is off all day and why (an absence, or Away with the return date), each
+  as a bar across the whole day; a regular day off isn't listed. The line
+  above the table counts open shifts, requests waiting and changes not
+  published (owner, 2026-12-06). Design: board B4.
 - Day is read only, except that schedulers add open shifts (shift, job, how
   many up to 10) to the draft, published with the period (item 64b).
   Managers reach Day from Home. Design: "Working today on web Home" canvas,

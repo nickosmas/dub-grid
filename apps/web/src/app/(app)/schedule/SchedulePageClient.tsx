@@ -913,9 +913,9 @@ function SchedulerContent({
   // the span keeps working; the span chosen before comes back on leaving it.
   // Phones already show a day view, so Day is off there.
   const [dayViewDate, setDayViewDate] = useState<Date | null>(() =>
-    initialView === "day" ? todayAnchor : null,
+    initialView === "day" ? (initialDate ? parseLocalDateKey(initialDate) : todayAnchor) : null,
   );
-  const dayViewActive = dayViewDate != null && !isMobile;
+  const dayViewActive = dayViewDate != null;
   // Auto-downgrade 2-week to 1-week on cramped tablet and small-desktop widths.
   // Wider desktops keep 2-week available and rely on the grid's readable min widths.
   const spanWeeks: 1 | 2 | "month" = dayViewActive
@@ -1008,7 +1008,9 @@ function SchedulerContent({
     if (handledDeepLinkRef.current !== deepLinkKey) {
       handledDeepLinkRef.current = deepLinkKey;
       if (initialDate) setWeekStart(getWeekStart(parseLocalDateKey(initialDate)));
-      if (initialView === "day") setDayViewDate(todayAnchor);
+      if (initialView === "day") {
+        setDayViewDate(initialDate ? parseLocalDateKey(initialDate) : todayAnchor);
+      }
       if (initialDate && openShiftRequest) {
         setPendingShiftRequest({ date: initialDate, mode: openShiftRequest });
       }
@@ -9815,7 +9817,10 @@ function SchedulerContent({
                           key: group.periodKey,
                           label: outOfWindowDraftGroupRanges[index],
                           count: group.count,
-                          onSelect: () => setWeekStart(group.periodStart),
+                          onSelect: () => {
+                            setDayViewDate(null);
+                            setWeekStart(group.periodStart);
+                          },
                         })),
                         weekStart,
                       )}
@@ -9864,14 +9869,16 @@ function SchedulerContent({
                               // Snap to the current span's own period start. A
                               // raw publish start (a month's 1st, say) drops a
                               // 1-week grid onto an arbitrary weekday.
-                              onSelect: () =>
+                              onSelect: () => {
+                                setDayViewDate(null);
                                 setWeekStart(
                                   getScheduleStartForSpan({
                                     date: startDate,
                                     span: spanWeeks,
                                     payPeriodStartDate,
                                   }),
-                                ),
+                                );
+                              },
                             };
                           }),
                           weekStart,
@@ -10051,7 +10058,7 @@ function SchedulerContent({
                 onNext={handleNext}
                 onToday={handleToday}
                 onSpanChange={handleSpanChange}
-                showDayOption={!isMobile}
+                showDayOption
                 dayViewDate={dayViewActive ? dayViewDate : null}
                 onFocusAreaChange={setActiveFocusArea}
                 onStaffSearchChange={setStaffSearch}
@@ -10191,6 +10198,13 @@ function SchedulerContent({
                 absenceTypes={allAbsenceTypes}
                 openShifts={gridOpenShifts}
                 certifications={certifications}
+                indicatorTypes={indicatorTypes}
+                noteMarksForKey={noteMarksForKey}
+                canSeeDrafts={canEditShifts}
+                activeRequestForKey={activeRequestForKey}
+                awayRanges={awayRanges}
+                dayOffAbsenceTypeId={dayOffAbsenceTypeId}
+                compact={isMobile}
               />
             )}
 
@@ -11280,6 +11294,7 @@ function SchedulerContent({
               onSelectEntry={(entry) => {
                 // Navigate grid to the publish's date range
                 const publishStart = new Date(entry.startDate + "T00:00:00");
+                setDayViewDate(null);
                 setWeekStart(
                   getScheduleStartForSpan({
                     date: publishStart,

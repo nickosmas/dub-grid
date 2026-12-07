@@ -6,18 +6,30 @@ import { useTheme } from "next-themes";
 import { getAvatarTone, resolveAvatarSeed, type AvatarTone } from "@dubgrid/design-tokens";
 import { getCurrentTimeValueInTimeZone } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
+import { RequestCornerFold } from "@/components/schedule-grid/badges";
 import { MaybeHint } from "@/components/ui/hint";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
-import { getCertAbbr, getEmployeeDisplayName } from "@/lib/utils";
+import { getCertAbbr, getEmployeeDisplayName, getInitials } from "@/lib/utils";
+import { formatReturnDate } from "@dubgrid/domain";
+import {
+  isAwayOn,
+  isBeforeRangeFirstDay,
+  type AwayRange,
+} from "@/components/schedule-grid/awayRuns";
+import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import type {
   AbsenceType,
+  ActiveShiftRequestSummary,
   Employee,
   FocusArea,
   GridOpenShift,
+  IndicatorType,
   JobDefinition,
   NamedItem,
+  ScheduleCellStateEntry,
+  ScheduleNoteShift,
   ShiftCategory,
   ShiftMap,
 } from "@/types";
@@ -27,19 +39,41 @@ import {
   dayTimelineNowText,
   dayTimelineTicks,
   type DayTimelineBar,
+  type DayTimelineAbsence,
   type DayTimelineCell,
+  type DayTimelineRequests,
+  type DayTimelineTag,
   type DayTimelineModel,
 } from "../_lib/day-timeline";
 
-const NAME_COLUMN = 240;
+/** The name column's width, set on the chart: narrower on a phone. */
+const NAME_COLUMN = "var(--dg-day-name-column)";
 const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
-const TRACK_INSET = SIDE_PADDING + NAME_COLUMN + COLUMN_GAP;
+const TRACK_INSET = `calc(${SIDE_PADDING}px + ${NAME_COLUMN} + ${COLUMN_GAP}px)`;
+
+/**
+ * The name column stays put while the day scrolls sideways: it reaches over
+ * the padding and the gap so bars slide under it rather than beside it.
+ */
+const PINNED_NAME_COLUMN: CSSProperties = {
+  position: "sticky",
+  left: 0,
+  zIndex: 2,
+  alignSelf: "stretch",
+  marginLeft: -SIDE_PADDING,
+  marginRight: -COLUMN_GAP,
+  paddingLeft: SIDE_PADDING,
+  paddingRight: COLUMN_GAP,
+  background: "var(--dg-color-surface)",
+};
 /** An hour label this close to now gives way to the now label, on either side. */
 const NOW_LABEL_CLEARANCE = 75;
 /** The now label sits this far above the hour row's edge, where its line meets it. */
 const NOW_LABEL_BOTTOM = 6;
+/** An absence all day spans midnight to midnight, not into the next morning. */
+const DAY_MINUTES = 1440;
 
 interface DayTimelineColors {
   background: string;
@@ -52,13 +86,30 @@ interface DayTimelineChartProps {
   dateKey: string;
   colorsForShift: (shiftId: number | null) => DayTimelineColors;
   colorsForAbsence: (absenceTypeId: number | null) => DayTimelineColors;
-  avatarTone: (personId: string) => AvatarTone;
+  avatarFor: (personId: string) => PersonAvatarLook;
+  /** Phone width: a narrower name column. */
+  compact: boolean;
+}
+
+/** A person's avatar: their own color, and initials from their real name, never "You". */
+interface PersonAvatarLook {
+  tone: AvatarTone;
+  initials: string;
 }
 
 const pct = (minute: number, axisEnd: number) => `${(minute / axisEnd) * 100}%`;
 
+function barBorder(bar: DayTimelineBar, colors: DayTimelineColors): string {
+  if (bar.draft === "removed" || bar.kind === "open") {
+    return "1px dashed var(--dg-color-border-strong)";
+  }
+  if (bar.draft) return "1.5px dashed var(--dg-color-brand)";
+  return `1px solid ${colors.border}`;
+}
+
 function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColors): CSSProperties {
   const isOpen = bar.kind === "open";
+  const quiet = isOpen || bar.draft === "removed";
   return {
     position: "absolute",
     top: 0,
@@ -68,11 +119,12 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
     boxSizing: "border-box",
     display: "flex",
     alignItems: "center",
+    gap: 6,
     padding: "0 8px",
     borderRadius: bar.clippedStart ? "0 6px 6px 0" : 6,
-    background: isOpen ? "var(--dg-color-surface)" : colors.background,
-    color: isOpen ? "var(--dg-color-text-muted)" : colors.text,
-    border: isOpen ? "1px dashed var(--dg-color-border-strong)" : `1px solid ${colors.border}`,
+    background: quiet ? "var(--dg-color-surface)" : colors.background,
+    color: quiet ? "var(--dg-color-text-muted)" : colors.text,
+    border: barBorder(bar, colors),
     opacity: bar.past ? 0.5 : 1,
     fontSize: 12,
     fontWeight: 600,
@@ -80,6 +132,61 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
     overflow: "hidden",
     textOverflow: "ellipsis",
   };
+}
+
+const TAG_TONES: Record<DayTimelineTag["kind"], { background: string; color: string }> = {
+  note: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-primary)" },
+  request: { background: "var(--dg-color-surface)", color: "var(--dg-color-text-secondary)" },
+  draft: { background: "var(--dg-color-brand-bg)", color: "var(--dg-color-brand)" },
+};
+
+function Tag({ tag, removed }: { tag: DayTimelineTag; removed: boolean }) {
+  const tone =
+    tag.kind === "request" && tag.waitingOn === "manager"
+      ? { background: "var(--dg-color-warning-bg)", color: "var(--dg-color-warning-text)" }
+      : tag.kind === "draft" && removed
+        ? { background: "var(--dg-color-bg-secondary)", color: "var(--dg-color-text-secondary)" }
+        : TAG_TONES[tag.kind];
+  return (
+    <span
+      style={{
+        flex: "none",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 4,
+        height: 18,
+        padding: "0 6px",
+        borderRadius: 4,
+        background: tone.background,
+        color: tone.color,
+        fontSize: "var(--dg-fs-micro)",
+        fontWeight: 600,
+      }}
+    >
+      {tag.color ? (
+        <span
+          aria-hidden
+          style={{ width: 6, height: 6, borderRadius: "50%", background: tag.color }}
+        />
+      ) : null}
+      {tag.text}
+    </span>
+  );
+}
+
+function BarContent({ bar }: { bar: DayTimelineBar }) {
+  const removed = bar.draft === "removed";
+  return (
+    <>
+      {bar.fold ? <RequestCornerFold waitingOn={bar.fold} label={bar.title} /> : null}
+      <span style={{ flex: "none", textDecoration: removed ? "line-through" : undefined }}>
+        {bar.label}
+      </span>
+      {bar.tags.map((tag, index) => (
+        <Tag key={`${tag.kind}:${tag.text}:${index}`} tag={tag} removed={removed} />
+      ))}
+    </>
+  );
 }
 
 function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
@@ -107,29 +214,21 @@ function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
   );
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 function NameCell({
   name,
   certification,
-  tone,
+  avatar,
 }: {
   name: string;
   certification: string;
   /** Null on an open shift, which gets a dashed "+" instead. */
-  tone: AvatarTone | null;
+  avatar: PersonAvatarLook | null;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-      <Avatar text={tone ? initials(name) : "+"} tone={tone} />
+    <div
+      style={{ ...PINNED_NAME_COLUMN, display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
+    >
+      <Avatar text={avatar ? avatar.initials : "+"} tone={avatar?.tone ?? null} />
       <span
         style={{
           fontSize: 13,
@@ -154,7 +253,7 @@ function NameCell({
 function rowGrid(height: number, last = false): CSSProperties {
   return {
     display: "grid",
-    gridTemplateColumns: `${NAME_COLUMN}px minmax(0, 1fr)`,
+    gridTemplateColumns: `${NAME_COLUMN} minmax(0, 1fr)`,
     columnGap: COLUMN_GAP,
     alignItems: "center",
     height,
@@ -198,35 +297,45 @@ function GroupHeader({
         textAlign: "left",
       }}
     >
-      <ChevronRight
-        size={16}
-        strokeWidth={2.5}
-        aria-hidden
-        style={{
-          color: "var(--dg-color-text-muted)",
-          transform: open ? "rotate(90deg)" : undefined,
-          transition: "transform 120ms ease",
-        }}
-      />
-      <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
       <span
-        className="dg-tabular-nums"
         style={{
-          fontSize: 12,
-          fontWeight: 600,
-          color: "var(--dg-color-text-muted)",
-          background: "var(--dg-color-bg-secondary)",
-          borderRadius: 999,
-          padding: "1px 8px",
+          position: "sticky",
+          left: SIDE_PADDING,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
         }}
       >
-        {headcount}
-      </span>
-      {detail ? (
-        <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
-          {detail}
+        <ChevronRight
+          size={16}
+          strokeWidth={2.5}
+          aria-hidden
+          style={{
+            color: "var(--dg-color-text-muted)",
+            transform: open ? "rotate(90deg)" : undefined,
+            transition: "transform 120ms ease",
+          }}
+        />
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
+        <span
+          className="dg-tabular-nums"
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: "var(--dg-color-text-muted)",
+            background: "var(--dg-color-bg-secondary)",
+            borderRadius: 999,
+            padding: "1px 8px",
+          }}
+        >
+          {headcount}
         </span>
-      ) : null}
+        {detail ? (
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
+            {detail}
+          </span>
+        ) : null}
+      </span>
     </button>
   );
 }
@@ -236,7 +345,8 @@ function DayTimelineChart({
   dateKey,
   colorsForShift,
   colorsForAbsence,
-  avatarTone,
+  avatarFor,
+  compact,
 }: DayTimelineChartProps) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
@@ -247,7 +357,7 @@ function DayTimelineChart({
       return next;
     });
 
-  if (model.areas.length === 0 && model.noSetHours.length === 0) {
+  if (model.areas.length === 0 && model.noSetHours.length === 0 && model.absent.length === 0) {
     return (
       <EmptyState
         heading="Nobody is scheduled this day"
@@ -262,41 +372,70 @@ function DayTimelineChart({
     (tick) => nowMinute == null || Math.abs(tick.minute - nowMinute) >= NOW_LABEL_CLEARANCE,
   );
   const lastArea = model.areas.at(-1);
+  const lastOf = (groupKey: string, rowKeys: string[]) =>
+    folded.has(groupKey) ? groupKey : (rowKeys.at(-1) ?? groupKey);
   const lastKey =
-    model.noSetHours.length > 0
-      ? folded.has("no-set-hours")
-        ? "no-set-hours"
-        : model.noSetHours.at(-1)!.key
-      : lastArea
-        ? folded.has(lastArea.key)
-          ? lastArea.key
-          : (lastArea.rows.at(-1)?.key ?? lastArea.key)
-        : null;
+    model.absent.length > 0
+      ? lastOf(
+          "absent",
+          model.absent.map((row) => row.key),
+        )
+      : model.noSetHours.length > 0
+        ? lastOf(
+            "no-set-hours",
+            model.noSetHours.map((row) => row.key),
+          )
+        : lastArea
+          ? lastOf(
+              lastArea.key,
+              lastArea.rows.map((row) => row.key),
+            )
+          : null;
   const gridLines = `repeating-linear-gradient(to right, var(--dg-color-border) 0 1px, transparent 1px calc(100% / ${axisEnd / 60}))`;
+  const counted = (count: number, one: string, many: string) =>
+    count === 0 ? null : `${count} ${count === 1 ? one : many}`;
   const summary = [
     `${model.workingCount} working`,
     model.onDutyCount != null ? `${model.onDutyCount} on duty now` : null,
+    counted(model.absent.length, "absent", "absent"),
   ].filter(Boolean);
-  const openText =
-    model.openShiftCount === 0
-      ? null
-      : model.openShiftCount === 1
-        ? "1 open shift"
-        : `${model.openShiftCount} open shifts`;
+  const callouts = [
+    {
+      text: counted(model.openShiftCount, "open shift", "open shifts"),
+      color: "var(--dg-color-status-warning-text)",
+    },
+    {
+      text: counted(model.requestsWaiting, "request waiting", "requests waiting"),
+      color: "var(--dg-color-status-warning-text)",
+    },
+    {
+      text: counted(model.unpublishedCount, "change not published", "changes not published"),
+      color: "var(--dg-color-brand)",
+    },
+  ].filter((callout) => callout.text);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div
+      style={
+        {
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          "--dg-day-name-column": compact ? "172px" : "240px",
+        } as CSSProperties
+      }
+    >
       <p
         className="dg-tabular-nums"
         data-testid="day-timeline-summary"
         style={{ margin: 0, fontSize: 13, color: "var(--dg-color-text-muted)" }}
       >
         {summary.join(" · ")}
-        {openText ? (
-          <span style={{ color: "var(--dg-color-status-warning-text)", fontWeight: 600 }}>
-            {` · ${openText}`}
+        {callouts.map((callout) => (
+          <span key={callout.text} style={{ color: callout.color, fontWeight: 600 }}>
+            {` · ${callout.text}`}
           </span>
-        ) : null}
+        ))}
       </p>
       <section
         aria-label="Day timeline"
@@ -323,11 +462,11 @@ function DayTimelineChart({
                 alignItems: "end",
                 position: "sticky",
                 top: 0,
-                zIndex: 2,
+                zIndex: 3,
                 background: "var(--dg-color-surface)",
               }}
             >
-              <span />
+              <span style={PINNED_NAME_COLUMN} />
               <div style={{ position: "relative", height: "100%" }}>
                 {ticks.map((tick) => (
                   <span
@@ -402,7 +541,7 @@ function DayTimelineChart({
                           <NameCell
                             name={row.name}
                             certification={row.certification}
-                            tone={row.personId ? avatarTone(row.personId) : null}
+                            avatar={row.personId ? avatarFor(row.personId) : null}
                           />
                           <div style={{ position: "relative", height: 26, background: gridLines }}>
                             {row.bars.map((bar, index) => (
@@ -420,7 +559,7 @@ function DayTimelineChart({
                                       : colorsForShift(bar.shiftId),
                                   )}
                                 >
-                                  {bar.label}
+                                  <BarContent bar={bar} />
                                 </div>
                               </MaybeHint>
                             ))}
@@ -448,7 +587,7 @@ function DayTimelineChart({
                         <NameCell
                           name={row.name}
                           certification={row.certification}
-                          tone={avatarTone(row.personId)}
+                          avatar={avatarFor(row.personId)}
                         />
                         <div>
                           <span
@@ -470,6 +609,69 @@ function DayTimelineChart({
                         </div>
                       </div>
                     ))
+                  : null}
+              </div>
+            ) : null}
+
+            {model.absent.length > 0 ? (
+              <div>
+                <GroupHeader
+                  name="Absent"
+                  headcount={model.absent.length}
+                  detail={null}
+                  open={!folded.has("absent")}
+                  last={lastKey === "absent"}
+                  onToggle={() => toggle("absent")}
+                />
+                {!folded.has("absent")
+                  ? model.absent.map((row) => {
+                      const colors = colorsForAbsence(row.absenceTypeId);
+                      return (
+                        <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
+                          <NameCell
+                            name={row.name}
+                            certification={row.certification}
+                            avatar={avatarFor(row.personId)}
+                          />
+                          <div style={{ position: "relative", height: 26, background: gridLines }}>
+                            <span
+                              style={{
+                                position: "absolute",
+                                top: 0,
+                                bottom: 0,
+                                left: 0,
+                                width: pct(DAY_MINUTES, axisEnd),
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 8,
+                                boxSizing: "border-box",
+                                padding: "0 10px",
+                                borderRadius: 6,
+                                background: colors.background,
+                                border: `1px solid ${colors.border}`,
+                                color: colors.text,
+                                fontSize: 12,
+                                fontWeight: 600,
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                              }}
+                            >
+                              {row.text}
+                              {row.detail ? (
+                                <span
+                                  style={{
+                                    fontWeight: 500,
+                                    color: "var(--dg-color-text-secondary)",
+                                  }}
+                                >
+                                  {row.detail}
+                                </span>
+                              ) : null}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
                   : null}
               </div>
             ) : null}
@@ -530,6 +732,135 @@ interface DayTimelineProps {
   absenceTypes: AbsenceType[];
   openShifts: GridOpenShift[];
   certifications: NamedItem[];
+  indicatorTypes: IndicatorType[];
+  noteMarksForKey: (
+    empId: string,
+    date: Date,
+    focusAreaId?: number,
+    shift?: ScheduleNoteShift,
+  ) => ScheduleNoteMark[];
+  /** Waiting requests and unpublished changes are for schedule editors only. */
+  canSeeDrafts: boolean;
+  activeRequestForKey: (empId: string, date: Date) => ActiveShiftRequestSummary | null;
+  awayRanges: ReadonlyMap<string, AwayRange>;
+  /** A regular day off isn't news, so Absent leaves it out. */
+  dayOffAbsenceTypeId: number | null;
+  /** Phone width: the name column narrows and the day scrolls sideways under it. */
+  compact?: boolean;
+}
+
+const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);
+
+function shiftNamesOf(
+  segments: ReadonlyArray<{ shiftId: number | null }>,
+  shiftNames: ReadonlyMap<number, string>,
+): string | null {
+  const names = segments.flatMap((segment) =>
+    segment.shiftId != null && shiftNames.has(segment.shiftId)
+      ? [shiftNames.get(segment.shiftId)!]
+      : [],
+  );
+  return names.length > 0 ? names.join(" and ") : null;
+}
+
+/** A cell as Day draws it: an editor's draft, with what staff still see when it changed. */
+function dayCellFromEntry(
+  entry: ScheduleCellStateEntry | undefined,
+  canSeeDrafts: boolean,
+  shiftNames: ReadonlyMap<number, string>,
+  absenceNames: ReadonlyMap<number, string>,
+): DayTimelineCell | null {
+  if (!entry) return null;
+  const draftKind = canSeeDrafts ? entry.draftKind : null;
+  const published = entry.publishedSegments ?? [];
+  if (entry.isDelete || draftKind === "deleted") {
+    if (!canSeeDrafts || published.length === 0) return null;
+    return {
+      segments: published,
+      customStartTime: entry.publishedCustomStartTime ?? null,
+      customEndTime: entry.publishedCustomEndTime ?? null,
+      draft: { kind: "removed", was: null },
+    };
+  }
+  const segments = entry.segments ?? [];
+  if (entry.absenceTypeId != null || segments.length === 0) return null;
+  const now = shiftNamesOf(segments, shiftNames);
+  const was =
+    entry.publishedAbsenceTypeId != null
+      ? (absenceNames.get(entry.publishedAbsenceTypeId) ?? null)
+      : shiftNamesOf(published, shiftNames);
+  return {
+    segments,
+    customStartTime: entry.customStartTime,
+    customEndTime: entry.customEndTime,
+    restOfDayAbsenceTypeId: entry.restOfDayAbsenceTypeId,
+    restOfDayAbsenceStartTime: entry.restOfDayAbsenceStartTime,
+    restOfDayAbsenceEndTime: entry.restOfDayAbsenceEndTime,
+    draft:
+      draftKind === "new"
+        ? { kind: "new", was: null }
+        : draftKind === "modified"
+          ? { kind: "changed", was: was && was !== now ? was : null }
+          : null,
+  };
+}
+
+/** Why someone is off all day: Away first, then a whole-day absence. */
+function dayAbsence(
+  person: Employee | undefined,
+  entry: ScheduleCellStateEntry | undefined,
+  range: AwayRange | undefined,
+  dateKey: string,
+  absenceNames: ReadonlyMap<number, string>,
+  dayOffAbsenceTypeId: number | null,
+): DayTimelineAbsence | null {
+  if (
+    range &&
+    !range.lastDay &&
+    !isBeforeRangeFirstDay(range, dateKey) &&
+    isAwayOn(range, dateKey)
+  ) {
+    const awayAbsence =
+      person?.awayAbsenceTypeId != null ? absenceNames.get(person.awayAbsenceTypeId) : null;
+    return {
+      name: "Away",
+      absenceTypeId: person?.awayAbsenceTypeId ?? null,
+      detail:
+        [
+          awayAbsence,
+          range.until ? `Until ${formatReturnDate(range.until, { weekday: true })}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null,
+    };
+  }
+  if (
+    entry?.absenceTypeId == null ||
+    entry.isDelete ||
+    entry.absenceTypeId === dayOffAbsenceTypeId
+  ) {
+    return null;
+  }
+  return {
+    name: absenceNames.get(entry.absenceTypeId) ?? "Absence",
+    absenceTypeId: entry.absenceTypeId,
+    detail: null,
+  };
+}
+
+function dayRequests(summary: ActiveShiftRequestSummary | null): DayTimelineRequests | null {
+  if (!summary) return null;
+  return {
+    waitingOn: summary.waitingOn,
+    requests: summary.requests.map((request) => ({
+      id: request.requestId,
+      kind: request.kind,
+      waitingOn: request.waitingOn,
+      body: request.body,
+      asked: request.asked,
+      segmentIndexes: request.affectedSegmentIndexes,
+    })),
+  };
 }
 
 /** One day as a timeline of who works it, by area (item 64a). Read only. */
@@ -547,6 +878,13 @@ export default function DayTimeline({
   absenceTypes,
   openShifts,
   certifications,
+  indicatorTypes,
+  noteMarksForKey,
+  canSeeDrafts,
+  activeRequestForKey,
+  awayRanges,
+  dayOffAbsenceTypeId,
+  compact = false,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -554,6 +892,21 @@ export default function DayTimeline({
     dateKey === todayKey
       ? clockMinutes(getCurrentTimeValueInTimeZone(new Date(nowTick), timeZone))
       : null;
+
+  const shiftNames = useMemo(
+    () => new Map(shiftCategories.map((shift) => [shift.id, shift.name])),
+    [shiftCategories],
+  );
+  const absenceNames = useMemo(
+    () => new Map(absenceTypes.map((type) => [type.id, type.name])),
+    [absenceTypes],
+  );
+  const indicatorById = useMemo(
+    () => new Map(indicatorTypes.map((type) => [type.id, type])),
+    [indicatorTypes],
+  );
+  const areaIds = useMemo(() => new Set(focusAreas.map((area) => area.id)), [focusAreas]);
+  const personById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
 
   const model = useMemo(
     () =>
@@ -566,20 +919,33 @@ export default function DayTimeline({
           focusAreaIds: person.focusAreaIds ?? [],
         })),
         viewerEmployeeId,
-        cellFor: (employeeId, key): DayTimelineCell | null => {
-          const entry = shifts[`${employeeId}_${key}`];
-          if (!entry || entry.isDelete || entry.absenceTypeId != null) return null;
-          const segments = entry.segments ?? [];
-          if (segments.length === 0) return null;
-          return {
-            segments,
-            customStartTime: entry.customStartTime,
-            customEndTime: entry.customEndTime,
-            restOfDayAbsenceTypeId: entry.restOfDayAbsenceTypeId,
-            restOfDayAbsenceStartTime: entry.restOfDayAbsenceStartTime,
-            restOfDayAbsenceEndTime: entry.restOfDayAbsenceEndTime,
-          };
+        cellFor: (employeeId, key) =>
+          dayCellFromEntry(shifts[`${employeeId}_${key}`], canSeeDrafts, shiftNames, absenceNames),
+        notesFor: (employeeId, key, focusAreaId, segment) => {
+          const areaId =
+            focusAreaId ??
+            personById.get(employeeId)?.focusAreaIds?.find((id) => areaIds.has(id)) ??
+            undefined;
+          return noteMarksForKey(employeeId, dateOf(key), areaId, {
+            shiftId: segment.shiftId,
+            jobId: segment.jobId,
+          }).flatMap((mark) => {
+            const type = indicatorById.get(mark.indicatorTypeId);
+            return type ? [{ name: type.name, color: type.color }] : [];
+          });
         },
+        requestsFor: canSeeDrafts
+          ? (employeeId, key) => dayRequests(activeRequestForKey(employeeId, dateOf(key)))
+          : undefined,
+        absenceFor: (employeeId, key) =>
+          dayAbsence(
+            personById.get(employeeId),
+            shifts[`${employeeId}_${key}`],
+            awayRanges.get(employeeId),
+            key,
+            absenceNames,
+            dayOffAbsenceTypeId,
+          ),
         focusAreas: focusAreas.map((area) => ({ id: area.id, name: area.name })),
         shifts: new Map(shiftCategories.map((shift) => [shift.id, shift])),
         jobs: new Map(
@@ -592,20 +958,29 @@ export default function DayTimeline({
             ];
           }),
         ),
-        absenceNames: new Map(absenceTypes.map((type) => [type.id, type.name])),
+        absenceNames,
         openShifts,
         nowMinute,
       }),
     [
-      absenceTypes,
+      absenceNames,
+      activeRequestForKey,
+      areaIds,
+      awayRanges,
+      canSeeDrafts,
       certifications,
       dateKey,
+      dayOffAbsenceTypeId,
       focusAreas,
+      indicatorById,
       jobs,
+      noteMarksForKey,
       nowMinute,
       openShifts,
       people,
+      personById,
       shiftCategories,
+      shiftNames,
       shifts,
       viewerEmployeeId,
     ],
@@ -635,14 +1010,16 @@ export default function DayTimeline({
     return { background: fill.background, text: fill.text, border: fill.border };
   };
 
-  const personById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
-  const avatarTone = (personId: string): AvatarTone => {
+  const avatarFor = (personId: string): PersonAvatarLook => {
     const person = personById.get(personId);
-    return getAvatarTone(
-      resolveAvatarSeed(person ?? { id: personId }),
-      isDark,
-      person?.avatarColor,
-    );
+    return {
+      tone: getAvatarTone(
+        resolveAvatarSeed(person ?? { id: personId }),
+        isDark,
+        person?.avatarColor,
+      ),
+      initials: person ? getInitials(getEmployeeDisplayName(person)) : "",
+    };
   };
 
   return (
@@ -651,7 +1028,8 @@ export default function DayTimeline({
       dateKey={dateKey}
       colorsForShift={colorsForShift}
       colorsForAbsence={colorsForAbsence}
-      avatarTone={avatarTone}
+      avatarFor={avatarFor}
+      compact={compact}
     />
   );
 }

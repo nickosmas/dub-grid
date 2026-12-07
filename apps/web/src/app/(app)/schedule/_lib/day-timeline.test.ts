@@ -247,3 +247,96 @@ describe("dayTimelineTicks", () => {
     expect(ticks.at(-1)?.minute).toBe(1800);
   });
 });
+
+describe("buildDayTimeline details a supervisor shouldn't miss", () => {
+  it("names a mentored shift in parentheses and spells out its notes", () => {
+    const model = buildDayTimeline(
+      input(
+        {
+          "maria_2026-12-06": {
+            segments: [{ shiftId: DAY_SHIFT, jobId: DEFAULT_JOB, position: 0, isMentored: true }],
+          },
+        },
+        {
+          notesFor: (employeeId, dateKey, focusAreaId) =>
+            employeeId === "maria" && dateKey === "2026-12-06" && focusAreaId === null
+              ? [{ name: "Readings", color: "#2563eb" }]
+              : [],
+        },
+      ),
+    );
+    expect(onlyBar(model)[0].label).toBe("Day (Mentored)");
+    expect(onlyBar(model)[0].tags).toEqual([
+      { kind: "note", text: "Readings", color: "#2563eb", waitingOn: null },
+    ]);
+    expect(onlyBar(model)[0].title).toContain("Note: Readings");
+  });
+
+  it("names a waiting request on the shift it's about, and counts it once", () => {
+    const request = {
+      id: "r1",
+      kind: "Call-off",
+      waitingOn: "manager" as const,
+      body: "Maria asked to call off.",
+      asked: "Today, 8:12 AM",
+      segmentIndexes: [0],
+    };
+    const model = buildDayTimeline(
+      input(
+        { "maria_2026-12-06": worked(DAY_SHIFT) },
+        {
+          requestsFor: (employeeId, dateKey) =>
+            employeeId === "maria" && dateKey === "2026-12-06"
+              ? { waitingOn: "manager", requests: [request] }
+              : null,
+        },
+      ),
+    );
+    expect(onlyBar(model)[0]).toMatchObject({
+      fold: "manager",
+      tags: [{ kind: "request", text: "Call-off waiting", waitingOn: "manager" }],
+    });
+    expect(model.requestsWaiting).toBe(1);
+  });
+
+  it("names an unpublished change, and a removed shift neither works nor counts", () => {
+    const model = buildDayTimeline(
+      input({
+        "maria_2026-12-06": worked(EVENING, { draft: { kind: "changed", was: "Day" } }),
+        "leo_2026-12-06": worked(DAY_SHIFT, { draft: { kind: "removed", was: null } }),
+      }),
+    );
+    const [nursing, memory] = model.areas;
+    expect(nursing.rows[0].bars[0]).toMatchObject({
+      draft: "changed",
+      tags: [{ kind: "draft", text: "Changed from Day, not published" }],
+    });
+    expect(memory.rows[0]).toMatchObject({ removed: true });
+    expect(memory.rows[0].bars[0].tags[0].text).toBe("Removed, not published");
+    expect(memory.headcount).toBe(0);
+    expect(model.workingCount).toBe(1);
+    expect(model.unpublishedCount).toBe(2);
+  });
+
+  it("lists who is off all day, and why, under Absent", () => {
+    const model = buildDayTimeline(
+      input(
+        { "maria_2026-12-06": worked(DAY_SHIFT) },
+        {
+          absenceFor: (employeeId) =>
+            employeeId === "leo"
+              ? { name: "Away", absenceTypeId: null, detail: "Until Thu, Dec 12" }
+              : { name: "Sick", absenceTypeId: SICK, detail: null },
+        },
+      ),
+    );
+    expect(model.absent).toEqual([
+      expect.objectContaining({
+        personId: "leo",
+        text: "Away",
+        detail: "Until Thu, Dec 12 · Memory Care",
+      }),
+    ]);
+    expect(model.workingCount).toBe(1);
+  });
+});
