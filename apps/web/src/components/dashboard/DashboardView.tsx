@@ -4,6 +4,9 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchDayStaffingNeeds } from "@/features/schedule/client";
+import { publishedDatedNeeds } from "@/lib/day-staffing-needs";
+import { queryKeys } from "@/lib/query-keys";
 import dynamic from "next/dynamic";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import { useAuth } from "@/components/AuthProvider";
@@ -427,6 +430,22 @@ export default function DashboardView({
   const publishedRangesQuery = useQuery(
     dashboardPublishedRangesQueryOptions(orgId, windows.publishedRanges),
   );
+  // Added open shifts as published (item 64b): the dashboard counts what staff see.
+  const staffingNeedsQuery = useQuery({
+    queryKey: queryKeys.shifts.needs(
+      orgId,
+      windows.publishedRanges.start,
+      windows.publishedRanges.end,
+      false,
+    ),
+    queryFn: () =>
+      fetchDayStaffingNeeds(orgId, windows.publishedRanges.start, windows.publishedRanges.end),
+    enabled: !isUserDashboardMode,
+  });
+  const datedNeeds = useMemo(
+    () => publishedDatedNeeds(staffingNeedsQuery.data ?? []),
+    [staffingNeedsQuery.data],
+  );
   // Skipped on the user dashboard: the Activity Feed and the publish banner it
   // feeds are both admin-only. The permission check mirrors what the route
   // enforces, so a permissionless admin never fires a request it would 403.
@@ -550,8 +569,9 @@ export default function DashboardView({
     [publishedDateRanges],
   );
   const hasCoverageRequirements = useMemo(
-    () => hasEffectiveCoverageRequirements(coverageRequirements, assignments),
-    [coverageRequirements, assignments],
+    () =>
+      datedNeeds.length > 0 || hasEffectiveCoverageRequirements(coverageRequirements, assignments),
+    [coverageRequirements, assignments, datedNeeds],
   );
   const publishedWindowState = useMemo<PublishedWindowState>(
     () => getPublishedWindowState(periodDates, publishedDateSet),
@@ -707,9 +727,11 @@ export default function DashboardView({
             assignments,
             shiftCategories,
             org.coverageRuleConfig,
+            datedNeeds,
           ),
     [
       isUserDashboardMode,
+      datedNeeds,
       focusAreas,
       publishedPeriodDates,
       currentPeriodShifts,
@@ -738,6 +760,7 @@ export default function DashboardView({
           prevPeriodShifts,
           shiftCategories,
           org.coverageRuleConfig,
+          datedNeeds,
         );
 
     return computeWeeklyStats(
@@ -771,6 +794,7 @@ export default function DashboardView({
     prevOtCount,
     shiftCategories,
     org.coverageRuleConfig,
+    datedNeeds,
   ]);
 
   // Open shifts compare the current schedule directly against coverage requirements.
@@ -797,6 +821,7 @@ export default function DashboardView({
       {
         now: currentTime,
         timeZone: org.timezone ?? null,
+        datedNeeds,
       },
     ).flatMap((openShift) => {
       const openShiftDate = formatDateKey(openShift.date);
@@ -824,6 +849,7 @@ export default function DashboardView({
       return remainingNeeded > 0 ? [{ ...openShift, needed: remainingNeeded }] : [];
     });
   }, [
+    datedNeeds,
     focusAreas,
     assignments,
     coverageRequirements,

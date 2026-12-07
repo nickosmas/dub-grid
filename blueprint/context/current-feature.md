@@ -101,11 +101,16 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       a need above the weekly requirement raises `required`, one below leaves
       it, a need with no weekly requirement creates the gap, and scheduling
       someone closes one open shift.
-- [ ] **Step 3 - Web loads the needs** - `lib/db` reader, the Schedule page
+- [x] **Step 3 - Web loads the needs** - `lib/db` reader, the Schedule page
       (every `computeCoverageGaps` / snapshot call there, and the "no
       requirements" guards), dashboard stats. _Done when:_ a need seeded
       locally shows as an open shift on the grid and in Day for an editor, and
       for staff only after publish; Coverage % and Short shifts include it.
+      _Built as:_ reads and writes go through `/api/schedule/manage`
+      (`fetchDayStaffingNeeds`, `addOpenShifts`, `removeAddedOpenShifts`) as
+      the caller; the Schedule page, dashboard, publish banner, Schedule
+      Builder and the count beside Dashboard all read the needs. Browser
+      evidence is taken with step 5.
 - [ ] **Step 4 - The mobile API loads the needs** - `features/mobile/server/data.ts`
       and the mobile dashboard payload. _Done when:_ the mobile open shifts
       and dashboard coverage for a published need match web (API test).

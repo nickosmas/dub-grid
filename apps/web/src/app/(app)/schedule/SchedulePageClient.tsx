@@ -293,6 +293,7 @@ import {
   upsertScheduleNote,
   correctShift,
   fetchCorrections,
+  fetchDayStaffingNeeds,
   upsertShift,
   upsertShiftBatch,
   upsertShiftTimes,
@@ -302,6 +303,7 @@ import {
 } from "@/features/schedule/client";
 import {
   computeDraftBreakdown,
+  withOpenShiftDrafts,
   computeOutOfWindowDraftGroups,
   describeKeptStatusDrafts,
   extractDateKeyFromCellKey,
@@ -425,6 +427,12 @@ import { useOrganizationConfigGuard } from "@/hooks/useOrganizationConfigGuard";
 import { useSettledComputation } from "@/hooks/useSettledComputation";
 import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  draftDatedNeeds,
+  openShiftDraftCounts,
+  publishedDatedNeeds,
+  type DayStaffingNeed,
+} from "@/lib/day-staffing-needs";
 import {
   buildScheduleNoteMap,
   removeScheduleNotesForCell,
@@ -551,6 +559,8 @@ const scheduleEditorSessionIds = new Map<string, string>();
 
 /** How long teardown waits for a joining channel to settle before forcing it. */
 const CHANNEL_SETTLE_TIMEOUT_MS = 5_000;
+const NO_STAFFING_NEEDS: DayStaffingNeed[] = [];
+const NO_OPEN_SHIFT_DRAFTS = { added: 0, removed: 0, changes: 0 };
 /** The work limits a build plans with; 6 days in a week and in a row when allowed. */
 function planningLimits(allowSixthDay: boolean | undefined): WorkLimits {
   return {
@@ -881,6 +891,21 @@ function SchedulerContent({
     };
   }, [org?.id, canEditShifts, shiftFetchStart, shiftFetchEnd]);
 
+  // Added open shifts (item 64b): editors count the draft, everyone else what
+  // was published. A need is a requirement, so coverage reads it with them.
+  const staffingNeedsQuery = useQuery({
+    queryKey: queryKeys.shifts.needs(org?.id ?? "", shiftFetchStart, shiftFetchEnd, canEditShifts),
+    queryFn: () => fetchDayStaffingNeeds(org!.id, shiftFetchStart, shiftFetchEnd),
+    enabled: Boolean(org?.id) && !permsLoading,
+  });
+  const staffingNeeds = staffingNeedsQuery.data ?? NO_STAFFING_NEEDS;
+  const datedNeeds = useMemo(
+    () => (canEditShifts ? draftDatedNeeds(staffingNeeds) : publishedDatedNeeds(staffingNeeds)),
+    [canEditShifts, staffingNeeds],
+  );
+  const publishedNeeds = useMemo(() => publishedDatedNeeds(staffingNeeds), [staffingNeeds]);
+  const hasCoverageRules = coverageRequirements.length > 0 || datedNeeds.length > 0;
+
   const [weekStart, setWeekStart] = useState<Date>(() =>
     getWeekStart(initialDate ? parseLocalDateKey(initialDate) : todayAnchor),
   );
@@ -1123,9 +1148,20 @@ function SchedulerContent({
   // DraftBanner and the publish confirm dialog. Scoping is critical: the
   // publish RPC only commits cells whose date falls in [startDate, endDate],
   // so the banner count and the publish button must agree on the same set.
+  const openShiftDrafts = useMemo(
+    () =>
+      canEditShifts
+        ? openShiftDraftCounts(staffingNeeds, publishWindowDateRange)
+        : NO_OPEN_SHIFT_DRAFTS,
+    [canEditShifts, staffingNeeds, publishWindowDateRange],
+  );
   const draftBreakdown = useMemo(
-    () => computeDraftBreakdown(shifts, notes, publishWindowDateRange),
-    [shifts, notes, publishWindowDateRange],
+    () =>
+      withOpenShiftDrafts(
+        computeDraftBreakdown(shifts, notes, publishWindowDateRange),
+        openShiftDrafts,
+      ),
+    [shifts, notes, publishWindowDateRange, openShiftDrafts],
   );
 
   // Drafts that exist in the loaded ±90-day data but fall OUTSIDE the current
@@ -1180,8 +1216,12 @@ function SchedulerContent({
     return kept;
   }, [shifts, isStatusDraftDay]);
   const discardAllBreakdown = useMemo(
-    () => computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
-    [discardableShifts, notes, publishWindowDateRange],
+    () =>
+      withOpenShiftDrafts(
+        computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
+        openShiftDrafts,
+      ),
+    [discardableShifts, notes, publishWindowDateRange, openShiftDrafts],
   );
   // Local "my drafts" breakdown — filter shifts by updatedBy. Notes can't be
   // filtered client-side (no updatedBy on the local ScheduleNote shape), so
@@ -1195,8 +1235,19 @@ function SchedulerContent({
     for (const [key, entry] of Object.entries(discardableShifts)) {
       if (entry?.updatedBy === uid) mineShifts[key] = entry;
     }
-    return computeDraftBreakdown(mineShifts, notes, publishWindowDateRange);
-  }, [authUser?.id, discardAllBreakdown, discardableShifts, notes, publishWindowDateRange]);
+    // Added open shifts carry no author here either; counted whole, like notes.
+    return withOpenShiftDrafts(
+      computeDraftBreakdown(mineShifts, notes, publishWindowDateRange),
+      openShiftDrafts,
+    );
+  }, [
+    authUser?.id,
+    discardAllBreakdown,
+    discardableShifts,
+    notes,
+    publishWindowDateRange,
+    openShiftDrafts,
+  ]);
   const outOfWindowDraftGroups = useMemo(
     () =>
       computeOutOfWindowDraftGroups(
@@ -3281,15 +3332,15 @@ function SchedulerContent({
     [dates, publicationRangeState],
   );
   const publishedWindowState = useMemo(() => {
-    if (coverageRequirements.length === 0 || dates.length === 0) {
+    if (!hasCoverageRules || dates.length === 0) {
       return "published";
     }
     return loadedPublishedWindowState ?? "published";
-  }, [coverageRequirements.length, dates.length, loadedPublishedWindowState]);
+  }, [hasCoverageRules, dates.length, loadedPublishedWindowState]);
   const publishedVisibleDates = useMemo(() => {
-    if (coverageRequirements.length === 0 || dates.length === 0) return dates;
+    if (!hasCoverageRules || dates.length === 0) return dates;
     return filterPublishedDates(dates, publishedDateSet);
-  }, [coverageRequirements.length, dates, publishedDateSet]);
+  }, [hasCoverageRules, dates, publishedDateSet]);
   // Use the raw publish state (ignoring the coverage-requirements shortcut that
   // forces publishedWindowState to "published") so non-editors see the empty
   // state whenever the visible window genuinely has no published dates.
@@ -4038,13 +4089,14 @@ function SchedulerContent({
   );
 
   const allCoverageGaps = useMemo(() => {
-    if (!coverageRequirements.length || !focusAreas.length) return [];
+    if (!hasCoverageRules || !focusAreas.length) return [];
 
     return computeCoverageGaps({
       focusAreas,
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       dates,
       employeesByFocusArea,
       assignmentIdsForKey: coverageAssignmentIdsForKey,
@@ -4055,6 +4107,7 @@ function SchedulerContent({
     });
   }, [
     coverageRequirements,
+    datedNeeds,
     focusAreas,
     shiftCategories,
     assignments,
@@ -4068,7 +4121,7 @@ function SchedulerContent({
   ]);
 
   const publishedCoverageGaps = useMemo(() => {
-    if (!coverageRequirements.length || !focusAreas.length || publishedVisibleDates.length === 0) {
+    if (!hasCoverageRules || !focusAreas.length || publishedVisibleDates.length === 0) {
       return [];
     }
 
@@ -4077,6 +4130,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       dates: publishedVisibleDates,
       employeesByFocusArea,
       assignmentIdsForKey: coverageAssignmentIdsForKey,
@@ -4087,6 +4141,8 @@ function SchedulerContent({
     }).filter((gap) => getActionableCoverageGapAssignmentIds(gap).length > 0);
   }, [
     coverageRequirements,
+    datedNeeds,
+    hasCoverageRules,
     focusAreas,
     shiftCategories,
     assignments,
@@ -4168,6 +4224,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       requirements: coverageRequirements,
+      datedNeeds,
       employeesByFocusArea,
       assignmentIdsByFocusArea,
       assignmentLabelMap,
@@ -4178,6 +4235,7 @@ function SchedulerContent({
       shiftCategories,
       assignments,
       coverageRequirements,
+      datedNeeds,
       employeesByFocusArea,
       assignmentIdsByFocusArea,
       assignmentLabelMap,
@@ -4214,6 +4272,7 @@ function SchedulerContent({
       }),
       published: computeCoverageCategorySnapshots({
         ...base,
+        datedNeeds: publishedNeeds,
         dates: publishedVisibleDates,
         assignmentIdsForKey: coveragePublishedAssignmentIdsForKey,
         coverageCreditForKey: publishedCoverageCreditForKey,
@@ -4224,6 +4283,7 @@ function SchedulerContent({
       isStarted: isCoverageSnapshotStarted,
     });
   }, [
+    publishedNeeds,
     showCoveragePanel,
     canViewCoveragePanel,
     spanWeeks,
@@ -4646,7 +4706,7 @@ function SchedulerContent({
   // Month view's shortages, from the same coverage the Schedule Builder
   // measures: the draft for editors, the published days for everyone else.
   const monthCoverage = useMemo(() => {
-    if (spanWeeks !== "month" || !canViewCoveragePanel || coverageRequirements.length === 0) {
+    if (spanWeeks !== "month" || !canViewCoveragePanel || !hasCoverageRules) {
       return null;
     }
     const daysInMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
@@ -4663,7 +4723,7 @@ function SchedulerContent({
   }, [
     spanWeeks,
     canViewCoveragePanel,
-    coverageRequirements.length,
+    hasCoverageRules,
     monthStart,
     coverageBase,
     canEditShifts,
@@ -7956,7 +8016,7 @@ function SchedulerContent({
 
   // Counted only while the Publish dialog is open, over the window it publishes.
   const publishCoverageChange = useMemo((): PublishCoverageChange | null => {
-    if (!showPublishConfirm || !canEditShifts || coverageRequirements.length === 0) return null;
+    if (!showPublishConfirm || !canEditShifts || !hasCoverageRules) return null;
     const windowDates = Array.from(
       iterateDateRange(currentPublishWindow.startDate, currentPublishWindow.endDate),
       ({ dateKey }) => parseLocalDateKey(dateKey),
@@ -7971,6 +8031,7 @@ function SchedulerContent({
       }),
       published: computeCoverageCategorySnapshots({
         ...coverageBase,
+        datedNeeds: publishedNeeds,
         dates: publishedDates,
         assignmentIdsForKey: coveragePublishedAssignmentIdsForKey,
         coverageCreditForKey: publishedCoverageCreditForKey,
@@ -7985,11 +8046,12 @@ function SchedulerContent({
       partial: publishedDates.length < windowDates.length,
     };
   }, [
+    publishedNeeds,
     coverageAssignmentIdsForKey,
     canEditShifts,
     coverageBase,
     coverageCreditForKey,
-    coverageRequirements.length,
+    hasCoverageRules,
     currentPublishWindow.endDate,
     currentPublishWindow.startDate,
     isCoverageSnapshotStarted,
@@ -8071,6 +8133,7 @@ function SchedulerContent({
     const adapterInput = {
       matrix: coverageMatrix,
       coverage: coverageBase,
+      publishedDatedNeeds: publishedNeeds,
       mentoredCredit:
         normalizeCoverageRuleConfig(org?.coverageRuleConfig).mentoredCoverageCreditPercent / 100,
       // Counted as the matrix counts; an Away person is planned only from their return date.
@@ -8094,6 +8157,7 @@ function SchedulerContent({
     // Suggestions about the viewer's own shifts say "you".
     return { ...built, text: { ...built.text, viewerEmpId: currentEmpId }, adapterInput };
   }, [
+    publishedNeeds,
     currentEmpId,
     allAbsenceTypes,
     assignmentById,
@@ -11012,7 +11076,7 @@ function SchedulerContent({
               activeFocusArea={activeFocusArea}
               publishedWindowState={canEditShifts ? publishedWindowState : rawPublishedWindowState}
               canEditShifts={canEditShifts}
-              hasRequirements={coverageRequirements.length > 0}
+              hasRequirements={hasCoverageRules}
               todayKey={todayKey}
               getCellFill={getCoverageCellFill}
               describeCellChanges={describeCoverageCell}

@@ -64,6 +64,7 @@ const OPEN_STATUSES = new Set(["open", "pending_approval"]);
 export interface CoverageSuggestionAdapterInput {
   matrix: CoverageMatrix;
   coverage: CoverageMeasureInput["coverage"];
+  publishedDatedNeeds?: CoverageMeasureInput["publishedDatedNeeds"];
   mentoredCredit: number;
   shifts: ShiftMap;
   employees: Employee[];
@@ -887,6 +888,7 @@ export function buildCoverageSuggestionInput(input: CoverageSuggestionAdapterInp
   const engine: CoverageSuggestionInput = {
     matrix: input.matrix,
     coverage: input.coverage,
+    publishedDatedNeeds: input.publishedDatedNeeds,
     mentoredCredit: input.mentoredCredit,
     draftDay: (employeeId, dateKey) => draftDayFromShifts(input.shifts, employeeId, dateKey),
     publishedDay: (employeeId, dateKey) =>

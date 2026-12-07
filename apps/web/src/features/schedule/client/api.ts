@@ -26,6 +26,7 @@ import type {
   CoverageShiftPreference,
   NamedRequestWorkLimitPerson,
 } from "@dubgrid/schedule-core";
+import type { DayStaffingNeed } from "@/lib/day-staffing-needs";
 import type { DraftBreakdown } from "@/lib/draft-utils";
 import type { SegmentCompatibilityMaps } from "@/lib/shift-job-segments";
 import { formatClientErrorMessage } from "@/lib/client-facing";
@@ -777,6 +778,64 @@ export async function fetchMyCorrectedDates(
     endDate,
   });
   return payload.dates ?? [];
+}
+
+/** Added open shifts in a span (item 64b): editors also get the draft count. */
+export async function fetchDayStaffingNeeds(
+  orgId: string,
+  startDate: string,
+  endDate: string,
+): Promise<DayStaffingNeed[]> {
+  const payload = await requestScheduleManage<{ needs?: DayStaffingNeed[] }>({
+    action: "fetchDayStaffingNeeds",
+    orgId,
+    startDate,
+    endDate,
+  });
+  return payload.needs ?? [];
+}
+
+/** What an added open shift is for: an area, a shift and a job on one day. */
+export interface OpenShiftTarget {
+  focusAreaId: number;
+  date: string;
+  shiftId: number;
+  jobId: number;
+}
+
+/**
+ * Adds open shifts to the draft. `base` is the head count the caller sees for
+ * the day; the draft becomes the larger of it and the stored count, plus `count`.
+ */
+export async function addOpenShifts(
+  orgId: string,
+  target: OpenShiftTarget,
+  base: number,
+  count: number,
+): Promise<number> {
+  const payload = await requestScheduleManage<{ draftNeeded: number }>({
+    action: "addOpenShifts",
+    orgId,
+    ...target,
+    base,
+    count,
+  });
+  return payload.draftNeeded;
+}
+
+/** Takes added open shifts back out of the draft. */
+export async function removeAddedOpenShifts(
+  orgId: string,
+  target: OpenShiftTarget,
+  count = 1,
+): Promise<number> {
+  const payload = await requestScheduleManage<{ draftNeeded: number }>({
+    action: "removeAddedOpenShifts",
+    orgId,
+    ...target,
+    count,
+  });
+  return payload.draftNeeded;
 }
 
 export async function fetchCorrections(

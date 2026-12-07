@@ -9,6 +9,7 @@ import {
   type CoverageAssignmentDefinitionLike,
   type CoverageByFocusAreaEntry,
   type CoverageCategorySnapshot,
+  type CoverageComputationInput,
   type CoverageEmployeeLike,
   type CoverageFocusAreaLike,
   type CoverageGap,
@@ -88,6 +89,8 @@ export interface DashboardCoverageAssemblyInput {
   coverageRuleConfig?: Partial<CoverageRuleConfig> | null;
   assignmentLabelMap?: Map<number, string>;
   assignmentNameMap?: Map<number, string>;
+  /** Added open shifts (item 64b): each raises its day's requirement. */
+  datedNeeds?: CoverageComputationInput["datedNeeds"];
 }
 
 export interface DashboardCoverageAssembly {
@@ -123,6 +126,7 @@ export function assembleDashboardCoverage(
     assignmentLabelMap: input.assignmentLabelMap,
     assignmentNameMap: input.assignmentNameMap,
     coverageCreditForKey,
+    datedNeeds: input.datedNeeds,
   });
 
   return {

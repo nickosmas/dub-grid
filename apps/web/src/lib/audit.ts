@@ -23,6 +23,8 @@ export type AuditAction =
   // Schedule
   | "schedule.published"
   | "schedule.drafts_discarded"
+  | "open_shifts.added"
+  | "open_shifts.removed"
   // Shift requests
   | "shift_request.created"
   | "shift_request.claimed"

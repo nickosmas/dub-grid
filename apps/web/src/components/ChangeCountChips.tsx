@@ -5,6 +5,8 @@ export interface ChangeCounts {
   modifiedShifts?: number;
   deletedShifts?: number;
   notes?: number;
+  /** Open shifts added from Day; taken back ones count as removed. */
+  openShifts?: number;
 }
 
 /**
@@ -40,6 +42,12 @@ export default function ChangeCountChips({ counts }: { counts: ChangeCounts }) {
       label: `${counts.deletedShifts} removed`,
       cls: "dg-draft-chip--deleted",
       tone: getPublishDiffTone("deleted").background,
+    });
+  if (counts.openShifts)
+    chips.push({
+      key: "open-shifts",
+      label: `${counts.openShifts} open shift${counts.openShifts !== 1 ? "s" : ""}`,
+      cls: "dg-draft-chip--notes",
     });
   // Notes carry no grid tone — nothing about a cell changes color for them —
   // so their chip is a count only.

@@ -60,6 +60,10 @@ export const queryKeys = {
     // Under `all` so a publish's realtime invalidation refreshes My profile.
     self: (orgId: string, userId: string, startDate: string, endDate: string) =>
       ["shifts", orgId, "self", userId, startDate, endDate] as const,
+    // Added open shifts; under `all` so a publish refreshes them with the cells.
+    needsAll: (orgId: string) => ["shifts", orgId, "needs"] as const,
+    needs: (orgId: string, startDate: string, endDate: string, drafts: boolean) =>
+      ["shifts", orgId, "needs", startDate, endDate, drafts] as const,
   },
   recurringShifts: {
     all: (orgId: string) => ["recurringShifts", orgId] as const,
