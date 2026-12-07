@@ -304,6 +304,77 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
     expect(model.requestsWaiting).toBe(1);
   });
 
+  it("gives each bar the grid's hover card, one row per detail", () => {
+    const model = buildDayTimeline(
+      input(
+        {
+          "maria_2026-12-06": {
+            segments: [{ shiftId: DAY_SHIFT, jobId: SUPERVISOR, position: 0, isMentored: true }],
+            customStartTime: "09:00",
+            customEndTime: "13:00",
+            draft: { kind: "changed", was: "Evening" },
+          },
+        },
+        {
+          viewerEmployeeId: "maria",
+          notesFor: () => [{ name: "Readings", color: "#2563eb" }],
+          requestsFor: (employeeId, dateKey) =>
+            employeeId === "maria" && dateKey === "2026-12-06"
+              ? {
+                  waitingOn: "manager",
+                  requests: [
+                    {
+                      id: "r1",
+                      kind: "Call-off",
+                      waitingOn: "manager",
+                      status: "Call-off waiting on a manager",
+                      body: "Maria asked to call off.",
+                      asked: "Today, 8:12 AM",
+                      segmentIndexes: [0],
+                    },
+                  ],
+                }
+              : null,
+        },
+      ),
+    );
+    expect(onlyBar(model)[0].hover).toEqual({
+      name: "Maria Santos",
+      isYou: true,
+      dateKey: "2026-12-06",
+      entry: {
+        label: "Day",
+        jobName: "Supervisor",
+        focusAreaName: "Skilled Nursing",
+        timeLabel: "9:00 AM - 1:00 PM · 4 hrs",
+        isCustomTime: true,
+        isMentored: true,
+      },
+      notes: ["Readings"],
+      requests: [
+        {
+          waitingOn: "manager",
+          status: "Call-off waiting on a manager",
+          body: "Maria asked to call off.",
+          asked: "Today, 8:12 AM",
+        },
+      ],
+      details: ["Changed in the draft. Staff still see Evening."],
+    });
+  });
+
+  it("names the default job and last night's date in the card", () => {
+    const model = buildDayTimeline(input({ "maria_2026-12-05": worked(NIGHT) }));
+    expect(onlyBar(model)[0].hover).toMatchObject({
+      dateKey: "2026-12-05",
+      entry: {
+        label: "Night",
+        jobName: "Default shift job",
+        timeLabel: "11:00 PM - 7:00 AM · 8 hrs",
+      },
+    });
+  });
+
   it("names an unpublished change, and a removed shift neither works nor counts", () => {
     const model = buildDayTimeline(
       input({
