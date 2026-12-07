@@ -613,6 +613,7 @@ CREATE TRIGGER trigger_shift_request_shift_keys
   ON public.shift_requests
   FOR EACH ROW
   EXECUTE FUNCTION public.shift_request_shift_keys();
+REVOKE ALL ON FUNCTION public.shift_request_shift_keys() FROM PUBLIC, anon, authenticated;
 
 -- Requests still waiting get their keys now; settled ones keep none.
 UPDATE public.shift_requests sr

@@ -262,6 +262,11 @@ CREATE TRIGGER trg_record_shift_changes
 REVOKE ALL ON FUNCTION public.cell_snapshot_shift_keys(UUID, UUID, DATE, TEXT)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.record_shift_changes() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cell_state_with_shift_keys(JSONB, UUID[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cell_state_items(JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cell_item_changes(JSONB, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.shift_change_request_role(TEXT, TEXT, TEXT)
+  FROM PUBLIC, anon, authenticated;
 
 -- The writers stamp each shift's key while the snapshots still hold them.
 -- Bodies as in 154, 116 and 145, with the states keyed.
@@ -946,6 +951,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.cell_state_keyed_from(JSONB, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cell_state_key_reference(JSONB) FROM PUBLIC, anon, authenticated;
 
 -- History: each day's records, newest first, keyed from the live day back.
 DO $$
