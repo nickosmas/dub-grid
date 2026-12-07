@@ -54,7 +54,7 @@ describe("buildHomeStaffLists", () => {
     expect(result.open[0].kind === "open" && result.open[0].payload).toBe(1);
   });
 
-  it("puts what teammates ask of you before your own requests", () => {
+  it("keeps what teammates ask of you apart from your own requests, for the top of the page", () => {
     const result = lists({
       asks: [
         {
@@ -78,12 +78,12 @@ describe("buildHomeStaffLists", () => {
       ],
       own: [own({})],
     });
-    expect(result.requests.map((row) => row.title)).toEqual([
+    expect(result.asks.map((row) => row.title)).toEqual([
       "Maria S. asks you to cover",
       "Jordan Lee asks to swap",
-      "Swap Fri, Dec 11 · Day Shift",
     ]);
-    expect(result.requests[1].meta).toBe("Wed, Dec 9 · Day Shift · 7:00 AM - 3:00 PM");
+    expect(result.asks[1].meta).toBe("Wed, Dec 9 · Day Shift · 7:00 AM - 3:00 PM");
+    expect(result.requests.map((row) => row.title)).toEqual(["Swap Fri, Dec 11 · Day Shift"]);
   });
 
   it("says who each of your requests waits on", () => {

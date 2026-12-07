@@ -23,7 +23,6 @@ import {
 } from "@/components/shift-requests/approval-draft-warning";
 import { describeCancelRequestConfirmation } from "@/components/shift-requests/cancel-request-copy";
 import ProgressBar from "@/components/ProgressBar";
-import { formatDateKey } from "@/lib/utils";
 import { joinShiftJobSegmentNames } from "@/lib/shift-job-segments";
 import { joinAssignmentNames } from "@/lib/assignable-shifts";
 import { absenceStripeFill } from "@/lib/absence-stripes";
@@ -92,15 +91,6 @@ interface ShiftRequestBoardProps {
 }
 
 type Tab = "available" | "mine" | "approval" | "history";
-
-const HISTORY_DEFAULT_DAYS = 30;
-
-function isoDateDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  // The viewer's own day: toISOString gave UTC's, a day ahead every US evening.
-  return formatDateKey(d);
-}
 
 function formatResolvedAt(value: string): string {
   return new Date(value).toLocaleString("en-US", {
@@ -200,7 +190,8 @@ export default function ShiftRequestBoard({
   // Laura ask for in March" without paging through everything since launch.
   // Anyone else gets their own: the route scopes them to requests they made
   // or were asked to take, and `filterRequestHistory` holds to that too.
-  const [historyFrom, setHistoryFrom] = useState(() => isoDateDaysAgo(HISTORY_DEFAULT_DAYS));
+  // Every decided request, whenever it was, until a date range narrows it.
+  const [historyFrom, setHistoryFrom] = useState("");
   const [historyTo, setHistoryTo] = useState("");
   const [historyType, setHistoryType] = useState<ShiftRequestType | "all">("all");
   const [historyStatus, setHistoryStatus] = useState<ShiftRequestStatus | "all">("all");
@@ -256,16 +247,24 @@ export default function ShiftRequestBoard({
   });
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
   const [runningConfirmationKey, setRunningConfirmationKey] = useState<string | null>(null);
-  const managerQueue = [...(approvalQueue ?? pendingApproval)].sort((left, right) => {
-    const statusPriority = (status: ShiftRequestStatus) =>
-      status === "pending_approval" ? 0 : status === "open" ? 1 : 2;
-    const byStatus = statusPriority(left.status) - statusPriority(right.status);
-    if (byStatus !== 0) {
-      return byStatus;
-    }
+  // Requests you made or were asked to answer are yours: they sit in My
+  // requests, not in the queue a manager works through.
+  const managerQueue = (approvalQueue ?? pendingApproval)
+    .filter(
+      (request) =>
+        currentEmpId == null ||
+        (request.requesterEmpId !== currentEmpId && request.targetEmpId !== currentEmpId),
+    )
+    .sort((left, right) => {
+      const statusPriority = (status: ShiftRequestStatus) =>
+        status === "pending_approval" ? 0 : status === "open" ? 1 : 2;
+      const byStatus = statusPriority(left.status) - statusPriority(right.status);
+      if (byStatus !== 0) {
+        return byStatus;
+      }
 
-    return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
-  });
+      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+    });
   const hasRunningAction = runningConfirmationKey != null;
 
   async function confirmPendingAction() {
