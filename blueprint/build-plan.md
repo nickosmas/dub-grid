@@ -1462,7 +1462,7 @@
   - [x] 63d. **Mobile** - the Alerts screen gets the same grouped list and
         dot, and the header bell counts what's new. Its Home tab badge was
         removed (fix/no-tab-bar-badges, 2026-12-06).
-- [ ] 64. **Day on the Schedule** - the web Schedule's view picker gains
+- [x] 64. **Day on the Schedule** - the web Schedule's view picker gains
       Day (Day, 1 Week, 2 Weeks, Month): a timeline of who works one day
       across every focus area, stepping a day at a time, for everyone who
       can see the Schedule (staff see only what's published). It starts at
@@ -1475,7 +1475,7 @@
       Design: "Working today on web Home" canvas, board B3.
   - [x] 64a. **Day timeline** - Day in the view picker, the read-only
         timeline, and "See who's working today" on the managers' Home.
-  - [ ] 64b. **Added open shifts** - Add open shifts on each area in Day
+  - [x] 64b. **Added open shifts** - Add open shifts on each area in Day
         (shift, job, how many up to 10) puts them in the draft: the day
         needs that many more in the area, so they show as open shifts
         wherever coverage gaps do and close as anyone is scheduled into

@@ -399,6 +399,9 @@ function createServiceClientForSchedule(
       throw new Error(`Unexpected table ${table}`);
     }),
     rpc: vi.fn((fn: string) => {
+      if (fn === "day_staffing_needs_in_range") {
+        return createThenableQuery({ data: [], error: null });
+      }
       throw new Error(`Unexpected rpc ${fn}`);
     }),
   };
@@ -546,6 +549,8 @@ function createServiceClientForOpenShifts(options?: {
   shiftsWithoutJobOff?: boolean;
   /** Archives the gap's job. */
   jobArchived?: boolean;
+  /** Rows `day_staffing_needs_in_range` answers with (item 64b). */
+  staffingNeeds?: unknown[];
 }) {
   const assignments = [
     {
@@ -713,6 +718,9 @@ function createServiceClientForOpenShifts(options?: {
       throw new Error(`Unexpected table ${table}`);
     }),
     rpc: vi.fn((fn: string) => {
+      if (fn === "day_staffing_needs_in_range") {
+        return createThenableQuery({ data: options?.staffingNeeds ?? [], error: null });
+      }
       throw new Error(`Unexpected rpc ${fn}`);
     }),
   };
@@ -2213,6 +2221,44 @@ describe("fetchMobileOpenShifts", () => {
         canVolunteer: false,
         volunteerBlockReason: "You do not meet the eligibility requirements for this shift.",
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens a published added open shift where no weekly requirement asks for staff", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-04-15T18:00:00.000Z"));
+    const need = {
+      focus_area_id: 12,
+      shift_id: 101,
+      job_id: 91,
+      date: "2026-04-16",
+      needed: 1,
+      draft_needed: null,
+    };
+    const ask = (staffingNeeds: unknown[], includeDrafts?: boolean) =>
+      fetchMobileOpenShifts(
+        createServiceClientForOpenShifts({ minStaff: 0, staffingNeeds }) as never,
+        {
+          orgId: "org-1",
+          showAll: true,
+          includeDrafts,
+          startDate: "2026-04-16",
+          endDate: "2026-04-16",
+          timeZone: "America/Los_Angeles",
+        },
+      );
+
+    try {
+      expect(await ask([])).toEqual([]);
+      expect(await ask([need])).toMatchObject([
+        { id: expect.stringMatching(/^coverage_gap_12_.+_2026-04-16$/) },
+      ]);
+      // A need nobody has published yet waits for the draft's viewers.
+      const drafted = { ...need, needed: null, draft_needed: 2 };
+      expect(await ask([drafted], false)).toEqual([]);
+      expect(await ask([drafted], true)).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }

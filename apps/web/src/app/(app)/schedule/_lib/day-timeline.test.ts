@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DayTimelineOpenShift } from "./day-timeline";
 import {
   buildDayTimeline,
   dayTimelineTicks,
@@ -199,6 +200,68 @@ describe("buildDayTimeline", () => {
     expect(rows[1].bars[0].label).toBe("Open Evening shift · Ana Ruiz called off");
     expect(model.areas[0].headcount).toBe(1);
     expect(model.openShiftCount).toBe(1);
+  });
+
+  /** The label of a lone open shift whose shift has the given name. */
+  function openShiftRow(openShift: DayTimelineOpenShift, shiftName: string): string {
+    const base = input({}, { openShifts: [openShift] });
+    const shifts = new Map(base.shifts);
+    shifts.set(DAY_SHIFT, { ...shifts.get(DAY_SHIFT)!, name: shiftName });
+    return buildDayTimeline({ ...base, shifts }).areas[0].rows[0].bars[0].label;
+  }
+
+  it("lists an area nobody works only for someone who can add open shifts to it", () => {
+    expect(buildDayTimeline(input({})).areas).toEqual([]);
+    expect(
+      buildDayTimeline({ ...input({}), listEveryArea: true }).areas.map((area) => [
+        area.name,
+        area.rows.length,
+      ]),
+    ).toEqual(input({}).focusAreas.map((area) => [area.name, 0]));
+  });
+
+  it("splits an open shift the draft adds to, and lets Remove take back an added one", () => {
+    const openShift = {
+      id: "o1",
+      date: "2026-12-06",
+      focusAreaId: NURSING,
+      shiftIds: [DAY_SHIFT],
+      jobIds: [DEFAULT_JOB],
+      customStartTime: null,
+      customEndTime: null,
+      needed: 3,
+    };
+    const split = buildDayTimeline(
+      input({}, { openShifts: [{ ...openShift, added: { unpublished: 2, removable: 2 } }] }),
+    ).areas[0];
+    expect(split.focusAreaId).toBe(NURSING);
+    expect(
+      split.rows.map((row) => [row.bars[0].label, row.bars[0].draft, row.removable !== null]),
+    ).toEqual([
+      ["Open Day shift", null, false],
+      ["Open Day shift · 2 needed · Not published", "new", true],
+    ]);
+    expect(split.rows[1].removable).toEqual({
+      focusAreaId: NURSING,
+      shiftId: DAY_SHIFT,
+      jobId: DEFAULT_JOB,
+    });
+
+    // Published already: one row, and Remove drafts taking one back.
+    const published = buildDayTimeline(
+      input({}, { openShifts: [{ ...openShift, added: { unpublished: 0, removable: 1 } }] }),
+    );
+    expect(
+      published.areas[0].rows.map((row) => [row.bars[0].label, row.removable != null]),
+    ).toEqual([["Open Day shift · 3 needed", true]]);
+    expect(published.openShiftCount).toBe(3);
+
+    // A shift named "... Shift" isn't called a shift twice.
+    expect(openShiftRow({ ...openShift, needed: 1 }, "Evening Shift")).toBe("Open Evening Shift");
+
+    // A weekly requirement's gap has nothing to take back.
+    const weekly = buildDayTimeline(input({}, { openShifts: [openShift] }));
+    expect(weekly.areas[0].rows[0].removable).toBeNull();
   });
 
   it("counts who is on duty now and fades what's over, on today", () => {

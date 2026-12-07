@@ -28,6 +28,7 @@ type OrgRealtimeTable =
   | "schedule_cell_snapshots"
   | "schedule_cell_segments"
   | "schedule_notes"
+  | "day_staffing_needs"
   | "profile_change_requests"
   | "invitations"
   | "recurring_shifts"
@@ -53,6 +54,7 @@ const ORG_FILTER_TABLES: OrgRealtimeTable[] = [
   "schedule_cell_snapshots",
   "schedule_cell_segments",
   "schedule_notes",
+  "day_staffing_needs",
   "subscriptions",
   "profile_change_requests",
   "invitations",
@@ -62,12 +64,13 @@ const ORG_FILTER_TABLES: OrgRealtimeTable[] = [
   "role_change_log",
 ];
 
-/** What the drafts topic carries: draft cells, snapshots and notes (140). */
+/** What the drafts topic carries: draft cells, snapshots, notes (140) and needs (161). */
 const DRAFT_TABLES: OrgRealtimeTable[] = [
   "schedule_cells",
   "schedule_cell_snapshots",
   "schedule_cell_segments",
   "schedule_notes",
+  "day_staffing_needs",
 ];
 
 export function getOrgRealtimeInvalidationKeys(
@@ -152,6 +155,8 @@ export function getOrgRealtimeInvalidationKeys(
       return uniqueKeys([queryKeys.shifts.all(orgId), queryKeys.shiftRequests.all(orgId)]);
     case "schedule_notes":
       return uniqueKeys([queryKeys.shifts.all(orgId)]);
+    case "day_staffing_needs":
+      return uniqueKeys([queryKeys.shifts.needsAll(orgId)]);
     case "profile_change_requests":
       return uniqueKeys([queryKeys.org.peopleChangeRequests(orgId, "pending")]);
     case "invitations":

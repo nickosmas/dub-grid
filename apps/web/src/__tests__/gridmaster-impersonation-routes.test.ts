@@ -18,6 +18,7 @@ const READS = new Set([
   "fetchCorrections",
   "fetchMyCorrectedDates",
   "fetchCalloffOpenShifts",
+  "fetchDayStaffingNeeds",
   "getScheduleLastViewed",
   "updateScheduleLastViewed",
   "fetchRecurringShifts",
