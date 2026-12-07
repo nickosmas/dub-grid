@@ -234,9 +234,26 @@ test.describe("home: an approved pickup beside a shift you already have", () => 
 
   test("tags only the picked-up shift", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "The seeded day is set up once, for chromium.");
+    expect(fx).not.toBeNull();
     test.setTimeout(90_000);
     await loginAsQaSuperAdmin(page, QA_CALM_HAVEN_ORIGIN);
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/dashboard`);
+
+    // Other specs can give this account a shift today, so the card may open
+    // there: open tomorrow's day from the week list, a period on if needed.
+    const dayLabel = new Date(`${fx!.day}T00:00:00Z`).toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+    const sideCard = page.getByTestId("home-side-card");
+    const dayRow = sideCard.getByRole("button", { name: new RegExp(`^${dayLabel}\\b`) });
+    await expect(sideCard).toBeVisible({ timeout: 30_000 });
+    if ((await dayRow.count()) === 0) {
+      await sideCard.getByRole("button", { name: "Go to next period" }).click();
+    }
+    await dayRow.first().click();
 
     const sections = page.getByTestId("home-shift-card").getByTestId("home-shift-card-section");
     await expect(sections).toHaveCount(2, { timeout: 30_000 });
