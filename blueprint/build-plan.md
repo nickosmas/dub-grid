@@ -1489,15 +1489,16 @@
       only, and editing one of two shifts marks only that one. Days still
       read as Before and After where people read days (What changed,
       alerts). Built before 64b (owner, 2026-12-07). Migrations 159 and 160.
-  - [ ] 65a. **Shift keys** - each shift gets a lasting key, assigned where
+  - [x] 65a. **Shift keys** - each shift gets a lasting key, assigned where
         every save goes through and carried by publish, requests and
         approvals; editors send the key of the shift they edit; pairing
         shifts compares keys first. Migration 159.
-  - [ ] 65b. **Per-shift change records** - publish, approvals and leaving
+  - [x] 65b. **Per-shift change records** - publish, approvals and leaving
         the grid record one change per shift or absence, with the day's
         Before and After beside it; history is split once; the server
-        returns per-shift changes. Migration 160.
-  - [ ] 65c. **Every surface reads per shift** - web Home and its week, the
-        grid's chips and the shift panel, Publish History, activity,
+        returns per-shift changes; the web Home card and week tag only the
+        shift a request moved. Migration 160.
+  - [ ] 65c. **Every surface reads per shift** - the grid's chips and the
+        shift panel, Publish History, activity,
         alerts and email, the mobile API and app; docs and one end-to-end
         check.
