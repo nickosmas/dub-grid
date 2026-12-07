@@ -167,6 +167,26 @@ export function PublishedChangeCard({
   );
 }
 
+/** How one of the day's shifts came to its person through an approved request. */
+export function RequestResultCard({
+  shiftName,
+  lines,
+}: {
+  /** Named only on a day with more than one shift. */
+  shiftName: string | null;
+  lines: { title: string; approvedLine: string };
+}) {
+  return (
+    <div data-shift-request-result style={{ ...statusCard, marginBottom: 16 }}>
+      <StatusHeading
+        title={shiftName ? `${shiftName}: ${lines.title}` : lines.title}
+        detail={lines.approvedLine}
+        dotColor="var(--dg-color-text-muted)"
+      />
+    </div>
+  );
+}
+
 function ChangeCard({
   data,
   title,

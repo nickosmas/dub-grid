@@ -213,6 +213,8 @@ import {
   sharedShiftFocusAreasById,
   capitalizeFirst,
   pluralLabelNoun,
+  describeShiftRequestResult,
+  type ShiftRequestResultLines,
 } from "@dubgrid/domain";
 import { planAbsenceRunRemoval } from "./_lib/absence-run-removal";
 import {
@@ -278,6 +280,7 @@ import {
   fetchCalloffOpenShifts,
   fetchPublishedDateRanges,
   fetchRecentPublishHistory,
+  fetchShiftRequestResults,
   fetchRecurringShifts,
   fetchJobPreferences,
   fetchShiftPreferences,
@@ -1149,6 +1152,39 @@ function SchedulerContent({
       endDateKey: formatDateKey(currentPublishWindow.endDate),
     }),
     [currentPublishWindow.endDate, currentPublishWindow.startDate],
+  );
+
+  // How each shift on screen came to its person through an approved request.
+  // Always shown, unlike Highlight changes: it explains whose shift it is.
+  // Under shifts.all, so an approval's realtime invalidation refreshes it.
+  const requestResultsQuery = useQuery({
+    queryKey: [
+      ...queryKeys.shifts.all(org?.id ?? ""),
+      "request-results",
+      publishWindowDateRange.startDateKey,
+      publishWindowDateRange.endDateKey,
+    ],
+    queryFn: () =>
+      fetchShiftRequestResults(org!.id, {
+        startDate: publishWindowDateRange.startDateKey,
+        endDate: publishWindowDateRange.endDateKey,
+      }),
+    enabled: Boolean(org?.id),
+  });
+  const requestResultLinesByShift = useMemo(() => {
+    const lines = new Map<string, ShiftRequestResultLines>();
+    for (const result of requestResultsQuery.data ?? []) {
+      lines.set(
+        `${result.employeeId}_${result.shiftKey}`,
+        describeShiftRequestResult(result, orgTimeZone),
+      );
+    }
+    return lines;
+  }, [orgTimeZone, requestResultsQuery.data]);
+  const requestResultForShift = useCallback(
+    (empId: string, shiftKey: string | null | undefined): ShiftRequestResultLines | null =>
+      shiftKey ? (requestResultLinesByShift.get(`${empId}_${shiftKey}`) ?? null) : null,
+    [requestResultLinesByShift],
   );
 
   // Breakdown for the currently visible publish window — drives the yellow
@@ -3696,6 +3732,7 @@ function SchedulerContent({
         jobId: segment.jobId,
         position: segment.position ?? index,
         isMentored: segment.isMentored ?? false,
+        shiftKey: segment.shiftKey ?? null,
       }));
     },
     [shifts],
@@ -9387,6 +9424,7 @@ function SchedulerContent({
           publishedRestOfDayAbsenceTypeIdForKey,
           publishDiffForKey: publishDiffKindForKey,
           publishedMetadataForKey,
+          requestResultForShift,
           createdByNameForKey: canRenderAuthorNames ? createdByNameForKey : undefined,
           absenceTypeIdForKey,
           activeRequestForKey,
@@ -9446,6 +9484,7 @@ function SchedulerContent({
       publishedRestOfDayAbsenceTypeIdForKey,
       publishDiffKindForKey,
       publishedMetadataForKey,
+      requestResultForShift,
       canRenderAuthorNames,
       createdByNameForKey,
       absenceTypeIdForKey,
@@ -10449,6 +10488,7 @@ function SchedulerContent({
                 noteMarksForKey={noteMarksForKey}
                 canSeeDrafts={canEditShifts}
                 activeRequestForKey={activeRequestForKey}
+                requestResultForShift={requestResultForShift}
                 awayRanges={awayRanges}
                 dayOffAbsenceTypeId={dayOffAbsenceTypeId}
                 compact={isMobile}
@@ -10972,6 +11012,7 @@ function SchedulerContent({
               currentShift={panelCurrentShift}
               currentAssignmentIds={panelCurrentAssignmentIds}
               currentSegments={panelShiftEntry?.segments ?? []}
+              requestResultForShift={requestResultForShift}
               assignments={panelAssignments}
               shiftCategories={shiftCategories}
               jobs={jobs}

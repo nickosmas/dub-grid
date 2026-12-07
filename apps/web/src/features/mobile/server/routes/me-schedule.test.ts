@@ -15,6 +15,12 @@ vi.mock("@/features/mobile/server", () => ({
   resolveMobileDateRange,
 }));
 
+const fetchMobileRequestResults = vi.fn(async () => []);
+vi.mock("@/features/mobile/server/request-results", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/mobile/server/request-results")>()),
+  fetchMobileRequestResults,
+}));
+
 describe("mobile me-schedule route", () => {
   beforeEach(() => {
     vi.clearAllMocks();

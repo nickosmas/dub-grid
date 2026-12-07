@@ -6,12 +6,22 @@ const fetchMobileScheduleNotes = vi.fn(async () => []);
 const resolveMobileDateRange = vi.fn();
 
 const fetchMobileHiddenPeople = vi.fn(async (..._args: unknown[]) => [] as string[]);
+const fetchLinkedEmployeeForUser = vi.fn(
+  async (..._args: unknown[]) => null as { id: string } | null,
+);
 vi.mock("@/features/mobile/server", () => ({
   requireMobileAuth,
+  fetchLinkedEmployeeForUser: (...args: unknown[]) => fetchLinkedEmployeeForUser(...args),
   fetchMobileHiddenPeople: (...args: unknown[]) => fetchMobileHiddenPeople(...args),
   fetchMobileScheduleEntries,
   fetchMobileScheduleNotes,
   resolveMobileDateRange,
+}));
+
+const fetchMobileRequestResults = vi.fn(async (..._args: unknown[]) => []);
+vi.mock("@/features/mobile/server/request-results", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/mobile/server/request-results")>()),
+  fetchMobileRequestResults,
 }));
 
 describe("mobile org-schedule route", () => {
@@ -119,6 +129,8 @@ describe("mobile org-schedule route", () => {
       },
     ]);
 
+    fetchLinkedEmployeeForUser.mockResolvedValueOnce({ id: "own-employee" });
+
     const { GET } = await import("./org-schedule");
     const response = await GET({
       nextUrl: new URL("http://localhost/api/mobile/v1/org/schedule"),
@@ -146,6 +158,12 @@ describe("mobile org-schedule route", () => {
         endDate: "2026-04-22",
       },
     );
+    // Staff read how only their own shifts came to them.
+    expect(fetchMobileRequestResults).toHaveBeenCalledWith(expect.anything(), "own-employee", {
+      startDate: "2026-04-16",
+      endDate: "2026-04-22",
+    });
+    expect(payload.entries[0].requestResults).toEqual([]);
     expect(payload.entries).toHaveLength(1);
     expect(payload.range).toEqual({
       startDate: "2026-04-16",
@@ -176,6 +194,12 @@ describe("mobile org-schedule route", () => {
     } as never);
 
     expect(response.status).toBe(200);
+    // Editors read every shift's story.
+    expect(fetchMobileRequestResults).toHaveBeenCalledWith(expect.anything(), null, {
+      startDate: "2026-04-16",
+      endDate: "2026-04-22",
+    });
+    expect(fetchLinkedEmployeeForUser).not.toHaveBeenCalled();
     expect(fetchMobileScheduleEntries).toHaveBeenCalledWith(
       {},
       {

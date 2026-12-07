@@ -31,7 +31,12 @@ import { MaybeHint } from "@/components/ui/hint";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NumericBadge } from "@/components/ui/numeric-badge";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { formatReturnDate, shiftDisplayName, type StatusMarkKind } from "@dubgrid/domain";
+import {
+  formatReturnDate,
+  shiftDisplayName,
+  type ShiftRequestResultLines,
+  type StatusMarkKind,
+} from "@dubgrid/domain";
 import { StatusMarkIcon } from "@/components/staff-detail/StatusMarkIcon";
 import {
   formatShiftChangeHours,
@@ -311,6 +316,11 @@ interface LegacyScheduleGridProps {
     empId: string,
     date: Date,
   ) => { publishedAt: string; publishedBy: string | null; timeZone?: string | null } | null;
+  /** How a shift came to its person through an approved request, worded; shown whatever the toggle. */
+  requestResultForShift?: (
+    empId: string,
+    shiftKey: string | null | undefined,
+  ) => ShiftRequestResultLines | null;
   /** Set of cell keys (empId_date) that were recently published since user's last view */
   /** Purely informational: who else currently has each cell open. Never blocks. */
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
@@ -440,6 +450,11 @@ interface SectionBlockProps {
     empId: string,
     date: Date,
   ) => { publishedAt: string; publishedBy: string | null; timeZone?: string | null } | null;
+  /** How a shift came to its person through an approved request, worded; shown whatever the toggle. */
+  requestResultForShift?: (
+    empId: string,
+    shiftKey: string | null | undefined,
+  ) => ShiftRequestResultLines | null;
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   /** Purely informational: who else currently has each cell open. Never blocks. */
@@ -742,6 +757,7 @@ const CELL_READ_KEYS = new Set<keyof SectionBlockProps>([
   "publishedRestOfDayAbsenceTypeIdForKey",
   "publishDiffForKey",
   "publishedMetadataForKey",
+  "requestResultForShift",
   "createdByNameForKey",
   "absenceTypeIdForKey",
   "activeRequestForKey",
@@ -797,6 +813,7 @@ function readSectionCell(props: SectionBlockProps, empId: string, date: Date): u
     publishedMetadata,
     publisherName(publishDiff?.publishedBy),
     publisherName(publishedMetadata?.publishedBy),
+    segments.map((segment) => props.requestResultForShift?.(empId, segment.shiftKey)),
     props.createdByNameForKey?.(empId, date),
     props.absenceTypeIdForKey?.(empId, date),
     props.activeRequestForKey?.(empId, date),
@@ -891,6 +908,7 @@ const SectionBlock = memo(function SectionBlock({
   publishedRestOfDayAbsenceTypeIdForKey,
   publishDiffForKey,
   publishedMetadataForKey,
+  requestResultForShift,
   certifications,
   orgRoles,
   cellEditors,
@@ -1235,18 +1253,28 @@ const SectionBlock = memo(function SectionBlock({
         const category = categoryById.get(categoryId);
         return {
           categoryId,
-          // A guest's shift from another area can share this section's shift name.
-          label: category
-            ? shiftDisplayName(
-                category,
-                shiftCategories,
-                (id) => focusAreas.find((fa) => fa.id === id)?.name,
-              )
-            : `Category ${categoryId}`,
+          // The section's heading already names its own area; only a guest's
+          // shift from another area that shares a name needs its area.
+          label: !category
+            ? `Category ${categoryId}`
+            : category.focusAreaId != null && category.focusAreaId === sectionFocusArea?.id
+              ? category.name
+              : shiftDisplayName(
+                  category,
+                  shiftCategories,
+                  (id) => focusAreas.find((fa) => fa.id === id)?.name,
+                ),
           counts,
         };
       });
-  }, [dailyTotals, categoryById, weekDates.length, shiftCategories, focusAreas]);
+  }, [
+    dailyTotals,
+    categoryById,
+    weekDates.length,
+    shiftCategories,
+    focusAreas,
+    sectionFocusArea?.id,
+  ]);
 
   const hasAnyTotals = totalRows.length > 0;
 
@@ -2389,10 +2417,17 @@ const SectionBlock = memo(function SectionBlock({
                               verb: approvalOutcome ? "Approved" : "Published",
                             })
                           : null;
+                        // A shift that says how it was got already names the
+                        // approval, so the day-level line would only repeat it.
+                        const cellNamesItsRequest = cellSegments.some(
+                          (segment) => requestResultForShift?.(emp.id, segment.shiftKey) != null,
+                        );
                         const publicationLabel =
-                          approvalOutcome && publishedLine
-                            ? `${approvalOutcome.title}\n${publishedLine}`
-                            : publishedLine;
+                          approvalOutcome && cellNamesItsRequest
+                            ? null
+                            : approvalOutcome && publishedLine
+                              ? `${approvalOutcome.title}\n${publishedLine}`
+                              : publishedLine;
                         const publicationTimeZone = publishedMetadata?.timeZone ?? null;
                         const showsPublishDiff = !!(showPublishDiffOverlay && publishDiff);
                         const publishedLabel = publishedLabelForKey?.(emp.id, date) ?? null;
@@ -2601,6 +2636,11 @@ const SectionBlock = memo(function SectionBlock({
                                 // An absence beside the shift is why its times differ.
                                 isCustomTime: !!customTime && !restOfDayAbsenceName,
                                 isMentored: cellSegments[entryIndex]?.isMentored ?? false,
+                                requestResult:
+                                  requestResultForShift?.(
+                                    emp.id,
+                                    cellSegments[entryIndex]?.shiftKey,
+                                  ) ?? null,
                                 requestWaitingOn:
                                   cellCodeIds.length > 1
                                     ? (activeRequest?.requests.find((line) =>
@@ -5176,6 +5216,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   publishedRestOfDayAbsenceTypeIdForKey,
   publishDiffForKey,
   publishedMetadataForKey,
+  requestResultForShift,
   cellEditors,
   avatarColorByUserId,
   showAudit,
@@ -5660,6 +5701,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     publishedRestOfDayAbsenceTypeIdForKey={publishedRestOfDayAbsenceTypeIdForKey}
                     publishDiffForKey={publishDiffForKey}
                     publishedMetadataForKey={publishedMetadataForKey}
+                    requestResultForShift={requestResultForShift}
                     certifications={certifications}
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
@@ -5910,6 +5952,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           }
           publishDiffForKey={model.accessors.publishDiffForKey}
           publishedMetadataForKey={model.accessors.publishedMetadataForKey}
+          requestResultForShift={model.accessors.requestResultForShift}
           cellEditors={model.cellEditors}
           avatarColorByUserId={model.avatarColorByUserId}
           showAudit={model.options.showAudit}
