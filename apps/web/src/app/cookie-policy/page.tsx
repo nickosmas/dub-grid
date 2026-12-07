@@ -62,7 +62,7 @@ export default function CookiePolicyPage() {
             textDecoration: "none",
           }}
         >
-          &larr; Back to DubGrid
+          Back to DubGrid
         </Link>
 
         <h1

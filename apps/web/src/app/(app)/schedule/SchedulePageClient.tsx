@@ -346,7 +346,6 @@ import ShiftContextMenu, {
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Modal from "@/components/Modal";
 import CustomSelect from "@/components/CustomSelect";
-import MobileDayView from "@/components/MobileDayView";
 import DayTimeline from "./_components/DayTimeline";
 import { useMediaQuery, MOBILE, AUTO_ONE_WEEK } from "@/hooks";
 import { useSetMobileSubNav, SubNavItem } from "@/components/MobileSubNavContext";
@@ -2433,11 +2432,11 @@ function SchedulerContent({
   // it cannot, and both used to render the control anyway — it flipped state
   // and nothing changed, which reads as a dead button (build plan items 27
   // and 31):
-  //  - only the desktop week/2-week grid renders the overlay. MonthView and
-  //    MobileDayView take no publish-diff props at all.
+  //  - only the week/2-week grid renders the overlay. MonthView takes no
+  //    publish-diff props at all.
   //  - a publish whose recorded changes are all outside the window (or which
   //    recorded none) has nothing to paint.
-  const publishDiffRenderable = spanWeeks !== "month" && !isMobile;
+  const publishDiffRenderable = spanWeeks !== "month";
   const publishChangeTotal =
     publishChangeCounts.newShifts +
     publishChangeCounts.modifiedShifts +
@@ -10137,7 +10136,7 @@ function SchedulerContent({
             </div>
           </div>
 
-          <div style={{ padding: isMobile ? "8px 0" : "16px 16px" }}>
+          <div style={{ padding: isMobile ? "8px 12px" : "16px 16px" }}>
             {scheduleLoadFailed && (
               <EmptyState
                 heading="We couldn't load the schedule"
@@ -10177,38 +10176,6 @@ function SchedulerContent({
               />
             )}
 
-            {/* Mobile Day View */}
-            {spanWeeks !== "month" && isMobile && !hideScheduleGrid && (
-              <MobileDayView
-                filteredEmployees={filteredEmployees}
-                allEmployees={employees}
-                dates={dates.slice(0, 7)}
-                shiftForKey={shiftForKey}
-                assignmentIdsForKey={assignmentIdsForKey}
-                getShiftStyle={getShiftStyle}
-                handleCellClick={handleCellClick}
-                todayKey={todayKey}
-                focusAreas={focusAreas}
-                assignments={assignments}
-                shiftCategories={shiftCategories}
-                indicatorTypes={indicatorTypes}
-                certifications={certifications}
-                orgRoles={orgRoles}
-                isCellInteractive={canEditShifts || canEditNotes || !!currentEmpId}
-                canOpenCell={canOpenCell}
-                noteMarksForKey={noteMarksForKey}
-                activeFocusArea={activeFocusArea}
-                draftKindForKey={draftKindForKey}
-                shiftDisplayMode={org?.shiftDisplayMode}
-                absenceTypeIdForKey={absenceTypeIdForKey}
-                restOfDayAbsenceTypeIdForKey={restOfDayAbsenceTypeIdForKey}
-                restOfDayAbsenceLayoutForKey={restOfDayAbsenceLayoutForKey}
-                absenceTypeMap={absenceTypeObjectMap}
-                highlightEmpIds={searchMatchedEmployeeIds}
-                highlightScrollKey={normalizedStaffSearch || undefined}
-              />
-            )}
-
             {dayViewActive && dayViewDate && !hideScheduleGrid && (
               <DayTimeline
                 dateKey={formatDateKey(dayViewDate)}
@@ -10227,8 +10194,8 @@ function SchedulerContent({
               />
             )}
 
-            {/* Desktop/Tablet Grid */}
-            {spanWeeks !== "month" && !isMobile && !dayViewActive && !hideScheduleGrid && (
+            {/* On a phone too: the grid scrolls sideways rather than becoming a list. */}
+            {spanWeeks !== "month" && !dayViewActive && !hideScheduleGrid && (
               <div data-tour="schedule-grid">
                 <ScheduleGrid
                   model={scheduleGridModel}

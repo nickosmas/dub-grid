@@ -526,9 +526,14 @@ function HomeBand(props: HomeSideCardProps) {
   const strip = useRef<HTMLUListElement>(null);
   const todayKey = props.rows.find((row) => row.isToday)?.key;
   useEffect(() => {
-    const today = strip.current?.querySelector<HTMLElement>('[data-today="true"]');
-    if (today && strip.current) {
-      strip.current.scrollLeft = Math.max(0, today.offsetLeft - 8);
+    const list = strip.current;
+    const today = list?.querySelector<HTMLElement>('[data-today="true"]');
+    if (today && list) {
+      // Measured against the strip itself: offsetLeft counts from the band, which put
+      // today's tile under the band's edge.
+      const inset = parseFloat(getComputedStyle(list).paddingLeft) || 0;
+      const shift = today.getBoundingClientRect().left - list.getBoundingClientRect().left - inset;
+      list.scrollLeft = Math.max(0, list.scrollLeft + shift);
     }
   }, [todayKey]);
   return (
