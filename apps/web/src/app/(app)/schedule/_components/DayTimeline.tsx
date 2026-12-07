@@ -875,6 +875,11 @@ interface DayTimelineProps {
   openShiftAdditions?: ReadonlyMap<string, { unpublished: number; removable: number }>;
   onAddOpenShifts?: (focusAreaId: number) => void;
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+  /** How a shift came to its person through an approved request, worded. */
+  requestResultForShift?: (
+    empId: string,
+    shiftKey: string | null | undefined,
+  ) => { title: string; approvedLine: string } | null;
 }
 
 const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);
@@ -1018,6 +1023,7 @@ export default function DayTimeline({
   openShiftAdditions,
   onAddOpenShifts,
   onRemoveOpenShift,
+  requestResultForShift,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -1067,6 +1073,9 @@ export default function DayTimeline({
             return type ? [{ name: type.name, color: type.color }] : [];
           });
         },
+        requestResultFor: requestResultForShift
+          ? (employeeId, segment) => requestResultForShift(employeeId, segment.shiftKey)
+          : undefined,
         requestsFor: canSeeDrafts
           ? (employeeId, key) => dayRequests(activeRequestForKey(employeeId, dateOf(key)))
           : undefined,
@@ -1120,6 +1129,7 @@ export default function DayTimeline({
       openShifts,
       people,
       personById,
+      requestResultForShift,
       shiftCategories,
       shiftNames,
       shifts,

@@ -106,6 +106,7 @@ import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import {
   CorrectedDayCard,
   PublishedChangeCard,
+  RequestResultCard,
   RequestCard,
   ShiftPanelView,
   type PanelRequestCard,
@@ -157,6 +158,11 @@ interface ShiftEditPanelProps {
   currentShift: string | null;
   currentAssignmentIds?: number[];
   currentSegments?: ShiftJobSegment[];
+  /** How a shift came to its person through an approved request, worded. */
+  requestResultForShift?: (
+    empId: string,
+    shiftKey: string | null | undefined,
+  ) => { title: string; approvedLine: string } | null;
   assignments: AssignmentDefinition[];
   /** Shift categories — used to compute time bounds for custom time validation. */
   shiftCategories?: ShiftCategory[];
@@ -505,6 +511,7 @@ export default function ShiftEditPanel({
   currentShift,
   currentAssignmentIds = [],
   currentSegments = [],
+  requestResultForShift,
   assignments,
   shiftCategories = [],
   jobs = [],
@@ -892,6 +899,22 @@ export default function ShiftEditPanel({
     assignableShiftDisplayMap,
     absenceTypes,
   ]);
+  const requestResults =
+    empId && requestResultForShift
+      ? currentSegments.flatMap((segment) => {
+          const lines = requestResultForShift(empId, segment.shiftKey);
+          return lines
+            ? [
+                {
+                  key: segment.shiftKey ?? "",
+                  shiftName:
+                    currentSegments.length > 1 ? (segment.shiftName ?? segment.label) : null,
+                  lines,
+                },
+              ]
+            : [];
+        })
+      : [];
   // An approved request's chip names what it did (57c); a draft still outranks it.
   const approvalOutcome = shownPublishChange?.approvalOutcome ?? null;
   const pillChangeBadges =
@@ -4930,14 +4953,19 @@ export default function ShiftEditPanel({
               }
             />
           ))}
-          {publishedChangeLabel && (
-            <PublishedChangeCard
-              change={publishedChangeView}
-              notes={publishedChangeNotes}
-              publication={publishedChangeLabel}
-              approvalTitle={shownPublishChange?.approvalOutcome?.title}
-            />
-          )}
+          {requestResults.map((result) => (
+            <RequestResultCard key={result.key} shiftName={result.shiftName} lines={result.lines} />
+          ))}
+          {/* An approval the shifts already name would only repeat itself. */}
+          {publishedChangeLabel &&
+            !(shownPublishChange?.approvalOutcome && requestResults.length > 0) && (
+              <PublishedChangeCard
+                change={publishedChangeView}
+                notes={publishedChangeNotes}
+                publication={publishedChangeLabel}
+                approvalTitle={shownPublishChange?.approvalOutcome?.title}
+              />
+            )}
           {pastDayNotice && (
             <p
               data-past-day-notice

@@ -5,6 +5,7 @@ import React, { useRef, useState } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import type { RequestWaitingOn } from "@/types";
 import { RequestDot } from "./badges";
 
@@ -17,6 +18,8 @@ export type ShiftDetailEntry = {
   isMentored: boolean;
   /** On a day with two shifts, who acts next on a waiting request about this one. */
   requestWaitingOn?: RequestWaitingOn | null;
+  /** How the shift came to its person through an approved request, worded. */
+  requestResult?: ShiftRequestResultLines | null;
 };
 
 /** The waiting requests a card describes, each already worded. */
@@ -185,6 +188,7 @@ export function ShiftDetailHoverCard({
               {entries.map((entry, index) => (
                 <div
                   key={`${entry.label}-${index}`}
+                  data-shift-detail-entry
                   style={{ display: "flex", flexDirection: "column", gap: 2 }}
                 >
                   <div
@@ -242,6 +246,25 @@ export function ShiftDetailHoverCard({
                       }}
                     >
                       Mentored shift
+                    </div>
+                  ) : null}
+                  {entry.requestResult ? (
+                    <div
+                      data-shift-request-result
+                      style={{
+                        marginTop: 4,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                        fontSize: "var(--dg-fs-caption)",
+                      }}
+                    >
+                      <div style={{ color: "var(--dg-color-text-secondary)" }}>
+                        {entry.requestResult.title}
+                      </div>
+                      <div style={{ color: "var(--dg-color-text-muted)" }}>
+                        {entry.requestResult.approvedLine}
+                      </div>
                     </div>
                   ) : null}
                 </div>

@@ -9,6 +9,10 @@ import {
   resolveMobileDateRange,
   requireMobileAuth,
 } from "@/features/mobile/server";
+import {
+  fetchMobileRequestResults,
+  withRequestResults,
+} from "@/features/mobile/server/request-results";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
 
 export const dynamic = "force-dynamic";
@@ -40,5 +44,13 @@ export async function GET(req: NextRequest) {
     fetchMobileScheduleEntries,
     fetchMobileScheduleNotes,
   });
-  return json(mobileMeScheduleResponseSchema.parse(payload));
+  const requestResults = payload.employee
+    ? await fetchMobileRequestResults(auth, payload.employee.id, range)
+    : [];
+  return json(
+    mobileMeScheduleResponseSchema.parse({
+      ...payload,
+      entries: withRequestResults(payload.entries, requestResults),
+    }),
+  );
 }

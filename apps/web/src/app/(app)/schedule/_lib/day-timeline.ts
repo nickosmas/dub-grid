@@ -19,6 +19,8 @@ export interface DayTimelineSegment {
   startTime?: string | null;
   endTime?: string | null;
   isMentored?: boolean;
+  /** The shift's lasting key (item 65a). */
+  shiftKey?: string | null;
 }
 
 /** An editor's unpublished change to a cell; "removed" cells carry what staff still see. */
@@ -128,6 +130,11 @@ export interface DayTimelineInput {
   ) => Array<{ name: string; color: string }>;
   /** Requests waiting on a person's day, for editors. */
   requestsFor?: (employeeId: string, dateKey: string) => DayTimelineRequests | null;
+  /** How a shift came to its person through an approved request, worded. */
+  requestResultFor?: (
+    employeeId: string,
+    segment: DayTimelineSegment,
+  ) => { title: string; approvedLine: string } | null;
   /** Why someone with nothing to work is off all day. */
   absenceFor?: (employeeId: string, dateKey: string) => DayTimelineAbsence | null;
   /** List every area, even one nobody works, so a scheduler can add open shifts to it. */
@@ -156,6 +163,7 @@ export interface DayTimelineHover {
     timeLabel: string | null;
     isCustomTime: boolean;
     isMentored: boolean;
+    requestResult?: { title: string; approvedLine: string } | null;
   };
   notes: string[];
   requests: Array<{
@@ -500,7 +508,14 @@ function withDetails(
   const { personId, dateKey, cell, requests, input } = context;
   const tags: DayTimelineTag[] = [];
   const titles = [bar.title];
-  const hover: DayTimelineHover = { ...bar.hover, notes: [], requests: [], details: [] };
+  const requestResult = input.requestResultFor?.(personId, segment.source) ?? null;
+  const hover: DayTimelineHover = {
+    ...bar.hover,
+    entry: requestResult ? { ...bar.hover.entry, requestResult } : bar.hover.entry,
+    notes: [],
+    requests: [],
+    details: [],
+  };
   if (segment.source.isMentored) titles.push("Mentored shift");
   for (const note of input.notesFor?.(personId, dateKey, segment.focusAreaId, segment.source) ??
     []) {
