@@ -1,5 +1,5 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
-import { pendingRequestDayKey, pendingRequestDays } from "../../schedule/lib/pending-request-days";
+import { hasPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -156,7 +156,12 @@ export function MyHomeSections({
           showPastChanges={data.showPastChanges}
           hasPendingRequest={
             hero.item
-              ? pendingDays.has(pendingRequestDayKey(hero.item.entry.employeeId, hero.item.date))
+              ? hasPendingRequestOn(
+                  pendingDays,
+                  hero.item.entry.employeeId,
+                  hero.item.date,
+                  hero.item.segment,
+                )
               : false
           }
           surface

@@ -1,6 +1,6 @@
 import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
-import { pendingRequestDayKey, pendingRequestDays } from "../lib/pending-request-days";
-import { PendingRequestBadge } from "../components/PendingRequestBadge";
+import { hasPendingRequestOn, pendingRequestDays } from "../lib/pending-request-days";
+import { PendingRequestNote } from "../components/PendingRequestBadge";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -68,7 +68,6 @@ import {
 } from "../components/WeekNavigatorHeader";
 import { ScheduleChangesLine } from "../components/ScheduleChanges";
 import { getMeHeroHeading } from "../lib/hero-status";
-import { SplitShiftBadge } from "../components/SplitShift";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
 import { isHomeWeekEmpty } from "../lib/home-day";
@@ -299,14 +298,14 @@ function formatAlternateShiftTitles(titles: readonly string[]): string | null {
   }
 
   if (titles.length === 1) {
-    return `Also ${titles[0]}`;
+    return `Also working ${titles[0]}`;
   }
 
   if (titles.length === 2) {
-    return `Also ${titles[0]} and ${titles[1]}`;
+    return `Also working ${titles[0]} and ${titles[1]}`;
   }
 
-  return `Also ${titles[0]}, ${titles[1]} +${titles.length - 2} more`;
+  return `Also working ${titles[0]}, ${titles[1]} and ${titles.length - 2} more`;
 }
 
 function getTeamShiftRowJobSort(row: TeamScheduleShiftRow): {
@@ -361,8 +360,13 @@ function getSharedTeamShiftTitles(entries: ReadonlyArray<MobileScheduleEntry>): 
   return new Set([...keysByTitle].filter(([, keys]) => keys.size > 1).map(([title]) => title));
 }
 
+/**
+ * @param focusAreaId The open tab's area. A day with shifts in two areas
+ *   shows each shift under its own area's tab, naming the other as "Also".
+ */
 function buildTeamScheduleShiftGroupsForView(
   entries: ReadonlyArray<MobileScheduleEntry>,
+  focusAreaId: number | null = null,
 ): TeamScheduleShiftGroup[] {
   const groups = new Map<string, TeamScheduleShiftGroup>();
   const sharedTitles = getSharedTeamShiftTitles(entries);
@@ -399,6 +403,9 @@ function buildTeamScheduleShiftGroupsForView(
     const segmentGroups = segments.map((segment) => {
       const name = getTeamShiftSegmentTitle(segment);
       const area = (sharedTitles.has(name) && segment.displayFocusAreaName?.trim()) || null;
+      const inOtherArea =
+        focusAreaId != null && segment.focusAreaId != null && segment.focusAreaId !== focusAreaId;
+      const inlineArea = area ?? ((inOtherArea && segment.displayFocusAreaName?.trim()) || null);
       return {
         key: getTeamShiftSegmentGroupKey(segment, name),
         segment,
@@ -406,12 +413,15 @@ function buildTeamScheduleShiftGroupsForView(
         timeRange: getTeamShiftSegmentTimeRange(segment, entry.date),
         title: name,
         focusArea: area,
-        // The "Also" badge is one line, so it names the area inline.
-        inlineTitle: area ? `${name} · ${area}` : name,
+        inlineTitle: inlineArea ? `${name} in ${inlineArea}` : name,
       };
     });
 
     for (const segmentGroup of segmentGroups) {
+      const segmentFocusAreaId = segmentGroup.segment.focusAreaId;
+      if (focusAreaId != null && segmentFocusAreaId != null && segmentFocusAreaId !== focusAreaId) {
+        continue;
+      }
       const group =
         groups.get(segmentGroup.key) ??
         ({
@@ -969,8 +979,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     [activeEntries, isTeamScope, timeZone],
   );
   const shiftGroups = useMemo(
-    () => buildTeamScheduleShiftGroupsForView(selectedEntries),
-    [selectedEntries],
+    () =>
+      buildTeamScheduleShiftGroupsForView(
+        selectedEntries,
+        isTeamScope && typeof activeTeamFocusAreaTab?.focusAreaId === "number"
+          ? activeTeamFocusAreaTab.focusAreaId
+          : null,
+      ),
+    [selectedEntries, isTeamScope, activeTeamFocusAreaTab?.focusAreaId],
   );
   // Requests are folded in because the personal view renders cover requests and
   // open shifts inline. Left out, they cleared the page skeleton and then
@@ -1790,11 +1806,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               showPastChanges={showPastChanges}
               hasPendingRequest={
                 meHeroState.item
-                  ? pendingDays.has(
-                      pendingRequestDayKey(
-                        meHeroState.item.entry.employeeId,
-                        meHeroState.item.date,
-                      ),
+                  ? hasPendingRequestOn(
+                      pendingDays,
+                      meHeroState.item.entry.employeeId,
+                      meHeroState.item.date,
+                      meHeroState.item.segment,
                     )
                   : false
               }
@@ -1916,8 +1932,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                             : undefined
                         }
                         row={row}
-                        hasPendingRequest={pendingDays.has(
-                          pendingRequestDayKey(row.entry.employeeId, row.entry.date),
+                        hasPendingRequest={hasPendingRequestOn(
+                          pendingDays,
+                          row.entry.employeeId,
+                          row.entry.date,
+                          row.segment,
                         )}
                         narrow={narrowList}
                         selected={
@@ -2382,21 +2401,20 @@ function TeamShiftMemberRow({
             </View>
             {stackRolePill ? null : rolePill}
           </View>
-          {memberTimeRange || restOfDayChip || hasPendingRequest ? (
+          {memberTimeRange || restOfDayChip ? (
             <View style={styles.teamMemberTimeRow}>
               {memberTimeRange ? (
                 <Text style={styles.teamMemberTime}>{memberTimeRange}</Text>
               ) : null}
               {restOfDayChip ? <AbsenceMark label={restOfDayChip.label} /> : null}
-              {hasPendingRequest ? <PendingRequestBadge /> : null}
             </View>
           ) : null}
+          {/* The job keeps the row's one pill; the request and the other
+              shift are lines of text, each on its own line so neither is cut
+              short beside the pill (owner, 2026-12-06). */}
+          {hasPendingRequest ? <PendingRequestNote /> : null}
           <ScheduleNoteLabels notes={notes} />
-          {splitChipLabel ? (
-            <View style={styles.teamMemberSplitBadgeRow}>
-              <SplitShiftBadge count={row.alternateShiftTitles.length + 1} label={splitChipLabel} />
-            </View>
-          ) : null}
+          {splitChipLabel ? <Text style={styles.teamMemberAlso}>{splitChipLabel}</Text> : null}
           {stackRolePill ? rolePill : null}
         </View>
       </PressableRow>

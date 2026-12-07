@@ -24,16 +24,27 @@ function sentence(text: string): string {
   return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
-export function readShiftRequestNote(note: string | null | undefined): ShiftRequestNote | null {
+/**
+ * @param viewerName The reader's own name on the request, when they are one
+ *   of its people: an automatic approval they caused then says "you".
+ */
+export function readShiftRequestNote(
+  note: string | null | undefined,
+  viewerName?: string | null,
+): ShiftRequestNote | null {
   const text = note?.trim();
   if (!text) return null;
   const known = SYSTEM_REASONS[text];
   if (known) return { kind: "system", text: known };
   const approver = AUTO_APPROVED.exec(text);
   if (approver) {
+    // The approver may have asked, accepted or picked up the shift, so this
+    // says only why it needed no one else.
+    const name = approver[1]?.trim() ?? "";
+    const who = viewerName?.trim() && viewerName.trim() === name ? "you" : name;
     return {
       kind: "system",
-      text: `Approved automatically: ${approver[1]} accepted and can approve requests.`,
+      text: `Approved automatically because ${who} can approve requests.`,
     };
   }
   const other = AUTO_PREFIX.exec(text);
@@ -45,8 +56,11 @@ export function readShiftRequestNote(note: string | null | undefined): ShiftRequ
 }
 
 /** The note as one line: "Manager note: ..." for a manager's words, the reason alone otherwise. */
-export function formatShiftRequestNote(note: string | null | undefined): string | null {
-  const read = readShiftRequestNote(note);
+export function formatShiftRequestNote(
+  note: string | null | undefined,
+  viewerName?: string | null,
+): string | null {
+  const read = readShiftRequestNote(note, viewerName);
   if (!read) return null;
   return read.kind === "manager" ? `Manager note: ${read.text}` : read.text;
 }
