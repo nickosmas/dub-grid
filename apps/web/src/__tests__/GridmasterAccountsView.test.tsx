@@ -105,6 +105,8 @@ describe("GridmasterAccountsView", () => {
     expect(await screen.findByRole("heading", { name: "Gridmaster Accounts" })).toBeInTheDocument();
     expect(screen.getByText("current-gm@example.com")).toBeInTheDocument();
     expect(screen.getByText("other-gm@example.com")).toBeInTheDocument();
+    // The viewer's own row says so once, as text.
+    expect(screen.getAllByText("(You)")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /impersonate/i })).not.toBeInTheDocument();
 
     await waitFor(() => {

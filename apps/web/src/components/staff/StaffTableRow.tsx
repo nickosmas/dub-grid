@@ -1,4 +1,5 @@
 "use client";
+import { YouLabel } from "@/components/ui/you-label";
 import { describeEmploymentStatus, describeUpcomingStatus } from "@dubgrid/domain";
 import { ChevronRight } from "lucide-react";
 
@@ -303,13 +304,9 @@ function StaffRowCells({
                   {displayName}
                 </span>
               )}
+              {isYou ? <YouLabel /> : null}
               {canViewEmployeeDetails ? <StatusMarkIcon person={emp} /> : null}
               <AccessInsignia orgRole={orgRole} />
-              {isYou && (
-                <span className="shrink-0 rounded-full bg-[var(--dg-color-control-active-bg)] px-1.5 py-px text-[length:var(--dg-type-badge-size)] font-medium text-[var(--dg-color-control-active-text)]">
-                  You
-                </span>
-              )}
             </div>
             {canViewEmployeeDetails && (emp.email || emp.phone) && (
               <div className="mt-0.5 truncate text-[12px] text-[var(--dg-color-text-primary)]">

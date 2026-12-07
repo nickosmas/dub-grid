@@ -1,5 +1,6 @@
 "use client";
 
+import { YouLabel } from "@/components/ui/you-label";
 import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import { FormEvent, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -378,16 +379,7 @@ export default function GridmasterAccountsView({
                         >
                           {account.email ?? "-"}
                           <StatusBadge deactivatedAt={account.deactivatedAt} />
-                          {isSelf && (
-                            <span
-                              style={{
-                                fontSize: "var(--dg-fs-footnote)",
-                                color: "var(--dg-color-text-muted)",
-                              }}
-                            >
-                              You
-                            </span>
-                          )}
+                          {isSelf ? <YouLabel /> : null}
                         </div>
                       </td>
                       <td style={gmTdStyle}>
