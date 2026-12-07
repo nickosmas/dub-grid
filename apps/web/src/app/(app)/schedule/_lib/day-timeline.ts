@@ -577,7 +577,9 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
 
   for (const person of input.people) {
     const isYou = person.id === input.viewerEmployeeId;
-    const name = isYou ? "You" : person.name;
+    const name = person.name;
+    // Hover text names the viewer first, then says it's them.
+    const titleName = isYou ? `${person.name} (You)` : person.name;
     const bars: DayTimelineBar[] = [];
     let areaId: number | null = null;
     let worksToday = false;
@@ -586,7 +588,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     if (before && before.draft?.kind !== "removed") {
       const requests = input.requestsFor?.(person.id, yesterday) ?? null;
       for (const segment of timedSegments(before, input).timed) {
-        const bar = workBar(segment, -DAY, name, input);
+        const bar = workBar(segment, -DAY, titleName, input);
         if (!bar) continue;
         bars.push(
           withDetails(bar, segment, {
@@ -611,7 +613,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
       }
       if (cell.draft) unpublishedCount += 1;
       for (const segment of timed) {
-        const bar = workBar(segment, 0, name, input);
+        const bar = workBar(segment, 0, titleName, input);
         if (bar) {
           bars.push(
             withDetails(bar, segment, {
@@ -625,7 +627,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
         }
         if (timed[0] === segment) areaId = segment.focusAreaId ?? areaId;
       }
-      const absence = timed.length > 0 ? absenceBar(cell, name, input) : null;
+      const absence = timed.length > 0 ? absenceBar(cell, titleName, input) : null;
       if (absence) bars.push(absence);
       for (const segment of untimed) {
         const shiftlessArea =

@@ -216,10 +216,13 @@ function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
 
 function NameCell({
   name,
+  isYou = false,
   certification,
   avatar,
 }: {
   name: string;
+  /** The viewer's own row: their name first, then "(You)", which never truncates. */
+  isYou?: boolean;
   certification: string;
   /** Null on an open shift, which gets a dashed "+" instead. */
   avatar: PersonAvatarLook | null;
@@ -241,6 +244,20 @@ function NameCell({
       >
         {name}
       </span>
+      {isYou ? (
+        <span
+          style={{
+            flex: "none",
+            marginLeft: -6,
+            fontSize: 13,
+            fontWeight: 500,
+            color: "var(--dg-color-text-secondary)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          (You)
+        </span>
+      ) : null}
       {certification ? (
         <span style={{ fontSize: 12, color: "var(--dg-color-text-muted)", whiteSpace: "nowrap" }}>
           {certification}
@@ -540,6 +557,7 @@ function DayTimelineChart({
                         <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
                           <NameCell
                             name={row.name}
+                            isYou={row.isYou}
                             certification={row.certification}
                             avatar={row.personId ? avatarFor(row.personId) : null}
                           />
@@ -586,6 +604,7 @@ function DayTimelineChart({
                       <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
                         <NameCell
                           name={row.name}
+                          isYou={row.isYou}
                           certification={row.certification}
                           avatar={avatarFor(row.personId)}
                         />
@@ -630,6 +649,7 @@ function DayTimelineChart({
                         <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
                           <NameCell
                             name={row.name}
+                            isYou={row.isYou}
                             certification={row.certification}
                             avatar={avatarFor(row.personId)}
                           />
