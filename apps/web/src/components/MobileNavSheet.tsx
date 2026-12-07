@@ -170,7 +170,7 @@ export default function MobileNavSheet({
                   >
                     <span className="dg-bottom-sheet-item-icon">{item.icon}</span>
                     <span className="dg-bottom-sheet-item-label">{item.label}</span>
-                    <NumericBadge count={item.count ?? 0} size="md" tone="neutral" />
+                    <NumericBadge count={item.count ?? 0} size="md" tone="brand" />
                     <span className="dg-bottom-sheet-chevron">
                       <ChevronRight size={16} strokeWidth={2.5} />
                     </span>

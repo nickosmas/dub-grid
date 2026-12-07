@@ -31,6 +31,13 @@ import type { PublishedWindowState } from "@/lib/schedule-logic";
 export interface DashboardContentProps {
   /** A manager's team sections, shown beside their own week on the Home (61d). */
   team?: ReactNode;
+  /** A manager's queue of what waits on them, at the very top of the Home. */
+  needsYou?: ReactNode;
+  /**
+   * Which of a team view's parts to draw: its Needs you queue alone (the top
+   * of the Home), the rest without it, or both (the default).
+   */
+  teamPart?: "needs-you" | "rest";
   /** A manager's team coverage, beside Your hours on the card (61d). */
   teamFigure?: HomeTeamFigure | null;
   // Organization

@@ -413,6 +413,41 @@ describe("ShiftRequestBoard", () => {
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 
+  it("leaves a manager's own requests out of To approve: they're in My requests", async () => {
+    const user = userEvent.setup();
+    const own = makeRequest({
+      id: "own-cover",
+      type: "pickup",
+      status: "open",
+      requesterEmpId: "manager-1",
+      requesterName: "Max Manager",
+      targetEmpId: "emp-9",
+      targetName: "Bob Jones",
+    });
+    const asked = makeRequest({
+      id: "asked-of-me",
+      type: "swap",
+      status: "open",
+      requesterEmpId: "emp-5",
+      requesterName: "Cara Lee",
+      targetEmpId: "manager-1",
+      targetName: "Max Manager",
+    });
+    const teammates = makeRequest({ id: "teammates", status: "pending_approval" });
+
+    renderBoard({
+      approvalQueue: [own, asked, teammates],
+      canApprove: true,
+      currentEmpId: "manager-1",
+    });
+
+    await user.click(screen.getByRole("tab", { name: /to approve/i }));
+
+    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
+    expect(screen.queryByText("Max Manager")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cara Lee")).not.toBeInTheDocument();
+  });
+
   it("shows the full request queue for schedule editors without approval permission", async () => {
     const user = userEvent.setup();
     const request = makeRequest({
@@ -486,6 +521,10 @@ describe("ShiftRequestBoard", () => {
       expect.any(Map),
       expect.objectContaining({ status: ["approved", "rejected", "cancelled", "expired"] }),
     );
+    // Every decided request, whenever it was, until a date range narrows it.
+    const options = fetchShiftRequests.mock.lastCall?.[2] as Record<string, unknown>;
+    expect(options).not.toHaveProperty("startDate");
+    expect(options).not.toHaveProperty("endDate");
   });
 
   it("keeps the person filter on a reviewer's history", async () => {

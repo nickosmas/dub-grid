@@ -428,9 +428,13 @@ describe("UserDashboard", () => {
     expect(within(shiftCard).getByText("Working with")).toBeInTheDocument();
     expect(within(shiftCard).getByText("Jordan Lee")).toBeInTheDocument();
     const openShifts = screen.getByTestId("home-open-shifts");
-    const yourRequests = screen.getByTestId("home-your-requests");
+    // What a teammate asks of you opens the page, before your own week.
+    const needsYou = screen.getByTestId("home-needs-you");
+    expect(within(needsYou).getByText("Jordan Lee asks to swap")).toBeInTheDocument();
+    expect(
+      Boolean(needsYou.compareDocumentPosition(shiftCard) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
     expect(within(openShifts).getByText("Open shifts for you")).toBeInTheDocument();
-    expect(within(yourRequests).getByText("Jordan Lee asks to swap")).toBeInTheDocument();
     const card = screen.getByTestId("home-side-card");
     expect(within(card).getAllByRole("listitem")).toHaveLength(7);
     expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
@@ -445,7 +449,7 @@ describe("UserDashboard", () => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", false);
     });
 
-    fireEvent.click(within(yourRequests).getByRole("button", { name: "Accept" }));
+    fireEvent.click(within(needsYou).getByRole("button", { name: "Accept" }));
     await waitFor(() => {
       expect(props.shiftRequests.respond).toHaveBeenCalledWith("cover-request", "emp-1", true);
     });
@@ -1001,11 +1005,13 @@ describe("UserDashboard", () => {
     );
 
     const lists = screen.getByTestId("home-staff-lists");
+    const needsYou = screen.getByTestId("home-needs-you");
 
+    expect(within(needsYou).queryByText(/Past request/)).not.toBeInTheDocument();
     expect(within(lists).queryByText(/Past request/)).not.toBeInTheDocument();
     expect(within(lists).queryByText(/Past pickup/)).not.toBeInTheDocument();
     expect(within(lists).queryByText(/Past gap/)).not.toBeInTheDocument();
-    expect(within(lists).getAllByText(/Future request/).length).toBeGreaterThan(0);
+    expect(within(needsYou).getAllByText(/Future request/).length).toBeGreaterThan(0);
     expect(within(lists).getAllByText(/Future pickup/).length).toBeGreaterThan(0);
     expect(within(lists).getAllByText(/Future gap/).length).toBeGreaterThan(0);
   });

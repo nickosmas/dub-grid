@@ -97,6 +97,38 @@ function Row({ title, meta, trailing }: { title: string; meta: string; trailing:
   );
 }
 
+/**
+ * Teammates' asks waiting on the viewer, at the very top of the Home (owner,
+ * 2026-12-06): what needs you comes before your own week. Nothing when none.
+ */
+export function HomeNeedsYouList<AskPayload>({
+  asks,
+  renderAskActions,
+}: {
+  asks: readonly HomeListRow<AskPayload>[];
+  renderAskActions: (payload: AskPayload) => ReactNode;
+}) {
+  if (asks.length === 0) return null;
+  return (
+    <ListCard title="Needs you" testId="home-needs-you" empty={null}>
+      {asks.map((row) =>
+        row.kind === "ask" ? (
+          <Row
+            key={row.key}
+            title={row.title}
+            meta={row.meta}
+            trailing={
+              <div style={{ display: "flex", flexShrink: 0, gap: 8 }}>
+                {renderAskActions(row.payload)}
+              </div>
+            }
+          />
+        ) : null,
+      )}
+    </ListCard>
+  );
+}
+
 /** Open shifts for you and Your requests, under the Home shift card (61c). */
 export default function HomeStaffLists<OpenPayload, AskPayload>({
   lists,
