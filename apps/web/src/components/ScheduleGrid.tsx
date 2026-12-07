@@ -675,6 +675,10 @@ function EmployeeDetailHoverCard({
           side="right"
           sideOffset={10}
           showArrow
+          // A hover card is read, never used: opening it must not take focus
+          // from whatever the person was typing in or tabbing through.
+          initialFocus={false}
+          finalFocus={false}
           data-employee-detail-card
           style={{
             display: "block",
@@ -826,6 +830,10 @@ function ShiftDetailHoverCard({
           side="top"
           sideOffset={10}
           showArrow
+          // A hover card is read, never used: opening it must not take focus
+          // from whatever the person was typing in or tabbing through.
+          initialFocus={false}
+          finalFocus={false}
           style={{
             display: "block",
             width: 300,
