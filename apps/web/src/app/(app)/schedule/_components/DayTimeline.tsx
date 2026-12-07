@@ -3,6 +3,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTheme } from "next-themes";
+import { getAvatarTone, resolveAvatarSeed, type AvatarTone } from "@dubgrid/design-tokens";
 import { getCurrentTimeValueInTimeZone } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
 import { MaybeHint } from "@/components/ui/hint";
@@ -35,6 +36,10 @@ const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
 const TRACK_INSET = SIDE_PADDING + NAME_COLUMN + COLUMN_GAP;
+/** An hour label this close to now gives way to the now label, on either side. */
+const NOW_LABEL_CLEARANCE = 75;
+/** The now label sits this far above the hour row's edge, where its line meets it. */
+const NOW_LABEL_BOTTOM = 6;
 
 interface DayTimelineColors {
   background: string;
@@ -47,6 +52,7 @@ interface DayTimelineChartProps {
   dateKey: string;
   colorsForShift: (shiftId: number | null) => DayTimelineColors;
   colorsForAbsence: (absenceTypeId: number | null) => DayTimelineColors;
+  avatarTone: (personId: string) => AvatarTone;
 }
 
 const pct = (minute: number, axisEnd: number) => `${(minute / axisEnd) * 100}%`;
@@ -76,7 +82,7 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
   };
 }
 
-function Avatar({ text, dashed }: { text: string; dashed?: boolean }) {
+function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
   return (
     <span
       aria-hidden
@@ -91,9 +97,9 @@ function Avatar({ text, dashed }: { text: string; dashed?: boolean }) {
         justifyContent: "center",
         fontSize: "var(--dg-fs-micro)",
         fontWeight: 600,
-        color: "var(--dg-color-text-secondary)",
-        background: dashed ? "transparent" : "var(--dg-color-bg-secondary)",
-        border: dashed ? "1px dashed var(--dg-color-border-strong)" : "none",
+        color: tone ? tone.textColor : "var(--dg-color-text-secondary)",
+        background: tone ? tone.backgroundColor : "transparent",
+        border: tone ? `1px solid ${tone.borderColor}` : "1px dashed var(--dg-color-border-strong)",
       }}
     >
       {text}
@@ -114,19 +120,20 @@ function initials(name: string): string {
 function NameCell({
   name,
   certification,
-  dashed,
+  tone,
 }: {
   name: string;
   certification: string;
-  dashed?: boolean;
+  /** Null on an open shift, which gets a dashed "+" instead. */
+  tone: AvatarTone | null;
 }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-      <Avatar text={dashed ? "+" : initials(name)} dashed={dashed} />
+      <Avatar text={tone ? initials(name) : "+"} tone={tone} />
       <span
         style={{
           fontSize: 13,
-          fontWeight: 600,
+          fontWeight: 500,
           color: "var(--dg-color-text-primary)",
           whiteSpace: "nowrap",
           overflow: "hidden",
@@ -144,14 +151,14 @@ function NameCell({
   );
 }
 
-function rowGrid(height: number): CSSProperties {
+function rowGrid(height: number, last = false): CSSProperties {
   return {
     display: "grid",
     gridTemplateColumns: `${NAME_COLUMN}px minmax(0, 1fr)`,
     columnGap: COLUMN_GAP,
     alignItems: "center",
     height,
-    borderBottom: "1px solid var(--dg-color-border)",
+    borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
   };
 }
 
@@ -160,12 +167,14 @@ function GroupHeader({
   headcount,
   detail,
   open,
+  last,
   onToggle,
 }: {
   name: string;
   headcount: number;
   detail: string | null;
   open: boolean;
+  last: boolean;
   onToggle: () => void;
 }) {
   return (
@@ -175,13 +184,13 @@ function GroupHeader({
       aria-expanded={open}
       style={{
         width: "100%",
-        height: 40,
+        height: 48,
         display: "flex",
         alignItems: "center",
         gap: 8,
         padding: 0,
         border: 0,
-        borderBottom: "1px solid var(--dg-color-border)",
+        borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
         background: "transparent",
         color: "var(--dg-color-text-primary)",
         font: "inherit",
@@ -190,7 +199,7 @@ function GroupHeader({
       }}
     >
       <ChevronRight
-        size={14}
+        size={16}
         strokeWidth={2.5}
         aria-hidden
         style={{
@@ -199,7 +208,7 @@ function GroupHeader({
           transition: "transform 120ms ease",
         }}
       />
-      <span style={{ fontSize: 14, fontWeight: 600 }}>{name}</span>
+      <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
       <span
         className="dg-tabular-nums"
         style={{
@@ -227,6 +236,7 @@ function DayTimelineChart({
   dateKey,
   colorsForShift,
   colorsForAbsence,
+  avatarTone,
 }: DayTimelineChartProps) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
@@ -248,7 +258,20 @@ function DayTimelineChart({
   }
 
   const { axisEnd, nowMinute } = model;
-  const ticks = dayTimelineTicks(dateKey, axisEnd);
+  const ticks = dayTimelineTicks(dateKey, axisEnd).filter(
+    (tick) => nowMinute == null || Math.abs(tick.minute - nowMinute) >= NOW_LABEL_CLEARANCE,
+  );
+  const lastArea = model.areas.at(-1);
+  const lastKey =
+    model.noSetHours.length > 0
+      ? folded.has("no-set-hours")
+        ? "no-set-hours"
+        : model.noSetHours.at(-1)!.key
+      : lastArea
+        ? folded.has(lastArea.key)
+          ? lastArea.key
+          : (lastArea.rows.at(-1)?.key ?? lastArea.key)
+        : null;
   const gridLines = `repeating-linear-gradient(to right, var(--dg-color-border) 0 1px, transparent 1px calc(100% / ${axisEnd / 60}))`;
   const summary = [
     `${model.workingCount} working`,
@@ -262,26 +285,11 @@ function DayTimelineChart({
         : `${model.openShiftCount} open shifts`;
 
   return (
-    <section
-      aria-label="Day timeline"
-      data-testid="day-timeline"
-      style={{
-        background: "var(--dg-color-surface)",
-        border: "1px solid var(--dg-color-border)",
-        borderRadius: 14,
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <div
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <p
         className="dg-tabular-nums"
-        style={{
-          padding: "12px 20px",
-          borderBottom: "1px solid var(--dg-color-border)",
-          fontSize: 13,
-          color: "var(--dg-color-text-muted)",
-        }}
+        data-testid="day-timeline-summary"
+        style={{ margin: 0, fontSize: 13, color: "var(--dg-color-text-muted)" }}
       >
         {summary.join(" · ")}
         {openText ? (
@@ -289,179 +297,213 @@ function DayTimelineChart({
             {` · ${openText}`}
           </span>
         ) : null}
-      </div>
-      <div
+      </p>
+      <section
+        aria-label="Day timeline"
+        data-testid="day-timeline"
         style={{
-          overflow: "auto",
-          maxHeight: "max(420px, calc(100dvh - var(--dg-app-shell-header-height, 56px) - 210px))",
+          background: "var(--dg-color-surface)",
+          border: "1px solid var(--dg-color-border)",
+          borderRadius: 14,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        <div style={{ minWidth: 960, position: "relative", padding: `0 ${SIDE_PADDING}px 16px` }}>
-          <div
-            style={{
-              ...rowGrid(HOUR_ROW),
-              alignItems: "end",
-              position: "sticky",
-              top: 0,
-              zIndex: 2,
-              background: "var(--dg-color-surface)",
-            }}
-          >
-            <span />
-            <div style={{ position: "relative", height: "100%" }}>
-              {ticks.map((tick, index) => (
-                <span
-                  key={tick.minute}
-                  className="dg-tabular-nums"
-                  style={{
-                    position: "absolute",
-                    bottom: 8,
-                    left: pct(tick.minute, axisEnd),
-                    transform: index === 0 ? undefined : "translateX(-50%)",
-                    fontSize: "var(--dg-fs-micro)",
-                    color: "var(--dg-color-text-muted)",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {tick.label}
-                </span>
-              ))}
-              {nowMinute != null ? (
-                <span
-                  className="dg-tabular-nums"
-                  style={{
-                    position: "absolute",
-                    bottom: 4,
-                    left: pct(nowMinute, axisEnd),
-                    transform: "translateX(-50%)",
-                    background: "var(--dg-color-danger-text)",
-                    color: "var(--dg-color-surface)",
-                    fontSize: "var(--dg-fs-micro)",
-                    fontWeight: 600,
-                    borderRadius: 5,
-                    padding: "2px 6px",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {dayTimelineNowText(nowMinute)}
-                </span>
-              ) : null}
+        <div
+          style={{
+            overflow: "auto",
+            maxHeight: "max(420px, calc(100dvh - var(--dg-app-shell-header-height, 56px) - 210px))",
+          }}
+        >
+          <div style={{ minWidth: 960, position: "relative", padding: `0 ${SIDE_PADDING}px 16px` }}>
+            <div
+              style={{
+                ...rowGrid(HOUR_ROW),
+                alignItems: "end",
+                position: "sticky",
+                top: 0,
+                zIndex: 2,
+                background: "var(--dg-color-surface)",
+              }}
+            >
+              <span />
+              <div style={{ position: "relative", height: "100%" }}>
+                {ticks.map((tick) => (
+                  <span
+                    key={tick.minute}
+                    className="dg-tabular-nums"
+                    style={{
+                      position: "absolute",
+                      bottom: 8,
+                      left: pct(tick.minute, axisEnd),
+                      transform: tick.minute === 0 ? undefined : "translateX(-50%)",
+                      fontSize: "var(--dg-fs-micro)",
+                      color: "var(--dg-color-text-muted)",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {tick.label}
+                  </span>
+                ))}
+                {nowMinute != null ? (
+                  <span
+                    className="dg-tabular-nums"
+                    style={{
+                      position: "absolute",
+                      bottom: NOW_LABEL_BOTTOM,
+                      left: pct(nowMinute, axisEnd),
+                      transform: "translateX(-50%)",
+                      background: "var(--dg-color-danger-text)",
+                      color: "var(--dg-color-surface)",
+                      fontSize: "var(--dg-fs-micro)",
+                      fontWeight: 600,
+                      borderRadius: 5,
+                      padding: "2px 6px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {dayTimelineNowText(nowMinute)}
+                  </span>
+                ) : null}
+                {nowMinute != null ? (
+                  <span
+                    aria-hidden
+                    style={{
+                      position: "absolute",
+                      // Through the hour row's border, to meet the line below it.
+                      bottom: -1,
+                      height: NOW_LABEL_BOTTOM + 1,
+                      left: pct(nowMinute, axisEnd),
+                      width: 2,
+                      marginLeft: -1,
+                      background: "var(--dg-color-danger-text)",
+                    }}
+                  />
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          {model.areas.map((area) => {
-            const open = !folded.has(area.key);
-            return (
-              <div key={area.key}>
+            {model.areas.map((area) => {
+              const open = !folded.has(area.key);
+              return (
+                <div key={area.key}>
+                  <GroupHeader
+                    name={area.name}
+                    headcount={area.headcount}
+                    detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
+                    open={open}
+                    last={lastKey === area.key}
+                    onToggle={() => toggle(area.key)}
+                  />
+                  {open
+                    ? area.rows.map((row) => (
+                        <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
+                          <NameCell
+                            name={row.name}
+                            certification={row.certification}
+                            tone={row.personId ? avatarTone(row.personId) : null}
+                          />
+                          <div style={{ position: "relative", height: 26, background: gridLines }}>
+                            {row.bars.map((bar, index) => (
+                              <MaybeHint
+                                key={`${bar.kind}:${bar.start}:${index}`}
+                                content={bar.title}
+                              >
+                                <div
+                                  className="dg-tabular-nums"
+                                  style={barStyle(
+                                    bar,
+                                    axisEnd,
+                                    bar.kind === "absence"
+                                      ? colorsForAbsence(bar.absenceTypeId)
+                                      : colorsForShift(bar.shiftId),
+                                  )}
+                                >
+                                  {bar.label}
+                                </div>
+                              </MaybeHint>
+                            ))}
+                          </div>
+                        </div>
+                      ))
+                    : null}
+                </div>
+              );
+            })}
+
+            {model.noSetHours.length > 0 ? (
+              <div>
                 <GroupHeader
-                  name={area.name}
-                  headcount={area.headcount}
-                  detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
-                  open={open}
-                  onToggle={() => toggle(area.key)}
+                  name="No set hours"
+                  headcount={model.noSetHours.length}
+                  detail={null}
+                  open={!folded.has("no-set-hours")}
+                  last={lastKey === "no-set-hours"}
+                  onToggle={() => toggle("no-set-hours")}
                 />
-                {open
-                  ? area.rows.map((row) => (
-                      <div key={row.key} style={rowGrid(38)}>
+                {!folded.has("no-set-hours")
+                  ? model.noSetHours.map((row) => (
+                      <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
                         <NameCell
                           name={row.name}
                           certification={row.certification}
-                          dashed={row.kind === "open"}
+                          tone={avatarTone(row.personId)}
                         />
-                        <div style={{ position: "relative", height: 26, background: gridLines }}>
-                          {row.bars.map((bar, index) => (
-                            <MaybeHint
-                              key={`${bar.kind}:${bar.start}:${index}`}
-                              content={bar.title}
-                            >
-                              <div
-                                className="dg-tabular-nums"
-                                style={barStyle(
-                                  bar,
-                                  axisEnd,
-                                  bar.kind === "absence"
-                                    ? colorsForAbsence(bar.absenceTypeId)
-                                    : colorsForShift(bar.shiftId),
-                                )}
-                              >
-                                {bar.label}
-                              </div>
-                            </MaybeHint>
-                          ))}
+                        <div>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              height: 26,
+                              padding: "0 10px",
+                              borderRadius: 6,
+                              background: "var(--dg-color-bg-secondary)",
+                              color: "var(--dg-color-text-secondary)",
+                              fontSize: 12,
+                              fontWeight: 600,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {row.text}
+                          </span>
                         </div>
                       </div>
                     ))
                   : null}
               </div>
-            );
-          })}
+            ) : null}
 
-          {model.noSetHours.length > 0 ? (
-            <div>
-              <GroupHeader
-                name="No set hours"
-                headcount={model.noSetHours.length}
-                detail={null}
-                open={!folded.has("no-set-hours")}
-                onToggle={() => toggle("no-set-hours")}
-              />
-              {!folded.has("no-set-hours")
-                ? model.noSetHours.map((row) => (
-                    <div key={row.key} style={rowGrid(38)}>
-                      <NameCell name={row.name} certification={row.certification} />
-                      <div>
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            height: 26,
-                            padding: "0 10px",
-                            borderRadius: 6,
-                            background: "var(--dg-color-bg-secondary)",
-                            color: "var(--dg-color-text-secondary)",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {row.text}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                : null}
-            </div>
-          ) : null}
-
-          {nowMinute != null ? (
-            <div
-              aria-hidden
-              style={{
-                position: "absolute",
-                top: HOUR_ROW,
-                bottom: 16,
-                left: TRACK_INSET,
-                right: SIDE_PADDING,
-                pointerEvents: "none",
-                zIndex: 1,
-              }}
-            >
+            {nowMinute != null ? (
               <div
+                aria-hidden
                 style={{
                   position: "absolute",
-                  top: 0,
-                  bottom: 0,
-                  left: pct(nowMinute, axisEnd),
-                  width: 2,
-                  marginLeft: -1,
-                  background: "var(--dg-color-danger-text)",
+                  top: HOUR_ROW,
+                  bottom: 16,
+                  left: TRACK_INSET,
+                  right: SIDE_PADDING,
+                  pointerEvents: "none",
+                  zIndex: 1,
                 }}
-              />
-            </div>
-          ) : null}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: pct(nowMinute, axisEnd),
+                    width: 2,
+                    marginLeft: -1,
+                    background: "var(--dg-color-danger-text)",
+                  }}
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -593,12 +635,23 @@ export default function DayTimeline({
     return { background: fill.background, text: fill.text, border: fill.border };
   };
 
+  const personById = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
+  const avatarTone = (personId: string): AvatarTone => {
+    const person = personById.get(personId);
+    return getAvatarTone(
+      resolveAvatarSeed(person ?? { id: personId }),
+      isDark,
+      person?.avatarColor,
+    );
+  };
+
   return (
     <DayTimelineChart
       model={model}
       dateKey={dateKey}
       colorsForShift={colorsForShift}
       colorsForAbsence={colorsForAbsence}
+      avatarTone={avatarTone}
     />
   );
 }
