@@ -157,7 +157,11 @@ describe("buildDayTimeline", () => {
     const model = buildDayTimeline(input({ "leo_2026-12-06": worked(null, {}, OFFICE) }));
     expect(model.areas).toEqual([]);
     expect(model.noSetHours).toEqual([
-      expect.objectContaining({ name: "Leo Martins", text: "Office · 8h · Memory Care" }),
+      expect.objectContaining({
+        personId: "leo",
+        name: "Leo Martins",
+        text: "Office · 8h · Memory Care",
+      }),
     ]);
     expect(model.workingCount).toBe(1);
   });
