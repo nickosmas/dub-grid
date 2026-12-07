@@ -8,6 +8,8 @@ export interface DbScheduleCellSegment {
   shift_id: number | null;
   job_id: number;
   is_mentored?: boolean | null;
+  /** The shift's lasting key (item 65a); present when the read selects it. */
+  shift_key?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
