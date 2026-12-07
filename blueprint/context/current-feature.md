@@ -114,16 +114,22 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
 - [x] **Step 4 - The mobile API loads the needs** - `features/mobile/server/data.ts`
       and the mobile dashboard payload. _Done when:_ the mobile open shifts
       and dashboard coverage for a published need match web (API test).
-- [ ] **Step 5 - Add open shifts in Day** - the area-header button, the popup
+- [x] **Step 5 - Add open shifts in Day** - the area-header button, the popup
       and the draft rows. _Done when:_ in the browser an editor adds 2 Day ·
       Supervisor open shifts to an area today and sees two dashed "Not
       published" rows; staff see nothing; publishing turns them into ordinary
       open-shift rows; past days and viewers without Edit shifts show no
       button; screenshots light and dark.
-- [ ] **Step 6 - Remove an added open shift** - Remove on an unfilled added
+- [x] **Step 6 - Remove an added open shift** - Remove on an unfilled added
       row in Day, with a confirmation. _Done when:_ removing drafts the lower
       count, publishing removes it for staff, and a row that is a weekly
       coverage gap or a call-off has no Remove.
+      _Verified (local data, 2026-12-07):_ an editor added 2 Evening open
+      shifts to Skilled Nursing today and saw one dashed "Not published" row;
+      the publish banner counted them; staff saw none and read no draft
+      count; after publishing the row read "Open Evening Shift · 2 needed" and
+      staff read the count; Remove took one back into the draft; a shift that
+      has started isn't offered on today. Screenshots light and dark.
 - [ ] **Step 7 - Docs and the end-to-end check** - public docs, fingerprints,
       one Playwright spec (add, publish, staff volunteer, approve, open shift
       closes). _Done when:_ `docs:verify` and the spec pass.

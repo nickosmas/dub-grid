@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactElement,
+  type ReactNode,
   type RefAttributes,
 } from "react";
 import { ChevronRight } from "lucide-react";
@@ -52,6 +53,7 @@ import {
   type DayTimelineRequests,
   type DayTimelineTag,
   type DayTimelineModel,
+  type DayTimelineOpenShiftTarget,
 } from "../_lib/day-timeline";
 
 /** The name column's width, set on the chart: narrower on a phone. */
@@ -98,6 +100,10 @@ interface DayTimelineChartProps {
   /** Phone width: a narrower name column. */
   compact: boolean;
   showHoverCards: boolean;
+  /** Schedulers add open shifts to an area's day (item 64b). */
+  onAddOpenShifts?: (focusAreaId: number) => void;
+  /** And take back an added one nobody fills. */
+  onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
 }
 
 /** A person's avatar: their own color, and initials from their real name, never "You". */
@@ -108,7 +114,11 @@ interface PersonAvatarLook {
 
 const pct = (minute: number, axisEnd: number) => `${(minute / axisEnd) * 100}%`;
 
+/** An open shift added from Day that isn't published yet (item 64b). */
+const isDraftOpen = (bar: DayTimelineBar) => bar.kind === "open" && bar.draft === "new";
+
 function barBorder(bar: DayTimelineBar, colors: DayTimelineColors): string {
+  if (isDraftOpen(bar)) return "1px dashed var(--dg-color-brand)";
   if (bar.draft === "removed" || bar.kind === "open") {
     return "1px dashed var(--dg-color-border-strong)";
   }
@@ -119,6 +129,7 @@ function barBorder(bar: DayTimelineBar, colors: DayTimelineColors): string {
 function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColors): CSSProperties {
   const isOpen = bar.kind === "open";
   const quiet = isOpen || bar.draft === "removed";
+  const draftOpen = isDraftOpen(bar);
   return {
     position: "absolute",
     top: 0,
@@ -131,8 +142,12 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
     gap: 6,
     padding: "0 8px",
     borderRadius: bar.clippedStart ? "0 6px 6px 0" : 6,
-    background: quiet ? "var(--dg-color-surface)" : colors.background,
-    color: quiet ? "var(--dg-color-text-muted)" : colors.text,
+    background: draftOpen
+      ? "var(--dg-color-brand-bg)"
+      : quiet
+        ? "var(--dg-color-surface)"
+        : colors.background,
+    color: draftOpen ? "var(--dg-color-brand)" : quiet ? "var(--dg-color-text-muted)" : colors.text,
     border: barBorder(bar, colors),
     opacity: bar.past ? 0.5 : 1,
     fontSize: 12,
@@ -258,6 +273,7 @@ function NameCell({
   isYou = false,
   certification,
   avatar,
+  action,
 }: {
   name: string;
   /** The viewer's own row: their name first, then "(You)", which never truncates. */
@@ -265,6 +281,8 @@ function NameCell({
   certification: string;
   /** Null on an open shift, which gets a dashed "+" instead. */
   avatar: PersonAvatarLook | null;
+  /** After the name: Remove on an added open shift. */
+  action?: ReactNode;
 }) {
   return (
     <div
@@ -302,6 +320,7 @@ function NameCell({
           {certification}
         </span>
       ) : null}
+      {action ? <span style={{ marginLeft: "auto", flex: "none" }}>{action}</span> : null}
     </div>
   );
 }
@@ -324,6 +343,7 @@ function GroupHeader({
   open,
   last,
   onToggle,
+  action,
 }: {
   name: string;
   headcount: number;
@@ -331,21 +351,24 @@ function GroupHeader({
   open: boolean;
   last: boolean;
   onToggle: () => void;
+  /** Beside the toggle, never inside it: Add open shift. */
+  action?: ReactNode;
 }) {
-  return (
+  const toggle = (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
       style={{
-        width: "100%",
+        flex: 1,
+        minWidth: 0,
         height: 48,
         display: "flex",
         alignItems: "center",
         gap: 8,
         padding: 0,
         border: 0,
-        borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
+        borderBottom: action || last ? "none" : "1px solid var(--dg-color-border)",
         background: "transparent",
         color: "var(--dg-color-text-primary)",
         font: "inherit",
@@ -394,6 +417,19 @@ function GroupHeader({
       </span>
     </button>
   );
+  if (!action) return toggle;
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
+      }}
+    >
+      {toggle}
+      <span style={{ position: "sticky", right: SIDE_PADDING, flex: "none" }}>{action}</span>
+    </div>
+  );
 }
 
 function DayTimelineChart({
@@ -404,6 +440,8 @@ function DayTimelineChart({
   avatarFor,
   compact,
   showHoverCards,
+  onAddOpenShifts,
+  onRemoveOpenShift,
 }: DayTimelineChartProps) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
@@ -591,6 +629,18 @@ function DayTimelineChart({
                     open={open}
                     last={lastKey === area.key}
                     onToggle={() => toggle(area.key)}
+                    action={
+                      onAddOpenShifts && area.focusAreaId != null ? (
+                        <button
+                          type="button"
+                          className="dg-btn dg-btn-ghost dg-btn-sm"
+                          style={{ color: "var(--dg-color-brand)" }}
+                          onClick={() => onAddOpenShifts(area.focusAreaId!)}
+                        >
+                          Add open shift
+                        </button>
+                      ) : undefined
+                    }
                   />
                   {open
                     ? area.rows.map((row) => (
@@ -600,6 +650,17 @@ function DayTimelineChart({
                             isYou={row.isYou}
                             certification={row.certification}
                             avatar={row.personId ? avatarFor(row.personId) : null}
+                            action={
+                              onRemoveOpenShift && row.removable ? (
+                                <button
+                                  type="button"
+                                  className="dg-btn dg-btn-danger dg-btn-sm"
+                                  onClick={() => onRemoveOpenShift(row.removable!)}
+                                >
+                                  Remove
+                                </button>
+                              ) : undefined
+                            }
                           />
                           <div style={{ position: "relative", height: 26, background: gridLines }}>
                             {row.bars.map((bar, index) => (
@@ -810,6 +871,10 @@ interface DayTimelineProps {
   compact?: boolean;
   /** The organization's shift hover cards (Settings > Display); off leaves a plain hint. */
   showHoverCards?: boolean;
+  /** For schedulers: how much of each open shift the draft adds (item 64b), by its id. */
+  openShiftAdditions?: ReadonlyMap<string, { unpublished: number; removable: number }>;
+  onAddOpenShifts?: (focusAreaId: number) => void;
+  onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
 }
 
 const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);
@@ -950,6 +1015,9 @@ export default function DayTimeline({
   dayOffAbsenceTypeId,
   compact = false,
   showHoverCards = true,
+  openShiftAdditions,
+  onAddOpenShifts,
+  onRemoveOpenShift,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -1024,7 +1092,12 @@ export default function DayTimeline({
           }),
         ),
         absenceNames,
-        openShifts,
+        openShifts: openShiftAdditions
+          ? openShifts.map((openShift) => ({
+              ...openShift,
+              added: openShiftAdditions.get(openShift.id) ?? null,
+            }))
+          : openShifts,
         nowMinute,
       }),
     [
@@ -1041,6 +1114,7 @@ export default function DayTimeline({
       jobs,
       noteMarksForKey,
       nowMinute,
+      openShiftAdditions,
       openShifts,
       people,
       personById,
@@ -1096,6 +1170,8 @@ export default function DayTimeline({
       avatarFor={avatarFor}
       compact={compact}
       showHoverCards={showHoverCards}
+      onAddOpenShifts={onAddOpenShifts}
+      onRemoveOpenShift={onRemoveOpenShift}
     />
   );
 }
