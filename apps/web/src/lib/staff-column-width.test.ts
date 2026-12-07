@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitStaffColumnWidth } from "./staff-column-width";
+import { fitStaffColumnWidth, staffColumnLimits } from "./staff-column-width";
 
 const fonts = { name: "name", detail: "detail", designation: "designation" };
 const box = { chrome: 60, designationGap: 8, min: 160, max: 360 };
@@ -33,5 +33,35 @@ describe("fitStaffColumnWidth", () => {
   it("never goes below the minimum or past the maximum", () => {
     expect(fitStaffColumnWidth([{ name: "Al" }], fonts, box, measure)).toBe(160);
     expect(fitStaffColumnWidth([{ name: "x".repeat(80) }], fonts, box, measure)).toBe(360);
+  });
+});
+
+describe("the Staff column's limits", () => {
+  const desktop = { chrome: 60, designationGap: 8, ...staffColumnLimits(false) };
+  const phone = { chrome: 60, designationGap: 8, ...staffColumnLimits(true) };
+  const fifty = "A".repeat(50);
+
+  it("stops a 50-letter name at the ceiling, so it truncates instead of widening the column", () => {
+    expect(fitStaffColumnWidth([{ name: fifty, designation: "RN" }], fonts, desktop, measure)).toBe(
+      240,
+    );
+  });
+
+  it("keeps the default width for a short name", () => {
+    expect(
+      fitStaffColumnWidth([{ name: "Ann Lee", designation: "RN" }], fonts, desktop, measure),
+    ).toBe(220);
+  });
+
+  it("gives an empty list the default width", () => {
+    expect(fitStaffColumnWidth([], fonts, desktop, measure)).toBe(220);
+  });
+
+  it("keeps a phone's column between 132px and 180px", () => {
+    expect(fitStaffColumnWidth([], fonts, phone, measure)).toBe(132);
+    expect(fitStaffColumnWidth([{ name: "Ann" }], fonts, phone, measure)).toBe(132);
+    expect(fitStaffColumnWidth([{ name: fifty, designation: "RN" }], fonts, phone, measure)).toBe(
+      180,
+    );
   });
 });

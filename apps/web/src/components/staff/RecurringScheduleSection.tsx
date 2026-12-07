@@ -47,7 +47,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { getCertAbbr, getCertName, getEmployeeDisplayName } from "@/lib/utils";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { MaybeHint } from "@/components/ui/hint";
-import { useStaffColumnWidth } from "@/lib/staff-column-width";
+import { staffColumnLimits, useStaffColumnWidth } from "@/lib/staff-column-width";
 import { describePreferences, PreferencesModal, type PreferencesSave } from "./PreferencesModal";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useCloseOnWindowResize, usePopupCornerAlign } from "@/hooks/useAnchoredPopup";
@@ -726,7 +726,7 @@ export function RecurringScheduleSection({
     })),
     { name: [600, 14], detail: [400, 12], designation: [400, 12] },
     // Padding (12 + 12), the 24px avatar and its 8px gap, and a little slack for borders.
-    { chrome: 60, designationGap: 8, min: isMobile ? 140 : 220, max: 360 },
+    { chrome: 60, designationGap: 8, ...staffColumnLimits(isMobile) },
   );
   const gridColumns = `${staffColumnWidth}px repeat(7, minmax(${isMobile ? 44 : 72}px, 1fr)) ${
     isMobile ? "128px" : "minmax(180px, 1.6fr)"
@@ -1475,28 +1475,33 @@ export function RecurringScheduleSection({
                   }}
                 >
                   <PersonAvatar person={employee} name={displayName} size={24} />
-                  <div
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      fontWeight: 600,
-                      fontSize: "var(--dg-fs-body-sm)",
-                      color: "var(--dg-color-text-secondary)",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {displayName}
-                  </div>
+                  <MaybeHint content={displayName}>
+                    <div
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        fontWeight: 600,
+                        fontSize: "var(--dg-fs-body-sm)",
+                        color: "var(--dg-color-text-secondary)",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {displayName}
+                    </div>
+                  </MaybeHint>
                   {certAbbr ? (
                     <MaybeHint content={getCertName(employee.certificationId, certifications)}>
                       <span
                         style={{
                           flexShrink: 0,
+                          maxWidth: "45%",
                           fontSize: "var(--dg-fs-caption)",
                           color: "var(--dg-color-text-muted)",
                           whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
                       >
                         {certAbbr}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useStaffColumnWidth } from "@/lib/staff-column-width";
+import { staffColumnLimits, useStaffColumnWidth } from "@/lib/staff-column-width";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 import React, {
   Fragment,
@@ -2351,12 +2351,15 @@ const SectionBlock = memo(function SectionBlock({
                           certificationName={certificationName}
                           roleNames={roleNames}
                         >
-                          <div style={{ flexShrink: 0 }}>
+                          <div style={{ flexShrink: 0, maxWidth: "45%", minWidth: 0 }}>
                             <span
                               style={{
+                                display: "block",
                                 fontSize: "var(--dg-fs-caption)",
                                 color: "var(--dg-color-text-muted)",
                                 whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
                                 lineHeight: "var(--dg-lh-tight)",
                               }}
                             >
@@ -5499,8 +5502,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
       designationGap: 8,
       // The suspended mark and its gap beside the name.
       nameExtra: 18,
-      min: (containerWidth ?? 0) > 0 && (containerWidth ?? 0) < 640 ? 140 : 220,
-      max: 360,
+      ...staffColumnLimits((containerWidth ?? 0) > 0 && (containerWidth ?? 0) < 640),
     },
   );
   const gridLayout = getScheduleGridLayout({
