@@ -82,6 +82,8 @@ const PINNED_NAME_COLUMN: CSSProperties = {
 const NOW_LABEL_CLEARANCE = 75;
 /** The now label sits this far above the hour row's edge, where its line meets it. */
 const NOW_LABEL_BOTTOM = 6;
+/** The now line and its label: a plain vibrant red, not the darker danger text. */
+const NOW_RED = "var(--dg-color-danger)";
 /** An absence all day spans midnight to midnight, not into the next morning. */
 const DAY_MINUTES = 1440;
 
@@ -588,8 +590,10 @@ function DayTimelineChart({
                       bottom: NOW_LABEL_BOTTOM,
                       left: pct(nowMinute, axisEnd),
                       transform: "translateX(-50%)",
-                      background: "var(--dg-color-danger-text)",
-                      color: "var(--dg-color-surface)",
+                      width: "max-content",
+                      textAlign: "center",
+                      background: NOW_RED,
+                      color: "var(--dg-color-text-inverse)",
                       fontSize: "var(--dg-fs-micro)",
                       fontWeight: 600,
                       borderRadius: 5,
@@ -611,7 +615,7 @@ function DayTimelineChart({
                       left: pct(nowMinute, axisEnd),
                       width: 2,
                       marginLeft: -1,
-                      background: "var(--dg-color-danger-text)",
+                      background: NOW_RED,
                     }}
                   />
                 ) : null}
@@ -804,7 +808,7 @@ function DayTimelineChart({
                 style={{
                   position: "absolute",
                   top: HOUR_ROW,
-                  bottom: 16,
+                  bottom: 0,
                   left: TRACK_INSET,
                   right: SIDE_PADDING,
                   pointerEvents: "none",
@@ -819,7 +823,7 @@ function DayTimelineChart({
                     left: pct(nowMinute, axisEnd),
                     width: 2,
                     marginLeft: -1,
-                    background: "var(--dg-color-danger-text)",
+                    background: NOW_RED,
                   }}
                 />
               </div>

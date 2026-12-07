@@ -2020,6 +2020,16 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   border-top-color: var(--dg-color-border);
   background: transparent;
 }
+/* --tooltip-shadow cast by a shape, so a hover card's shadow follows its
+   pointer (components/ui/card-surface.tsx). */
+:root {
+  --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.14))
+    drop-shadow(0 0 18px rgba(0, 0, 0, 0.1));
+}
+.dark {
+  --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
+}
 /* Every floating footer shares one corner, concentric with its buttons. */
 :root {
   --dg-floating-bar-radius: calc(var(--dg-btn-radius) + 12px);

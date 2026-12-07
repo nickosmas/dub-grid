@@ -114,7 +114,7 @@ export function HelpHint({ content, side = "top", size = 14 }: HelpHintProps) {
             anchor={triggerRef}
             side={side}
             align="center"
-            sideOffset={8}
+            card
             positionMethod="fixed"
             collisionPadding={12}
             collisionAvoidance={{
@@ -126,9 +126,6 @@ export function HelpHint({ content, side = "top", size = 14 }: HelpHintProps) {
               maxWidth: 260,
               padding: "10px 12px",
               borderRadius: "var(--dg-radius-md)",
-              background: "var(--dg-color-surface)",
-              border: "1px solid var(--dg-color-border)",
-              boxShadow: "var(--tooltip-shadow)",
               color: "var(--dg-color-text-primary)",
               fontSize: "var(--dg-fs-caption)",
               lineHeight: 1.45,

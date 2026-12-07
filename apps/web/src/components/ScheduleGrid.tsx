@@ -676,20 +676,19 @@ function EmployeeDetailHoverCard({
           collisionPadding={12}
           positionMethod="fixed"
           side="right"
-          sideOffset={10}
-          showArrow
+          card
+          // A hover card is read, never used: opening it must not take focus
+          // from whatever the person was typing in or tabbing through.
+          initialFocus={false}
+          finalFocus={false}
           data-employee-detail-card
           style={{
             display: "block",
             width: 300,
             maxWidth: "calc(100vw - 32px)",
             padding: 0,
-            border: "1px solid var(--dg-color-border)",
             borderRadius: "var(--dg-radius-md)",
-            background: "var(--dg-color-surface)",
             color: "var(--dg-color-text-primary)",
-            boxShadow: "var(--tooltip-shadow)",
-            overflow: "visible",
           }}
         >
           <div

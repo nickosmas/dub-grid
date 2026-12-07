@@ -24,11 +24,11 @@ function makeAnchor(): HTMLDivElement {
 }
 
 describe("ui/menu", () => {
-  it("renders controlled menu content in a portal with an external anchor and optional arrow", async () => {
+  it("renders controlled menu content in a portal with an external anchor", async () => {
     const anchor = makeAnchor();
     const { container, rerender } = render(
       <Menu open>
-        <MenuContent anchor={anchor} showArrow>
+        <MenuContent anchor={anchor}>
           <MenuItem>First action</MenuItem>
         </MenuContent>
       </Menu>,
@@ -40,13 +40,10 @@ describe("ui/menu", () => {
       screen.getByRole("menuitem", { name: "First action" }).closest('[data-slot="menu-content"]')
         ?.parentElement,
     ).toHaveStyle({ zIndex: "10002" });
-    const arrow = document.body.querySelector('[data-slot="menu-arrow"]');
-    expect(arrow).not.toBeNull();
-    expect(arrow?.tagName).toBe("svg");
 
     rerender(
       <Menu open={false}>
-        <MenuContent anchor={anchor} showArrow>
+        <MenuContent anchor={anchor}>
           <MenuItem>First action</MenuItem>
         </MenuContent>
       </Menu>,
