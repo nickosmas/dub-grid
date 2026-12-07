@@ -23,6 +23,7 @@ import {
   UpcomingShiftsSection,
 } from "../../schedule/components/MyScheduleSections";
 import { ScheduleChangesLine } from "../../schedule/components/ScheduleChanges";
+import { getMeHeroHeading } from "../../schedule/lib/hero-status";
 import { getMeHeroShiftmates } from "../../schedule/lib/scheduleScreenChips";
 import {
   getCurrentTimeValue,
@@ -34,8 +35,8 @@ import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
 
 /**
- * The staff Home's personal sections on the admin Home: the shift now or
- * next, swaps asked of them, every gap in the team with Claim where they can
+ * The staff Home's personal sections on the admin Home: swaps asked of them,
+ * the shift now or next, every gap in the team with Claim where they can
  * work it, then every day of the week.
  */
 export function MyHomeSections({
@@ -130,6 +131,17 @@ export function MyHomeSections({
   return (
     <View style={styles.sections}>
       <ScheduleChangesLine />
+      <ShiftCoverRequestsSection
+        linkedEmployeeId={linkedEmployeeId}
+        pendingAction={data.pendingAction}
+        requests={coverRequests}
+        requestsError={data.requestsError}
+        todayDate={todayDate}
+        onRespond={(requestId, accept) => {
+          if (!linkedEmployeeId) return;
+          data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });
+        }}
+      />
       {/* Open, the week beside the day stands in for the card, unless it's a
           week with no shifts at all: then the empty state, not seven bare days. */}
       {split && hasScheduledDay ? null : (
@@ -148,21 +160,11 @@ export function MyHomeSections({
               : false
           }
           surface
+          heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}
           timing={heroTiming}
           onPress={hero.item ? () => openShiftDetail(hero.item!.entry) : undefined}
         />
       )}
-      <ShiftCoverRequestsSection
-        linkedEmployeeId={linkedEmployeeId}
-        pendingAction={data.pendingAction}
-        requests={coverRequests}
-        requestsError={data.requestsError}
-        todayDate={todayDate}
-        onRespond={(requestId, accept) => {
-          if (!linkedEmployeeId) return;
-          data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });
-        }}
-      />
       <OpenShiftsSection
         linkedEmployeeId={linkedEmployeeId}
         now={now}

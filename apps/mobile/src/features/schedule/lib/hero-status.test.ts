@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getHeroStatus,
+  getMeHeroHeading,
   getSegmentHeroStatuses,
   heroStatusLabel,
   showsHeroStatus,
@@ -112,5 +113,23 @@ describe("getSegmentHeroStatuses", () => {
     expect(
       getSegmentHeroStatuses({ ...day, date: "2026-12-03", segments: double, now: "10:00" }),
     ).toEqual(["upcoming", "scheduled"]);
+  });
+});
+
+describe("getMeHeroHeading", () => {
+  it("names the shift card only while a request waits above it", () => {
+    expect(getMeHeroHeading("upcoming", false)).toBeNull();
+    expect(getMeHeroHeading("active", false)).toBeNull();
+    expect(getMeHeroHeading("upcoming", true)).toBe("Up next");
+    expect(getMeHeroHeading("active", true)).toBe("On now");
+  });
+
+  it("says neither next nor now for a later shift or an absence", () => {
+    expect(getMeHeroHeading("scheduled", true)).toBe("Your schedule");
+    expect(getMeHeroHeading("away", true)).toBe("Your schedule");
+  });
+
+  it("leaves the empty state without a heading", () => {
+    expect(getMeHeroHeading("empty", true)).toBeNull();
   });
 });
