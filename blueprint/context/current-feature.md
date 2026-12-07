@@ -130,7 +130,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       count; after publishing the row read "Open Evening Shift · 2 needed" and
       staff read the count; Remove took one back into the draft; a shift that
       has started isn't offered on today. Screenshots light and dark.
-- [ ] **Step 7 - Docs and the end-to-end check** - public docs, fingerprints,
+- [x] **Step 7 - Docs and the end-to-end check** - public docs, fingerprints,
       one Playwright spec (add, publish, staff volunteer, approve, open shift
       closes). _Done when:_ `docs:verify` and the spec pass.
 
@@ -196,6 +196,11 @@ date: string; needed: number }>`. The day's required count is
 
 ## Notes for the AI
 
+- Found while writing the end-to-end spec: offering to cover an open shift
+  and approving the offer checked only weekly requirements, so 161 also makes
+  both count a published need (`published_staffing_need`). Day lists every
+  area to someone who can add open shifts, so an area nobody works can take
+  one.
 - **Migration stop:** production is at 160 (2026-12-07); confirm with `npm run db:migrations:inspect`. The release that carries 161 stops
   before merging into `main` and follows
   `internal/operations/production-migration-safety.md`; report it to the

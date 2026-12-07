@@ -210,6 +210,16 @@ describe("buildDayTimeline", () => {
     return buildDayTimeline({ ...base, shifts }).areas[0].rows[0].bars[0].label;
   }
 
+  it("lists an area nobody works only for someone who can add open shifts to it", () => {
+    expect(buildDayTimeline(input({})).areas).toEqual([]);
+    expect(
+      buildDayTimeline({ ...input({}), listEveryArea: true }).areas.map((area) => [
+        area.name,
+        area.rows.length,
+      ]),
+    ).toEqual(input({}).focusAreas.map((area) => [area.name, 0]));
+  });
+
   it("splits an open shift the draft adds to, and lets Remove take back an added one", () => {
     const openShift = {
       id: "o1",

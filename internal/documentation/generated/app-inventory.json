@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:663da480c714500162f6e548cebdf9e801d747f7ec7ba1b50a1df689d9bf416d",
+  "sourceDigest": "sha256:1a0fafec59f7df239bcf74b452c8167abaea3a47473ecfee9111787268605ae2",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5658,7 +5658,7 @@
       "version": "161",
       "name": "day_staffing_needs",
       "file": "161_day_staffing_needs.sql",
-      "sha256": "eb8b187f854d27206434c83a2f8c80b0eadf635d81338506c195209a5c8f3456",
+      "sha256": "d127088ca73cd97c32a5ac8eda2c47390245052e66ba8c3fcb627cdaef5f2a7c",
       "source": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
       }
@@ -6838,6 +6838,9 @@
       "usages": [
         {
           "path": "e2e/cross-organization-ids.spec.ts"
+        },
+        {
+          "path": "e2e/day-add-open-shifts.spec.ts"
         },
         {
           "path": "e2e/helpers/local-auth-state.ts"

@@ -130,6 +130,8 @@ export interface DayTimelineInput {
   requestsFor?: (employeeId: string, dateKey: string) => DayTimelineRequests | null;
   /** Why someone with nothing to work is off all day. */
   absenceFor?: (employeeId: string, dateKey: string) => DayTimelineAbsence | null;
+  /** List every area, even one nobody works, so a scheduler can add open shifts to it. */
+  listEveryArea?: boolean;
 }
 
 export interface DayTimelineTag {
@@ -930,6 +932,10 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
       maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
       bucket.rows.push(row);
     }
+  }
+
+  if (input.listEveryArea) {
+    for (const area of input.focusAreas) bucketFor(area.id);
   }
 
   const areas = [...buckets.values()]

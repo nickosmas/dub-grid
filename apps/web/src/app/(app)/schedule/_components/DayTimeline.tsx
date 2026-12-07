@@ -1092,6 +1092,7 @@ export default function DayTimeline({
           }),
         ),
         absenceNames,
+        listEveryArea: Boolean(onAddOpenShifts),
         openShifts: openShiftAdditions
           ? openShifts.map((openShift) => ({
               ...openShift,
@@ -1114,6 +1115,7 @@ export default function DayTimeline({
       jobs,
       noteMarksForKey,
       nowMinute,
+      onAddOpenShifts,
       openShiftAdditions,
       openShifts,
       people,

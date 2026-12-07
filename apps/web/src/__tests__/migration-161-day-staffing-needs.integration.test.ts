@@ -49,6 +49,7 @@ const REWIND = `
   DROP FUNCTION IF EXISTS public.day_staffing_needs_in_range(UUID, DATE, DATE);
   DROP FUNCTION IF EXISTS public.refuse_staffing_need_write(UUID, BIGINT, DATE, BIGINT, BIGINT);
   DROP FUNCTION IF EXISTS public.broadcast_day_staffing_needs_change();
+  DROP FUNCTION IF EXISTS public.published_staffing_need(UUID, BIGINT, BIGINT, BIGINT, DATE);
 `;
 
 // Publish and discard are replaced, and publish writes every schedule table.
@@ -336,6 +337,47 @@ describe.skipIf(!reachable)("161 added open shifts", () => {
       [fx.gridmaster, fx.regular, fx.orgId],
     );
     expect((await add(gm, 1)).rows[0].value).toBe(1);
+  });
+
+  it("lets someone offer to cover a published added open shift, and a manager approve it", async () => {
+    const { rows: people } = await db.query<{ userId: string; empId: string }>(
+      `SELECT e.user_id AS "userId", e.id AS "empId"
+         FROM public.employees e
+         JOIN public.organization_memberships cm
+           ON cm.user_id = e.user_id AND cm.org_id = e.org_id AND cm.archived_at IS NULL
+        WHERE e.org_id = $1 AND e.status = 'active' AND e.archived_at IS NULL
+          AND e.suspended_at IS NULL AND e.user_id IS NOT NULL AND cm.org_role = 'user'
+        ORDER BY e.seniority LIMIT 1`,
+      [fx.orgId],
+    );
+    const volunteer = people[0];
+    // Able to work the job in the area, and free that day.
+    await db.query(
+      `UPDATE public.employees e
+          SET focus_area_ids = (SELECT array_agg(DISTINCT x) FROM unnest(e.focus_area_ids || $3::BIGINT) x),
+              role_ids = COALESCE(j.eligible_role_ids, '{}'::BIGINT[]),
+              certification_id = j.required_certification_ids[1]
+         FROM public.jobs j
+        WHERE e.id = $1 AND j.id = $2`,
+      [volunteer.empId, fx.jobId, fx.areaId],
+    );
+    const offer = () =>
+      as<{ id: string }>(
+        { sub: volunteer.userId, org_id: fx.orgId },
+        `SELECT public.volunteer_for_open_shift($1, $2, $3::DATE, $4::BIGINT[], $5::BIGINT[], $6) AS id`,
+        [fx.orgId, volunteer.empId, day, [fx.shiftId], [fx.jobId], fx.areaId],
+      );
+
+    await add(editor(), 1);
+    // Not published yet: there's nothing to cover.
+    expect((await offer()).error).toBe("That open shift is no longer available");
+    await publish();
+    const offered = await offer();
+    expect(offered.error).toBeNull();
+    const approved = await as(editor(), `SELECT public.resolve_shift_request($1, TRUE)`, [
+      offered.rows[0].id,
+    ]);
+    expect(approved.error).toBeNull();
   });
 
   it("keeps the table itself out of a signed-in caller's reach", async () => {
