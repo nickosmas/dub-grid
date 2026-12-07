@@ -40,7 +40,7 @@ import {
   formatPublishedMetadata,
   formatRelativePublishTime,
 } from "@/components/schedule-grid/gridHelpers";
-import { approvedRequestOutcome } from "@/lib/approved-request-outcome";
+import { approvedDayOutcome } from "@/lib/approved-request-outcome";
 import MonthView from "@/components/MonthView";
 import { EmptyState } from "@/components/EmptyState";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
@@ -2363,7 +2363,7 @@ function SchedulerContent({
       map.set(
         key,
         shown.approvedRequest
-          ? { ...shown, approvalOutcome: approvedRequestOutcome(shown, nameOf) }
+          ? { ...shown, approvalOutcome: approvedDayOutcome(shown, nameOf) }
           : shown,
       );
     }

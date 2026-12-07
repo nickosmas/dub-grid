@@ -349,3 +349,34 @@ describe("buildShiftDiffDescriptors - shifts in time order", () => {
     expect(result.pillDiffs[1]?.borderKind).toBe("modified");
   });
 });
+
+describe("buildShiftDiffDescriptors - lasting shift keys", () => {
+  const swappedAssignments = (withKeys: boolean) =>
+    buildShiftDiffDescriptors({
+      before: { assignmentIds: [1, 2], shiftKeys: withKeys ? ["a", "b"] : null },
+      // Each shift took the other's assignment: the first is now a NIGHT, the second a DAY.
+      after: { assignmentIds: [2, 1], shiftKeys: withKeys ? ["a", "b"] : null },
+      resolveAssignmentDefinitionLabel,
+      resolveAbsenceLabel,
+    });
+
+  it("pairs each pill with its own earlier self by key", () => {
+    const result = swappedAssignments(true);
+    expect(result.pillDiffs.map((diff) => diff.borderKind)).toEqual(["modified", "modified"]);
+  });
+
+  it("pairs keyless pills by assignment as before", () => {
+    const result = swappedAssignments(false);
+    expect(result.pillDiffs.map((diff) => diff.borderKind)).toEqual([null, null]);
+  });
+
+  it("marks only the shift picked up beside a kept one as new", () => {
+    const result = buildShiftDiffDescriptors({
+      before: { assignmentIds: [2], shiftKeys: ["kept"] },
+      after: { assignmentIds: [1, 2], shiftKeys: ["picked", "kept"] },
+      resolveAssignmentDefinitionLabel,
+      resolveAbsenceLabel,
+    });
+    expect(result.pillDiffs.map((diff) => diff.borderKind)).toEqual(["new", null]);
+  });
+});

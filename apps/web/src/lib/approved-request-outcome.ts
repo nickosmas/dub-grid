@@ -73,3 +73,26 @@ export function approvedShiftOutcomes(
   }
   return outcomes;
 }
+
+/**
+ * The day's outcome read from its shifts (item 65c): a pickup beside a shift
+ * the person kept gained them a shift, so it reads green, not as a changed
+ * day. Without per-shift records, or when the shifts disagree, the day's own
+ * outcome stands.
+ */
+export function approvedDayOutcome(
+  change: Pick<PublishChange, "empId" | "kind" | "approvedRequest" | "shiftChanges">,
+  nameOf: (empId: string) => string | null | undefined,
+): ApprovedRequestOutcome | null {
+  const outcome = approvedRequestOutcome(change, nameOf);
+  if (!outcome) return null;
+  const byShift = [...(approvedShiftOutcomes(change)?.values() ?? [])];
+  if (byShift.length === 0) return outcome;
+  const labels = new Set(byShift.map((shift) => shift.label));
+  const kinds = new Set(byShift.map((shift) => shift.kind));
+  return {
+    ...outcome,
+    label: labels.size === 1 ? byShift[0]!.label : outcome.label,
+    kind: kinds.size === 1 ? byShift[0]!.kind : outcome.kind,
+  };
+}

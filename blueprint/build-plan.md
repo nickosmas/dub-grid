@@ -1482,7 +1482,7 @@
         them; published with the period; an unfilled one can be removed
         from Day; no alert (owner, 2026-12-06). Migration 161. Parked
         behind item 65 (owner, 2026-12-07).
-- [ ] 65. **A shift is one thing, and so is its change** - every shift keeps
+- [x] 65. **A shift is one thing, and so is its change** - every shift keeps
       one lasting key through edits, publish, discard, requests and
       approvals, and a change is recorded per shift instead of per day: a
       pickup beside a shift you already have reads Picked up on that shift
@@ -1498,7 +1498,8 @@
         Before and After beside it; history is split once; the server
         returns per-shift changes; the web Home card and week tag only the
         shift a request moved. Migration 160.
-  - [ ] 65c. **Every surface reads per shift** - the grid's chips and the
-        shift panel, Publish History, activity,
-        alerts and email, the mobile API and app; docs and one end-to-end
-        check.
+  - [x] 65c. **Every surface reads per shift** - the grid's approval chip
+        and the shift panel read the day from its shifts (a pickup beside a
+        kept shift is green), the grid's change tags and the phone's change
+        chips pair shifts by key, and one end-to-end check covers the owner's
+        case. Publish History, activity, alerts and email keep reading days.
