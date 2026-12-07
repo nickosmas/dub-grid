@@ -1,4 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { PendingRequestBadge } from "./PendingRequestBadge";
+import { pendingRequestDayKey } from "../lib/pending-request-days";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import {
@@ -719,6 +721,7 @@ export function MeHeroCard({
   onPress,
   surface = false,
   showPastChanges = false,
+  hasPendingRequest = false,
 }: {
   currentDate: string;
   currentTime: string;
@@ -735,6 +738,8 @@ export function MeHeroCard({
   surface?: boolean;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
+  /** The featured day's shift has a waiting request on it. */
+  hasPendingRequest?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -899,6 +904,7 @@ export function MeHeroCard({
             {!isSplitDay && shouldShowShiftName ? (
               <View style={styles.meHeroTitleRow}>
                 <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
+                {hasPendingRequest ? <PendingRequestBadge /> : null}
               </View>
             ) : null}
             {isSplitDay ? null : rolePills}
@@ -924,6 +930,7 @@ export function MeHeroCard({
           {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
+            {hasPendingRequest ? <PendingRequestBadge /> : null}
           </View>
           {rolePills}
         </View>
@@ -1054,6 +1061,7 @@ export function UpcomingShiftsSection({
   todayDate,
   weekDays,
   showPastChanges = false,
+  pendingRequestDays,
 }: {
   items: Array<NonNullable<FeaturedMeScheduleSegment["item"]>>;
   onPressEntry: (entry: MobileScheduleEntry) => void;
@@ -1065,6 +1073,8 @@ export function UpcomingShiftsSection({
   weekDays: MobileScheduleWeekDay[];
   /** An Admin still sees a past day's change tags and removed shifts. */
   showPastChanges?: boolean;
+  /** Days with a waiting request on their shift, keyed by `pendingRequestDayKey`. */
+  pendingRequestDays?: ReadonlySet<string>;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -1216,6 +1226,11 @@ export function UpcomingShiftsSection({
                                       >
                                         {shiftName}
                                       </Text>
+                                      {pendingRequestDays?.has(
+                                        pendingRequestDayKey(item.entry.employeeId, item.date),
+                                      ) ? (
+                                        <PendingRequestBadge />
+                                      ) : null}
                                     </View>
                                   ) : null}
                                 </View>

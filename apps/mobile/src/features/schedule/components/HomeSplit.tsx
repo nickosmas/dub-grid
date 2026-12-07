@@ -115,6 +115,7 @@ export function HomeSplitPane({
   entries,
   teamEntries,
   showPastChanges = false,
+  pendingRequestDays,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -125,6 +126,8 @@ export function HomeSplitPane({
   teamEntries: MobileScheduleEntry[];
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
+  /** Days with a waiting request on their shift. */
+  pendingRequestDays?: ReadonlySet<string>;
 }) {
   const shift = home.shift;
   return (
@@ -144,6 +147,7 @@ export function HomeSplitPane({
           currentTime={currentTime}
           todayDate={todayDate}
           showPastChanges={showPastChanges}
+          pendingRequestDays={pendingRequestDays}
           onOpenEntry={home.openShift}
         />
       </View>
