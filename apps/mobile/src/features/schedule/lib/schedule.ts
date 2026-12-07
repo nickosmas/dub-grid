@@ -27,7 +27,8 @@ function getSegmentSortTime(segment: MobileScheduleEntrySegment): string {
   return segment.startTime ?? segment.shiftStartTime ?? "99:99:99";
 }
 
-function sortSplitShiftSegments(
+/** A day's shifts in time order, as the card lists them; ties keep the stored order. */
+export function sortSplitShiftSegments(
   segments: ReadonlyArray<MobileScheduleEntrySegment>,
 ): MobileScheduleEntrySegment[] {
   return segments
