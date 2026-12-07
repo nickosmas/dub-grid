@@ -96,7 +96,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       only), and `add_open_shifts` / `remove_added_open_shifts` are granted to
       signed-in callers and check Edit shifts themselves, since schedule
       writes are server only (122).
-- [ ] **Step 2 - The coverage engine reads dated needs** - `@dubgrid/schedule-core`
+- [x] **Step 2 - The coverage engine reads dated needs** - `@dubgrid/schedule-core`
       `CoverageComputationInput.datedNeeds`. _Done when:_ unit tests show that
       a need above the weekly requirement raises `required`, one below leaves
       it, a need with no weekly requirement creates the gap, and scheduling

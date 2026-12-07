@@ -532,3 +532,85 @@ describe("the day off absence", () => {
     expect(resolveDayOffAbsenceType({ dayOffAbsenceTypeId: null }, types)).toBeNull();
   });
 });
+
+describe("dated needs (added open shifts)", () => {
+  const monday = new Date(2024, 0, 15);
+  const tuesday = new Date(2024, 0, 16);
+  const area = makeFocusArea({ id: 1, name: "ICU" });
+  const day = makeShiftCategory({ id: 1, name: "Day" });
+  const supervisor = makeAssignment({
+    id: 20,
+    label: "D-SUP",
+    categoryId: 1,
+    shiftId: 1,
+    jobId: 5,
+    focusAreaId: 1,
+  });
+  const weekly = makeCoverageRequirement({
+    focusAreaId: 1,
+    assignmentId: null,
+    jobId: 5,
+    preferredShiftId: 1,
+    minStaff: 2,
+  });
+
+  function gaps(input: {
+    requirements: CoverageRequirementLike[];
+    needed: number;
+    scheduled: string[];
+  }) {
+    return computeCoverageGaps({
+      focusAreas: [area],
+      shiftCategories: [day],
+      assignments: [supervisor],
+      requirements: input.requirements,
+      dates: [monday, tuesday],
+      employeesByFocusArea: new Map([[1, input.scheduled.map((id) => makeEmployee({ id }))]]),
+      assignmentIdsForKey: (empId, date) =>
+        date.getDate() === 15 && input.scheduled.includes(empId) ? [20] : [],
+      assignmentIdsByFocusArea: new Map([[1, new Set([20])]]),
+      datedNeeds: [
+        { focusAreaId: 1, shiftId: 1, jobId: 5, date: "2024-01-15", needed: input.needed },
+      ],
+    }).map((gap) => [gap.date.getDate(), gap.status.actual, gap.status.required]);
+  }
+
+  it("raises the day's requirement above the weekly one, and only that day", () => {
+    expect(gaps({ requirements: [weekly], needed: 4, scheduled: ["a"] })).toEqual([
+      [15, 1, 4],
+      [16, 0, 2],
+    ]);
+  });
+
+  it("leaves a weekly requirement that already asks for more", () => {
+    expect(gaps({ requirements: [weekly], needed: 1, scheduled: ["a"] })).toEqual([
+      [15, 1, 2],
+      [16, 0, 2],
+    ]);
+  });
+
+  it("opens a gap where no weekly requirement asks for anyone", () => {
+    expect(gaps({ requirements: [], needed: 2, scheduled: [] })).toEqual([[15, 0, 2]]);
+  });
+
+  it("closes one open shift for each person scheduled into it", () => {
+    expect(gaps({ requirements: [], needed: 2, scheduled: ["a"] })).toEqual([[15, 1, 2]]);
+    expect(gaps({ requirements: [], needed: 2, scheduled: ["a", "b"] })).toEqual([]);
+  });
+
+  it("keeps a weekly limit at or above the day's need", () => {
+    const limited = { ...weekly, maxStaff: 3 };
+    const snapshot = computeCoverageCategorySnapshots({
+      focusAreas: [area],
+      shiftCategories: [day],
+      assignments: [supervisor],
+      requirements: [limited],
+      dates: [monday],
+      employeesByFocusArea: new Map([[1, []]]),
+      assignmentIdsForKey: () => [],
+      assignmentIdsByFocusArea: new Map([[1, new Set([20])]]),
+      datedNeeds: [{ focusAreaId: 1, shiftId: 1, jobId: 5, date: "2024-01-15", needed: 5 }],
+    })[0];
+    expect(snapshot.status).toMatchObject({ required: 5, maximum: 5 });
+  });
+});
