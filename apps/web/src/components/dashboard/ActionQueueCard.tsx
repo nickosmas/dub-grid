@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
@@ -355,17 +356,12 @@ function ActionItemRow({ item, showBorder }: { item: ActionItem; showBorder: boo
           </div>
         )}
 
-        {/* Link arrow for href items */}
         {item.href && !item.action && (
-          <span
-            style={{
-              fontSize: "var(--dg-type-control-size)",
-              color: "var(--dg-color-primary)",
-              fontWeight: 500,
-            }}
-          >
-            &rarr;
-          </span>
+          <ChevronRight
+            size={16}
+            aria-hidden
+            style={{ color: "var(--dg-color-text-faint)", flexShrink: 0 }}
+          />
         )}
       </div>
     </>

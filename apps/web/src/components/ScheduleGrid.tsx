@@ -1,5 +1,6 @@
 "use client";
 
+import { useStaffColumnWidth } from "@/lib/staff-column-width";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 import React, {
   Fragment,
@@ -2712,26 +2713,6 @@ const SectionBlock = memo(function SectionBlock({
                               {getEmployeeDisplayName(emp)}
                             </span>
                           </MaybeHint>
-                          {emp.certificationId != null && certAbbr ? (
-                            <EmployeeDetailHoverCard
-                              employeeName={getEmployeeDisplayName(emp)}
-                              certificationName={certificationName}
-                              roleNames={roleNames}
-                            >
-                              <div style={{ flexShrink: 0 }}>
-                                <span
-                                  style={{
-                                    fontSize: "var(--dg-fs-caption)",
-                                    color: "var(--dg-color-text-muted)",
-                                    whiteSpace: "nowrap",
-                                    lineHeight: "var(--dg-lh-tight)",
-                                  }}
-                                >
-                                  {certAbbr}
-                                </span>
-                              </div>
-                            </EmployeeDetailHoverCard>
-                          ) : null}
                           <StatusMarkIcon person={emp} size={12} only={GRID_STATUS_MARKS} />
                         </div>
                         {emp.roleIds.length > 0 && (
@@ -2743,6 +2724,7 @@ const SectionBlock = memo(function SectionBlock({
                             <div style={{ minWidth: 0 }}>
                               <span
                                 style={{
+                                  display: "block",
                                   fontSize: "var(--dg-fs-badge)",
                                   color: "var(--dg-color-text-subtle)",
                                   whiteSpace: "nowrap",
@@ -2757,6 +2739,26 @@ const SectionBlock = memo(function SectionBlock({
                           </EmployeeDetailHoverCard>
                         )}
                       </div>
+                      {emp.certificationId != null && certAbbr ? (
+                        <EmployeeDetailHoverCard
+                          employeeName={getEmployeeDisplayName(emp)}
+                          certificationName={certificationName}
+                          roleNames={roleNames}
+                        >
+                          <div style={{ flexShrink: 0 }}>
+                            <span
+                              style={{
+                                fontSize: "var(--dg-fs-caption)",
+                                color: "var(--dg-color-text-muted)",
+                                whiteSpace: "nowrap",
+                                lineHeight: "var(--dg-lh-tight)",
+                              }}
+                            >
+                              {certAbbr}
+                            </span>
+                          </div>
+                        </EmployeeDetailHoverCard>
+                      ) : null}
                     </div>
 
                     {/* Shift cells */}
@@ -5852,12 +5854,31 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   ]);
 
   const hasOpenShifts = (openShifts?.length ?? 0) > 0;
+  // Everyone the grid can show, not just the current filter, so the column doesn't jump.
+  const staffColumnWidth = useStaffColumnWidth(
+    allEmployees.map((emp) => ({
+      name: getEmployeeDisplayName(emp),
+      detail: getRoleAbbrs(emp.roleIds, orgRoles, true).join(", "),
+      designation: getCertAbbr(emp.certificationId, certifications, true) || null,
+    })),
+    { name: [600, 14], detail: [400, 12], designation: [400, 12] },
+    {
+      // Padding (12 + 12), the 24px avatar and its 8px gap, and a little slack for borders.
+      chrome: 60,
+      designationGap: 8,
+      // The suspended mark and its gap beside the name.
+      nameExtra: 18,
+      min: (containerWidth ?? 0) > 0 && (containerWidth ?? 0) < 640 ? 140 : 220,
+      max: 360,
+    },
+  );
   const gridLayout = getScheduleGridLayout({
     spanWeeks,
     shiftDisplayMode,
     containerWidth: containerWidth ?? 0,
     hasOpenShifts,
     hasStackedCellContent: false,
+    staffColumnWidth,
   });
   const { nameColWidth, colWidth, fitToContainer } = gridLayout;
   const dayColumnWidth = Math.max(

@@ -36,7 +36,7 @@ export default function TermsOfServicePage() {
             textDecoration: "none",
           }}
         >
-          ← Back to DubGrid
+          Back to DubGrid
         </Link>
 
         <h1

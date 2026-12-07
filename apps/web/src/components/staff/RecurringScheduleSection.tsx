@@ -28,13 +28,7 @@ import { SIDE_BY_SIDE_SHIFT_GAP } from "@/components/schedule-grid/gridHelpers";
 import type { WorkingShift } from "@/lib/shift-picker-groups";
 import { BOX_SHADOW_CARD, DAY_LABELS } from "@/lib/constants";
 import { buildShiftDisplayParts, isEmployeeQualifiedForJob } from "@/lib/assignable-shifts";
-import {
-  borderColor,
-  DESIGNATION_COLORS,
-  DEFAULT_DESIG_COLOR,
-  FILLED_PILL_BORDER,
-  toDarkPillColors,
-} from "@/lib/colors";
+import { borderColor, FILLED_PILL_BORDER, toDarkPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import {
   deleteRecurringDraft,
@@ -50,7 +44,10 @@ import {
 } from "@/features/schedule/client";
 import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
-import { getCertAbbr, getEmployeeDisplayName } from "@/lib/utils";
+import { getCertAbbr, getCertName, getEmployeeDisplayName } from "@/lib/utils";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { MaybeHint } from "@/components/ui/hint";
+import { useStaffColumnWidth } from "@/lib/staff-column-width";
 import { describePreferences, PreferencesModal, type PreferencesSave } from "./PreferencesModal";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useCloseOnWindowResize, usePopupCornerAlign } from "@/hooks/useAnchoredPopup";
@@ -505,25 +502,17 @@ function RecurringPillFace({
   const job = shift?.job ?? null;
 
   if (!assignment && !absenceType) {
+    // An empty day is blank, as on the schedule; only a day cleared and not yet saved is marked.
+    if (!isDirty) return null;
     return (
       <div
         style={{
           ...frame,
           background: "transparent",
-          border: isDirty
-            ? "2px dashed var(--dg-color-text-subtle)"
-            : "1px dashed var(--dg-color-border-light)",
+          border: "2px dashed var(--dg-color-text-subtle)",
           borderRadius: "var(--dg-radius-md)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--dg-color-text-faint)",
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 500,
         }}
-      >
-        --
-      </div>
+      />
     );
   }
 
@@ -730,7 +719,16 @@ export function RecurringScheduleSection({
     (focusAreaId: number) => focusAreas.find((area) => area.id === focusAreaId)?.name,
     [focusAreas],
   );
-  const gridColumns = `${isMobile ? 140 : 220}px repeat(7, minmax(${isMobile ? 44 : 72}px, 1fr)) ${
+  const staffColumnWidth = useStaffColumnWidth(
+    employees.map((employee) => ({
+      name: getEmployeeDisplayName(employee),
+      designation: getCertAbbr(employee.certificationId, certifications, true) || null,
+    })),
+    { name: [600, 14], detail: [400, 12], designation: [400, 12] },
+    // Padding (12 + 12), the 24px avatar and its 8px gap, and a little slack for borders.
+    { chrome: 60, designationGap: 8, min: isMobile ? 140 : 220, max: 360 },
+  );
+  const gridColumns = `${staffColumnWidth}px repeat(7, minmax(${isMobile ? 44 : 72}px, 1fr)) ${
     isMobile ? "128px" : "minmax(180px, 1.6fr)"
   }`;
   // The shifts a person can be given: their focus areas' own and the global ones.
@@ -1445,14 +1443,9 @@ export function RecurringScheduleSection({
             const rowBg = isCurrentUser ? "var(--dg-color-today-bg)" : "var(--dg-color-surface)";
             const certAbbr =
               employee.certificationId != null
-                ? // Always compact here: the name column is a fixed 220px (140px on
-                  // mobile), so a full certification name overruns the employee
-                  // name beside it. DESIGNATION_COLORS is keyed by abbreviation too.
-                  getCertAbbr(employee.certificationId, certifications, true)
+                ? getCertAbbr(employee.certificationId, certifications, true)
                 : null;
-            const designationColors = certAbbr
-              ? (DESIGNATION_COLORS[certAbbr] ?? DEFAULT_DESIG_COLOR)
-              : null;
+            const displayName = getEmployeeDisplayName(employee);
 
             return (
               <div
@@ -1471,7 +1464,7 @@ export function RecurringScheduleSection({
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "space-between",
+                    gap: 8,
                     padding: "7px 12px",
                     borderRight: "1px solid var(--dg-color-border-light)",
                     position: isMobile ? undefined : "sticky",
@@ -1481,41 +1474,35 @@ export function RecurringScheduleSection({
                     boxShadow: isMobile ? undefined : "2px 0 4px rgba(0,0,0,0.02)",
                   }}
                 >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: "var(--dg-fs-body-sm)",
-                        color: "var(--dg-color-text-secondary)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 5,
-                      }}
-                    >
-                      {getEmployeeDisplayName(employee)}
-                    </div>
+                  <PersonAvatar person={employee} name={displayName} size={24} />
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      fontWeight: 600,
+                      fontSize: "var(--dg-fs-body-sm)",
+                      color: "var(--dg-color-text-secondary)",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {displayName}
                   </div>
-                  {certAbbr && designationColors && (
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        fontWeight: 700,
-                        background: designationColors.bg,
-                        color: designationColors.text,
-                        padding: "2px 7px",
-                        borderRadius: 20,
-                        whiteSpace: "nowrap",
-                        flexShrink: 0,
-                        letterSpacing: "0.01em",
-                        marginLeft: 6,
-                      }}
-                    >
-                      {certAbbr}
-                    </span>
-                  )}
+                  {certAbbr ? (
+                    <MaybeHint content={getCertName(employee.certificationId, certifications)}>
+                      <span
+                        style={{
+                          flexShrink: 0,
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {certAbbr}
+                      </span>
+                    </MaybeHint>
+                  ) : null}
                 </div>
 
                 {DAY_LABELS.map((_, dayIdx) => {
@@ -1541,6 +1528,12 @@ export function RecurringScheduleSection({
                       key={dayIdx}
                       className="dg-grid-cell"
                       data-interactive={canManage ? "true" : "false"}
+                      data-addable={canManage ? "true" : undefined}
+                      data-empty={
+                        !absenceType && pills.every((pill) => pill.assignment == null)
+                          ? "true"
+                          : undefined
+                      }
                       tabIndex={canManage ? 0 : -1}
                       role="gridcell"
                       aria-label={

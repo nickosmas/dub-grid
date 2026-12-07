@@ -163,4 +163,33 @@ describe("schedule grid layout", () => {
     expect(layout.nameColWidth).toBe(220);
     expect(layout.colWidth).toBe(160);
   });
+
+  it("narrows the name column on a phone and lets the days scroll sideways", () => {
+    const layout = getScheduleGridLayout({
+      spanWeeks: 1,
+      shiftDisplayMode: "code",
+      containerWidth: 390,
+      hasOpenShifts: false,
+      hasStackedCellContent: false,
+    });
+
+    expect(layout.fitToContainer).toBe(false);
+    expect(layout.nameColWidth).toBe(140);
+    expect(layout.colWidth).toBe(72);
+    expect(layout.minGridWidth).toBe(140 + 7 * 72);
+  });
+
+  it("uses the measured Staff width in place of the default, on a phone and on a desktop", () => {
+    for (const containerWidth of [390, 1600]) {
+      const layout = getScheduleGridLayout({
+        spanWeeks: 2,
+        shiftDisplayMode: "code",
+        containerWidth,
+        hasOpenShifts: false,
+        hasStackedCellContent: false,
+        staffColumnWidth: 248,
+      });
+      expect(layout.nameColWidth).toBe(248);
+    }
+  });
 });

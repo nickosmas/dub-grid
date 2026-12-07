@@ -192,13 +192,14 @@ export default function CoverageBySectionCard({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: `80px repeat(${sections[0].daily.length}, 1fr)`,
+                // Days keep a readable width and the row scrolls sideways on a phone.
+                gridTemplateColumns: `minmax(72px, 96px) repeat(${sections[0].daily.length}, minmax(40px, 1fr))`,
                 gap: 4,
                 overflowX: "auto",
+                paddingBottom: 2,
               }}
             >
-              {/* Header row */}
-              <div />
+              <div style={stickyLabelStyle} />
               {sections[0].daily.map((d) => (
                 <div
                   key={d.dateKey}
@@ -207,10 +208,14 @@ export default function CoverageBySectionCard({
                     color: "var(--dg-color-text-subtle)",
                     textAlign: "center",
                     fontWeight: 500,
+                    lineHeight: 1.25,
                     padding: "2px 0",
                   }}
                 >
                   {d.dayLabel}
+                  {sections[0].daily.length > 7 ? (
+                    <div className="dg-tabular-nums">{Number(d.dateKey.slice(-2))}</div>
+                  ) : null}
                 </div>
               ))}
 
@@ -219,6 +224,7 @@ export default function CoverageBySectionCard({
                 <React.Fragment key={sec.focusAreaId}>
                   <div
                     style={{
+                      ...stickyLabelStyle,
                       fontSize: "var(--dg-type-metadata-size)",
                       color: "var(--dg-color-text-subtle)",
                       textAlign: "right",
@@ -271,3 +277,11 @@ export default function CoverageBySectionCard({
     </div>
   );
 }
+
+/** The area names stay in view while the days scroll under them. */
+const stickyLabelStyle = {
+  background: "var(--dg-color-surface)",
+  left: 0,
+  position: "sticky" as const,
+  zIndex: 1,
+};
