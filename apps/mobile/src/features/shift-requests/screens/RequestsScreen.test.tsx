@@ -558,6 +558,83 @@ describe("RequestsScreen", () => {
     );
   });
 
+  it("opens an open shift's page from anywhere on its card, while Claim only claims", () => {
+    const openShift = {
+      id: "coverage-gap-1",
+      date: "2026-04-19",
+      focusAreaId: 2,
+      focusAreaName: "Skilled Nursing",
+      needed: 1,
+      state: {
+        kind: "worked",
+        segments: [{ shiftId: 1, jobId: 20, position: 0 }],
+        absenceTypeId: null,
+        customStartTime: null,
+        customEndTime: null,
+        seriesId: null,
+        fromRecurring: false,
+      },
+      presentation: {
+        label: "Day Shift",
+        focusAreaId: 2,
+        focusAreaName: "Skilled Nursing",
+        displayFocusAreaName: "Skilled Nursing",
+        startTime: "07:00:00",
+        endTime: "15:00:00",
+        segments: [
+          {
+            shiftId: 1,
+            jobId: 20,
+            shiftName: "Day Shift",
+            jobName: "Nurse",
+            startTime: "07:00:00",
+            endTime: "15:00:00",
+            displayFocusAreaName: "Skilled Nursing",
+          },
+        ],
+      },
+    };
+    useQuery.mockReturnValue({
+      data: { openShifts: [openShift], requests: [], entries: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn() });
+
+    const { unmount } = render(<RequestsScreen />);
+
+    fireEvent.click(screen.getByText(/^Skilled Nursing · \d+ needed$/));
+    expect(routerPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "coverage-gap-1" },
+    });
+    // Claim still claims. (On a phone the touch goes to the innermost
+    // pressable only; this DOM passes the click up to the card as well.)
+    fireEvent.click(screen.getByRole("button", { name: "Claim" }));
+    expect(screen.getByText("Claim this shift?")).toBeInTheDocument();
+    unmount();
+
+    // Its page: the card with Claim, titled by the header.
+    useLocalSearchParams.mockReturnValue({ id: "coverage-gap-1" });
+    const page = render(<RequestsScreen page />);
+    expect(screen.getByRole("button", { name: "Claim" })).toBeInTheDocument();
+    expect(screen.queryByText("This request isn't here")).not.toBeInTheDocument();
+    page.unmount();
+
+    // Once it's taken, the page says the shift isn't open anymore.
+    useQuery.mockReturnValue({
+      data: { openShifts: [], requests: [], entries: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    render(<RequestsScreen page />);
+    expect(screen.getByText("This shift isn't open anymore")).toBeInTheDocument();
+  });
+
   it("shows why a manager-visible open shift cannot be volunteered for", () => {
     const mutate = vi.fn();
     useQuery.mockReturnValue({
@@ -1080,6 +1157,17 @@ describe("RequestsScreen", () => {
     });
     // The offer anyone can take is an open shift, not a team request.
     expect(screen.queryByRole("button", { name: "Show Owen Lee's request" })).toBeNull();
+    // A card opens from anywhere on it, its shift included, not only its
+    // top line; its buttons still do their own job.
+    routerPush.mockClear();
+    const needsYouCard = screen
+      .getByRole("button", { name: "Approve" })
+      .closest("[data-testid=request-card]") as HTMLElement;
+    fireEvent.click(within(needsYouCard).getByText("Day Shift"));
+    expect(routerPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "req-2" },
+    });
     unmount();
 
     // On its page, the manager can withdraw the unanswered swap, with a note.
