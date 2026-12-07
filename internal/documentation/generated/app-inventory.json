@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:304e4487306ff8c9f4e082e755653f9c11753c7d9bbaee4533643db514af70d7",
+  "sourceDigest": "sha256:a43831292babaceac5d7c3924f0eb2104de4329bacb160f02cbf9e44d9519fa4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5652,6 +5652,16 @@
       "source": {
         "path": "supabase/migrations/160_shift_changes_per_shift.sql"
       }
+    },
+    {
+      "id": "migration:161_day_staffing_needs.sql",
+      "version": "161",
+      "name": "day_staffing_needs",
+      "file": "161_day_staffing_needs.sql",
+      "sha256": "ab1dbb0a503d212c559460761560ff0a6f1d016e700586265b5a7edb4859461f",
+      "source": {
+        "path": "supabase/migrations/161_day_staffing_needs.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -5737,6 +5747,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.day_staffing_needs",
+      "schema": "public",
+      "table": "day_staffing_needs",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/161_day_staffing_needs.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/161_day_staffing_needs.sql"
       }
     },
     {
@@ -6520,6 +6542,22 @@
       "exampleFiles": []
     },
     {
+      "id": "env:DUBGRID_TEST_LOCK_WAIT_MINUTES",
+      "name": "DUBGRID_TEST_LOCK_WAIT_MINUTES",
+      "scopes": [
+        "script"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [],
+      "usages": [
+        {
+          "path": "scripts/with-local-db-lock.mjs"
+        }
+      ],
+      "exampleFiles": []
+    },
+    {
       "id": "env:E2E_CLIENT_IP",
       "name": "E2E_CLIENT_IP",
       "scopes": [
@@ -6808,7 +6846,8 @@
       "id": "env:LOCAL_SUPABASE_DB_URL",
       "name": "LOCAL_SUPABASE_DB_URL",
       "scopes": [
-        "provider"
+        "provider",
+        "script"
       ],
       "declaration": "conditional",
       "exposure": "secret",
@@ -6818,6 +6857,9 @@
           "path": "e2e/cross-organization-ids.spec.ts"
         },
         {
+          "path": "e2e/day-add-open-shifts.spec.ts"
+        },
+        {
           "path": "e2e/helpers/local-auth-state.ts"
         },
         {
@@ -6825,6 +6867,9 @@
         },
         {
           "path": "e2e/invitation-reissue.spec.ts"
+        },
+        {
+          "path": "scripts/with-local-db-lock.mjs"
         }
       ],
       "exampleFiles": []

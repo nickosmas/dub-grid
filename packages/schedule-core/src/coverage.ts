@@ -1,4 +1,5 @@
 import type { CoverageRuleConfig } from "@dubgrid/domain";
+import { formatLocalDateKey } from "./dates";
 
 // ── Structural input types ──────────────────────────────────────────────────
 // Minimal shapes containing only the fields this module touches. Web's richer
@@ -32,6 +33,19 @@ export type CoverageRequirementLike = {
   minStaff: number;
   /** The most staff a build or suggestion fills it to; null or absent for no limit. */
   maxStaff?: number | null;
+};
+
+/**
+ * A day's head count for an area, shift and job, added on top of the weekly
+ * requirement (item 64b). The day needs the larger of the two.
+ */
+export type CoverageDatedNeedLike = {
+  focusAreaId: number;
+  shiftId: number;
+  jobId: number;
+  /** YYYY-MM-DD, the day it applies to. */
+  date: string;
+  needed: number;
 };
 
 // ── Coverage result types ───────────────────────────────────────────────────
@@ -424,6 +438,8 @@ export interface CoverageComputationInput {
   coverageCreditForKey?: (empId: string, date: Date, assignmentId: number) => number;
   /** Record who each snapshot counts, for explaining a change. Off by default. */
   includeContributors?: boolean;
+  /** Head counts for single days; each raises that day's requirement to at least its count. */
+  datedNeeds?: ReadonlyArray<CoverageDatedNeedLike>;
 }
 
 export function computeCoverageCategorySnapshots(
@@ -442,6 +458,7 @@ export function computeCoverageCategorySnapshots(
     assignmentNameMap,
     coverageCreditForKey,
     includeContributors = false,
+    datedNeeds = [],
   } = input;
   const snapshots: CoverageCategorySnapshot[] = [];
   const categoryById = new Map(shiftCategories.map((category) => [category.id, category]));
@@ -452,6 +469,20 @@ export function computeCoverageCategorySnapshots(
     activeAssignmentDefinitions.map((assignment) => [assignment.id, assignment]),
   );
   const requirementAssignmentDefinitionIdsByGroup = new Map<string, number[]>();
+  const datedNeedByRowDay = new Map<string, number>();
+  for (const need of datedNeeds) {
+    const key = `${getRequirementGroupKey(need.focusAreaId, need.jobId, need.shiftId)}|${need.date}`;
+    datedNeedByRowDay.set(key, Math.max(datedNeedByRowDay.get(key) ?? 0, need.needed));
+  }
+  // A dated need is a requirement for its area, job and shift like a weekly
+  // one, so its row exists even where nothing weekly asks for staff.
+  const datedRequirements: CoverageRequirementLike[] = datedNeeds.map((need) => ({
+    focusAreaId: need.focusAreaId,
+    jobId: need.jobId,
+    preferredShiftId: need.shiftId,
+    dayOfWeek: null,
+    minStaff: 0,
+  }));
 
   for (const requirement of legacyRequirements) {
     const assignment = activeAssignmentDefinitionById.get(requirement.assignmentId ?? -1);
@@ -581,7 +612,7 @@ export function computeCoverageCategorySnapshots(
 
     const localRequirementGroups = Array.from(
       new Map(
-        newRequirements
+        [...newRequirements, ...datedRequirements]
           .filter((requirement) => requirement.focusAreaId === focusArea.id)
           .map((requirement) => {
             const assignment = findCoverageAssignmentDefinition(
@@ -618,12 +649,15 @@ export function computeCoverageCategorySnapshots(
     for (const { assignment, jobId, preferredShiftId } of localRequirementGroups) {
       const rowKey = getRequirementGroupKey(focusArea.id, jobId, preferredShiftId);
       for (const date of dates) {
-        const resolvedRequirement = resolveRequirementByJobShift(
-          requirements,
-          focusArea.id,
-          jobId,
-          preferredShiftId,
-          date.getDay(),
+        const resolvedRequirement = withDatedNeed(
+          resolveRequirementByJobShift(
+            requirements,
+            focusArea.id,
+            jobId,
+            preferredShiftId,
+            date.getDay(),
+          ),
+          datedNeedByRowDay.get(`${rowKey}|${formatLocalDateKey(date)}`),
         );
         if (!resolvedRequirement || resolvedRequirement.minStaff <= 0) continue;
 
@@ -680,6 +714,17 @@ export function computeCoverageCategorySnapshots(
   }
 
   return snapshots;
+}
+
+/** The weekly requirement raised to a day's need; a limit never sits below the need. */
+function withDatedNeed(
+  weekly: ResolvedRequirement | null,
+  needed: number | undefined,
+): ResolvedRequirement | null {
+  if (needed == null || needed <= (weekly?.minStaff ?? 0)) return weekly;
+  return weekly?.maxStaff != null
+    ? { minStaff: needed, maxStaff: Math.max(weekly.maxStaff, needed) }
+    : { minStaff: needed };
 }
 
 /**

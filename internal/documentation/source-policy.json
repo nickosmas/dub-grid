@@ -81,6 +81,7 @@
     "DATABASE_URL": { "declaration": "conditional", "exposure": "secret" },
     "DEMO_RECIPIENT_EMAIL": { "declaration": "optional", "exposure": "server-config" },
     "DUBGRID_LAN_IP": { "declaration": "optional", "exposure": "server-config" },
+    "DUBGRID_TEST_LOCK_WAIT_MINUTES": { "declaration": "optional", "exposure": "server-config" },
     "E2E_CLIENT_IP": { "declaration": "optional", "exposure": "server-config" },
     "E2E_LOGIN_EMAIL_LIMIT_PER_15_MIN": { "declaration": "optional", "exposure": "server-config" },
     "E2E_PRODUCTION_PORT": { "declaration": "optional", "exposure": "server-config" },

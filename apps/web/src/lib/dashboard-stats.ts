@@ -25,6 +25,7 @@ import {
   computeShiftSegmentHours,
   type ShiftDay,
   hasShiftStartedAtTimeRanges,
+  type CoverageDatedNeedLike,
   type CoverageTotals,
 } from "@dubgrid/schedule-core";
 import {
@@ -341,6 +342,7 @@ export function computeCoveragePctAndSlots(
   shifts: ShiftMap,
   shiftCategories: ShiftCategory[] = [],
   coverageRuleConfig?: Partial<CoverageRuleConfig> | null,
+  datedNeeds: CoverageDatedNeedLike[] = [],
 ): { pct: number; openSlots: number; totalRequired: number } {
   const { totals } = assembleDashboardCoverage({
     focusAreas,
@@ -351,6 +353,7 @@ export function computeCoveragePctAndSlots(
     dates: weekDates,
     segmentsForKey: buildShiftMapSegmentsForKey(shifts),
     coverageRuleConfig,
+    datedNeeds,
   });
   return { pct: totals.pct, openSlots: totals.openSlots, totalRequired: totals.totalRequired };
 }
@@ -414,6 +417,7 @@ export function computeCoverageBySection(
   assignments: AssignmentDefinition[],
   shiftCategories: ShiftCategory[] = [],
   coverageRuleConfig?: Partial<CoverageRuleConfig> | null,
+  datedNeeds: CoverageDatedNeedLike[] = [],
 ): SectionCoverageResult {
   const empsByFa = new Map<number, Employee[]>();
   for (const fa of focusAreas) {
@@ -429,6 +433,7 @@ export function computeCoverageBySection(
     shiftCategories,
     assignments,
     requirements: coverageRequirements,
+    datedNeeds,
     employees,
     dates: weekDates,
     segmentsForKey: buildShiftMapSegmentsForKey(shifts),
@@ -509,6 +514,7 @@ export function computeOpenShifts(
   options?: {
     now?: Date;
     timeZone?: string | null;
+    datedNeeds?: CoverageDatedNeedLike[];
   },
 ): OpenShift[] {
   const openShifts: OpenShift[] = [];
@@ -518,6 +524,7 @@ export function computeOpenShifts(
     shiftCategories,
     assignments,
     requirements: coverageRequirements,
+    datedNeeds: options?.datedNeeds,
     employees,
     dates: weekDates,
     segmentsForKey: buildShiftMapSegmentsForKey(shifts),

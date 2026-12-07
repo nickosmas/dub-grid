@@ -82,6 +82,19 @@ export interface DayTimelineOpenShift {
   customEndTime: string | null;
   calledOffBy?: string;
   needed?: number;
+  /**
+   * Open shifts added from Day (item 64b): how many of `needed` the draft adds
+   * that staff can't see yet, and how many come from an added need rather than
+   * a weekly requirement, so Remove can take them back.
+   */
+  added?: { unpublished: number; removable: number } | null;
+}
+
+/** What an added open shift is for, so Remove can take one back. */
+export interface DayTimelineOpenShiftTarget {
+  focusAreaId: number;
+  shiftId: number;
+  jobId: number;
 }
 
 export interface DayTimelineInput {
@@ -117,6 +130,8 @@ export interface DayTimelineInput {
   requestsFor?: (employeeId: string, dateKey: string) => DayTimelineRequests | null;
   /** Why someone with nothing to work is off all day. */
   absenceFor?: (employeeId: string, dateKey: string) => DayTimelineAbsence | null;
+  /** List every area, even one nobody works, so a scheduler can add open shifts to it. */
+  listEveryArea?: boolean;
 }
 
 export interface DayTimelineTag {
@@ -187,10 +202,14 @@ export interface DayTimelineRow {
   /** Every shift on it is removed in the draft: it neither works nor counts. */
   removed: boolean;
   bars: DayTimelineBar[];
+  /** An open shift added from Day that nobody fills yet, which Remove takes back. */
+  removable: DayTimelineOpenShiftTarget | null;
 }
 
 export interface DayTimelineArea {
   key: string;
+  /** Null on a group that isn't an area. */
+  focusAreaId: number | null;
   name: string;
   headcount: number;
   onDutyCount: number;
@@ -584,12 +603,22 @@ function absenceBar(
 
 interface AreaBucket {
   key: string;
+  focusAreaId: number;
   name: string;
   order: number;
   rows: DayTimelineRow[];
 }
 
-function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput): DayTimelineRow {
+/** "Open Day shift", or "Open Evening Shift" when the name already says it. */
+function openShiftTitle(shiftName: string): string {
+  return /\bshift$/i.test(shiftName) ? `Open ${shiftName}` : `Open ${shiftName} shift`;
+}
+
+function openShiftRow(
+  openShift: DayTimelineOpenShift,
+  input: DayTimelineInput,
+  part: { needed: number; unpublished: boolean; removable: boolean },
+): DayTimelineRow {
   const segments =
     openShift.segments && openShift.segments.length > 0
       ? openShift.segments
@@ -606,16 +635,18 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
     },
     input,
   );
-  const needed = openShift.needed && openShift.needed > 1 ? `${openShift.needed} needed` : null;
+  const needed = part.needed > 1 ? `${part.needed} needed` : null;
   const calledOff = openShift.calledOffBy ? `${openShift.calledOffBy} called off` : null;
+  const notPublished = part.unpublished ? "Not published" : null;
   const bars = timed.map((segment) => {
     const range = `${momentText(segment.start, input.dateKey)} - ${momentText(segment.end, input.dateKey)}`;
     const label = [
-      `Open ${segment.shiftName} shift`,
+      openShiftTitle(segment.shiftName),
       segment.jobName,
       segment.ownHours,
       needed,
       calledOff,
+      notPublished,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -628,7 +659,14 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
       clippedStart: false,
       past: isPast(segment.end, input.nowMinute),
       label,
-      title: [`Open ${segment.shiftName} shift`, segment.jobName, range, needed, calledOff]
+      title: [
+        openShiftTitle(segment.shiftName),
+        segment.jobName,
+        range,
+        needed,
+        calledOff,
+        notPublished,
+      ]
         .filter(Boolean)
         .join(" · "),
       hover: {
@@ -641,15 +679,20 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
         },
         notes: [],
         requests: [],
-        details: [needed, calledOff].filter((line): line is string => !!line),
+        details: [
+          needed,
+          calledOff,
+          part.unpublished ? "Added in the draft. Not published yet, so staff can't see it." : null,
+        ].filter((line): line is string => !!line),
       },
       tags: [],
       fold: null,
-      draft: null,
+      draft: part.unpublished ? ("new" as const) : null,
     };
   });
+  const first = timed[0];
   return {
-    key: `open:${openShift.id}`,
+    key: `open:${openShift.id}${part.unpublished ? ":draft" : ""}`,
     kind: "open",
     personId: null,
     name: "Open shift",
@@ -658,7 +701,48 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
     onDuty: false,
     removed: false,
     bars,
+    removable:
+      part.removable && first && first.shiftId != null && first.source.jobId >= 0
+        ? {
+            focusAreaId: openShift.focusAreaId,
+            shiftId: first.shiftId,
+            jobId: first.source.jobId,
+          }
+        : null,
   };
+}
+
+/**
+ * An open shift's row, split in two when the draft adds to it: what staff
+ * already see, then the open shifts that aren't published yet (item 64b).
+ */
+function openShiftRows(openShift: DayTimelineOpenShift, input: DayTimelineInput): DayTimelineRow[] {
+  const needed = Math.max(1, openShift.needed ?? 1);
+  const unpublished = Math.min(needed, Math.max(0, openShift.added?.unpublished ?? 0));
+  const removable = (openShift.added?.removable ?? 0) > 0;
+  const rows: DayTimelineRow[] = [];
+  if (needed > unpublished) {
+    rows.push(
+      openShiftRow(openShift, input, {
+        needed: needed - unpublished,
+        unpublished: false,
+        removable: removable && unpublished === 0,
+      }),
+    );
+  }
+  if (unpublished > 0) {
+    rows.push(
+      openShiftRow(openShift, input, { needed: unpublished, unpublished: true, removable }),
+    );
+  }
+  return rows;
+}
+
+/** How many people an open shift row stands for. */
+function openShiftNeededOf(row: DayTimelineRow, openShift: DayTimelineOpenShift): number {
+  const needed = Math.max(1, openShift.needed ?? 1);
+  const unpublished = Math.min(needed, Math.max(0, openShift.added?.unpublished ?? 0));
+  return row.key.endsWith(":draft") ? unpublished : needed - unpublished;
 }
 
 function rowStart(row: DayTimelineRow): number {
@@ -675,7 +759,13 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     const key = `area:${areaId}`;
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = { key, name: areaName.get(areaId)!, order: areaOrder.get(areaId)!, rows: [] };
+      bucket = {
+        key,
+        focusAreaId: areaId,
+        name: areaName.get(areaId)!,
+        order: areaOrder.get(areaId)!,
+        rows: [],
+      };
       buckets.set(key, bucket);
     }
     return bucket;
@@ -794,6 +884,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
           isYou,
           onDuty: isOnDuty,
           removed,
+          removable: null,
           // A shift with no area of its own is in the row's area, as the grid's card says.
           bars: bars.map((bar) =>
             bar.kind === "work" && !bar.hover.entry.focusAreaName
@@ -835,11 +926,16 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     if (openShift.date !== input.dateKey) continue;
     const bucket = bucketFor(openShift.focusAreaId);
     if (!bucket) continue;
-    const row = openShiftRow(openShift, input);
-    if (row.bars.length === 0) continue;
-    if (row.bars.some((bar) => !bar.past)) openShiftCount += Math.max(1, openShift.needed ?? 1);
-    maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
-    bucket.rows.push(row);
+    for (const row of openShiftRows(openShift, input)) {
+      if (row.bars.length === 0) continue;
+      if (row.bars.some((bar) => !bar.past)) openShiftCount += openShiftNeededOf(row, openShift);
+      maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
+      bucket.rows.push(row);
+    }
+  }
+
+  if (input.listEveryArea) {
+    for (const area of input.focusAreas) bucketFor(area.id);
   }
 
   const areas = [...buckets.values()]
@@ -853,6 +949,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
       const people = rows.filter((row) => row.kind === "person" && !row.removed);
       return {
         key: bucket.key,
+        focusAreaId: bucket.focusAreaId,
         name: bucket.name,
         headcount: people.length,
         onDutyCount: people.filter((row) => row.onDuty).length,

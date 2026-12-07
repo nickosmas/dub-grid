@@ -1,4 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
+import { dayStaffingNeedFromRow, type DbDayStaffingNeed } from "@/lib/day-staffing-needs";
 import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
@@ -67,6 +68,33 @@ import type {
 export const dynamic = "force-dynamic";
 
 /** Writes the audit row after the response, so the schedule-edit path never waits on it. */
+/** The names an open shift's activity entry shows, read when it is written. */
+async function openShiftNames(
+  serviceClient: SupabaseClient,
+  target: { orgId: string; focusAreaId: number; shiftId: number; jobId: number },
+): Promise<{ focusAreaName?: string; shiftName?: string; jobName?: string }> {
+  const db = orgDb(serviceClient, target.orgId);
+  const [area, shift, job] = await Promise.all([
+    db
+      .query("focus_areas", (rows) => rows.select("name"))
+      .eq("id", target.focusAreaId)
+      .maybeSingle(),
+    db
+      .query("shift_categories", (rows) => rows.select("name"))
+      .eq("id", target.shiftId)
+      .maybeSingle(),
+    db
+      .query("jobs", (rows) => rows.select("name"))
+      .eq("id", target.jobId)
+      .maybeSingle(),
+  ]);
+  return {
+    focusAreaName: (area.data as { name?: string } | null)?.name,
+    shiftName: (shift.data as { name?: string } | null)?.name,
+    jobName: (job.data as { name?: string } | null)?.name,
+  };
+}
+
 function logScheduleAudit(
   serviceClient: SupabaseClient,
   entry: {
@@ -170,6 +198,31 @@ const requestActionSchema = z.discriminatedUnion("action", [
     startDate: z.string().date(),
     endDate: z.string().date(),
     empId: z.guid().optional(),
+  }),
+  z.object({
+    action: z.literal("fetchDayStaffingNeeds"),
+    orgId: z.guid(),
+    startDate: z.string().date(),
+    endDate: z.string().date(),
+  }),
+  z.object({
+    action: z.literal("addOpenShifts"),
+    orgId: z.guid(),
+    focusAreaId: z.number().int().positive(),
+    date: z.string().date(),
+    shiftId: z.number().int().positive(),
+    jobId: z.number().int().positive(),
+    base: z.number().int().min(0).max(200),
+    count: z.number().int().min(1).max(10),
+  }),
+  z.object({
+    action: z.literal("removeAddedOpenShifts"),
+    orgId: z.guid(),
+    focusAreaId: z.number().int().positive(),
+    date: z.string().date(),
+    shiftId: z.number().int().positive(),
+    jobId: z.number().int().positive(),
+    count: z.number().int().min(1).max(10),
   }),
   z.object({
     action: z.literal("fetchMyCorrectedDates"),
@@ -1463,6 +1516,79 @@ export async function POST(req: NextRequest) {
             after: cellStateFromSnapshotPayload(row.after),
           })),
         });
+      }
+
+      // Added open shifts (item 64b). The database gives editors the draft count
+      // and everyone else only what was published (161), so these read and
+      // write as the caller rather than the service role.
+      case "fetchDayStaffingNeeds": {
+        const auth = await requireOrgPermissions(
+          req,
+          data.orgId,
+          (permissions) =>
+            permissions.isGridmaster || permissions.isSuperAdmin || permissions.canViewSchedule,
+          { actor },
+        );
+        if ("response" in auth) {
+          return auth.response;
+        }
+        const rows = await fetchAllRows<DbDayStaffingNeed>((from, to) =>
+          auth.userClient
+            .rpc("day_staffing_needs_in_range", {
+              p_org_id: data.orgId,
+              p_start_date: data.startDate,
+              p_end_date: data.endDate,
+            })
+            .range(from, to),
+        );
+        return NextResponse.json({ needs: rows.map(dayStaffingNeedFromRow) });
+      }
+
+      case "addOpenShifts":
+      case "removeAddedOpenShifts": {
+        const auth = await requireOrgPermissions(
+          req,
+          data.orgId,
+          (permissions) =>
+            permissions.isGridmaster || permissions.isSuperAdmin || permissions.canEditShifts,
+          { actor, gridmasterNeedsImpersonation: true },
+        );
+        if ("response" in auth) {
+          return auth.response;
+        }
+        const adding = data.action === "addOpenShifts";
+        const target = {
+          p_org_id: data.orgId,
+          p_focus_area_id: data.focusAreaId,
+          p_date: data.date,
+          p_shift_id: data.shiftId,
+          p_job_id: data.jobId,
+          p_count: data.count,
+        };
+        const { data: draftNeeded, error } = adding
+          ? await auth.userClient.rpc("add_open_shifts", { ...target, p_base: data.base })
+          : await auth.userClient.rpc("remove_added_open_shifts", target);
+        if (error) {
+          // 22023: a count, day or shift and job it refuses; P0002: nothing to remove.
+          if (error.code === "22023" || error.code === "P0002") {
+            return NextResponse.json({ error: error.message }, { status: 400 });
+          }
+          if (error.code === "42501") {
+            return NextResponse.json({ error: API_ERRORS.FORBIDDEN }, { status: 403 });
+          }
+          throw error;
+        }
+        const names = await openShiftNames(auth.serviceClient, data);
+        logScheduleAudit(auth.serviceClient, {
+          orgId: data.orgId,
+          actorId: auth.actor.id,
+          actorEmail: auth.actor.email ?? null,
+          action: adding ? "open_shifts.added" : "open_shifts.removed",
+          resourceType: "schedule",
+          resourceId: `${data.focusAreaId}:${data.shiftId}:${data.jobId}:${data.date}`,
+          details: { count: data.count, draftNeeded, ...names },
+        });
+        return NextResponse.json({ draftNeeded });
       }
 
       case "fetchMyCorrectedDates": {

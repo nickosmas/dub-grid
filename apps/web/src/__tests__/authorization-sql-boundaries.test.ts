@@ -10,6 +10,7 @@ function supabaseRoot(): string {
 
 const expectedAuthenticatedSecurityDefiners = [
   "accept_invitation",
+  "add_open_shifts",
   "assign_org_role_by_email",
   "auto_approve_shift_request",
   "caller_is_super_admin_for_org",
@@ -23,6 +24,7 @@ const expectedAuthenticatedSecurityDefiners = [
   "correct_schedule_cell",
   "create_shift_request",
   "create_shift_series",
+  "day_staffing_needs_in_range",
   "delete_schedule_cell_draft",
   "delete_shift_series",
   "demote_gridmaster_account",
@@ -53,6 +55,7 @@ const expectedAuthenticatedSecurityDefiners = [
   "mutate_notifications_with_unread_count",
   "promote_gridmaster_by_email",
   "publish_schedule",
+  "remove_added_open_shifts",
   "remove_focus_area_from_employees",
   "reschedule_shift_series",
   "resolve_shift_request",

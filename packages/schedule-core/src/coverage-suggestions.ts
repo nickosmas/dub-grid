@@ -63,6 +63,8 @@ export interface CoverageMeasureInput {
   >;
   /** The organization's mentored credit, 0 to 1. */
   mentoredCredit: number;
+  /** Added open shifts as published; `coverage.datedNeeds` holds the draft's. */
+  publishedDatedNeeds?: CoverageComputationInput["datedNeeds"];
   draftDay: (employeeId: string, dateKey: string) => CoverageSuggestionDay;
   publishedDay: (employeeId: string, dateKey: string) => CoverageSuggestionDay;
 }
@@ -116,6 +118,7 @@ function countSide(
   const keyOf = formatLocalDateKey;
   const snapshots = computeCoverageCategorySnapshots({
     ...input.coverage,
+    ...(side === "published" ? { datedNeeds: input.publishedDatedNeeds } : {}),
     dates: dateKeys.map(parseLocalDateKey),
     assignmentIdsForKey: (employeeId, date) => dayOf(employeeId, keyOf(date)).assignmentIds,
     coverageCreditForKey: (employeeId, date, assignmentId) =>
@@ -869,9 +872,10 @@ function withDraftOverrides(
     }
   }
   const dates = input.matrix.dateKeys.map(parseLocalDateKey);
-  const snapshots = (dayOf: typeof draftDay) =>
+  const snapshots = (dayOf: typeof draftDay, side: CoverageSide) =>
     computeCoverageCategorySnapshots({
       ...input.coverage,
+      ...(side === "published" ? { datedNeeds: input.publishedDatedNeeds } : {}),
       dates,
       assignmentIdsForKey: (employeeId, date) =>
         dayOf(employeeId, formatLocalDateKey(date)).assignmentIds,
@@ -882,8 +886,8 @@ function withDraftOverrides(
       includeContributors: true,
     });
   const matrix = buildCoverageMatrix({
-    draft: snapshots(draftDay),
-    published: snapshots(input.publishedDay),
+    draft: snapshots(draftDay, "draft"),
+    published: snapshots(input.publishedDay, "published"),
     dates,
     publishedDateKeys,
     isStarted: (snapshot) => started.has(`${snapshot.rowKey}|${formatLocalDateKey(snapshot.date)}`),

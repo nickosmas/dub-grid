@@ -114,8 +114,15 @@ import {
   type ShiftChange,
   type ShiftChangeFields,
   type ShiftChangeResolvers,
+  type CoverageDatedNeedLike,
 } from "@dubgrid/schedule-core";
 import { fetchShiftChangeResolvers } from "@/lib/server/schedule-context";
+import {
+  dayStaffingNeedFromRow,
+  draftDatedNeeds,
+  publishedDatedNeeds,
+  type DbDayStaffingNeed,
+} from "@/lib/day-staffing-needs";
 import { countMobileAdminPermissions } from "./admin-permission-count";
 import { normalizeCoverageRuleConfig, timesOverlap, type TimeRange } from "@/lib/schedule-logic";
 
@@ -1454,6 +1461,26 @@ type MobileOpenShiftInput = {
 };
 
 /**
+ * Added open shifts in a span (item 64b), as the caller's coverage counts
+ * them: the draft's count with drafts, otherwise what was published.
+ */
+async function fetchCoverageDatedNeeds(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  range: { startDate: string; endDate: string },
+  includeDrafts: boolean,
+): Promise<CoverageDatedNeedLike[]> {
+  const { data, error } = await serviceClient.rpc("day_staffing_needs_in_range", {
+    p_org_id: orgId,
+    p_start_date: range.startDate,
+    p_end_date: range.endDate,
+  });
+  if (error) throw error;
+  const needs = ((data ?? []) as DbDayStaffingNeed[]).map(dayStaffingNeedFromRow);
+  return includeDrafts ? draftDatedNeeds(needs) : publishedDatedNeeds(needs);
+}
+
+/**
  * Fetches + assembles every input `assembleDashboardCoverage` needs for a
  * given org/date range. Shared by fetchMobileOpenShifts and
  * fetchMobileCoverageSummary so the dashboard's coverage totals and the
@@ -1475,6 +1502,7 @@ async function buildMobileCoverageEngineInputs(
     context,
     scheduleRows,
     activeRequestRows,
+    datedNeeds,
   ] = await Promise.all([
     fetchAssignmentDetailsMap(serviceClient, input.orgId),
     fetchFocusAreaNameMap(serviceClient, input.orgId),
@@ -1507,6 +1535,7 @@ async function buildMobileCoverageEngineInputs(
     }).then((rows) =>
       withoutHiddenRequestRows(serviceClient, input.orgId, rows, input.hiddenUserIds),
     ),
+    fetchCoverageDatedNeeds(serviceClient, input.orgId, range, input.includeDrafts !== false),
   ]);
 
   const rangeDates = getMobileDatesBetween(range.startDate, range.endDate);
@@ -1615,6 +1644,7 @@ async function buildMobileCoverageEngineInputs(
     pendingVolunteerRequestIdsByAssignmentKey,
     ownPendingVolunteerAssignmentKeys,
     rowByEmployeeDate,
+    datedNeeds,
   };
 }
 
@@ -1908,6 +1938,7 @@ export async function fetchMobileOpenShifts(
     segmentsForKey: inputs.segmentsForKey,
     coverageRuleConfig: inputs.context.coverageRuleConfig,
     assignmentNameMap: inputs.context.assignmentNameMap,
+    datedNeeds: inputs.datedNeeds,
   });
 
   return buildMobileOpenShiftsFromGaps(gaps, inputs, input);
@@ -1937,10 +1968,12 @@ export async function fetchMobileCoverageSummary(
   input: MobileOpenShiftInput,
 ): Promise<MobileCoverageSummary> {
   const inputs = await buildMobileCoverageEngineInputs(serviceClient, input);
-  const hasCoverageRequirements = hasEffectiveCoverageRequirements(
-    inputs.context.coverageRequirements,
-    inputs.context.assignments,
-  );
+  const hasCoverageRequirements =
+    inputs.datedNeeds.length > 0 ||
+    hasEffectiveCoverageRequirements(
+      inputs.context.coverageRequirements,
+      inputs.context.assignments,
+    );
 
   if (inputs.dates.length === 0) {
     return {
@@ -1964,6 +1997,7 @@ export async function fetchMobileCoverageSummary(
     segmentsForKey: inputs.segmentsForKey,
     coverageRuleConfig: inputs.context.coverageRuleConfig,
     assignmentNameMap: inputs.context.assignmentNameMap,
+    datedNeeds: inputs.datedNeeds,
   });
 
   return {

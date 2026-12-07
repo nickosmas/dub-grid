@@ -30,8 +30,8 @@ organization staff, managers, and platform operators.
 
 ## Features
 
-Items appear in build-plan order. Every item has shipped except 40 and 64,
-which are in progress.
+Items appear in build-plan order. Every item has shipped except 40, which is
+in progress.
 
 - **1** - Multi-tenant organizations with subdomain isolation and organization-specific settings.
 - **2** - Four-tier RBAC with per-person Admin permissions.
@@ -96,7 +96,7 @@ which are in progress.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
-- **64** (in progress) - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
+- **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 
 Each item's parts, what each part shipped and its migration live in
@@ -489,6 +489,14 @@ one it names.
 - organization, employee, date, note type, and the shift it belongs to
 - draft and published state; every note records its author
 
+### Day staffing need
+
+- organization, area, shift, job and day, with a published head count and an
+  editor's draft count (item 64b, migration 161)
+- an open shift added from Day raises that day's requirement to its count;
+  it publishes with the period, discard drops it, and staff read only the
+  published count
+
 ### Schedule change record
 
 - one row per changed shift or absence in a day (item 65b): source (a
@@ -609,7 +617,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `156`.
+  checksum-locked through `161`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

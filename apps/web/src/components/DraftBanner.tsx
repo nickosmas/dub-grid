@@ -53,6 +53,8 @@ export default function DraftBanner({
             modifiedShifts: breakdown.modifiedShifts,
             deletedShifts: breakdown.deletedShifts,
             notes: breakdown.newNotes + breakdown.deletedNotes,
+            openShifts: breakdown.openShiftsAdded ?? 0,
+            openShiftsRemoved: breakdown.openShiftsRemoved ?? 0,
           }}
         />
       )}

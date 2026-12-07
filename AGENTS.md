@@ -163,6 +163,14 @@ A conflict in any other part of the manifest is left for you to resolve.
 GitHub's Update branch button cannot run the driver, so update branches
 locally.
 
+Worktrees separate files, not the local database: every worktree's tests use
+the one local Supabase stack. The pre-push hook runs its tests holding a
+Postgres advisory lock (`scripts/with-local-db-lock.mjs`), so runs from
+different worktrees and tools take turns instead of deadlocking; a waiting run
+names the branch it waits for. Apply a migration that hasn't merged to the
+shared stack only right before your own push, since every other branch's
+checks read the same schema.
+
 Symlink `node_modules` per workspace and never run `npm install` inside the
 worktree. Hooks run there normally, so the pre-commit and pre-push gates still
 apply.
