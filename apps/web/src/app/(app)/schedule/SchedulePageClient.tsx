@@ -915,7 +915,7 @@ function SchedulerContent({
   const [dayViewDate, setDayViewDate] = useState<Date | null>(() =>
     initialView === "day" ? (initialDate ? parseLocalDateKey(initialDate) : todayAnchor) : null,
   );
-  const dayViewActive = dayViewDate != null && !isMobile;
+  const dayViewActive = dayViewDate != null;
   // Auto-downgrade 2-week to 1-week on cramped tablet and small-desktop widths.
   // Wider desktops keep 2-week available and rely on the grid's readable min widths.
   const spanWeeks: 1 | 2 | "month" = dayViewActive
@@ -10058,7 +10058,7 @@ function SchedulerContent({
                 onNext={handleNext}
                 onToday={handleToday}
                 onSpanChange={handleSpanChange}
-                showDayOption={!isMobile}
+                showDayOption
                 dayViewDate={dayViewActive ? dayViewDate : null}
                 onFocusAreaChange={setActiveFocusArea}
                 onStaffSearchChange={setStaffSearch}
@@ -10204,6 +10204,7 @@ function SchedulerContent({
                 activeRequestForKey={activeRequestForKey}
                 awayRanges={awayRanges}
                 dayOffAbsenceTypeId={dayOffAbsenceTypeId}
+                compact={isMobile}
               />
             )}
 

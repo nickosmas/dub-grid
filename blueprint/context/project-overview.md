@@ -281,8 +281,9 @@ one it names.
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
   timeline of who works one day across every focus area, stepping a day at a
   time, for everyone who can see the Schedule; it shows what the grid shows
-  (drafts for editors, the published schedule for staff). Not at phone
-  width, where the schedule is already a day view (owner, 2026-12-06).
+  (drafts for editors, the published schedule for staff). It is offered at
+  every width: on a phone it scrolls sideways with names pinned, like the
+  grid (owner, 2026-12-06, replacing "not at phone width").
 - The timeline starts at midnight, so the night before shows as it ends. A
   bar names its shift, its job unless it's the default, and times only when
   they differ from the shift's regular hours; an absence beside a shift

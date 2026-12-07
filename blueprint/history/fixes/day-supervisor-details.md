@@ -33,6 +33,9 @@ Absent group, and chose notes spelled out rather than dots.
   viewer's row is no longer "YO" and a quoted nickname no longer shows a
   quote mark.
 - `/schedule?view=day&date=YYYY-MM-DD` opens Day on that date.
+- Day is offered on a phone too (owner, 2026-12-06): the phone now shows the
+  grid rather than a day list, so Day scrolls sideways there with names,
+  area headings and the hour row's corner pinned, in a 172px name column.
 - The Drafts in other periods banner, the unpublished changes banner and
   Publish History now leave Day when they jump to another period; they used
   to move the loaded week under Day without moving its day.

@@ -46,11 +46,28 @@ import {
   type DayTimelineModel,
 } from "../_lib/day-timeline";
 
-const NAME_COLUMN = 240;
+/** The name column's width, set on the chart: narrower on a phone. */
+const NAME_COLUMN = "var(--dg-day-name-column)";
 const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
-const TRACK_INSET = SIDE_PADDING + NAME_COLUMN + COLUMN_GAP;
+const TRACK_INSET = `calc(${SIDE_PADDING}px + ${NAME_COLUMN} + ${COLUMN_GAP}px)`;
+
+/**
+ * The name column stays put while the day scrolls sideways: it reaches over
+ * the padding and the gap so bars slide under it rather than beside it.
+ */
+const PINNED_NAME_COLUMN: CSSProperties = {
+  position: "sticky",
+  left: 0,
+  zIndex: 2,
+  alignSelf: "stretch",
+  marginLeft: -SIDE_PADDING,
+  marginRight: -COLUMN_GAP,
+  paddingLeft: SIDE_PADDING,
+  paddingRight: COLUMN_GAP,
+  background: "var(--dg-color-surface)",
+};
 /** An hour label this close to now gives way to the now label, on either side. */
 const NOW_LABEL_CLEARANCE = 75;
 /** The now label sits this far above the hour row's edge, where its line meets it. */
@@ -70,6 +87,8 @@ interface DayTimelineChartProps {
   colorsForShift: (shiftId: number | null) => DayTimelineColors;
   colorsForAbsence: (absenceTypeId: number | null) => DayTimelineColors;
   avatarFor: (personId: string) => PersonAvatarLook;
+  /** Phone width: a narrower name column. */
+  compact: boolean;
 }
 
 /** A person's avatar: their own color, and initials from their real name, never "You". */
@@ -206,7 +225,9 @@ function NameCell({
   avatar: PersonAvatarLook | null;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+    <div
+      style={{ ...PINNED_NAME_COLUMN, display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
+    >
       <Avatar text={avatar ? avatar.initials : "+"} tone={avatar?.tone ?? null} />
       <span
         style={{
@@ -232,7 +253,7 @@ function NameCell({
 function rowGrid(height: number, last = false): CSSProperties {
   return {
     display: "grid",
-    gridTemplateColumns: `${NAME_COLUMN}px minmax(0, 1fr)`,
+    gridTemplateColumns: `${NAME_COLUMN} minmax(0, 1fr)`,
     columnGap: COLUMN_GAP,
     alignItems: "center",
     height,
@@ -276,35 +297,45 @@ function GroupHeader({
         textAlign: "left",
       }}
     >
-      <ChevronRight
-        size={16}
-        strokeWidth={2.5}
-        aria-hidden
-        style={{
-          color: "var(--dg-color-text-muted)",
-          transform: open ? "rotate(90deg)" : undefined,
-          transition: "transform 120ms ease",
-        }}
-      />
-      <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
       <span
-        className="dg-tabular-nums"
         style={{
-          fontSize: 12,
-          fontWeight: 600,
-          color: "var(--dg-color-text-muted)",
-          background: "var(--dg-color-bg-secondary)",
-          borderRadius: 999,
-          padding: "1px 8px",
+          position: "sticky",
+          left: SIDE_PADDING,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
         }}
       >
-        {headcount}
-      </span>
-      {detail ? (
-        <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
-          {detail}
+        <ChevronRight
+          size={16}
+          strokeWidth={2.5}
+          aria-hidden
+          style={{
+            color: "var(--dg-color-text-muted)",
+            transform: open ? "rotate(90deg)" : undefined,
+            transition: "transform 120ms ease",
+          }}
+        />
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
+        <span
+          className="dg-tabular-nums"
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: "var(--dg-color-text-muted)",
+            background: "var(--dg-color-bg-secondary)",
+            borderRadius: 999,
+            padding: "1px 8px",
+          }}
+        >
+          {headcount}
         </span>
-      ) : null}
+        {detail ? (
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
+            {detail}
+          </span>
+        ) : null}
+      </span>
     </button>
   );
 }
@@ -315,6 +346,7 @@ function DayTimelineChart({
   colorsForShift,
   colorsForAbsence,
   avatarFor,
+  compact,
 }: DayTimelineChartProps) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
@@ -383,7 +415,16 @@ function DayTimelineChart({
   ].filter((callout) => callout.text);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div
+      style={
+        {
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          "--dg-day-name-column": compact ? "172px" : "240px",
+        } as CSSProperties
+      }
+    >
       <p
         className="dg-tabular-nums"
         data-testid="day-timeline-summary"
@@ -421,11 +462,11 @@ function DayTimelineChart({
                 alignItems: "end",
                 position: "sticky",
                 top: 0,
-                zIndex: 2,
+                zIndex: 3,
                 background: "var(--dg-color-surface)",
               }}
             >
-              <span />
+              <span style={PINNED_NAME_COLUMN} />
               <div style={{ position: "relative", height: "100%" }}>
                 {ticks.map((tick) => (
                   <span
@@ -704,6 +745,8 @@ interface DayTimelineProps {
   awayRanges: ReadonlyMap<string, AwayRange>;
   /** A regular day off isn't news, so Absent leaves it out. */
   dayOffAbsenceTypeId: number | null;
+  /** Phone width: the name column narrows and the day scrolls sideways under it. */
+  compact?: boolean;
 }
 
 const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);
@@ -841,6 +884,7 @@ export default function DayTimeline({
   activeRequestForKey,
   awayRanges,
   dayOffAbsenceTypeId,
+  compact = false,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -985,6 +1029,7 @@ export default function DayTimeline({
       colorsForShift={colorsForShift}
       colorsForAbsence={colorsForAbsence}
       avatarFor={avatarFor}
+      compact={compact}
     />
   );
 }
