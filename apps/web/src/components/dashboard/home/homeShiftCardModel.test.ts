@@ -503,3 +503,55 @@ describe("buildHomeShiftCard: requests and publisher", () => {
     expect(calledOff.shifts[0].removed).toBe(true);
   });
 });
+
+describe("buildHomeShiftCard: an approved request on a two-shift day", () => {
+  const tomorrow = "2026-12-02";
+  const pickedUp = () =>
+    item({
+      dateKey: tomorrow,
+      shiftId: 1,
+      shiftKey: "k-day",
+      startTime: "07:00",
+      endTime: "15:30",
+    });
+  const own = () =>
+    item({
+      dateKey: tomorrow,
+      title: "Evening Shift",
+      shiftId: 2,
+      shiftKey: "k-eve",
+      startTime: "15:30",
+      endTime: "00:00",
+    });
+
+  it("tags only the shift the request moved", () => {
+    const result = card([pickedUp(), own()], tomorrow, at(9), {
+      outcome: {
+        label: "Picked up",
+        kind: "modified",
+        byShiftKey: new Map([["k-day", { label: "Picked up", kind: "new" as const }]]),
+      },
+    });
+    expect(result.shifts.map((shift) => shift.change)).toEqual([
+      { label: "Picked up", tone: "green" },
+      null,
+    ]);
+  });
+
+  it("tags the shift given away on a day that had only it", () => {
+    const result = card(
+      [{ ...pickedUp(), isDeletedHistory: true, changeKind: "deleted" }],
+      tomorrow,
+      at(9),
+      {
+        outcome: {
+          label: "Given away",
+          kind: "deleted",
+          byShiftKey: new Map([["k-day", { label: "Given away", kind: "deleted" as const }]]),
+        },
+      },
+    );
+    expect(result.shifts[0]?.change).toEqual({ label: "Given away", tone: "red" });
+    expect(result.badge).toEqual({ label: "Given away", tone: "red" });
+  });
+});

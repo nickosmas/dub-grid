@@ -179,8 +179,16 @@ async function publish(applyMigration: boolean): Promise<Outcome> {
       `SELECT change_count FROM public.publish_history WHERE id = $1`,
       [historyId],
     );
+    // Shift keys (160) are new on each run, so the comparison leaves them out.
+    const unkeyed = (column: string) => `CASE
+        WHEN jsonb_typeof(${column} -> 'segments') = 'array' THEN jsonb_set(${column}, '{segments}',
+          (SELECT COALESCE(jsonb_agg(seg - 'shiftKey'), '[]'::JSONB)
+             FROM jsonb_array_elements(${column} -> 'segments') seg))
+        ELSE ${column}
+      END`;
     const { rows: changes } = await db.query(
-      `SELECT date::text, kind, from_state, to_state, from_custom_start::text,
+      `SELECT date::text, kind, ${unkeyed("from_state")} AS from_state,
+              ${unkeyed("to_state")} AS to_state, from_custom_start::text,
               to_custom_start::text, to_custom_end::text
          FROM public.schedule_publish_changes
         WHERE publish_history_id = $1

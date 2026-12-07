@@ -256,8 +256,8 @@ describe("describeShiftChange, one item each side", () => {
   });
 });
 
-const evening = () =>
-  shift({ key: "2:10", shiftName: "Evening Shift", start: "15:00", end: "23:00" });
+const evening = (overrides: Partial<ShiftChangeShiftInput> = {}) =>
+  shift({ key: "2:10", shiftName: "Evening Shift", start: "15:00", end: "23:00", ...overrides });
 
 describe("describeShiftChange, whole days", () => {
   it("pairs Thursday's double shift and absence by what they are (Thu)", () => {
@@ -287,6 +287,29 @@ describe("describeShiftChange, whole days", () => {
       { date: DATES.thu },
     );
     expect(change.after.items.map((i) => i.status)).toEqual(["same", "same", "added"]);
+  });
+
+  it("pairs shifts by their lasting keys when the shift and job both changed", () => {
+    const change = describeShiftChange(
+      { items: [shift({ shiftKey: "k-day" }), evening({ shiftKey: "k-eve" })] },
+      {
+        items: [
+          shift({ shiftKey: "k-day" }),
+          evening({ shiftKey: "k-eve", key: "3:12", jobName: "Supervisor" }),
+        ],
+      },
+      { date: DATES.thu },
+    );
+    expect(change.after.items.map((i) => i.status)).toEqual(["same", "changed"]);
+  });
+
+  it("reads a picked-up shift beside a kept one as added, not as a change", () => {
+    const change = describeShiftChange(
+      { items: [evening({ shiftKey: "k-eve" })] },
+      { items: [shift({ shiftKey: "k-picked" }), evening({ shiftKey: "k-eve" })] },
+      { date: DATES.thu },
+    );
+    expect(change.after.items.map((i) => i.status)).toEqual(["added", "same"]);
   });
 
   it("returns none when two identical shifts only swap order", () => {

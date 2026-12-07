@@ -286,6 +286,7 @@ describe.runIf(dbReachable)("caller_org_id / caller_org_role SQL layer", () => {
       "employee_shift_preferences",
       "platform_billing_settings",
       "schedule_change_views",
+      "schedule_shift_changes",
       "shift_request_changes",
       "subscription_seat_history",
       "user_known_devices",

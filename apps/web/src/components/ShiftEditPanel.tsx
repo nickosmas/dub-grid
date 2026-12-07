@@ -1144,7 +1144,9 @@ export default function ShiftEditPanel({
   useNavigationGuard("shift-edit-panel", { isDirty: () => panelDirty, save: saveBeforeLeaving });
 
   function buildPanelInput(args: {
-    segments: Array<Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored">>;
+    segments: Array<
+      Pick<ShiftJobSegment, "shiftId" | "jobId" | "position" | "isMentored" | "shiftKey">
+    >;
     absenceTypeId: number | null;
     customStartTime: string | null;
     customEndTime: string | null;
@@ -1190,6 +1192,8 @@ export default function ShiftEditPanel({
         jobId: segment.jobId,
         position: segment.position ?? index,
         isMentored: segment.isMentored ?? false,
+        // The shift this pill was, so its key follows it (item 65a).
+        ...(segment.shiftKey ? { shiftKey: segment.shiftKey } : {}),
       })),
       absenceTypeId: restOfDayAbsenceTypeId,
       ...(restOfDayAbsenceTypeId != null

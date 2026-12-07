@@ -69,6 +69,7 @@ const expectedAuthenticatedSecurityDefiners = [
   "upsert_recurring_shift",
   "volunteer_for_open_shift",
   "write_schedule_cell_snapshot",
+  "write_schedule_cell_snapshot_with_keys",
 ].sort();
 
 describe("authorization SQL inventory", () => {

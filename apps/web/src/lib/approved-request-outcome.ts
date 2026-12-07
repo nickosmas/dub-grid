@@ -46,3 +46,30 @@ export function approvedRequestOutcome(
   const taker = request.targetEmpId ? nameOf(request.targetEmpId) : null;
   return { label: "Given away", kind, title: taker ? `Picked up by ${taker}` : "Given away" };
 }
+
+/**
+ * What an approved request did to each shift it touched, by the shift's key
+ * (item 65b): only the shift picked up, given away, swapped or called off is
+ * tagged, never the day's other shift. Null when the change carries no
+ * per-shift records, and the day's outcome is all there is.
+ */
+export function approvedShiftOutcomes(
+  change: Pick<PublishChange, "approvedRequest" | "shiftChanges">,
+): Map<string, Pick<ApprovedRequestOutcome, "label" | "kind">> | null {
+  const request = change.approvedRequest;
+  if (!request || !change.shiftChanges) return null;
+  const outcomes = new Map<string, Pick<ApprovedRequestOutcome, "label" | "kind">>();
+  for (const record of change.shiftChanges) {
+    if (record.item !== "shift" || !record.shiftKey || !record.requestRole) continue;
+    const outcome: Pick<ApprovedRequestOutcome, "label" | "kind"> | null =
+      record.requestRole === "called_off"
+        ? { label: "Called off", kind: "deleted" }
+        : request.type === "swap"
+          ? { label: "Swapped", kind: "modified" }
+          : record.requestRole === "taken"
+            ? { label: "Picked up", kind: "new" }
+            : { label: "Given away", kind: "deleted" };
+    outcomes.set(record.shiftKey, outcome);
+  }
+  return outcomes;
+}
