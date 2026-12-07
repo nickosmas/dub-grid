@@ -502,25 +502,17 @@ function RecurringPillFace({
   const job = shift?.job ?? null;
 
   if (!assignment && !absenceType) {
+    // An empty day is blank, as on the schedule; only a day cleared and not yet saved is marked.
+    if (!isDirty) return null;
     return (
       <div
         style={{
           ...frame,
           background: "transparent",
-          border: isDirty
-            ? "2px dashed var(--dg-color-text-subtle)"
-            : "1px dashed var(--dg-color-border-light)",
+          border: "2px dashed var(--dg-color-text-subtle)",
           borderRadius: "var(--dg-radius-md)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--dg-color-text-faint)",
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 500,
         }}
-      >
-        --
-      </div>
+      />
     );
   }
 
@@ -1536,6 +1528,12 @@ export function RecurringScheduleSection({
                       key={dayIdx}
                       className="dg-grid-cell"
                       data-interactive={canManage ? "true" : "false"}
+                      data-addable={canManage ? "true" : undefined}
+                      data-empty={
+                        !absenceType && pills.every((pill) => pill.assignment == null)
+                          ? "true"
+                          : undefined
+                      }
                       tabIndex={canManage ? 0 : -1}
                       role="gridcell"
                       aria-label={
