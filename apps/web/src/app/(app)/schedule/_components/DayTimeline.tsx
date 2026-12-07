@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import {
+  useMemo,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactElement,
+  type RefAttributes,
+} from "react";
 import { ChevronRight } from "lucide-react";
 import { useTheme } from "next-themes";
 import { getAvatarTone, resolveAvatarSeed, type AvatarTone } from "@dubgrid/design-tokens";
 import { getCurrentTimeValueInTimeZone } from "@dubgrid/schedule-core";
 import { EmptyState } from "@/components/EmptyState";
 import { RequestCornerFold } from "@/components/schedule-grid/badges";
+import { ShiftDetailHoverCard } from "@/components/schedule-grid/ShiftDetailHoverCard";
 import { MaybeHint } from "@/components/ui/hint";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
@@ -89,6 +97,7 @@ interface DayTimelineChartProps {
   avatarFor: (personId: string) => PersonAvatarLook;
   /** Phone width: a narrower name column. */
   compact: boolean;
+  showHoverCards: boolean;
 }
 
 /** A person's avatar: their own color, and initials from their real name, never "You". */
@@ -171,6 +180,36 @@ function Tag({ tag, removed }: { tag: DayTimelineTag; removed: boolean }) {
       ) : null}
       {tag.text}
     </span>
+  );
+}
+
+/** A bar's hover card: the grid's shift card, one row per detail. */
+function BarHover({
+  bar,
+  cards,
+  children,
+}: {
+  bar: DayTimelineBar;
+  cards: boolean;
+  children: ReactElement<HTMLAttributes<HTMLDivElement> & RefAttributes<HTMLDivElement>>;
+}) {
+  if (!cards) return <MaybeHint content={bar.title}>{children}</MaybeHint>;
+  const { hover } = bar;
+  return (
+    <ShiftDetailHoverCard
+      enabled
+      employeeName={hover.name}
+      isViewer={hover.isYou}
+      date={dateOf(hover.dateKey)}
+      entries={[hover.entry]}
+      indicators={hover.notes}
+      request={hover.requests.length > 0 ? { requests: hover.requests } : null}
+      status={null}
+      changeDetails={hover.details}
+      publicationLabel={null}
+    >
+      {children}
+    </ShiftDetailHoverCard>
   );
 }
 
@@ -364,6 +403,7 @@ function DayTimelineChart({
   colorsForAbsence,
   avatarFor,
   compact,
+  showHoverCards,
 }: DayTimelineChartProps) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
@@ -563,9 +603,10 @@ function DayTimelineChart({
                           />
                           <div style={{ position: "relative", height: 26, background: gridLines }}>
                             {row.bars.map((bar, index) => (
-                              <MaybeHint
+                              <BarHover
                                 key={`${bar.kind}:${bar.start}:${index}`}
-                                content={bar.title}
+                                bar={bar}
+                                cards={showHoverCards}
                               >
                                 <div
                                   className="dg-tabular-nums"
@@ -579,7 +620,7 @@ function DayTimelineChart({
                                 >
                                   <BarContent bar={bar} />
                                 </div>
-                              </MaybeHint>
+                              </BarHover>
                             ))}
                           </div>
                         </div>
@@ -767,6 +808,8 @@ interface DayTimelineProps {
   dayOffAbsenceTypeId: number | null;
   /** Phone width: the name column narrows and the day scrolls sideways under it. */
   compact?: boolean;
+  /** The organization's shift hover cards (Settings > Display); off leaves a plain hint. */
+  showHoverCards?: boolean;
 }
 
 const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);
@@ -876,6 +919,7 @@ function dayRequests(summary: ActiveShiftRequestSummary | null): DayTimelineRequ
       id: request.requestId,
       kind: request.kind,
       waitingOn: request.waitingOn,
+      status: request.status,
       body: request.body,
       asked: request.asked,
       segmentIndexes: request.affectedSegmentIndexes,
@@ -905,6 +949,7 @@ export default function DayTimeline({
   awayRanges,
   dayOffAbsenceTypeId,
   compact = false,
+  showHoverCards = true,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -1050,6 +1095,7 @@ export default function DayTimeline({
       colorsForAbsence={colorsForAbsence}
       avatarFor={avatarFor}
       compact={compact}
+      showHoverCards={showHoverCards}
     />
   );
 }
