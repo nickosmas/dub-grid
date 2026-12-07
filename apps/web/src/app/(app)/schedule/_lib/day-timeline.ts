@@ -89,6 +89,8 @@ export interface DayTimelineBar {
 export interface DayTimelineRow {
   key: string;
   kind: "person" | "open";
+  /** The person on the row, for their avatar; null on an open shift. */
+  personId: string | null;
   name: string;
   certification: string;
   isYou: boolean;
@@ -106,6 +108,7 @@ export interface DayTimelineArea {
 
 export interface DayTimelineNoSetHoursRow {
   key: string;
+  personId: string;
   name: string;
   certification: string;
   isYou: boolean;
@@ -378,6 +381,7 @@ function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput):
   return {
     key: `open:${openShift.id}`,
     kind: "open",
+    personId: null,
     name: "Open shift",
     certification: "",
     isYou: false,
@@ -445,6 +449,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
         const job = input.jobs.get(segment.jobId);
         noSetHours.push({
           key: `${person.id}:${segment.jobId}:${segment.position ?? 0}`,
+          personId: person.id,
           name,
           certification: person.certification,
           isYou,
@@ -475,6 +480,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
         bucket.rows.push({
           key: `person:${person.id}`,
           kind: "person",
+          personId: person.id,
           name,
           certification: person.certification,
           isYou,
