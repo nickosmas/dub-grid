@@ -576,7 +576,14 @@ describe("ScheduleScreen", () => {
     expect(screen.getAllByText("Mentor").length).toBeGreaterThan(0);
     expect(screen.getAllByText("7:00 AM - 3:00 PM").length).toBeGreaterThan(0);
 
-    expect(screen.getByText("Needs your response")).toBeInTheDocument();
+    // The ask leads Home; the shift on duty follows under its own heading.
+    const needs = screen.getByText("Needs your response");
+    const onNow = screen.getByText("On now");
+    expect(needs.compareDocumentPosition(onNow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      onNow.compareDocumentPosition(screen.getByTestId("me-hero-card")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText(/asked you to cover a shift/)).toHaveTextContent(
       "Sarah Jenkins asked you to cover a shift",
     );
