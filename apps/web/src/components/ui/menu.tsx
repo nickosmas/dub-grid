@@ -4,7 +4,6 @@ import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
 import { cn } from "@/lib/utils";
-import { popupArrowRender, popupArrowStyle } from "./popup-arrow";
 
 type MaybeStateValue<State, Value> = Value | ((state: State) => Value | undefined) | undefined;
 
@@ -21,25 +20,6 @@ function Menu<Payload = unknown>({ modal = false, ...props }: MenuPrimitive.Root
   return <MenuPrimitive.Root data-slot="menu" modal={modal} {...props} />;
 }
 
-const MenuArrow = React.forwardRef<HTMLDivElement, MenuPrimitive.Arrow.Props>(function MenuArrow(
-  { className, render, style, ...props },
-  ref,
-) {
-  return (
-    <MenuPrimitive.Arrow
-      ref={ref}
-      data-slot="menu-arrow"
-      className={className}
-      render={render ?? popupArrowRender}
-      style={(state) => ({
-        ...popupArrowStyle(state),
-        ...resolveStateValue(style, state),
-      })}
-      {...props}
-    />
-  );
-});
-
 type MenuContentProps = MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
@@ -55,8 +35,6 @@ type MenuContentProps = MenuPrimitive.Popup.Props &
   > & {
     positionerClassName?: MaybeStateValue<MenuPrimitive.Positioner.State, string>;
     positionerStyle?: MaybeStateValue<MenuPrimitive.Positioner.State, React.CSSProperties>;
-    showArrow?: boolean;
-    arrowClassName?: MaybeStateValue<MenuPrimitive.Arrow.State, string>;
   };
 
 const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(function MenuContent(
@@ -64,7 +42,6 @@ const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(function 
     align = "center",
     alignOffset = 0,
     anchor,
-    arrowClassName,
     arrowPadding = 12,
     children,
     className,
@@ -75,7 +52,6 @@ const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(function 
     positionerStyle,
     side = "bottom",
     sideOffset = 0,
-    showArrow = false,
     ...props
   },
   ref,
@@ -110,7 +86,6 @@ const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(function 
           {...props}
         >
           {children}
-          {showArrow ? <MenuArrow className={arrowClassName} /> : null}
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
@@ -136,4 +111,4 @@ function MenuItem({ className, render, ...props }: MenuPrimitive.Item.Props) {
   );
 }
 
-export { Menu, MenuArrow, MenuContent, MenuItem };
+export { Menu, MenuContent, MenuItem };

@@ -215,7 +215,7 @@ function AwayRunChangesCard({
           collisionPadding={12}
           positionMethod="fixed"
           side="top"
-          sideOffset={8}
+          card
           data-away-run-card=""
           style={{
             display: "flex",
@@ -225,10 +225,7 @@ function AwayRunChangesCard({
             maxWidth: "calc(100vw - 32px)",
             padding: 12,
             borderRadius: "var(--dg-radius-md)",
-            border: "1px solid var(--dg-color-border)",
-            background: "var(--dg-color-surface)",
             color: "var(--dg-color-text-primary)",
-            boxShadow: "var(--tooltip-shadow)",
             fontSize: "var(--dg-fs-caption)",
           }}
         >
