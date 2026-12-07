@@ -13,6 +13,27 @@ export interface DayStaffingNeed {
   draftNeeded: number | null;
 }
 
+/** A row as `day_staffing_needs_in_range` returns it. */
+export interface DbDayStaffingNeed {
+  focus_area_id: number;
+  shift_id: number;
+  job_id: number;
+  date: string;
+  needed: number | null;
+  draft_needed: number | null;
+}
+
+export function dayStaffingNeedFromRow(row: DbDayStaffingNeed): DayStaffingNeed {
+  return {
+    focusAreaId: row.focus_area_id,
+    shiftId: row.shift_id,
+    jobId: row.job_id,
+    date: row.date,
+    needed: row.needed,
+    draftNeeded: row.draft_needed,
+  };
+}
+
 function toCoverageNeed(need: DayStaffingNeed, count: number | null): CoverageDatedNeedLike[] {
   return count == null
     ? []

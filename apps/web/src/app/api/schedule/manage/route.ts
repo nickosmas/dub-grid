@@ -1,5 +1,5 @@
 import { orgDb } from "@/lib/db/org-db";
-import type { DayStaffingNeed } from "@/lib/day-staffing-needs";
+import { dayStaffingNeedFromRow, type DbDayStaffingNeed } from "@/lib/day-staffing-needs";
 import { maskCellRowAbsences, resolveAbsenceNameMask } from "@/lib/server/absence-visibility";
 import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
@@ -68,26 +68,6 @@ import type {
 export const dynamic = "force-dynamic";
 
 /** Writes the audit row after the response, so the schedule-edit path never waits on it. */
-interface DbDayStaffingNeed {
-  focus_area_id: number;
-  shift_id: number;
-  job_id: number;
-  date: string;
-  needed: number | null;
-  draft_needed: number | null;
-}
-
-function toDayStaffingNeed(row: DbDayStaffingNeed): DayStaffingNeed {
-  return {
-    focusAreaId: row.focus_area_id,
-    shiftId: row.shift_id,
-    jobId: row.job_id,
-    date: row.date,
-    needed: row.needed,
-    draftNeeded: row.draft_needed,
-  };
-}
-
 /** The names an open shift's activity entry shows, read when it is written. */
 async function openShiftNames(
   serviceClient: SupabaseClient,
@@ -1561,7 +1541,7 @@ export async function POST(req: NextRequest) {
             })
             .range(from, to),
         );
-        return NextResponse.json({ needs: rows.map(toDayStaffingNeed) });
+        return NextResponse.json({ needs: rows.map(dayStaffingNeedFromRow) });
       }
 
       case "addOpenShifts":

@@ -111,7 +111,7 @@ Never accept a step you haven't read. If a diff is too big to review, the step w
       the caller; the Schedule page, dashboard, publish banner, Schedule
       Builder and the count beside Dashboard all read the needs. Browser
       evidence is taken with step 5.
-- [ ] **Step 4 - The mobile API loads the needs** - `features/mobile/server/data.ts`
+- [x] **Step 4 - The mobile API loads the needs** - `features/mobile/server/data.ts`
       and the mobile dashboard payload. _Done when:_ the mobile open shifts
       and dashboard coverage for a published need match web (API test).
 - [ ] **Step 5 - Add open shifts in Day** - the area-header button, the popup
