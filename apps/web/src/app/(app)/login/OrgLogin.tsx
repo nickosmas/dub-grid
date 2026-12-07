@@ -657,7 +657,7 @@ export default function OrgLogin({
                 }}
                 className="dg-auth-link"
               >
-                &larr; Use a different organization
+                Use a different organization
               </Button>
             </div>
           </Card>
