@@ -2175,8 +2175,8 @@ describe("ShiftDetailScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "View in Requests" }));
     expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests",
-      params: { tab: "mine", requestId: "request-1" },
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "request-1" },
     });
   });
 

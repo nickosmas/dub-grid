@@ -28,7 +28,7 @@ beforeEach(() => {
 // Every dashboard row that has somewhere to go, goes there itself, so the
 // card preview and the "See all" screen behind it land in the same place.
 describe("dashboard row drill-ins", () => {
-  it("opens a pending approval on the Requests tab's Approval list", () => {
+  it("opens a pending approval on its request page", () => {
     render(
       <ActionQueueRow
         request={
@@ -46,12 +46,12 @@ describe("dashboard row drill-ins", () => {
     fireEvent.click(screen.getByRole("button", { name: "Alex Kim, Swap request" }));
 
     expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests",
-      params: { tab: "approval", requestId: "req-1" },
+      pathname: "/(tabs)/requests/[id]",
+      params: { id: "req-1" },
     });
   });
 
-  it("opens an open shift on the Requests tab's Available list", () => {
+  it("opens an open shift on the Open shifts page", () => {
     render(
       <OpenShiftRow
         shift={
@@ -70,10 +70,7 @@ describe("dashboard row drill-ins", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /ICU open shift/ }));
 
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests",
-      params: { tab: "available" },
-    });
+    expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/open-shifts");
   });
 
   it("opens a coverage section on the team schedule for that focus area", () => {
