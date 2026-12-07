@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
+import { beginWithLocks } from "./helpers/migration-locks";
 import { migrationPath } from "./helpers/sql-inventory";
 import { actAsAuthenticated } from "./helpers/simulated-jwt";
 
@@ -35,6 +36,18 @@ async function probeDb(): Promise<boolean> {
 }
 
 const reachable = await probeDb();
+
+const LOCKED_TABLES = [
+  "public.schedule_cell_corrections",
+  "public.schedule_cells",
+  "public.schedule_cell_snapshots",
+  "public.schedule_cell_segments",
+  "public.schedule_notes",
+  "public.shift_requests",
+  "public.publish_history",
+  "public.schedule_publish_changes",
+  "public.shift_request_changes",
+];
 
 // A date no other integration test seeds, so no two suites contend for one cell.
 const DAY = "2036-03-13";
@@ -285,11 +298,10 @@ describe.skipIf(!reachable)("160 changes are recorded per shift (live DB)", () =
   });
 
   beforeEach(async () => {
-    await db.query("BEGIN");
-    await db.query(
-      `LOCK TABLE public.schedule_cell_segments, public.schedule_publish_changes,
-         public.shift_request_changes, public.shift_requests IN ACCESS EXCLUSIVE MODE`,
-    );
+    // Every table the migrations here rewrite or replay functions over, taken
+    // at once: 110 and 111's suites replay the same write functions while
+    // holding the corrections table, so a partial set can close a cycle.
+    await beginWithLocks(db, LOCKED_TABLES);
     // 160 builds on 159's keys; a local database that hasn't applied 159 gets
     // it here, inside the same rolled-back transaction.
     const hasKeys = await scalar<number>(
