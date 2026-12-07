@@ -33,6 +33,20 @@ export function getHeroStatus({
   return "scheduled";
 }
 
+/**
+ * The shift card's heading while a request waits above it; with nothing to
+ * answer the card leads Home alone and needs none.
+ */
+export function getMeHeroHeading(
+  status: HeroStatus | "empty",
+  hasRequestsAbove: boolean,
+): string | null {
+  if (!hasRequestsAbove || status === "empty") return null;
+  if (status === "active") return "On now";
+  if (status === "upcoming") return "Up next";
+  return "Your schedule";
+}
+
 /** The words on the status line. */
 export function heroStatusLabel(status: HeroStatus): string {
   return status === "active"

@@ -721,6 +721,7 @@ export function MeHeroCard({
   onPress,
   surface = false,
   showPastChanges = false,
+  heading = null,
   hasPendingRequest = false,
 }: {
   currentDate: string;
@@ -738,6 +739,11 @@ export function MeHeroCard({
   surface?: boolean;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
+  /**
+   * Set while "Needs your response" sits above the card, so the shift reads
+   * as its own section rather than one more thing to answer.
+   */
+  heading?: string | null;
   /** The featured day's shift has a waiting request on it. */
   hasPendingRequest?: boolean;
 }) {
@@ -1025,6 +1031,7 @@ export function MeHeroCard({
 
   return (
     <View style={styles.meSectionBlock}>
+      {heading ? <MeSectionHeader title={heading} /> : null}
       {onPress ? (
         <Pressable
           accessibilityRole="button"
