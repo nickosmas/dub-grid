@@ -7,6 +7,7 @@ import {
   describeShiftRequestPill,
   isAwaitingRecipient,
   formatShiftRequestNote,
+  shiftRequestViewerName,
 } from "@dubgrid/domain";
 import {
   Fragment,
@@ -1415,8 +1416,7 @@ function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   return (
     <EmptyStateCard
       actionLabel="See past requests"
-      // It points elsewhere rather than asking for an action: a link.
-      actionVariant="link"
+      actionVariant="wide"
       body={state.body}
       fillScreen
       onAction={() => router.push("/(tabs)/requests/history")}
@@ -1604,7 +1604,10 @@ export function RequestCard({
         textColor={pillTone.textColor}
       />
     );
-  const adminNote = formatShiftRequestNote(request.adminNote);
+  const adminNote = formatShiftRequestNote(
+    request.adminNote,
+    shiftRequestViewerName(request, linkedEmployeeId),
+  );
 
   return (
     <View

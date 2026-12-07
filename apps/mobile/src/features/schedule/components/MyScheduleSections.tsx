@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { PendingRequestBadge } from "./PendingRequestBadge";
-import { pendingRequestDayKey } from "../lib/pending-request-days";
+import { hasPendingRequestOn } from "../lib/pending-request-days";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import {
@@ -1080,7 +1080,7 @@ export function UpcomingShiftsSection({
   weekDays: MobileScheduleWeekDay[];
   /** An Admin still sees a past day's change tags and removed shifts. */
   showPastChanges?: boolean;
-  /** Days with a waiting request on their shift, keyed by `pendingRequestDayKey`. */
+  /** Shifts with a waiting request on them, from `pendingRequestDays`; read with `hasPendingRequestOn`. */
   pendingRequestDays?: ReadonlySet<string>;
 }) {
   const mobileColors = useMobileColors();
@@ -1233,8 +1233,12 @@ export function UpcomingShiftsSection({
                                       >
                                         {shiftName}
                                       </Text>
-                                      {pendingRequestDays?.has(
-                                        pendingRequestDayKey(item.entry.employeeId, item.date),
+                                      {pendingRequestDays &&
+                                      hasPendingRequestOn(
+                                        pendingRequestDays,
+                                        item.entry.employeeId,
+                                        item.date,
+                                        item.segment,
                                       ) ? (
                                         <PendingRequestBadge />
                                       ) : null}

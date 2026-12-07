@@ -13,7 +13,6 @@ import { withRequestParties, type DayRosterParty } from "../lib/day-roster";
 import { buildRequestResolvers } from "../lib/request-resolvers";
 import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
-import { RequestTag } from "./RequestTicket";
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 
 export { shiftRosterKey };
@@ -195,13 +194,6 @@ export function ShiftRoster({
                   >
                     {person.name}
                   </AppText>
-                  {person.role ? (
-                    <RequestTag
-                      backgroundColor={mobileColors.surface}
-                      label={person.role}
-                      textColor={mobileColors.brand}
-                    />
-                  ) : null}
                 </View>
                 {person.time ? (
                   <AppText tone="secondary" variant="meta">

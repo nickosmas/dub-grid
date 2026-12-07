@@ -189,6 +189,27 @@ export function buildScheduleShiftGroups(
 }
 
 /**
+ * Every focus area a day's work is in. A day can hold shifts in two areas,
+ * so each shift's own area counts; the day's area stands in when no shift
+ * names one, as for an absence.
+ */
+export function getScheduleEntryFocusAreaIds(entry: ScheduleEntryLike): number[] {
+  const ids = new Set<number>();
+  if (getScheduleEntryAbsenceTypeId(entry) == null) {
+    for (const segment of getScheduleEntrySegments(entry)) {
+      if (segment.focusAreaId != null) {
+        ids.add(segment.focusAreaId);
+      }
+    }
+  }
+  const dayFocusAreaId = getScheduleEntryFocusAreaId(entry);
+  if (ids.size === 0 && dayFocusAreaId != null) {
+    ids.add(dayFocusAreaId);
+  }
+  return [...ids];
+}
+
+/**
  * People, not rows: an employee working a split shift has several entries on
  * the same day and must still count once.
  */
@@ -199,7 +220,7 @@ function countFocusAreaPeople(
   const employeeIds = new Set<string>();
 
   for (const entry of entries) {
-    if (getScheduleEntryFocusAreaId(entry) === focusAreaId) {
+    if (getScheduleEntryFocusAreaIds(entry).includes(focusAreaId)) {
       employeeIds.add(entry.employeeId);
     }
   }
@@ -252,6 +273,16 @@ export function buildTeamScheduleFocusAreaTabs(
         name: focusAreaName,
       });
     }
+    for (const segment of getScheduleEntrySegments(entry)) {
+      const segmentAreaName = segment.displayFocusAreaName?.trim();
+      if (
+        segment.focusAreaId != null &&
+        segmentAreaName &&
+        !focusAreasById.has(segment.focusAreaId)
+      ) {
+        focusAreasById.set(segment.focusAreaId, { id: segment.focusAreaId, name: segmentAreaName });
+      }
+    }
   }
 
   const focusAreaTabs = Array.from(focusAreasById.values()).map((focusArea) => ({
@@ -298,8 +329,8 @@ export function filterTeamScheduleEntriesByFocusArea(
   }
 
   const focusAreaId = Number(match[1]);
-  return entries.filter(
-    (entry) => getScheduleEntryFocusAreaId(entry) === focusAreaId,
+  return entries.filter((entry) =>
+    getScheduleEntryFocusAreaIds(entry).includes(focusAreaId),
   ) as MobileScheduleEntry[];
 }
 

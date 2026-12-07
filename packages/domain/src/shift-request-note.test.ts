@@ -31,8 +31,11 @@ describe("readShiftRequestNote", () => {
       "Approved automatically: the shift was assigned on the schedule.",
     );
     expect(formatShiftRequestNote("Auto-approved: Jane Doe can approve shift requests")).toBe(
-      "Approved automatically: Jane Doe accepted and can approve requests.",
+      "Approved automatically because Jane Doe can approve requests.",
     );
+    expect(
+      formatShiftRequestNote("Auto-approved: Jane Doe can approve shift requests", "Jane Doe"),
+    ).toBe("Approved automatically because you can approve requests.");
     expect(managerNoteOf("Auto-cancelled: shift was called off")).toBeNull();
   });
 

@@ -7,6 +7,8 @@ import {
   groupManagerQueue,
   isAwaitingRecipient,
   describeShiftRequest,
+  shiftRequestViewerName,
+  describeShiftRequestWaitingOn,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   describeShiftRequestSubmitted,
@@ -44,6 +46,47 @@ describe("describeShiftRequest", () => {
       subtitle: "Asked Jane Morgan to swap shifts",
       requesterShiftLabel: "Your shift",
     });
+  });
+
+  it("tells picking up an open shift from offering one", () => {
+    const volunteer = { ...swap, type: "pickup" as const, targetEmpId: null, targetName: null };
+    expect(describeShiftRequest({ ...volunteer, status: "approved" }, "emp-1")).toMatchObject({
+      title: "You",
+      subtitle: "Picked up this open shift",
+    });
+    expect(describeShiftRequest({ ...volunteer, status: "pending_approval" }, null).subtitle).toBe(
+      "Asked to pick up this open shift",
+    );
+    expect(describeShiftRequest({ ...volunteer, status: "open" }, null).subtitle).toBe(
+      "Offered this shift for pickup",
+    );
+    expect(describeShiftRequest({ ...volunteer, status: "expired" }, null).subtitle).toBe(
+      "Offered this shift for pickup",
+    );
+  });
+
+  it("says who a waiting request waits on", () => {
+    expect(describeShiftRequestWaitingOn({ ...swap, status: "open" })).toBe(
+      "Waiting for Jane to respond",
+    );
+    expect(
+      describeShiftRequestWaitingOn({
+        ...swap,
+        type: "pickup",
+        status: "open",
+        targetEmpId: null,
+        targetName: null,
+      }),
+    ).toBe("Waiting for someone to pick it up");
+    expect(describeShiftRequestWaitingOn({ ...swap, status: "pending_approval" })).toBe(
+      "Waiting for a manager",
+    );
+  });
+
+  it("names the reader on a request only when they are on it", () => {
+    expect(shiftRequestViewerName(swap, "emp-1")).toBe(swap.requesterName);
+    expect(shiftRequestViewerName(swap, "emp-2")).toBe("Jane Morgan");
+    expect(shiftRequestViewerName(swap, "emp-9")).toBeNull();
   });
 
   it("describes pickups and time off", () => {

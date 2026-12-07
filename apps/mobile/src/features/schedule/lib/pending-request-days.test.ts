@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pendingRequestDayKey, pendingRequestDays } from "./pending-request-days";
+import {
+  hasPendingRequestOn,
+  pendingRequestDayKey,
+  pendingRequestDays,
+} from "./pending-request-days";
 
 type Request = Parameters<typeof pendingRequestDays>[0][number];
 
@@ -46,5 +50,29 @@ describe("pendingRequestDays", () => {
 
   it("keys a day by person and date", () => {
     expect(pendingRequestDayKey("kenneth", "2026-12-07")).toBe("kenneth_2026-12-07");
+  });
+
+  it("marks only the shift of a double the request is on", () => {
+    const shifts = pendingRequestDays([
+      request({
+        requesterPresentation: {
+          segments: [{ shiftId: 80, jobId: 44, startTime: "15:30:00", endTime: "00:00:00" }],
+        } as Request["requesterPresentation"],
+      }),
+    ]);
+    const day = { shiftId: 79, jobId: 44 };
+    const evening = { shiftId: 80, jobId: 44 };
+    expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-07", evening)).toBe(true);
+    expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-07", day)).toBe(false);
+    expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-08", evening)).toBe(false);
+    // With no shift given, any shift of the day counts.
+    expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-07")).toBe(true);
+  });
+
+  it("marks every shift of the day when the request names none", () => {
+    const shifts = pendingRequestDays([request({})]);
+    expect(hasPendingRequestOn(shifts, "kenneth", "2026-12-07", { shiftId: 79, jobId: 44 })).toBe(
+      true,
+    );
   });
 });

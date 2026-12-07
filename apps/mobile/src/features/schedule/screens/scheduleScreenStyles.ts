@@ -1145,8 +1145,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexWrap: "wrap",
       columnGap: mobileSpace.sm,
     },
-    teamMemberSplitBadgeRow: {
-      alignItems: "flex-start",
+    teamMemberAlso: {
+      ...mobileText.body,
+      color: mobileColors.textSubtle,
     },
     teamMemberRoleRow: {
       flexShrink: 0,
