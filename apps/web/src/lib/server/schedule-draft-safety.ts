@@ -28,7 +28,7 @@ export async function fetchScheduleDraftBreakdown(input: {
     let query = orgDb(serviceClient, input.orgId)
       .query("schedule_cells", (rows) =>
         rows.select(
-          "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, drafts:schedule_cell_snapshots!inner(id, snapshot_kind), snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, created_at, updated_at))",
+          "id, emp_id, date, org_id, version, series_id, from_recurring, created_by, updated_by, created_at, updated_at, drafts:schedule_cell_snapshots!inner(id, snapshot_kind), snapshots:schedule_cell_snapshots(id, cell_id, org_id, snapshot_kind, state_kind, absence_type_id, custom_start_time, custom_end_time, created_at, updated_at, segments:schedule_cell_segments(id, snapshot_id, org_id, position, shift_id, job_id, is_mentored, shift_key, created_at, updated_at))",
         ),
       )
       .eq("drafts.snapshot_kind", "draft");

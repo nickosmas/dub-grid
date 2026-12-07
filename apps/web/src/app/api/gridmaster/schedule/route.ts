@@ -76,6 +76,7 @@ const SCHEDULE_CELL_SELECT = `
             shift_id,
             job_id,
             is_mentored,
+            shift_key,
       created_at,
       updated_at
     )
