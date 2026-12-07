@@ -28,13 +28,7 @@ import { SIDE_BY_SIDE_SHIFT_GAP } from "@/components/schedule-grid/gridHelpers";
 import type { WorkingShift } from "@/lib/shift-picker-groups";
 import { BOX_SHADOW_CARD, DAY_LABELS } from "@/lib/constants";
 import { buildShiftDisplayParts, isEmployeeQualifiedForJob } from "@/lib/assignable-shifts";
-import {
-  borderColor,
-  DESIGNATION_COLORS,
-  DEFAULT_DESIG_COLOR,
-  FILLED_PILL_BORDER,
-  toDarkPillColors,
-} from "@/lib/colors";
+import { borderColor, FILLED_PILL_BORDER, toDarkPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import {
   deleteRecurringDraft,
@@ -50,7 +44,10 @@ import {
 } from "@/features/schedule/client";
 import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
-import { getCertAbbr, getEmployeeDisplayName } from "@/lib/utils";
+import { getCertAbbr, getCertName, getEmployeeDisplayName, getInitials } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MaybeHint } from "@/components/ui/hint";
+import { getAvatarTone, getAvatarTypography, resolveAvatarSeed } from "@dubgrid/design-tokens";
 import { describePreferences, PreferencesModal, type PreferencesSave } from "./PreferencesModal";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useCloseOnWindowResize, usePopupCornerAlign } from "@/hooks/useAnchoredPopup";
@@ -659,6 +656,7 @@ export function RecurringScheduleSection({
   defaultShiftEnabled = true,
   focusAreaLabel = DEFAULT_ORGANIZATION_LABELS.focusArea,
 }: RecurringScheduleSectionProps) {
+  const { resolvedTheme } = useTheme();
   const isMobile = useMediaQuery(MOBILE);
   const isNameMode = shiftDisplayMode === "name";
   const absenceTypeMap = useMemo(
@@ -1445,14 +1443,14 @@ export function RecurringScheduleSection({
             const rowBg = isCurrentUser ? "var(--dg-color-today-bg)" : "var(--dg-color-surface)";
             const certAbbr =
               employee.certificationId != null
-                ? // Always compact here: the name column is a fixed 220px (140px on
-                  // mobile), so a full certification name overruns the employee
-                  // name beside it. DESIGNATION_COLORS is keyed by abbreviation too.
-                  getCertAbbr(employee.certificationId, certifications, true)
+                ? getCertAbbr(employee.certificationId, certifications, true)
                 : null;
-            const designationColors = certAbbr
-              ? (DESIGNATION_COLORS[certAbbr] ?? DEFAULT_DESIG_COLOR)
-              : null;
+            const displayName = getEmployeeDisplayName(employee);
+            const avatarTone = getAvatarTone(
+              resolveAvatarSeed(employee),
+              resolvedTheme === "dark",
+              employee.avatarColor,
+            );
 
             return (
               <div
@@ -1471,7 +1469,7 @@ export function RecurringScheduleSection({
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "space-between",
+                    gap: 8,
                     padding: "7px 12px",
                     borderRight: "1px solid var(--dg-color-border-light)",
                     position: isMobile ? undefined : "sticky",
@@ -1481,6 +1479,18 @@ export function RecurringScheduleSection({
                     boxShadow: isMobile ? undefined : "2px 0 4px rgba(0,0,0,0.02)",
                   }}
                 >
+                  <Avatar size="sm">
+                    <AvatarFallback
+                      style={{
+                        ...getAvatarTypography(24),
+                        background: avatarTone.backgroundColor,
+                        color: avatarTone.textColor,
+                        border: `1px solid ${avatarTone.borderColor}`,
+                      }}
+                    >
+                      {getInitials(displayName)}
+                    </AvatarFallback>
+                  </Avatar>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div
                       style={{
@@ -1490,32 +1500,26 @@ export function RecurringScheduleSection({
                         whiteSpace: "nowrap",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 5,
                       }}
                     >
-                      {getEmployeeDisplayName(employee)}
+                      {displayName}
                     </div>
+                    {certAbbr ? (
+                      <MaybeHint content={getCertName(employee.certificationId, certifications)}>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: "var(--dg-color-text-subtle)",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          {certAbbr}
+                        </div>
+                      </MaybeHint>
+                    ) : null}
                   </div>
-                  {certAbbr && designationColors && (
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        fontWeight: 700,
-                        background: designationColors.bg,
-                        color: designationColors.text,
-                        padding: "2px 7px",
-                        borderRadius: 20,
-                        whiteSpace: "nowrap",
-                        flexShrink: 0,
-                        letterSpacing: "0.01em",
-                        marginLeft: 6,
-                      }}
-                    >
-                      {certAbbr}
-                    </span>
-                  )}
                 </div>
 
                 {DAY_LABELS.map((_, dayIdx) => {
