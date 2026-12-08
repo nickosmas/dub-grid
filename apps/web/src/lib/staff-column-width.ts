@@ -29,7 +29,22 @@ export interface StaffColumnBox {
 
 type Measure = (text: string, font: string) => number;
 
-/** The narrowest Staff column that shows every row's name, detail line and designation whole. */
+/**
+ * How wide a Staff column may grow, as scheduling grids keep it: measured to its widest row, but
+ * never narrower than the default and never past a ceiling, so one very long name truncates
+ * (full name on hover) instead of widening the column. A phone's column stays narrower, but
+ * not so narrow that the avatar and trailing certification leave no room for the name.
+ */
+export const STAFF_COLUMN_LIMITS = {
+  desktop: { min: 220, max: 240 },
+  phone: { min: 132, max: 180 },
+} as const;
+
+export function staffColumnLimits(isPhone: boolean): { min: number; max: number } {
+  return isPhone ? STAFF_COLUMN_LIMITS.phone : STAFF_COLUMN_LIMITS.desktop;
+}
+
+/** The narrowest Staff column that shows every row whole, held between the box's min and max. */
 export function fitStaffColumnWidth(
   rows: readonly StaffColumnRow[],
   fonts: StaffColumnFonts,

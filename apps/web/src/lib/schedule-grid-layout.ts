@@ -24,7 +24,7 @@ const TWO_WEEK_CODE_COL_WIDTH = 72;
 const TWO_WEEK_NAME_COL_WIDTH = 160;
 /** Below this the grid is on a phone: a narrower name column, and the days scroll sideways. */
 const PHONE_CONTAINER_WIDTH = 640;
-const PHONE_NAME_COL_WIDTH = 140;
+const PHONE_NAME_COL_WIDTH = 132;
 const PHONE_CODE_COL_WIDTH = 72;
 
 function getTwoWeekMinimums(
