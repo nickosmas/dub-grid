@@ -208,6 +208,8 @@ export async function saveNamedEntities<T extends { id: number; name: string }>(
 // ── Auto-paginating row fetch ────────────────────────────────────────────────
 
 export const DEFAULT_PAGE_SIZE = 500;
+// Pages asked for together once a read runs past its first page.
+const PAGE_WINDOW = 3;
 
 export interface PagedQueryResult<T> {
   data: T[] | null;
@@ -230,18 +232,27 @@ export async function fetchAllRows<T>(
 ): Promise<T[]> {
   const rows: T[] = [];
   let from = 0;
+  // The first page goes alone: most reads fit in it. Once one comes back
+  // full, the next few are asked for together, so a long read waits on a
+  // round trip per window instead of per page; pages past the end come back
+  // empty and are dropped.
+  let window = 1;
   for (;;) {
-    const { data, error } = await fetchPage(from, from + pageSize - 1);
-    if (error) throw error;
-    const page = data ?? [];
-    rows.push(...page);
-    // A page shorter than requested means we've reached the end. A page
-    // that's an exact multiple of pageSize triggers one harmless trailing
-    // request that comes back empty — expected, not an off-by-one to "fix".
-    if (page.length < pageSize) break;
-    from += pageSize;
+    const pages = await Promise.all(
+      Array.from({ length: window }, (_, index) => {
+        const pageFrom = from + index * pageSize;
+        return fetchPage(pageFrom, pageFrom + pageSize - 1);
+      }),
+    );
+    for (const { data, error } of pages) {
+      if (error) throw error;
+      const page = data ?? [];
+      rows.push(...page);
+      if (page.length < pageSize) return rows;
+      from += pageSize;
+    }
+    window = PAGE_WINDOW;
   }
-  return rows;
 }
 
 /** Strip seconds from PostgreSQL TIME values ("HH:MM:SS" → "HH:MM"). */

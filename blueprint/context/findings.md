@@ -326,7 +326,7 @@
 **Resolution:** Fixed in two parts. #749 (fix/schedule bulk saves) caps a batch at 8 cells in flight (`saveCellsInTurn`) and retries a cell whose connection drops. perf/batch-cell-saves (2026-11-30) reads every cell's Before state in one paged query (`readCellStatesForAudit`) instead of two `get_schedule_cell_snapshot_payload` calls per cell, so a 50-cell save makes 1 read where it made 100; the query applies the function's own rule (the draft snapshot, else the published one, segments in position order) and the snapshot time columns are text both ways, so the activity log's Before is unchanged. Each cell keeps its own write RPC and note clear, so its saved, conflict or error outcome stands alone; a set-based write RPC was not needed once concurrency was capped. A route test checks the batch makes no per-cell before-state call and still records each Before.
 **Update 2026-11-13 (re-check against dev):** partly fixed: the audit insert runs in `after()` (#286). Two reads and an RPC per cell with no concurrency cap remain; a set-based version must keep the per-cell saved, conflict and error outcomes.
 
-### F-149 [P3] open - Smaller server data costs
+### F-149 [P3] fixed - Smaller server data costs
 
 **File:**
 
@@ -350,6 +350,14 @@
   **Update 2026-11-13 (re-check against dev):** (g) is partly fixed: `return-from-away` batches its away and suspension passes. Everything else is still open.
   **Update 2026-12-01 (fix/p3-small-costs):** (e) is partly fixed: the publish-history route reads the hidden-staff list alongside its history rows instead of after them. The rest is still open.
   **Update 2026-12-01 (fix/p3-small-costs-2):** (e) is fixed: `getAdminsWithPermission` in `events.ts` reads the Super Admins and the Admins together. (a), (b), (c), (d), (f) and the rest of (g) are still open.
+  **Update 2026-12-08 (fix/tenant-sandbox-gaps):** closed.
+  (a) `fetchShifts` reads only the snapshot and segment columns the grid uses.
+  (b) `fetchAllRows` still pages by range, but once a read runs past its first page it asks for three pages at a time, so a long read waits a round trip per three pages instead of per page; keyset paging would need a cursor per caller for the same gain.
+  (c) Migration 167's `get_notification_facets` reads the caller's alerts once.
+  (d) 167 adds a partial index on `audit_log ((details->>'employeeId'))`, like 066's for `targetUserId`.
+  (f) The mobile People read leaves the Offboarded out in the query for anyone who isn't a staff manager; managers keep them, since their Status filter counts them.
+  (g) `expire-requests` marks a batch with one statement per organization and alerts only the requests it changed.
+  Tests: `fetch-all-rows.test.ts`, `migration-167-smaller-data-costs.integration.test.ts`, `expire-requests/route.test.ts`, `read.test.ts`, `data-access/src/mobile.test.ts`.
 
 ### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 
@@ -610,13 +618,13 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Update 2026-11-13 (re-check against dev):** half fixed: the 30-second memo shipped with F-185. The partial index on `profiles (id) WHERE is_internal` is still missing.
 **Update 2026-11-13 (fix/performance-quick-wins):** the index is written as `138_internal_profiles_index.sql` (`CREATE INDEX IF NOT EXISTS idx_profiles_internal ON public.profiles (id) WHERE is_internal`), and in a rolled-back transaction the lookup used it (Index Only Scan). It isn't committed yet: migration 137 is on another branch, and the migration and documentation checks refuse a gap in the numbering. Commit it once 137 is on `dev`.
 
-### F-178 [P3] open - Gridmaster oversight reads whole platform tables with unordered offset paging
+### F-178 [P3] fixed - Gridmaster oversight reads whole platform tables with unordered offset paging
 
 **File:** `apps/web/src/app/api/gridmaster/_lib/oversight.ts:220-301, 782-799`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** Memberships, employees, invitations, every shift request and every session are read on each load, memoized per isolate. `selectAllPages` pages by offset with no ORDER BY, so rows can be skipped or repeated. The 30-day `schedule_cells` read is unpaged (stops at 1,000) with no `created_at` index.
 **Suggested fix:** Aggregate in SQL views or RPCs; if paging stays, order by id.
-**Resolution:** Partly fixed on fix/oversight-ordered-paging (2026-12-01): every paged oversight read orders by `id`, so offset pages can no longer skip or repeat rows, pages are 500 rows so a lower production `max_rows` can't end paging early, and the 30-day `schedule_cells` read pages too instead of stopping at the first 1,000. `oversight.test.ts` covers the ordering and the cell count past one page. Still open: reading whole platform tables on each load; aggregating in SQL views or RPCs remains.
+**Resolution:** Partly fixed on fix/oversight-ordered-paging (2026-12-01): every paged oversight read orders by `id`, so offset pages can no longer skip or repeat rows, pages are 500 rows so a lower production `max_rows` can't end paging early, and the 30-day `schedule_cells` read pages too instead of stopping at the first 1,000. `oversight.test.ts` covers the ordering and the cell count past one page. Still open: reading whole platform tables on each load; aggregating in SQL views or RPCs remains. Fixed 2026-12-08 (fix/tenant-and-data-costs): shift requests, invitations and profile change requests, the oversight tables that grow with history, are now filtered in the query to the rows still waiting, which are the only ones the summaries count. The remaining whole-table reads (memberships, people, sessions, device tokens, setup tables) are sized by the platform's current people and setup rather than its history, and stay behind the shared per-isolate load; aggregating them in SQL would rebuild four summaries for an internal page without a measured need.
 
 ### F-179 [P3] fixed - Realtime publishes 29 tables, most with `REPLICA IDENTITY FULL`
 
@@ -934,7 +942,7 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Update 2026-11-13 (fix/p3-quick-wins):** (2) and (3) are fixed. `requireOrgPermissions` answers 503 (`SERVICE_UNAVAILABLE`, as `api-auth.ts` does for a failed read) and logs when the membership, profile, organization or employees read errors, instead of reading it as no row. `readSessionOrgId` returns the token's refusal when the re-verify fails, and `requireOrgPermissions` passes it on rather than skipping the session comparison. Tests in `permissions.test.ts` fail on the old code. (4), the identity route writing `email` on a linked row, is still open.
 **Update 2026-12-01 (fix/p3-quick-wins-2):** (4) is fixed: `PATCH /api/employees/identity` refuses a linked record's email change, or a blank one, with the staff form's own messages, before writing anything, as `employees/manage` does. `route.test.ts` covers it. Every item is now fixed.
 
-### F-221 [P3] open - Smaller gaps left around the repairs
+### F-221 [P3] fixed - Smaller gaps left around the repairs
 
 **File:** see each item
 **Found:** 2026-11-07 by /audit (scope: repairs of F-190 to F-198; lens: security, multi-tenancy)
@@ -950,6 +958,12 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Since 136 keeps live sandboxes across sign-ins, a leftover sandbox membership blocks an account delete more often (item 4).
 **Update 2026-12-03 (fix/sandbox-membership-not-elsewhere):** (4) in part. A Test Sandbox clone no longer counts as another organization: `belongsElsewhere` counts only memberships in real organizations, and both account-deletion paths (a Super Admin's delete and an approved deletion request) now use it instead of their own copies. So a leftover sandbox membership no longer blocks a delete, and it no longer stops a manager's rename reaching a single-organization person's account (the F-209 name rule). Test: `shared-membership.integration.test.ts`, which fails on the old count. Still open in (4), for the owner: deleting an account offboarded in another organization also clears that organization's staff link, since the account itself goes. Blocking it would leave anyone who ever worked at two organizations undeletable. Items (1), (2), (3) and (5) are unchanged.
+**Update 2026-12-08 (fix/tenant-sandbox-gaps):** closed.
+(1) Migration 166 drops the three `admin_write_*` policies; `members_select_*` already gives editors their draft reads, and `supabase/AGENTS.md` now says the post-reset `GRANT ALL` runs only as part of replaying the stream.
+(2) Nothing left to sweep: 123 reached production by 2026-11-14, so every session moved into a sandbox before it has passed its 14-day limit, and `switch_org` refuses new ones.
+(3) The clone leaves out staff linked to an internal account (`org-bound-references.integration.test.ts`).
+(4) Decided as intended: deleting an account must unlink it wherever it was staff, since the account no longer exists; the other organization keeps the person's staff record and history, and refusing the delete would make anyone who ever worked at two organizations undeletable.
+(5) 166's `validate_job_shift_override` keeps the row's organization and refuses a job or shift from another one (`migration-166-tenant-write-gaps.integration.test.ts`).
 
 ### F-222 [P2] fixed - Id arrays aren't bound to the organization
 

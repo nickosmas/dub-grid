@@ -2250,22 +2250,25 @@ export async function fetchMobileShiftRequestHistory(
 export async function fetchMobilePeople(
   serviceClient: SupabaseClient,
   orgId: string,
+  options: { includeOffboarded?: boolean } = {},
 ): Promise<MobilePeopleRow[]> {
-  const rows = await fetchMobilePeopleRowsData(serviceClient, orgId);
-  const pendingInvitations = await fetchMobilePendingInvitationRows(
-    serviceClient,
-    orgId,
-    rows.map((row) => row.id),
-  );
+  const rows = await fetchMobilePeopleRowsData(serviceClient, orgId, undefined, options);
+  const [pendingInvitations, managementMemberships] = await Promise.all([
+    fetchMobilePendingInvitationRows(
+      serviceClient,
+      orgId,
+      rows.map((row) => row.id),
+    ),
+    fetchMobileManagementMembershipRowsByUserIds(
+      serviceClient,
+      orgId,
+      rows.map((row) => row.user_id).filter((userId): userId is string => Boolean(userId)),
+    ),
+  ]);
   const invitationByEmployeeId = new Map(
     pendingInvitations
       .filter((invitation) => invitation.employee_id)
       .map((invitation) => [invitation.employee_id as string, invitation]),
-  );
-  const managementMemberships = await fetchMobileManagementMembershipRowsByUserIds(
-    serviceClient,
-    orgId,
-    rows.map((row) => row.user_id).filter((userId): userId is string => Boolean(userId)),
   );
   const managementMembershipByUserId = new Map(
     managementMemberships.map((membership) => [membership.user_id, membership]),

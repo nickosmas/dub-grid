@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:bb455067e9f9f4c28192c6d6066c883f6d067b26cf4f640a6d6909469ea6201c",
+  "sourceDigest": "sha256:14f32bfddc001f2653e8dd42f9b639e1dd087a44d08f4fda2005a40b79e4e056",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5732,6 +5732,26 @@
       "sha256": "fc5a5f5dcac010d690979d34d21704ac7af04c4e2823346ed4370678e866d8c6",
       "source": {
         "path": "supabase/migrations/165_gridmaster_alerts_and_permission_actor.sql"
+      }
+    },
+    {
+      "id": "migration:166_tenant_write_gaps.sql",
+      "version": "166",
+      "name": "tenant_write_gaps",
+      "file": "166_tenant_write_gaps.sql",
+      "sha256": "6c91a933e66a8a5b2dc825a4398bc52739e5a8e46396c8386a9592ab2afc2495",
+      "source": {
+        "path": "supabase/migrations/166_tenant_write_gaps.sql"
+      }
+    },
+    {
+      "id": "migration:167_smaller_data_costs.sql",
+      "version": "167",
+      "name": "smaller_data_costs",
+      "file": "167_smaller_data_costs.sql",
+      "sha256": "a71fcfe58befbc4e9843c822dbf3be76038870896422e430e82320a75db8df4a",
+      "source": {
+        "path": "supabase/migrations/167_smaller_data_costs.sql"
       }
     }
   ],
