@@ -338,25 +338,6 @@ function buildJobChip(
   };
 }
 
-function buildGeneralShiftChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  label: string | null | undefined,
-  colorSource?: JobColorSource | null,
-): JobChip | null {
-  const chip = buildJobChip(mobileColors, isDark, label, colorSource);
-
-  if (!chip) {
-    return null;
-  }
-
-  return {
-    ...chip,
-    kind: "general",
-    eyebrowLabel: "General shift",
-  };
-}
-
 function isGeneralShiftSegment(segment: { shiftId?: number | null } | null | undefined): boolean {
   return (
     segment != null &&
@@ -373,12 +354,7 @@ function getOpenShiftJobChip(
   const primarySegment = openShift.presentation.segments[0] ?? null;
 
   if (isGeneralShiftSegment(primarySegment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getOpenShiftLabel(openShift),
-      primarySegment,
-    );
+    return null;
   }
 
   const segment = openShift.presentation.segments.find((item) => item.jobName) ?? null;
@@ -392,7 +368,7 @@ function getSegmentJobChip(
   segment: MobileScheduleEntrySegment,
 ): JobChip | null {
   if (isGeneralShiftSegment(segment)) {
-    return buildGeneralShiftChip(mobileColors, isDark, segment.shiftName ?? segment.label, segment);
+    return null;
   }
 
   return buildJobChip(mobileColors, isDark, segment.jobName ?? null, segment);

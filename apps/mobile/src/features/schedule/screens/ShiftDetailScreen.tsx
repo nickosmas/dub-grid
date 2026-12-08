@@ -182,7 +182,6 @@ import {
 // the home card and flat grey on this one.
 import {
   buildAbsenceChip,
-  buildGeneralShiftChip,
   buildJobChip,
   hasMentoredSegments,
   shouldShowMePrimaryTitle,
@@ -223,12 +222,7 @@ function getEntryJobChip(
   const primarySegment = getScheduleEntrySegments(entry)[0] ?? null;
 
   if (isGeneralDetailSegment(primarySegment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getScheduleEntryTitle(entry),
-      primarySegment,
-    );
+    return null;
   }
 
   const segment = getScheduleEntrySegments(entry).find((item) => item.jobName) ?? null;
@@ -247,12 +241,7 @@ function buildSegmentJobChip(
   segment: MobileScheduleEntrySegment,
 ): JobChip | null {
   if (isGeneralDetailSegment(segment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      segment.shiftName ?? segment.label ?? null,
-      segment,
-    );
+    return null;
   }
 
   const label = segment.jobName?.trim() ?? "";
