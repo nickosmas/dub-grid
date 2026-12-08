@@ -26,6 +26,7 @@ const READS = new Set([
   "fetchShiftPreferences",
   "fetchJobPreferences",
   "fetchShiftRequests",
+  "fetchShiftRequestHistory",
 ]);
 
 interface PermissionCall {

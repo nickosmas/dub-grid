@@ -184,6 +184,47 @@ export function fetchShiftRequests(
   }).then((data) => data.requests);
 }
 
+export type ShiftRequestOutcome = "approved" | "rejected" | "cancelled" | "expired";
+
+/** Where the next page of history starts. */
+export interface ShiftRequestHistoryCursor {
+  resolvedAt: string | null;
+  id: string;
+}
+
+export interface ShiftRequestHistoryPage {
+  requests: ShiftRequest[];
+  nextCursor: ShiftRequestHistoryCursor | null;
+  /** Each outcome's count under the filters; on the first page only. */
+  counts: Record<ShiftRequestOutcome | "all", number> | null;
+  /** Each month this page touches, "2026-11", counted whole. */
+  monthCounts: Record<string, number>;
+}
+
+/** One page of decided requests, newest decision first. */
+export function fetchShiftRequestHistory(
+  orgId: string,
+  assignmentLabelMap: Map<number, string>,
+  filters: {
+    outcome?: ShiftRequestOutcome;
+    type?: ShiftRequestType;
+    people?: string[];
+    startDate?: string;
+    endDate?: string;
+    /** The viewer's, so months are counted as their calendar reads them. */
+    timeZone: string;
+  },
+  cursor: ShiftRequestHistoryCursor | null,
+): Promise<ShiftRequestHistoryPage> {
+  return requestScheduleAction<ShiftRequestHistoryPage>({
+    action: "fetchShiftRequestHistory",
+    orgId,
+    assignmentLabels: [...assignmentLabelMap.entries()],
+    ...filters,
+    cursor,
+  });
+}
+
 export function createShiftRequest(
   orgId: string,
   type: ShiftRequestType,
