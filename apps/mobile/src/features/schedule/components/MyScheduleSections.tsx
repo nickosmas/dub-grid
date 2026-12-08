@@ -79,7 +79,6 @@ import {
 } from "../lib/scheduleScreenHelpers";
 import {
   buildAbsenceChip,
-  buildGeneralShiftChip,
   buildJobChip,
   getMeHeroSupplementalSplitSegments,
   buildRestOfDayAbsenceChip,
@@ -234,12 +233,7 @@ function getOpenShiftJobChip(
 
   const primarySegment = getOpenShiftPrimarySegment(openShift);
   if (isGeneralShiftSegment(primarySegment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getOpenShiftShiftName(openShift),
-      primarySegment,
-    );
+    return null;
   }
 
   const jobSegment = openShift.presentation.segments.find((segment) => segment.jobName);
@@ -266,12 +260,7 @@ function getRequestJobChip(
   const primarySegment = getRequestPrimarySegment(request, which);
 
   if (isGeneralShiftSegment(primarySegment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getRequestShiftName(request, which),
-      primarySegment,
-    );
+    return null;
   }
 
   const segment = getRequestSegments(request, which).find((item) => item.jobName) ?? null;

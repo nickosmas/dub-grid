@@ -750,8 +750,8 @@ describe("ShiftDetailScreen", () => {
 
     expect(screen.queryByText("Working with")).not.toBeInTheDocument();
     expect(screen.queryByText("Bri Shaw")).not.toBeInTheDocument();
-    expect(screen.getByText("General shift")).toBeInTheDocument();
-    expect(screen.getByLabelText("General shift Admin")).toBeInTheDocument();
+    expect(screen.queryByText("General shift")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Job Admin")).not.toBeInTheDocument();
   });
 
   it("shows another employee with plain time in the detail summary", () => {
@@ -1817,7 +1817,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText(/drop or swap/i)).not.toBeInTheDocument();
   });
 
-  it("names the general shift in the detail card pill under a General shift eyebrow", () => {
+  it("names the general shift in plain text, with no label or pill", () => {
     useQuery.mockImplementation(() => ({
       data: {
         entries: [
@@ -1893,11 +1893,9 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByText("General shift")).toBeInTheDocument();
+    expect(screen.queryByText("General shift")).not.toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
-    expect(screen.getByLabelText("General shift Admin")).toBeInTheDocument();
-    expect(screen.getByLabelText("General shift Admin")).toHaveTextContent("Admin");
-    expect(screen.getByLabelText("General shift Admin")).not.toHaveTextContent("General shift");
+    expect(screen.queryByLabelText("Job Admin")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Drop shift" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Swap" })).not.toBeInTheDocument();
     expect(screen.queryByText(/can be dropped/i)).not.toBeInTheDocument();

@@ -151,7 +151,6 @@ import {
 import { AbsenceMark } from "../components/AbsenceMark";
 import {
   buildAbsenceChip,
-  buildGeneralShiftChip,
   buildJobChip,
   getMeHeroShiftmates,
   buildRestOfDayAbsenceChip,
@@ -2443,12 +2442,7 @@ function getTeamMemberRoleChip(
 
   const primarySegment = getScheduleEntrySegments(entry)[0] ?? null;
   if (isGeneralShiftSegment(primarySegment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getScheduleEntryTitle(entry),
-      primarySegment,
-    );
+    return null;
   }
 
   const jobSegment = getScheduleEntrySegments(entry).find((item) => item.jobName) ?? null;
