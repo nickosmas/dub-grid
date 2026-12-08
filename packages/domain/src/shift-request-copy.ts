@@ -90,7 +90,9 @@ export function describeShiftRequest(
     subtitle = target
       ? `Called off this shift, and ${target} claimed it`
       : "Called off this shift, so it's open for pickup";
-  } else if (target && request.absenceTypeId === null) {
+  } else if (target && request.absenceTypeId === null && request.status !== "open") {
+    // A claim moves the request on to a manager, so one still open waits on
+    // the person it names and reads as an ask, as its status line says.
     subtitle = `Offered this shift for pickup, and ${target} claimed it`;
   } else if (target) {
     // A targeted pickup hands the requester's shift to a teammate who is off

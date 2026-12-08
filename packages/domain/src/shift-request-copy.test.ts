@@ -116,6 +116,21 @@ describe("describeShiftRequest", () => {
     );
   });
 
+  it("never says claimed while the request still waits on the person it names", () => {
+    const waiting = {
+      ...swap,
+      type: "pickup" as const,
+      absenceTypeId: null,
+      status: "open" as const,
+    };
+    expect(describeShiftRequest(waiting, null).subtitle).toBe(
+      "Asked Jane Morgan to cover their shift",
+    );
+    expect(describeShiftRequest({ ...waiting, status: "pending_approval" }, null).subtitle).toBe(
+      "Offered this shift for pickup, and Jane Morgan claimed it",
+    );
+  });
+
   it("describes the open shift a call-off leaves, before and after a claim", () => {
     const open = {
       ...swap,

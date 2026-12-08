@@ -456,6 +456,27 @@ describe("dispatchNotificationEvent", () => {
     expect(sendNotification).not.toHaveBeenCalled();
   });
 
+  it("names three changed profile fields and counts the rest", async () => {
+    fromMock.mockImplementation(() => makeSingleRowBuilder({ user_id: "emp-user" }));
+
+    await dispatchNotificationEvent("admin-user", {
+      action: "employee_profile_changed",
+      orgId: "org-1",
+      empId: "emp-1",
+      fields: ["firstName", "lastName", "phone", "email", "roleIds", "certificationId"],
+    });
+
+    expect(sendNotification).toHaveBeenCalledWith(
+      "emp-user",
+      "org-1",
+      "employee_profile_changed",
+      "Your profile was updated",
+      "First name, last name, phone number, and 3 more were updated.",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
   // ── Security (account-level) ──────────────────────────────────────────
 
   function mockOrgTimeZone(timezone: string | null) {
@@ -783,7 +804,7 @@ describe("dispatchNotificationEvent", () => {
       "org-1",
       "shift_request_expired",
       "Pickup request expired",
-      "Your pickup request expired before anyone decided on it. Send a new one if you still need it.",
+      "Nobody decided on it in time. Send a new one if you still need it.",
       expect.objectContaining({ requestId: "req-1", requestType: "pickup" }),
       expect.anything(),
     );
@@ -1074,7 +1095,7 @@ describe("dispatchNotificationEvent", () => {
       "org-1",
       "shift_request_rejected",
       "Claim rejected",
-      expect.stringContaining("was rejected"),
+      "The shift is open again.",
       expect.objectContaining({ requestId: "req-1", approved: false }),
       expect.anything(),
     );
