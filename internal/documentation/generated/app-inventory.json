@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:74473b4ad4312c15b2667714dfc75104b93ca19b19cc3f57ab0f6955ddc2a91d",
+  "sourceDigest": "sha256:794014ad64411b742789999f7efd9ce16f2ffa37ef4b417febd050d94bf7cc60",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5677,7 +5677,7 @@
       "version": "162",
       "name": "requests_use_org_today",
       "file": "162_requests_use_org_today.sql",
-      "sha256": "ef302fe66151258022cca14c8dd0a6b9187cea9feceb7436a3b556d722541353",
+      "sha256": "d65eff521bf54ec77ce0b716f71dc1b6bfce7dc85f5d5b10b0532799cfc6a2c6",
       "source": {
         "path": "supabase/migrations/162_requests_use_org_today.sql"
       }
