@@ -21,7 +21,7 @@ import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
 import { getCertAbbr, getEmployeeDisplayName, getInitials } from "@/lib/utils";
-import { formatReturnDate } from "@dubgrid/domain";
+import { formatReturnDate, type ShiftRequestResultLines } from "@dubgrid/domain";
 import {
   isAwayOn,
   isBeforeRangeFirstDay,
@@ -80,8 +80,6 @@ const PINNED_NAME_COLUMN: CSSProperties = {
 };
 /** An hour label this close to now gives way to the now label, on either side. */
 const NOW_LABEL_CLEARANCE = 75;
-/** The now label sits this far above the hour row's edge, where its line meets it. */
-const NOW_LABEL_BOTTOM = 6;
 /** The now line and its label: a plain vibrant red, not the darker danger text. */
 const NOW_RED = "var(--dg-color-danger)";
 /** An absence all day spans midnight to midnight, not into the next morning. */
@@ -218,8 +216,8 @@ function BarHover({
       employeeName={hover.name}
       isViewer={hover.isYou}
       date={dateOf(hover.dateKey)}
-      entries={[hover.entry]}
-      indicators={hover.notes}
+      entries={[{ ...hover.entry, notes: hover.notes }]}
+      indicators={[]}
       request={hover.requests.length > 0 ? { requests: hover.requests } : null}
       status={null}
       changeDetails={hover.details}
@@ -571,9 +569,9 @@ function DayTimelineChart({
                     className="dg-tabular-nums"
                     style={{
                       position: "absolute",
-                      bottom: 8,
+                      top: "50%",
                       left: pct(tick.minute, axisEnd),
-                      transform: tick.minute === 0 ? undefined : "translateX(-50%)",
+                      transform: tick.minute === 0 ? "translateY(-50%)" : "translate(-50%, -50%)",
                       fontSize: "var(--dg-fs-micro)",
                       color: "var(--dg-color-text-muted)",
                       whiteSpace: "nowrap",
@@ -584,12 +582,28 @@ function DayTimelineChart({
                 ))}
                 {nowMinute != null ? (
                   <span
+                    aria-hidden
+                    style={{
+                      position: "absolute",
+                      // From under the label through the hour row's border, to meet
+                      // the line below it.
+                      top: "50%",
+                      bottom: -1,
+                      left: pct(nowMinute, axisEnd),
+                      width: 2,
+                      marginLeft: -1,
+                      background: NOW_RED,
+                    }}
+                  />
+                ) : null}
+                {nowMinute != null ? (
+                  <span
                     className="dg-tabular-nums"
                     style={{
                       position: "absolute",
-                      bottom: NOW_LABEL_BOTTOM,
+                      top: "50%",
                       left: pct(nowMinute, axisEnd),
-                      transform: "translateX(-50%)",
+                      transform: "translate(-50%, -50%)",
                       width: "max-content",
                       textAlign: "center",
                       background: NOW_RED,
@@ -603,21 +617,6 @@ function DayTimelineChart({
                   >
                     {dayTimelineNowText(nowMinute)}
                   </span>
-                ) : null}
-                {nowMinute != null ? (
-                  <span
-                    aria-hidden
-                    style={{
-                      position: "absolute",
-                      // Through the hour row's border, to meet the line below it.
-                      bottom: -1,
-                      height: NOW_LABEL_BOTTOM + 1,
-                      left: pct(nowMinute, axisEnd),
-                      width: 2,
-                      marginLeft: -1,
-                      background: NOW_RED,
-                    }}
-                  />
                 ) : null}
               </div>
             </div>
@@ -883,7 +882,7 @@ interface DayTimelineProps {
   requestResultForShift?: (
     empId: string,
     shiftKey: string | null | undefined,
-  ) => { title: string; approvedLine: string } | null;
+  ) => ShiftRequestResultLines | null;
 }
 
 const dateOf = (dateKey: string) => new Date(`${dateKey}T00:00:00`);

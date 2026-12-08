@@ -493,9 +493,6 @@ describe("ShiftDetailScreen", () => {
 
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.queryByText("Thursday, April 16, 2026")).not.toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Published Apr 15, 2026, 11:30 AM by Mina Diaz"),
-    ).toBeInTheDocument();
     expect(screen.getByText("Mentor")).toBeInTheDocument();
     expect(screen.getByText("(Mentored)")).toBeInTheDocument();
     const mentoredJobPill = screen.getByLabelText("Job Mentor mentored assignment");
@@ -797,18 +794,12 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
   });
 
-  it("opens the complete publication information from the compact footer", () => {
+  it("leaves who published a shift to the web", () => {
     useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
     render(<ShiftDetailScreen />);
 
-    expect(screen.queryByText("Publication details")).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Published Apr 15, 2026, 11:30 AM by Mina Diaz",
-      }),
-    );
-    expect(screen.getByText("Publication details")).toBeInTheDocument();
-    expect(screen.getByText("Published Apr 15, 2026, 11:30 AM by Mina Diaz")).toBeInTheDocument();
+    expect(screen.queryByText(/Published/)).toBeNull();
+    expect(screen.queryByText("Publication details")).toBeNull();
   });
 
   it("shows me as a shiftmate on another employee's shift detail", () => {
@@ -1315,9 +1306,38 @@ describe("ShiftDetailScreen", () => {
 
     const rows = screen.getAllByTestId("shift-detail-request-result");
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.textContent).toContain("Day Shift: Picked up from Aisha Khan");
+    expect(rows[0]?.textContent).toContain("Picked up from Aisha Khan");
+    expect(rows[0]?.textContent).not.toContain("Day Shift:");
     expect(rows[0]?.textContent).toContain("Approved by Dana Lee, Apr 15, 2:14 PM");
-    expect(screen.queryByText(/Evening Shift: Picked up/)).toBeNull();
+  });
+
+  it("crosses out a shift given away and says who picked it up", () => {
+    patchSelectedEntry({
+      departedShifts: [
+        {
+          shiftKey: "33333333-3333-4333-8333-333333333333",
+          employeeId: "emp-1",
+          date: "2026-04-16",
+          role: "given",
+          otherEmployeeName: "Aisha Khan",
+          approvedAt: "2026-04-15T21:14:00.000Z",
+          approvedByName: "Dana Lee",
+          shift: { shiftId: 9, jobId: 2, start: null, end: null },
+          display: {
+            label: "Night Shift",
+            jobName: null,
+            focusAreaName: "ICU",
+            timeLabel: "11:00 PM - 7:00 AM",
+          },
+        },
+      ],
+    });
+
+    render(<ShiftDetailScreen />);
+
+    const departed = screen.getByTestId("shift-detail-departed-shift");
+    expect(departed.textContent).toContain("Night Shift");
+    expect(departed.textContent).toContain("Picked up by Aisha Khan");
   });
 
   it("shows no request line on a shift kept as scheduled", () => {

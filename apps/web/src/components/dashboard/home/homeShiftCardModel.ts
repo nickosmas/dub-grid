@@ -4,6 +4,7 @@ import {
   type CallOffStretch,
   type ShiftmateRank,
 } from "@dubgrid/schedule-core";
+import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
 
 export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
@@ -71,6 +72,8 @@ export interface HomeCardShift<Change = unknown, Note = unknown> {
    */
   facts: HomeCardFact[];
   change: { label: string; tone: HomeCardTone } | null;
+  /** What an approved request did to this shift, told in its own banner. */
+  result: ShiftRequestResultLines | null;
   removed: boolean;
   previous: Change | null;
   previousText: string | null;
@@ -168,6 +171,11 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
   areaLabel: string;
   requests?: readonly HomeCardRequestInput[];
   outcome?: HomeCardOutcome | null;
+  /**
+   * How a shift came to the viewer, or how it left them, through an approved
+   * request. A shift that has one says it in its own banner, not a tag.
+   */
+  resultForShift?: (shiftKey: string, removed: boolean) => ShiftRequestResultLines | null;
   /** Leave out shifts already done: the card shows what's on or ahead unless a day was picked. */
   hideDone?: boolean;
 }
@@ -512,6 +520,7 @@ function buildBaseCard<Change, Note>(
         // A publish's change is news on Home, not a tag (item 62); an
         // approved request's outcome is set on the card below.
         change: null,
+        result: null,
         removed,
         previous: removed ? null : item.previous,
         previousText: removed ? null : (item.previousText ?? null),
@@ -735,6 +744,19 @@ export function buildHomeShiftCard<Change, Note>(
     );
     if (outcome.kind === "deleted" && shifts.every((shift) => shift.removed)) {
       badge = { label: outcome.label, tone };
+    }
+  }
+  if (input.resultForShift && card.kind === "shifts") {
+    const resultFor = input.resultForShift;
+    const itemByKey = new Map(input.items.map((item) => [item.key, item]));
+    shifts = shifts.map((shift) => {
+      const shiftKey = itemByKey.get(shift.key)?.shiftKey;
+      const result = shiftKey ? resultFor(shiftKey, shift.removed) : null;
+      return result ? { ...shift, change: null, result } : shift;
+    });
+    // A day whose every shift left tells how in their banners, not again above them.
+    if (shifts.length > 0 && shifts.every((shift) => shift.removed && shift.result)) {
+      badge = card.badge;
     }
   }
   if (request?.kind === "calloff") badge = { label: "Call-off waiting", tone: "amber" };

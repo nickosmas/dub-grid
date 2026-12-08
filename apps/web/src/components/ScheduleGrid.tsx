@@ -163,6 +163,11 @@ import {
   type GridDiffBadgeConfig,
 } from "./schedule-grid/badges";
 import { NoteDots, type ScheduleNoteMark } from "./schedule-grid/noteDots";
+import {
+  departedShiftsToShow,
+  describeDepartedShiftView,
+  type DepartedShiftEntry,
+} from "@/lib/departed-shifts";
 import { fitGridText, gridFitLine, gridFitSize } from "./schedule-grid/gridFit";
 import { AbsenceRunBar, AwayRunBar, setAbsenceRunHover } from "./schedule-grid/absenceRunBar";
 import { buildRowAbsenceRuns } from "./schedule-grid/absenceRuns";
@@ -322,6 +327,8 @@ interface LegacyScheduleGridProps {
     empId: string,
     shiftKey: string | null | undefined,
   ) => ShiftRequestResultLines | null;
+  /** Shifts that left this person on this day, given away or called off. */
+  departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
   /** Set of cell keys (empId_date) that were recently published since user's last view */
   /** Purely informational: who else currently has each cell open. Never blocks. */
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
@@ -456,6 +463,8 @@ interface SectionBlockProps {
     empId: string,
     shiftKey: string | null | undefined,
   ) => ShiftRequestResultLines | null;
+  /** Shifts that left this person on this day, given away or called off. */
+  departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   /** Purely informational: who else currently has each cell open. Never blocks. */
@@ -759,6 +768,7 @@ const CELL_READ_KEYS = new Set<keyof SectionBlockProps>([
   "publishDiffForKey",
   "publishedMetadataForKey",
   "requestResultForShift",
+  "departedShiftsFor",
   "createdByNameForKey",
   "absenceTypeIdForKey",
   "activeRequestForKey",
@@ -815,6 +825,7 @@ function readSectionCell(props: SectionBlockProps, empId: string, date: Date): u
     publisherName(publishDiff?.publishedBy),
     publisherName(publishedMetadata?.publishedBy),
     segments.map((segment) => props.requestResultForShift?.(empId, segment.shiftKey)),
+    props.departedShiftsFor?.(empId, formatDateKey(date)),
     props.createdByNameForKey?.(empId, date),
     props.absenceTypeIdForKey?.(empId, date),
     props.activeRequestForKey?.(empId, date),
@@ -910,6 +921,7 @@ const SectionBlock = memo(function SectionBlock({
   publishDiffForKey,
   publishedMetadataForKey,
   requestResultForShift,
+  departedShiftsFor,
   certifications,
   orgRoles,
   cellEditors,
@@ -2444,6 +2456,12 @@ const SectionBlock = memo(function SectionBlock({
                           getPublishedCustomShiftTimes?.(emp.id, date) ?? null;
                         const noteMarks =
                           noteMarksForKey?.(emp.id, date, sectionFocusArea?.id) ?? [];
+                        const noteNamesFor = (marks: ScheduleNoteMark[]) =>
+                          indicatorTypes
+                            .filter((indicator) =>
+                              marks.some((mark) => mark.indicatorTypeId === indicator.id),
+                            )
+                            .map((indicator) => indicator.name);
                         const customTimes = getCustomShiftTimes?.(emp.id, date) ?? null;
                         const cellEditor = cellEditors?.get(cellKey);
                         const hasPeerEditor = !!cellEditor;
@@ -2560,6 +2578,16 @@ const SectionBlock = memo(function SectionBlock({
                             ]
                           : cellCodeIds.map((assignmentId, entryIndex) => {
                               const assignment = assignmentById.get(assignmentId);
+                              const entrySegment = cellSegments[entryIndex];
+                              const entryNoteMarks =
+                                cellCodeIds.length === 1
+                                  ? noteMarks
+                                  : entrySegment && cellSegments.length === cellCodeIds.length
+                                    ? (noteMarksForKey?.(emp.id, date, sectionFocusArea?.id, {
+                                        shiftId: entrySegment.shiftId,
+                                        jobId: entrySegment.jobId,
+                                      }) ?? [])
+                                    : [];
                               const category =
                                 assignment?.categoryId != null
                                   ? categoryById.get(assignment.categoryId)
@@ -2643,6 +2671,7 @@ const SectionBlock = memo(function SectionBlock({
                                 // An absence beside the shift is why its times differ.
                                 isCustomTime: !!customTime && !restOfDayAbsenceName,
                                 isMentored: cellSegments[entryIndex]?.isMentored ?? false,
+                                notes: noteNamesFor(entryNoteMarks),
                                 requestResult:
                                   requestResultForShift?.(
                                     emp.id,
@@ -2656,12 +2685,35 @@ const SectionBlock = memo(function SectionBlock({
                                     : null,
                               };
                             });
-                        const hoverDetailEntries = [...shiftHoverEntries, ...restOfDayHoverEntries];
-                        const hoverIndicatorNames = indicatorTypes
-                          .filter((indicator) =>
-                            noteMarks.some((mark) => mark.indicatorTypeId === indicator.id),
-                          )
-                          .map((indicator) => indicator.name);
+                        // A shift given away or called off stays in the card, crossed out.
+                        const departedHoverEntries: ShiftDetailEntry[] = departedShiftsToShow(
+                          departedShiftsFor?.(emp.id, dateKey) ?? [],
+                          cellSegments.map((segment) => segment.shiftKey),
+                        ).map((entry) => {
+                          const view = describeDepartedShiftView(entry, shiftChangeResolvers);
+                          return {
+                            label: view.label,
+                            jobName: view.jobName,
+                            focusAreaName: view.focusAreaName,
+                            timeLabel: view.timeLabel,
+                            isCustomTime: false,
+                            isMentored: false,
+                            departed: true,
+                            requestResult: view.lines,
+                          };
+                        });
+                        const hoverDetailEntries = [
+                          ...departedHoverEntries,
+                          ...shiftHoverEntries,
+                          ...restOfDayHoverEntries,
+                        ];
+                        // A note the shifts don't claim stays with the day, so none is lost.
+                        const shiftNoteNames = new Set(
+                          shiftHoverEntries.flatMap((entry) => entry.notes ?? []),
+                        );
+                        const hoverIndicatorNames = noteNamesFor(noteMarks).filter(
+                          (name) => !shiftNoteNames.has(name),
+                        );
                         const hoverStatus = draftKind
                           ? draftKind === "new"
                             ? "Draft new"
@@ -5224,6 +5276,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   publishDiffForKey,
   publishedMetadataForKey,
   requestResultForShift,
+  departedShiftsFor,
   cellEditors,
   avatarColorByUserId,
   showAudit,
@@ -5708,6 +5761,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     publishDiffForKey={publishDiffForKey}
                     publishedMetadataForKey={publishedMetadataForKey}
                     requestResultForShift={requestResultForShift}
+                    departedShiftsFor={departedShiftsFor}
                     certifications={certifications}
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
@@ -5959,6 +6013,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           publishDiffForKey={model.accessors.publishDiffForKey}
           publishedMetadataForKey={model.accessors.publishedMetadataForKey}
           requestResultForShift={model.accessors.requestResultForShift}
+          departedShiftsFor={model.accessors.departedShiftsFor}
           cellEditors={model.cellEditors}
           avatarColorByUserId={model.avatarColorByUserId}
           showAudit={model.options.showAudit}

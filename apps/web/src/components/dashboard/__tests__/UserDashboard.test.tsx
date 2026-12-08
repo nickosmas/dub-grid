@@ -2029,18 +2029,18 @@ describe("UserDashboard schedule notes", () => {
       const noteLines = screen.getAllByTestId("home-shift-card-notes");
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Training/);
       expect(noteLines.map((line) => line.textContent).join(" ")).toMatch(/Float/);
-      expect(
-        within(screen.getByTestId("home-side-card")).getAllByText(/^Shift notes?: /),
-      ).toHaveLength(1);
-      // The week row has room, so it names the notes.
-      expect(
-        within(screen.getByTestId("home-side-card")).getByText(/^Shift notes?: /).textContent,
-      ).toMatch(/Training/);
+      // The week row names each shift's notes under that shift.
+      const rowNotes = within(screen.getByTestId("home-side-card"))
+        .getAllByText(/^Schedule notes?: /)
+        .map((line) => line.textContent);
+      expect(rowNotes).toHaveLength(2);
+      expect(rowNotes.filter((line) => /Training/.test(line ?? ""))).toHaveLength(1);
+      expect(rowNotes.filter((line) => /Float/.test(line ?? ""))).toHaveLength(1);
       // Spelled out: no icon and no dots, which stay on the schedule grid.
       const marks = noteLines.flatMap((line) => [...line.querySelectorAll("[data-note-mark]")]);
       expect(marks).toHaveLength(0);
       expect(noteLines.some((line) => line.querySelector("svg"))).toBe(false);
-      expect(noteLines.every((line) => /^Shift note:/.test(line.textContent ?? ""))).toBe(true);
+      expect(noteLines.every((line) => /^Schedule note:/.test(line.textContent ?? ""))).toBe(true);
     } finally {
       vi.useRealTimers();
     }
@@ -2057,12 +2057,14 @@ describe("UserDashboard schedule notes", () => {
         permissions: { ...base.permissions, canEditNotes: true },
       });
       expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
-        "Shift notes: Float (added, not published), Training",
+        "Schedule notes: Float (added, not published), Training",
       );
       unmount();
 
       renderDashboard(notes);
-      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent("Shift note: Training");
+      expect(screen.getByTestId("home-shift-card-notes")).toHaveTextContent(
+        "Schedule note: Training",
+      );
       expect(screen.getByTestId("home-shift-card-notes")).not.toHaveTextContent("Float");
     } finally {
       vi.useRealTimers();

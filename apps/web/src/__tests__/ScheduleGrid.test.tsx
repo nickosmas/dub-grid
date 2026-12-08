@@ -3745,7 +3745,7 @@ describe("ScheduleGrid", () => {
     const dots = document.querySelectorAll("[data-request-dot]");
     expect(dots).toHaveLength(1);
     expect(dots[0]?.getAttribute("data-request-dot")).toBe("manager");
-    const entry = dots[0]?.parentElement?.parentElement as HTMLElement;
+    const entry = dots[0]?.closest("[data-shift-detail-entry]") as HTMLElement;
     expect(Array.from(entry.parentElement?.children ?? []).indexOf(entry)).toBe(1);
   });
 
@@ -5232,7 +5232,7 @@ describe("ScheduleGrid", () => {
     fireEvent.mouseEnter(pill);
 
     await waitFor(() => {
-      expect(screen.getByText("Schedule notes: Flag")).toBeInTheDocument();
+      expect(screen.getByText("Schedule note: Flag")).toBeInTheDocument();
     });
     expect(screen.getByText("Was N.")).toBeInTheDocument();
   });
@@ -5275,7 +5275,7 @@ describe("ScheduleGrid", () => {
     fireEvent.mouseEnter(pill);
 
     await waitFor(() => {
-      expect(screen.getByText("Schedule notes: Flag")).toBeInTheDocument();
+      expect(screen.getByText("Schedule note: Flag")).toBeInTheDocument();
     });
   });
 

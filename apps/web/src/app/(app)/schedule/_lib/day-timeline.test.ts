@@ -337,7 +337,7 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
     expect(onlyBar(model)[0].tags).toEqual([
       { kind: "note", text: "Readings", color: "#2563eb", waitingOn: null },
     ]);
-    expect(onlyBar(model)[0].title).toContain("Note: Readings");
+    expect(onlyBar(model)[0].title).toContain("Schedule note: Readings");
   });
 
   it("names a waiting request on the shift it's about, and counts it once", () => {
@@ -428,6 +428,7 @@ describe("buildDayTimeline details a supervisor shouldn't miss", () => {
 
   it("says how a picked-up shift was got, on that shift only", () => {
     const lines = {
+      kind: "taken" as const,
       title: "Picked up from Ana Ruiz",
       approvedLine: "Approved by Dana Lee, Dec 6, 2:14 PM",
     };

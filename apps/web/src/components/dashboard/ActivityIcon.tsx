@@ -1,19 +1,40 @@
 import type { ComponentType } from "react";
+import { CalendarCheck, UserRoundPlus, type LucideProps } from "lucide-react";
 import {
-  ArrowLeftRight,
-  CalendarCheck,
-  CalendarOff,
-  HandHelping,
-  UserRoundPlus,
-  type LucideProps,
-} from "lucide-react";
+  REQUEST_GLYPH_BARE_VIEWBOX,
+  REQUEST_GLYPH_PATHS,
+  requestTypeGlyph,
+} from "@dubgrid/design-tokens";
 import type { ActivityIconKind, ActivityIconVariant } from "@/lib/dashboard-stats";
+
+// Requests use the symbols their result banners use on the shift.
+function requestGlyph(type: "pickup" | "swap" | "calloff"): ComponentType<LucideProps> {
+  const paths = REQUEST_GLYPH_PATHS[requestTypeGlyph(type)];
+  return function RequestGlyph({ size }: LucideProps) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox={REQUEST_GLYPH_BARE_VIEWBOX}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {paths.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
+    );
+  };
+}
 
 const GLYPHS: Record<ActivityIconKind, ComponentType<LucideProps>> = {
   publish: CalendarCheck,
-  pickup: HandHelping,
-  swap: ArrowLeftRight,
-  calloff: CalendarOff,
+  pickup: requestGlyph("pickup"),
+  swap: requestGlyph("swap"),
+  calloff: requestGlyph("calloff"),
   user_signup: UserRoundPlus,
 };
 

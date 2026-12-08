@@ -7,9 +7,30 @@ export interface ShiftRequestResultInput {
   approvedByName: string | null;
 }
 
+/** What a request did to a shift; each kind has its own icon and color. */
+export type ShiftRequestResultKind = "open_shift" | "taken" | "swapped" | "given" | "called_off";
+
 export interface ShiftRequestResultLines {
+  kind: ShiftRequestResultKind;
   title: string;
   approvedLine: string;
+}
+
+/**
+ * Whether a result gained its person a shift, changed it, handed it on at
+ * their own ask, or lost it to a call-off.
+ */
+export function shiftRequestResultTone(
+  kind: ShiftRequestResultKind,
+): "gained" | "changed" | "handed_on" | "lost" {
+  if (kind === "swapped") return "changed";
+  if (kind === "given") return "handed_on";
+  return kind === "called_off" ? "lost" : "gained";
+}
+
+function requestResultKind(result: ShiftRequestResultInput): ShiftRequestResultKind {
+  if (result.requestType === "swap") return "swapped";
+  return result.fromOpenShift ? "open_shift" : "taken";
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -34,8 +55,20 @@ function approvedAtFormatter(timeZone: string | null | undefined): Intl.DateTime
 function requestResultTitle(result: ShiftRequestResultInput): string {
   const other = result.otherEmployeeName?.trim() || null;
   if (result.requestType === "swap") return other ? `Swapped with ${other}` : "Swapped";
-  if (result.fromOpenShift) return "Picked up an open shift";
+  if (result.fromOpenShift) return "Picked up as an open shift";
   return other ? `Picked up from ${other}` : "Picked up";
+}
+
+function approvedLineFor(
+  approvedAt: string,
+  approvedByName: string | null,
+  timeZone?: string | null,
+): string {
+  const at = new Date(approvedAt);
+  const when = Number.isNaN(at.getTime()) ? null : approvedAtFormatter(timeZone).format(at);
+  const approver = approvedByName?.trim() || null;
+  if (approver) return when ? `Approved by ${approver}, ${when}` : `Approved by ${approver}`;
+  return when ? `Approved ${when}` : "Approved";
 }
 
 /** The two quiet lines a shift carries for the request that gave it to its person. */
@@ -43,15 +76,32 @@ export function describeShiftRequestResult(
   result: ShiftRequestResultInput,
   timeZone?: string | null,
 ): ShiftRequestResultLines {
-  const at = new Date(result.approvedAt);
-  const when = Number.isNaN(at.getTime()) ? null : approvedAtFormatter(timeZone).format(at);
-  const approver = result.approvedByName?.trim() || null;
-  const approvedLine = approver
-    ? when
-      ? `Approved by ${approver}, ${when}`
-      : `Approved by ${approver}`
-    : when
-      ? `Approved ${when}`
-      : "Approved";
-  return { title: requestResultTitle(result), approvedLine };
+  return {
+    kind: requestResultKind(result),
+    title: requestResultTitle(result),
+    approvedLine: approvedLineFor(result.approvedAt, result.approvedByName, timeZone),
+  };
+}
+
+/** A shift that left its person: given away in a pickup, or called off. */
+export interface DepartedShiftInput {
+  role: "given" | "called_off";
+  otherEmployeeName: string | null;
+  approvedAt: string;
+  approvedByName: string | null;
+}
+
+/** The two quiet lines a given-away or called-off shift carries. */
+export function describeDepartedShift(
+  departed: DepartedShiftInput,
+  timeZone?: string | null,
+): ShiftRequestResultLines {
+  const taker = departed.otherEmployeeName?.trim() || null;
+  const title =
+    departed.role === "called_off" ? "Called off" : taker ? `Picked up by ${taker}` : "Given away";
+  return {
+    kind: departed.role,
+    title,
+    approvedLine: approvedLineFor(departed.approvedAt, departed.approvedByName, timeZone),
+  };
 }

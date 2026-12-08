@@ -3,11 +3,7 @@ import type {
   MobileScheduleEntrySegment,
   MobileShiftRequest,
 } from "@dubgrid/contracts";
-import {
-  compareShiftmates,
-  formatPublishedAt as formatPublishedAtShared,
-  formatPublishedSummary as formatPublishedSummaryShared,
-} from "@dubgrid/schedule-core";
+import { compareShiftmates } from "@dubgrid/schedule-core";
 import {
   doScheduleEntrySegmentsShareShiftAndFocusArea,
   getScheduleEntryAbsenceTypeId,
@@ -129,8 +125,6 @@ export function formatWeekRangeLabel(startDate: string): string {
 
 // Delegates to @dubgrid/schedule-core's canonical formatter — web's
 // dashboard "schedule published" info now uses the exact same one.
-export const formatPublishedAt = formatPublishedAtShared;
-export const formatPublishedSummary = formatPublishedSummaryShared;
 
 export function getSegmentSortTime(segment: MobileScheduleEntrySegment): string {
   return segment.startTime ?? segment.shiftStartTime ?? "99:99:99";

@@ -39,7 +39,7 @@ export function approvedRequestOutcome(
     return {
       label: "Picked up",
       kind,
-      title: giver ? `Picked up from ${giver}` : "Picked up an open shift",
+      title: giver ? `Picked up from ${giver}` : "Picked up as an open shift",
     };
   }
 
