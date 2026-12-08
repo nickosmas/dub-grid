@@ -16,7 +16,6 @@ import { markAuthTransition } from "@/lib/auth-transition";
 import { formatClientErrorMessage, formatOrganizationRoleLabel } from "@/lib/client-facing";
 import type { Organization, OrganizationUser } from "@/types";
 import { sectionStyle, sectionHeaderStyle, sectionBodyStyle } from "@/lib/styles";
-import CustomSelect from "@/components/CustomSelect";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import {
@@ -43,7 +42,6 @@ export default function EnhancedImpersonation({
   const [orgSearch, setOrgSearch] = useState("");
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<OrganizationUser | null>(null);
-  const [roleOverride, setRoleOverride] = useState<string>("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [justification, setJustification] = useState("");
@@ -162,13 +160,12 @@ export default function EnhancedImpersonation({
         setLoading(false);
         return;
       }
-      const effectiveRole = roleOverride || selectedUser.orgRole || "user";
       setImpersonationCookie({
         sessionId: result.sessionId,
         targetUserId: selectedUser.id,
         targetOrgId: selectedOrg.id,
         targetOrgSlug: selectedOrg.slug ?? "",
-        targetOrgRole: effectiveRole,
+        targetOrgRole: selectedUser.orgRole || "user",
         targetEmail: selectedUser.email ?? "",
         targetOrgName: selectedOrg.name,
         justification: trimmedJustification,
@@ -470,41 +467,6 @@ export default function EnhancedImpersonation({
                       color: "var(--dg-color-text-primary)",
                     }}
                   >
-                    Role Override{" "}
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        fontWeight: 400,
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      (optional)
-                    </span>
-                  </label>
-                  <CustomSelect
-                    value={roleOverride}
-                    options={[
-                      {
-                        value: "",
-                        label: `Use actual role (${formatOrganizationRoleLabel(selectedUser.orgRole)})`,
-                      },
-                      { value: "user", label: "User (read-only)" },
-                      { value: "admin", label: "Admin" },
-                      { value: "super_admin", label: "Super Admin" },
-                    ]}
-                    onChange={setRoleOverride}
-                    style={{ marginTop: 4, width: "100%" }}
-                  />
-                </div>
-                <div style={{ marginTop: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "var(--dg-fs-label)",
-                      fontWeight: 600,
-                      color: "var(--dg-color-text-primary)",
-                    }}
-                  >
                     Justification <span style={{ color: "var(--dg-color-danger)" }}>*</span>
                   </label>
                   <textarea
@@ -537,7 +499,6 @@ export default function EnhancedImpersonation({
                     onClick={() => {
                       setSelectedUser(null);
                       setJustification("");
-                      setRoleOverride("");
                     }}
                   >
                     Cancel
@@ -689,41 +650,6 @@ export default function EnhancedImpersonation({
                       color: "var(--dg-color-text-primary)",
                     }}
                   >
-                    Role Override{" "}
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        fontWeight: 400,
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      (optional)
-                    </span>
-                  </label>
-                  <CustomSelect
-                    value={roleOverride}
-                    options={[
-                      {
-                        value: "",
-                        label: `Use actual role (${formatOrganizationRoleLabel(selectedUser.orgRole)})`,
-                      },
-                      { value: "user", label: "User (read-only)" },
-                      { value: "admin", label: "Admin" },
-                      { value: "super_admin", label: "Super Admin" },
-                    ]}
-                    onChange={setRoleOverride}
-                    style={{ marginTop: 4, width: "100%" }}
-                  />
-                </div>
-                <div style={{ marginTop: 12 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "var(--dg-fs-label)",
-                      fontWeight: 600,
-                      color: "var(--dg-color-text-primary)",
-                    }}
-                  >
                     Justification <span style={{ color: "var(--dg-color-danger)" }}>*</span>
                   </label>
                   <textarea
@@ -756,7 +682,6 @@ export default function EnhancedImpersonation({
                     onClick={() => {
                       setSelectedUser(null);
                       setJustification("");
-                      setRoleOverride("");
                     }}
                   >
                     Clear
@@ -781,7 +706,7 @@ export default function EnhancedImpersonation({
       {stepUp.dialog}
       {startConfirm && !stepUp.dialog && selectedUser && selectedOrg && (
         <ConfirmDialog
-          title={`Impersonate ${selectedUser.email} in ${selectedOrg.name} as ${roleOverride || selectedUser.orgRole || "user"}?`}
+          title={`Impersonate ${selectedUser.email} in ${selectedOrg.name} as ${formatOrganizationRoleLabel(selectedUser.orgRole)}?`}
           confirmLabel="Start impersonation"
           variant="warning"
           isLoading={loading}

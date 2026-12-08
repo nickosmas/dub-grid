@@ -341,7 +341,7 @@ describe("useShiftRequests", () => {
     expect(result.current.badgeCount).toBe(1);
   });
 
-  it("counts every active request for an approver, matching the To approve tab", async () => {
+  it("counts what needs an approver, matching the board's Needs you", async () => {
     mockFetchShiftRequests.mockResolvedValue([
       buildRequest({ id: "public-pickup" }),
       buildRequest({ id: "pending-swap", type: "swap", status: "pending_approval" }),
@@ -361,7 +361,8 @@ describe("useShiftRequests", () => {
 
     await flush();
 
-    expect(result.current.badgeCount).toBe(3);
+    // The open pickup waits on nobody in particular, so it isn't counted.
+    expect(result.current.badgeCount).toBe(2);
   });
 
   it("omits date filters by default but threads them through when a dateRange is given", async () => {
