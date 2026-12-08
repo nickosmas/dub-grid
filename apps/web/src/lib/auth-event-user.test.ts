@@ -19,6 +19,18 @@ describe("resolveAuthEventUser", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
+  it("takes the user a second factor's verification returned", async () => {
+    const verify = vi.fn();
+    const result = await resolveAuthEventUser({
+      event: "MFA_CHALLENGE_VERIFIED",
+      session: sessionFor(person),
+      currentUser: person,
+      verify,
+    });
+    expect(result).toEqual({ kind: "commit", user: person });
+    expect(verify).not.toHaveBeenCalled();
+  });
+
   it("verifies any other event", async () => {
     const result = await resolveAuthEventUser({
       event: "INITIAL_SESSION",

@@ -91,6 +91,7 @@ import {
 import {
   getAccessTokenExpiry,
   getMobileAuthIdentity,
+  getUserIdFromAccessToken,
   isSameMobileAuthIdentity,
 } from "./access-token";
 import { getMobileEnvConfig } from "./env";
@@ -812,17 +813,22 @@ export async function verifyMobileTotpFactor(input: {
   factorId: string;
   code: string;
 }): Promise<MobileAuthSession> {
-  const { createEphemeralSupabaseClient } = await import("./supabase");
-  const mfaClient = createEphemeralSupabaseClient();
-
-  const { error: setSessionError } = await mfaClient.auth.setSession({
+  const { createSeededSupabaseClient } = await import("./supabase");
+  const userId = getUserIdFromAccessToken(input.session.accessToken);
+  const expiresAt = getAccessTokenExpiry(input.session.accessToken);
+  if (!userId || expiresAt === null) {
+    throw new Error("We couldn't confirm it's you. Try again.");
+  }
+  // Challenge and verify are the only round trips. The verified token already
+  // carries the access hook's claims at aal2, so it isn't refreshed after.
+  const mfaClient = createSeededSupabaseClient({
     access_token: input.session.accessToken,
     refresh_token: input.session.refreshToken,
+    expires_at: expiresAt,
+    expires_in: input.session.expiresIn,
+    token_type: input.session.tokenType,
+    user: { id: userId },
   });
-
-  if (setSessionError) {
-    throw setSessionError;
-  }
 
   const { data, error } = await mfaClient.auth.mfa.challengeAndVerify({
     factorId: input.factorId,
@@ -833,19 +839,7 @@ export async function verifyMobileTotpFactor(input: {
     throw error;
   }
 
-  const { data: refreshData, error: refreshError } = await mfaClient.auth.refreshSession({
-    refresh_token: data.refresh_token,
-  });
-
-  if (refreshError) {
-    throw refreshError;
-  }
-
-  if (!refreshData.session) {
-    throw new Error("We couldn't confirm it's you. Try again.");
-  }
-
-  return mapSupabaseSessionToMobileAuthSession(refreshData.session);
+  return mapSupabaseSessionToMobileAuthSession(data);
 }
 
 /**
