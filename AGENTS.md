@@ -164,10 +164,12 @@ GitHub's Update branch button cannot run the driver, so update branches
 locally.
 
 Worktrees separate files, not the local database: every worktree's tests use
-the one local Supabase stack. The pre-push hook runs its tests holding a
-Postgres advisory lock (`scripts/with-local-db-lock.mjs`), so runs from
-different worktrees and tools take turns instead of deadlocking; a waiting run
-names the branch it waits for. Apply a migration that hasn't merged to the
+the one local Supabase stack. Any web Vitest run that includes an integration
+test holds a Postgres advisory lock for its length (`apps/web/vitest.db-lock.mjs`),
+however it was started (pre-push, `npm test`, `npx vitest run <file>`), so runs
+from different worktrees and tools take turns instead of deadlocking; a waiting
+run names the branch it waits for. A run of unit tests alone, and a watcher,
+skip it. Apply a migration that hasn't merged to the
 shared stack only right before your own push, since every other branch's
 checks read the same schema.
 

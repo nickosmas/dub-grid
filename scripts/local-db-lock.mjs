@@ -1,45 +1,42 @@
 /**
- * Runs a command while holding the local Supabase stack's test lock.
+ * The local Supabase stack's test lock.
  *
  * Every worktree's integration tests share the one local database, and two
- * full runs at once deadlock and trip over each other's rows. The pre-push
- * hook runs its tests through this, so runs from different worktrees, and
- * from any tool that pushes, take turns. The lock is a Postgres advisory lock
- * held on this process's connection: it goes away with the connection, so a
- * crashed or killed run never leaves it held.
- *
- * Usage: node scripts/with-local-db-lock.mjs <command> [args...]
- * With the local database unreachable the command runs without the lock.
+ * runs at once deadlock and trip over each other's rows. The web Vitest
+ * config takes this lock for any run that includes an integration test
+ * (`apps/web/vitest.db-lock.mjs`), so every run takes its turn however it was
+ * started: the pre-push hook, `npm test`, or `npx vitest run <file>`. It is a
+ * Postgres advisory lock held on its own connection, so it goes away with
+ * that connection and a crashed or killed run never leaves it held.
  */
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { basename } from "node:path";
 import pg from "pg";
 
 const DB_URL =
   process.env.LOCAL_SUPABASE_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres";
-// Any fixed key; only this script takes it.
+// Any fixed key; only this module takes it.
 const LOCK_KEY = 650_165;
 const POLL_MS = 5_000;
 const REPORT_EVERY_MS = 60_000;
 const MAX_WAIT_MINUTES = Number(process.env.DUBGRID_TEST_LOCK_WAIT_MINUTES ?? 60);
 
-const [command, ...args] = process.argv.slice(2);
-if (!command) {
-  console.error("Usage: node scripts/with-local-db-lock.mjs <command> [args...]");
-  process.exit(2);
+function git(args) {
+  try {
+    return execFileSync("git", args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
 }
 
 function describeRun() {
-  let branch = "unknown branch";
-  try {
-    branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-      encoding: "utf8",
-    }).trim();
-  } catch {
-    // Not inside a checkout; the path alone names the run.
-  }
-  // application_name keeps 63 bytes; the worktree folder is enough to find it.
-  return `${branch} (${basename(process.cwd())})`.slice(0, 63);
+  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]) ?? "unknown branch";
+  const tree = basename(git(["rev-parse", "--show-toplevel"]) ?? process.cwd());
+  // application_name keeps 63 bytes, 18 of them the prefix: trim the branch, never the folder.
+  return `${branch.slice(0, Math.max(10, 42 - tree.length))} (${tree})`.slice(0, 45);
 }
 
 async function lockHolder(client) {
@@ -57,7 +54,11 @@ async function lockHolder(client) {
   return `${holder.name.replace(/^dubgrid-test-lock /, "")}, ${holder.minutes} min so far`;
 }
 
-async function acquire() {
+/**
+ * Waits for the lock and returns a release function. With the local database
+ * unreachable it returns a no-op and the run goes ahead unlocked.
+ */
+export async function acquireLocalDbLock() {
   const client = new pg.Client({
     connectionString: DB_URL,
     application_name: `dubgrid-test-lock ${describeRun()}`,
@@ -67,10 +68,11 @@ async function acquire() {
     await client.connect();
   } catch {
     console.log("test lock: local database unreachable, running without it");
-    return null;
+    return async () => undefined;
   }
-  // A dropped connection only releases the lock; the command keeps running.
+  // A dropped connection only releases the lock; the run keeps going.
   client.on("error", () => undefined);
+  const release = () => client.end().catch(() => undefined);
 
   const started = Date.now();
   let lastReport = 0;
@@ -78,14 +80,15 @@ async function acquire() {
     const { rows } = await client.query("SELECT pg_try_advisory_lock($1) AS held", [LOCK_KEY]);
     if (rows[0].held) {
       if (lastReport > 0) console.log("test lock: acquired");
-      return client;
+      return release;
     }
     if (Date.now() - started > MAX_WAIT_MINUTES * 60_000) {
       const holder = await lockHolder(client).catch(() => "another run");
-      await client.end().catch(() => undefined);
-      console.error(`test lock: still held after ${MAX_WAIT_MINUTES} min by ${holder}.`);
-      console.error("  Raise DUBGRID_TEST_LOCK_WAIT_MINUTES to wait longer.");
-      process.exit(1);
+      await release();
+      throw new Error(
+        `test lock: still held after ${MAX_WAIT_MINUTES} min by ${holder}. ` +
+          "Raise DUBGRID_TEST_LOCK_WAIT_MINUTES to wait longer.",
+      );
     }
     if (Date.now() - lastReport >= REPORT_EVERY_MS) {
       console.log(`test lock: waiting for ${await lockHolder(client)}`);
@@ -94,13 +97,3 @@ async function acquire() {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
-
-const client = await acquire();
-const child = spawn(command, args, { stdio: "inherit" });
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => child.kill(signal));
-}
-child.on("exit", async (code, signal) => {
-  await client?.end().catch(() => undefined);
-  process.exit(code ?? (signal ? 1 : 0));
-});

@@ -3,6 +3,7 @@
   "globalPassThroughEnv": [
     "CRON_SECRET",
     "DEMO_RECIPIENT_EMAIL",
+    "DUBGRID_TEST_LOCK_WAIT_MINUTES",
     "EXPO_ACCESS_TOKEN",
     "LOG_LEVEL",
     "RESEND_API_KEY",
