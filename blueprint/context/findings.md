@@ -102,14 +102,14 @@
 **Update 2026-10-31 (56a):** Expo SDK 57's `@expo/cli` still depends on node-forge 1.4.0; the entry stands.
 **Resolution:**
 
-### F-128 [P3] open - The mobile session is stored in one SecureStore value over its 2,048-byte guidance
+### F-128 [P3] fixed - The mobile session is stored in one SecureStore value over its 2,048-byte guidance
 
 **File:** `apps/mobile/src/shared/lib/local-storage.ts:32` (`setStoredValue`, the Supabase auth storage)
 **Found:** 2026-10-22 during 40e4a's simulator and emulator qualification
 **Why it matters:** Every sign-in logs Expo's warning that the value "is larger than 2048 bytes and it may not be stored successfully", and that a future SDK may throw. Today it is stored and restored: a cold start kept the session on the iOS Simulator and the Android emulator. If an SDK upgrade starts rejecting it, every sign-in would fail to persist, and people would be signed out on each launch.
 **Suggested fix:** Store the session in chunks under the 2,048-byte guidance, or keep a key in SecureStore and the encrypted session in ordinary storage, with a migration that reads the old single value. Check before the next Expo SDK upgrade (with F-123).
 **Update 2026-10-31 (56a):** expo-secure-store 57 no longer checks the value's size, so the warning is gone and nothing throws; the session survived a reinstall on the iOS Simulator. The value is still over Apple's guidance, so the finding stays open for a decision.
-**Resolution:**
+**Resolution:** Fixed 2026-12-08 (fix/mobile-startup-costs). A value over 1,800 bytes is stored in pieces under its key, never splitting a character, with a head that names the pieces. Each write uses the other of two piece sets and writes the head last, so an interrupted write leaves the earlier value readable; a missing piece reads as nothing, and an old single value still reads as it is.
 
 ### F-129 [P2] fixed - Hard page loads wait on serial edge-to-Oregon round trips in the proxy
 
@@ -704,7 +704,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `local-storage.ts` keeps each SecureStore value in memory once read or written, shares one read between callers that ask together, writes through on set, and holds `null` after a remove, so sign-out leaves nothing cached. A per-key version stops a read that began before a write from putting the old value back, and a failed write caches nothing. The web path still reads `localStorage` directly. `local-storage.test.ts` covers each case and fails on the old code; not measured on a device.
 **Update 2026-11-13 (re-check against dev):** still open; the inaccurate comment is gone. A write-through cache must also clear on remove.
 
-### F-188 [P3] open - Smaller mobile startup and sign-in costs
+### F-188 [P3] fixed - Smaller mobile startup and sign-in costs
 
 **File:** `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:141-159` and `apps/web/src/features/mobile/server/routes/session-presence.ts:70-115`; `apps/web/src/features/mobile/server/routes/auth-login.ts` (org lookup, `start_trial_for_org`); `apps/mobile` `LoginScreen.tsx:163-188, 341`; `apps/mobile` `prefetch-home.ts:51-61`; `apps/mobile/app.json` (`expo-font` with no `fonts` list)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -717,7 +717,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 - Fonts load at runtime rather than being embedded.
 
 **Suggested fix:** Defer presence until the splash lifts and persist its mark; overlap the org lookup and run the trial start in `after()`; allow submit while the org confirms; prefetch `/org/schedule` when the person can view it; embed the fonts through the `expo-font` plugin.
-**Resolution:**
+**Resolution:** Fixed 2026-12-08 (fix/mobile-startup-costs). The presence mark is saved on the device, so a restored session reported within 30 minutes posts nothing; the route's steps stay serial because each depends on the one before. Sign-in starts the organization lookup before hashing and the rate limit, and calls `start_trial_for_org` only for a Super Admin of a trialing organization whose trial hasn't started. Sign in works while a remembered organization is still confirming (the server checks it), and a late lookup can't pull the screen back. A staff member's Home prefetches the team's week when they can see the schedule. Fonts stay loaded at launch: they ship in the bundle, so loading is local registration behind the splash, and embedding them would rename every family per platform for no visible gain.
 
 ### F-189 [P2] fixed - zod 3 can exhaust memory validating an oversized constrained collection, and the fix is zod 4
 
