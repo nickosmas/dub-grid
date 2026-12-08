@@ -1,4 +1,3 @@
-import { clientEnv } from "@/lib/env";
 /** Subdomains that cannot be used as org slugs. */
 export const RESERVED_SUBDOMAINS = new Set([
   "www",
@@ -61,7 +60,10 @@ export function parseHost(hostWithPort: string): ParsedHost {
   const labels = hostname.split(".").filter(Boolean);
 
   // 1. Anchor with NEXT_PUBLIC_BASE_DOMAIN if available
-  const baseDomain = (clientEnv?.NEXT_PUBLIC_BASE_DOMAIN || "").toLowerCase();
+  // Read directly rather than through lib/env, which would bring zod onto the
+  // landing page for one optional string (F-140).
+  // eslint-disable-next-line no-restricted-syntax -- see above
+  const baseDomain = (process.env.NEXT_PUBLIC_BASE_DOMAIN || "").toLowerCase();
   if (baseDomain && (hostname === baseDomain || hostname.endsWith("." + baseDomain))) {
     const subdomainPart =
       hostname === baseDomain ? null : hostname.slice(0, -(baseDomain.length + 1));
