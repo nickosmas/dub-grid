@@ -19,6 +19,7 @@ export type EmptySceneKind =
   | "team-locked"
   | "account-not-linked"
   | "team-day-empty"
+  | "day-off-none"
   | "me-week-empty"
   | "me-week-done"
   | "shift-not-found"
@@ -350,6 +351,22 @@ export const EMPTY_SCENES: Record<EmptySceneKind, readonly EmptySceneShape[]> = 
       strokeWidth: 2,
       dash: "4 2",
     },
+  ],
+  // Your day off beside an empty open shift: nothing to answer or pick up.
+  "day-off-none": [
+    { shape: "rect", x: 10, y: 30, width: 72, height: 80, rx: 18, fill: "ink" },
+    {
+      shape: "rect",
+      x: 95,
+      y: 43,
+      width: 94,
+      height: 54,
+      rx: 27,
+      stroke: "ink",
+      strokeWidth: 2,
+      dash: "4 2",
+    },
+    { shape: "path", d: "M142 58V82M130 70H154", stroke: "ink", strokeWidth: 7 },
   ],
   "me-week-empty": weekSceneShapes("me-week-empty", { letters: SAMPLE_WEEK, todayIndex: 1 }),
   "me-week-done": weekSceneShapes("me-week-done", { letters: SAMPLE_WEEK, todayIndex: 4 }),

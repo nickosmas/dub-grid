@@ -1,4 +1,4 @@
-import { EMPTY_SCENES, type EmptySceneShape } from "./scenes";
+import { EMPTY_SCENES, type EmptySceneKind, type EmptySceneShape } from "./scenes";
 
 /** The day a day scene names on its tile: "TUE" and 3. */
 export type EmptySceneDay = {
@@ -15,15 +15,43 @@ export function emptySceneDayFromIso(isoDate: string): EmptySceneDay {
   return { weekday: WEEKDAYS[weekday], date: day };
 }
 
+/** The scenes whose tile names a day, and where its two lines sit. */
+const DAY_TILES = {
+  "team-day-empty": { weekday: { y: 48, size: 15 }, date: { y: 100, size: 46 } },
+  "day-off-none": { weekday: { y: 56, size: 13 }, date: { y: 96, size: 32 } },
+} as const;
+
+export function isDayScene(kind: EmptySceneKind): kind is keyof typeof DAY_TILES {
+  return kind in DAY_TILES;
+}
+
 /**
- * The empty day scene with the day it stands for on its tile. The canvas drew
- * a sample date; the shown day must be the one the screen is on, or the
+ * A day scene with the day it stands for on its tile. The canvas drew a
+ * sample date; the shown day must be the one the screen is on, or the
  * picture contradicts the title under it.
  */
-export function daySceneShapes(day: EmptySceneDay): EmptySceneShape[] {
+export function daySceneShapes(
+  day: EmptySceneDay,
+  kind: keyof typeof DAY_TILES = "team-day-empty",
+): EmptySceneShape[] {
+  const tile = DAY_TILES[kind];
   return [
-    ...EMPTY_SCENES["team-day-empty"],
-    { shape: "text", x: 46, y: 48, fill: "ground", size: 15, text: day.weekday },
-    { shape: "text", x: 46, y: 100, fill: "ground", size: 46, text: String(day.date) },
+    ...EMPTY_SCENES[kind],
+    {
+      shape: "text",
+      x: 46,
+      y: tile.weekday.y,
+      fill: "ground",
+      size: tile.weekday.size,
+      text: day.weekday,
+    },
+    {
+      shape: "text",
+      x: 46,
+      y: tile.date.y,
+      fill: "ground",
+      size: tile.date.size,
+      text: String(day.date),
+    },
   ];
 }

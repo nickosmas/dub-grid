@@ -52,7 +52,13 @@ import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsB
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
-import { isHomeWeekEmpty } from "../../schedule/lib/home-day";
+import {
+  hasOwnWeekShift,
+  homeNeeds,
+  isHomeWeekEmpty,
+  workingThatWeek,
+  type HomeNeedsInput,
+} from "../../schedule/lib/home-day";
 import {
   formatScheduledHours,
   getCurrentTimeValue,
@@ -122,6 +128,45 @@ export function AdminHomeScreen() {
     defaultEntry: homeDefaultEntry,
     defaultDate: selectedDate,
   });
+  const mineNeeds = useMemo<HomeNeedsInput | null>(
+    () =>
+      mine.isResolved && !managementOnly
+        ? {
+            requests: mine.requests,
+            openShifts: mine.openShifts,
+            entries: mine.entries,
+            viewerId: mine.linkedEmployeeId,
+            canApprove: mine.canApprove,
+            now,
+            timeZone: mine.timeZone,
+            openShiftVisibility: mine.openShiftVisibility,
+          }
+        : null,
+    [
+      managementOnly,
+      mine.canApprove,
+      mine.entries,
+      mine.isResolved,
+      mine.linkedEmployeeId,
+      mine.openShiftVisibility,
+      mine.openShifts,
+      mine.requests,
+      mine.timeZone,
+      now,
+    ],
+  );
+  const mineWeekEmpty =
+    homeSplit.split !== null &&
+    mineNeeds !== null &&
+    isHomeWeekEmpty({
+      entries: mine.entries,
+      weekNeeds: homeNeeds(mineNeeds, range.startDate, range.endDate),
+    });
+  const mineWeekWorking =
+    mineWeekEmpty ||
+    (homeSplit.split === null && mineNeeds !== null && !hasOwnWeekShift(mine.entries))
+      ? workingThatWeek(mine.teamEntries, mine.linkedEmployeeId)
+      : [];
   // Open on the iPhone Duo, My schedule is the week beside one day of it;
   // Team is its analytics across the whole width.
   // Held tall, the open Duo is a tall phone: Home lays out as it does on one
@@ -414,6 +459,7 @@ export function AdminHomeScreen() {
                 range={range}
                 selectedDate={selectedDate}
                 split={homeSplit.split ? homeSplit : undefined}
+                weekWorking={mineWeekWorking}
               />
             ),
           },
@@ -539,15 +585,9 @@ export function AdminHomeScreen() {
           ) : isSwitchingWeek ? (
             // The page holds the skeleton; no pane beside it until the week lands.
             page
-          ) : mine.isResolved &&
-            isHomeWeekEmpty({
-              entries: mine.entries,
-              teamEntries: mine.teamEntries,
-              day: homeSplit.day,
-              viewerId: mine.linkedEmployeeId,
-            }) ? (
-            // Nothing in the week and nobody on the day beside it: one empty
-            // state across the page, not an empty week beside an empty day.
+          ) : mineWeekEmpty ? (
+            // No shifts of yours and nothing needing you: one empty state
+            // across the page, not an empty week beside an empty pane.
             page
           ) : (
             <SplitView
@@ -563,6 +603,7 @@ export function AdminHomeScreen() {
                   todayDate={todayDate}
                   showPastChanges={mine.showPastChanges}
                   pendingRequestDays={minePendingDays}
+                  needs={mineNeeds}
                 />
               }
             />
