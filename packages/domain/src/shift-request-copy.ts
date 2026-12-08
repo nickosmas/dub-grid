@@ -205,48 +205,6 @@ export function describeCancelAwaitingRecipientCaution(
   return `${who} hasn't responded to this ${kind} yet. Cancelling withdraws it for both people and the schedule stays as it is.`;
 }
 
-export type ShiftRequestQueueGroupKey = "pending_approval" | "pickups" | "awaiting_recipient";
-
-export type ShiftRequestQueueGroup<T extends ShiftRequestQueueInput> = {
-  key: ShiftRequestQueueGroupKey;
-  label: string;
-  requests: T[];
-};
-
-const QUEUE_GROUP_LABEL: Record<ShiftRequestQueueGroupKey, string> = {
-  pending_approval: "Pending approval",
-  pickups: "Pickups",
-  awaiting_recipient: "Waiting on a teammate",
-};
-
-function queueGroupKey(request: ShiftRequestQueueInput): ShiftRequestQueueGroupKey | null {
-  if (request.status === "pending_approval") return "pending_approval";
-  if (request.status !== "open") return null;
-  return isAwaitingRecipient(request) ? "awaiting_recipient" : "pickups";
-}
-
-/**
- * The manager's queue split by what each request is waiting on: the
- * manager, a claimant, or the person it was aimed at. Order within a group
- * is the caller's; empty groups are dropped.
- */
-export function groupManagerQueue<T extends ShiftRequestQueueInput>(
-  requests: readonly T[],
-): ShiftRequestQueueGroup<T>[] {
-  const buckets: Record<ShiftRequestQueueGroupKey, T[]> = {
-    pending_approval: [],
-    pickups: [],
-    awaiting_recipient: [],
-  };
-  for (const request of requests) {
-    const key = queueGroupKey(request);
-    if (key) buckets[key].push(request);
-  }
-  return (Object.keys(buckets) as ShiftRequestQueueGroupKey[])
-    .filter((key) => buckets[key].length > 0)
-    .map((key) => ({ key, label: QUEUE_GROUP_LABEL[key], requests: buckets[key] }));
-}
-
 export type ShiftRequestSubmission =
   | { action: "created"; type: ShiftRequestType; targeted: boolean }
   | { action: "claimed" }
