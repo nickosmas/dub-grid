@@ -13,7 +13,6 @@ import { withRequestParties, type DayRosterParty } from "../lib/day-roster";
 import { buildRequestResolvers } from "../lib/request-resolvers";
 import { requestParties, shiftRosterKey } from "../lib/request-parties";
 import { RequestListSection } from "./RequestListSection";
-import { StatusBanner } from "../../../shared/components/StatusBanner";
 
 export { shiftRosterKey };
 
@@ -28,9 +27,10 @@ const askedFormatter = (timeZone: string | null | undefined) =>
 
 /**
  * The whole request, the right pane of the split view on an open iPhone Duo:
- * what answering it does (the web's words, from the request itself) and when
- * it was asked, its card with the answers, then who works the shifts it is
- * about. The list beside it only names each request.
+ * who asked what and when, its card with the shifts and answers, then who
+ * works the shifts it is about. The card already spells out what answering
+ * does, so nothing above it repeats that. The list beside it only names each
+ * request.
  */
 export function RequestDetail({
   request,
@@ -56,14 +56,14 @@ export function RequestDetail({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
-  const text = useMemo(() => {
+  const asked = useMemo(() => {
     const formatter = askedFormatter(timeZone);
     return describeRequestForViewer({
       request,
       viewerEmpId,
       resolvers: buildRequestResolvers(request, bootstrap),
       formatAsked: (date) => formatter.format(date),
-    });
+    })?.asked;
   }, [request, viewerEmpId, bootstrap, timeZone]);
   const days = useMemo(() => requestDays(request), [request]);
   const parties = useMemo(() => requestParties(request, viewerEmpId), [request, viewerEmpId]);
@@ -83,19 +83,12 @@ export function RequestDetail({
         <AppText tone="secondary" variant="body">
           {heading.subtitle}
         </AppText>
+        {asked ? (
+          <AppText tone="muted" variant="meta">
+            {asked}
+          </AppText>
+        ) : null}
       </View>
-      {text ? (
-        // The app's info banner, icon included, as every notice is drawn.
-        text.body ? (
-          <StatusBanner
-            body={`${text.body}\n${text.asked}`}
-            title="What happens next"
-            tone="info"
-          />
-        ) : (
-          <StatusBanner title={text.asked} tone="info" />
-        )
-      ) : null}
       {card}
       {days.map((day) => (
         <ShiftRoster
