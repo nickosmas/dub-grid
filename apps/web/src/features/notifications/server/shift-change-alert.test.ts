@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { describeShiftChange, type ShiftChangeShiftInput } from "@dubgrid/schedule-core";
+import {
+  describeShiftChange,
+  describeShiftChangeFields,
+  type ShiftChangeDayInput,
+  type ShiftChangeShiftInput,
+} from "@dubgrid/schedule-core";
 import { buildShiftChangeAlert } from "./shift-change-alert";
 
 function shift(overrides: Partial<ShiftChangeShiftInput> = {}): ShiftChangeShiftInput {
@@ -23,14 +28,17 @@ const sick = {
   scope: "restOfDay" as const,
 };
 
-const moved = {
-  date: "2026-10-22",
-  change: describeShiftChange(
-    { items: [shift()] },
-    { items: [shift({ focusAreaName: "Memory Care" })] },
-    { date: "2026-10-22" },
-  ),
-};
+/** A changed day as the publish writer builds it, with the fields that moved. */
+function changedDay(date: string, before: ShiftChangeDayInput, after: ShiftChangeDayInput) {
+  const change = describeShiftChange(before, after, { date });
+  return { date, change, fields: describeShiftChangeFields(before, after, change) };
+}
+
+const moved = changedDay(
+  "2026-10-22",
+  { items: [shift()] },
+  { items: [shift({ focusAreaName: "Memory Care" })] },
+);
 const removed = {
   date: "2026-10-20",
   change: describeShiftChange({ items: [shift()] }, { items: [] }, { date: "2026-10-20" }),
@@ -45,7 +53,7 @@ const double = {
 };
 
 describe("buildShiftChangeAlert", () => {
-  it("tells one day in the compact form, Before and After by email, never the publisher", () => {
+  it("tells one day by what moved, without its date, Before and After by email, never the publisher", () => {
     const alert = buildShiftChangeAlert({
       days: [moved],
       showDetails: true,
@@ -54,13 +62,12 @@ describe("buildShiftChangeAlert", () => {
 
     expect(alert).toEqual({
       title: "Your schedule for Thu, Oct 22 changed",
-      message:
-        "Thu, Oct 22: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs) → Day Shift · Registered Nurse · Memory Care · 7:00 AM - 3:00 PM (8 hrs)",
+      message: "Now Memory Care, was Skilled Nursing",
       metadata: {
         date: "2026-10-22",
         dates: ["2026-10-22"],
         publishHistoryId: "h-1",
-        changes: [moved],
+        changes: [{ date: moved.date, change: moved.change }],
       },
       email: {
         intro: "The latest published schedule changed these days for you.",
@@ -80,6 +87,36 @@ describe("buildShiftChangeAlert", () => {
     });
   });
 
+  it("keeps the row short: a new start time reads as the time alone, with no arrow", () => {
+    const supervisor = shift({ jobName: "Supervisor", start: "07:00", end: "15:30" });
+    const alert = buildShiftChangeAlert({
+      days: [
+        changedDay(
+          "2026-12-08",
+          { items: [supervisor] },
+          { items: [{ ...supervisor, start: "08:00" }] },
+        ),
+      ],
+      showDetails: true,
+      publishHistoryId: "h-1",
+    });
+
+    expect(alert?.title).toBe("Your schedule for Tue, Dec 8 changed");
+    expect(alert?.message).toBe("Now 8:00 AM - 3:30 PM, was 7:00 AM - 3:30 PM");
+    expect(alert?.metadata.changes?.[0]).not.toHaveProperty("fields");
+  });
+
+  it("tells a day that lost its shift as Removed", () => {
+    const alert = buildShiftChangeAlert({
+      days: [removed],
+      showDetails: true,
+      publishHistoryId: "h-1",
+    });
+    expect(alert?.message).toBe(
+      "Removed: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
+    );
+  });
+
   it("tells a shift on a day that had nothing as New, without Before and After", () => {
     const added = {
       date: "2026-10-23",
@@ -92,7 +129,7 @@ describe("buildShiftChangeAlert", () => {
     });
 
     expect(alert?.message).toBe(
-      "Fri, Oct 23: New: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
+      "New: Day Shift · Registered Nurse · Skilled Nursing · 7:00 AM - 3:00 PM (8 hrs)",
     );
     expect(alert?.email.details).toEqual([
       {

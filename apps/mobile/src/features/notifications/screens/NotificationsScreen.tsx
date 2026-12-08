@@ -6,6 +6,7 @@ import { useLargeTitleCollapse } from "../../../shared/navigation/useLargeTitleC
 import { useInfiniteQuery, type InfiniteData } from "@tanstack/react-query";
 import type { MobileNotification, MobileNotificationsResponse } from "@dubgrid/contracts";
 import { formatAlertTime, groupAlertsByDay } from "@dubgrid/domain";
+import { shiftChangeAlertDays, type ShiftChangeAlertDay } from "@dubgrid/schedule-core";
 import { Button } from "../../../shared/components/Button";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { Screen } from "../../../shared/components/Screen";
@@ -15,6 +16,7 @@ import { Text } from "../../../shared/components/Text";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { NotificationRow } from "../components/NotificationRow";
+import { ShiftChangeAlertSheet } from "../components/ShiftChangeAlertSheet";
 import { useMobileNotificationsRealtimeTick } from "../hooks/useMobileNotificationsRealtimeTick";
 import { filterNotificationsForViewer } from "../lib/notification-visibility";
 import {
@@ -188,8 +190,19 @@ export default function NotificationsScreen() {
     error: notificationsQuery.error,
   });
 
+  const [openedChange, setOpenedChange] = useState<{
+    days: ShiftChangeAlertDay[];
+    notification: MobileNotification;
+  } | null>(null);
+
   const handleRowPress = useCallback(
     (notification: MobileNotification) => {
+      // A shift change with its days opens to Before and After, as on the web.
+      const days = shiftChangeAlertDays(notification);
+      if (days.length > 0) {
+        setOpenedChange({ days, notification });
+        return;
+      }
       const route = resolveAlertNativeRoute(notification, linkedEmployeeId);
       if (route) {
         openNativeRoute(route);
@@ -199,6 +212,13 @@ export default function NotificationsScreen() {
     },
     [linkedEmployeeId, pushToast],
   );
+
+  const openChangedSchedule = useCallback(() => {
+    if (!openedChange) return;
+    const route = resolveAlertNativeRoute(openedChange.notification, linkedEmployeeId);
+    setOpenedChange(null);
+    if (route) openNativeRoute(route);
+  }, [linkedEmployeeId, openedChange]);
 
   const listItems = useMemo<ListItem[]>(() => {
     if (contentState.kind !== "ready") return [];
@@ -281,6 +301,11 @@ export default function NotificationsScreen() {
       ) : contentState.kind === "empty" ? (
         <EmptyStateCard fillScreen scene="alerts-none" title="No alerts yet" />
       ) : null}
+      <ShiftChangeAlertSheet
+        days={openedChange?.days ?? null}
+        onDismiss={() => setOpenedChange(null)}
+        onOpenSchedule={openChangedSchedule}
+      />
     </Screen>
   );
 }
