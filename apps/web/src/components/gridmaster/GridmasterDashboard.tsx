@@ -163,12 +163,18 @@ function ActivityRow({ entry }: { entry: AuditLogEntry }) {
         <span style={{ fontWeight: 600 }}>{entry.changedByEmail ?? "Unknown"}</span>
         {" changed "}
         <span style={{ fontWeight: 600 }}>{entry.targetEmail ?? "Unknown"}</span>
-        {" from "}
-        <span style={{ fontWeight: 600, color: "var(--dg-color-text-muted)" }}>
-          {formatOrganizationRoleLabel(entry.fromRole)}
-        </span>
-        {" → "}
-        <span style={{ fontWeight: 600 }}>{formatOrganizationRoleLabel(entry.toRole)}</span>
+        {entry.changeType === "permission_change" ? (
+          "'s permissions"
+        ) : (
+          <>
+            {" from "}
+            <span style={{ fontWeight: 600, color: "var(--dg-color-text-muted)" }}>
+              {formatOrganizationRoleLabel(entry.fromRole)}
+            </span>
+            {" → "}
+            <span style={{ fontWeight: 600 }}>{formatOrganizationRoleLabel(entry.toRole)}</span>
+          </>
+        )}
       </div>
       {entry.orgName && (
         <span

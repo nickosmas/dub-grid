@@ -156,6 +156,7 @@ import {
   getAbsenceTypeLabelForEntry,
   getAbsenceTypeOptionLabel,
   getActionSegmentLabel,
+  getSwapSummaryText,
   getActionSegmentOptions,
   getCurrentDateTimeParts,
   getDateRange,
@@ -2435,31 +2436,17 @@ function SwapSummaryCard({
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const isDark = useIsDarkMode();
-  const segments = getScheduleEntrySegments(entry);
   const primarySegment =
     segmentIndex != null
       ? (getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null)
-      : (segments[0] ?? null);
-  const primarySegmentTimeRange = primarySegment
-    ? getScheduleEntrySegmentTimeRange(primarySegment)
-    : null;
-  const timeRange = getScheduleEntryTimeRange(entry);
-  const focusAreaName = primarySegment
-    ? getMobileScheduleEntrySegmentFocusAreaName(entry, primarySegment)
-    : getMobileScheduleEntryDisplayFocusAreaName(entry);
+      : (getScheduleEntrySegments(entry)[0] ?? null);
   const jobChip = getEntryJobChip(mobileColors, isDark, entry);
-  const summaryMeta = [focusAreaName, primarySegmentTimeRange ?? timeRange ?? "Time unavailable"]
-    .filter(Boolean)
-    .join(" · ");
+  const summary = getSwapSummaryText(entry, segmentIndex);
 
   return (
     <View style={styles.swapSummaryCard}>
       <Text style={styles.swapSummaryLabel}>{label}</Text>
-      <Text style={styles.swapSummaryTitle}>
-        {segmentIndex != null
-          ? getActionSegmentLabel(entry, segmentIndex)
-          : getScheduleEntryTitle(entry)}
-      </Text>
+      <Text style={styles.swapSummaryTitle}>{summary.title}</Text>
       {jobChip || primarySegment?.isMentored ? (
         <View style={styles.detailJobPillRow}>
           <DetailJobPill chip={jobChip} isMentored={primarySegment?.isMentored === true} />
@@ -2467,7 +2454,7 @@ function SwapSummaryCard({
       ) : null}
       <Text style={styles.swapSummaryDate}>{formatShiftDate(entry.date)}</Text>
       {summaryNote ? <Text style={styles.swapSummaryNote}>{summaryNote}</Text> : null}
-      <Text style={styles.swapSummaryMeta}>{summaryMeta}</Text>
+      <Text style={styles.swapSummaryMeta}>{summary.meta}</Text>
     </View>
   );
 }

@@ -24,18 +24,26 @@ interface MFAVerifyProps {
   onVerified: () => void | Promise<void>;
   /** Called when user wants to go back to login */
   onCancel: () => void;
+  /** The verified authenticator, when the caller already knows it; saves listing them. */
+  factorId?: string | null;
   /** Optional: organization slug shown in the UI */
   orgSlug?: string;
   /** Optional: base domain for display */
   baseDomain?: string;
 }
 
-export function MFAVerify({ onVerified, onCancel, orgSlug, baseDomain }: MFAVerifyProps) {
+export function MFAVerify({
+  onVerified,
+  onCancel,
+  factorId: knownFactorId = null,
+  orgSlug,
+  baseDomain,
+}: MFAVerifyProps) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [factorLoading, setFactorLoading] = useState(true);
+  const [factorId, setFactorId] = useState<string | null>(knownFactorId);
+  const [factorLoading, setFactorLoading] = useState(knownFactorId === null);
   const [factorError, setFactorError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const verifyingRef = useRef(false);
@@ -69,12 +77,12 @@ export function MFAVerify({ onVerified, onCancel, orgSlug, baseDomain }: MFAVeri
     }
   }, []);
 
-  // Load the TOTP factor ID on mount
+  // Load the TOTP factor ID on mount, unless the caller passed it
   useEffect(() => {
-    void loadFactors();
+    if (knownFactorId === null) void loadFactors();
     // Auto-focus the code input
     inputRef.current?.focus();
-  }, [loadFactors]);
+  }, [knownFactorId, loadFactors]);
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();

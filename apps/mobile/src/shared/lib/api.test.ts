@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const createEphemeralSupabaseClient = vi.hoisted(() => vi.fn());
+const createSeededSupabaseClient = vi.hoisted(() => vi.fn());
 const handleRejectedMobileToken = vi.hoisted(() => vi.fn());
 const getSession = vi.hoisted(() => vi.fn());
 
 vi.mock("./supabase", () => ({
   createEphemeralSupabaseClient,
+  createSeededSupabaseClient,
   getSupabaseClient: () => ({ auth: { getSession } }),
 }));
 
@@ -21,6 +23,7 @@ vi.mock("./auth-reset", () => ({ handleRejectedMobileToken }));
 describe("mobileApiRequest", () => {
   beforeEach(() => {
     createEphemeralSupabaseClient.mockReset();
+    createSeededSupabaseClient.mockReset();
     vi.stubEnv("EXPO_PUBLIC_SUPABASE_URL", "https://example-project.supabase.co");
     vi.stubEnv("EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "anon-key");
     vi.stubEnv("EXPO_PUBLIC_API_BASE_URL", "https://app.dubgrid.com");
@@ -620,45 +623,27 @@ describe("mobileApiRequest", () => {
     expect(headers.get("Content-Type")).toBe("application/json");
   });
 
-  it("refreshes the MFA-verified session before returning it", async () => {
+  it("verifies a code with the pending session, without asking for the user or refreshing", async () => {
     vi.resetModules();
 
-    const setSession = vi.fn().mockResolvedValue({ error: null });
     const challengeAndVerify = vi.fn().mockResolvedValue({
       data: {
-        access_token: "challenge-token",
-        refresh_token: "challenge-refresh",
+        access_token: "verified-token",
+        refresh_token: "verified-refresh",
         expires_in: 3600,
         token_type: "bearer",
       },
       error: null,
     });
-    const refreshSession = vi.fn().mockResolvedValue({
-      data: {
-        session: {
-          access_token: "verified-token",
-          refresh_token: "verified-refresh",
-          expires_in: 3600,
-          token_type: "bearer",
-        },
-      },
-      error: null,
-    });
-    createEphemeralSupabaseClient.mockReturnValue({
-      auth: {
-        setSession,
-        mfa: {
-          challengeAndVerify,
-        },
-        refreshSession,
-      },
-    });
+    createSeededSupabaseClient.mockReturnValue({ auth: { mfa: { challengeAndVerify } } });
+    const claims = { sub: "user-1", exp: 1_900_000_000 };
+    const pendingToken = `h.${btoa(JSON.stringify(claims)).replace(/=+$/, "")}.s`;
 
     const { verifyMobileTotpFactor } = await import("./api");
 
     const result = await verifyMobileTotpFactor({
       session: {
-        accessToken: "pending-token",
+        accessToken: pendingToken,
         refreshToken: "pending-refresh",
         expiresIn: 3600,
         tokenType: "bearer",
@@ -667,18 +652,15 @@ describe("mobileApiRequest", () => {
       code: "123456",
     });
 
-    expect(createEphemeralSupabaseClient).toHaveBeenCalledTimes(1);
-    expect(setSession).toHaveBeenCalledWith({
-      access_token: "pending-token",
+    expect(createSeededSupabaseClient).toHaveBeenCalledWith({
+      access_token: pendingToken,
       refresh_token: "pending-refresh",
+      expires_at: 1_900_000_000,
+      expires_in: 3600,
+      token_type: "bearer",
+      user: { id: "user-1" },
     });
-    expect(challengeAndVerify).toHaveBeenCalledWith({
-      factorId: "factor-123",
-      code: "123456",
-    });
-    expect(refreshSession).toHaveBeenCalledWith({
-      refresh_token: "challenge-refresh",
-    });
+    expect(challengeAndVerify).toHaveBeenCalledWith({ factorId: "factor-123", code: "123456" });
     expect(result).toEqual({
       accessToken: "verified-token",
       refreshToken: "verified-refresh",

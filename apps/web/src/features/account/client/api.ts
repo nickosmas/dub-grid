@@ -502,8 +502,9 @@ export function startBrowserTrial(orgId: string): Promise<{ success: true }> {
 }
 
 /**
- * Destroys every sandbox the caller owns and clears the sandbox cookie
- * (the `/api/test-sandbox` "exit" action). Used in two auth paths:
+ * Destroys this session's sandbox and any whose session has ended, and clears
+ * the sandbox cookie (the `/api/test-sandbox` "exit" action). A sandbox open
+ * on another device stays. Used in two auth paths:
  * - on the next login, to wipe a sandbox left over from a session that ended
  *   without an explicit exit (involuntary logout / browser close);
  * - before a user-initiated sign-out, so the sandbox is gone before logout.
