@@ -61,8 +61,9 @@ function durationText(
   start: string | null | undefined,
   end: string | null | undefined,
   shiftDay: ShiftDay | undefined,
+  breakMinutes: number | null | undefined,
 ): string | null {
-  const length = calcTimeDuration(start, end, shiftDay);
+  const length = calcTimeDuration(start, end, shiftDay, breakMinutes);
   if (!length || !shiftDay) return length;
   const change = getShiftClockChange(start, end, shiftDay);
   return change != null ? `${length} · ${formatShiftClockChange(change)}` : length;
@@ -77,6 +78,7 @@ export function PillTimeEditor({
   maxTime,
   customLabel = "Custom time",
   shiftDay,
+  breakMinutes,
   onSave,
   onRemove,
 }: {
@@ -92,6 +94,8 @@ export function PillTimeEditor({
   customLabel?: string;
   /** The cell's day and the organization's zone, so a night across a DST change reads its real length. */
   shiftDay?: ShiftDay;
+  /** The shift's unpaid break, taken off the length shown. */
+  breakMinutes?: number | null;
   onSave: (start: string | null, end: string | null) => void;
   onRemove: () => void;
 }) {
@@ -185,7 +189,7 @@ export function PillTimeEditor({
     ]
       .filter(Boolean)
       .join(" - ");
-    const defaultDuration = durationText(defaultStart, defaultEnd, shiftDay);
+    const defaultDuration = durationText(defaultStart, defaultEnd, shiftDay, breakMinutes);
     return (
       <div
         data-standard-time
@@ -233,7 +237,7 @@ export function PillTimeEditor({
 
   // State 2: Custom time is set and not editing — show formatted text with Edit and a reset
   if (hasCustomTime && !editing) {
-    const duration = durationText(customStart, customEnd, shiftDay);
+    const duration = durationText(customStart, customEnd, shiftDay, breakMinutes);
     return (
       <div
         style={{
@@ -481,7 +485,7 @@ export function PillTimeEditor({
       </div>
 
       {/* Duration display */}
-      {durationText(localStart, localEnd, shiftDay) && !hasTimeError && (
+      {durationText(localStart, localEnd, shiftDay, breakMinutes) && !hasTimeError && (
         <div
           style={{
             fontSize: "var(--dg-fs-badge)",
@@ -492,7 +496,7 @@ export function PillTimeEditor({
         >
           Duration:{" "}
           <span style={{ color: "var(--dg-color-text-secondary)" }}>
-            {durationText(localStart, localEnd, shiftDay)}
+            {durationText(localStart, localEnd, shiftDay, breakMinutes)}
           </span>
         </div>
       )}

@@ -17,11 +17,11 @@ import {
   type StatusState,
   type StatusTone,
 } from "@dubgrid/domain";
-import { formatLocalDateKey } from "@dubgrid/schedule-core";
 import { Button } from "../../../shared/components/Button";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useOrgToday } from "../../auth/hooks/useOrgToday";
 import { ProfileList } from "../../profile/components/ProfilePrimitives";
 import {
   mobileListRow,
@@ -91,7 +91,7 @@ export function statusToneColors(mobileColors: MobileColors, tone: StatusTone) {
  */
 export function StatusMarkIcon({ person, size = 14 }: { person: StatusState; size?: number }) {
   const mobileColors = useMobileColors();
-  const mark = statusMark(person, formatLocalDateKey(new Date()));
+  const mark = statusMark(person, useOrgToday());
   if (!mark) return null;
   return (
     <View accessible accessibilityLabel={mark.label} accessibilityRole="image" testID="status-mark">
@@ -208,12 +208,13 @@ export function StaffStatusCard({
 }: StaffStatusCardProps) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const today = useOrgToday();
   const absenceId =
     person.status === "inactive" ? person.awayAbsenceTypeId : person.plannedAbsenceTypeId;
   const absence = absenceTypes.find((absenceType) => absenceType.id === absenceId);
   const { current, starts } = describeStatusCard(person, {
     absenceName: absence ? (absence.name ?? absence.label) : null,
-    today: formatLocalDateKey(new Date()),
+    today,
   });
   const colors = statusToneColors(mobileColors, current.tone);
   const plannedText = describePlannedLine(person);

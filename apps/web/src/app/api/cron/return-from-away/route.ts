@@ -19,9 +19,10 @@ import { disableMobilePushTokensForOrg } from "@dubgrid/data-access";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Runs daily via the vercel.json crons block, at 08:00 UTC so it lands just
-// after midnight across US timezones. First anyone whose planned Away (51g1)
-// starts today in their organization's timezone is marked Away, with the
+// Runs daily via the vercel.json crons block, at 10:05 UTC: just after
+// midnight in Honolulu, the westernmost US timezone, so every US organization
+// is already on the day its changes are due, never on the evening before.
+// First anyone whose planned Away (51g1) starts today in their organization's timezone is marked Away, with the
 // plan's return date and absence; their days were already cleared when it
 // was planned. Next anyone whose last day (51g2) has passed is offboarded
 // the way a manual Offboard does it; the days after it were cleared when it
