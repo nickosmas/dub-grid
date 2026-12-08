@@ -72,6 +72,7 @@
 **Suggested fix:** Revisit when expo-router and React Navigation move to query-string 9.5 or later (which depends on decode-uri-component ^0.5.0), normally with an Expo SDK upgrade. Medium severity, below the `deps:audit` gate, so no allowlist entry is needed.
 **Update 2026-10-31:** GHSA-qr28-fpjm-wq7f (quadratic replacement, high, <= 0.5.0) joined the earlier advisory, putting the chain above the gate. Both are allowlisted until 2026-12-01 for the same reason: the fixes are ESM-only and query-string 7 needs CommonJS.
 **Update 2026-10-31 (56a):** Expo SDK 57 still brings query-string 7.1.3 and decode-uri-component 0.2.2, so the allowlist entry stays.
+**Update 2026-12-08:** re-checked: still blocked upstream. expo-router 58 drops query-string, but it needs the Expo SDK 58 upgrade (with F-123); SDK 57's expo-router still requires query-string ^7.1.3. The allowlist entry was renewed to 2027-03-01 on 2026-12-02.
 **Resolution:**
 
 ### F-125 [P3] fixed - Vitest's mocker advisory needs the Vitest 4 major
@@ -90,9 +91,10 @@
 **Found:** 2026-09-28 while clearing the open Dependabot alerts
 **Why it matters:** `faker.helpers.fake()` evaluates its template (GHSA-qxc2-j82w-r537, fixed in 10.5.0). Faker arrives only through the seed tooling (`@snaplet/seed` > `@snaplet/copycat`), whose templates we write, and nothing calls `helpers.fake` with outside input. copycat 6.0.0 is still its newest release and pins faker ^8.4.1, two majors below the fix.
 **Suggested fix:** Take a copycat release on faker 10.5 or later when one ships, or replace the seed data generator. The allowlist entry holds until 2026-12-01.
+**Update 2026-12-08:** re-checked: @snaplet/copycat 6.0.0 is still the newest release and still pins @faker-js/faker ^8.4.1; the allowlist entry was renewed to 2027-03-01 on 2026-12-02. Clearing it now means replacing the seed data generator.
 **Resolution:**
 
-### F-127 [P3] open - braces, node-forge and sprintf-js have no fix the mobile toolchain can take
+### F-127 [P3] fixed - braces, node-forge and sprintf-js have no fix the mobile toolchain can take
 
 **File:** `package-lock.json` (`braces` 3.0.3 under Metro, Jest, `eslint-config-next`, `shadcn` and `@snaplet/seed`; `node-forge` 1.4.0 under `@expo/cli`; `sprintf-js` 1.0.3 under `react-native`'s `babel-jest`); `scripts/audit-check.mjs` allowlist
 **Found:** 2026-10-13 while clearing the `deps:audit` gate for release PR #131
@@ -101,15 +103,16 @@
 **Update 2026-10-31:** the braces and sprintf-js advisories no longer appear in `npm audit`, so their entries were removed. node-forge gained eleven advisories; its fix 1.4.1 (2026-10-27) is inside the freshness window, and the entry now says to take 1.4.2 after 2026-11-03 (review 2026-11-10).
 **Update 2026-10-31 (56a):** Expo SDK 57's `@expo/cli` still depends on node-forge 1.4.0; the entry stands.
 **Resolution:**
+**Resolution 2026-12-08:** re-checked: `npm audit` no longer reports braces, sprintf-js or node-forge (the lockfile resolves node-forge 1.4.2 under `@expo/cli`), and `audit-check.mjs` carries no entry for any of them.
 
-### F-128 [P3] open - The mobile session is stored in one SecureStore value over its 2,048-byte guidance
+### F-128 [P3] fixed - The mobile session is stored in one SecureStore value over its 2,048-byte guidance
 
 **File:** `apps/mobile/src/shared/lib/local-storage.ts:32` (`setStoredValue`, the Supabase auth storage)
 **Found:** 2026-10-22 during 40e4a's simulator and emulator qualification
 **Why it matters:** Every sign-in logs Expo's warning that the value "is larger than 2048 bytes and it may not be stored successfully", and that a future SDK may throw. Today it is stored and restored: a cold start kept the session on the iOS Simulator and the Android emulator. If an SDK upgrade starts rejecting it, every sign-in would fail to persist, and people would be signed out on each launch.
 **Suggested fix:** Store the session in chunks under the 2,048-byte guidance, or keep a key in SecureStore and the encrypted session in ordinary storage, with a migration that reads the old single value. Check before the next Expo SDK upgrade (with F-123).
 **Update 2026-10-31 (56a):** expo-secure-store 57 no longer checks the value's size, so the warning is gone and nothing throws; the session survived a reinstall on the iOS Simulator. The value is still over Apple's guidance, so the finding stays open for a decision.
-**Resolution:**
+**Resolution:** Fixed 2026-12-08 (fix/mobile-startup-costs). A value over 1,800 bytes is stored in pieces under its key, never splitting a character, with a head that names the pieces. Each write uses the other of two piece sets and writes the head last, so an interrupted write leaves the earlier value readable; a missing piece reads as nothing, and an old single value still reads as it is.
 
 ### F-129 [P2] fixed - Hard page loads wait on serial edge-to-Oregon round trips in the proxy
 
@@ -223,7 +226,7 @@
 **Update 2026-11-30 (fix/staff-page-person-scoped):** fixed. The person's record and their recurring shifts load together rather than one after the other. Corrections and schedule notes take an optional `empId` (`fetchCorrections`, `fetchScheduleNotes` in `schedule/manage`), and `GET /api/people/change-requests` an optional `employeeId` (refused unless a UUID), so the staff page reads only that person's rows for the chosen period; its query keys carry the id. Request rows look names up in a Map built once, not `directory.find` per row. Checked in the browser on a Calm Haven staff page: the recurring fetch starts beside the record, all three requests carry the person's id, and October's three corrected days still read Corrected with their Was text. The first-load JS size the finding cites is not addressed here; F-168 covers the page's rendering cost.
 **Update 2026-11-13 (re-check against dev):** requests are filtered by `empId`, and these queries now load only on the Schedule or Requests tab. The employee-then-recurring waterfall, organization-wide corrections and notes, every profile change request, and `directory.find` per row are still open.
 
-### F-140 [P3] open - Code splitting gaps across signed-in routes
+### F-140 [P3] fixed - Code splitting gaps across signed-in routes
 
 **File:**
 
@@ -243,6 +246,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** every part is still present. Narrow the font advice: keep the DM Sans preload (every header's wordmark uses it) and drop only DM Mono if it isn't above the fold.
   **Update 2026-11-13 (fix/web-page-weight, measured):** a production build of dev puts first-load JS at 585 KB gzip on `/schedule`, 579 on `/people/[id]`, 556 on `/people` and 384 on `/dashboard`; 371 KB is shared by every app page (React DOM 72, Supabase auth and realtime 65, Next runtime 41, React Query and zod). Loading Schedule's Month view, history panel and modals, the person page's dialogs and the sandbox dialog on demand saved only 6, 2 and about 1 KB, so those were left static; Settings' billing-only screen loads `BillingSettings` on demand (-14 KB). The remaining weight is the pages' own grid and editors, not on-click code.
+  **Resolution 2026-12-08 (fix/web-first-load):** `subdomain.ts` reads `NEXT_PUBLIC_BASE_DOMAIN` directly, so the landing page's static imports no longer reach zod (traced before and after; `lib/env` is reached only through the session effect's dynamic import). The root layout preloads only the Latin DM Sans and Inter files; DM Mono sets two small schedule figures and loads on demand. dnd-kit stays in the grid: it is about 15 KB of a 585 KB page, and loading it only for editors would mean a second, hookless version of every grid cell's drag and drop wrapper.
 
 ### F-141 [P2] fixed - RLS policies call SECURITY DEFINER helpers per row instead of once per query
 
@@ -409,7 +413,7 @@
 
 The approver list's one `shift_request_draft_cells` call per awaiting request is accepted, not moved to Approve. Installed app builds read `draftCells` from the list to warn that approving replaces a draft, and store releases are on hold, so those builds would lose that warning. The calls run in parallel on the server, one per request awaiting approval. Revisit when the app version can be read, or once installed builds update with the server.
 
-### F-153 [P3] open - Mobile startup and list rendering costs
+### F-153 [P3] accepted - Mobile startup and list rendering costs
 
 **File:** `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:223` and `StartupSplashGate.tsx:76-104` (session, then bootstrap, then the Home prefetch); `apps/mobile/src/shared/components/Screen.tsx:335, 349` (inline `renderItem`, and a new separator component type each render); `ScheduleScreen.tsx:680` (a one-minute clock re-renders the screen)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -422,6 +426,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
   **Resolution:** Re-examined 2026-10-30 (second /audit pass): confirmed at the cited lines, so moved to open. It missed the token refresh before bootstrap, fonts and the theme read gating bootstrap (F-183), Home content being a further wave after the splash, and the missing persisted cache (F-181).
   **Update 2026-11-13 (re-check against dev):** partly fixed: bootstrap starts at module load (F-183) and a restored cache starts Home at once (F-181). On a cold cache `/me/schedule` still waits for bootstrap; the inline `renderItem`, separator and minute clock are still open.
   **Update 2026-12-03 (re-check against dev):** the separator costs nothing in practice: no screen passes `itemSeparator`, so the list renders none. `renderItem` stays as it is: the wrapper adds nothing to the inline functions screens already pass, and a stable one would stop rows updating on screen state. Still open, and only with on-device profiling: memoizing list rows, and the Schedule screen's one-minute clock, which a dozen places read (today's date, the hero card, day labels, the hour line). `/me/schedule` on a cold cache still waits for bootstrap, which carries the organization's time zone and the person's role that pick its range.
+  **Accepted 2026-12-08 (owner's standing "fix all", decided by reasoning):** what is left has no measured cost and each change carries risk. The Schedule screen's clock renders once a minute; memoizing rows would need on-device profiling to show a gain, and a stable `renderItem` would stop rows updating on screen state. A cold-cache `/me/schedule` waits for bootstrap because the organization's time zone and the person's role pick its range, and a warm start already begins from the restored cache (F-181). Reopen with a profile that shows a dropped frame.
 
 ### F-154 [P2] fixed - After sign-in, the app shell's code downloads only once the dashboard has rendered on the server
 
@@ -471,7 +476,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Start the org and policy reads from `decodeJwt` of the cookie token alongside `getSession()`, and use them only if the verified `sub` and `org_id` match.
 **Resolution:**
 
-### F-160 [P3] open - A two-factor sign-in makes two or three redundant `getUser` round trips
+### F-160 [P3] fixed - A two-factor sign-in makes two or three redundant `getUser` round trips
 
 **File:** `apps/web/src/components/MFAVerify.tsx:104-108`; `apps/web/src/components/AuthProvider.tsx:197-202`; `apps/web/src/components/OrgLogin.tsx:433-450`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -479,6 +484,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Trust `MFA_CHALLENGE_VERIFIED` (its response carries the user), drop the extra `setBrowserSession` once E2E confirms the aal2 cookie, and return `factorId` from the login route.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Don't drop `setBrowserSession`: it prevents a 403 race on the aal2 cookie. Replace it with a write that skips the round trip.
+**Update 2026-12-08 (fix/two-factor-round-trips):** closed. `AuthProvider` trusts `MFA_CHALLENGE_VERIFIED`, whose session carries the user verify returned, so it no longer calls `getUser` under the auth lock that the session write queues behind. The code form takes the authenticator from the user the login route already returns (`verifiedTotpFactorId`), so `listFactors` and its `getUser` don't run before it shows. Two calls stay on purpose: the session write after the code (it closes the measured aal2 cookie race of 8e65647a6) and the `setSession` before the form, which the browser's challenge needs. Tests: `auth-event-user.test.ts`, `totp-factor.test.ts`, `MFAVerify.test.tsx`.
 
 ### F-161 [P3] unverified - `SignInPrefetch` pulls dashboard, roster and billing modules into the `/login` bundle
 
@@ -693,13 +699,14 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Move the independent reads into `Promise.all`, widen the auth employee select and reuse it, and start the hidden-people lookup in the auth wave with a memo.
 **Resolution:** Fixed on fix/sign-in-cold-open-speed (2026-10-30): the comparison rows load with the reference reads, and the internal-account list is kept for 30 seconds per process. The linked-employee read stays serial: which requests a person sees depends on it.
 
-### F-186 [P3] open - Mobile two-factor sign-in makes two or three redundant round trips
+### F-186 [P3] fixed - Mobile two-factor sign-in makes two or three redundant round trips
 
 **File:** `apps/mobile/src/shared/lib/api.ts:781-801` (`verifyMobileTotpFactor`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** An ephemeral `setSession` (a `getUser`), challenge, verify, then a refresh, then the main client's `setSession` calls `getUser` again: seven serial client round trips for a two-factor sign-in.
 **Suggested fix:** Send challenge and verify with the bearer token directly; drop the refresh if the verified token already carries the hook claims (check this first).
 **Resolution:**
+**Update 2026-12-08 (fix/two-factor-round-trips):** closed. Checked first on the local stack with a QA two-factor account: the token verify returns carries the same hook claims as the refreshed one, at aal2, so the refresh is gone. The code is checked from a throwaway client seeded with the pending session and the user id its token names (`createSeededSupabaseClient`), so no `setSession` `getUser` runs either: challenge and verify are the only round trips, down from four. The main client's own `setSession` afterwards stays. Test: `apps/mobile/src/shared/lib/api.test.ts`.
 
 ### F-187 [P3] fixed - The mobile session is re-read from SecureStore on every `getSession`, including each realtime heartbeat
 
@@ -710,7 +717,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Resolution:** Fixed on fix/p3-quick-wins (2026-11-13): `local-storage.ts` keeps each SecureStore value in memory once read or written, shares one read between callers that ask together, writes through on set, and holds `null` after a remove, so sign-out leaves nothing cached. A per-key version stops a read that began before a write from putting the old value back, and a failed write caches nothing. The web path still reads `localStorage` directly. `local-storage.test.ts` covers each case and fails on the old code; not measured on a device.
 **Update 2026-11-13 (re-check against dev):** still open; the inaccurate comment is gone. A write-through cache must also clear on remove.
 
-### F-188 [P3] open - Smaller mobile startup and sign-in costs
+### F-188 [P3] fixed - Smaller mobile startup and sign-in costs
 
 **File:** `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:141-159` and `apps/web/src/features/mobile/server/routes/session-presence.ts:70-115`; `apps/web/src/features/mobile/server/routes/auth-login.ts` (org lookup, `start_trial_for_org`); `apps/mobile` `LoginScreen.tsx:163-188, 341`; `apps/mobile` `prefetch-home.ts:51-61`; `apps/mobile/app.json` (`expo-font` with no `fonts` list)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -723,7 +730,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 - Fonts load at runtime rather than being embedded.
 
 **Suggested fix:** Defer presence until the splash lifts and persist its mark; overlap the org lookup and run the trial start in `after()`; allow submit while the org confirms; prefetch `/org/schedule` when the person can view it; embed the fonts through the `expo-font` plugin.
-**Resolution:**
+**Resolution:** Fixed 2026-12-08 (fix/mobile-startup-costs). The presence mark is saved on the device, so a restored session reported within 30 minutes posts nothing; the route's steps stay serial because each depends on the one before. Sign-in starts the organization lookup before hashing and the rate limit, and calls `start_trial_for_org` only for a Super Admin of a trialing organization whose trial hasn't started. Sign in works while a remembered organization is still confirming (the server checks it), and a late lookup can't pull the screen back. A staff member's Home prefetches the team's week when they can see the schedule. Fonts stay loaded at launch: they ship in the bundle, so loading is local registration behind the splash, and embedding them would rename every family per platform for no visible gain.
 
 ### F-189 [P2] fixed - zod 3 can exhaust memory validating an oversized constrained collection, and the fix is zod 4
 

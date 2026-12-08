@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:8780e99ecde61465611283a046d089f720355b1c24ae2b61a9a9c35d87cc07e4",
+  "sourceDigest": "sha256:c5d3f7ae4cd4718b27660e6d19cb188e560b35fee633e1eb01fed0b893a60284",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7090,6 +7090,9 @@
       "usages": [
         {
           "path": "apps/web/next.config.ts"
+        },
+        {
+          "path": "apps/web/src/lib/subdomain.ts"
         },
         {
           "path": "e2e/helpers/auth.ts"

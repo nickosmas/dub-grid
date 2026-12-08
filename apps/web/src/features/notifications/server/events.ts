@@ -1091,7 +1091,7 @@ async function dispatchNotificationEventInternal(
             event.orgId,
             "shift_request_rejected" as NotificationType,
             "Claim rejected",
-            `Your claim on a ${typeLabel} request was rejected. The shift is open again.${noteText}`,
+            `The shift is open again.${noteText}`,
             {
               requestId: event.requestId,
               requestType,
@@ -1443,11 +1443,9 @@ async function dispatchNotificationEventInternal(
       let body: string;
       if (event.fields.length === 0) {
         body = "Open your profile to see what changed.";
-      } else if (event.fields.length > 5) {
-        body = "Several details changed.";
       } else {
         const verb = friendly.length === 1 ? "was" : "were";
-        body = `${capitalizeFirst(joinWithAnd(friendly))} ${verb} updated.`;
+        body = `${capitalizeFirst(joinBriefly(friendly))} ${verb} updated.`;
       }
 
       await sendNotification(
@@ -1719,7 +1717,7 @@ async function dispatchNotificationEventInternal(
         `${capitalize(typeLabel)} request expired`,
         event.requestType === "pickup" && parentRequestId != null
           ? calloffMessage
-          : `Your ${typeLabel} request expired before anyone decided on it. Send a new one if you still need it.`,
+          : "Nobody decided on it in time. Send a new one if you still need it.",
         {
           requestId: event.requestId,
           requestType: event.requestType,
