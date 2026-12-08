@@ -1222,13 +1222,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Pass the organization's today (`getIsoDateInTimeZone(now, timeZone)`, already in scope as `input`) and compare ISO days rather than `Date` midnights.
 **Resolution:**
 
-### F-263 [P2] open - Impersonating "as User (read-only)" gives the Gridmaster the person's real role, with editing on
+### F-263 [P2] fixed - Impersonating "as User (read-only)" gives the Gridmaster the person's real role, with editing on
 
 **File:** `apps/web/src/components/gridmaster/EnhancedImpersonation.tsx:165-171, 473-495, 692, 784` (Role Override, written only to the cookie); `apps/web/src/components/ImpersonationBanner.tsx:113`; `apps/web/src/proxy.ts:592-594` and `apps/web/src/app/api/account/permissions/route.ts:103` (both use the membership's role from `verifyImpersonationSession`)
 **Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
 **Why it matters:** The portal offers Role Override "User (read-only)", the confirmation reads "Impersonate qa-admin@dubgrid.test in Calm Haven as user?", and the banner says "Viewing Calm Haven as user". The choice is stored only in the client cookie; the proxy, the permissions route and every write route use the target's real role (and, since F-250, a Gridmaster's powers are never narrowed). Reproduced as qa-gridmaster: started "User (read-only)" on qa-admin, landed on Schedule with Settings, the drafts banner and an editable shift editor. A Gridmaster who chose read-only to look safely at a customer's schedule can change it. 25d2c called the override "a display-only knob"; the labels say otherwise.
 **Suggested fix:** Remove Role Override (the owner decided on 2026-11-13 that impersonating never narrows), and have the banner and confirmation name the verified role from the session, not the cookie's copy.
-**Resolution:**
+**Resolution:** Fixed on fix/impersonation-shows-real-role (2026-12-08). Role Override is gone from both impersonation panels, so nothing offers a read-only or other role, as the 2026-11-13 decision has it: impersonating never narrows. The cookie now carries the person's own membership role, the same one `verifyImpersonationSession` reads, so the confirmation ("as Admin?") and the banner name the role that is actually in force. `EnhancedImpersonationStepUp.test.tsx` covers it.
 
 ### F-264 [P3] open - Every Test Sandbox entry alerts every Gridmaster that a new organization was created
 
