@@ -5304,7 +5304,7 @@ describe("ScheduleGrid", () => {
     expect(within(card).getByText("Charge Nurse")).toBeInTheDocument();
   });
 
-  it("shows the general shift name before its type label in the hover card", async () => {
+  it("names a general shift by its job alone in the hover card", async () => {
     const generalAssignment: AssignmentDefinition = {
       ...assignments[0],
       label: "O",
@@ -5354,13 +5354,9 @@ describe("ScheduleGrid", () => {
     fireEvent.mouseEnter(pill);
 
     await waitFor(() => {
-      expect(screen.getByText("General shift")).toBeInTheDocument();
+      expect(screen.getByText("Office")).toBeInTheDocument();
     });
-    expect(screen.getAllByText("Office")).toHaveLength(1);
-    const generalShiftType = screen.getByText("General shift");
-    const entry = generalShiftType.parentElement;
-    expect(entry?.children[0]).toHaveTextContent("Office");
-    expect(entry?.children[1]).toHaveTextContent("General shift");
+    expect(screen.queryByText("General shift")).not.toBeInTheDocument();
   });
 
   it("renders category rows with per-day totals", () => {
