@@ -1221,3 +1221,51 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** `buildMobileOpenShiftsFromGaps` takes today as `new Date()` at local midnight, which on Vercel is the UTC day. In US evenings that is tomorrow, so a gap tonight that hasn't started gets `daysUntil = -1` and reads "needed" instead of "urgent" on the app's Open shifts card, and the manager's Needs-you count drops it when it is the only urgent gap. Later gaps are a day closer than they are (the day after tomorrow reads urgent). Local dev runs in the Mac's Pacific time, which hides it.
 **Suggested fix:** Pass the organization's today (`getIsoDateInTimeZone(now, timeZone)`, already in scope as `input`) and compare ISO days rather than `Date` midnights.
 **Resolution:**
+
+### F-263 [P2] open - Impersonating "as User (read-only)" gives the Gridmaster the person's real role, with editing on
+
+**File:** `apps/web/src/components/gridmaster/EnhancedImpersonation.tsx:165-171, 473-495, 692, 784` (Role Override, written only to the cookie); `apps/web/src/components/ImpersonationBanner.tsx:113`; `apps/web/src/proxy.ts:592-594` and `apps/web/src/app/api/account/permissions/route.ts:103` (both use the membership's role from `verifyImpersonationSession`)
+**Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
+**Why it matters:** The portal offers Role Override "User (read-only)", the confirmation reads "Impersonate qa-admin@dubgrid.test in Calm Haven as user?", and the banner says "Viewing Calm Haven as user". The choice is stored only in the client cookie; the proxy, the permissions route and every write route use the target's real role (and, since F-250, a Gridmaster's powers are never narrowed). Reproduced as qa-gridmaster: started "User (read-only)" on qa-admin, landed on Schedule with Settings, the drafts banner and an editable shift editor. A Gridmaster who chose read-only to look safely at a customer's schedule can change it. 25d2c called the override "a display-only knob"; the labels say otherwise.
+**Suggested fix:** Remove Role Override (the owner decided on 2026-11-13 that impersonating never narrows), and have the banner and confirmation name the verified role from the session, not the cookie's copy.
+**Resolution:**
+
+### F-264 [P3] open - Every Test Sandbox entry alerts every Gridmaster that a new organization was created
+
+**File:** `supabase/migrations/002_functions_triggers.sql:1049` (`notify_gridmasters_of_org_event`, `trg_notify_gridmasters_of_org_event` on every `organizations` insert, no `workspace_kind` check); `apps/web/src/features/test-sandbox/server.ts:246` (`createSandboxForUser`)
+**Found:** 2026-12-07 by /audit (scope: Test Sandbox; lens: all)
+**Why it matters:** Entering a sandbox as qa-admin at 04:32:10 UTC wrote "New organization created: Calm Haven (Sandbox) was just created." to qa-gridmaster and the owner's Gridmaster account. Enter, Reset and each new session's Enter clone a new row, so production Gridmasters get one alert per sandbox, for organizations the portal hides (dashboard and manage route filter `workspace_kind = 'real'`) and that are gone after Exit (the alert's `orgId` then names nothing). Locally 2,138 such alerts exist and the portal bell reads "Alerts (1992 new)", which buries real lifecycle alerts (archive, suspend, trial).
+**Suggested fix:** In a forward migration, return early from `notify_gridmasters_of_org_event` when `NEW.workspace_kind = 'sandbox'`, and delete existing `org_created` alerts whose `metadata->>'orgId'` is a sandbox or no longer exists.
+**Resolution:**
+
+### F-265 [P3] open - The Gridmaster dashboard's activity and compliance counts stop at the newest 1,000 audit rows
+
+**File:** `apps/web/src/app/api/gridmaster/_lib/oversight.ts:287-295` (`.limit(1000)` on 30 days of `audit_log`), used at `:360-381` (Last 24h, Last 7 days, by type, busiest organizations), `:472` (each organization's last publish and settings change), `:554` (force logouts), `:742-743` (GDPR and account-deletion events)
+**Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
+**Why it matters:** The dashboard showed "1000 Last 7 days" while `audit_log` held 2,691 rows for 7 days (7,183 for 30). The type breakdown sums to 1,000 and shifts as new rows push old ones out (Security went 418 to 416 after two impersonation rows). In production any busy month undercounts activity, can report an organization's last publish as older than it is, and drops GDPR, deletion and force-logout events past the cutoff from Compliance.
+**Suggested fix:** Count per window and action with `count: "exact", head: true` queries or one SQL aggregate (RPC) instead of filtering a capped row list; read the last publish per organization with its own query.
+**Resolution:**
+
+### F-266 [P3] open - Gridmaster Recent Activity shows every permission edit as "Unknown changed X from Admin → Admin"
+
+**File:** `supabase/migrations/002_functions_triggers.sql:446` (`log_permission_change` records `auth.uid()`); `apps/web/src/app/api/organizations/access/route.ts:354` and `apps/web/src/features/mobile/server/routes/person-permissions.ts:95` (service-client updates, so `auth.uid()` is NULL); `apps/web/src/components/gridmaster/GridmasterDashboard.tsx:149-171` (renders every row as a role change; `get_audit_log` doesn't return `change_type`)
+**Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
+**Why it matters:** All six local `role_change_log` rows are `permission_change` with `changed_by_id` NULL, and the dashboard lists them as "Unknown changed qa-admin@dubgrid.test from Admin → Admin". The platform's role and permission ledger loses who granted Admin permissions, and the line reads as a no-op role change. The organization's own `audit_log` entry from the route does name the actor.
+**Suggested fix:** Have the routes record the actor (call an RPC that takes `p_changed_by_id`, as `change_user_role` does, or set it in the same transaction), and return `change_type` from `get_audit_log` so the row reads "X changed Y's permissions".
+**Resolution:**
+
+### F-267 [P3] open - Sandbox Exit and Reset discard a sandbox open in another window or device without asking
+
+**File:** `apps/web/src/app/api/test-sandbox/route.ts:77, 143-160`; `apps/web/src/features/test-sandbox/server.ts:385-405` (`deleteSandboxForUser` deletes every sandbox the person owns, in any session)
+**Found:** 2026-12-07 by /audit (scope: Test Sandbox; lens: all)
+**Why it matters:** F-219's follow-up (migration 136) stopped sign-in from deleting a sandbox still open in another session, and Enter now answers 409 `SANDBOX_OPEN_ELSEWHERE` before replacing one. Exit, Reset, and an Enter that finds this session's sandbox cloned from another organization still delete every sandbox the person owns, so Reset in one window silently ends the work in the other, which then gets `SANDBOX_ENDED`. Traced in code; not run with two live sessions.
+**Suggested fix:** Scope Exit and Reset to this session's sandbox plus ended-session ones (`delete_ended_session_sandboxes`), or give them the same 409 confirmation Enter has.
+**Resolution:**
+
+### F-268 [P3] open - The phone's Swap sheet gives an overnight shift's hours without its days, twice
+
+**File:** `apps/mobile/src/features/schedule/screens/ShiftDetailScreen.tsx:2504-2512` (`SwapSummaryCard`: `getScheduleEntrySegmentTimeRange(primarySegment)` and `getScheduleEntryTimeRange(entry)` without the date or `namesDays`), plus the title from `getActionSegmentLabel`
+**Found:** 2026-12-07 by /audit (scope: mobile, iOS Simulator; lens: all)
+**Why it matters:** Times shown to people name both days when a shift crosses midnight. On the iPhone 17 simulator as qa-staff, Wed Dec 9's Evening Shift reads "Wed 3:30 PM - Thu 12:00 AM" on the shift card, but the Swap sheet's "Your shift" reads "Evening Shift · 3:30 PM - 12:00 AM" and "Skilled Nursing · 3:30 PM - 12:00 AM". "You give" and "You get" use the same card.
+**Suggested fix:** Pass `entry.date` to `getScheduleEntrySegmentTimeRange` and `namesDays: true` to `getScheduleEntryTimeRange` in `SwapSummaryCard`, and drop the time from one of the two lines.
+**Resolution:**

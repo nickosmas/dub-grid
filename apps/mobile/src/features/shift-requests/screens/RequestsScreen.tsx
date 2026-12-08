@@ -770,6 +770,7 @@ export default function RequestsScreen({
       requestsQuery.isLoading || bootstrapQuery.isLoading || availabilityScheduleQuery.isLoading,
     error: requestsQuery.error ?? bootstrapQuery.error ?? availabilityScheduleQuery.error,
   });
+  const hasPastRequests = historyRequests.length > 0 || historyQuery.error != null;
   const historyContentState = useMobileContentState({
     hasData: historyQuery.data !== undefined,
     isEmpty: historyRequests.length === 0,
@@ -1326,18 +1327,21 @@ export default function RequestsScreen({
             </RequestListSection>
           ) : null}
           {/* With nothing to show, the empty state itself opens Past requests;
-              otherwise their row closes the page (owner, 2026-12-06). */}
+              otherwise their row closes the page (owner, 2026-12-06). Neither
+              is offered until there is a past request to open; a history that
+              failed to load keeps it, so its page can retry. */}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
+              showPastRequests={hasPastRequests}
             />
-          ) : (
+          ) : hasPastRequests ? (
             <RequestListLinkRow
               label="Past requests"
               onPress={() => router.push("/(tabs)/requests/history")}
             />
-          )}
+          ) : null}
         </View>
       )}
       {actionModals}
@@ -1461,16 +1465,19 @@ function OpenShiftDetail({
   );
 }
 
-function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
+function OverviewEmptyState({
+  showPastRequests,
+  ...props
+}: Parameters<typeof getMineEmptyState>[0] & { showPastRequests: boolean }) {
   const state = getMineEmptyState(props);
 
   return (
     <EmptyStateCard
-      actionLabel="See past requests"
+      actionLabel={showPastRequests ? "See past requests" : undefined}
       actionVariant="wide"
       body={state.body}
       fillScreen
-      onAction={() => router.push("/(tabs)/requests/history")}
+      onAction={showPastRequests ? () => router.push("/(tabs)/requests/history") : undefined}
       scene="requests-none"
       title={state.title}
     />
