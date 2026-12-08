@@ -113,6 +113,38 @@ export interface NavPermissions {
   billingOff?: boolean;
 }
 
+/** Whether the viewer can change what a section shows, not only see it. */
+export function canEditSection(section: SectionId, perms: NavPermissions): boolean {
+  if (perms.isSuperAdmin) return true;
+  switch (section) {
+    case "org-billing":
+      return perms.isGridmaster;
+    case "org-labels":
+    case "staff-certifications":
+    case "staff-roles":
+      return perms.canManageOrgLabels;
+    case "org-display":
+      return perms.canManageOrgSettings;
+    case "schedule-shifts":
+    case "schedule-jobs":
+    case "schedule-absence-types":
+      return perms.canManageScheduleDefinitions;
+    case "schedule-coverage":
+      return perms.canManageCoverageRequirements;
+    case "staff-departments":
+      return perms.canManageFocusAreas;
+    case "staff-indicators":
+      return perms.canManageIndicatorTypes;
+    case "org-activity":
+      // A log is read by everyone who can open it; there is nothing to change.
+      return true;
+    case "org-general":
+    case "schedule-rules":
+    case "org-danger":
+      return false;
+  }
+}
+
 export function buildNavGroups(
   perms: NavPermissions,
   overrides?: { focusAreaLabel?: string; certificationLabel?: string; roleLabel?: string },

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildNavGroups, getMaxWidth, type NavPermissions } from "@/components/settings/nav-config";
+import {
+  buildNavGroups,
+  canEditSection,
+  getMaxWidth,
+  type NavPermissions,
+} from "@/components/settings/nav-config";
 
 const fullSettingsPermissions: NavPermissions = {
   canManageOrg: true,
@@ -122,5 +127,22 @@ describe("settings nav config", () => {
     expect(allIds).not.toContain("org-activity");
     expect(allIds).not.toContain("org-danger");
     expect(groups.find((group) => group.id === "danger")).toBeUndefined();
+  });
+
+  // F-259: the read-only note shows only where the viewer can't change anything.
+  it("says which sections an Admin can change", () => {
+    const labelsAdmin: NavPermissions = {
+      ...fullSettingsPermissions,
+      isSuperAdmin: false,
+      isGridmaster: false,
+      canManageOrgLabels: true,
+      canManageScheduleDefinitions: false,
+      canViewScheduleDefinitions: true,
+    };
+    expect(canEditSection("staff-certifications", labelsAdmin)).toBe(true);
+    expect(canEditSection("org-labels", labelsAdmin)).toBe(true);
+    expect(canEditSection("schedule-shifts", labelsAdmin)).toBe(false);
+    expect(canEditSection("org-activity", labelsAdmin)).toBe(true);
+    expect(canEditSection("schedule-shifts", { ...labelsAdmin, isSuperAdmin: true })).toBe(true);
   });
 });

@@ -186,15 +186,17 @@ export function fmt12hShort(time24: string): string {
 
 /**
  * Calculate duration between two 24h time strings. Handles overnight spans.
- * Given the shift's day, a night across a DST change reads its real length.
+ * Given the shift's day, a night across a DST change reads its real length;
+ * an unpaid break comes off, as hours and reports count it.
  */
 export function calcTimeDuration(
   start: string | null | undefined,
   end: string | null | undefined,
   day?: ShiftDay,
+  breakMinutes?: number | null,
 ): string | null {
   if (!start || !end) return null;
-  const diff = getShiftRangeMinutes(start, end, day);
+  const diff = Math.max(0, getShiftRangeMinutes(start, end, day) - (breakMinutes ?? 0));
   const h = Math.floor(diff / 60);
   const m = diff % 60;
   return m ? `${h}h ${m}m` : `${h}h`;
