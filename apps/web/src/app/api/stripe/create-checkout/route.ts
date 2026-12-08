@@ -7,6 +7,7 @@ import {
   requireStripeEnabled,
 } from "@/lib/stripe";
 import { validateCsrfOrigin } from "@/lib/csrf";
+import { refuseWhileBillingOff } from "@/lib/billing-policy";
 import { requireOrgPermissions } from "@/app/api/shared/permissions";
 import { forbidIfSandboxCookie } from "@/lib/api-auth";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
@@ -91,6 +92,8 @@ export async function POST(req: NextRequest) {
     // used to probe this route for free, unauthenticated and unrate-limited.
     const stripeDisabled = await requireStripeEnabled();
     if (stripeDisabled) return stripeDisabled;
+    const billingOff = await refuseWhileBillingOff(supabase);
+    if (billingOff) return billingOff;
 
     const { data: org, error: orgError } = await supabase
       .from("organizations")

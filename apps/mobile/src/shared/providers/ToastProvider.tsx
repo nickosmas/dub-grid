@@ -9,25 +9,40 @@ import {
   type PropsWithChildren,
 } from "react";
 import { NETWORK_ERROR_MESSAGE, NETWORK_ERROR_TITLE } from "@dubgrid/client-errors";
+import { resolveToastDuration } from "@dubgrid/design-tokens";
 import { ToastSurface } from "../components/ToastSurface";
 import { useNetworkStatus } from "./NetworkStateProvider";
 import { useNetworkRecovery } from "./NetworkRecoveryProvider";
 
 export type ToastTone = "error" | "success" | "info" | "warning";
 
+export type ToastAction = {
+  label: string;
+  onPress: () => void;
+};
+
 export type ToastInput = {
   tone: ToastTone;
   title?: string;
   message: string;
+  /** Overrides the tone's timing; null keeps the toast until it is dismissed. */
   durationMs?: number | null;
   dedupeKey?: string;
+  /** Pressing it dismisses the toast, then runs. */
+  action?: ToastAction;
 };
 
 type ToastDescriptor = ToastInput & {
   id: number;
 };
 
-const DEFAULT_TOAST_DURATION_MS = 4500;
+const OFFLINE_NOTICE_DURATION_MS = 4500;
+
+/** How long a toast stays: its own duration, else the web redesign's timing for its tone. */
+export function toastDurationMs(toast: ToastInput): number | null {
+  if (toast.durationMs !== undefined) return toast.durationMs;
+  return resolveToastDuration(toast.tone, { hasAction: Boolean(toast.action) });
+}
 
 const ToastContext = createContext<{
   pushToast: (toast: ToastInput) => void;
@@ -107,14 +122,12 @@ export function ToastProvider({ children }: PropsWithChildren) {
   }, [activeToast, queue]);
 
   useEffect(() => {
-    if (!activeToast || activeToast.durationMs === null) {
+    const durationMs = activeToast ? toastDurationMs(activeToast) : null;
+    if (!activeToast || durationMs === null) {
       return;
     }
 
-    const timeout = setTimeout(
-      () => dismissToast(activeToast.id),
-      activeToast.durationMs ?? DEFAULT_TOAST_DURATION_MS,
-    );
+    const timeout = setTimeout(() => dismissToast(activeToast.id), durationMs);
 
     return () => {
       clearTimeout(timeout);
@@ -136,7 +149,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
       return;
     }
 
-    const timeout = setTimeout(() => setIsOfflineBannerDismissed(true), DEFAULT_TOAST_DURATION_MS);
+    const timeout = setTimeout(() => setIsOfflineBannerDismissed(true), OFFLINE_NOTICE_DURATION_MS);
 
     return () => {
       clearTimeout(timeout);
@@ -166,6 +179,17 @@ export function ToastProvider({ children }: PropsWithChildren) {
       {activeToast ? (
         <ToastSurface
           key={activeToast.id}
+          action={
+            activeToast.action
+              ? {
+                  label: activeToast.action.label,
+                  onPress: () => {
+                    dismissToast(activeToast.id);
+                    activeToast.action?.onPress();
+                  },
+                }
+              : undefined
+          }
           message={activeToast.message}
           onDismiss={() => dismissToast(activeToast.id)}
           testID="toast-notification"

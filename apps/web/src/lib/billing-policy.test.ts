@@ -35,6 +35,31 @@ beforeEach(() => {
 });
 
 describe("getPlatformBillingPolicy", () => {
+  it("reads when billing went off", async () => {
+    const client = clientReturning({
+      data: { ...platformRow, billing_off_since: "2026-12-01T00:00:00Z" },
+      error: null,
+    });
+    await expect(getPlatformBillingPolicy(client)).resolves.toMatchObject({
+      billingOffSince: "2026-12-01T00:00:00Z",
+    });
+  });
+
+  it("keeps the last policy it read when a later read fails, so billing stays off", async () => {
+    const off = clientReturning({
+      data: { ...platformRow, billing_off_since: "2026-12-01T00:00:00Z" },
+      error: null,
+    });
+    await getPlatformBillingPolicy(off);
+    await invalidatePlatformBillingPolicyCache();
+
+    const failing = clientReturning({ data: null, error: { message: "down" } });
+    await expect(getPlatformBillingPolicy(failing)).resolves.toMatchObject({
+      trialDays: 21,
+      billingOffSince: "2026-12-01T00:00:00Z",
+    });
+  });
+
   it("reads the platform row once and serves it from the memo", async () => {
     const client = clientReturning({ data: platformRow, error: null });
 
@@ -46,6 +71,7 @@ describe("getPlatformBillingPolicy", () => {
       trialGraceDays: 5,
       trialReminderDays: 10,
       paymentGraceDays: 7,
+      billingOffSince: null,
     });
     expect(second).toBe(first);
     expect(client.maybeSingle).toHaveBeenCalledTimes(1);
