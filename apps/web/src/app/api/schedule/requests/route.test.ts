@@ -673,4 +673,276 @@ describe("POST /api/schedule/requests", () => {
       );
     });
   });
+  describe("reading request history a page at a time", () => {
+    const STAFF = {
+      isGridmaster: false,
+      isSuperAdmin: false,
+      canManageEmployees: false,
+      canApproveShiftRequests: false,
+      canEditShifts: false,
+      canViewSchedule: true,
+    };
+    const REVIEWER = { ...STAFF, canApproveShiftRequests: true };
+    const OUTCOME_COUNTS: Record<string, number> = {
+      approved: 912,
+      rejected: 118,
+      cancelled: 97,
+      expired: 157,
+    };
+
+    interface Recorded {
+      head: boolean;
+      calls: Array<[string, unknown[]]>;
+    }
+
+    function historyRow(n: number, resolvedAt: string) {
+      return {
+        id: `00000000-0000-4000-8000-${String(1000 - n).padStart(12, "0")}`,
+        org_id: ORG_ID,
+        type: "pickup",
+        status: "approved",
+        requester_emp_id: MY_EMP_ID,
+        requester_shift_date: "2026-11-20",
+        requester_state: {
+          kind: "absence",
+          segments: [],
+          absenceTypeId: 1,
+          customStartTime: null,
+          customEndTime: null,
+          seriesId: null,
+          fromRecurring: false,
+        },
+        target_emp_id: null,
+        target_shift_date: null,
+        target_state: null,
+        resolved_at: resolvedAt,
+        created_at: "2026-11-01T00:00:00Z",
+        updated_at: "2026-11-01T00:00:00Z",
+        expires_at: "2026-11-21T00:00:00Z",
+        requester: { first_name: "Ada", last_name: "Lane" },
+        target: null,
+      };
+    }
+
+    // Every shift_requests query is its own recorder: the page, then each count.
+    function mockHistoryContext(
+      permissions: Record<string, boolean>,
+      pageRows: unknown[],
+      employee: { id: string } | null = { id: MY_EMP_ID },
+    ) {
+      const queries: Recorded[] = [];
+      const employeesQuery = chainableQuery({ data: employee, error: null });
+      const requestsQuery = () => {
+        const recorded: Recorded = { head: false, calls: [] };
+        queries.push(recorded);
+        const query: Record<string, unknown> = {};
+        for (const method of ["eq", "in", "or", "not", "gte", "lt", "order", "range"]) {
+          query[method] = (...args: unknown[]) => {
+            recorded.calls.push([method, args]);
+            return query;
+          };
+        }
+        query.select = (...args: unknown[]) => {
+          recorded.head = Boolean((args[1] as { head?: boolean } | undefined)?.head);
+          return query;
+        };
+        query.then = (resolve: (value: unknown) => void) => {
+          if (!recorded.head) return resolve({ data: pageRows, error: null });
+          const status = recorded.calls.find(
+            ([method, args]) => method === "eq" && args[0] === "status",
+          );
+          const isMonth = recorded.calls.some(([method]) => method === "gte");
+          return resolve({
+            count: isMonth ? 30 : OUTCOME_COUNTS[status?.[1][1] as string],
+            error: null,
+          });
+        };
+        return query;
+      };
+      requireOrgPermissions.mockImplementation(async (_req: unknown, orgId: string) => ({
+        serviceClient: {
+          from: (table: string) => (table === "employees" ? employeesQuery : requestsQuery()),
+        },
+        actor: { id: "actor-user" },
+        scheduleVisibility: {
+          showChangeDetails: true,
+          showPublisher: true,
+          showAbsenceNames: true,
+        },
+        orgId,
+        permissions,
+      }));
+      return queries;
+    }
+
+    function historyRequest(extra: Record<string, unknown> = {}) {
+      return new NextRequest("http://localhost/api/schedule/requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "fetchShiftRequestHistory",
+          orgId: ORG_ID,
+          assignmentLabels: [],
+          timeZone: "UTC",
+          ...extra,
+        }),
+      });
+    }
+
+    const page = (queries: Recorded[]) => queries.find((query) => !query.head)!;
+    const callsOf = (query: Recorded, method: string) =>
+      query.calls.filter(([name]) => name === method).map(([, args]) => args);
+
+    it("reads 25 decided requests, newest decision first, and where the next page starts", async () => {
+      const rows = Array.from({ length: 26 }, (_, n) =>
+        historyRow(n, n < 10 ? "2026-12-03T10:00:00.5+00:00" : "2026-11-20T10:00:00+00:00"),
+      );
+      const queries = mockHistoryContext(REVIEWER, rows);
+
+      const response = await POST(historyRequest());
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        requests: Array<{ id: string }>;
+        nextCursor: { resolvedAt: string; id: string } | null;
+        counts: Record<string, number>;
+        monthCounts: Record<string, number>;
+      };
+      expect(body.requests).toHaveLength(25);
+      expect(body.nextCursor).toEqual({ resolvedAt: rows[24].resolved_at, id: rows[24].id });
+      const pageQuery = page(queries);
+      expect(callsOf(pageQuery, "in")).toEqual([
+        ["status", ["approved", "rejected", "cancelled", "expired"]],
+      ]);
+      expect(callsOf(pageQuery, "order")).toEqual([
+        ["resolved_at", { ascending: false, nullsFirst: false }],
+        ["id", { ascending: false }],
+      ]);
+      // One row past the page says whether there is another.
+      expect(callsOf(pageQuery, "range")).toEqual([[0, 25]]);
+      expect(callsOf(pageQuery, "or")).toEqual([]);
+      expect(body.counts).toEqual({ ...OUTCOME_COUNTS, all: 1284 });
+      // The month count is the whole month's, not the rows on this page.
+      expect(body.monthCounts).toEqual({ "2026-12": 30, "2026-11": 30 });
+    });
+
+    it("has no next page once the last rows are in", async () => {
+      mockHistoryContext(REVIEWER, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      const response = await POST(historyRequest());
+
+      const body = (await response.json()) as { nextCursor: unknown };
+      expect(body.nextCursor).toBeNull();
+    });
+
+    it("continues after the cursor and leaves the outcome counts to the first page", async () => {
+      const queries = mockHistoryContext(REVIEWER, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+      const cursor = { resolvedAt: "2026-12-03T10:00:00.5+00:00", id: historyRow(3, "").id };
+
+      const response = await POST(historyRequest({ cursor }));
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { counts: unknown };
+      expect(body.counts).toBeNull();
+      expect(callsOf(page(queries), "or")).toEqual([
+        [
+          `resolved_at.lt."${cursor.resolvedAt}",and(resolved_at.eq."${cursor.resolvedAt}",id.lt.${cursor.id}),resolved_at.is.null`,
+        ],
+      ]);
+      // The page, then one count for its month: no outcome counts.
+      expect(queries).toHaveLength(2);
+    });
+
+    it("narrows the page and every count with the same filters", async () => {
+      const someone = "55555555-5555-4555-8555-555555555555";
+      const queries = mockHistoryContext(REVIEWER, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(
+        historyRequest({
+          outcome: "rejected",
+          type: "swap",
+          people: [someone],
+          startDate: "2026-11-01",
+          endDate: "2026-11-30",
+        }),
+      );
+
+      // The page, four outcome counts and one month count.
+      expect(queries).toHaveLength(6);
+      for (const query of queries) {
+        expect(callsOf(query, "eq")).toContainEqual(["type", "swap"]);
+        expect(callsOf(query, "or")).toEqual(
+          expect.arrayContaining([
+            [`requester_emp_id.in.(${someone}),target_emp_id.in.(${someone})`],
+            [
+              "and(requester_shift_date.gte.2026-11-01,requester_shift_date.lte.2026-11-30)," +
+                "and(target_shift_date.gte.2026-11-01,target_shift_date.lte.2026-11-30)",
+            ],
+          ]),
+        );
+      }
+      // The outcome narrows the page and its months; the outcome counts keep
+      // one each, so the control can show what picking another would give.
+      expect(callsOf(page(queries), "eq")).toContainEqual(["status", "rejected"]);
+      const outcomeCounts = queries.filter(
+        (query) => query.head && callsOf(query, "gte").length === 0,
+      );
+      expect(
+        outcomeCounts.map(
+          (query) => callsOf(query, "eq").find(([column]) => column === "status")?.[1],
+        ),
+      ).toEqual(["approved", "rejected", "cancelled", "expired"]);
+      const monthCount = queries.find((query) => callsOf(query, "gte").length > 0)!;
+      expect(callsOf(monthCount, "eq")).toContainEqual(["status", "rejected"]);
+      expect(callsOf(monthCount, "gte")).toEqual([["resolved_at", "2026-11-01T00:00:00.000Z"]]);
+      expect(callsOf(monthCount, "lt")).toEqual([["resolved_at", "2026-12-01T00:00:00.000Z"]]);
+    });
+
+    it("keeps staff to their own requests, whoever they filter by", async () => {
+      const someone = "55555555-5555-4555-8555-555555555555";
+      const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(historyRequest({ people: [someone] }));
+
+      for (const query of queries) {
+        const filters = callsOf(query, "or").map(([filter]) => filter);
+        expect(filters[0]).toBe(`requester_emp_id.eq.${MY_EMP_ID},target_emp_id.eq.${MY_EMP_ID}`);
+        expect(filters[1]).toBe(`requester_emp_id.in.(${someone}),target_emp_id.in.(${someone})`);
+      }
+    });
+
+    it("gives staff with no employee record an empty history, not the organization's", async () => {
+      const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")], null);
+
+      const response = await POST(historyRequest());
+
+      const body = (await response.json()) as { requests: unknown[]; counts: { all: number } };
+      expect(body.requests).toEqual([]);
+      expect(body.counts.all).toBe(0);
+      expect(queries).toHaveLength(0);
+    });
+
+    it("leaves hidden staff out of the page and every count", async () => {
+      fetchHiddenStaffIds.mockResolvedValueOnce(new Set(["emp-qa"]));
+      const queries = mockHistoryContext(REVIEWER, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(historyRequest());
+
+      expect(queries.length).toBeGreaterThan(1);
+      for (const query of queries) {
+        expect(callsOf(query, "not")).toEqual([["requester_emp_id", "in", "(emp-qa)"]]);
+        expect(callsOf(query, "or")).toContainEqual([
+          "target_emp_id.is.null,target_emp_id.not.in.(emp-qa)",
+        ]);
+      }
+    });
+
+    it("refuses a time zone that isn't one", async () => {
+      mockHistoryContext(REVIEWER, []);
+
+      const response = await POST(historyRequest({ timeZone: "Mars/Olympus" }));
+
+      expect(response.status).toBe(400);
+    });
+  });
 });
