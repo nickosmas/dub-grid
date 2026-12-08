@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.set_platform_billing_off(p_off BOOLEAN, p_acto
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = public
 AS $$
 DECLARE
   v_settings public.platform_billing_settings%ROWTYPE;

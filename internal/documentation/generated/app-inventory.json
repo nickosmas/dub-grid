@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:ea120b07775840cf2f346052d24e82e4051e4acda4dd249d96058eeaef254773",
+  "sourceDigest": "sha256:924efcba4953301d11b3433497494c1f0aa9d02439db8438bd92c53e627fa705",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5677,7 +5677,7 @@
       "version": "162",
       "name": "platform_billing_off",
       "file": "162_platform_billing_off.sql",
-      "sha256": "a9b640f95ab79128c4b6e03919560aec6f8db673c99da8edbedf8b4a59a2c2ab",
+      "sha256": "26728ee0143e80dcd55ea61f2d9a1d524c492684adf83eead9941b908ef55f6d",
       "source": {
         "path": "supabase/migrations/162_platform_billing_off.sql"
       }
