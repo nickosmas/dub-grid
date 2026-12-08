@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d9a01066161881090d7b0bf7c1b02d4c35e4ba6e9f06024fba51a5fc3dd8ee73",
+  "sourceDigest": "sha256:74473b4ad4312c15b2667714dfc75104b93ca19b19cc3f57ab0f6955ddc2a91d",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5670,6 +5670,16 @@
       "sha256": "ab1dbb0a503d212c559460761560ff0a6f1d016e700586265b5a7edb4859461f",
       "source": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
+      }
+    },
+    {
+      "id": "migration:162_requests_use_org_today.sql",
+      "version": "162",
+      "name": "requests_use_org_today",
+      "file": "162_requests_use_org_today.sql",
+      "sha256": "ef302fe66151258022cca14c8dd0a6b9187cea9feceb7436a3b556d722541353",
+      "source": {
+        "path": "supabase/migrations/162_requests_use_org_today.sql"
       }
     }
   ],
