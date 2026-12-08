@@ -16,6 +16,8 @@ interface DraftBannerProps {
   isCanceling?: boolean;
   breakdown?: DraftBreakdown;
   canPublish?: boolean;
+  /** Why Publish is off when the viewer may publish but the period can't be: its days have passed. */
+  publishBlockedReason?: string | null;
   /**
    * Optional dismiss handler. When provided, an "×" button hides the banner
    * until the underlying draft data changes again. Hiding is a UI affordance
@@ -31,12 +33,13 @@ export default function DraftBanner({
   isCanceling,
   breakdown,
   canPublish = true,
+  publishBlockedReason = null,
   onDismiss,
 }: DraftBannerProps) {
   const isDisabled = isPublishing || isCanceling;
-  const publishHint = canPublish
-    ? "Save all draft changes to the live schedule"
-    : "You don't have permission to publish schedules.";
+  const publishHint = !canPublish
+    ? "You don't have permission to publish schedules."
+    : (publishBlockedReason ?? "Save all draft changes to the live schedule");
 
   return (
     <div className="dg-draft-banner no-print" data-tour="draft-banner">
@@ -76,7 +79,7 @@ export default function DraftBanner({
           <Button
             data-tour="draft-banner-publish"
             onClick={onPublish}
-            disabled={isDisabled || !canPublish}
+            disabled={isDisabled || !canPublish || publishBlockedReason != null}
             className="dg-btn dg-btn-primary dg-btn-sm"
           >
             <ButtonLoading loading={Boolean(isPublishing)} spinnerSize={12}>

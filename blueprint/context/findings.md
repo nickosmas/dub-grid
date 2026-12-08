@@ -1142,13 +1142,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Add the requester's (and target's) `avatar_color` to the shift-request embeds in `packages/data-access/src/mobile.ts` and an optional field on `mobileShiftRequestSchema`, then pass it here.
 **Resolution:**
 
-### F-253 [P1] open - Publishing a period with old drafts rewrites past published days without a correction
+### F-253 [P1] fixed - Publishing a period with old drafts rewrites past published days without a correction
 
 **File:** `supabase/migrations/161_day_staffing_needs.sql:352` (`publish_schedule_unguarded`); `apps/web/src/app/api/shifts/publish/route.ts`; `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx` (DraftBanner shown on `canEditShifts && hasUnpublishedChanges`, ~10075, regardless of `periodPassed`, ~7364)
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** Past days change only through Correct this day: a typed reason, the 14-day Admin limit, no staff alert, a Corrected mark (item 53). `write_schedule_cell_snapshot` refuses new past drafts (111), but drafts written while a day was still ahead stay in the table once it passes, and the publish function has no `org_today()` guard. Reproduced on calmhaven as qa-admin: "Drafts in 2 other pay periods" links to 10/25 - 11/7, a wholly past period, which shows the draft banner ("6 new, 16 removed") with Publish enabled. In a rolled-back transaction `publish_schedule_unguarded(calmhaven, '2026-10-25', '2026-11-07', qa-admin)` succeeded with change_count 22 and left 0 past drafts, rewriting published days 4-6 weeks old with no reason, no Corrected mark, past the 14-day limit, and with ordinary publish alerts. The everyday path: an edit for tomorrow left unpublished becomes a past draft overnight.
 **Suggested fix:** In `publish_schedule_unguarded` (forward migration), skip or refuse draft rows dated before `org_today()` and report how many were left; mirror it in the publish route. In the grid, a period (or the past part of one) offers only Discard for past drafts, with a pointer to Correct this day, and the out-of-window banner leaves past-only periods out or labels them as drafts to discard.
-**Resolution:**
+**Resolution:** Fixed on fix/publish-never-rewrites-past-days (2026-12-07): migration 163 makes `publish_schedule` refuse a period that has wholly passed and, for one that starts before today, discard the drafts on the days before today and publish from today on. The publish route checks the organization's today first (409 for a past period), summarizes, records notes and audits only the days it publishes, and reports how many past changes it discarded; the toast says so. On a past period the draft banner keeps Discard and disables Publish with a hint pointing to Correct this day. Tested in `migration-163-publish-never-rewrites-past-days.integration.test.ts` and the publish route tests.
 
 ### F-254 [P2] fixed - Dashboard Overtime watch counts weeks from the period's first day, not Sunday to Saturday
 

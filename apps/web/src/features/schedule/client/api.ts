@@ -1120,7 +1120,7 @@ export async function publishSchedule(
   orgId: string,
   startDate: Date,
   endDate: Date,
-): Promise<DraftBreakdown> {
+): Promise<{ summary: DraftBreakdown; discardedPastChanges: number }> {
   const response = await fetch("/api/shifts/publish", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1133,6 +1133,7 @@ export async function publishSchedule(
   });
   const body = (await response.json().catch(() => null)) as {
     summary?: DraftBreakdown;
+    discardedPastChanges?: number;
     error?: string;
   } | null;
   if (!response.ok || !body?.summary) {
@@ -1140,7 +1141,7 @@ export async function publishSchedule(
       formatClientErrorMessage(body?.error, "We couldn't publish the schedule. Try again."),
     );
   }
-  return body.summary;
+  return { summary: body.summary, discardedPastChanges: body.discardedPastChanges ?? 0 };
 }
 
 export async function discardScheduleDrafts(

@@ -7660,11 +7660,19 @@ function SchedulerContent({
       // bookkeeping on an already-committed change — letting a failed refetch
       // reach the catch below told the user their publish failed when the
       // schedule was in fact live, and they'd publish again.
-      await publishSchedule(org.id, startDate, endDate);
+      const { discardedPastChanges } = await publishSchedule(org.id, startDate, endDate);
 
       setShowPublishDiff(false);
       closeEditPanel();
-      toast.success("Schedule published");
+      toast.success(
+        discardedPastChanges > 0
+          ? `Schedule published from today on. ${discardedPastChanges} ${
+              discardedPastChanges === 1 ? "change" : "changes"
+            } to past days couldn't be published and ${
+              discardedPastChanges === 1 ? "was" : "were"
+            } discarded.`
+          : "Schedule published",
+      );
 
       // Tell other tabs/users to refetch before we refetch ourselves, so a
       // slow local refresh can't leave them stale.
@@ -10080,6 +10088,11 @@ function SchedulerContent({
                 isCanceling={cancelingMode !== null}
                 breakdown={draftBreakdown}
                 canPublish={canPublishSchedule}
+                publishBlockedReason={
+                  periodPassed
+                    ? "These days have passed, so their drafts can't be published. Use Correct this day to change a past day."
+                    : null
+                }
               />
             )}
             {!isBulkDeleteMode &&
