@@ -3800,7 +3800,7 @@ describe("ScheduleGrid", () => {
     expect(document.querySelector("[data-request-detail] [data-request-fold]")).toBeNull();
   });
 
-  it("marks the viewer's own row You in the hover card, beside their name", async () => {
+  it("marks the viewer's own row (You) in the name column and the hover card", async () => {
     observedWidth = 1600;
     auth.user = { id: "user-1" };
     try {
@@ -3819,7 +3819,10 @@ describe("ScheduleGrid", () => {
         return found as HTMLElement;
       });
       expect(name).toHaveTextContent(/^Alex Taylor/);
-      expect(within(name).getByText("You")).toBeInTheDocument();
+      expect(within(name).getByText("(You)")).toBeInTheDocument();
+      // The name column says it too, as text after the name.
+      const nameCell = screen.getAllByText("Alex Taylor")[0].closest("div") as HTMLElement;
+      expect(within(nameCell).getByText("(You)")).toBeInTheDocument();
     } finally {
       auth.user = null;
     }

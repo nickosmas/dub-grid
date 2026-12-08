@@ -1,5 +1,6 @@
 "use client";
 
+import { YouLabel } from "@/components/ui/you-label";
 import { useStaffColumnWidth } from "@/lib/staff-column-width";
 import type { AbsencePillLayout } from "@/lib/absence-pill";
 import React, {
@@ -2319,6 +2320,9 @@ const SectionBlock = memo(function SectionBlock({
                               {getEmployeeDisplayName(emp)}
                             </span>
                           </MaybeHint>
+                          {isCurrentUser ? (
+                            <YouLabel className="text-[length:var(--dg-fs-body-sm)] leading-[var(--dg-lh-tight)]" />
+                          ) : null}
                           <StatusMarkIcon person={emp} size={12} only={GRID_STATUS_MARKS} />
                         </div>
                         {emp.roleIds.length > 0 && (

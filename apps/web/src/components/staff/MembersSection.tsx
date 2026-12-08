@@ -1,5 +1,6 @@
 "use client";
 
+import { YouLabel } from "@/components/ui/you-label";
 import type {
   BulkStatusChangeHandler,
   PlannedChange,
@@ -1987,15 +1988,11 @@ export function MembersSection({
                                       {displayName}
                                     </span>
                                   )}
+                                  {isYou ? <YouLabel /> : null}
                                   {/* A pending invite is badged too: the row
                                       says the account isn't live yet, the star
                                       says which tier it will land on. */}
                                   <AccessInsignia orgRole={person.orgRole} />
-                                  {isYou && (
-                                    <span className="shrink-0 rounded-full bg-[var(--dg-color-control-active-bg)] px-1.5 py-px text-[length:var(--dg-type-badge-size)] font-medium text-[var(--dg-color-control-active-text)]">
-                                      You
-                                    </span>
-                                  )}
                                   {/* "On Schedule" reflects whether the person
                                       actually appears on the schedule grid,
                                       which gates on focusAreaIds (see
