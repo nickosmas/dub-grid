@@ -10,6 +10,8 @@ export interface SpanTabItem<T extends string> {
   count?: number;
   /** What the count means to a screen reader; "N waiting" by default. */
   countLabel?: string;
+  /** The largest count shown in full before it reads "N+"; the badge's own cap by default. */
+  countMax?: number;
 }
 
 /**
@@ -49,6 +51,7 @@ export function SpanTabs<T extends string>({
             {item.count ? (
               <NumericBadge
                 count={item.count}
+                max={item.countMax}
                 tone="label"
                 label={item.countLabel ?? `${item.count} waiting`}
                 className="dg-span-tab-count"

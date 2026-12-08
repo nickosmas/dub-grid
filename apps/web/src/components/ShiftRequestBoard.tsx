@@ -2,13 +2,14 @@
 import { ArrowUpDown, ChevronLeft, Clock, Hourglass } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import type { ShiftRequest, ShiftRequestStatus, ShiftRequestType, AbsenceType } from "@/types";
 import { Button } from "@/components/Button";
 import { UnderlineTabs, underlineTabPanelProps } from "@/components/ui/underline-tabs";
+import { SpanTabs } from "@/components/ui/span-tabs";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { CloseButton } from "@/components/ui/CloseButton";
@@ -32,11 +33,13 @@ import { Banner } from "@/components/ui/Banner";
 import CustomSelect from "@/components/CustomSelect";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import DateRangePicker from "@/components/ui/date-range-picker";
-import { fetchShiftRequests } from "@/features/schedule/client/api";
 import {
-  HISTORY_STATUSES,
-  filterRequestHistory,
-} from "@/components/shift-requests/request-history";
+  fetchShiftRequestHistory,
+  type ShiftRequestHistoryCursor,
+  type ShiftRequestOutcome,
+} from "@/features/schedule/client/api";
+import { groupHistoryByMonth } from "@/components/shift-requests/request-history";
+import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
 import { queryKeys } from "@/lib/query-keys";
 import {
   describeAwaitingRecipient,
@@ -44,6 +47,7 @@ import {
   describeShiftRequest,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
+  formatShiftRequestStatusLabel,
   groupManagerQueue,
   isAwaitingRecipient,
   SHIFT_REQUEST_DECLINE_MESSAGE,
@@ -140,6 +144,14 @@ const PILL_TONES: Record<ReturnType<typeof describeShiftRequestPill>["tone"], St
   closed: "neutral",
 };
 
+const HISTORY_OUTCOMES: { value: ShiftRequestOutcome | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "approved", label: formatShiftRequestStatusLabel("approved") },
+  { value: "rejected", label: formatShiftRequestStatusLabel("rejected") },
+  { value: "cancelled", label: formatShiftRequestStatusLabel("cancelled") },
+  { value: "expired", label: formatShiftRequestStatusLabel("expired") },
+];
+
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function ShiftRequestBoard({
@@ -185,56 +197,76 @@ export default function ShiftRequestBoard({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [focusRequestId, activeTab, loading]);
 
-  // History is a lookup rather than a live list: it fetches the decided
-  // requests for a shift-date window on demand, and the staff and outcome
-  // filters narrow that result in place, so a manager can answer "what did
-  // Laura ask for in March" without paging through everything since launch.
-  // Anyone else gets their own: the route scopes them to requests they made
-  // or were asked to take, and `filterRequestHistory` holds to that too.
-  // Every decided request, whenever it was, until a date range narrows it.
+  // History pages from the server, newest decision first: every filter runs
+  // in the query, so an organization with thousands of decided requests
+  // loads 25 at a time, and the counts describe the whole history rather than
+  // what has loaded. Anyone who can't review the organization's requests gets
+  // their own; the route scopes them however they filter.
   const [historyFrom, setHistoryFrom] = useState("");
   const [historyTo, setHistoryTo] = useState("");
   const [historyType, setHistoryType] = useState<ShiftRequestType | "all">("all");
-  const [historyStatus, setHistoryStatus] = useState<ShiftRequestStatus | "all">("all");
+  const [historyOutcome, setHistoryOutcome] = useState<ShiftRequestOutcome | "all">("all");
   const [historyStaff, setHistoryStaff] = useState<string[]>([]);
-  const historyQuery = useQuery({
+  const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
+  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+  const historyPeople = canReviewOrg ? historyStaff : [];
+  const historyQuery = useInfiniteQuery({
     queryKey: [
       ...queryKeys.shiftRequests.all(orgId ?? "none"),
       "history",
       historyFrom,
       historyTo,
       historyType,
+      historyOutcome,
+      historyPeople,
+      timeZone,
     ],
-    queryFn: () =>
-      fetchShiftRequests(orgId!, assignmentNameMap, {
-        status: HISTORY_STATUSES,
-        ...(historyType === "all" ? {} : { type: historyType }),
-        ...(historyFrom ? { startDate: historyFrom } : {}),
-        ...(historyTo ? { endDate: historyTo } : {}),
-      }),
+    queryFn: ({ pageParam }) =>
+      fetchShiftRequestHistory(
+        orgId!,
+        assignmentNameMap,
+        {
+          timeZone,
+          ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
+          ...(historyType === "all" ? {} : { type: historyType }),
+          ...(historyPeople.length ? { people: historyPeople } : {}),
+          ...(historyFrom ? { startDate: historyFrom } : {}),
+          ...(historyTo ? { endDate: historyTo } : {}),
+        },
+        pageParam,
+      ),
+    initialPageParam: null as ShiftRequestHistoryCursor | null,
+    getNextPageParam: (page) => page.nextCursor,
+    // The counts and rows stay up while a new filter loads, rather than the
+    // control losing its numbers on every click.
+    placeholderData: keepPreviousData,
     enabled: Boolean(orgId) && activeTab === "history",
     staleTime: 60_000,
   });
+  const historyPages = historyQuery.data?.pages;
   const historyRequests = useMemo(
-    () =>
-      filterRequestHistory(historyQuery.data ?? [], {
-        status: historyStatus,
-        people: historyStaff,
-        viewerEmpId: currentEmpId,
-        canReviewOrg,
-      }),
-    [canReviewOrg, currentEmpId, historyQuery.data, historyStaff, historyStatus],
+    () => historyPages?.flatMap((page) => page.requests) ?? [],
+    [historyPages],
   );
-  // The shift-date window is the lookup itself, with its own clear, so only
-  // the narrowing filters count here.
+  const historyCounts = historyPages?.[0]?.counts ?? null;
+  const historyMonths = useMemo(
+    () =>
+      groupHistoryByMonth(
+        historyRequests,
+        Object.assign({}, ...(historyPages ?? []).map((page) => page.monthCounts)),
+        timeZone,
+      ),
+    [historyPages, historyRequests, timeZone],
+  );
+  // The shift-date window is the lookup itself, with its own clear, and the
+  // outcome is always in view, so only the type and staff filters count here.
   const historyFilterCount = [
     historyType !== "all",
-    historyStatus !== "all",
     canReviewOrg && historyStaff.length > 0,
   ].filter(Boolean).length;
   const clearHistoryFilters = () => {
     setHistoryType("all");
-    setHistoryStatus("all");
+    setHistoryOutcome("all");
     setHistoryStaff([]);
   };
   // One optional note per pending card, sent with whichever decision is made.
@@ -291,7 +323,8 @@ export default function ShiftRequestBoard({
       count: managerQueue.length,
       visible: canReviewOrg,
     },
-    { key: "history", label: "History", count: historyRequests.length, visible: true },
+    // History waits on nobody, so its tab carries no count.
+    { key: "history", label: "History", count: 0, visible: true },
   ];
 
   function getTabData(): ShiftRequest[] {
@@ -335,6 +368,24 @@ export default function ShiftRequestBoard({
         {pill.label}
       </StatusPill>
     );
+  }
+
+  // A History row: who asked, then what they asked for and which shift.
+  function describeHistoryRow(req: ShiftRequest): { title: string; summary: string } {
+    const copy = describeShiftRequest(req, currentEmpId);
+    const shift =
+      joinShiftJobSegmentNames(req.requesterSegments ?? []) ||
+      joinAssignmentNames(req.requesterAssignmentDefinitionIds, assignmentNameMap) ||
+      req.requesterShiftLabel;
+    const when = new Date(`${req.requesterShiftDate}T00:00:00`).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+    return {
+      title: copy.title,
+      summary: [copy.subtitle, [shift, when].filter(Boolean).join(", ")].join(" \u00b7 "),
+    };
   }
 
   // ── Shift panel ──────────────────────────────────────────────────────────
@@ -517,7 +568,9 @@ export default function ShiftRequestBoard({
 
   // ── Request card ─────────────────────────────────────────────────────────
 
-  function renderCard(req: ShiftRequest) {
+  // "details" is a History row opened in place: the row already names who
+  // and what, so it shows only the shifts, the decision and the note.
+  function renderCard(req: ShiftRequest, variant: "card" | "details" = "card") {
     const isSwap = req.type === "swap";
     const isCalloff = req.type === "calloff";
     const isOwnRequest = currentEmpId === req.requesterEmpId;
@@ -541,51 +594,67 @@ export default function ShiftRequestBoard({
       req.targetShiftLabel;
 
     const isFocused = req.id === focusRequestId;
+    const isDetails = variant === "details";
 
     return (
       <div
         key={req.id}
-        data-request-id={req.id}
-        aria-current={isFocused ? "true" : undefined}
-        style={{
-          border: isCalloff
-            ? "1px solid var(--dg-color-danger-border, #FCA5A5)"
-            : "1px solid var(--dg-color-border)",
-          // The request the viewer came here to see, from its shift.
-          ...(isFocused
-            ? { outline: "2px solid var(--dg-color-border-focus)", outlineOffset: 1 }
-            : {}),
-          borderRadius: "var(--dg-radius-md)",
-          padding: "14px 16px",
-          background: "var(--dg-color-surface)",
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
+        data-request-id={isDetails ? undefined : req.id}
+        aria-current={isFocused && !isDetails ? "true" : undefined}
+        style={
+          isDetails
+            ? { display: "flex", flexDirection: "column", gap: 10 }
+            : {
+                border: isCalloff
+                  ? "1px solid var(--dg-color-danger-border, #FCA5A5)"
+                  : "1px solid var(--dg-color-border)",
+                // The request the viewer came here to see, from its shift.
+                ...(isFocused
+                  ? { outline: "2px solid var(--dg-color-border-focus)", outlineOffset: 1 }
+                  : {}),
+                borderRadius: "var(--dg-radius-md)",
+                padding: "14px 16px",
+                background: "var(--dg-color-surface)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }
+        }
       >
         {/* Top row: name + status */}
-        <div
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
-        >
-          <span
+        {isDetails ? null : (
+          <div
             style={{
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 700,
-              color: "var(--dg-color-text-primary)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              minWidth: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
             }}
           >
-            {copy.title}
-          </span>
-          {renderRequestPill(req)}
-        </div>
+            <span
+              style={{
+                fontSize: "var(--dg-fs-label)",
+                fontWeight: 700,
+                color: "var(--dg-color-text-primary)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+              }}
+            >
+              {copy.title}
+            </span>
+            {renderRequestPill(req)}
+          </div>
+        )}
 
-        <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-secondary)" }}>
-          {copy.subtitle}
-        </span>
+        {isDetails ? null : (
+          <span
+            style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-secondary)" }}
+          >
+            {copy.subtitle}
+          </span>
+        )}
 
         {/* Shift info: every request shows its shift as a panel; a swap shows both */}
         {(() => {
@@ -1063,20 +1132,6 @@ export default function ShiftRequestBoard({
                 ]}
                 value={historyType}
               />
-              <CustomSelect
-                style={{ flex: "1 1 auto" }}
-                ariaLabel="Outcome"
-                fontSize="var(--dg-fs-caption)"
-                onChange={setHistoryStatus}
-                options={[
-                  { value: "all", label: "All outcomes" },
-                  { value: "approved", label: "Approved" },
-                  { value: "rejected", label: "Rejected" },
-                  { value: "cancelled", label: "Cancelled" },
-                  { value: "expired", label: "Expired" },
-                ]}
-                value={historyStatus}
-              />
               {canReviewOrg ? (
                 <StaffMultiSelect
                   style={{ flex: "1 1 auto" }}
@@ -1085,6 +1140,57 @@ export default function ShiftRequestBoard({
                   value={historyStaff}
                 />
               ) : null}
+              <div
+                style={{
+                  flexBasis: "100%",
+                  minWidth: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  marginTop: 4,
+                }}
+              >
+                {/* Five outcomes with their counts outgrow a phone, so the
+                    track scrolls sideways there rather than off the panel. */}
+                <div
+                  style={{
+                    minWidth: 0,
+                    maxWidth: "100%",
+                    overflowX: "auto",
+                    scrollbarWidth: "none",
+                  }}
+                >
+                  <SpanTabs<ShiftRequestOutcome | "all">
+                    aria-label="Outcome"
+                    items={HISTORY_OUTCOMES.map((outcome) => {
+                      const count = historyCounts?.[outcome.value];
+                      return {
+                        ...outcome,
+                        count,
+                        countMax: Number.MAX_SAFE_INTEGER,
+                        countLabel: count === undefined ? undefined : `${count} requests`,
+                      };
+                    })}
+                    value={historyOutcome}
+                    onChange={(next) => {
+                      setHistoryOutcome(next);
+                      setOpenHistoryId(null);
+                    }}
+                  />
+                </div>
+                {isMobile ? null : (
+                  <span
+                    style={{
+                      fontSize: "var(--dg-fs-footnote)",
+                      color: "var(--dg-color-text-muted)",
+                    }}
+                  >
+                    Newest decision first
+                  </span>
+                )}
+              </div>
             </div>
           ) : null}
           {tabData.length === 0 ? (
@@ -1109,6 +1215,21 @@ export default function ShiftRequestBoard({
                 }
               />
             )
+          ) : activeTab === "history" ? (
+            <RequestHistoryLedger
+              months={historyMonths}
+              openId={openHistoryId}
+              onToggle={(id) => setOpenHistoryId((current) => (current === id ? null : id))}
+              describeRow={describeHistoryRow}
+              renderPill={renderRequestPill}
+              renderDetails={(req) => renderCard(req, "details")}
+              shownCount={historyRequests.length}
+              total={historyCounts ? historyCounts[historyOutcome] : null}
+              hasMore={historyQuery.hasNextPage}
+              loadingMore={historyQuery.isFetchingNextPage}
+              onLoadMore={() => void historyQuery.fetchNextPage()}
+              compact={isMobile}
+            />
           ) : queueGroups ? (
             <div
               style={{

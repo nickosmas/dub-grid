@@ -1,49 +1,51 @@
-import type { ShiftRequest, ShiftRequestStatus } from "@/types";
+import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import type { ShiftRequest } from "@/types";
 
-export const HISTORY_STATUSES: ShiftRequestStatus[] = [
-  "approved",
-  "rejected",
-  "cancelled",
-  "expired",
-];
+type HistoryRequest = Pick<ShiftRequest, "id" | "resolvedAt" | "createdAt">;
 
-type HistoryRequest = Pick<
-  ShiftRequest,
-  "status" | "requesterEmpId" | "targetEmpId" | "resolvedAt" | "createdAt"
->;
+export interface HistoryMonth<T extends HistoryRequest> {
+  /** "2026-11", the key the server counts months by. */
+  key: string;
+  label: string;
+  /** The whole month's count under the filters, however much has loaded. */
+  count: number;
+  requests: T[];
+}
 
-function involves(request: HistoryRequest, empIds: ReadonlySet<string>): boolean {
-  return (
-    empIds.has(request.requesterEmpId) ||
-    (request.targetEmpId != null && empIds.has(request.targetEmpId))
-  );
+function monthLabel(key: string): string {
+  const [year, month] = key.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /**
- * The decided requests the History tab lists, newest decision first. A
- * reviewer sees the organization's, narrowed by `people`; anyone else sees
- * only requests they made or were asked to take, whatever the server sent.
+ * The loaded history under one heading per month it was decided, in the
+ * order it arrived (newest decision first). A request with no decision time
+ * goes by when it was made.
  */
-export function filterRequestHistory<T extends HistoryRequest>(
+export function groupHistoryByMonth<T extends HistoryRequest>(
   requests: readonly T[],
-  options: {
-    status: ShiftRequestStatus | "all";
-    people: readonly string[];
-    viewerEmpId: string | null;
-    canReviewOrg: boolean;
-  },
-): T[] {
-  const people = new Set(options.canReviewOrg ? options.people : []);
-  const viewer = new Set(options.viewerEmpId ? [options.viewerEmpId] : []);
-
-  return requests
-    .filter((request) => HISTORY_STATUSES.includes(request.status))
-    .filter((request) => options.canReviewOrg || involves(request, viewer))
-    .filter((request) => options.status === "all" || request.status === options.status)
-    .filter((request) => people.size === 0 || involves(request, people))
-    .sort(
-      (left, right) =>
-        new Date(right.resolvedAt ?? right.createdAt).getTime() -
-        new Date(left.resolvedAt ?? left.createdAt).getTime(),
-    );
+  monthCounts: Readonly<Record<string, number>>,
+  timeZone: string,
+): HistoryMonth<T>[] {
+  const months: HistoryMonth<T>[] = [];
+  for (const request of requests) {
+    const key = getIsoDateInTimeZone(
+      new Date(request.resolvedAt ?? request.createdAt),
+      timeZone,
+    ).slice(0, 7);
+    let month = months.find((existing) => existing.key === key);
+    if (!month) {
+      month = { key, label: monthLabel(key), count: 0, requests: [] };
+      months.push(month);
+    }
+    month.requests.push(request);
+  }
+  for (const month of months) {
+    month.count = Math.max(monthCounts[month.key] ?? 0, month.requests.length);
+  }
+  return months;
 }
