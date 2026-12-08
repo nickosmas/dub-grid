@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:924efcba4953301d11b3433497494c1f0aa9d02439db8438bd92c53e627fa705",
+  "sourceDigest": "sha256:45309ae62761cf9a1aca71c004416bba1021715bdab298665738cc0eab2a106b",
   "webRoutes": [
     {
       "id": "web:/",
@@ -650,6 +650,17 @@
       }
     },
     {
+      "id": "mobile:screen:/(tabs)/requests/needs-you:all",
+      "routerPath": "/(tabs)/requests/needs-you",
+      "urlPattern": "/requests/needs-you",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/requests/needs-you.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/(tabs)/requests/open-shifts:all",
       "routerPath": "/(tabs)/requests/open-shifts",
       "urlPattern": "/requests/open-shifts",
@@ -669,6 +680,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/requests/team.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/requests/yours:all",
+      "routerPath": "/(tabs)/requests/yours",
+      "urlPattern": "/requests/yours",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/requests/yours.tsx"
       }
     },
     {
@@ -5680,6 +5702,16 @@
       "sha256": "26728ee0143e80dcd55ea61f2d9a1d524c492684adf83eead9941b908ef55f6d",
       "source": {
         "path": "supabase/migrations/162_platform_billing_off.sql"
+      }
+    },
+    {
+      "id": "migration:163_requests_use_org_today.sql",
+      "version": "163",
+      "name": "requests_use_org_today",
+      "file": "163_requests_use_org_today.sql",
+      "sha256": "d65eff521bf54ec77ce0b716f71dc1b6bfce7dc85f5d5b10b0532799cfc6a2c6",
+      "source": {
+        "path": "supabase/migrations/163_requests_use_org_today.sql"
       }
     }
   ],

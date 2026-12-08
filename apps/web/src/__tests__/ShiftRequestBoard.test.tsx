@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import type { ShiftRequestHistoryPage } from "@/features/schedule/client/api";
 import type { ShiftRequestDraftCell } from "@dubgrid/domain";
 import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 import ShiftRequestBoard from "@/components/ShiftRequestBoard";
@@ -13,12 +14,20 @@ const fetchShiftRequestDraftCells = vi.fn(
 const fetchShiftRequestWorkLimits = vi.fn(
   async (..._args: unknown[]): Promise<NamedRequestWorkLimitPerson[] | null> => [],
 );
-const fetchShiftRequests = vi.fn(async (..._args: unknown[]): Promise<ShiftRequest[]> => []);
+const emptyHistoryPage = (): ShiftRequestHistoryPage => ({
+  requests: [],
+  nextCursor: null,
+  counts: { all: 0, approved: 0, rejected: 0, cancelled: 0, expired: 0 },
+  monthCounts: {},
+});
+const fetchShiftRequestHistory = vi.fn(
+  async (..._args: unknown[]): Promise<ShiftRequestHistoryPage> => emptyHistoryPage(),
+);
 vi.mock("@/features/schedule/client/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/schedule/client/api")>()),
   fetchShiftRequestDraftCells: (...args: unknown[]) => fetchShiftRequestDraftCells(...args),
   fetchShiftRequestWorkLimits: (...args: unknown[]) => fetchShiftRequestWorkLimits(...args),
-  fetchShiftRequests: (...args: unknown[]) => fetchShiftRequests(...args),
+  fetchShiftRequestHistory: (...args: unknown[]) => fetchShiftRequestHistory(...args),
 }));
 
 function makeRequest(overrides: Partial<ShiftRequest> = {}): ShiftRequest {
@@ -74,6 +83,7 @@ function renderBoard({
   canViewAllRequests = false,
   isImpersonating = false,
   focusRequestId,
+  initialTab,
 }: {
   openPickups?: ShiftRequest[];
   myRequests?: ShiftRequest[];
@@ -84,6 +94,7 @@ function renderBoard({
   canViewAllRequests?: boolean;
   isImpersonating?: boolean;
   focusRequestId?: string;
+  initialTab?: "available" | "mine" | "approval" | "history";
 } = {}) {
   const onClaim = vi.fn();
   const onRespond = vi.fn();
@@ -109,6 +120,7 @@ function renderBoard({
       onClose={vi.fn()}
       assignmentNameMap={new Map()}
       focusRequestId={focusRequestId}
+      initialTab={initialTab}
     />,
     {
       wrapper: ({ children }) => (
@@ -124,13 +136,22 @@ function whatHappens() {
   return within(screen.getByRole("region", { name: "Keep in mind" }));
 }
 
+async function openDetails(user: ReturnType<typeof userEvent.setup>, index = 0) {
+  await user.click(screen.getAllByRole("button", { name: "Show details" })[index]);
+}
+
+function section(name: string) {
+  return within(screen.getByRole("region", { name }));
+}
+
 async function confirmDialogAction(user: ReturnType<typeof userEvent.setup>, label: string) {
   const buttons = screen.getAllByRole("button", { name: label });
   await user.click(buttons[buttons.length - 1]);
 }
 
 describe("ShiftRequestBoard", () => {
-  it("spells out shift and job names from segments instead of the grid abbreviation", () => {
+  it("spells out shift and job names from segments instead of the grid abbreviation", async () => {
+    const user = userEvent.setup();
     const request = makeRequest({
       requesterShiftLabel: "D RN",
       requesterSegments: [
@@ -145,6 +166,7 @@ describe("ShiftRequestBoard", () => {
       ],
     });
     renderBoard({ openPickups: [request] });
+    await openDetails(user);
 
     // The panel names the shift, with each job as its own pill, never the
     // grid abbreviation.
@@ -153,14 +175,17 @@ describe("ShiftRequestBoard", () => {
     expect(screen.queryByText(/D RN/)).not.toBeInTheDocument();
   });
 
-  it("falls back to the abbreviated label when a request has no resolvable segments", () => {
+  it("falls back to the abbreviated label when a request has no resolvable segments", async () => {
+    const user = userEvent.setup();
     const request = makeRequest({ requesterShiftLabel: "Day", requesterSegments: [] });
     renderBoard({ openPickups: [request] });
+    await openDetails(user);
 
     expect(screen.getByText("Day")).toBeInTheDocument();
   });
 
-  it("falls back to the abbreviated label when segments came back without names", () => {
+  it("falls back to the abbreviated label when segments came back without names", async () => {
+    const user = userEvent.setup();
     const request = makeRequest({
       requesterShiftLabel: "D · M",
       requesterSegments: [
@@ -175,6 +200,7 @@ describe("ShiftRequestBoard", () => {
       ],
     });
     renderBoard({ openPickups: [request] });
+    await openDetails(user);
 
     expect(screen.getByText("D · M")).toBeInTheDocument();
     expect(screen.queryByText("?")).not.toBeInTheDocument();
@@ -253,7 +279,9 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "emp-2",
     });
 
-    await user.click(screen.getByRole("tab", { name: /my requests/i }));
+    // A swap aimed at you waits on your answer, so it leads, answerable
+    // from its row.
+    expect(section("Needs you").getByText("Alice Smith ↔ You")).toBeInTheDocument();
     expect(
       screen
         .getAllByRole("button")
@@ -285,15 +313,15 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "manager-1",
     });
 
-    await user.click(screen.getByRole("tab", { name: /to approve/i }));
     expect(
       screen
         .getAllByRole("button")
         .map((button) => button.textContent)
         .filter((label) => label === "Approve" || label === "Reject"),
     ).toEqual(["Reject", "Approve"]);
-    // The one note field serves both decisions: typed once, it rides along
-    // with whichever button is pressed, and clears after the decision lands.
+    // The note waits in the row's details; typed once, it rides along with
+    // whichever button on the row is pressed, and clears after the decision.
+    await openDetails(user);
     await user.type(
       screen.getByPlaceholderText(/^Note to .*\? \(Optional\)$/),
       "Thanks for asking",
@@ -321,7 +349,6 @@ describe("ShiftRequestBoard", () => {
         canApprove: true,
         currentEmpId: "manager-1",
       });
-      await user.click(screen.getByRole("tab", { name: /to approve/i }));
       await user.click(screen.getByRole("button", { name: "Approve" }));
       return { user, ...handlers };
     }
@@ -387,8 +414,7 @@ describe("ShiftRequestBoard", () => {
     });
   });
 
-  it("shows open requests in the approval queue for approvers", async () => {
-    const user = userEvent.setup();
+  it("lists what waits on a teammate under Team requests for approvers", () => {
     const request = makeRequest({
       id: "swap-open-1",
       type: "swap",
@@ -406,15 +432,13 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "manager-1",
     });
 
-    await user.click(screen.getByRole("tab", { name: /to approve/i }));
-
-    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
-    expect(screen.getByText("Swap request")).toBeInTheDocument();
+    const team = section("Team requests");
+    expect(team.getByText("Alice Smith ↔ Bob Jones")).toBeInTheDocument();
+    expect(team.getByText("Waiting for Bob to respond")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 
-  it("leaves a manager's own requests out of To approve: they're in My requests", async () => {
-    const user = userEvent.setup();
+  it("puts what waits on a manager first and their own requests next", () => {
     const own = makeRequest({
       id: "own-cover",
       type: "pickup",
@@ -432,28 +456,54 @@ describe("ShiftRequestBoard", () => {
       requesterName: "Cara Lee",
       targetEmpId: "manager-1",
       targetName: "Max Manager",
+      targetShiftDate: "2026-04-15",
     });
     const teammates = makeRequest({ id: "teammates", status: "pending_approval" });
 
     renderBoard({
       approvalQueue: [own, asked, teammates],
+      myRequests: [own, asked],
       canApprove: true,
       currentEmpId: "manager-1",
     });
 
-    await user.click(screen.getByRole("tab", { name: /to approve/i }));
-
-    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
-    expect(screen.queryByText("Max Manager")).not.toBeInTheDocument();
-    expect(screen.queryByText("Cara Lee")).not.toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Needs you", "Your requests"]);
+    // Soonest shift first: the swap's earlier shift is Apr 15.
+    const needsYou = section("Needs you").getAllByRole("listitem");
+    expect(needsYou.map((item) => item.getAttribute("data-request-id"))).toEqual([
+      "asked-of-me",
+      "teammates",
+    ]);
+    expect(section("Your requests").getByText("You → Bob Jones")).toBeInTheDocument();
   });
 
-  it("shows the full request queue for schedule editors without approval permission", async () => {
-    const user = userEvent.setup();
+  it("never offers an approver Approve on their own request", () => {
+    const own = makeRequest({
+      id: "own-calloff",
+      type: "calloff",
+      status: "pending_approval",
+      requesterEmpId: "manager-1",
+      requesterName: "Max Manager",
+    });
+
+    renderBoard({
+      approvalQueue: [own],
+      myRequests: [own],
+      canApprove: true,
+      currentEmpId: "manager-1",
+    });
+
+    expect(section("Your requests").getByText("Waiting for a manager")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs you" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+
+  it("shows the team's requests to schedule editors without approval permission", () => {
     const request = makeRequest({
       id: "swap-open-2",
       type: "swap",
-      status: "open",
+      status: "pending_approval",
       targetEmpId: "emp-9",
       targetName: "Bob Jones",
       targetShiftDate: "2026-04-17",
@@ -468,63 +518,91 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "editor-1",
     });
 
-    await user.click(screen.getByRole("tab", { name: /all requests/i }));
-
-    expect(screen.getByText("Alice Smith")).toBeInTheDocument();
-    expect(screen.getByText("Swap request")).toBeInTheDocument();
+    expect(section("Team requests").getByText("Waiting for a manager")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 
-  it("tells someone with no requests how to start one", async () => {
-    const user = userEvent.setup();
+  it("never shows Team requests to staff", () => {
+    renderBoard({
+      pendingApproval: [makeRequest({ id: "other", status: "pending_approval" })],
+      currentEmpId: "emp-2",
+    });
+
+    expect(screen.queryByRole("region", { name: "Team requests" })).not.toBeInTheDocument();
+  });
+
+  it("tells someone with no requests how to start one", () => {
     renderBoard({ currentEmpId: "emp-2" });
 
-    await user.click(screen.getByRole("tab", { name: /my requests/i }));
-
-    expect(screen.getByText("No requests yet")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Requests" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("No active requests")).toBeInTheDocument();
     expect(
       screen.getByText("Open one of your shifts on the schedule to offer, swap or call it off."),
     ).toBeInTheDocument();
   });
 
-  it("gives staff a history of their own decided requests, with the outcome and note", async () => {
+  it("gives staff a page of their decided requests that opens to the outcome and note", async () => {
     const user = userEvent.setup();
-    fetchShiftRequests.mockResolvedValueOnce([
-      makeRequest({
-        id: "mine-rejected",
-        type: "calloff",
-        status: "rejected",
-        requesterEmpId: "emp-2",
-        requesterName: "Me Myself",
-        adminNote: "We're short that day",
-        resolvedAt: "2026-04-15T09:00:00.000Z",
-      }),
-      makeRequest({
-        id: "someone-elses",
-        status: "approved",
-        requesterEmpId: "emp-7",
-        requesterName: "Other Person",
-        resolvedAt: "2026-04-15T09:00:00.000Z",
-      }),
-    ]);
+    fetchShiftRequestHistory.mockResolvedValueOnce({
+      requests: [
+        makeRequest({
+          id: "mine-rejected",
+          type: "calloff",
+          status: "rejected",
+          requesterEmpId: "emp-2",
+          requesterName: "Me Myself",
+          adminNote: "We're short that day",
+          resolvedAt: "2026-04-15T09:00:00.000Z",
+        }),
+      ],
+      nextCursor: null,
+      counts: { all: 1, approved: 0, rejected: 1, cancelled: 0, expired: 0 },
+      monthCounts: { "2026-04": 1 },
+    });
     renderBoard({ currentEmpId: "emp-2" });
 
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
-    expect(await screen.findByText("Manager note: We're short that day")).toBeInTheDocument();
-    expect(screen.getAllByText(/Rejected/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Other Person/)).not.toBeInTheDocument();
-    // Only a reviewer can look up other people.
+    const row = await screen.findByRole("button", { name: /Call-off · Rejected/ });
+    expect(screen.getByRole("heading", { name: "April 2026" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1")).toBeInTheDocument();
+    expect(screen.getByText("That's everything for these filters.")).toBeInTheDocument();
+    expect(screen.queryByText("Manager note: We're short that day")).not.toBeInTheDocument();
+
+    await user.click(row);
+
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Manager note: We're short that day")).toBeInTheDocument();
+    // Only a reviewer can look up other people; the server scopes staff.
     expect(screen.queryByRole("button", { name: "Staff" })).not.toBeInTheDocument();
-    expect(fetchShiftRequests).toHaveBeenLastCalledWith(
+    expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
       "org-1",
       expect.any(Map),
-      expect.objectContaining({ status: ["approved", "rejected", "cancelled", "expired"] }),
+      { timeZone: expect.any(String) },
+      null,
     );
-    // Every decided request, whenever it was, until a date range narrows it.
-    const options = fetchShiftRequests.mock.lastCall?.[2] as Record<string, unknown>;
-    expect(options).not.toHaveProperty("startDate");
-    expect(options).not.toHaveProperty("endDate");
+  });
+
+  it("asks the server for the outcome picked and keeps History's tab without a count", async () => {
+    const user = userEvent.setup();
+    fetchShiftRequestHistory.mockResolvedValue({
+      ...emptyHistoryPage(),
+      counts: { all: 1284, approved: 912, rejected: 118, cancelled: 97, expired: 157 },
+    });
+    renderBoard({ canApprove: true });
+
+    await user.click(screen.getByRole("tab", { name: /history/i }));
+    await user.click(await screen.findByRole("button", { name: /^Rejected/ }));
+
+    expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
+    expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
+      "org-1",
+      expect.any(Map),
+      expect.objectContaining({ outcome: "rejected" }),
+      null,
+    );
+    expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("1284");
+    fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
   });
 
   it("keeps the person filter on a reviewer's history", async () => {
@@ -536,7 +614,7 @@ describe("ShiftRequestBoard", () => {
     expect(screen.getByRole("button", { name: "Staff" })).toBeInTheDocument();
   });
 
-  it("lets a requester cancel their own open request", async () => {
+  it("lets a requester cancel their own open request from its details", async () => {
     const user = userEvent.setup();
     const request = makeRequest({
       id: "mine-1",
@@ -547,37 +625,56 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "emp-2",
     });
 
-    await user.click(screen.getByRole("tab", { name: /my requests/i }));
+    expect(
+      section("Your requests").getByText("Waiting for someone to pick it up"),
+    ).toBeInTheDocument();
+    await openDetails(user);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await confirmDialogAction(user, "Cancel request");
 
     expect(onCancel).toHaveBeenCalledWith("mine-1", "emp-2", undefined);
   });
 
-  it("groups the approval queue by what each request waits on", async () => {
+  it("opens a section's whole list by day, narrows it by type, and shows more", async () => {
     const user = userEvent.setup();
-    const calloff = makeRequest({ id: "co-1", type: "calloff", status: "pending_approval" });
-    const pickup = makeRequest({ id: "pu-1", type: "pickup", status: "open" });
-    const swap = makeRequest({
-      id: "sw-1",
-      type: "swap",
-      status: "open",
-      targetEmpId: "emp-9",
-      targetName: "Bob Jones",
-      targetShiftDate: "2026-04-17",
-      targetAssignmentDefinitionIds: [2],
-      targetShiftLabel: "Night",
+    const pending = Array.from({ length: 30 }, (_, index) =>
+      makeRequest({
+        id: `p-${String(index).padStart(2, "0")}`,
+        type: index % 3 === 0 ? "calloff" : "pickup",
+        status: "pending_approval",
+        requesterShiftDate: index < 20 ? "2026-04-16" : "2026-04-17",
+      }),
+    );
+    renderBoard({ approvalQueue: pending, canApprove: true, currentEmpId: "m-1" });
+
+    // The overview shows five of them and offers the rest.
+    expect(section("Needs you").getAllByRole("listitem")).toHaveLength(5);
+    await user.click(screen.getByRole("button", { name: "See all needs you" }));
+
+    expect(screen.getByRole("heading", { level: 3, name: /Needs you/ })).toHaveTextContent("30");
+    expect(screen.getByRole("heading", { level: 4, name: "Thu, Apr 16" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(screen.getByText("Showing 30 of 30")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Call-offs/ }));
+    expect(screen.getByText("Showing 10 of 10")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Requests" }));
+    expect(screen.getByRole("button", { name: "See all needs you" })).toBeInTheDocument();
+  });
+
+  it("lands an old To approve link on Needs you's whole list", () => {
+    renderBoard({
+      approvalQueue: [makeRequest({ status: "pending_approval" })],
+      canApprove: true,
+      currentEmpId: "m-1",
+      initialTab: "approval",
     });
 
-    renderBoard({ approvalQueue: [swap, pickup, calloff], canApprove: true, currentEmpId: "m-1" });
-    await user.click(screen.getByRole("tab", { name: /to approve/i }));
-
-    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Pending approval1", "Pickups1", "Waiting on a teammate1"]);
-    const swapColumn = screen.getByRole("region", { name: /waiting on a teammate/i });
-    expect(swapColumn).toHaveTextContent("Waiting for Bob to respond");
-    expect(swapColumn).toHaveTextContent("Cancel request");
-    expect(screen.getByRole("region", { name: /pending approval/i })).toHaveTextContent("Approve");
+    expect(screen.getByRole("button", { name: "Requests" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1")).toBeInTheDocument();
   });
 
   it("lets a manager withdraw a swap its recipient has not answered, with a caution", async () => {
@@ -598,8 +695,8 @@ describe("ShiftRequestBoard", () => {
       currentEmpId: "manager-1",
     });
 
-    await user.click(screen.getByRole("tab", { name: /to approve/i }));
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    await openDetails(user);
     // The note goes to both people; it is optional and travels with the cancel.
     await user.type(
       screen.getByLabelText("Note to Alice and Bob? (Optional)"),
@@ -619,7 +716,7 @@ describe("ShiftRequestBoard", () => {
     expect(onCancel).toHaveBeenCalledWith("sw-2", "emp-1", "Covered another way");
   });
 
-  it("opens on My requests with the request from a shift marked", () => {
+  it("opens with the request from a shift marked and its details open", () => {
     const shown = makeRequest({ id: "mine-1", requesterEmpId: "emp-2" });
     const other = makeRequest({ id: "mine-2", requesterEmpId: "emp-2" });
     renderBoard({
@@ -629,12 +726,25 @@ describe("ShiftRequestBoard", () => {
       focusRequestId: "mine-1",
     });
 
-    expect(screen.getByRole("tab", { name: /my requests/i })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: "Requests" })).toHaveAttribute("aria-selected", "true");
     const marked = document.querySelectorAll('[aria-current="true"]');
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveAttribute("data-request-id", "mine-1");
+    expect(
+      within(marked[0] as HTMLElement).getAllByRole("button", { name: "Hide details" }),
+    ).toHaveLength(1);
+  });
+
+  it("opens a marked request in its section's whole list when the overview cuts it off", () => {
+    const open = Array.from({ length: 6 }, (_, index) =>
+      makeRequest({ id: `open-${index}`, requesterShiftDate: `2026-04-1${index}` }),
+    );
+    renderBoard({ openPickups: open, currentEmpId: "emp-2", focusRequestId: "open-5" });
+
+    expect(screen.getByRole("heading", { level: 3, name: /Open shifts/ })).toBeInTheDocument();
+    expect(document.querySelector('[aria-current="true"]')).toHaveAttribute(
+      "data-request-id",
+      "open-5",
+    );
   });
 });

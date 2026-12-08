@@ -18,6 +18,7 @@ import {
   fetchHiddenStaffIds,
   requireOrgPermissions,
   resolveEffectiveOrgId,
+  type AuthorizedOrgRequest,
 } from "@/app/api/shared/permissions";
 import { withoutHiddenRequests } from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
@@ -34,6 +35,16 @@ import { apiErrorResponse } from "@/lib/error-handling";
 import logger from "@/lib/logger";
 import type { ShiftRequestStatus, ShiftRequestType } from "@/types";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import {
+  DECIDED_STATUSES,
+  HISTORY_PAGE_SIZE,
+  hiddenStaffList,
+  historyCursorClause,
+  historyMonthKey,
+  historyMonthRange,
+  isValidTimeZone,
+  type DecidedStatus,
+} from "./history";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +70,21 @@ const requestSchema = z
       empId: z.guid().optional(),
       startDate: z.string().date().optional(),
       endDate: z.string().date().optional(),
+    }),
+    z.object({
+      action: z.literal("fetchShiftRequestHistory"),
+      orgId: z.guid(),
+      assignmentLabels: mapEntrySchema,
+      outcome: z.enum(DECIDED_STATUSES).optional(),
+      type: shiftRequestTypeSchema.optional(),
+      people: z.array(z.guid()).max(200).optional(),
+      startDate: z.string().date().optional(),
+      endDate: z.string().date().optional(),
+      timeZone: z.string().min(1).max(64).refine(isValidTimeZone),
+      cursor: z
+        .object({ resolvedAt: z.string().max(40).nullable(), id: z.guid() })
+        .nullable()
+        .optional(),
     }),
     z.object({
       action: z.literal("createShiftRequest"),
@@ -177,6 +203,132 @@ async function fetchActorEmployeeId(
     throw error;
   }
   return (data?.id as string | undefined) ?? null;
+}
+
+const REQUEST_SELECT = `*,
+  requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
+  target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`;
+
+type RequestRow = Record<string, unknown> & {
+  requester_emp_id: string;
+  target_emp_id: string | null;
+};
+
+type ReaderAuth = AuthorizedOrgRequest;
+
+function canReadRequests(permissions: AuthorizedOrgRequest["permissions"]): boolean {
+  return permissions.isGridmaster || permissions.isSuperAdmin || permissions.canViewSchedule;
+}
+
+/**
+ * Reviewing requests across the org is a management capability. Everyone else
+ * is scoped server-side rather than trusting the caller to pass `empId`, which
+ * no client actually did: a staff session was receiving every pending call-off
+ * in the organisation, absence type included, and only the board's tab gating
+ * kept it off screen.
+ */
+async function resolveRequestScope(auth: ReaderAuth) {
+  const canReviewEveryRequest =
+    auth.permissions.isGridmaster ||
+    auth.permissions.isSuperAdmin ||
+    auth.permissions.canManageEmployees ||
+    auth.permissions.canApproveShiftRequests ||
+    auth.permissions.canEditShifts;
+  const actorEmployeeId = canReviewEveryRequest
+    ? null
+    : await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, auth.orgId);
+  return { canReviewEveryRequest, actorEmployeeId };
+}
+
+/**
+ * Requests whose requester or target shift date falls in the range, with the
+ * same semantics as mobile's fetchMobileShiftRequestRows date filter
+ * (packages/data-access/src/mobile.ts), so a caller that scopes by date (the
+ * dashboard) gets the same request set on both platforms.
+ */
+function shiftDateRangeClause(startDate?: string, endDate?: string): string {
+  const forColumn = (column: "requester_shift_date" | "target_shift_date") => {
+    const clauses: string[] = [];
+    if (startDate) {
+      assertSafeFilterValue(startDate, "startDate");
+      clauses.push(`${column}.gte.${startDate}`);
+    }
+    if (endDate) {
+      assertSafeFilterValue(endDate, "endDate");
+      clauses.push(`${column}.lte.${endDate}`);
+    }
+    return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
+  };
+  return [forColumn("requester_shift_date"), forColumn("target_shift_date")].join(",");
+}
+
+function emptyOutcomeCounts(): Record<DecidedStatus | "all", number> {
+  return { all: 0, approved: 0, rejected: 0, cancelled: 0, expired: 0 };
+}
+
+async function loadRequestMapping(auth: ReaderAuth, assignmentLabels: Array<[number, string]>) {
+  const [{ assignmentIdByPair, segmentCompatibility }, absenceMask] = await Promise.all([
+    fetchSegmentResolutionMaps(auth.serviceClient, auth.orgId),
+    resolveAbsenceNameMask(auth.serviceClient, auth.orgId, {
+      showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
+      userId: auth.actor.id,
+    }),
+  ]);
+  return {
+    assignmentLabelMap: new Map<number, string>(assignmentLabels),
+    assignmentIdByPair,
+    segmentCompatibility,
+    absenceMask,
+  };
+}
+
+function toShiftRequest(row: RequestRow, mapping: Awaited<ReturnType<typeof loadRequestMapping>>) {
+  const { absenceMask } = mapping;
+  const requester = row.requester as { first_name: string; last_name: string } | null;
+  const target = row.target as { first_name: string; last_name: string } | null;
+  const mapped: DbShiftRequest = {
+    id: row.id as string,
+    org_id: row.org_id as string,
+    type: row.type as ShiftRequestType,
+    status: row.status as ShiftRequestStatus,
+    requester_emp_id: row.requester_emp_id,
+    requester_shift_date: row.requester_shift_date as string,
+    requester_state: maskCellStateAbsence(
+      absenceMask,
+      row.requester_emp_id,
+      row.requester_state as DbShiftRequest["requester_state"],
+    ),
+    target_emp_id: row.target_emp_id ?? null,
+    target_shift_date: (row.target_shift_date as string | null) ?? null,
+    target_state:
+      maskCellStateAbsence(
+        absenceMask,
+        row.target_emp_id,
+        row.target_state as DbShiftRequest["target_state"] | null,
+      ) ?? null,
+    // A call-off's absence is the requester's.
+    absence_type_id:
+      absenceMask?.absenceTypeId(row.requester_emp_id, row.absence_type_id as number | null) ??
+      (row.absence_type_id as number | null) ??
+      null,
+    parent_request_id: (row.parent_request_id as string | null) ?? null,
+    admin_user_id: (row.admin_user_id as string | null) ?? null,
+    admin_note: (row.admin_note as string | null) ?? null,
+    expires_at: row.expires_at as string,
+    resolved_at: (row.resolved_at as string | null) ?? null,
+    created_at: row.created_at as string,
+    updated_at: row.updated_at as string,
+    requester_first_name: requester?.first_name,
+    requester_last_name: requester?.last_name,
+    target_first_name: target?.first_name ?? null,
+    target_last_name: target?.last_name ?? null,
+  };
+  return rowToShiftRequest(
+    mapped,
+    mapping.assignmentLabelMap,
+    mapping.segmentCompatibility,
+    mapping.assignmentIdByPair,
+  );
 }
 
 async function requireEmployeeAction(
@@ -305,41 +457,16 @@ export async function POST(req: NextRequest) {
   try {
     switch (data.action) {
       case "fetchShiftRequests": {
-        const auth = await requireOrgPermissions(
-          req,
-          data.orgId,
-          (permissions) =>
-            permissions.isGridmaster || permissions.isSuperAdmin || permissions.canViewSchedule,
-        );
+        const auth = await requireOrgPermissions(req, data.orgId, canReadRequests);
         if ("response" in auth) {
           return auth.response;
         }
 
-        // Reviewing requests across the org is a management capability. Everyone
-        // else is scoped server-side rather than trusting the caller to pass
-        // `empId`, which no client actually did: a staff session was receiving
-        // every pending call-off in the organisation, absence type included, and
-        // only the board's tab gating kept it off screen.
-        const canReviewEveryRequest =
-          auth.permissions.isGridmaster ||
-          auth.permissions.isSuperAdmin ||
-          auth.permissions.canManageEmployees ||
-          auth.permissions.canApproveShiftRequests ||
-          auth.permissions.canEditShifts;
-
-        const actorEmployeeId = canReviewEveryRequest
-          ? null
-          : await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, auth.orgId);
+        const { canReviewEveryRequest, actorEmployeeId } = await resolveRequestScope(auth);
 
         const buildQuery = () => {
           let query = orgDb(auth.serviceClient, auth.orgId)
-            .query("shift_requests", (rows) =>
-              rows.select(
-                `*,
-               requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
-               target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
-              ),
-            )
+            .query("shift_requests", (rows) => rows.select(REQUEST_SELECT))
             .order("created_at", { ascending: false })
             .order("id", { ascending: false });
           if (!canReviewEveryRequest) {
@@ -367,28 +494,7 @@ export async function POST(req: NextRequest) {
             query = query.or(`requester_emp_id.eq.${data.empId},target_emp_id.eq.${data.empId}`);
           }
           if (data.startDate || data.endDate) {
-            // Matches requester OR target shift date falling in range — same
-            // semantics as mobile's fetchMobileShiftRequestRows date filter
-            // (packages/data-access/src/mobile.ts), so a caller that scopes by
-            // date (the dashboard) gets the same request set on both platforms.
-            const buildDateClauses = (column: "requester_shift_date" | "target_shift_date") => {
-              const clauses: string[] = [];
-              if (data.startDate) {
-                assertSafeFilterValue(data.startDate, "startDate");
-                clauses.push(`${column}.gte.${data.startDate}`);
-              }
-              if (data.endDate) {
-                assertSafeFilterValue(data.endDate, "endDate");
-                clauses.push(`${column}.lte.${data.endDate}`);
-              }
-              return clauses.length === 1 ? clauses[0] : `and(${clauses.join(",")})`;
-            };
-            query = query.or(
-              [
-                buildDateClauses("requester_shift_date"),
-                buildDateClauses("target_shift_date"),
-              ].join(","),
-            );
+            query = query.or(shiftDateRangeClause(data.startDate, data.endDate));
           }
 
           return query;
@@ -396,83 +502,141 @@ export async function POST(req: NextRequest) {
 
         // PostgREST stops at its row cap without an error, so a long history
         // came back cut short; paging reads all of it.
-        const rows = await fetchAllRows((from, to) => buildQuery().range(from, to));
-
-        const assignmentLabelMap = new Map<number, string>(data.assignmentLabels);
-        const [{ assignmentIdByPair, segmentCompatibility }, hiddenStaffIds, absenceMask] =
-          await Promise.all([
-            fetchSegmentResolutionMaps(auth.serviceClient, data.orgId),
-            fetchHiddenStaffIds(auth),
-            resolveAbsenceNameMask(auth.serviceClient, data.orgId, {
-              showAbsenceNames: auth.scheduleVisibility.showAbsenceNames,
-              userId: auth.actor.id,
-            }),
-          ]);
-        const visibleRows = withoutHiddenRequests(
-          (rows ?? []) as Array<
-            Record<string, unknown> & { requester_emp_id: string; target_emp_id: string | null }
-          >,
-          hiddenStaffIds,
-        );
+        const [rows, hiddenStaffIds, mapping] = await Promise.all([
+          fetchAllRows((from, to) => buildQuery().range(from, to)),
+          fetchHiddenStaffIds(auth),
+          loadRequestMapping(auth, data.assignmentLabels),
+        ]);
+        const visibleRows = withoutHiddenRequests((rows ?? []) as RequestRow[], hiddenStaffIds);
 
         return NextResponse.json({
-          requests: visibleRows.map((row) => {
-            const requester = row.requester as {
-              first_name: string;
-              last_name: string;
-            } | null;
-            const target = row.target as {
-              first_name: string;
-              last_name: string;
-            } | null;
-            const mapped: DbShiftRequest = {
-              id: row.id as string,
-              org_id: row.org_id as string,
-              type: row.type as ShiftRequestType,
-              status: row.status as ShiftRequestStatus,
-              requester_emp_id: row.requester_emp_id as string,
-              requester_shift_date: row.requester_shift_date as string,
-              requester_state: maskCellStateAbsence(
-                absenceMask,
-                row.requester_emp_id,
-                row.requester_state as DbShiftRequest["requester_state"],
-              ),
-              target_emp_id: (row.target_emp_id as string | null) ?? null,
-              target_shift_date: (row.target_shift_date as string | null) ?? null,
-              target_state:
-                maskCellStateAbsence(
-                  absenceMask,
-                  row.target_emp_id,
-                  row.target_state as DbShiftRequest["target_state"] | null,
-                ) ?? null,
-              // A call-off's absence is the requester's.
-              absence_type_id:
-                absenceMask?.absenceTypeId(
-                  row.requester_emp_id,
-                  row.absence_type_id as number | null,
-                ) ??
-                (row.absence_type_id as number | null) ??
-                null,
-              parent_request_id: (row.parent_request_id as string | null) ?? null,
-              admin_user_id: (row.admin_user_id as string | null) ?? null,
-              admin_note: (row.admin_note as string | null) ?? null,
-              expires_at: row.expires_at as string,
-              resolved_at: (row.resolved_at as string | null) ?? null,
-              created_at: row.created_at as string,
-              updated_at: row.updated_at as string,
-              requester_first_name: requester?.first_name,
-              requester_last_name: requester?.last_name,
-              target_first_name: target?.first_name ?? null,
-              target_last_name: target?.last_name ?? null,
-            };
+          requests: visibleRows.map((row) => toShiftRequest(row, mapping)),
+        });
+      }
 
-            return rowToShiftRequest(
-              mapped,
-              assignmentLabelMap,
-              segmentCompatibility,
-              assignmentIdByPair,
+      case "fetchShiftRequestHistory": {
+        const auth = await requireOrgPermissions(req, data.orgId, canReadRequests);
+        if ("response" in auth) {
+          return auth.response;
+        }
+
+        const { canReviewEveryRequest, actorEmployeeId } = await resolveRequestScope(auth);
+        // Someone who can't review the organization's requests and has no
+        // employee record here has no history of their own to read.
+        if (!canReviewEveryRequest && !actorEmployeeId) {
+          return NextResponse.json({
+            requests: [],
+            nextCursor: null,
+            counts: data.cursor ? null : emptyOutcomeCounts(),
+            monthCounts: {},
+          });
+        }
+
+        const hiddenStaffIds = await fetchHiddenStaffIds(auth);
+        const hidden = hiddenStaffList(hiddenStaffIds);
+
+        const db = orgDb(auth.serviceClient, auth.orgId);
+        // The embeds are mapped by hand, so neither builder needs to parse its
+        // select, and both share one type the filters below can take.
+        const pageRows = () =>
+          db.query("shift_requests", (rows) => rows.select(REQUEST_SELECT as string));
+        const countRows = () =>
+          db.query("shift_requests", (rows) =>
+            rows.select("id" as string, { count: "exact", head: true }),
+          );
+        type HistoryQuery = ReturnType<typeof pageRows>;
+
+        // Every filter is in the query, so a page, the outcome counts and the
+        // month counts all describe the same set of requests.
+        const filtered = (query: HistoryQuery): HistoryQuery => {
+          let next = query;
+          if (actorEmployeeId && !canReviewEveryRequest) {
+            assertSafeFilterValue(actorEmployeeId, "actorEmployeeId");
+            next = next.or(
+              `requester_emp_id.eq.${actorEmployeeId},target_emp_id.eq.${actorEmployeeId}`,
             );
-          }),
+          }
+          if (hidden) {
+            next = next.not("requester_emp_id", "in", hidden);
+            next = next.or(`target_emp_id.is.null,target_emp_id.not.in.${hidden}`);
+          }
+          if (data.type) next = next.eq("type", data.type);
+          if (data.people?.length) {
+            const people = `(${data.people.join(",")})`;
+            next = next.or(`requester_emp_id.in.${people},target_emp_id.in.${people}`);
+          }
+          if (data.startDate || data.endDate) {
+            next = next.or(shiftDateRangeClause(data.startDate, data.endDate));
+          }
+          return next;
+        };
+        const withOutcome = (query: HistoryQuery): HistoryQuery =>
+          data.outcome
+            ? query.eq("status", data.outcome)
+            : query.in("status", [...DECIDED_STATUSES]);
+
+        let pageQuery = withOutcome(filtered(pageRows()))
+          .order("resolved_at", { ascending: false, nullsFirst: false })
+          .order("id", { ascending: false });
+        if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor));
+
+        // The outcome counts belong to the filters, not the page, so only the
+        // first page reads them.
+        const countOutcome = async (status: DecidedStatus) => {
+          const { count, error } = await filtered(countRows()).eq("status", status);
+          if (error) throw error;
+          return [status, count ?? 0] as const;
+        };
+        const [pageResult, outcomeCounts, mapping] = await Promise.all([
+          pageQuery.range(0, HISTORY_PAGE_SIZE),
+          data.cursor ? Promise.resolve(null) : Promise.all(DECIDED_STATUSES.map(countOutcome)),
+          loadRequestMapping(auth, data.assignmentLabels),
+        ]);
+        if (pageResult.error) throw pageResult.error;
+
+        const fetched = (pageResult.data ?? []) as unknown as RequestRow[];
+        const shown = fetched.slice(0, HISTORY_PAGE_SIZE);
+        const last = shown[shown.length - 1];
+        const nextCursor =
+          fetched.length > HISTORY_PAGE_SIZE && last
+            ? { resolvedAt: (last.resolved_at as string | null) ?? null, id: last.id as string }
+            : null;
+
+        // A month header counts the whole month, however much of it has loaded.
+        const months = [
+          ...new Set(
+            shown.flatMap((row) =>
+              row.resolved_at ? [historyMonthKey(row.resolved_at as string, data.timeZone)] : [],
+            ),
+          ),
+        ];
+        const monthCounts = Object.fromEntries(
+          await Promise.all(
+            months.map(async (month) => {
+              const { start, end } = historyMonthRange(month, data.timeZone);
+              const { count, error } = await withOutcome(filtered(countRows()))
+                .gte("resolved_at", start)
+                .lt("resolved_at", end);
+              if (error) throw error;
+              return [month, count ?? 0] as const;
+            }),
+          ),
+        );
+
+        let counts: Record<DecidedStatus | "all", number> | null = null;
+        if (outcomeCounts) {
+          const byStatus = Object.fromEntries(outcomeCounts) as Record<DecidedStatus, number>;
+          counts = {
+            ...byStatus,
+            all: DECIDED_STATUSES.reduce((sum, status) => sum + byStatus[status], 0),
+          };
+        }
+
+        return NextResponse.json({
+          requests: shown.map((row) => toShiftRequest(row, mapping)),
+          nextCursor,
+          counts,
+          monthCounts,
         });
       }
 
