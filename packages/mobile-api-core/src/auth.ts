@@ -607,16 +607,31 @@ export async function resolveMobileAuthContext<
   };
 }
 
+/**
+ * Starts the organization lookup a sign-in needs, so the route can run it
+ * beside its rate-limit check; a refusal still answers where it's awaited.
+ */
+export function startMobileOrganizationLookup(
+  serviceClient: SupabaseClient,
+  slug: string,
+): Promise<MobileOrganizationLookup> {
+  return startEarly(() => requireMobileOrganization(serviceClient, slug));
+}
+
 export async function loginMobileUser(
   serviceClient: SupabaseClient,
   sessionClient: SupabaseClient,
   input: MobileAuthLoginBody,
-  deps: { loadPlatformBillingPolicy?: () => Promise<BillingPolicy> } = {},
+  deps: {
+    loadPlatformBillingPolicy?: () => Promise<BillingPolicy>;
+    organization?: Promise<MobileOrganizationLookup>;
+  } = {},
 ): Promise<MobileAuthLoginResponse> {
   // Started first and awaited where it was always used, so a refusal before
   // then still answers first.
   const billingPolicy = startEarly(async () => deps.loadPlatformBillingPolicy?.());
-  const organization = await requireMobileOrganization(serviceClient, input.orgSlug);
+  const organization = await (deps.organization ??
+    requireMobileOrganization(serviceClient, input.orgSlug));
   const { session, user, mfaFactor } = await signInMobileUser(sessionClient, input);
 
   // Both run on the new session, awaited in the order they always refused in.
@@ -657,8 +672,13 @@ export async function loginMobileUser(
   // credential login (not automatic reconciliation like switchMobileOrgIfNeeded),
   // so it is a safe activation point. The RPC self-gates to super_admins and is
   // idempotent; we still guard on role to skip a needless call for members, and
-  // never let a failure block sign-in.
-  if (targetMembership.org_role === "super_admin") {
+  // never let a failure block sign-in. It only acts on a trial that hasn't
+  // started, so a login that can see it already has asks nothing.
+  if (
+    targetMembership.org_role === "super_admin" &&
+    organization.subscriptionStatus === "trialing" &&
+    organization.trialEndsAt == null
+  ) {
     const trialResult = await sessionClient.rpc("start_trial_for_org", {
       p_org_id: organization.id,
     });
