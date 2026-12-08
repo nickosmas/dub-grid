@@ -20,11 +20,15 @@ import {
   buildShiftMapSegmentsForKey,
 } from "@/lib/schedule-logic";
 import {
+  addDaysToIsoDate,
   assembleDashboardCoverage,
   classifyOpenShiftUrgency,
+  getIsoDateInTimeZone,
+  getScheduleWeekStartDate,
   computeShiftSegmentHours,
   type ShiftDay,
   hasShiftStartedAtTimeRanges,
+  parseLocalDateKey,
   type CoverageDatedNeedLike,
   type CoverageTotals,
 } from "@dubgrid/schedule-core";
@@ -209,16 +213,10 @@ export function computeEmployeeWeeklyHours(
   categoryById?: Map<number, ShiftCategory>,
   timeZone?: string | null,
 ): EmployeeHours {
-  const dailyHours: Record<string, number> = {};
-  let totalHours = 0;
-
-  for (const dateKey of weekDateKeys) {
+  const hoursOn = (dateKey: string): number => {
     const entry = shifts[`${empId}_${dateKey}`];
-    if (!entry || entry.isDelete || entry.assignmentIds.length === 0) {
-      dailyHours[dateKey] = 0;
-      continue;
-    }
-    const hours = computeShiftDurationHours(
+    if (!entry || entry.isDelete || entry.assignmentIds.length === 0) return 0;
+    return computeShiftDurationHours(
       entry.assignmentIds,
       assignmentById,
       entry.customStartTime,
@@ -226,21 +224,24 @@ export function computeEmployeeWeeklyHours(
       categoryById,
       { date: dateKey, timeZone },
     );
-    dailyHours[dateKey] = hours;
-    totalHours += hours;
+  };
+
+  const dailyHours: Record<string, number> = {};
+  let totalHours = 0;
+  for (const dateKey of weekDateKeys) {
+    dailyHours[dateKey] = hoursOn(dateKey);
+    totalHours += dailyHours[dateKey];
   }
 
-  // Overtime is a per-week concept: a multi-week period (e.g. the dashboard's
-  // "2 Weeks" view) must flag anyone who exceeded otThreshold in *any* single
-  // week, not just when the period's combined total crosses a scaled-up
-  // threshold. Averaging a heavy week against a light one would otherwise
-  // hide real weekly overtime. So chunk into 7-day weeks and evaluate each
-  // one against the same flat otThreshold, summing the overage.
+  // Overtime is per work week, Sunday to Saturday (items 49 and 60), whatever
+  // day the period starts on. A week the period cuts counts its days outside
+  // the period too, from whatever `shifts` holds for them.
   let overtimeHours = 0;
-  for (let i = 0; i < weekDateKeys.length; i += 7) {
+  for (const sunday of new Set(weekDateKeys.map(getScheduleWeekStartDate))) {
     let weekTotal = 0;
-    for (const dateKey of weekDateKeys.slice(i, i + 7)) {
-      weekTotal += dailyHours[dateKey] ?? 0;
+    for (let offset = 0; offset < 7; offset += 1) {
+      const dateKey = addDaysToIsoDate(sunday, offset);
+      weekTotal += dailyHours[dateKey] ?? hoursOn(dateKey);
     }
     overtimeHours += Math.max(0, weekTotal - otThreshold);
   }
@@ -531,8 +532,13 @@ export function computeOpenShifts(
     coverageRuleConfig,
     assignmentLabelMap,
   });
-  const today = options?.now ? new Date(options.now) : new Date();
-  today.setHours(0, 0, 0, 0);
+  // The organization's day, at the same local midnight the gap dates use.
+  const today = parseLocalDateKey(
+    getIsoDateInTimeZone(
+      options?.now ? new Date(options.now) : new Date(),
+      options?.timeZone ?? null,
+    ),
+  );
 
   // `gaps` already contains only unmet (hasRequirement && !isMet) snapshots.
   for (const gap of gaps) {

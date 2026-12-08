@@ -250,6 +250,25 @@ describe("Dashboard Metrics", () => {
     ).toBe(false);
   });
 
+  it("measures an open shift's urgency from the organization's day (F-262)", () => {
+    // Noon UTC on Sat, Dec 12 is already Dec 13 in Kiritimati, so Monday is tomorrow there.
+    const [openShift] = computeOpenShifts(
+      [focusArea1],
+      [assignment1, assignment2],
+      [coverageRequirement],
+      [new Date(2026, 11, 14)],
+      [employee1, employee2],
+      {},
+      new Map([[101, assignment1]]),
+      undefined,
+      undefined,
+      undefined,
+      { now: new Date("2026-12-12T12:00:00.000Z"), timeZone: "Pacific/Kiritimati" },
+    );
+
+    expect(openShift?.urgency).toBe("high");
+  });
+
   it("hides dashboard open shifts that already started today", () => {
     const monday = new Date("2026-04-06T12:00:00.000Z");
     const assignmentById = new Map([[101, assignment1]]);
@@ -585,6 +604,56 @@ describe("Dashboard Metrics", () => {
     expect(hours[0]?.totalHours).toBe(66);
     expect(hours[0]?.isOvertime).toBe(true);
     expect(hours[0]?.overtimeHours).toBe(10);
+  });
+
+  // F-254: a period starting midweek (Month starts on the 1st) still measures
+  // overtime by the Sunday-to-Saturday work week.
+  const tenHours = (empId: string, dateKey: string) =>
+    createShift(empId, dateKey, [101], "08:00", "18:00");
+  const periodFrom = (startKey: string, days: number) =>
+    Array.from({ length: days }, (_, offset) => {
+      const date = new Date(`${startKey}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return date.toISOString().slice(0, 10);
+    });
+
+  it("doesn't flag 50 hours that span two work weeks", () => {
+    // Wednesday Dec 2, 2026 to Tuesday Dec 8: Thu, Fri, Sat, then Sun, Mon.
+    const shifts: ShiftMap = Object.fromEntries(
+      ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"].map((day) =>
+        tenHours("emp1", day),
+      ),
+    );
+    const hours = computeAllEmployeeHours(
+      [employee1],
+      periodFrom("2026-12-02", 7),
+      shifts,
+      new Map([[101, assignment1]]),
+      40,
+    );
+
+    expect(hours[0]?.totalHours).toBe(50);
+    expect(hours[0]?.isOvertime).toBe(false);
+  });
+
+  it("counts a cut week's days outside the period", () => {
+    // The week of Sun, Nov 29: Sun to Tue before a period that starts Wed,
+    // Dec 2, and Wed to Fri inside it, 60 hours in all.
+    const shifts: ShiftMap = Object.fromEntries(
+      ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map(
+        (day) => tenHours("emp1", day),
+      ),
+    );
+    const hours = computeAllEmployeeHours(
+      [employee1],
+      periodFrom("2026-12-02", 30),
+      shifts,
+      new Map([[101, assignment1]]),
+      40,
+    );
+
+    expect(hours[0]?.totalHours).toBe(30);
+    expect(hours[0]?.overtimeHours).toBe(20);
   });
 
   it("should filter shifts by week correctly", () => {

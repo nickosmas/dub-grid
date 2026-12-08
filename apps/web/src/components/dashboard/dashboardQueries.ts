@@ -80,9 +80,11 @@ export function dashboardWindows(input: {
     ? { start: todayKey, end: formatDateKey(addDays(today, HERO_LOOKAHEAD_DAYS)) }
     : null;
   const period = { start: formatDateKey(periodStart), end: formatDateKey(periodEnd) };
+  // Through the Saturday of the period's last week, for weekly overtime.
+  const lastWeekEnd = addDays(periodEnd, 6 - periodEnd.getDay());
   return {
     schedule: joinDateWindows(
-      { start: formatDateKey(prevPeriodStart), end: period.end },
+      { start: formatDateKey(prevPeriodStart), end: formatDateKey(lastWeekEnd) },
       lookahead,
     ),
     period,

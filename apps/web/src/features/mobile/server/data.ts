@@ -97,6 +97,7 @@ import {
   assembleDashboardCoverage,
   classifyOpenShiftUrgency,
   formatLocalDateKey,
+  getIsoDateInTimeZone,
   hasEffectiveCoverageRequirements,
   hasShiftStartedAtTimeRanges,
   parseLocalDateKey,
@@ -1667,8 +1668,8 @@ function buildMobileOpenShiftsFromGaps(
     rowByEmployeeDate,
   } = inputs;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // The organization's day, at the same local midnight the gap dates use.
+  const today = parseLocalDateKey(getIsoDateInTimeZone(new Date(), input.timeZone ?? null));
   // A gap only shifts without a job could fill isn't offered while they're off.
   const takesNewWork = jobIdTakesNewWork(context.jobs, context.defaultShiftEnabled);
 
