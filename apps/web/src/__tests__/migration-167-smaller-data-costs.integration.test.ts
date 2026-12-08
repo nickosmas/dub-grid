@@ -84,16 +84,20 @@ describe.skipIf(!reachable)("migration 167: smaller data costs", () => {
     // wants a live session, and the transaction rolls this back.
     await db.query(`CREATE OR REPLACE FUNCTION public.caller_org_id() RETURNS uuid
       LANGUAGE sql STABLE AS $$ SELECT NULLIF(auth.jwt() ->> 'org_id', '')::uuid $$`);
-    // Read and archive some, so each facet has something to count.
+    // Read and archive some of the caller's own alerts, so each facet has
+    // something to count.
     await db.query(
       `UPDATE public.notifications SET read_at = now()
-        WHERE id IN (SELECT id FROM public.notifications WHERE user_id = $1 LIMIT 2)`,
-      [rows[0]!.user_id],
+        WHERE id IN (SELECT id FROM public.notifications
+                      WHERE user_id = $1 AND org_id = $2 AND channel = 'in_app' LIMIT 2)`,
+      [rows[0]!.user_id, rows[0]!.org_id],
     );
     await db.query(
       `UPDATE public.notifications SET archived_at = now()
-        WHERE id IN (SELECT id FROM public.notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 1)`,
-      [rows[0]!.user_id],
+        WHERE id IN (SELECT id FROM public.notifications
+                      WHERE user_id = $1 AND org_id = $2 AND channel = 'in_app'
+                      ORDER BY id DESC LIMIT 1)`,
+      [rows[0]!.user_id, rows[0]!.org_id],
     );
 
     const facetsOfEach = async () => {
