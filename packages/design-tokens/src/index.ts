@@ -85,7 +85,6 @@ export {
 
 export { bannerIconColor, TOAST_ICON_FILL, type StatusIconTone } from "./status-icon";
 
-export { changeTagColors, type ChangeTagKind } from "./change-tag";
 export {
   REQUEST_GLYPH_BARE_VIEWBOX,
   REQUEST_GLYPH_PATHS,
@@ -331,19 +330,6 @@ export const mobileListRowTokens = {
   minHeight: 44,
   paddingVertical: 12,
   titleGap: 4,
-} as const;
-
-/**
- * Toast fills. Deliberately fixed across themes: a toast is a transient
- * high-contrast overlay, not a themed surface, and it always pairs a saturated
- * fill with `textInverse`. They live here rather than inline in the mobile
- * provider so they're part of the design system like everything else.
- */
-export const toastToneTokens = {
-  error: { background: "#DC2626", border: "#B91C1C" },
-  success: { background: "#16A34A", border: "#166534" },
-  info: { background: "#1D4ED8", border: "#1E3A8A" },
-  warning: { background: "#D97706", border: "#92400E" },
 } as const;
 
 /**

@@ -121,3 +121,24 @@ describe("a paused organization", () => {
     expect(describeHeaderBillingNotice(paused("trialing", 3), now)).toBeNull();
   });
 });
+
+describe("billing off for the platform", () => {
+  const off = (status: string | null): BillingStateInput => ({
+    status,
+    trialEndsAt: at(9, 15),
+    billingAccess: { state: "billing_off", reason: "billing_off", trialGraceEndsAt: null },
+  });
+
+  it("puts no billing notice in the header, whatever the stored status", () => {
+    expect(describeHeaderBillingNotice(off("trialing"), now)).toBeNull();
+    expect(describeHeaderBillingNotice(off("trial_expired"), now)).toBeNull();
+    expect(describeHeaderBillingNotice(off("canceled"), now)).toBeNull();
+  });
+
+  it("reads as billing off", () => {
+    expect(describeBillingStatus(off("trialing"), now)).toEqual({
+      label: "Billing off",
+      tone: "info",
+    });
+  });
+});

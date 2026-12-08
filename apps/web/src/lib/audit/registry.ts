@@ -1527,6 +1527,32 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       );
     },
   },
+  "billing.platform_off": {
+    audience: "platform",
+    category: "billing",
+    severity: "warning",
+    headline: () => "Turned billing off for every organization",
+    details: (d) => {
+      const reason = d.text("reason");
+      return reason ? [{ label: "Reason", value: reason }] : [];
+    },
+  },
+  "billing.platform_on": {
+    audience: "platform",
+    category: "billing",
+    severity: "warning",
+    headline: () => "Turned billing back on for every organization",
+    details: (d) => {
+      const reason = d.text("reason");
+      const extended = d.rawValue("trialsExtended");
+      return [
+        ...(reason ? [{ label: "Reason", value: reason }] : []),
+        ...(typeof extended === "number"
+          ? [{ label: "Trials given back the time off", value: String(extended) }]
+          : []),
+      ];
+    },
+  },
   "billing.paused": {
     audience: "platform",
     category: "billing",

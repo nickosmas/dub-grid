@@ -25,9 +25,12 @@ export function describeOverrideOutcome(
     now,
     trialGraceDays: org.policy?.values.trialGraceDays,
     trialAdminNoticeDays: org.policy?.values.trialReminderDays,
+    billingOffSince: org.policy?.values.billingOffSince ?? null,
   });
   const lines: string[] = [];
-  if (access.isLocked) {
+  if (access.state === "billing_off") {
+    lines.push("Billing is off, so the organization stays open.");
+  } else if (access.isLocked) {
     lines.push("The organization locks.", "Members can't use it until billing changes again.");
   } else if (access.state === "active") {
     lines.push("The organization stays open with full access.", "No payment is needed.");
