@@ -18,7 +18,6 @@ function lists(input: Partial<Parameters<typeof buildHomeStaffLists>[0]> = {}) {
     open: [],
     asks: [],
     own: [],
-    periodWords: "these 2 weeks",
     ...input,
   });
 }
@@ -107,11 +106,5 @@ describe("buildHomeStaffLists", () => {
       ["Give away Sun, Dec 13 · Day Shift", "", "Waiting for someone to pick it up", "quiet"],
       ["Call off Mon, Dec 14 · Day Shift", "", "Waiting for a manager", "amber"],
     ]);
-  });
-
-  it("words the empty lists for the period", () => {
-    const result = lists({ periodWords: "this week" });
-    expect(result.openEmpty).toBe("No open shifts fit you this week");
-    expect(result.requestsEmpty).toBe("You have no open requests");
   });
 });

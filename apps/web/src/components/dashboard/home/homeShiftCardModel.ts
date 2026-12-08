@@ -494,7 +494,10 @@ function buildBaseCard<Change, Note>(
       const facts: HomeCardFact[] = hidden
         ? []
         : [
-            item.jobName ? { label: "Job", value: item.jobName } : null,
+            // A General shift is already named by its job.
+            item.jobName && item.jobName !== item.title
+              ? { label: "Job", value: item.jobName }
+              : null,
             item.focusAreaName ? { label: input.areaLabel, value: item.focusAreaName } : null,
             times ? { label: "Hours", value: formatHours(times.end - times.start) } : null,
             item.isMentored ? { label: "Training", value: "Mentored" } : null,

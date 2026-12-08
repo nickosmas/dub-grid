@@ -219,9 +219,18 @@ one it names.
 - The Home shift card shows a shift only as it is now; what it was is told
   once, in What changed (item 62, owner, 2026-12-05, replacing the "Was"
   lines and 2026-12-01's Before popup).
-- Staff with nothing scheduled see a full-page empty state with no card, and
-  still see Open shifts for you and Your requests. A manager with nothing
-  scheduled gets no card but keeps the team sections (2026-12-01, 2026-12-02).
+- Staff with nothing scheduled see a full-page empty state with no card. A
+  manager with nothing scheduled gets no card but keeps the team sections
+  (2026-12-01, 2026-12-02).
+- A Home list shows only with rows: Open shifts for you and Your requests
+  never draw empty, one alone takes the width, and none means no lists
+  (owner, 2026-12-08, replacing 2026-12-02's "still see" both).
+- A day with nothing of yours reads as the empty period does: an empty state
+  that fills the height the lists leave ("Nothing scheduled today", the next
+  shift under it), not a card. Under an empty day or period, "Who's working"
+  shows the first faces and a count and opens the Schedule (Day view for a
+  day); Home lists nobody, and the row is absent when nobody works (owner,
+  2026-12-08). Design: "Working that day" canvas, web boards.
 - A 2 Weeks | Month switch sits in the card, as on the open iPhone Duo; it
   replaces 61a's "always 2 weeks". Month keeps the card (the month's hours;
   staff see each shift type's count and the next shift, managers Your hours
@@ -416,6 +425,15 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
+- Home's day pane: a worked day shows its shift cards, the day's Needs you
+  and Your requests, then Working with you. A day off shows Needs you, Your
+  requests and Open shifts you can pick up, then a "Who's working {day}" row
+  of stacked faces opening the Schedule tab on that date; with none of those,
+  "Nothing needs you {day}" and the row. A week with none of your shifts
+  covers the week in the pane, or is one empty state when nothing needs you;
+  no roster on Home. On a phone, a free day in Your week opens the same day
+  as a pushed page, and an empty week shows Who's working under its empty
+  state (owner, 2026-12-08). Design: "Working that day" canvas.
 
 ### Platform and security
 

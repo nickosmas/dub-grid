@@ -177,6 +177,12 @@ describe("MyHomeSections", () => {
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
     // With nothing to answer the shift card leads alone, with no heading.
     expect(screen.queryByText("Up next")).not.toBeInTheDocument();
+    // A free day opens as its own page, as the open Duo shows it beside the week.
+    fireEvent.click(screen.getByRole("button", { name: "Tue, Apr 14" }));
+    expect(routerPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/home/day",
+      params: { date: "2026-04-14", fromSplit: "1" },
+    });
   });
 
   it("leaves shifts taken off, past or later, out of the week", () => {

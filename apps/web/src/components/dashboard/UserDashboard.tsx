@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { DashboardContentProps } from "./DashboardContentProps";
@@ -7,6 +7,8 @@ import HomeSideCard from "./home/HomeSideCard";
 import HomeShiftCard from "./home/HomeShiftCard";
 import ScheduleChangesNotice from "./home/ScheduleChangesNotice";
 import HomeStaffLists, { HomeNeedsYouList } from "./home/HomeStaffLists";
+import { HomeWhoIsWorkingRow } from "./home/HomeWhoIsWorking";
+import { homeDayWord, whoIsWorking } from "./home/homeWhoIsWorkingModel";
 import HomeMonthGrid from "./home/HomeMonthGrid";
 import Modal from "@/components/Modal";
 import {
@@ -1013,7 +1015,6 @@ export default function UserDashboard(props: DashboardContentProps) {
     />
   );
 
-  const periodHeading = describeHomePeriod(viewMode, periodStartKey, periodEndKey, todayKey);
   const renderAskActions = (request: (typeof coverRequests)[number]) => (
     <>
       <AsyncActionButton
@@ -1057,9 +1058,6 @@ export default function UserDashboard(props: DashboardContentProps) {
       targetName: request.targetName,
       shiftLabel: formatRequestShiftLabel(request, shiftById),
     })),
-    periodWords: /^(This|These|Next|Last) /.test(periodHeading)
-      ? periodHeading.toLowerCase()
-      : "in this period",
   });
   const staffLists = (
     <HomeStaffLists
@@ -1104,6 +1102,45 @@ export default function UserDashboard(props: DashboardContentProps) {
   const periodEndKeyForCard = periodDates.length
     ? formatDateKey(periodDates[periodDates.length - 1])
     : todayKey;
+  const periodHoldsToday = todayKey >= periodStartKeyForCard && todayKey <= periodEndKeyForCard;
+  // Who else works, as a row opening the Schedule: the Home lists nobody.
+  const periodPeople = whoIsWorking(
+    homeCardItems,
+    periodStartKeyForCard,
+    periodEndKeyForCard,
+    currentEmpId,
+  );
+  const periodWho =
+    periodPeople.length > 0 ? (
+      <HomeWhoIsWorkingRow
+        title={`Who's working ${periodLabel}`}
+        people={periodPeople}
+        href={`/schedule?date=${periodHoldsToday ? todayKey : periodStartKeyForCard}`}
+      />
+    ) : null;
+  // A day with nothing of yours reads as the empty period does, filling the
+  // height the lists leave, with who works it (owner, 2026-12-08).
+  const dayWord = homeDayWord(cardDate, todayKey);
+  const dayEmpty = !isMonth && homeCard.kind === "empty" && !homeCard.request;
+  const dayPeople = dayEmpty ? whoIsWorking(homeCardItems, cardDate, cardDate, currentEmpId) : [];
+  const dayEmptyState = dayEmpty ? (
+    <EmptyState
+      data-testid="home-day-empty"
+      icon={<CalendarDays size={24} />}
+      title={`Nothing scheduled ${dayWord}`}
+      description={homeCard.summary?.line}
+      action={
+        dayPeople.length > 0 ? (
+          <HomeWhoIsWorkingRow
+            title={cardDate < todayKey ? `Who worked ${dayWord}` : `Who's working ${dayWord}`}
+            people={dayPeople}
+            href={`/schedule?view=day&date=${cardDate}`}
+          />
+        ) : null
+      }
+      style={{ minHeight: 320, width: "100%" }}
+    />
+  ) : null;
   const hoursFigure = splitHoursFigure(weeklyHours);
   const sideCard = (
     <HomeSideCard
@@ -1121,7 +1158,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       hoursLabel={`${hoursFigure.whole}${hoursFigure.rest === "h" ? "" : hoursFigure.rest.slice(0, -1)} hours scheduled`}
       caption={formatHomeShiftCount(homeShiftCount)}
       rows={homeRows}
-      isCurrentPeriod={todayKey >= periodStartKeyForCard && todayKey <= periodEndKeyForCard}
+      isCurrentPeriod={periodHoldsToday}
       viewMode={viewMode}
       isDark={isDarkTheme}
       stacked={stackLayout}
@@ -1164,6 +1201,7 @@ export default function UserDashboard(props: DashboardContentProps) {
         <ScheduleEmptyState
           isMobile={isMobile}
           periodLabel={periodLabel}
+          action={periodWho}
           style={{
             flex: 1,
             minHeight: stackLayout
@@ -1210,7 +1248,7 @@ export default function UserDashboard(props: DashboardContentProps) {
     <>
       {needsYouFirst}
       {changesNotice}
-      {shiftCard}
+      {dayEmptyState ?? shiftCard}
       {team ?? staffLists}
     </>
   );
@@ -1274,8 +1312,9 @@ export default function UserDashboard(props: DashboardContentProps) {
                 display: "flex",
                 flexDirection: "column",
                 gap: "var(--dg-space-xl)",
-                // Month fills the page: its weeks share the pane's height.
-                minHeight: isMonth ? "100%" : undefined,
+                // Month fills the page: its weeks share the pane's height,
+                // as an empty day does.
+                minHeight: isMonth || dayEmpty ? "100%" : undefined,
                 paddingBottom: isMonth ? 20 : PANE_SCROLL_PADDING,
                 paddingTop: 8,
               }}
@@ -1781,7 +1820,7 @@ function buildWorkedSegment(input: {
         shiftName,
       });
   const title = isGeneral
-    ? "General shift"
+    ? rawChipLabel
     : (shiftName ?? assignment?.name ?? input.entry.label ?? "Shift");
   const customStartTime = getDelimitedValue(
     input.entry.customStartTime,
@@ -1826,7 +1865,7 @@ function buildWorkedSegment(input: {
     startTime,
     textColor: resolved?.text ?? "var(--dg-color-text-primary)",
     title,
-    typeLabel: isGeneral ? "General shift" : null,
+    typeLabel: null,
   };
 }
 
@@ -2273,10 +2312,12 @@ function isDateInCurrentOrFutureRange(
 function ScheduleEmptyState({
   isMobile,
   periodLabel,
+  action,
   style,
 }: {
   isMobile: boolean;
   periodLabel: string;
+  action?: ReactNode;
   style?: CSSProperties;
 }) {
   return (
@@ -2285,6 +2326,7 @@ function ScheduleEmptyState({
       icon={<CalendarDays size={24} />}
       title={`You're not scheduled ${periodLabel}`}
       description="When your shifts get published, they'll show up right here."
+      action={action}
       style={{
         minHeight: isMobile ? 260 : 360,
         width: "100%",

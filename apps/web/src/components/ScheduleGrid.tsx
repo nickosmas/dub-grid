@@ -2654,7 +2654,7 @@ const SectionBlock = memo(function SectionBlock({
                                   assignment?.label ??
                                   shiftLabel?.split("/")[entryIndex] ??
                                   "Shift",
-                                jobName: isGeneralShift ? "General shift" : (job?.name ?? null),
+                                jobName: isGeneralShift ? null : (job?.name ?? null),
                                 focusAreaName: focusArea,
                                 timeLabel:
                                   start && end

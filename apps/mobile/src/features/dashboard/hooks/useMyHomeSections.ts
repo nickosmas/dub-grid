@@ -104,6 +104,8 @@ export function useMyHomeSections({
         requestsQuery.isPlaceholderData ||
         (canViewTeam && teamQuery.isPlaceholderData)),
     canViewTeam,
+    canApprove: Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests),
+    openShiftVisibility: bootstrapQuery.data?.currentOrg?.openShiftVisibility,
     linkedEmployeeId: linkedEmployee?.id ?? null,
     timeZone: bootstrapQuery.data?.currentOrg?.timezone ?? null,
     showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
