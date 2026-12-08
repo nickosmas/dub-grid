@@ -1616,6 +1616,7 @@ export function OpenShiftsSection({
       <>
         {isPendingVolunteerRequest ? null : (
           <RequestWho
+            avatarColor={item.request.requesterAvatarColor}
             avatarSeed={item.request.requesterEmpId}
             name={copy.title}
             onPress={() => openRequestOrOpenShift(item.request.id)}
@@ -1796,6 +1797,7 @@ export function ShiftCoverRequestsSection({
               testID="home-ticket-card"
             >
               <RequestWho
+                avatarColor={request.requesterAvatarColor}
                 avatarSeed={request.requesterEmpId}
                 name={request.requesterName}
                 onPress={() => openRequestOrOpenShift(request.id)}
