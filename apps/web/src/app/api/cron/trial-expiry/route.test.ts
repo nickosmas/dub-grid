@@ -53,10 +53,15 @@ vi.mock("@/lib/feature-flags", () => ({
   isFeatureEnabled: (key: string) => isFeatureEnabled(key),
 }));
 
+const billingOff = vi.fn();
 vi.mock("@/lib/billing-policy", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/billing-policy")>();
   const { DEFAULT_BILLING_POLICY } = await import("@dubgrid/domain");
-  return { ...actual, getPlatformBillingPolicy: async () => DEFAULT_BILLING_POLICY };
+  return {
+    ...actual,
+    getPlatformBillingPolicy: async () => DEFAULT_BILLING_POLICY,
+    isPlatformBillingOff: () => billingOff(),
+  };
 });
 
 import { GET } from "./route";
@@ -73,6 +78,7 @@ describe("GET /api/cron/trial-expiry", () => {
     fromCallIndex = 0;
     process.env.CRON_SECRET = SECRET;
     isFeatureEnabled.mockResolvedValue(true);
+    billingOff.mockResolvedValue(false);
     dispatchNotificationEvent.mockResolvedValue({ success: true });
     endingSoonQuery.mockResolvedValue({ data: [], error: null });
     expiredQuery.mockResolvedValue({ data: [], error: null });
@@ -98,6 +104,13 @@ describe("GET /api/cron/trial-expiry", () => {
     const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ ok: true, skipped: true, reason: "disabled" });
+    expect(dispatchNotificationEvent).not.toHaveBeenCalled();
+  });
+
+  it("sends no trial reminders or lock alerts while billing is off", async () => {
+    billingOff.mockResolvedValue(true);
+    const res = await GET(makeReq({ authorization: `Bearer ${SECRET}` }));
+    await expect(res.json()).resolves.toEqual({ ok: true, skipped: true, reason: "billing_off" });
     expect(dispatchNotificationEvent).not.toHaveBeenCalled();
   });
 
