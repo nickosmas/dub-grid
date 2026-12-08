@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ShiftRequestResult } from "@dubgrid/contracts";
+import type { DepartedShift, ShiftRequestResult } from "@dubgrid/contracts";
 import { orgDb } from "@/lib/db/org-db";
 
 export interface ShiftRequestResultsViewer {
@@ -25,11 +25,19 @@ interface EmbeddedRequestChange {
   shift_requests: EmbeddedRequest | EmbeddedRequest[] | null;
 }
 
+interface RequestShiftItem {
+  shiftId?: number | null;
+  jobId?: number | null;
+  start?: string | null;
+  end?: string | null;
+}
+
 export interface RequestShiftChangeRow {
   shift_key: string;
   emp_id: string;
   date: string;
   request_role: "given" | "taken" | "called_off" | null;
+  from_item?: RequestShiftItem | null;
   request_change_id: number;
   request_change: EmbeddedRequestChange | EmbeddedRequestChange[] | null;
 }
@@ -112,6 +120,72 @@ export function selectShiftRequestResults(
   );
 }
 
+interface PendingDeparted {
+  departed: Omit<DepartedShift, "otherEmployeeName" | "approvedByName">;
+  requestChangeId: number;
+  approvedBy: string | null;
+}
+
+/**
+ * Each shift that left its person through a pickup they gave or a call-off,
+ * and hasn't come back to them since: the newest approval to touch the
+ * shift on their own day decides.
+ */
+export function selectDepartedShifts(
+  rows: readonly RequestShiftChangeRow[],
+  viewer: Pick<ShiftRequestResultsViewer, "employeeId" | "hiddenEmployeeIds">,
+): PendingDeparted[] {
+  const hidden = new Set(viewer.hiddenEmployeeIds ?? []);
+  const newest = new Map<string, { row: RequestShiftChangeRow; change: EmbeddedRequestChange }>();
+  for (const row of rows) {
+    const change = one(row.request_change);
+    if (!change) continue;
+    const key = `${row.emp_id}_${row.shift_key}`;
+    const current = newest.get(key);
+    const order = current
+      ? change.approved_at.localeCompare(current.change.approved_at) ||
+        row.request_change_id - current.row.request_change_id
+      : 1;
+    if (order > 0) newest.set(key, { row, change });
+  }
+  const pending: PendingDeparted[] = [];
+  for (const { row, change } of newest.values()) {
+    const request = one(change.shift_requests);
+    if (!request || hidden.has(row.emp_id)) continue;
+    if (viewer.employeeId && row.emp_id !== viewer.employeeId) continue;
+    const role =
+      row.request_role === "called_off"
+        ? "called_off"
+        : row.request_role === "given" && request.type === "pickup"
+          ? "given"
+          : null;
+    if (!role) continue;
+    const from = row.from_item ?? {};
+    pending.push({
+      departed: {
+        shiftKey: row.shift_key,
+        employeeId: row.emp_id,
+        date: row.date,
+        role,
+        approvedAt: change.approved_at,
+        shift: {
+          shiftId: from.shiftId ?? null,
+          jobId: from.jobId ?? null,
+          start: from.start ?? null,
+          end: from.end ?? null,
+        },
+      },
+      requestChangeId: row.request_change_id,
+      approvedBy: change.approved_by,
+    });
+  }
+  return pending.sort(
+    (left, right) =>
+      left.departed.date.localeCompare(right.departed.date) ||
+      left.departed.employeeId.localeCompare(right.departed.employeeId),
+  );
+}
+
 function fullName(row: { first_name: string | null; last_name: string | null }): string | null {
   return [row.first_name, row.last_name].filter(Boolean).join(" ").trim() || null;
 }
@@ -143,16 +217,15 @@ async function namesById(
   return { employees: toMap(employees.data), profiles: toMap(profiles.data) };
 }
 
-/** How each shift on these days came to its person through an approved request. */
-export async function fetchShiftRequestResults(
+async function loadRequestShiftRows(
   serviceClient: SupabaseClient,
   viewer: ShiftRequestResultsViewer,
   range: { startDate: string; endDate: string },
-): Promise<ShiftRequestResult[]> {
+): Promise<RequestShiftChangeRow[]> {
   let query = orgDb(serviceClient, viewer.orgId)
     .query("schedule_shift_changes", (rows) =>
       rows.select(
-        "shift_key, emp_id, date, request_role, request_change_id, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id))",
+        "shift_key, emp_id, date, request_role, request_change_id, from_item, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id))",
       ),
     )
     .eq("item", "shift")
@@ -165,8 +238,25 @@ export async function fetchShiftRequestResults(
   if (viewer.employeeId) query = query.eq("emp_id", viewer.employeeId);
   const { data, error } = await query;
   if (error) throw error;
+  return (data ?? []) as RequestShiftChangeRow[];
+}
 
-  const pending = selectShiftRequestResults((data ?? []) as RequestShiftChangeRow[], viewer);
+/** How each shift on these days came to its person through an approved request. */
+export async function fetchShiftRequestResults(
+  serviceClient: SupabaseClient,
+  viewer: ShiftRequestResultsViewer,
+  range: { startDate: string; endDate: string },
+): Promise<ShiftRequestResult[]> {
+  const rows = await loadRequestShiftRows(serviceClient, viewer, range);
+  return resultsFromRows(serviceClient, viewer, rows);
+}
+
+async function resultsFromRows(
+  serviceClient: SupabaseClient,
+  viewer: ShiftRequestResultsViewer,
+  rows: readonly RequestShiftChangeRow[],
+): Promise<ShiftRequestResult[]> {
+  const pending = selectShiftRequestResults(rows, viewer);
   if (pending.length === 0) return [];
 
   const otherIds = [...new Set(pending.flatMap((item) => item.otherEmployeeId ?? []))];
@@ -183,4 +273,69 @@ export async function fetchShiftRequestResults(
     approvedByName:
       viewer.showApprover && item.approvedBy ? (names.profiles.get(item.approvedBy) ?? null) : null,
   }));
+}
+
+/** Who took each given-away shift: the "taken" side of the same approval. */
+async function takersByApproval(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  given: readonly PendingDeparted[],
+): Promise<Map<string, string>> {
+  if (given.length === 0) return new Map();
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query("schedule_shift_changes", (rows) => rows.select("emp_id, shift_key, request_change_id"))
+    .eq("request_role", "taken")
+    .in("request_change_id", [...new Set(given.map((item) => item.requestChangeId))]);
+  if (error) throw error;
+  return new Map(
+    ((data ?? []) as { emp_id: string; shift_key: string; request_change_id: number }[]).map(
+      (row) => [`${row.request_change_id}_${row.shift_key}`, row.emp_id] as const,
+    ),
+  );
+}
+
+/**
+ * The Schedule's request stories: how each shift came to its person, and the
+ * shifts that left someone, given away or called off.
+ */
+export async function fetchShiftRequestStories(
+  serviceClient: SupabaseClient,
+  viewer: ShiftRequestResultsViewer,
+  range: { startDate: string; endDate: string },
+): Promise<{ results: ShiftRequestResult[]; departed: DepartedShift[] }> {
+  const rows = await loadRequestShiftRows(serviceClient, viewer, range);
+  const [results, pending] = await Promise.all([
+    resultsFromRows(serviceClient, viewer, rows),
+    Promise.resolve(selectDepartedShifts(rows, viewer)),
+  ]);
+  if (pending.length === 0) return { results, departed: [] };
+
+  const hidden = new Set(viewer.hiddenEmployeeIds ?? []);
+  const given = pending.filter((item) => item.departed.role === "given");
+  const takers = await takersByApproval(serviceClient, viewer.orgId, given);
+  const takerOf = (item: PendingDeparted) => {
+    const id = takers.get(`${item.requestChangeId}_${item.departed.shiftKey}`) ?? null;
+    return id && !hidden.has(id) ? id : null;
+  };
+  const approverIds = viewer.showApprover
+    ? [...new Set(pending.flatMap((item) => item.approvedBy ?? []))]
+    : [];
+  const names = await namesById(
+    serviceClient,
+    viewer.orgId,
+    [...new Set(given.flatMap((item) => takerOf(item) ?? []))],
+    approverIds,
+  );
+  const departed = pending.map((item) => {
+    const taker = takerOf(item);
+    return {
+      ...item.departed,
+      otherEmployeeName: taker ? (names.employees.get(taker) ?? null) : null,
+      approvedByName:
+        viewer.showApprover && item.approvedBy
+          ? (names.profiles.get(item.approvedBy) ?? null)
+          : null,
+    };
+  });
+  return { results, departed };
 }

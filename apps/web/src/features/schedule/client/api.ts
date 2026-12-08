@@ -1,6 +1,6 @@
 "use client";
 
-import type { ScheduleChangesResponse, ShiftRequestResult } from "@dubgrid/contracts";
+import type { ScheduleChangesResponse, ShiftRequestResultsResponse } from "@dubgrid/contracts";
 import type {
   GridOpenShift,
   PublishHistoryEntry,
@@ -354,15 +354,15 @@ export function fetchRecentPublishHistory(
   ).then((data) => data.entries);
 }
 
-/** How each shift on these days came to its person through an approved request. */
-export function fetchShiftRequestResults(
+/** How each shift on these days came to its person, and which shifts left someone. */
+export function fetchShiftRequestStories(
   orgId: string,
   dateRange: { startDate: string; endDate: string },
-): Promise<ShiftRequestResult[]> {
+): Promise<ShiftRequestResultsResponse> {
   const params = new URLSearchParams({ orgId, ...dateRange });
-  return requestScheduleJson<{ results: ShiftRequestResult[] }>(
+  return requestScheduleJson<ShiftRequestResultsResponse>(
     `/api/schedule/request-results?${params}`,
-  ).then((data) => data.results);
+  );
 }
 
 export function fetchPublishedDateRanges(

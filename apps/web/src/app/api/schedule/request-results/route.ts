@@ -4,7 +4,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import { shiftRequestResultsResponseSchema } from "@dubgrid/contracts";
 import { fetchHiddenStaffIds, requireOrgPermissions } from "@/app/api/shared/permissions";
 import { fetchLinkedEmployeeForUser } from "@/features/mobile/server";
-import { fetchShiftRequestResults } from "@/features/schedule/server/request-results";
+import { fetchShiftRequestStories } from "@/features/schedule/server/request-results";
 import logger from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ const querySchema = z
 
 const canSeeOwnSchedule = () => true;
 
-/** How each shift on these days came to its person through an approved request. */
+/** How each shift on these days came to its person, and which shifts left someone. */
 export async function GET(req: NextRequest) {
   const parsed = querySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
   if (!parsed.success) {
@@ -51,11 +51,11 @@ export async function GET(req: NextRequest) {
         auth.orgId,
         auth.actor.id,
       );
-      if (!employee) return NextResponse.json({ results: [] });
+      if (!employee) return NextResponse.json({ results: [], departed: [] });
       employeeId = employee.id;
     }
     const hiddenEmployeeIds = await fetchHiddenStaffIds(auth);
-    const results = await fetchShiftRequestResults(
+    const stories = await fetchShiftRequestStories(
       auth.serviceClient,
       {
         orgId: auth.orgId,
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
       },
       { startDate: parsed.data.startDate, endDate: parsed.data.endDate },
     );
-    return NextResponse.json(shiftRequestResultsResponseSchema.parse({ results }));
+    return NextResponse.json(shiftRequestResultsResponseSchema.parse(stories));
   } catch (error) {
     logger.error({ err: error }, "[schedule/request-results] load failed");
     return NextResponse.json({ error: API_ERRORS.UNEXPECTED }, { status: 500 });

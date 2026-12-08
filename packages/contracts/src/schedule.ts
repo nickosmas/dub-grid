@@ -219,9 +219,33 @@ export const shiftRequestResultSchema = z.object({
   approvedByName: z.string().nullable(),
 });
 
+/**
+ * A shift that left its person through an approved request: given away in a
+ * pickup, or called off. It is no longer in their cell, so it carries what it
+ * was. The line it reads as is `describeDepartedShift` in @dubgrid/domain.
+ */
+export const departedShiftSchema = z.object({
+  shiftKey: z.guid(),
+  employeeId: z.guid(),
+  date: z.string().date(),
+  role: z.enum(["given", "called_off"]),
+  /** Who picked it up; null for a call-off or someone this viewer can't see. */
+  otherEmployeeName: z.string().nullable(),
+  approvedAt: z.string(),
+  approvedByName: z.string().nullable(),
+  shift: z.object({
+    shiftId: z.number().int().nullable(),
+    jobId: z.number().int().nullable(),
+    start: z.string().nullable(),
+    end: z.string().nullable(),
+  }),
+});
+
 export const shiftRequestResultsResponseSchema = z.object({
   results: z.array(shiftRequestResultSchema),
+  departed: z.array(departedShiftSchema).optional(),
 });
 
 export type ShiftRequestResult = z.infer<typeof shiftRequestResultSchema>;
+export type DepartedShift = z.infer<typeof departedShiftSchema>;
 export type ShiftRequestResultsResponse = z.infer<typeof shiftRequestResultsResponseSchema>;

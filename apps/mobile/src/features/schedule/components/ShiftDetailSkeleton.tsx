@@ -91,12 +91,6 @@ export function ShiftDetailSkeleton({
             <SkeletonPill height={mobileControl.md} style={styles.action} />
           </View>
         ) : null}
-        <View style={detailStyles.detailPublishedFooter}>
-          <SkeletonCircle size={20} />
-          <View style={styles.infoCopy}>
-            <SkeletonLine variant="meta" width="92%" />
-          </View>
-        </View>
       </View>
 
       {showShiftmates ? (
@@ -128,11 +122,6 @@ const createStyles = (_mobileColors: MobileColors) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
-    },
-    infoCopy: {
-      flex: 1,
-      gap: mobileSpace.xs,
-      minWidth: 0,
     },
     action: {
       flex: 1,

@@ -86,6 +86,12 @@ export {
 export { bannerIconColor, TOAST_ICON_FILL, type StatusIconTone } from "./status-icon";
 
 export { changeTagColors, type ChangeTagKind } from "./change-tag";
+export {
+  REQUEST_GLYPH_BARE_VIEWBOX,
+  REQUEST_GLYPH_PATHS,
+  requestTypeGlyph,
+  type RequestGlyph,
+} from "./request-glyph";
 
 export {
   getHeroBackgroundCss,

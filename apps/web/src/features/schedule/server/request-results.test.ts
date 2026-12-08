@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   fetchShiftRequestResults,
+  selectDepartedShifts,
   selectShiftRequestResults,
   type RequestShiftChangeRow,
 } from "./request-results";
@@ -298,5 +299,69 @@ describe("fetchShiftRequestResults", () => {
         range,
       ),
     ).rejects.toBe(failure);
+  });
+});
+
+describe("selectDepartedShifts", () => {
+  const dayShift = { shiftId: 3, jobId: 7, start: null, end: null };
+
+  it("keeps the shift a pickup gave away, on the giver, with what it was", () => {
+    const departed = selectDepartedShifts(
+      [
+        row({ emp_id: AISHA, request_role: "given", from_item: dayShift }),
+        row({ emp_id: BEN, request_role: "taken" }),
+      ],
+      { employeeId: null },
+    );
+    expect(departed).toEqual([
+      expect.objectContaining({
+        departed: expect.objectContaining({
+          employeeId: AISHA,
+          role: "given",
+          shift: { shiftId: 3, jobId: 7, start: null, end: null },
+        }),
+        requestChangeId: 1,
+      }),
+    ]);
+  });
+
+  it("keeps a called-off shift and leaves swaps to the shift each person got", () => {
+    const departed = selectDepartedShifts(
+      [
+        row({ emp_id: AISHA, type: "calloff", request_role: "called_off", target: null }),
+        row({ emp_id: CARA, type: "swap", request_role: "given", shift_key: EVENING_KEY }),
+      ],
+      { employeeId: null },
+    );
+    expect(departed.map((item) => [item.departed.employeeId, item.departed.role])).toEqual([
+      [AISHA, "called_off"],
+    ]);
+  });
+
+  it("drops a shift that came back to its person later", () => {
+    const departed = selectDepartedShifts(
+      [
+        row({ emp_id: AISHA, request_role: "given", approvedAt: "2026-12-07T10:00:00Z" }),
+        row({
+          emp_id: AISHA,
+          request_role: "taken",
+          request_change_id: 2,
+          approvedAt: "2026-12-07T12:00:00Z",
+        }),
+      ],
+      { employeeId: null },
+    );
+    expect(departed).toEqual([]);
+  });
+
+  it("keeps staff to their own days and hides internal accounts", () => {
+    const rows = [
+      row({ emp_id: AISHA, request_role: "given" }),
+      row({ emp_id: DANA, request_role: "given", shift_key: EVENING_KEY }),
+    ];
+    expect(selectDepartedShifts(rows, { employeeId: DANA })).toHaveLength(1);
+    expect(selectDepartedShifts(rows, { employeeId: null, hiddenEmployeeIds: [DANA] })).toEqual([
+      expect.objectContaining({ departed: expect.objectContaining({ employeeId: AISHA }) }),
+    ]);
   });
 });

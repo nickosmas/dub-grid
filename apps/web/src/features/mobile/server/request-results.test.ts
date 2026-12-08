@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { mobileScheduleEntrySchema, type ShiftRequestResult } from "@dubgrid/contracts";
+import {
+  mobileScheduleEntrySchema,
+  type MobileDepartedShift,
+  type ShiftRequestResult,
+} from "@dubgrid/contracts";
 import { seesEveryRequestResult, withRequestResults } from "./request-results";
 
 const AISHA = "11111111-1111-4111-8111-111111111111";
@@ -25,12 +29,48 @@ describe("withRequestResults", () => {
       { employeeId: AISHA, date: "2026-12-09" },
       { employeeId: BEN, date: "2026-12-08" },
     ];
-    const attached = withRequestResults(entries, [result(AISHA, "2026-12-08")]);
+    const attached = withRequestResults(entries, {
+      results: [result(AISHA, "2026-12-08")],
+      departed: [],
+    });
     expect(attached.map((entry) => entry.requestResults.length)).toEqual([1, 0, 0]);
   });
 
   it("drops a result with no entry to ride on", () => {
-    expect(withRequestResults([], [result(AISHA, "2026-12-08")])).toEqual([]);
+    expect(
+      withRequestResults([], { results: [result(AISHA, "2026-12-08")], departed: [] }),
+    ).toEqual([]);
+  });
+});
+
+describe("withRequestResults: departed shifts", () => {
+  const given: MobileDepartedShift = {
+    shiftKey: "44444444-4444-4444-8444-444444444444",
+    employeeId: AISHA,
+    date: "2026-12-08",
+    role: "given",
+    otherEmployeeName: "Ben Ortiz",
+    approvedAt: "2026-12-07T22:14:00.000Z",
+    approvedByName: "Dana Lee",
+    shift: { shiftId: 1, jobId: 2, start: null, end: null },
+    display: {
+      label: "Evening Shift",
+      jobName: null,
+      focusAreaName: "Sheltered Care",
+      timeLabel: "3:30 PM - 12:00 AM",
+    },
+  };
+
+  it("puts a shift given away on its giver's day, in its own field", () => {
+    const attached = withRequestResults(
+      [
+        { employeeId: AISHA, date: "2026-12-08" },
+        { employeeId: BEN, date: "2026-12-08" },
+      ],
+      { results: [], departed: [given] },
+    );
+    expect(attached.map((entry) => entry.departedShifts)).toEqual([[given], []]);
+    expect(attached.map((entry) => entry.requestResults)).toEqual([[], []]);
   });
 });
 

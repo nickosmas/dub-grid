@@ -1,6 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import {
+  REQUEST_GLYPH_BARE_VIEWBOX,
+  REQUEST_GLYPH_PATHS,
+  requestTypeGlyph,
+} from "@dubgrid/design-tokens";
 import type { MobileShiftRequest } from "@dubgrid/contracts";
 import { describeShiftRequestPill, describeShiftRequestWaitingOn } from "@dubgrid/domain";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -39,7 +45,20 @@ export function ShiftRequestRow({
         onPress={onPress}
         style={styles.row}
       >
-        <Ionicons color={mobileColors.warningText} name="swap-horizontal" size={20} />
+        <Svg
+          fill="none"
+          height={20}
+          stroke={mobileColors.warningText}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.25}
+          viewBox={REQUEST_GLYPH_BARE_VIEWBOX}
+          width={20}
+        >
+          {REQUEST_GLYPH_PATHS[requestTypeGlyph(request.type)].map((d) => (
+            <Path d={d} key={d} />
+          ))}
+        </Svg>
         <View style={styles.text}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.waitingOn}>{waitingOn}</Text>

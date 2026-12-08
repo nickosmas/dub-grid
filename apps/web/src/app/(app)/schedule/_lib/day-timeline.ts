@@ -3,6 +3,7 @@ import {
   formatShiftChangeHours,
   subtractBreakMinutes,
 } from "@dubgrid/schedule-core";
+import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { withoutAbsenceBesideShifts } from "@/lib/absence-pill";
 import type { ScheduleCellInput } from "@/types";
 
@@ -134,7 +135,7 @@ export interface DayTimelineInput {
   requestResultFor?: (
     employeeId: string,
     segment: DayTimelineSegment,
-  ) => { title: string; approvedLine: string } | null;
+  ) => ShiftRequestResultLines | null;
   /** Why someone with nothing to work is off all day. */
   absenceFor?: (employeeId: string, dateKey: string) => DayTimelineAbsence | null;
   /** List every area, even one nobody works, so a scheduler can add open shifts to it. */
@@ -163,7 +164,7 @@ export interface DayTimelineHover {
     timeLabel: string | null;
     isCustomTime: boolean;
     isMentored: boolean;
-    requestResult?: { title: string; approvedLine: string } | null;
+    requestResult?: ShiftRequestResultLines | null;
   };
   notes: string[];
   requests: Array<{
@@ -520,7 +521,7 @@ function withDetails(
   for (const note of input.notesFor?.(personId, dateKey, segment.focusAreaId, segment.source) ??
     []) {
     tags.push({ kind: "note", text: note.name, color: note.color, waitingOn: null });
-    titles.push(`Note: ${note.name}`);
+    titles.push(`Schedule note: ${note.name}`);
     hover.notes.push(note.name);
   }
   const waiting = (requests?.requests ?? []).filter((request) =>

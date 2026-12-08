@@ -9,6 +9,7 @@ import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/note
 import type { IndicatorType } from "@/types";
 import { scheduleNoteMarksLabel } from "../dashboardScheduleNotes";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 /** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
@@ -118,7 +119,13 @@ const controlStyle: CSSProperties = {
   justifyContent: "center",
 };
 
-function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
+function RowLine({
+  line,
+  indicatorTypes,
+}: {
+  line: HomeWeekRow["lines"][number];
+  indicatorTypes: IndicatorType[];
+}) {
   if (line.kind === "absence") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -150,41 +157,30 @@ function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
     return <span style={{ color: INK_MUTED, fontSize: 14 }}>{line.title}</span>;
   }
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        textDecoration: line.struck ? "line-through" : undefined,
-      }}
-    >
-      <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
-        <span
-          style={{
-            fontSize: 14,
-            fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {line.struck ? <span className="sr-only">Removed: </span> : null}
-          {line.title}
-        </span>
-      </span>
-      <span
-        className="dg-tabular-nums"
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <div
         style={{
-          color: INK_MUTED,
-          fontSize: 12,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
+          display: "flex",
+          flexDirection: "column",
+          textDecoration: line.struck ? "line-through" : undefined,
         }}
       >
-        {line.time}
-      </span>
-      {line.detail ? (
+        <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {line.struck ? <span className="sr-only">Removed: </span> : null}
+            {line.title}
+          </span>
+        </span>
         <span
+          className="dg-tabular-nums"
           style={{
             color: INK_MUTED,
             fontSize: 12,
@@ -193,7 +189,49 @@ function RowLine({ line }: { line: HomeWeekRow["lines"][number] }) {
             whiteSpace: "nowrap",
           }}
         >
-          {line.detail}
+          {line.time}
+        </span>
+        {line.detail ? (
+          <span
+            style={{
+              color: INK_MUTED,
+              fontSize: 12,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {line.detail}
+          </span>
+        ) : null}
+        {line.noteMarks?.length ? (
+          <span style={{ color: INK_MUTED, fontSize: 12, lineHeight: "16px", marginTop: 2 }}>
+            {line.noteMarks.length > 1 ? "Schedule notes" : "Schedule note"}:{" "}
+            {scheduleNoteMarksLabel(uniqueMarks(line.noteMarks), indicatorTypes)}
+          </span>
+        ) : null}
+      </div>
+      {line.result ? (
+        <span
+          data-home-row-result={line.result.kind}
+          style={{
+            alignItems: "center",
+            alignSelf: "flex-start",
+            background: "rgba(255, 255, 255, 0.16)",
+            borderRadius: 8,
+            display: "flex",
+            fontSize: 12,
+            fontWeight: 600,
+            gap: 6,
+            marginTop: 4,
+            maxWidth: "100%",
+            padding: "4px 8px",
+          }}
+        >
+          <RequestResultIcon kind={line.result.kind} size={14} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {line.result.title}
+          </span>
         </span>
       ) : null}
     </div>
@@ -224,7 +262,9 @@ function rowLabel(row: HomeWeekRow): string {
   return [
     day + more,
     ...row.lines.flatMap((line) =>
-      line.kind === "shift" ? [line.title, line.detail ?? ""] : [line.title],
+      line.kind === "shift"
+        ? [line.title, line.detail ?? "", line.result?.title ?? ""]
+        : [line.title],
     ),
     ...row.tags.map((tag) => tag.label),
   ]
@@ -329,7 +369,7 @@ function WeekRow({
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
-            <RowLine key={index} line={line} />
+            <RowLine key={index} line={line} indicatorTypes={indicatorTypes} />
           ))}
           {row.tags.length > 0 ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
@@ -362,21 +402,6 @@ function WeekRow({
                 </span>
               ))}
             </div>
-          ) : null}
-          {row.hasNote ? (
-            <span
-              style={{
-                color: INK_MUTED,
-                fontSize: 12,
-                lineHeight: "16px",
-                marginTop: 2,
-              }}
-            >
-              {(row.noteCount ?? 1) > 1 ? "Shift notes" : "Shift note"}
-              {row.noteMarks?.length
-                ? `: ${scheduleNoteMarksLabel(uniqueMarks(row.noteMarks), indicatorTypes)}`
-                : null}
-            </span>
           ) : null}
         </div>
       </button>
