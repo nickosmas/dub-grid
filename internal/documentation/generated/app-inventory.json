@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a45639fccbc0a0328efe0f3c6367ae4baeaae3a828f5965209afbb8723dbd5cd",
+  "sourceDigest": "sha256:bb455067e9f9f4c28192c6d6066c883f6d067b26cf4f640a6d6909469ea6201c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5722,6 +5722,16 @@
       "sha256": "f365571fe5757a471b8ae3d6a5b26e0b27793b6c39828d338641a777a7a083b7",
       "source": {
         "path": "supabase/migrations/164_publish_never_rewrites_past_days.sql"
+      }
+    },
+    {
+      "id": "migration:165_gridmaster_alerts_and_permission_actor.sql",
+      "version": "165",
+      "name": "gridmaster_alerts_and_permission_actor",
+      "file": "165_gridmaster_alerts_and_permission_actor.sql",
+      "sha256": "fc5a5f5dcac010d690979d34d21704ac7af04c4e2823346ed4370678e866d8c6",
+      "source": {
+        "path": "supabase/migrations/165_gridmaster_alerts_and_permission_actor.sql"
       }
     }
   ],

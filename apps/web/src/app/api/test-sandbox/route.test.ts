@@ -7,6 +7,7 @@ const checkRateLimit = vi.fn();
 const getServiceClient = vi.fn();
 const createSandboxForUser = vi.fn();
 const deleteSandboxForUser = vi.fn();
+const deleteSessionSandboxes = vi.fn();
 const findActiveSandboxForUser = vi.fn();
 const findSandboxFromOtherSession = vi.fn();
 
@@ -27,6 +28,7 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("@/features/test-sandbox/server", () => ({
   createSandboxForUser: (...args: unknown[]) => createSandboxForUser(...args),
   deleteSandboxForUser: (...args: unknown[]) => deleteSandboxForUser(...args),
+  deleteSessionSandboxes: (...args: unknown[]) => deleteSessionSandboxes(...args),
   findActiveSandboxForUser: (...args: unknown[]) => findActiveSandboxForUser(...args),
   findSandboxFromOtherSession: (...args: unknown[]) => findSandboxFromOtherSession(...args),
 }));
@@ -141,6 +143,7 @@ beforeEach(() => {
   findSandboxFromOtherSession.mockResolvedValue(null);
   createSandboxForUser.mockResolvedValue({ id: "sandbox-1", slug: "sandbox-abc" });
   deleteSandboxForUser.mockResolvedValue(undefined);
+  deleteSessionSandboxes.mockResolvedValue(undefined);
 });
 
 describe("POST /api/test-sandbox", () => {
@@ -222,7 +225,7 @@ describe("POST /api/test-sandbox", () => {
     const res = await POST(makeRequest("exit", { sandboxCookie: true }));
 
     expect(res.status).toBe(200);
-    expect(deleteSandboxForUser).toHaveBeenCalled();
+    expect(deleteSessionSandboxes).toHaveBeenCalled();
     expect(res.headers.get("set-cookie")).toMatch(/dubgrid-sandbox=;.*Max-Age=0/i);
   });
 
@@ -368,7 +371,20 @@ describe("POST /api/test-sandbox", () => {
 
     expect(res.status).toBe(200);
     expect(checkRateLimit).not.toHaveBeenCalled();
-    expect(deleteSandboxForUser).toHaveBeenCalled();
+    expect(deleteSessionSandboxes).toHaveBeenCalled();
+  });
+
+  it("exits only this session's sandbox, leaving one open on another device (F-267)", async () => {
+    getServiceClient.mockReturnValue(buildServiceClient({ role: "super_admin" }));
+
+    const { POST } = await import("./route");
+    const res = await POST(makeRequest("exit"));
+
+    expect(res.status).toBe(200);
+    expect(deleteSessionSandboxes).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: { id: USER_ID }, sessionId: AUTH_SESSION_ID }),
+    );
+    expect(deleteSandboxForUser).not.toHaveBeenCalled();
   });
 
   it("clears the sandbox cookie on exit", async () => {
