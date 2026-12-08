@@ -424,7 +424,7 @@ describe("NotificationsScreen", () => {
     expect(screen.getAllByText(/7:00 AM/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/8:00 AM/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByText("Open schedule"));
+    fireEvent.click(screen.getByText("Open day"));
     expect(push).toHaveBeenCalledWith({
       pathname: "/(tabs)/team",
       params: { date: "2026-12-08" },

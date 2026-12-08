@@ -29,7 +29,7 @@ export function ShiftChangeAlertSheet({
       debugName="Alert: what changed"
       footer={
         <SheetActions primaryAction={<Button label="Done" onPress={onDismiss} tone="primary" />}>
-          <Button label="Open schedule" onPress={onOpenSchedule} tone="secondary" />
+          <Button label="Open day" onPress={onOpenSchedule} tone="secondary" />
         </SheetActions>
       }
       header={<SheetHeader title="What changed" />}
