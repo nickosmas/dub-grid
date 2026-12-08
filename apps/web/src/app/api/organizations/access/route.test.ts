@@ -306,7 +306,7 @@ describe("PATCH /api/organizations/access notifications", () => {
     getUserById.mockResolvedValue({ data: { user: { email: "target@test.com" } } });
     auditInsert.mockResolvedValue({ error: null });
     membershipUpdateEq3.mockResolvedValue({ data: { id: "m-1" }, error: null });
-    rpc.mockResolvedValue({ error: null });
+    rpc.mockResolvedValue({ data: "m-1", error: null });
     userRpc.mockResolvedValue({ error: null });
     buildMembershipAccessChanges.mockReturnValue([{ key: "orgRole", label: "Role" }]);
   });
@@ -471,7 +471,17 @@ describe("PATCH /api/organizations/access notifications", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(rpc).not.toHaveBeenCalled();
+    // The ledger names who changed the permissions (F-266).
+    expect(rpc).toHaveBeenCalledWith(
+      "update_member_admin_permissions",
+      expect.objectContaining({
+        p_user_id: TARGET_USER_ID,
+        p_admin_permissions: expect.objectContaining({ canEditShifts: true }),
+        p_expected_updated_at: UPDATED_AT,
+        p_changed_by_id: ACTOR_ID,
+      }),
+    );
+    expect(userRpc).not.toHaveBeenCalledWith("change_user_role", expect.anything());
     expect(dispatchNotificationEvent).toHaveBeenCalledTimes(1);
     expect(dispatchNotificationEvent).toHaveBeenCalledWith(
       ACTOR_ID,
