@@ -67,6 +67,13 @@ export function prefetchHomeQueries(
     queryKey: mobileQueryKeys.schedule(accessToken, "mine", range),
     queryFn: ({ signal }) => getMySchedule(accessToken, range, signal),
   });
+  // Shiftmates on each day card come from the team's week.
+  if (bootstrap.permissions.canViewSchedule) {
+    void queryClient.prefetchQuery({
+      queryKey: mobileQueryKeys.schedule(accessToken, "team", range),
+      queryFn: ({ signal }) => getOrgSchedule(accessToken, range, signal),
+    });
+  }
   void queryClient.prefetchQuery({
     queryKey: mobileQueryKeys.shiftRequests(accessToken, range),
     queryFn: ({ signal }) => getShiftRequests(accessToken, range, signal),

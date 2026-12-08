@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { describeShiftChange } from "@dubgrid/schedule-core";
 import {
   createNativeStackMock,
   createReactNativeModule,
@@ -377,5 +378,81 @@ describe("NotificationsScreen", () => {
       );
     });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens a shift change to Before and After with no line, and on to its day", async () => {
+    const supervisor = {
+      kind: "shift" as const,
+      key: "1:10",
+      shiftName: "Day Shift",
+      jobName: "Supervisor",
+      focusAreaName: "Skilled Nursing",
+      start: "07:00",
+      end: "15:30",
+    };
+    const change = describeShiftChange(
+      { items: [supervisor] },
+      { items: [{ ...supervisor, start: "08:00" }] },
+      { date: "2026-12-08" },
+    );
+    const shiftChange = {
+      ...SAMPLE_NOTIFICATION,
+      id: "00000000-0000-4000-8000-000000000003",
+      type: "shift_change",
+      category: "schedule",
+      title: "Your schedule for Tue, Dec 8 changed",
+      message: "Now 8:00 AM - 3:30 PM, was 7:00 AM - 3:30 PM",
+      metadata: {
+        date: "2026-12-08",
+        dates: ["2026-12-08"],
+        changes: [{ date: "2026-12-08", change }],
+      } as Record<string, unknown>,
+      actionUrl: null as unknown as string,
+      actionLabel: null as unknown as string,
+      readAt: "2026-12-08T13:00:00.000Z" as unknown as null,
+    };
+    useInfiniteQuery.mockReturnValue(buildInfiniteQueryResult({ notifications: [shiftChange] }));
+
+    render(<NotificationsScreen />);
+
+    // Before and After say it; the line would only repeat them.
+    expect(screen.queryByText(shiftChange.message)).toBeNull();
+    fireEvent.click(screen.getByText("Your schedule for Tue, Dec 8 changed"));
+
+    expect(push).not.toHaveBeenCalled();
+    expect(await screen.findByText("What changed")).toBeTruthy();
+    expect(screen.getAllByText(/7:00 AM/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/8:00 AM/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText("Open day"));
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/(tabs)/team",
+      params: { date: "2026-12-08" },
+    });
+  });
+
+  it("keeps the line, and goes to the day, when the organization hides what changed", () => {
+    const hidden = {
+      ...SAMPLE_NOTIFICATION,
+      id: "00000000-0000-4000-8000-000000000004",
+      type: "shift_change",
+      category: "schedule",
+      title: "Your schedule for Tue, Dec 8 changed",
+      message: "Open the schedule to see what changed.",
+      metadata: { date: "2026-12-08", dates: ["2026-12-08"] } as Record<string, unknown>,
+      actionUrl: null as unknown as string,
+      actionLabel: null as unknown as string,
+      readAt: "2026-12-08T13:00:00.000Z" as unknown as null,
+    };
+    useInfiniteQuery.mockReturnValue(buildInfiniteQueryResult({ notifications: [hidden] }));
+
+    render(<NotificationsScreen />);
+
+    expect(screen.getByText(hidden.message)).toBeTruthy();
+    fireEvent.click(screen.getByText(hidden.title));
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/(tabs)/team",
+      params: { date: "2026-12-08" },
+    });
   });
 });

@@ -112,9 +112,6 @@ export default function LoginScreen() {
   // Until the remembered organization is read from the device, the stage stays
   // blank: showing the subdomain form first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
-  // The credential form shows as soon as a remembered organization is read;
-  // only signing in waits for the lookup to confirm it.
-  const [confirmingRememberedOrg, setConfirmingRememberedOrg] = useState(false);
   const rememberedOrgLookupRef = useRef(0);
   const [slowRememberedOrg, setSlowRememberedOrg] = useState(false);
   const [email, setEmail] = useState("");
@@ -170,16 +167,15 @@ export default function LoginScreen() {
       }
 
       // A remembered organization is convenience, not proof that the
-      // organization remains available. The credential form shows at once, but
-      // Sign in stays disabled until the public lookup confirms an active
-      // organization (the server checks it again on sign-in). If the lookup
-      // fails, the slug stays in the subdomain field so retrying is effortless.
+      // organization remains available. The credential form shows at once and
+      // Sign in works straight away, since the server checks the organization
+      // on sign-in; the lookup only confirms its name. If it fails before a
+      // sign-in starts, the slug stays in the subdomain field for a retry.
       const lookupId = ++rememberedOrgLookupRef.current;
       const isCurrentLookup = () => active && lookupId === rememberedOrgLookupRef.current;
       setOrgSlug(storedOrg.slug);
       setOrgName(storedOrg.name);
       setIsResolvingOrgName(!storedOrg.name);
-      setConfirmingRememberedOrg(true);
       setStage("credentials");
       setCheckingRememberedOrg(false);
       try {
@@ -198,10 +194,7 @@ export default function LoginScreen() {
         setError(nextError);
         setStage("organization");
       } finally {
-        if (isCurrentLookup()) {
-          setIsResolvingOrgName(false);
-          setConfirmingRememberedOrg(false);
-        }
+        if (isCurrentLookup()) setIsResolvingOrgName(false);
       }
     })();
 
@@ -353,8 +346,12 @@ export default function LoginScreen() {
   }
 
   async function handleLogin() {
-    if (submitting || confirmingRememberedOrg || !orgSlug || !email || !password) return;
+    if (submitting || !orgSlug || !email || !password) return;
 
+    // The sign-in answers for the organization now, so a late lookup result
+    // must not pull the screen back to the subdomain form under it.
+    rememberedOrgLookupRef.current += 1;
+    setIsResolvingOrgName(false);
     setSubmitting(true);
     setError(null);
     authEntryRecorder.start("cold_sign_in");
@@ -468,7 +465,6 @@ export default function LoginScreen() {
     // A remembered-organization lookup still in flight must not land over
     // what the user types next.
     rememberedOrgLookupRef.current += 1;
-    setConfirmingRememberedOrg(false);
     setIsResolvingOrgName(false);
     setStage("organization");
     setError(null);
@@ -684,9 +680,7 @@ export default function LoginScreen() {
             <AuthActions
               primaryAction={
                 <Button
-                  disabled={
-                    submitting || confirmingRememberedOrg || !isValidEmail(email) || !password
-                  }
+                  disabled={submitting || !isValidEmail(email) || !password}
                   label="Sign in"
                   loading={submitting}
                   onPress={() => handleLogin()}

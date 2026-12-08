@@ -33,13 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className="font-sans">
       <head>
-        {/* The same four Latin files next/font previously preloaded. Other
-            character subsets remain on-demand through fonts.css. */}
+        {/* The Latin DM Sans (the wordmark) and Inter files every page shows.
+            DM Mono only sets a few schedule figures, so it loads on demand
+            with the other subsets through fonts.css (F-140). */}
         {[
           "5c285b27cdda1fe8-s.p.2_mbdogr7ni8i.woff2",
           "83afe278b6a6bb3c-s.p.2bn3s6zvc0dyp.woff2",
-          "36363bfb06833f56-s.p.38hmww4cj4vme.woff2",
-          "a73419dd2ba2d841-s.p.2yee423r7ahpo.woff2",
         ].map((file) => (
           <link
             key={file}

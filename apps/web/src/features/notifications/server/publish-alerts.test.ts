@@ -161,7 +161,9 @@ describe("notifyPublishedShiftChanges", () => {
 
     const byUser = new Map(sent().map((alert) => [alert.userId, alert.message]));
     expect(byUser.get("user-staff")).toBe("Open the schedule to see what changed.");
-    expect(byUser.get("user-editor")).toMatch(/Day Shift .* → Night Shift/);
+    expect(byUser.get("user-editor")).toBe(
+      "Now Night Shift · 11:00 PM - 7:00 AM, was Day Shift · 7:00 AM - 3:00 PM",
+    );
   });
 
   it("hands a large publish's alerts over in one batch, every one of them (F-146)", async () => {
