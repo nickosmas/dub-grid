@@ -5,7 +5,11 @@ import {
   isLiveSubscriptionStatus,
   resolveBillingPolicy,
 } from "@dubgrid/domain";
-import { BILLING_POLICY_OVERRIDE_SELECT, getPlatformBillingPolicy } from "@/lib/billing-policy";
+import {
+  BILLING_POLICY_OVERRIDE_SELECT,
+  getPlatformBillingPolicy,
+  isPlatformBillingOff,
+} from "@/lib/billing-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { dispatchNotificationEvent } from "@/features/notifications/server/events";
@@ -72,6 +76,9 @@ export async function GET(req: NextRequest) {
   }
 
   const db = getServiceClient();
+  if (await isPlatformBillingOff(db)) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "billing_off" });
+  }
   const now = new Date();
   const startOfToday = new Date(now);
   startOfToday.setUTCHours(0, 0, 0, 0);

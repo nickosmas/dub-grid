@@ -107,6 +107,8 @@ export function describeBillingStatus(
       return { label: "Suspended", tone: "danger" };
     case "paused":
       return { label: "Billing paused", tone: "info" };
+    case "billing_off":
+      return { label: "Billing off", tone: "info" };
     default:
       return { label: formatBillingStatusLabel(input.status), tone: "warning" };
   }

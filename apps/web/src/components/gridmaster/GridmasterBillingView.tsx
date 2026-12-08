@@ -23,7 +23,10 @@ import {
 import { sectionStyle } from "@/lib/styles";
 import type { GridmasterBillingOrgSummary } from "@/types";
 import { gmTableStyle, gmTdStyle, gmThStyle } from "@/components/gridmaster/table-styles";
-import { PlatformBillingPolicyCard } from "@/components/gridmaster/BillingPolicyCards";
+import {
+  PlatformBillingPolicyCard,
+  PlatformBillingSwitchCard,
+} from "@/components/gridmaster/BillingPolicyCards";
 import { BillingHistoryCard } from "@/components/gridmaster/BillingHistoryCards";
 import { Banner } from "@/components/ui/Banner";
 
@@ -444,6 +447,10 @@ export default function GridmasterBillingView({
               value={billing.seatMismatches.length}
               tone={billing.seatMismatches.length ? "danger" : "neutral"}
             />
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <PlatformBillingSwitchCard />
           </div>
 
           <div style={{ marginBottom: 16 }}>
