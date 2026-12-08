@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a45639fccbc0a0328efe0f3c6367ae4baeaae3a828f5965209afbb8723dbd5cd",
+  "sourceDigest": "sha256:f65cad00357e926969f3d823525d7578e82a7f0875ed4e152a45add240d2354c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -445,6 +445,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/home/coverage.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/home/day:all",
+      "routerPath": "/(tabs)/home/day",
+      "urlPattern": "/home/day",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/home/day.tsx"
       }
     },
     {

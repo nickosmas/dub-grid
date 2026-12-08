@@ -9,7 +9,7 @@ import {
   type EmptySceneKind,
   type EmptySceneShape,
 } from "./scenes";
-import { daySceneShapes, type EmptySceneDay } from "./day-scene";
+import { daySceneShapes, isDayScene, type EmptySceneDay } from "./day-scene";
 import { weekSceneShapes, type EmptySceneWeek } from "./week-scene";
 import { circleOutline, cornerDash, fitDash, measurePath, rectOutline } from "./outline";
 
@@ -130,7 +130,7 @@ function sceneShapes(
   if (week && (kind === "me-week-empty" || kind === "me-week-done")) {
     return weekSceneShapes(kind, week);
   }
-  if (day && kind === "team-day-empty") return daySceneShapes(day);
+  if (day && isDayScene(kind)) return daySceneShapes(day, kind);
   return EMPTY_SCENES[kind];
 }
 

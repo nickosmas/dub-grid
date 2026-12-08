@@ -417,9 +417,11 @@ describe("UserDashboard", () => {
     render(<UserDashboard {...props} />);
 
     expect(screen.getByTestId("user-dashboard-me-layout")).toBeInTheDocument();
+    // Only a list with rows shows, and one alone takes the width (owner, 2026-12-08).
     expect(screen.getByTestId("home-staff-lists")).toHaveStyle({
-      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+      gridTemplateColumns: "minmax(0, 1fr)",
     });
+    expect(screen.queryByTestId("home-your-requests")).not.toBeInTheDocument();
     const shiftCard = screen.getByTestId("home-shift-card");
     expect(within(shiftCard).getByText("On duty")).toBeInTheDocument();
     expect(within(shiftCard).queryByText("Avery Stone")).not.toBeInTheDocument();
@@ -551,11 +553,10 @@ describe("UserDashboard", () => {
     fireEvent.click(target);
 
     expect(target).toHaveAttribute("aria-pressed", "true");
-    const shiftCard = screen.getByTestId("home-shift-card");
-    expect(shiftCard.getAttribute("aria-label")).toContain(dayName);
-    expect(
-      within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
-    ).toBeInTheDocument();
+    // A day with nothing of yours reads as an empty state, not a card.
+    expect(screen.queryByTestId("home-shift-card")).not.toBeInTheDocument();
+    const weekday = otherDay.toLocaleDateString("en-US", { weekday: "long" });
+    expect(screen.getByTestId("home-day-empty")).toHaveTextContent(`Nothing scheduled ${weekday}`);
   });
 
   it("leaves Drop shift and Swap to the Schedule, and shows the request already made", async () => {
@@ -640,7 +641,9 @@ describe("UserDashboard", () => {
     )!;
     fireEvent.click(target);
     expect(target).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("home-shift-card").getAttribute("aria-label")).toContain(dayName);
+    expect(screen.getByTestId("home-day-empty")).toHaveTextContent(
+      `Nothing scheduled ${otherDay.toLocaleDateString("en-US", { weekday: "long" })}`,
+    );
   });
 
   it("switches between 1 Week, 2 Weeks and Month on the card", () => {
@@ -1203,12 +1206,11 @@ describe("UserDashboard", () => {
         />,
       );
 
-      const shiftCard = screen.getByTestId("home-shift-card");
-      expect(
-        within(shiftCard).getByRole("heading", { name: "Nothing scheduled" }),
-      ).toBeInTheDocument();
-      expect(within(shiftCard).getByText("No shifts ahead yet")).toBeInTheDocument();
-      expect(screen.getByTestId("home-your-requests")).toBeInTheDocument();
+      const day = screen.getByTestId("home-day-empty");
+      expect(day).toHaveTextContent("Nothing scheduled today");
+      expect(day).toHaveTextContent("No shifts ahead yet");
+      // No empty lists under it.
+      expect(screen.queryByTestId("home-staff-lists")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -1837,9 +1839,8 @@ describe("UserDashboard", () => {
       textAlign: "center",
     });
     expect(screen.queryByTestId("home-shift-card")).not.toBeInTheDocument();
-    // Nothing scheduled still shows what can be taken and asked (owner, 2026-12-02).
-    expect(screen.getByTestId("home-open-shifts")).toHaveTextContent("No open shifts fit you");
-    expect(screen.getByTestId("home-your-requests")).toHaveTextContent("You have no open requests");
+    // Empty lists never show (owner, 2026-12-08, replacing 2026-12-02).
+    expect(screen.queryByTestId("home-staff-lists")).not.toBeInTheDocument();
     expect(emptyState).not.toHaveTextContent("No Shift");
     expect(emptyState).not.toHaveTextContent("No shift scheduled");
     expect(emptyState).not.toHaveTextContent("Published shifts for this week will appear here.");
