@@ -371,16 +371,11 @@ export async function createSandboxForUser(input: {
 }
 
 /**
- * Hard-delete EVERY sandbox org owned by `actor`, not just one. The
- * original implementation only deleted the org pointed at by the cookie,
- * which left orphans behind whenever an exit happened with a missing
- * cookie (closed tab, expired session). Those orphans then got "reused"
- * by the next Enter via findActiveSandboxForUser, so the user saw
- * yesterday's sandbox data come back. Deleting all owned sandboxes makes
- * Exit guaranteed-clean regardless of cookie state.
- *
- * FK cascades take care of memberships, focus areas, departments,
- * schedule rows, etc.
+ * Hard-delete every sandbox org owned by `actor`, before Enter or Reset
+ * clones a new one: a person holds one live sandbox at a time
+ * (`organizations_one_active_sandbox_per_user`). Enter asks first when that
+ * sandbox belongs to another session. FK cascades take care of memberships,
+ * focus areas, departments, schedule rows, etc.
  */
 export async function deleteSandboxForUser(input: {
   serviceClient: SupabaseClient;
@@ -401,6 +396,27 @@ export async function deleteSandboxForUser(input: {
     .in("id", ids);
   if (deleteError) throw deleteError;
   return { deletedCount: ids.length };
+}
+
+/**
+ * Exit: removes this session's sandbox and any whose session has ended, never
+ * one still open in another live session. Exit also runs at sign-in after a
+ * second factor and on an organization switch, where deleting every sandbox
+ * the person owns ended work open on another device (F-267).
+ */
+export async function deleteSessionSandboxes(input: {
+  serviceClient: SupabaseClient;
+  actor: User;
+  sessionId: string;
+}): Promise<void> {
+  const { error } = await input.serviceClient
+    .from("organizations")
+    .delete()
+    .eq("workspace_kind", "sandbox")
+    .eq("sandbox_owner_user_id", input.actor.id)
+    .eq("sandbox_owner_session_id", input.sessionId);
+  if (error) throw error;
+  await deleteEndedSessionSandboxes(input.serviceClient, input.actor.id);
 }
 
 /**

@@ -349,14 +349,18 @@ export async function PATCH(req: NextRequest) {
       JSON.stringify(nextPermissions ?? null);
 
     if (permissionsChanged) {
-      const { data: updatedMembership, error } = await orgDb(serviceClient, orgId)
-        .query("organization_memberships", (rows) =>
-          rows.update({ admin_permissions: nextPermissions }),
-        )
-        .eq("user_id", userId)
-        .eq("updated_at", latestAfterRole.updatedAt)
-        .select("id")
-        .maybeSingle();
+      // Through the RPC so the permission ledger names who made the change;
+      // a direct service-role update has no auth.uid() to record (F-266).
+      const { data: updatedMembership, error } = await serviceClient.rpc(
+        "update_member_admin_permissions",
+        {
+          p_org_id: orgId,
+          p_user_id: userId,
+          p_admin_permissions: nextPermissions,
+          p_expected_updated_at: latestAfterRole.updatedAt,
+          p_changed_by_id: user.id,
+        },
+      );
 
       if (error) throw error;
 

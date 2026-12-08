@@ -311,7 +311,7 @@ The cookie is `HttpOnly` because it is set, read, and cleared entirely server-si
 ### Route Handler Actions
 
 - **`action: "enter"`** - Creates the sandbox from the session's own organization, or reuses this session's sandbox when it was cloned from that organization, and sets the cookie. When the person has a sandbox open in another session it answers 409 `SANDBOX_OPEN_ELSEWHERE` and deletes nothing; resending with `replaceExisting: true` replaces it.
-- **`action: "exit"`** - Deletes all sandboxes owned by the user and clears the cookie (`maxAge: 0`). It authenticates with the token's own claims, so a stale cookie can't refuse it.
+- **`action: "exit"`** - Deletes this session's sandbox and any whose session has ended (one open on another device stays) and clears the cookie (`maxAge: 0`). It authenticates with the token's own claims, so a stale cookie can't refuse it.
 - **`action: "reset"`** - Deletes the sandbox, re-creates it from the source org, and sets a fresh cookie.
 
 ### A sandbox that ended elsewhere

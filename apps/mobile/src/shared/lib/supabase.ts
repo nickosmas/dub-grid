@@ -34,3 +34,39 @@ export function createEphemeralSupabaseClient() {
     },
   });
 }
+
+const SEEDED_SESSION_KEY = "dubgrid-seeded-session";
+
+/**
+ * A throwaway client already holding `session`, kept in memory only. Unlike
+ * `setSession`, it asks the auth server nothing until it's used: the user
+ * needs only its id, which the token names.
+ */
+export function createSeededSupabaseClient(session: {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  expires_in: number;
+  token_type: string;
+  user: { id: string };
+}) {
+  const env = getMobileEnvConfig();
+  const store = new Map([[SEEDED_SESSION_KEY, JSON.stringify(session)]]);
+  return createClient(env.supabaseUrl, env.supabaseAnonKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: true,
+      storageKey: SEEDED_SESSION_KEY,
+      storage: {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => {
+          store.set(key, value);
+        },
+        removeItem: (key) => {
+          store.delete(key);
+        },
+      },
+    },
+  });
+}

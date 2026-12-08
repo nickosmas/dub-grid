@@ -1319,6 +1319,8 @@ export interface AuditLogEntry {
   changedByEmail: string | null;
   fromRole: string;
   toRole: string;
+  /** `role_change` or `permission_change`; a permission change keeps the role. */
+  changeType: string;
   createdAt: string;
   orgId: string | null;
   orgName: string | null;
