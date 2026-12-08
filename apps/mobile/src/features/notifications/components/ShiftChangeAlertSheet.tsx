@@ -1,4 +1,3 @@
-import { StyleSheet, View } from "react-native";
 import type { ShiftChangeAlertDay } from "@dubgrid/schedule-core";
 import {
   BottomSheetModal,
@@ -6,8 +5,8 @@ import {
   SheetHeader,
 } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
-import { mobileSpace } from "../../../shared/theme/tokens";
-import { ShiftChangeDay } from "../../schedule/components/ScheduleChanges";
+import { useOrgToday } from "../../auth/hooks/useOrgToday";
+import { ChangedDayList, ShiftChangeDay } from "../../schedule/components/ScheduleChanges";
 
 /**
  * A shift change alert opened to each day's Before and After (item 63), as
@@ -23,6 +22,7 @@ export function ShiftChangeAlertSheet({
   onDismiss: () => void;
   onOpenSchedule: () => void;
 }) {
+  const todayDate = useOrgToday();
   return (
     <BottomSheetModal
       accessibilityLabel="Dismiss what changed"
@@ -37,17 +37,11 @@ export function ShiftChangeAlertSheet({
       visible={days !== null}
       onDismiss={onDismiss}
     >
-      <View style={styles.days}>
-        {(days ?? []).map((day) => (
-          <ShiftChangeDay key={day.date} change={day.change} date={day.date} />
-        ))}
-      </View>
+      <ChangedDayList
+        days={days ?? []}
+        renderDay={(day) => <ShiftChangeDay change={day.change} date={day.date} />}
+        todayDate={todayDate}
+      />
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  days: {
-    gap: mobileSpace.md,
-  },
-});

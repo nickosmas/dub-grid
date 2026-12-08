@@ -50,7 +50,8 @@ import {
   buildAvailableOpenShiftFeed,
   formatCompactScheduleDate,
   formatScheduleTimeRange,
-  getCompactScheduleDateParts,
+  getScheduleDateTileParts,
+  withScheduleWeekday,
   getIsoDateInTimeZone,
   getScheduleEntrySegments,
   getSplitShiftSegmentsForEntry,
@@ -807,8 +808,7 @@ export function MeHeroCard({
         : status === "upcoming"
           ? "Upcoming"
           : "Scheduled";
-  const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
-  const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
+  const heroDateParts = getScheduleDateTileParts(featuredItem.date, currentDate);
   const shiftName = getScheduleItemShiftName(featuredItem);
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
   // An absence is one fact: the "Away" badge already says the kind, so the
@@ -827,7 +827,11 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
+  const itemTimeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
+  const timeRange =
+    itemTimeRange && heroDateParts.namesMonth
+      ? withScheduleWeekday(itemTimeRange, featuredItem.date)
+      : itemTimeRange;
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -922,19 +926,22 @@ export function MeHeroCard({
             ) : null}
             {isSplitDay ? null : rolePills}
           </View>
-          {heroDateParts ? (
-            <View
-              accessibilityLabel={heroDateLabel ?? undefined}
-              style={[styles.meHeroDateTile, sf?.dateTile]}
-            >
+          <View
+            accessibilityLabel={heroDateParts.accessibilityLabel}
+            style={[styles.meHeroDateTile, sf?.dateTile]}
+          >
+            <Text fit="fixed" style={[styles.meHeroDateWeekday, sf?.dateWeekday]}>
+              {heroDateParts.topLabel}
+            </Text>
+            <Text fit="fixed" style={[styles.meHeroDateDay, sf?.primary]}>
+              {heroDateParts.dayLabel}
+            </Text>
+            {heroDateParts.yearLabel ? (
               <Text fit="fixed" style={[styles.meHeroDateWeekday, sf?.dateWeekday]}>
-                {heroDateParts.weekdayLabel}
+                {heroDateParts.yearLabel}
               </Text>
-              <Text fit="fixed" style={[styles.meHeroDateDay, sf?.primary]}>
-                {heroDateParts.dayLabel}
-              </Text>
-            </View>
-          ) : null}
+            ) : null}
+          </View>
         </View>
       ) : null}
       {isSplitDay ? <View style={[styles.meHeroDayRule, sf?.rule]} /> : null}
@@ -1540,7 +1547,7 @@ export function OpenShiftsSection({
               ) : null
             }
             date={item.openShift.date}
-            isToday={item.openShift.date === todayDate}
+            todayDate={todayDate}
             meta={[hasSplitSegments ? null : focusAreaName, `${item.openShift.needed} needed`]
               .filter(Boolean)
               .join(" · ")}
@@ -1631,7 +1638,7 @@ export function OpenShiftsSection({
             ) : null
           }
           date={item.request.requesterShiftDate}
-          isToday={item.request.requesterShiftDate === todayDate}
+          todayDate={todayDate}
           meta={getRequestFocusAreaName(item.request, "requester")}
           time={getRequestTimeRange(item.request, "requester")}
           title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}
@@ -1810,7 +1817,7 @@ export function ShiftCoverRequestsSection({
                   ) : null
                 }
                 date={request.requesterShiftDate}
-                isToday={request.requesterShiftDate === todayDate}
+                todayDate={todayDate}
                 meta={getRequestFocusAreaName(request, "requester")}
                 time={getRequestTimeRange(request, "requester")}
                 title={shouldShowMePrimaryTitle(shiftName, jobChip) ? shiftName : ""}

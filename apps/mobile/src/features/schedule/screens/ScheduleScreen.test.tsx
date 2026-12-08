@@ -2281,7 +2281,8 @@ describe("ScheduleScreen", () => {
 
     const content = document.body.textContent ?? "";
     expect(content.indexOf("SAT18")).toBeLessThan(content.indexOf("Saturday Pickup Early"));
-    expect(content.indexOf("Saturday Pickup Early")).toBeLessThan(content.indexOf("SUN19"));
+    // Sunday is next week, so its tile names the month.
+    expect(content.indexOf("Saturday Pickup Early")).toBeLessThan(content.indexOf("APR19"));
   });
 
   it("opens a stacked Me open-shift day in a sheet instead of growing the deck", () => {

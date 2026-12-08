@@ -950,6 +950,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
         focusAreaLabel: org?.focusAreaLabel,
         shiftLabelById: shiftDisplayNamesById(shiftCategories, focusAreas),
         viewerEmpId: ownEmployeeId ?? null,
+        todayDate: today,
       },
     );
   }, [
@@ -962,6 +963,7 @@ export function StaffDetailPage({ employeeId }: StaffDetailPageProps) {
     org?.focusAreaLabel,
     profileRequestsQuery.data,
     shiftRequestsQuery.data,
+    today,
   ]);
   const canSeeCorrections = Boolean(
     perms.isGridmaster || perms.isSuperAdmin || perms.canEditShifts,
