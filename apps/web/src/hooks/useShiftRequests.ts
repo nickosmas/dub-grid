@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { describeShiftRequestDeclined, describeShiftRequestSubmitted } from "@dubgrid/domain";
+import {
+  describeShiftRequestDeclined,
+  describeShiftRequestSubmitted,
+  isRequestNeedingYou,
+} from "@dubgrid/domain";
 import { getIsoDateInTimeZone, resolveActiveShiftRequests } from "@dubgrid/schedule-core";
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
@@ -287,20 +291,13 @@ export function useShiftRequests(
     [activeRequests],
   );
 
-  // Badge count: what the board will show you. Approvers see every active
-  // request, which is what their To approve tab lists (it used to count
-  // only the pending ones, so the badge and the tab disagreed); everyone else
-  // sees the requests waiting on their own answer.
-  const badgeCount = useMemo(() => {
-    if (canApprove) return activeRequests.length;
-    if (!currentEmpId) return 0;
-    return activeRequests.filter(
-      (r) =>
-        (r.type === "swap" || (r.type === "pickup" && r.targetEmpId != null)) &&
-        r.status === "open" &&
-        r.targetEmpId === currentEmpId,
-    ).length;
-  }, [activeRequests, currentEmpId, canApprove]);
+  // Badge count: the board's Needs you, what waits on your own answer.
+  const badgeCount = useMemo(
+    () =>
+      activeRequests.filter((r) => isRequestNeedingYou(r, { employeeId: currentEmpId, canApprove }))
+        .length,
+    [activeRequests, currentEmpId, canApprove],
+  );
 
   const showSubmitted = useCallback(
     (submission: Parameters<typeof describeShiftRequestSubmitted>[0], autoApproved: boolean) => {

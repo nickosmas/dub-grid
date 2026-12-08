@@ -1,13 +1,21 @@
 import { resolveJobChipTone } from "@dubgrid/design-tokens";
 import { useFoldEntering } from "../../../shared/layout/FoldFade";
 import {
+  compareBySoonestShift,
+  DEFAULT_ORGANIZATION_LABELS,
   describeAwaitingRecipient,
   describeShiftRequest,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   isAwaitingRecipient,
+  isRequestNeedingYou,
   formatShiftRequestNote,
+  pluralLabelNoun,
+  REQUEST_PAGE_SIZE,
+  REQUEST_SECTION_TITLES,
   shiftRequestViewerName,
+  type RequestFilters,
+  type RequestSectionKey,
 } from "@dubgrid/domain";
 import {
   Fragment,
@@ -116,6 +124,11 @@ import {
   RequestListSection,
 } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
+import { RequestFilterSheet } from "../components/RequestFilterSheet";
+import { buildSeeAllView, countActiveFilters, toSeeAllRow } from "../lib/see-all";
+import { ScreenSearch } from "../../../shared/components/ScreenSearch";
+import { PaneSearch } from "../../../shared/layout/PaneSearch";
+import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterAction";
 
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const HISTORY_PAGE_SIZE = 25;
@@ -149,14 +162,23 @@ function getOptimisticRequestStatus(body: RequestActionBody): MobileShiftRequest
  * urgent first (owner, 2026-12-06); each section's See all, and Past
  * requests, is a page of its own.
  */
-export type RequestsView = "overview" | "open-shifts" | "team" | "history";
+export type RequestsView = "overview" | RequestSectionKey | "history";
 
 const VIEW_TITLES: Record<RequestsView, string> = {
   overview: "Requests",
-  "open-shifts": "Open shifts",
-  team: "Team requests",
+  ...REQUEST_SECTION_TITLES,
   history: "Past requests",
 };
+
+const SECTION_ROUTES: Record<RequestSectionKey, string> = {
+  "needs-you": "/(tabs)/requests/needs-you",
+  yours: "/(tabs)/requests/yours",
+  "open-shifts": "/(tabs)/requests/open-shifts",
+  team: "/(tabs)/requests/team",
+};
+
+const isSectionView = (view: RequestsView): view is RequestSectionKey =>
+  view !== "overview" && view !== "history";
 
 /** How many of a section the overview shows before See all. */
 const OVERVIEW_PREVIEW = 3;
@@ -806,20 +828,24 @@ export default function RequestsScreen({
         ? "history"
         : routeTab === "all"
           ? "team"
-          : "overview");
+          : routeTab === "approval"
+            ? "needs-you"
+            : routeTab === "mine"
+              ? "yours"
+              : "overview");
   const viewTitle = VIEW_TITLES[view];
   // What waits on you: a teammate's ask to answer, or, if you approve, a
   // request to decide. Both mean you have to act, so they share a section.
+  // Every section reads soonest shift first, then the oldest ask.
   const needsYouRequests = useMemo(
     () =>
-      requests.filter(
-        (request) =>
-          !hasShiftRequestStarted(request, now, timeZone) &&
-          ((linkedEmployeeId != null &&
-            request.targetEmpId === linkedEmployeeId &&
-            isAwaitingRecipient(request)) ||
-            (canApprove && request.status === "pending_approval")),
-      ),
+      requests
+        .filter(
+          (request) =>
+            !hasShiftRequestStarted(request, now, timeZone) &&
+            isRequestNeedingYou(request, { employeeId: linkedEmployeeId, canApprove }),
+        )
+        .sort(compareBySoonestShift),
     [canApprove, linkedEmployeeId, now, requests, timeZone],
   );
   const needsYouIds = useMemo(
@@ -827,7 +853,7 @@ export default function RequestsScreen({
     [needsYouRequests],
   );
   const yourRequests = useMemo(
-    () => myRequests.filter((request) => !needsYouIds.has(request.id)),
+    () => myRequests.filter((request) => !needsYouIds.has(request.id)).sort(compareBySoonestShift),
     [myRequests, needsYouIds],
   );
   const openShiftItems = useMemo(
@@ -840,13 +866,15 @@ export default function RequestsScreen({
     const listedAsOpenShift = new Set(
       openShiftItems.flatMap((item) => (item.kind === "open_shift" ? [] : [item.request.id])),
     );
-    return allRequests.filter(
-      (request) =>
-        !needsYouIds.has(request.id) &&
-        !listedAsOpenShift.has(request.id) &&
-        request.requesterEmpId !== linkedEmployeeId &&
-        request.targetEmpId !== linkedEmployeeId,
-    );
+    return allRequests
+      .filter(
+        (request) =>
+          !needsYouIds.has(request.id) &&
+          !listedAsOpenShift.has(request.id) &&
+          request.requesterEmpId !== linkedEmployeeId &&
+          request.targetEmpId !== linkedEmployeeId,
+      )
+      .sort(compareBySoonestShift);
   }, [allRequests, linkedEmployeeId, needsYouIds, openShiftItems]);
 
   // Open on the iPhone Duo, the list sits beside the whole request. Before a
@@ -864,18 +892,81 @@ export default function RequestsScreen({
       ),
     [openShiftItems],
   );
+  const sectionItems = useMemo(
+    (): Record<RequestSectionKey, PaneItem[]> => ({
+      "needs-you": needsYouRequests.map(asItem),
+      yours: yourRequests.map(asItem),
+      "open-shifts": openShiftPaneItems,
+      team: teamRequests.map(asItem),
+    }),
+    [needsYouRequests, yourRequests, openShiftPaneItems, teamRequests],
+  );
+  // A See all page: its section searched, filtered, by day and 25 at a time.
+  const [seeAllFilters, setSeeAllFilters] = useState<RequestFilters>({});
+  const [seeAllShown, setSeeAllShown] = useState(REQUEST_PAGE_SIZE);
+  const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const focusAreas = bootstrapQuery.data?.focusAreas;
+  const focusAreaNames = useMemo(
+    () => new Map((focusAreas ?? []).map((area) => [area.id, area.name])),
+    [focusAreas],
+  );
+  const focusAreaTitle = pluralLabelNoun(
+    bootstrapQuery.data?.currentOrg.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
+  );
+  const seeAllView = useMemo(
+    () =>
+      buildSeeAllView(
+        isSectionView(view) ? sectionItems[view].map(toSeeAllRow) : [],
+        seeAllFilters,
+        seeAllShown,
+        focusAreaNames,
+      ),
+    [view, sectionItems, seeAllFilters, seeAllShown, focusAreaNames],
+  );
+  const changeSeeAllFilters = useCallback((filters: RequestFilters) => {
+    setSeeAllFilters(filters);
+    setSeeAllShown(REQUEST_PAGE_SIZE);
+  }, []);
+  const setSeeAllSearch = useCallback((search: string) => {
+    setSeeAllFilters((filters) => ({ ...filters, search }));
+    setSeeAllShown(REQUEST_PAGE_SIZE);
+  }, []);
+  // A request an alert points at is loaded and shown, however far down.
+  useEffect(() => {
+    if (!highlightedRequestId || !isSectionView(view)) return;
+    const index = seeAllView.matches.findIndex((row) => row.id === highlightedRequestId);
+    if (index >= seeAllShown) {
+      setSeeAllShown(Math.ceil((index + 1) / REQUEST_PAGE_SIZE) * REQUEST_PAGE_SIZE);
+    }
+  }, [highlightedRequestId, view, seeAllView.matches, seeAllShown]);
+  // On the overview, one beyond its section's first few opens that section.
+  const openedFocusRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (page || view !== "overview" || !highlightedRequestId) return;
+    if (openedFocusRef.current === highlightedRequestId) return;
+    for (const key of Object.keys(SECTION_ROUTES) as RequestSectionKey[]) {
+      const index = sectionItems[key].findIndex(
+        (item) => paneItemId(item) === highlightedRequestId,
+      );
+      if (index < 0) continue;
+      openedFocusRef.current = highlightedRequestId;
+      if (index >= OVERVIEW_PREVIEW) {
+        router.push({
+          pathname: SECTION_ROUTES[key] as "/(tabs)/requests/needs-you",
+          params: { requestId: highlightedRequestId },
+        });
+      }
+      return;
+    }
+  }, [page, view, highlightedRequestId, sectionItems]);
   // Every item the page lists, in its order; the Duo's right pane shows one.
   const tabItems = useMemo((): PaneItem[] => {
-    if (view === "open-shifts") return openShiftPaneItems;
-    if (view === "team") return teamRequests.map(asItem);
     if (view === "history") return historyRequests.map(asItem);
-    return [
-      ...needsYouRequests.map(asItem),
-      ...yourRequests.map(asItem),
-      ...openShiftPaneItems.slice(0, OVERVIEW_PREVIEW),
-      ...teamRequests.slice(0, OVERVIEW_PREVIEW).map(asItem),
-    ];
-  }, [view, openShiftPaneItems, teamRequests, historyRequests, needsYouRequests, yourRequests]);
+    if (isSectionView(view)) {
+      return seeAllView.days.flatMap((day) => day.items.map((row) => row.item));
+    }
+    return Object.values(sectionItems).flatMap((items) => items.slice(0, OVERVIEW_PREVIEW));
+  }, [view, historyRequests, seeAllView.days, sectionItems]);
   const tabRequests = useMemo(
     () => tabItems.flatMap((item) => (item.kind === "request" ? [item.request] : [])),
     [tabItems],
@@ -983,10 +1074,10 @@ export default function RequestsScreen({
       request={request}
     />
   );
-  const openShiftItem = (item: (typeof openShiftItems)[number]) =>
+  const openShiftItem = (item: PaneItem) =>
     item.kind === "open_shift" ? (
       <OpenShiftCard
-        key={item.key}
+        key={item.openShift.id}
         variant={split ? "row" : "card"}
         selected={isShown(item.openShift.id)}
         onSelect={() => setPickedRequestId(item.openShift.id)}
@@ -1041,6 +1132,76 @@ export default function RequestsScreen({
     ) : (
       items
     );
+
+  // Each section's items as its overview and See all list them.
+  const sectionEntry = (key: RequestSectionKey, item: PaneItem) => {
+    if (key === "open-shifts") return openShiftItem(item);
+    if (item.kind !== "request") return null;
+    if (key === "team") return teamRow(item.request);
+    return requestItem(item.request, {
+      canApprove: key === "needs-you" && canApprove && item.request.status === "pending_approval",
+    });
+  };
+  const sectionList = (key: RequestSectionKey, items: PaneItem[]) =>
+    key === "team" ? (
+      rowList(items.map((item) => sectionEntry(key, item)))
+    ) : (
+      <View style={styles.groupItems}>{grouped(items.map((item) => sectionEntry(key, item)))}</View>
+    );
+  const seeAllFilterCount = countActiveFilters(seeAllFilters);
+  const seeAllPage = (key: RequestSectionKey) => {
+    const total = seeAllView.matches.length;
+    if (sectionItems[key].length === 0) {
+      return (
+        <EmptyStateCard
+          fillScreen
+          scene={key === "open-shifts" ? "pickup-none" : "active-none"}
+          title={`No ${REQUEST_SECTION_TITLES[key].toLowerCase()}`}
+        />
+      );
+    }
+    if (total === 0) {
+      return (
+        <EmptyStateCard
+          actionLabel="Clear filters"
+          fillScreen
+          onAction={() => changeSeeAllFilters({})}
+          scene="active-none"
+          title="No requests match"
+        />
+      );
+    }
+    return (
+      <>
+        <Text style={styles.seeAllSummary}>
+          {`${total.toLocaleString("en-US")} · soonest shift first`}
+        </Text>
+        {seeAllView.days.map((day) => (
+          <RequestListSection
+            key={day.date}
+            count={day.count}
+            title={formatScheduleDayLabel(day.date, now, timeZone)}
+          >
+            {sectionList(
+              key,
+              day.items.map((row) => row.item),
+            )}
+          </RequestListSection>
+        ))}
+        {seeAllView.shown < total ? (
+          <>
+            <Text style={styles.seeAllSummary}>
+              {`Showing ${seeAllView.shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`}
+            </Text>
+            <RequestListActionRow
+              label="Load more"
+              onPress={() => setSeeAllShown((shown) => shown + REQUEST_PAGE_SIZE)}
+            />
+          </>
+        ) : null}
+      </>
+    );
+  };
 
   const actionModals = (
     <>
@@ -1193,6 +1354,30 @@ export default function RequestsScreen({
     >
       {/* The page's own large title in every pose, as People's. */}
       <Stack.Screen options={requestsStackOptions} />
+      {isSectionView(view) ? (
+        <>
+          <HeaderFilterAction
+            accessibilityLabel="Filter requests"
+            activeCount={seeAllFilterCount}
+            onPress={() => setFilterSheetVisible(true)}
+          />
+          {split ? (
+            <View style={styles.paneSearch}>
+              <PaneSearch placeholder="Search people" onChange={setSeeAllSearch} />
+            </View>
+          ) : (
+            <ScreenSearch placeholder="Search people" onSearchChange={setSeeAllSearch} />
+          )}
+          <RequestFilterSheet
+            filters={seeAllFilters}
+            focusAreaTitle={focusAreaTitle}
+            view={seeAllView}
+            visible={filterSheetVisible}
+            onChange={changeSeeAllFilters}
+            onClose={() => setFilterSheetVisible(false)}
+          />
+        </>
+      ) : null}
       {view === "history" ? (
         <View style={styles.section}>
           {historyContentState.kind === "loading" ? (
@@ -1242,90 +1427,33 @@ export default function RequestsScreen({
             void refreshRequests();
           }}
         />
-      ) : view === "open-shifts" ? (
-        <View style={styles.section}>
-          {availableOpenShiftFeed.totalCount === 0 ? (
-            <EmptyStateCard fillScreen scene="pickup-none" title="No open shifts" />
-          ) : (
-            // Grouped by day, each under its heading; Claim waits on a manager.
-            availableOpenShiftFeed.groups.map((group) => (
-              <RequestListSection
-                key={group.date}
-                title={formatScheduleDayLabel(group.date, now, timeZone)}
-              >
-                <View style={styles.groupItems}>{grouped(group.items.map(openShiftItem))}</View>
-              </RequestListSection>
-            ))
-          )}
-        </View>
-      ) : view === "team" ? (
-        <View style={styles.section}>
-          {teamRequests.length === 0 ? (
-            <EmptyStateCard fillScreen scene="active-none" title="No team requests" />
-          ) : (
-            rowList(teamRequests.map((request) => teamRow(request)))
-          )}
-        </View>
+      ) : isSectionView(view) ? (
+        <View style={styles.section}>{seeAllPage(view)}</View>
       ) : (
         <View style={styles.section}>
-          {needsYouRequests.length > 0 ? (
-            <RequestListSection count={needsYouRequests.length} title="Needs you">
-              <View style={styles.groupItems}>
-                {grouped(
-                  needsYouRequests.map((request) =>
-                    requestItem(request, {
-                      canApprove: canApprove && request.status === "pending_approval",
-                    }),
-                  ),
-                )}
-              </View>
-            </RequestListSection>
-          ) : null}
-          {yourRequests.length > 0 ? (
-            <RequestListSection count={yourRequests.length} title="Your requests">
-              <View style={styles.groupItems}>
-                {grouped(
-                  yourRequests.map((request) => requestItem(request, { canApprove: false })),
-                )}
-              </View>
-            </RequestListSection>
-          ) : null}
-          {openShiftItems.length > 0 ? (
-            <RequestListSection
-              action={
-                openShiftItems.length > OVERVIEW_PREVIEW
-                  ? {
-                      label: "See all",
-                      accessibilityLabel: "See all open shifts",
-                      onPress: () => router.push("/(tabs)/requests/open-shifts"),
-                    }
-                  : undefined
-              }
-              count={openShiftItems.length}
-              title="Open shifts"
-            >
-              <View style={styles.groupItems}>
-                {grouped(openShiftItems.slice(0, OVERVIEW_PREVIEW).map(openShiftItem))}
-              </View>
-            </RequestListSection>
-          ) : null}
-          {teamRequests.length > 0 ? (
-            <RequestListSection
-              action={
-                teamRequests.length > OVERVIEW_PREVIEW
-                  ? {
-                      label: "See all",
-                      accessibilityLabel: "See all team requests",
-                      onPress: () => router.push("/(tabs)/requests/team"),
-                    }
-                  : undefined
-              }
-              count={teamRequests.length}
-              title="Team requests"
-            >
-              {rowList(teamRequests.slice(0, OVERVIEW_PREVIEW).map((request) => teamRow(request)))}
-            </RequestListSection>
-          ) : null}
+          {(Object.keys(SECTION_ROUTES) as RequestSectionKey[]).map((key) => {
+            const items = sectionItems[key];
+            if (items.length === 0) return null;
+            const title = REQUEST_SECTION_TITLES[key];
+            return (
+              <RequestListSection
+                key={key}
+                action={
+                  items.length > OVERVIEW_PREVIEW
+                    ? {
+                        label: "See all",
+                        accessibilityLabel: `See all ${title.toLowerCase()}`,
+                        onPress: () => router.push(SECTION_ROUTES[key] as "/(tabs)/requests/team"),
+                      }
+                    : undefined
+                }
+                count={items.length}
+                title={title}
+              >
+                {sectionList(key, items.slice(0, OVERVIEW_PREVIEW))}
+              </RequestListSection>
+            );
+          })}
           {/* With nothing to show, the empty state itself opens Past requests;
               otherwise their row closes the page (owner, 2026-12-06). Neither
               is offered until there is a past request to open; a history that
