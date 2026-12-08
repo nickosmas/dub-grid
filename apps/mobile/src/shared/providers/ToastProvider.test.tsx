@@ -19,7 +19,7 @@ vi.mock("./NetworkRecoveryProvider", () => ({
   useNetworkRecovery: () => ({ isNetworkRecoveryActive: false }),
 }));
 
-import { ToastProvider, useToast } from "./ToastProvider";
+import { toastDurationMs, ToastProvider, useToast } from "./ToastProvider";
 
 /**
  * The exact shape every consumer uses: push from an effect that lists both the
@@ -146,5 +146,62 @@ describe("ToastProvider", () => {
     });
 
     expect(screen.getAllByTestId("toast-notification")).toHaveLength(1);
+  });
+});
+
+describe("toastDurationMs", () => {
+  it("uses the web timing for each tone", () => {
+    expect(toastDurationMs({ tone: "success", message: "m" })).toBe(4000);
+    expect(toastDurationMs({ tone: "info", message: "m" })).toBe(5000);
+    expect(toastDurationMs({ tone: "warning", message: "m" })).toBe(7000);
+    expect(toastDurationMs({ tone: "error", message: "m" })).toBe(8000);
+  });
+
+  it("keeps a toast with an action at least 8 seconds", () => {
+    expect(
+      toastDurationMs({ tone: "success", message: "m", action: { label: "Undo", onPress() {} } }),
+    ).toBe(8000);
+  });
+
+  it("lets the caller's duration win, null included", () => {
+    expect(toastDurationMs({ tone: "error", message: "m", durationMs: 2000 })).toBe(2000);
+    expect(toastDurationMs({ tone: "error", message: "m", durationMs: null })).toBeNull();
+  });
+});
+
+describe("a toast's action", () => {
+  beforeEach(() => {
+    isOffline = false;
+  });
+
+  it("dismisses the toast, then runs", async () => {
+    const onPress = vi.fn();
+    function ActionPusher() {
+      const { pushToast } = useToast();
+      useEffect(() => {
+        pushToast({
+          tone: "success",
+          message: "Shift removed",
+          action: { label: "Undo", onPress },
+        });
+      }, [pushToast]);
+      return null;
+    }
+
+    render(
+      <ToastProvider>
+        <ActionPusher />
+      </ToastProvider>,
+    );
+
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    act(() => {
+      undo.click();
+    });
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(screen.queryByTestId("toast-notification")).not.toBeInTheDocument();
+    });
   });
 });

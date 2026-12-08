@@ -392,3 +392,57 @@ describe("checkoutTrialEnd", () => {
     ).toBeNull();
   });
 });
+
+describe("evaluateOrganizationBillingAccess with billing off", () => {
+  const billingOffSince = "2026-10-05T12:00:00Z";
+
+  it("still closes a suspended organization", () => {
+    const access = evaluateOrganizationBillingAccess({
+      suspendedAt: "2026-10-01T00:00:00Z",
+      billingOffSince,
+      now,
+    });
+    expect(access.state).toBe("suspended");
+    expect(access.isLocked).toBe(true);
+  });
+
+  it.each([
+    ["trial_expired", { subscriptionStatus: "trial_expired" }],
+    ["canceled", { subscriptionStatus: "canceled" }],
+    ["unpaid", { subscriptionStatus: "unpaid" }],
+    [
+      "an expired payment grace",
+      { subscriptionStatus: "past_due", paymentGraceStartedAt: "2026-09-01T00:00:00Z" },
+    ],
+    [
+      "a trial past its grace",
+      { subscriptionStatus: "trialing", trialEndsAt: "2026-09-01T00:00:00Z" },
+    ],
+    ["a pending trial", { subscriptionStatus: "trialing", trialEndsAt: null }],
+  ])("opens %s", (_label, input) => {
+    const access = evaluateOrganizationBillingAccess({ ...input, billingOffSince, now });
+    expect(access).toMatchObject({
+      state: "billing_off",
+      reason: "billing_off",
+      isLocked: false,
+      shouldNotifyAdmins: false,
+    });
+  });
+
+  it("stops the trial clock where it stood when billing went off", () => {
+    const access = evaluateOrganizationBillingAccess({
+      subscriptionStatus: "trialing",
+      trialEndsAt: "2026-10-15T12:00:00Z",
+      billingOffSince,
+      now,
+    });
+    expect(access.daysUntilTrialEnd).toBe(10);
+  });
+
+  it("behaves as before when billing is on", () => {
+    const input = { subscriptionStatus: "trialing", trialEndsAt: "2026-09-01T00:00:00Z", now };
+    expect(evaluateOrganizationBillingAccess({ ...input, billingOffSince: null })).toEqual(
+      evaluateOrganizationBillingAccess(input),
+    );
+  });
+});

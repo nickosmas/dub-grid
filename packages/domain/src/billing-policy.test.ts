@@ -80,3 +80,24 @@ describe("evaluateBillingAccessWithPolicy", () => {
     ).toBe(false);
   });
 });
+
+describe("evaluateBillingAccessWithPolicy with billing off", () => {
+  it("opens an expired trial when the platform policy says billing is off", () => {
+    const access = evaluateBillingAccessWithPolicy(
+      { subscriptionStatus: "trial_expired", now: new Date("2026-10-12T00:00:00Z") },
+      { ...DEFAULT_BILLING_POLICY, billingOffSince: "2026-10-01T00:00:00Z" },
+      {},
+    );
+    expect(access.state).toBe("billing_off");
+    expect(access.isLocked).toBe(false);
+  });
+
+  it("locks the same trial with billing on", () => {
+    const access = evaluateBillingAccessWithPolicy(
+      { subscriptionStatus: "trial_expired", now: new Date("2026-10-12T00:00:00Z") },
+      DEFAULT_BILLING_POLICY,
+      {},
+    );
+    expect(access.isLocked).toBe(true);
+  });
+});
