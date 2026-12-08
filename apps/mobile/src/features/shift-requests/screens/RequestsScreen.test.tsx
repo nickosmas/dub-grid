@@ -380,6 +380,22 @@ describe("RequestsScreen", () => {
       isLoading: false,
       refetch: vi.fn(),
     });
+    useInfiniteQuery.mockReturnValue({
+      data: {
+        pages: [
+          {
+            requests: [buildHistoryRequest("history-1", "Saved History", "2025-12-01")],
+            nextCursor: null,
+          },
+        ],
+      },
+      error: null,
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
 
     render(<RequestsScreen />);
 
@@ -388,6 +404,45 @@ describe("RequestsScreen", () => {
     expect(screen.queryByRole("link", { name: "Past requests" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "See past requests" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/history");
+  });
+
+  it("offers no Past requests when there are none", () => {
+    useQuery.mockReturnValue({
+      data: { requests: [], openShifts: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    expect(screen.getByText("Nothing needs you")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "See past requests" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Past requests" })).toBeNull();
+  });
+
+  it("keeps Past requests when the history failed to load, so its page can retry", () => {
+    useQuery.mockReturnValue({
+      data: { requests: [], openShifts: [] },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useInfiniteQuery.mockReturnValue({
+      data: undefined,
+      error: new Error("offline"),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<RequestsScreen />);
+
+    expect(screen.getByRole("button", { name: "See past requests" })).toBeInTheDocument();
   });
 
   it("points an empty page at the schedule, where requests start", () => {
