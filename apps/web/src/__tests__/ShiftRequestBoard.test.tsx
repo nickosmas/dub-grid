@@ -478,6 +478,27 @@ describe("ShiftRequestBoard", () => {
     expect(section("Your requests").getByText("You → Bob Jones")).toBeInTheDocument();
   });
 
+  it("never offers an approver Approve on their own request", () => {
+    const own = makeRequest({
+      id: "own-calloff",
+      type: "calloff",
+      status: "pending_approval",
+      requesterEmpId: "manager-1",
+      requesterName: "Max Manager",
+    });
+
+    renderBoard({
+      approvalQueue: [own],
+      myRequests: [own],
+      canApprove: true,
+      currentEmpId: "manager-1",
+    });
+
+    expect(section("Your requests").getByText("Waiting for a manager")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs you" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+
   it("shows the team's requests to schedule editors without approval permission", () => {
     const request = makeRequest({
       id: "swap-open-2",

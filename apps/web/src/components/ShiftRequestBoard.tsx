@@ -954,8 +954,9 @@ export default function ShiftRequestBoard({
       );
     }
 
-    // Approve / Reject: admin with permission, request is pending_approval
-    if (canApprove && req.status === "pending_approval") {
+    // Approve / Reject: someone else's request waiting for a manager. Nobody
+    // decides their own, as in Needs you.
+    if (canApprove && req.status === "pending_approval" && !isOwnRequest) {
       const note = resolveNotes[req.id]?.trim() || undefined;
       actions.push(renderNoteField(req));
       actions.push(
@@ -1399,6 +1400,7 @@ export default function ShiftRequestBoard({
                 >
                   <SpanTabs<ShiftRequestType | "all">
                     aria-label="Request type"
+                    className={isMobile ? "dg-span-tabs--tight" : ""}
                     items={REQUEST_TYPE_TABS.map((tab) => {
                       const count =
                         tab.value === "all"
