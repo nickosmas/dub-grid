@@ -82,6 +82,17 @@ describe("prefetchHomeQueries", () => {
     ]);
   });
 
+  it("warms the team's week for a staff member who can see the schedule", () => {
+    prefetchHomeQueries(TOKEN, bootstrapFor("user", undefined, true));
+
+    const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
+    expect(prefetchedKeys()).toEqual([
+      JSON.stringify(mobileQueryKeys.schedule(TOKEN, "mine", range)),
+      JSON.stringify(mobileQueryKeys.schedule(TOKEN, "team", range)),
+      JSON.stringify(mobileQueryKeys.shiftRequests(TOKEN, range)),
+    ]);
+  });
+
   it("warms nothing before bootstrap has landed", () => {
     prefetchHomeQueries(TOKEN, undefined);
 
