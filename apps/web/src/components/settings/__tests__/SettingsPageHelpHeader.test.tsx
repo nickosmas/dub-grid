@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let currentSection = "schedule-absence-types";
@@ -125,6 +126,22 @@ vi.mock("@/components/settings/Indicators", () => ({
 
 import SettingsPage from "@/components/settings/SettingsPage";
 
+vi.mock("@/features/billing/queries", () => ({
+  organizationBillingQueryOptions: (orgId: string) => ({
+    queryKey: ["org", orgId, "billing"],
+    queryFn: async () => ({ billingAccess: { state: "active" } }),
+  }),
+}));
+
+function renderSettings(props: React.ComponentProps<typeof SettingsPage>) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <SettingsPage {...props} />
+    </QueryClientProvider>,
+  );
+}
+
 const organization = {
   id: "org-1",
   focusAreaLabel: "Units",
@@ -180,7 +197,7 @@ describe("SettingsPage title help", () => {
   });
 
   it("renders the shared heading label as visible copy instead of a help button", () => {
-    render(<SettingsPage {...baseProps} />);
+    renderSettings(baseProps);
 
     expect(
       screen.getByText("Sick, vacation, and the other reasons someone isn't working a shift."),
@@ -191,7 +208,7 @@ describe("SettingsPage title help", () => {
   it("does not render a shared help hint for sections without title help", () => {
     currentSection = "org-general";
 
-    render(<SettingsPage {...baseProps} />);
+    renderSettings(baseProps);
 
     expect(
       screen.queryByText("Sick, vacation, and the other reasons someone isn't working a shift."),
@@ -200,7 +217,7 @@ describe("SettingsPage title help", () => {
   });
 
   it("keeps the footer navigation group label visible", () => {
-    render(<SettingsPage {...baseProps} />);
+    renderSettings(baseProps);
 
     expect(screen.getByText("Danger Zone")).toBeInTheDocument();
   });

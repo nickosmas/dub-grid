@@ -60,7 +60,7 @@ function PolicyRows({
   );
 }
 
-function usePolicySave(onSaved: () => void) {
+function usePolicySave(onSaved: () => void, savedMessage = "Billing policy saved") {
   const queryClient = useQueryClient();
   const stepUp = useStepUpAction();
   const [saving, setSaving] = useState(false);
@@ -72,7 +72,7 @@ function usePolicySave(onSaved: () => void) {
         updateGridmasterBillingPolicy(input, accessToken),
       );
       if (!completed) return;
-      toast.success("Billing policy saved");
+      toast.success(savedMessage);
       onSaved();
     } catch (error) {
       toast.error(formatClientErrorMessage(error, "We couldn't save the billing policy."));
@@ -86,6 +86,103 @@ function usePolicySave(onSaved: () => void) {
   }
 
   return { save, saving, dialog: stepUp.dialog };
+}
+
+const BILLING_SWITCH_REASON_ID = "platform-billing-switch-reason";
+
+/** Turns billing off for every organization, or back on. */
+export function PlatformBillingSwitchCard() {
+  const policyQuery = useQuery({
+    queryKey: queryKeys.gridmaster.billingPolicy(),
+    queryFn: fetchGridmasterBillingPolicy,
+    staleTime: 30_000,
+  });
+  const [reason, setReason] = useState<string | null>(null);
+  const platform = policyQuery.data?.platform;
+  const off = Boolean(platform?.billingOffSince);
+  const { save, saving, dialog } = usePolicySave(
+    () => setReason(null),
+    off ? "Billing turned on" : "Billing turned off",
+  );
+
+  return (
+    <div style={sectionStyle}>
+      <div
+        style={{
+          ...sectionHeaderStyle,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <span>Billing</span>
+        <Button
+          type="button"
+          className="dg-btn dg-btn-secondary dg-btn-sm"
+          disabled={!platform}
+          onClick={() => setReason("")}
+        >
+          {off ? "Turn billing on" : "Turn billing off"}
+        </Button>
+      </div>
+      <div style={sectionBodyStyle}>
+        {platform ? (
+          <span>
+            {platform.billingOffSince
+              ? `Billing has been off since ${formatSwitchDate(platform.billingOffSince)}. Every organization is open, trials aren't counting down, and customers see no billing.`
+              : "Billing is on. Organizations lock when a trial or payment runs out."}
+          </span>
+        ) : (
+          <span style={{ color: "var(--dg-color-text-muted)" }}>
+            {policyQuery.isError ? "We couldn't load the billing policy." : "Loading"}
+          </span>
+        )}
+      </div>
+      {reason !== null && platform && (
+        <ConfirmDialog
+          title={off ? "Turn billing back on?" : "Turn billing off for every organization?"}
+          message={
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <span>
+                {off
+                  ? "Organizations lock again when a trial or payment runs out, and customers see billing again. Each running trial gets back the days billing was off."
+                  : "Every organization stays open unless it's suspended. Trials stop counting down, and customers see no billing, no trial reminders and no checkout. Stripe isn't changed."}
+              </span>
+              <label htmlFor={BILLING_SWITCH_REASON_ID} style={{ fontWeight: 600 }}>
+                Reason <span style={{ color: "var(--dg-color-danger-text)" }}>*</span>
+              </label>
+              <textarea
+                id={BILLING_SWITCH_REASON_ID}
+                className="dg-input"
+                value={reason}
+                maxLength={500}
+                onChange={(event) => setReason(event.target.value)}
+                rows={3}
+                style={{ resize: "vertical", width: "100%" }}
+              />
+            </div>
+          }
+          confirmLabel={off ? "Turn billing on" : "Turn billing off"}
+          variant="warning"
+          isLoading={saving}
+          confirmDisabled={reason.trim().length === 0}
+          onConfirm={() => void save({ scope: "billing", off: !off, reason: reason.trim() })}
+          onCancel={() => setReason(null)}
+          hasUnsavedChanges={reason.trim().length > 0}
+        />
+      )}
+      {dialog}
+    </div>
+  );
+}
+
+function formatSwitchDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** The platform defaults every organization inherits. */

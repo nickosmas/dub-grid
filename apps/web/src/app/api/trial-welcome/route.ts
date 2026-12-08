@@ -13,7 +13,11 @@ import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
 import { DEFAULT_BILLING_POLICY } from "@dubgrid/domain";
-import { BILLING_POLICY_OVERRIDE_SELECT, getOrgBillingPolicy } from "@/lib/billing-policy";
+import {
+  BILLING_POLICY_OVERRIDE_SELECT,
+  getOrgBillingPolicy,
+  isPlatformBillingOff,
+} from "@/lib/billing-policy";
 import { serverEnv } from "@/lib/env.server";
 
 export const dynamic = "force-dynamic";
@@ -166,7 +170,8 @@ export async function GET(req: NextRequest) {
   }
 
   const trialStarted = org.subscription_status === "trialing" && Boolean(org.trial_ends_at);
-  if (!trialStarted) {
+  // With billing off there is no trial to welcome anyone to, and no email.
+  if (!trialStarted || (await isPlatformBillingOff(service))) {
     return NextResponse.json(empty);
   }
 

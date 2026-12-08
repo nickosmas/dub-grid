@@ -28,7 +28,7 @@ const PLATFORM_COLUMNS: Record<BillingPolicyKey, string> = {
   trialReminderDays: "trial_reminder_days",
   paymentGraceDays: "payment_grace_days",
 };
-const PLATFORM_SELECT = `${Object.values(PLATFORM_COLUMNS).join(", ")}, updated_at`;
+const PLATFORM_SELECT = `${Object.values(PLATFORM_COLUMNS).join(", ")}, billing_off_since, updated_at`;
 
 function dayCount(key: BillingPolicyKey) {
   const { min, max } = BILLING_POLICY_LIMITS[key];
@@ -63,7 +63,18 @@ const bodySchema = z.discriminatedUnion("scope", [
     orgId: z.guid(),
     overrides: overridesSchema,
   }),
+  z.object({
+    scope: z.literal("billing"),
+    off: z.boolean(),
+    reason: z.string().trim().min(1).max(500),
+  }),
 ]);
+
+type BillingSwitchResult =
+  | { status: "unchanged"; billing_off_since: string | null }
+  | { status: "off"; billing_off_since: string }
+  | { status: "blocked"; organizations: { org_id: string; name: string }[] }
+  | { status: "on"; shifted_org_ids: string[] };
 
 function platformFromRow(row: Record<string, unknown>): BillingPolicy & { updatedAt: string } {
   return {
@@ -71,8 +82,25 @@ function platformFromRow(row: Record<string, unknown>): BillingPolicy & { update
     trialGraceDays: row.trial_grace_days as number,
     trialReminderDays: row.trial_reminder_days as number,
     paymentGraceDays: row.payment_grace_days as number,
+    billingOffSince: (row.billing_off_since as string | null) ?? null,
     updatedAt: row.updated_at as string,
   };
+}
+
+function stillBillingMessage(names: string[]): string {
+  const shown = names.slice(0, 3).join(", ");
+  const more = names.length > 3 ? ` and ${names.length - 3} more` : "";
+  return `${shown}${more} still pay through Stripe. Pause or cancel their billing first.`;
+}
+
+async function readPlatform(serviceClient: ReturnType<typeof getServiceClient>) {
+  const { data, error } = await serviceClient
+    .from("platform_billing_settings")
+    .select(PLATFORM_SELECT)
+    .eq("id", true)
+    .single();
+  if (error) throw error;
+  return platformFromRow(data as unknown as Record<string, unknown>);
 }
 
 export async function GET(req: NextRequest) {
@@ -80,15 +108,7 @@ export async function GET(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   try {
-    const { data, error } = await getServiceClient()
-      .from("platform_billing_settings")
-      .select(PLATFORM_SELECT)
-      .eq("id", true)
-      .single();
-    if (error) throw error;
-    return NextResponse.json({
-      platform: platformFromRow(data as unknown as Record<string, unknown>),
-    });
+    return NextResponse.json({ platform: await readPlatform(getServiceClient()) });
   } catch (err) {
     Sentry.captureException(err, { extra: { context: "gridmaster-billing-policy-get" } });
     logger.error({ err }, "Failed to load the billing policy");
@@ -138,6 +158,42 @@ export async function POST(req: NextRequest) {
 
   const serviceClient = getServiceClient();
   try {
+    if (parsed.data.scope === "billing") {
+      const { off, reason } = parsed.data;
+      const { data, error } = await serviceClient.rpc("set_platform_billing_off", {
+        p_off: off,
+        p_actor: user.id,
+      });
+      if (error) throw error;
+      const result = data as BillingSwitchResult;
+      if (result.status === "blocked") {
+        return NextResponse.json(
+          {
+            error: stillBillingMessage(result.organizations.map((org) => org.name)),
+            organizations: result.organizations.map((org) => ({ id: org.org_id, name: org.name })),
+          },
+          { status: 409 },
+        );
+      }
+
+      await invalidatePlatformBillingPolicyCache();
+      if (result.status !== "unchanged") {
+        const shifted = result.status === "on" ? result.shifted_org_ids : [];
+        await Promise.all(shifted.map((orgId) => invalidateOrganizationBillingCache(orgId)));
+        await writeGridmasterAuditLog({
+          serviceClient,
+          actor: user,
+          action: off ? "billing.platform_off" : "billing.platform_on",
+          resourceType: "platform",
+          resourceId: "billing_policy",
+          orgId: null,
+          details: { reason, ...(off ? {} : { trialsExtended: shifted.length }) },
+          request: req,
+        });
+      }
+      return NextResponse.json({ platform: await readPlatform(serviceClient) });
+    }
+
     if (parsed.data.scope === "platform") {
       const { values, expectedUpdatedAt } = parsed.data;
       const { data: before, error: beforeError } = await serviceClient

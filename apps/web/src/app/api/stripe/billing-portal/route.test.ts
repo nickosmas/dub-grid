@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
+const billingOff = vi.fn();
+vi.mock("@/lib/billing-policy", () => ({
+  refuseWhileBillingOff: () => billingOff(),
+}));
 const requireOrgPermissions = vi.fn();
 const serviceFrom = vi.fn();
 const organizationSingle = vi.fn();
@@ -56,6 +60,7 @@ describe("POST /api/stripe/billing-portal", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    billingOff.mockResolvedValue(null);
     process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000";
     validateCsrfOrigin.mockReturnValue(null);
     organizationSingle.mockResolvedValue({
@@ -119,6 +124,19 @@ describe("POST /api/stripe/billing-portal", () => {
         },
       },
     );
+  });
+
+  it("refuses the portal while billing is off for the platform", async () => {
+    billingOff.mockResolvedValueOnce(
+      NextResponse.json({ error: "Billing is turned off." }, { status: 503 }),
+    );
+
+    const response = await POST(
+      makeRequest({ orgId: ORG_ID, returnUrl: "http://localhost:3000/settings" }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(createBillingPortalSession).not.toHaveBeenCalled();
   });
 
   it("does not open the portal when org permissions fail", async () => {

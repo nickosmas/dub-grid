@@ -9,7 +9,7 @@ import {
 } from "./billing";
 
 /** How long trials last and how long an organization stays open past a deadline. */
-export interface BillingPolicy {
+export interface BillingPolicyDays {
   trialDays: number;
   /** Days an organization stays open after its trial ends. */
   trialGraceDays: number;
@@ -19,7 +19,12 @@ export interface BillingPolicy {
   paymentGraceDays: number;
 }
 
-export type BillingPolicyKey = keyof BillingPolicy;
+export interface BillingPolicy extends BillingPolicyDays {
+  /** When billing went off for the whole platform; null or absent while it's on. */
+  billingOffSince?: string | null;
+}
+
+export type BillingPolicyKey = keyof BillingPolicyDays;
 
 export const BILLING_POLICY_KEYS: readonly BillingPolicyKey[] = [
   "trialDays",
@@ -93,13 +98,17 @@ export const BILLING_ACCESS_SELECT =
 
 /** Billing access with an organization's effective policy applied. */
 export function evaluateBillingAccessWithPolicy(
-  input: Omit<BillingAccessInput, "trialGraceDays" | "trialAdminNoticeDays" | "paymentGraceDays">,
+  input: Omit<
+    BillingAccessInput,
+    "trialGraceDays" | "trialAdminNoticeDays" | "paymentGraceDays" | "billingOffSince"
+  >,
   platform: BillingPolicy | null | undefined,
   overrides: BillingPolicyOverrides | null | undefined,
 ): BillingAccessResult {
   const { values } = resolveBillingPolicy(platform, overrides);
   return evaluateOrganizationBillingAccess({
     ...input,
+    billingOffSince: values.billingOffSince ?? null,
     trialGraceDays: values.trialGraceDays,
     trialAdminNoticeDays: values.trialReminderDays,
     paymentGraceDays: values.paymentGraceDays,
