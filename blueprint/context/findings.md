@@ -1142,13 +1142,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Add the requester's (and target's) `avatar_color` to the shift-request embeds in `packages/data-access/src/mobile.ts` and an optional field on `mobileShiftRequestSchema`, then pass it here.
 **Resolution:**
 
-### F-253 [P1] open - Publishing a period with old drafts rewrites past published days without a correction
+### F-253 [P1] fixed - Publishing a period with old drafts rewrites past published days without a correction
 
 **File:** `supabase/migrations/161_day_staffing_needs.sql:352` (`publish_schedule_unguarded`); `apps/web/src/app/api/shifts/publish/route.ts`; `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx` (DraftBanner shown on `canEditShifts && hasUnpublishedChanges`, ~10075, regardless of `periodPassed`, ~7364)
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** Past days change only through Correct this day: a typed reason, the 14-day Admin limit, no staff alert, a Corrected mark (item 53). `write_schedule_cell_snapshot` refuses new past drafts (111), but drafts written while a day was still ahead stay in the table once it passes, and the publish function has no `org_today()` guard. Reproduced on calmhaven as qa-admin: "Drafts in 2 other pay periods" links to 10/25 - 11/7, a wholly past period, which shows the draft banner ("6 new, 16 removed") with Publish enabled. In a rolled-back transaction `publish_schedule_unguarded(calmhaven, '2026-10-25', '2026-11-07', qa-admin)` succeeded with change_count 22 and left 0 past drafts, rewriting published days 4-6 weeks old with no reason, no Corrected mark, past the 14-day limit, and with ordinary publish alerts. The everyday path: an edit for tomorrow left unpublished becomes a past draft overnight.
 **Suggested fix:** In `publish_schedule_unguarded` (forward migration), skip or refuse draft rows dated before `org_today()` and report how many were left; mirror it in the publish route. In the grid, a period (or the past part of one) offers only Discard for past drafts, with a pointer to Correct this day, and the out-of-window banner leaves past-only periods out or labels them as drafts to discard.
-**Resolution:**
+**Resolution:** Fixed on fix/publish-never-rewrites-past-days (2026-12-07): migration 164 makes `publish_schedule` refuse a period that has wholly passed and, for one that starts before today, discard the drafts on the days before today and publish from today on. The publish route checks the organization's today first (409 for a past period), summarizes, records notes and audits only the days it publishes, and reports how many past changes it discarded; the toast says so. On a past period the draft banner keeps Discard and disables Publish with a hint pointing to Correct this day. Tested in `migration-164-publish-never-rewrites-past-days.integration.test.ts` and the publish route tests.
 
 ### F-254 [P2] fixed - Dashboard Overtime watch counts weeks from the period's first day, not Sunday to Saturday
 
@@ -1174,21 +1174,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Pass the shift's `breakMinutes` into `durationText` and show net hours (optionally "8h, 30m break").
 **Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): `calcTimeDuration` takes an optional break, and the shift editor passes each shift's `breakMinutes` from the same resolver the panel's hours use, so 7:00 AM - 3:30 PM with a 30-minute break reads 8h, as the hover card and reports do. Tested in `calc-time-duration.test.ts`.
 
-### F-257 [P3] open - The out-of-window draft banner splits 2-week periods by each draft's own week
+### F-257 [P3] fixed - The out-of-window draft banner splits 2-week periods by each draft's own week
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:1294-1318` (`computeOutOfWindowDraftGroups`); `packages/schedule-core/src/pay-period.ts:56-67` (`getDashboardPeriodStartIso`)
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** With no `pay_period_start_date` (calmhaven), the period start falls back to each draft's own week start, so the 2 Weeks banner listed overlapping "10/25 - 11/7 (16)" and "11/1 - 11/14 (6)", and the first link opened 22 drafts, not 16. It also says "pay periods" for an organization that has none.
 **Suggested fix:** Group by the same 14-day steps the grid's navigation uses from the current window start, and say "periods" when no pay period is configured.
-**Resolution:**
+**Resolution:** 2026-12-07, `fix/publish-never-rewrites-past-days`. Drafts outside the window group by `getViewPeriodStart` (`apps/web/src/lib/schedule-view.ts`), the grid's own 14-day steps from the period on screen when no pay period is set, and the banner says "period" rather than "pay period" then. Test: `schedule-view.test.ts`.
 
-### F-258 [P3] open - Staff open the Schedule to old publishes as "Recently published"
+### F-258 [P3] fixed - Staff open the Schedule to old publishes as "Recently published"
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:1898-1907`; `apps/web/src/app/api/schedule/publish-history/recent/route.ts`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** With no last-viewed mark, staff get every publish over the loaded window: qa-regular sees "Recently published: Your shifts changed in 1 other pay period 10/18 - 10/31 (2)" for an Oct 22 publish about Oct 26 and 28, six weeks ago (Month says "1 other month" with that 2-week range). Item 62's rules say a change is news only from today on and that someone never asked starts at their first look.
 **Suggested fix:** For staff, set the baseline at first look and count only changed days from today on, matching `schedule_change_views`; label the range with the view's own span.
-**Resolution:**
+**Resolution:** 2026-12-07, `fix/publish-never-rewrites-past-days`. For anyone who doesn't edit or publish, both Recently published bars count only their own changed days from the organization's today on, and the other-periods bar groups those days by the view's own periods, so its ranges match its noun. Editors keep one group per published period. Tests: `publish-notice.test.ts`.
 
 ### F-259 [P3] fixed - Settings tells every Admin "Some settings are read-only for you" on sections they can edit
 

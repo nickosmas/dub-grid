@@ -321,6 +321,7 @@ import { buildRealtimeDraftDiff } from "@/lib/realtime-draft-utils";
 import {
   getMonthStartForPeriod,
   getScheduleStartForSpan,
+  getViewPeriodStart,
   realignTwoWeekScheduleStart,
   resolveScheduleSpan,
 } from "@/lib/schedule-view";
@@ -1267,30 +1268,22 @@ function SchedulerContent({
     publishWindowDateRange,
     openShiftDrafts,
   ]);
+  const viewPeriodStartOf = useCallback(
+    (date: Date) =>
+      getViewPeriodStart({ date, span: spanWeeks, payPeriodStartDate, currentStart: weekStart }),
+    [spanWeeks, payPeriodStartDate, weekStart],
+  );
   const outOfWindowDraftGroups = useMemo(
     () =>
       computeOutOfWindowDraftGroups(
         shifts,
         notes,
         publishWindowDateRange,
-        (dateKey) => {
-          const [y, m, d] = dateKey.split("-").map((n) => Number(n));
-          const date = new Date(y, m - 1, d);
-          return formatDateKey(
-            getScheduleStartForSpan({
-              date,
-              span: spanWeeks,
-              payPeriodStartDate,
-            }),
-          );
-        },
-        (periodKey) => {
-          const [y, m, d] = periodKey.split("-").map((n) => Number(n));
-          return new Date(y, m - 1, d);
-        },
+        (dateKey) => formatDateKey(viewPeriodStartOf(parseLocalDateKey(dateKey))),
+        parseLocalDateKey,
         isStatusDraftDay,
       ),
-    [shifts, notes, publishWindowDateRange, spanWeeks, payPeriodStartDate, isStatusDraftDay],
+    [shifts, notes, publishWindowDateRange, viewPeriodStartOf, isStatusDraftDay],
   );
   // Formatted "start–end" label per out-of-window group, shared by the
   // summary sentence (so it names every period, not just a count) and the
@@ -1307,7 +1300,14 @@ function SchedulerContent({
     [outOfWindowDraftGroups, spanWeeks],
   );
 
-  const periodNoun = spanWeeks === "month" ? "month" : spanWeeks === 2 ? "pay period" : "week";
+  const periodNoun =
+    spanWeeks === "month"
+      ? "month"
+      : spanWeeks === 2
+        ? payPeriodStartDate
+          ? "pay period"
+          : "period"
+        : "week";
 
   const hasUnpublishedChanges = draftBreakdown.totalChanges > 0;
 
@@ -2354,8 +2354,8 @@ function SchedulerContent({
     () =>
       seesOrgPublishChanges
         ? null
-        : describeOwnChangedDays(ownChangedDays(inWindowPublishHistory, currentEmpId)),
-    [currentEmpId, inWindowPublishHistory, seesOrgPublishChanges],
+        : describeOwnChangedDays(ownChangedDays(inWindowPublishHistory, currentEmpId, todayKey)),
+    [currentEmpId, inWindowPublishHistory, seesOrgPublishChanges, todayKey],
   );
   // Show changes marks only the viewer's own row unless they edit or publish.
   const highlightPublishHistory = useMemo(
@@ -2372,8 +2372,24 @@ function SchedulerContent({
       groupPublishesByPeriod(outOfWindowPublishHistory, {
         seesOrgChanges: seesOrgPublishChanges,
         empId: currentEmpId,
+        fromDate: todayKey,
+        periodOf: (dateKey) => {
+          const start = viewPeriodStartOf(parseLocalDateKey(dateKey));
+          const end =
+            spanWeeks === "month"
+              ? new Date(start.getFullYear(), start.getMonth() + 1, 0)
+              : addDays(start, spanWeeks * 7 - 1);
+          return { startDate: formatDateKey(start), endDate: formatDateKey(end) };
+        },
       }),
-    [currentEmpId, outOfWindowPublishHistory, seesOrgPublishChanges],
+    [
+      currentEmpId,
+      outOfWindowPublishHistory,
+      seesOrgPublishChanges,
+      todayKey,
+      viewPeriodStartOf,
+      spanWeeks,
+    ],
   );
 
   // Per-banner dismissals, persisted to sessionStorage so the X actually
@@ -7636,11 +7652,19 @@ function SchedulerContent({
       // bookkeeping on an already-committed change — letting a failed refetch
       // reach the catch below told the user their publish failed when the
       // schedule was in fact live, and they'd publish again.
-      await publishSchedule(org.id, startDate, endDate);
+      const { discardedPastChanges } = await publishSchedule(org.id, startDate, endDate);
 
       setShowPublishDiff(false);
       closeEditPanel();
-      toast.success("Schedule published");
+      toast.success(
+        discardedPastChanges > 0
+          ? `Schedule published from today on. ${discardedPastChanges} ${
+              discardedPastChanges === 1 ? "change" : "changes"
+            } to past days couldn't be published and ${
+              discardedPastChanges === 1 ? "was" : "were"
+            } discarded.`
+          : "Schedule published",
+      );
 
       // Tell other tabs/users to refetch before we refetch ourselves, so a
       // slow local refresh can't leave them stale.
@@ -10058,6 +10082,11 @@ function SchedulerContent({
                 isCanceling={cancelingMode !== null}
                 breakdown={draftBreakdown}
                 canPublish={canPublishSchedule}
+                publishBlockedReason={
+                  periodPassed
+                    ? "These days have passed, so their drafts can't be published. Use Correct this day to change a past day."
+                    : null
+                }
               />
             )}
             {!isBulkDeleteMode &&
@@ -10135,13 +10164,7 @@ function SchedulerContent({
                               // 1-week grid onto an arbitrary weekday.
                               onSelect: () => {
                                 setDayViewDate(null);
-                                setWeekStart(
-                                  getScheduleStartForSpan({
-                                    date: startDate,
-                                    span: spanWeeks,
-                                    payPeriodStartDate,
-                                  }),
-                                );
+                                setWeekStart(viewPeriodStartOf(startDate));
                               },
                             };
                           }),

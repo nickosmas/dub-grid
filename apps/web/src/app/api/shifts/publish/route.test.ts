@@ -53,6 +53,10 @@ vi.mock("@/lib/sentry", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
 
+const fetchOrgToday = vi.fn(async (..._args: unknown[]) => "2026-04-01");
+vi.mock("@/features/employees/server/org-today", () => ({
+  fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
+}));
 vi.mock("@/lib/server/schedule-draft-safety", () => ({
   fetchScheduleDraftBreakdown: (...args: unknown[]) => fetchScheduleDraftBreakdown(...args),
   publishScheduleDirect: (...args: unknown[]) => publishScheduleDirect(...args),
@@ -247,6 +251,50 @@ describe("POST /api/shifts/publish", () => {
           summary,
         }),
       }),
+    );
+  });
+
+  // F-253: a day before today changes only through Correct this day.
+  it("refuses a period that has wholly passed", async () => {
+    fetchOrgToday.mockResolvedValueOnce("2026-04-20");
+
+    const response = await POST(
+      makeRequest({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        startDate: "2026-04-12",
+        endDate: "2026-04-18",
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(publishScheduleDirect).not.toHaveBeenCalled();
+  });
+
+  it("publishes from today on and reports the past drafts it discards", async () => {
+    fetchOrgToday.mockResolvedValueOnce("2026-04-15");
+    fetchScheduleDraftBreakdown
+      .mockResolvedValueOnce({ totalChanges: 3 })
+      .mockResolvedValueOnce({ totalChanges: 2 });
+    publishScheduleDirect.mockResolvedValue("history-1");
+
+    const response = await POST(
+      makeRequest({
+        orgId: "11111111-1111-4111-8111-111111111111",
+        startDate: "2026-04-12",
+        endDate: "2026-04-18",
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual(
+      expect.objectContaining({ discardedPastChanges: 3 }),
+    );
+    expect(fetchScheduleDraftBreakdown).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ startDate: "2026-04-12", endDate: "2026-04-14" }),
+    );
+    expect(publishScheduleDirect).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: "2026-04-15", endDate: "2026-04-18" }),
     );
   });
 
