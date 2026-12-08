@@ -20,6 +20,7 @@ import { DubGridStackedLockup } from "@/components/Logo";
 import { PageShell, Card } from "@/components/auth/AuthCard";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { MFAVerify } from "@/components/profile/MFAVerify";
+import { verifiedTotpFactorId } from "@/lib/totp-factor";
 import {
   exitSandbox,
   clearBrowserAuthState,
@@ -246,6 +247,7 @@ export default function OrgLogin({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [accountDisabled, setAccountDisabled] = useState(false);
   // A suspended sign-in (51c), with the day they get access back when it has one (51g3).
   const [accessSuspended, setAccessSuspended] = useState<{ until: string | null } | null>(null);
@@ -447,6 +449,7 @@ export default function OrgLogin({
 
       // Check if MFA is required before proceeding
       if (result.mfa_required) {
+        setMfaFactorId(verifiedTotpFactorId(result.user));
         setMfaRequired(true);
         setLoading(false);
         return;
@@ -589,6 +592,7 @@ export default function OrgLogin({
   if (mfaRequired) {
     return (
       <MFAVerify
+        factorId={mfaFactorId}
         onVerified={handleMFAVerified}
         onCancel={handleMFACancel}
         orgSlug={orgSlug}

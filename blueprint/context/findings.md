@@ -463,7 +463,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Start the org and policy reads from `decodeJwt` of the cookie token alongside `getSession()`, and use them only if the verified `sub` and `org_id` match.
 **Resolution:**
 
-### F-160 [P3] open - A two-factor sign-in makes two or three redundant `getUser` round trips
+### F-160 [P3] fixed - A two-factor sign-in makes two or three redundant `getUser` round trips
 
 **File:** `apps/web/src/components/MFAVerify.tsx:104-108`; `apps/web/src/components/AuthProvider.tsx:197-202`; `apps/web/src/components/OrgLogin.tsx:433-450`
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
@@ -471,6 +471,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Trust `MFA_CHALLENGE_VERIFIED` (its response carries the user), drop the extra `setBrowserSession` once E2E confirms the aal2 cookie, and return `factorId` from the login route.
 **Resolution:**
 **Update 2026-11-13 (re-check against dev):** still open. Don't drop `setBrowserSession`: it prevents a 403 race on the aal2 cookie. Replace it with a write that skips the round trip.
+**Update 2026-12-08 (fix/two-factor-round-trips):** closed. `AuthProvider` trusts `MFA_CHALLENGE_VERIFIED`, whose session carries the user verify returned, so it no longer calls `getUser` under the auth lock that the session write queues behind. The code form takes the authenticator from the user the login route already returns (`verifiedTotpFactorId`), so `listFactors` and its `getUser` don't run before it shows. Two calls stay on purpose: the session write after the code (it closes the measured aal2 cookie race of 8e65647a6) and the `setSession` before the form, which the browser's challenge needs. Tests: `auth-event-user.test.ts`, `totp-factor.test.ts`, `MFAVerify.test.tsx`.
 
 ### F-161 [P3] unverified - `SignInPrefetch` pulls dashboard, roster and billing modules into the `/login` bundle
 
@@ -685,13 +686,14 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Suggested fix:** Move the independent reads into `Promise.all`, widen the auth employee select and reuse it, and start the hidden-people lookup in the auth wave with a memo.
 **Resolution:** Fixed on fix/sign-in-cold-open-speed (2026-10-30): the comparison rows load with the reference reads, and the internal-account list is kept for 30 seconds per process. The linked-employee read stays serial: which requests a person sees depends on it.
 
-### F-186 [P3] open - Mobile two-factor sign-in makes two or three redundant round trips
+### F-186 [P3] fixed - Mobile two-factor sign-in makes two or three redundant round trips
 
 **File:** `apps/mobile/src/shared/lib/api.ts:781-801` (`verifyMobileTotpFactor`)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance; second pass)
 **Why it matters:** An ephemeral `setSession` (a `getUser`), challenge, verify, then a refresh, then the main client's `setSession` calls `getUser` again: seven serial client round trips for a two-factor sign-in.
 **Suggested fix:** Send challenge and verify with the bearer token directly; drop the refresh if the verified token already carries the hook claims (check this first).
 **Resolution:**
+**Update 2026-12-08 (fix/two-factor-round-trips):** closed. Checked first on the local stack with a QA two-factor account: the token verify returns carries the same hook claims as the refreshed one, at aal2, so the refresh is gone. The code is checked from a throwaway client seeded with the pending session and the user id its token names (`createSeededSupabaseClient`), so no `setSession` `getUser` runs either: challenge and verify are the only round trips, down from four. The main client's own `setSession` afterwards stays. Test: `apps/mobile/src/shared/lib/api.test.ts`.
 
 ### F-187 [P3] fixed - The mobile session is re-read from SecureStore on every `getSession`, including each realtime heartbeat
 
