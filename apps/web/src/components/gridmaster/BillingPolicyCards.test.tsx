@@ -24,7 +24,11 @@ vi.mock("@/hooks/useStepUpAction", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-import { OrganizationBillingPolicyCard, PlatformBillingPolicyCard } from "./BillingPolicyCards";
+import {
+  OrganizationBillingPolicyCard,
+  PlatformBillingPolicyCard,
+  PlatformBillingSwitchCard,
+} from "./BillingPolicyCards";
 
 function wrap(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -109,5 +113,47 @@ describe("OrganizationBillingPolicyCard", () => {
         overrides: { trialDays: 30, trialGraceDays: null },
       }),
     );
+  });
+});
+
+describe("PlatformBillingSwitchCard", () => {
+  beforeEach(() => {
+    fetchPolicy.mockReset();
+    updatePolicy.mockReset();
+    updatePolicy.mockResolvedValue({});
+  });
+
+  it("turns billing off with a required reason", async () => {
+    fetchPolicy.mockResolvedValue({ platform: { ...platform, billingOffSince: null } });
+    wrap(<PlatformBillingSwitchCard />);
+
+    expect(await screen.findByText(/Billing is on/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Turn billing off" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: "Turn billing off" });
+    expect(confirm).toBeDisabled();
+
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), "Not charging yet");
+    await userEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(updatePolicy).toHaveBeenCalledWith({
+        scope: "billing",
+        off: true,
+        reason: "Not charging yet",
+      }),
+    );
+  });
+
+  it("says since when billing has been off and offers to turn it back on", async () => {
+    fetchPolicy.mockResolvedValue({
+      platform: { ...platform, billingOffSince: "2026-12-01T12:00:00.000Z" },
+    });
+    wrap(<PlatformBillingSwitchCard />);
+
+    expect(
+      await screen.findByText(/Billing has been off since December 1, 2026/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn billing on" })).toBeInTheDocument();
   });
 });

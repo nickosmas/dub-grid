@@ -12,7 +12,8 @@ export type BillingAccessState =
   | "payment_attention_required"
   | "locked"
   | "suspended"
-  | "paused";
+  | "paused"
+  | "billing_off";
 
 export type BillingAccessReason =
   | "active_subscription"
@@ -24,7 +25,8 @@ export type BillingAccessReason =
   | "payment_status"
   | "suspended"
   | "billing_paused"
-  | "payment_grace_expired";
+  | "payment_grace_expired"
+  | "billing_off";
 
 export interface BillingAccessInput {
   subscriptionStatus?: string | null;
@@ -34,6 +36,8 @@ export interface BillingAccessInput {
   billingPausedAt?: string | null;
   /** When the organization first needed payment attention; none never locks. */
   paymentGraceStartedAt?: string | null;
+  /** Set while billing is off for the whole platform; see `billing_off`. */
+  billingOffSince?: string | null;
   now?: Date;
   trialGraceDays?: number;
   paymentGraceDays?: number;
@@ -104,6 +108,20 @@ export function evaluateOrganizationBillingAccess(input: BillingAccessInput): Bi
       shouldNotifyAdmins: true,
       daysUntilTrialEnd: trialEndsAt ? daysUntil(now, trialEndsAt) : null,
       trialGraceEndsAt: trialEndsAt ? addDays(trialEndsAt, graceDays).toISOString() : null,
+    };
+  }
+
+  // With billing off for the platform nothing locks for billing and the trial
+  // clock stands still, so the days left stay where they were when it went off.
+  const billingOffSince = parseDate(input.billingOffSince);
+  if (billingOffSince) {
+    return {
+      state: "billing_off",
+      reason: "billing_off",
+      isLocked: false,
+      shouldNotifyAdmins: false,
+      daysUntilTrialEnd: trialEndsAt ? daysUntil(billingOffSince, trialEndsAt) : null,
+      trialGraceEndsAt: null,
     };
   }
 

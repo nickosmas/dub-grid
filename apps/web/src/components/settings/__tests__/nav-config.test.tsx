@@ -57,6 +57,12 @@ describe("settings nav config", () => {
     expect(billing?.items.map((item) => item.id)).toEqual(["org-billing"]);
   });
 
+  it("shows no Billing while billing is off for the platform", () => {
+    const groups = buildNavGroups({ ...fullSettingsPermissions, billingOff: true });
+
+    expect(groups.find((g) => g.id === "billing")).toBeUndefined();
+  });
+
   it("promotes Audit out of the sidebar footer into its own group", () => {
     const groups = buildNavGroups(fullSettingsPermissions);
     const audit = groups.find((g) => g.id === "audit");
