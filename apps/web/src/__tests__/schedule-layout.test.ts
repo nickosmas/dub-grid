@@ -174,9 +174,9 @@ describe("schedule grid layout", () => {
     });
 
     expect(layout.fitToContainer).toBe(false);
-    expect(layout.nameColWidth).toBe(140);
+    expect(layout.nameColWidth).toBe(132);
     expect(layout.colWidth).toBe(72);
-    expect(layout.minGridWidth).toBe(140 + 7 * 72);
+    expect(layout.minGridWidth).toBe(132 + 7 * 72);
   });
 
   it("uses the measured Staff width in place of the default, on a phone and on a desktop", () => {
