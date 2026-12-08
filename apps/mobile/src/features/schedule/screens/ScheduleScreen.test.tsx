@@ -1241,7 +1241,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByText("On duty")).not.toBeInTheDocument();
   });
 
-  it("shows general shifts in the job pill section with a General shift label", () => {
+  it("names a general shift in plain text, with no label or pill", () => {
     meScheduleEntries = [
       createScheduleEntry({
         shiftIds: [null],
@@ -1304,12 +1304,8 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getAllByText("Admin")).toHaveLength(2);
-    expect(screen.getAllByText("General shift").length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText("General shift Admin").length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText("General shift Admin")[0]).toHaveTextContent("Admin");
-    expect(screen.getAllByLabelText("General shift Admin")[0]).not.toHaveTextContent(
-      "General shift",
-    );
+    expect(screen.queryByText("General shift")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Job Admin")).not.toBeInTheDocument();
     expect(screen.queryByText("Working with")).not.toBeInTheDocument();
     expect(
       within(screen.getByTestId("me-hero-card")).queryByText("Skilled Nursing"),
@@ -2546,7 +2542,7 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByLabelText("Show all open shifts for Sun, Apr 19"));
 
     expect(screen.getAllByText("Admin")).toHaveLength(adminOnDeck + 1);
-    expect(screen.getAllByText("General shift").length).toBeGreaterThan(0);
+    expect(screen.queryByText("General shift")).not.toBeInTheDocument();
   });
 
   it("volunteers for a coverage-gap open shift from Home", () => {
@@ -3023,7 +3019,9 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByRole("tab", { name: "General shifts" }));
 
     expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
-    expect(screen.getAllByText("Admin")).toHaveLength(2);
+    // The group names the General shift once; its members carry no pill.
+    expect(screen.getAllByText("Admin")).toHaveLength(1);
+    expect(screen.queryByLabelText("Job Admin")).not.toBeInTheDocument();
     expect(screen.queryByText("Bri Shaw")).not.toBeInTheDocument();
     expect(screen.queryByText("Casey Reed")).not.toBeInTheDocument();
   });

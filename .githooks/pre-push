@@ -39,8 +39,9 @@ if ! npm run type-check --silent; then
 fi
 
 echo "pre-push: tests"
-# One run at a time on the shared local database: worktrees take turns.
-if ! node scripts/with-local-db-lock.mjs npm test --silent; then
+# The web suite takes the shared local database's test lock itself
+# (apps/web/vitest.db-lock.mjs), so worktrees take turns.
+if ! npm test --silent; then
   echo
   echo "  Tests failed. Push blocked."
   echo "  Re-run a suspect file in isolation before trusting a full-suite total:"

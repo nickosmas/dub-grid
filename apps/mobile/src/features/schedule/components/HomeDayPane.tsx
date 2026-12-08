@@ -30,6 +30,7 @@ import {
 import {
   getMeHeroShiftmates,
   getScheduleEntrySegmentChange,
+  getScheduleItemShiftName,
   getScheduleItemTypeChip,
 } from "../lib/scheduleScreenChips";
 import {
@@ -194,7 +195,8 @@ function PeopleList({
       <View style={styles.peopleCard}>
         {people.map((entry, index) => {
           const tone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-          const chip = getScheduleItemTypeChip(mobileColors, isDark, firstItemOf(entry));
+          const item = firstItemOf(entry);
+          const chip = getScheduleItemTypeChip(mobileColors, isDark, item);
           return (
             <View
               key={entry.employeeId}
@@ -217,7 +219,14 @@ function PeopleList({
                   {entry.employeeName}
                 </Text>
                 <View style={styles.personJob}>
-                  <JobPill chip={chip} compact />
+                  {/* A General shift has no pill: its own name says what they work. */}
+                  {chip ? (
+                    <JobPill chip={chip} compact />
+                  ) : item ? (
+                    <Text numberOfLines={1} style={styles.personShift}>
+                      {getScheduleItemShiftName(item)}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             </View>
@@ -332,5 +341,9 @@ const createStyles = (mobileColors: MobileColors) =>
     personJob: {
       justifyContent: "center",
       flexShrink: 0,
+    },
+    personShift: {
+      ...mobileText.body,
+      color: mobileColors.textSecondary,
     },
   });

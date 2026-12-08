@@ -1781,7 +1781,7 @@ function buildWorkedSegment(input: {
         shiftName,
       });
   const title = isGeneral
-    ? "General shift"
+    ? rawChipLabel
     : (shiftName ?? assignment?.name ?? input.entry.label ?? "Shift");
   const customStartTime = getDelimitedValue(
     input.entry.customStartTime,
@@ -1826,7 +1826,7 @@ function buildWorkedSegment(input: {
     startTime,
     textColor: resolved?.text ?? "var(--dg-color-text-primary)",
     title,
-    typeLabel: isGeneral ? "General shift" : null,
+    typeLabel: null,
   };
 }
 

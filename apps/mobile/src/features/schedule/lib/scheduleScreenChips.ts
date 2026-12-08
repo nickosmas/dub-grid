@@ -389,25 +389,6 @@ export function hasMentoredSegments(
   return segments?.some((segment) => segment.isMentored === true) ?? false;
 }
 
-export function buildGeneralShiftChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  label: string | null | undefined,
-  colorSource?: JobColorSource | null,
-): JobChip | null {
-  const chip = buildJobChip(mobileColors, isDark, label, colorSource);
-
-  if (!chip) {
-    return null;
-  }
-
-  return {
-    ...chip,
-    kind: "general",
-    eyebrowLabel: "General shift",
-  };
-}
-
 export function isGeneralShiftSegment(
   segment: { shiftId?: number | null } | null | undefined,
 ): boolean {
@@ -512,12 +493,7 @@ export function getScheduleItemJobChip(
   }
 
   if (isGeneralShiftSegment(item.segment)) {
-    return buildGeneralShiftChip(
-      mobileColors,
-      isDark,
-      getScheduleItemShiftName(item),
-      item.segment,
-    );
+    return null;
   }
 
   const jobName = getScheduleItemJobName(item);
@@ -529,8 +505,9 @@ export function getSegmentJobChip(
   isDark: boolean,
   segment: MobileScheduleEntrySegment,
 ): JobChip | null {
+  // A General shift is named in plain text by its row, never in a pill (owner, 2026-12-08).
   if (isGeneralShiftSegment(segment)) {
-    return buildGeneralShiftChip(mobileColors, isDark, segment.shiftName ?? segment.label, segment);
+    return null;
   }
 
   return buildJobChip(mobileColors, isDark, segment.jobName ?? null, segment);
