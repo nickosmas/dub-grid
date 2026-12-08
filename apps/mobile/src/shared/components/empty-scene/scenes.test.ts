@@ -5,7 +5,7 @@ const kinds = Object.keys(EMPTY_SCENES) as (keyof typeof EMPTY_SCENES)[];
 
 describe("empty scenes", () => {
   it("draws a scene for every empty state", () => {
-    expect(kinds).toHaveLength(38);
+    expect(kinds).toHaveLength(39);
     for (const kind of kinds) expect(EMPTY_SCENES[kind].length, kind).toBeGreaterThan(0);
   });
 

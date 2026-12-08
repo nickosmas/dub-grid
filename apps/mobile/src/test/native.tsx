@@ -349,7 +349,10 @@ export function createReactNativeModule(
         onMouseUp: disabled ? undefined : (onPressOut as (() => void) | undefined),
         ...pickDomProps(props),
       },
-      children as ReactType.ReactNode,
+      // React Native also takes a function of the press state.
+      (typeof children === "function"
+        ? (children as (state: { pressed: boolean }) => ReactType.ReactNode)({ pressed: false })
+        : children) as ReactType.ReactNode,
     );
   });
   const TextInput = React.forwardRef<

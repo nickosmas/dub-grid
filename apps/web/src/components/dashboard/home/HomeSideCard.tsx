@@ -339,6 +339,8 @@ function WeekRow({
             fontSize: 12,
             fontWeight: row.isToday ? 700 : 600,
             lineHeight: "15px",
+            // The weekday sits centered over its day, on one axis.
+            textAlign: "center",
             width: 34,
           }}
         >

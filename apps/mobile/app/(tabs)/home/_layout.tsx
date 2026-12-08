@@ -32,6 +32,7 @@ export default function HomeLayout() {
         name="activity"
         options={createDetailStackOptions(mobileColors, "Recent activity", LARGE)}
       />
+      <Stack.Screen name="day" options={createDetailStackOptions(mobileColors, "")} />
       <Stack.Screen
         name="pending-approvals"
         options={createDetailStackOptions(mobileColors, "Pending approvals", LARGE)}

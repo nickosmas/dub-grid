@@ -6,7 +6,8 @@ import { PUSHED_BY_FOLD_PARAM, shouldPushPickOnClose } from "../../../shared/lay
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
-import { HomeDayPane } from "./HomeDayPane";
+import { HomeDayPane, HomeWeekPane } from "./HomeDayPane";
+import { hasOwnWeekShift, type HomeNeedsInput } from "../lib/home-day";
 import { takeHomePick } from "../lib/home-pick";
 
 type OpenShift = { employeeId: string; date: string };
@@ -106,7 +107,10 @@ export function useHomeSplit({
   };
 }
 
-/** The right pane for `useHomeSplit`: the day, or a shift opened from it. */
+/**
+ * The right pane for `useHomeSplit`: the day, or a shift opened from it. A
+ * week with none of your shifts has no day to pick, so the pane is the week's.
+ */
 export function HomeSplitPane({
   home,
   range,
@@ -116,6 +120,7 @@ export function HomeSplitPane({
   teamEntries,
   showPastChanges = false,
   pendingRequestDays,
+  needs,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -128,8 +133,15 @@ export function HomeSplitPane({
   showPastChanges?: boolean;
   /** Days with a waiting request on their shift. */
   pendingRequestDays?: ReadonlySet<string>;
+  /** The requests and open shifts the pane's sections read; null until they load. */
+  needs: HomeNeedsInput | null;
 }) {
   const shift = home.shift;
+  if (needs && !hasOwnWeekShift(entries)) {
+    return (
+      <HomeWeekPane needs={needs} range={range} teamEntries={teamEntries} todayDate={todayDate} />
+    );
+  }
   return (
     <View style={styles.fill}>
       {/* Kept mounted under an open shift, so Back keeps its scroll, but
@@ -148,6 +160,7 @@ export function HomeSplitPane({
           todayDate={todayDate}
           showPastChanges={showPastChanges}
           pendingRequestDays={pendingRequestDays}
+          needs={needs}
           onOpenEntry={home.openShift}
         />
       </View>

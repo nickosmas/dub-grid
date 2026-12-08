@@ -15,12 +15,10 @@ const PILL: Record<HomeCardTone, { bg: string; fg: string }> = {
 function ListCard({
   title,
   testId,
-  empty,
   children,
 }: {
   title: string;
   testId: string;
-  empty: string | null;
   children: ReactNode;
 }) {
   return (
@@ -46,23 +44,7 @@ function ListCard({
           {title}
         </h3>
       </div>
-      {empty ? (
-        <div
-          style={{
-            border: "1px dashed var(--dg-color-border-strong)",
-            borderRadius: 10,
-            color: "var(--dg-color-text-muted)",
-            fontSize: 13,
-            margin: "14px 20px 16px",
-            padding: 18,
-            textAlign: "center",
-          }}
-        >
-          {empty}
-        </div>
-      ) : (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{children}</ul>
-      )}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{children}</ul>
     </section>
   );
 }
@@ -110,7 +92,7 @@ export function HomeNeedsYouList<AskPayload>({
 }) {
   if (asks.length === 0) return null;
   return (
-    <ListCard title="Needs you" testId="home-needs-you" empty={null}>
+    <ListCard title="Needs you" testId="home-needs-you">
       {asks.map((row) =>
         row.kind === "ask" ? (
           <Row
@@ -129,7 +111,11 @@ export function HomeNeedsYouList<AskPayload>({
   );
 }
 
-/** Open shifts for you and Your requests, under the Home shift card (61c). */
+/**
+ * Open shifts for you and Your requests, under the Home shift card (61c). A
+ * list shows only with rows: one takes the width, none draws nothing (owner,
+ * 2026-12-08).
+ */
 export default function HomeStaffLists<OpenPayload, AskPayload>({
   lists,
   stacked,
@@ -143,6 +129,9 @@ export default function HomeStaffLists<OpenPayload, AskPayload>({
   renderAskActions: (payload: AskPayload) => ReactNode;
   style?: CSSProperties;
 }) {
+  const hasOpen = lists.open.length > 0;
+  const hasRequests = lists.requests.length > 0;
+  if (!hasOpen && !hasRequests) return null;
   return (
     <div
       data-testid="home-staff-lists"
@@ -150,70 +139,67 @@ export default function HomeStaffLists<OpenPayload, AskPayload>({
         alignItems: "start",
         display: "grid",
         gap: 20,
-        gridTemplateColumns: stacked ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
+        gridTemplateColumns:
+          stacked || !(hasOpen && hasRequests) ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
         ...style,
       }}
     >
-      <ListCard
-        title="Open shifts for you"
-        testId="home-open-shifts"
-        empty={lists.open.length === 0 ? lists.openEmpty : null}
-      >
-        {lists.open.map((row) =>
-          row.kind === "open" ? (
-            <Row
-              key={row.key}
-              title={row.title}
-              meta={row.meta}
-              trailing={renderOpenAction(row.payload)}
-            />
-          ) : null,
-        )}
-      </ListCard>
-      <ListCard
-        title="Your requests"
-        testId="home-your-requests"
-        empty={lists.requests.length === 0 ? lists.requestsEmpty : null}
-      >
-        {lists.requests.map((row: HomeListRow<AskPayload>) =>
-          row.kind === "mine" ? (
-            <Row
-              key={row.key}
-              title={row.title}
-              meta={row.meta}
-              trailing={
-                <span
-                  style={{
-                    alignItems: "center",
-                    background: PILL[row.pill.tone].bg,
-                    borderRadius: 11,
-                    color: PILL[row.pill.tone].fg,
-                    display: "inline-flex",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    height: 22,
-                    padding: "0 9px",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {row.pill.label}
-                </span>
-              }
-            />
-          ) : row.kind === "ask" ? (
-            <Row
-              key={row.key}
-              title={row.title}
-              meta={row.meta}
-              trailing={
-                <div style={{ display: "flex", flexShrink: 0, gap: 8 }}>
-                  {renderAskActions(row.payload)}
-                </div>
-              }
-            />
-          ) : null,
-        )}
-      </ListCard>
+      {hasOpen ? (
+        <ListCard title="Open shifts for you" testId="home-open-shifts">
+          {lists.open.map((row) =>
+            row.kind === "open" ? (
+              <Row
+                key={row.key}
+                title={row.title}
+                meta={row.meta}
+                trailing={renderOpenAction(row.payload)}
+              />
+            ) : null,
+          )}
+        </ListCard>
+      ) : null}
+      {hasRequests ? (
+        <ListCard title="Your requests" testId="home-your-requests">
+          {lists.requests.map((row: HomeListRow<AskPayload>) =>
+            row.kind === "mine" ? (
+              <Row
+                key={row.key}
+                title={row.title}
+                meta={row.meta}
+                trailing={
+                  <span
+                    style={{
+                      alignItems: "center",
+                      background: PILL[row.pill.tone].bg,
+                      borderRadius: 11,
+                      color: PILL[row.pill.tone].fg,
+                      display: "inline-flex",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      height: 22,
+                      padding: "0 9px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {row.pill.label}
+                  </span>
+                }
+              />
+            ) : row.kind === "ask" ? (
+              <Row
+                key={row.key}
+                title={row.title}
+                meta={row.meta}
+                trailing={
+                  <div style={{ display: "flex", flexShrink: 0, gap: 8 }}>
+                    {renderAskActions(row.payload)}
+                  </div>
+                }
+              />
+            ) : null,
+          )}
+        </ListCard>
+      ) : null}
     </div>
   );
 }
