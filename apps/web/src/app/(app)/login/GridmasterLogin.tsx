@@ -17,6 +17,7 @@ import { DubGridLogo } from "@/components/Logo";
 import { PageShell, Card } from "@/components/auth/AuthCard";
 import { EmailPasswordForm } from "@/components/auth/EmailPasswordForm";
 import { MFAVerify } from "@/components/profile/MFAVerify";
+import { verifiedTotpFactorId } from "@/lib/totp-factor";
 import {
   getBrowserAuthSession,
   recordBrowserSignInCompleted,
@@ -56,6 +57,7 @@ export default function GridmasterLogin({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [accountDisabled, setAccountDisabled] = useState(false);
   // Mirrors OrgLogin's marker so browser automation can wait for the form to
   // be interactive instead of typing into inert server-rendered markup.
@@ -149,6 +151,7 @@ export default function GridmasterLogin({
 
       // Check if MFA is required before proceeding
       if (result.mfa_required) {
+        setMfaFactorId(verifiedTotpFactorId(result.user));
         setMfaRequired(true);
         setLoading(false);
         return;
@@ -192,7 +195,9 @@ export default function GridmasterLogin({
   }
 
   if (mfaRequired) {
-    return <MFAVerify onVerified={handleMFAVerified} onCancel={handleMFACancel} />;
+    return (
+      <MFAVerify factorId={mfaFactorId} onVerified={handleMFAVerified} onCancel={handleMFACancel} />
+    );
   }
 
   return (
