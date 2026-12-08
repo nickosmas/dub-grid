@@ -200,6 +200,12 @@ export interface MobileOpenShiftContextRows extends MobileAssignmentSeedRows {
   employeeRows: DbEmployee[];
 }
 
+interface MobileShiftRequestPersonRow {
+  first_name: string;
+  last_name: string;
+  avatar_color?: number | null;
+}
+
 export interface MobileShiftRequestQueryRow {
   id: string;
   org_id: string;
@@ -219,14 +225,8 @@ export interface MobileShiftRequestQueryRow {
   resolved_at: string | null;
   created_at: string;
   updated_at: string;
-  requester:
-    | { first_name: string; last_name: string }
-    | Array<{ first_name: string; last_name: string }>
-    | null;
-  target:
-    | { first_name: string; last_name: string }
-    | Array<{ first_name: string; last_name: string }>
-    | null;
+  requester: MobileShiftRequestPersonRow | MobileShiftRequestPersonRow[] | null;
+  target: MobileShiftRequestPersonRow | MobileShiftRequestPersonRow[] | null;
 }
 
 export interface MobilePeopleQueryRow {
@@ -1326,8 +1326,8 @@ export async function fetchMobileShiftRequestRows(
     .from("shift_requests")
     .select(
       `*,
-       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
-       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
+       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
+       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`,
     )
     .eq("org_id", input.orgId)
     .order("created_at", { ascending: false });
@@ -1413,8 +1413,8 @@ export async function fetchMobileShiftRequestHistoryRows(
     .from("shift_requests")
     .select(
       `*,
-       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name),
-       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name)`,
+       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
+       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`,
     )
     .eq("org_id", input.orgId)
     .or(

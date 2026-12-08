@@ -1807,6 +1807,7 @@ export function RequestCard({
       ) : (
         <>
           <RequestWho
+            avatarColor={request.requesterAvatarColor}
             avatarSeed={request.requesterEmpId}
             name={copy.title}
             onPress={onOpen}
