@@ -65,6 +65,9 @@ vi.mock("../../../shared/lib/api", () => ({
   verifyMobileTotpFactor,
 }));
 
+// The fake bootstraps here are partial; prefetch-home has its own tests.
+vi.mock("../lib/prefetch-home", () => ({ prefetchHomeQueries: vi.fn() }));
+
 const rememberSignInPassword = vi.fn();
 vi.mock("../../../shared/lib/biometric-step-up", () => ({
   rememberSignInPassword: (...args: unknown[]) => rememberSignInPassword(...args),
@@ -215,14 +218,15 @@ describe("LoginScreen", () => {
   // The subdomain is a last resort for when no name is coming. Showing it while
   // the lookup is still in flight flashes it, then replaces it with the name.
   // The credential form itself shows at once; only signing in waits.
-  it("shows the credentials at once and holds Sign in until the remembered organization resolves", async () => {
+  it("lets Sign in go while the remembered organization is still confirming", async () => {
     loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
-    let resolveLookup: (value: unknown) => void = () => {};
+    let rejectLookup: (reason: unknown) => void = () => {};
     lookupOrganization.mockReturnValue(
-      new Promise((resolve) => {
-        resolveLookup = resolve;
+      new Promise((_resolve, reject) => {
+        rejectLookup = reject;
       }),
     );
+    loginToOrganization.mockReturnValue(new Promise(() => {}));
 
     render(<LoginScreen />);
 
@@ -233,23 +237,19 @@ describe("LoginScreen", () => {
       target: { value: "correct horse" },
     });
     expect(screen.queryByPlaceholderText("yourorg")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Signing in at/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(loginToOrganization).not.toHaveBeenCalled();
-
-    await act(async () => {
-      resolveLookup({
-        organization: {
-          id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
-          name: "DubGrid Health",
-          slug: "dubgrid-health",
-        },
-      });
-    });
-
-    expect(screen.getByText(/Continue to/)).toHaveTextContent("Continue to DubGrid Health.");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(loginToOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({ orgSlug: "dubgrid-health", email: "pat@example.com" }),
+    );
+
+    // The sign-in answers for the organization now; a late lookup failure
+    // leaves the credential form in place.
+    await act(async () => {
+      rejectLookup(new Error("Network request failed"));
+    });
+    expect(screen.queryByPlaceholderText("yourorg")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
   });
 
   it("does not let a stale remembered organization bypass lookup", async () => {

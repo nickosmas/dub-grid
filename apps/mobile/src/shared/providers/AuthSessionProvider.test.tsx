@@ -42,6 +42,14 @@ vi.mock("../lib/api", () => ({
   registerMobileSessionPresence,
 }));
 
+const storedValues = vi.hoisted(() => new Map<string, string>());
+vi.mock("../lib/local-storage", () => ({
+  getStoredValue: async (key: string) => storedValues.get(key) ?? null,
+  setStoredValue: async (key: string, value: string) => {
+    storedValues.set(key, value);
+  },
+}));
+
 vi.mock("../lib/query-client", () => ({
   queryClient: {
     cancelQueries,
@@ -87,6 +95,7 @@ function MountedContent({ onMount, onUnmount }: { onMount: () => void; onUnmount
 describe("AuthSessionProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    storedValues.clear();
     cancelQueries.mockResolvedValue(undefined);
     registerMobileSessionPresence.mockResolvedValue({ success: true });
   });
@@ -165,7 +174,7 @@ describe("AuthSessionProvider", () => {
       authStateCallback?.("TOKEN_REFRESHED", refreshedSession);
     });
 
-    expect(registerMobileSessionPresence).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(registerMobileSessionPresence).toHaveBeenCalledTimes(2));
     expect(registerMobileSessionPresence).toHaveBeenLastCalledWith(refreshedSession.access_token);
     expect(screen.getByTestId("token")).toHaveTextContent(refreshedSession.access_token);
     expect(clearQueryClient).not.toHaveBeenCalled();
@@ -189,12 +198,37 @@ describe("AuthSessionProvider", () => {
     act(() => {
       authStateCallback?.("TOKEN_REFRESHED", withToken(tokenFor("s-1", "v2")));
     });
+    await act(async () => {});
     expect(registerMobileSessionPresence).toHaveBeenCalledTimes(1);
 
     act(() => {
       authStateCallback?.("SIGNED_IN", withToken(tokenFor("s-2", "v1")));
     });
-    expect(registerMobileSessionPresence).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(registerMobileSessionPresence).toHaveBeenCalledTimes(2));
+  });
+
+  it("doesn't post a restored session the last launch reported within half an hour", async () => {
+    const token = `header.${btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", session_id: "s-1" }))}.v1`;
+    storedValues.set(
+      "dubgrid.session-presence-mark",
+      JSON.stringify({
+        sessionKey: JSON.stringify(["user-1", "org-1", "s-1"]),
+        reportedAt: Date.now() - 60_000,
+      }),
+    );
+    getSession.mockResolvedValueOnce({
+      data: { session: { ...sessionFor("user-1", "org-1", "v1"), access_token: token } },
+    });
+
+    render(
+      <AuthSessionProvider>
+        <SessionProbe />
+      </AuthSessionProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("token")).toHaveTextContent(token));
+    await act(async () => {});
+
+    expect(registerMobileSessionPresence).not.toHaveBeenCalled();
   });
 
   it("keeps mounted content in place during a same-identity token rotation", async () => {
