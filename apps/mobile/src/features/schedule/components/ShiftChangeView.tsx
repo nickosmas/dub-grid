@@ -1,5 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { z } from "zod";
 import type { shiftChangeSchema } from "@dubgrid/contracts";
@@ -8,8 +7,6 @@ import {
   formatShiftChangeHours,
   isNewShiftChange,
 } from "@dubgrid/schedule-core";
-import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
-import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -148,59 +145,6 @@ function SideItems({
   );
 }
 
-/** Both sides of a day on one scale; a break is the gap between two bars. */
-function DayBar({
-  change,
-  styles,
-}: {
-  change: ShiftChange;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  const scale = change.barScale;
-  if (!scale || scale.minutes <= 0) return null;
-  const track = (side: ShiftChangeSide, after: boolean) => (
-    <View style={styles.barTrack}>
-      {side.items.map((item, index) =>
-        item.bar ? (
-          <View
-            key={index}
-            style={[
-              styles.barSegment,
-              item.kind === "absence"
-                ? styles.barAbsence
-                : after
-                  ? styles.barAfter
-                  : styles.barBefore,
-              {
-                left: `${(item.bar.from / scale.minutes) * 100}%`,
-                width: `${Math.max(((item.bar.to - item.bar.from) / scale.minutes) * 100, 2)}%`,
-              },
-            ]}
-          />
-        ) : null,
-      )}
-    </View>
-  );
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.bar}
-    >
-      {track(change.before, false)}
-      {track(change.after, true)}
-      <View style={styles.barScale}>
-        <Text fit="fixed" style={styles.barScaleText}>
-          {formatScheduleTimeValue(scale.start)}
-        </Text>
-        <Text fit="fixed" style={styles.barScaleText}>
-          {formatScheduleTimeValue(scale.end)}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 function accessibleSummary(change: ShiftChange): string {
   const side = (heading: string, value: ShiftChangeSide) =>
     `${heading}: ${value.items.length === 0 ? "No shift" : value.items.map((item) => item.plain).join("; ")}`;
@@ -213,13 +157,7 @@ function accessibleSummary(change: ShiftChange): string {
  * apart, the changed ones marked (item 46d). The web's ShiftChangeCard,
  * stacked for a phone.
  */
-export function ShiftChangeCard({
-  change,
-  showDayBar = false,
-}: {
-  change: ShiftChange;
-  showDayBar?: boolean;
-}) {
+export function ShiftChangeCard({ change }: { change: ShiftChange }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   if (change.kind === "none") return null;
@@ -237,7 +175,6 @@ export function ShiftChangeCard({
   }
   return (
     <View accessibilityLabel={accessibleSummary(change)} style={styles.card}>
-      {showDayBar ? <DayBar change={change} styles={styles} /> : null}
       <View style={styles.side}>
         <Text fit="fixed" style={styles.heading}>
           {sideHeading("BEFORE", change.before)}
@@ -251,57 +188,6 @@ export function ShiftChangeCard({
         <SideItems side={change.after} styles={styles} highlight />
       </View>
     </View>
-  );
-}
-
-/** The "What changed" sheet: the whole day Before and After, with the day bar. */
-export function ShiftChangeSheet({
-  change,
-  visible,
-  onDismiss,
-}: {
-  change: ShiftChange;
-  visible: boolean;
-  onDismiss: () => void;
-}) {
-  return (
-    <BottomSheetModal
-      accessibilityLabel="Dismiss what changed"
-      debugName="What changed"
-      header={<SheetHeader title="What changed" />}
-      visible={visible}
-      onDismiss={onDismiss}
-    >
-      <ShiftChangeCard change={change} showDayBar />
-    </BottomSheetModal>
-  );
-}
-
-/**
- * The "What changed" button that opens the sheet. Shift detail and Your Week
- * share it, so the two read and behave the same.
- */
-export function ShiftChangeButton({ change }: { change: ShiftChange }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const [open, setOpen] = useState(false);
-  // A shift on a day that had nothing has nothing to compare; the entry shows it.
-  if (change.kind === "none" || isNewShiftChange(change)) return null;
-  return (
-    <>
-      <PressableRow
-        accessibilityLabel="See what changed"
-        onPress={() => setOpen(true)}
-        style={styles.button}
-      >
-        <Ionicons color={mobileColors.textSubtle} name="arrow-undo-outline" size={16} />
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.buttonText}>
-          What changed
-        </Text>
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
-      </PressableRow>
-      <ShiftChangeSheet change={change} visible={open} onDismiss={() => setOpen(false)} />
-    </>
   );
 }
 
@@ -384,60 +270,6 @@ function createStyles(colors: MobileColors) {
     removedTagText: {
       ...mobileText.badge,
       color: colors.dangerText,
-    },
-    bar: {
-      gap: mobileSpace.xs,
-      paddingHorizontal: mobileSpace.md,
-      paddingTop: mobileSpace.sm,
-    },
-    barTrack: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: colors.surfaceSecondary,
-    },
-    barSegment: {
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      borderRadius: 4,
-    },
-    barBefore: {
-      backgroundColor: colors.textMuted,
-    },
-    barAfter: {
-      backgroundColor: colors.brand,
-    },
-    barAbsence: {
-      backgroundColor: colors.warningSoft,
-      borderWidth: 1,
-      borderColor: colors.warningBorder,
-      borderStyle: "dashed",
-    },
-    barScale: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-    },
-    barScaleText: {
-      ...mobileText.micro,
-      color: colors.textMuted,
-    },
-    button: {
-      minHeight: 48,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.sm,
-      borderWidth: 1,
-      borderColor: colors.borderSubtle,
-      borderRadius: mobileRadii.control,
-      backgroundColor: "transparent",
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.sm,
-    },
-    buttonText: {
-      flex: 1,
-      minWidth: 0,
-      ...mobileText.bodyStrong,
-      color: colors.textSecondary,
     },
   });
 }

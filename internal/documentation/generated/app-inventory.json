@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:dd246493e1b53b2729dc58ac87dca80d5813e071f647b0ffd03ddcfb0927fe36",
+  "sourceDigest": "sha256:5e1e1d2391ddd19674ba190955a651bbd18c3b768cc819c47defe84b8057b62c",
   "webRoutes": [
     {
       "id": "web:/",
@@ -793,7 +793,7 @@
       "defaultLabel": "Subscription",
       "route": "/settings?section=org-billing",
       "accessPredicates": [
-        "perms.isSuperAdmin || perms.isGridmaster"
+        "(perms.isSuperAdmin || perms.isGridmaster) && !perms.billingOff"
       ],
       "descriptorSource": {
         "path": "apps/web/src/components/settings/nav-config.tsx"
@@ -5673,13 +5673,23 @@
       }
     },
     {
-      "id": "migration:162_requests_use_org_today.sql",
+      "id": "migration:162_platform_billing_off.sql",
       "version": "162",
+      "name": "platform_billing_off",
+      "file": "162_platform_billing_off.sql",
+      "sha256": "26728ee0143e80dcd55ea61f2d9a1d524c492684adf83eead9941b908ef55f6d",
+      "source": {
+        "path": "supabase/migrations/162_platform_billing_off.sql"
+      }
+    },
+    {
+      "id": "migration:163_requests_use_org_today.sql",
+      "version": "163",
       "name": "requests_use_org_today",
-      "file": "162_requests_use_org_today.sql",
+      "file": "163_requests_use_org_today.sql",
       "sha256": "d65eff521bf54ec77ce0b716f71dc1b6bfce7dc85f5d5b10b0532799cfc6a2c6",
       "source": {
-        "path": "supabase/migrations/162_requests_use_org_today.sql"
+        "path": "supabase/migrations/163_requests_use_org_today.sql"
       }
     }
   ],

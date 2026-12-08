@@ -109,6 +109,8 @@ export interface NavPermissions {
   canManageOrgSettings: boolean;
   canManageCoverageRequirements: boolean;
   canViewCoverageRequirements: boolean;
+  /** Billing is off for the whole platform, so there is no Subscription to show. */
+  billingOff?: boolean;
 }
 
 /** Whether the viewer can change what a section shows, not only see it. */
@@ -259,7 +261,7 @@ export function buildNavGroups(
   }
 
   // Billing — own group, not buried under Organization
-  if (perms.isSuperAdmin || perms.isGridmaster) {
+  if ((perms.isSuperAdmin || perms.isGridmaster) && !perms.billingOff) {
     groups.push({
       id: "billing",
       label: "Billing",

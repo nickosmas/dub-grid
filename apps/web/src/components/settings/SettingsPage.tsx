@@ -2,6 +2,8 @@
 
 import React, { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { organizationBillingQueryOptions } from "@/features/billing/queries";
 
 import {
   Organization,
@@ -220,9 +222,15 @@ export default function SettingsPage({
   onAbsenceTypesChange,
 }: SettingsPageProps) {
   const searchParams = useSearchParams();
+  const billingQuery = useQuery({
+    ...organizationBillingQueryOptions(organization.id),
+    enabled: isSuperAdmin || isGridmaster,
+  });
+  const billingOff = billingQuery.data?.billingAccess.state === "billing_off";
 
   const perms: NavPermissions = useMemo(
     () => ({
+      billingOff,
       canManageOrg,
       canAccessSettings,
       isSuperAdmin,
@@ -240,6 +248,7 @@ export default function SettingsPage({
       canViewCoverageRequirements,
     }),
     [
+      billingOff,
       canManageOrg,
       canAccessSettings,
       isSuperAdmin,
@@ -308,7 +317,7 @@ export default function SettingsPage({
         <OrganizationGeneral organization={organization} onSave={onOrganizationSave} />
       )}
 
-      {activeSection === "org-billing" && (isSuperAdmin || isGridmaster) && (
+      {activeSection === "org-billing" && (isSuperAdmin || isGridmaster) && !billingOff && (
         <BillingSettings organization={organization} />
       )}
 

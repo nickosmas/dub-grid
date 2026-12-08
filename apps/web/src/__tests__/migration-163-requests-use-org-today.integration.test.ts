@@ -1,8 +1,8 @@
 // @vitest-environment node
 
 /**
- * Migration 162 (F-261): asking, accepting and approving a request go by the
- * organization's day, not the database's UTC date. Each case runs 162 from
+ * Migration 163 (F-261): asking, accepting and approving a request go by the
+ * organization's day, not the database's UTC date. Each case runs 163 from
  * its file inside BEGIN/ROLLBACK against the seeded local database, with the
  * session's date set a day ahead of the organization's, as a UTC database is
  * during a US evening.
@@ -37,7 +37,7 @@ async function probeDb(): Promise<boolean> {
 
 const reachable = await probeDb();
 
-const MIGRATION = readFileSync(migrationPath("162_requests_use_org_today.sql"), "utf8");
+const MIGRATION = readFileSync(migrationPath("163_requests_use_org_today.sql"), "utf8");
 
 const REQUEST_FUNCTIONS = [
   "create_shift_request_unguarded",
@@ -79,7 +79,7 @@ async function createRequestError(day: string): Promise<string> {
   }
 }
 
-describe.skipIf(!reachable)("162 requests use the organization's day", () => {
+describe.skipIf(!reachable)("163 requests use the organization's day", () => {
   beforeAll(async () => {
     db = new Client(DB_CONFIG);
     await db.connect();
