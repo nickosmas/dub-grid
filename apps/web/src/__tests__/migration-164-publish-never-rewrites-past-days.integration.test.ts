@@ -67,24 +67,30 @@ describe.skipIf(!reachable)("164 publishing never rewrites a day before today", 
     if (!rows[0]) throw new Error("Calm Haven needs a Super Admin. Run npm run db:reset");
     ({ orgId, actorId, today } = rows[0]);
 
-    // A day three days ago that was published as worked, with no draft yet.
+    // A day three days ago published as worked, then the draft a scheduler
+    // left while it was still ahead: removing it. Both are written past the
+    // triggers, which refuse a new draft on a past day, so the case doesn't
+    // depend on what the seed happens to hold for that date.
+    await db.query("SET LOCAL session_replication_role = replica");
     const cell = await db.query<{ id: string }>(
-      `SELECT c.id FROM public.schedule_cells c
-         JOIN public.schedule_cell_snapshots s
-           ON s.cell_id = c.id AND s.snapshot_kind = 'published' AND s.state_kind = 'worked'
-        WHERE c.org_id = $1 AND c.date = $2::date - 3
+      `INSERT INTO public.schedule_cells (org_id, emp_id, date)
+       SELECT $1, e.id, $2::date - 3
+         FROM public.employees e
+        WHERE e.org_id = $1
           AND NOT EXISTS (
-            SELECT 1 FROM public.schedule_cell_snapshots d
-             WHERE d.cell_id = c.id AND d.snapshot_kind = 'draft')
-        LIMIT 1`,
+            SELECT 1 FROM public.schedule_cells c
+             WHERE c.emp_id = e.id AND c.date = $2::date - 3)
+        LIMIT 1
+       RETURNING id`,
       [orgId, today],
     );
-    if (!cell.rows[0]) throw new Error("Calm Haven needs a published shift three days ago");
+    if (!cell.rows[0]) throw new Error("Calm Haven needs a person free three days ago");
     cellId = cell.rows[0].id;
-
-    // The draft a scheduler left while that day was still ahead: removing it.
-    // Written past the triggers, which now refuse a new draft on a past day.
-    await db.query("SET LOCAL session_replication_role = replica");
+    await db.query(
+      `INSERT INTO public.schedule_cell_snapshots (cell_id, org_id, snapshot_kind, state_kind)
+       VALUES ($1, $2, 'published', 'worked')`,
+      [cellId, orgId],
+    );
     await db.query(
       `INSERT INTO public.schedule_cell_snapshots (cell_id, org_id, snapshot_kind, state_kind)
        VALUES ($1, $2, 'draft', 'deleted')`,
