@@ -32,7 +32,6 @@ import {
   type EmployeeStatus,
   getOrgRolePrivilegeRank,
 } from "@dubgrid/domain";
-import { formatLocalDateKey } from "@dubgrid/schedule-core";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationModal } from "../../../shared/components/ConfirmationModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
@@ -85,6 +84,7 @@ import {
 } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { useOrgToday } from "../../auth/hooks/useOrgToday";
 import { AddPersonKindSheet, type AddPersonKind } from "../components/AddPersonKindSheet";
 import { AddPersonSheet } from "../components/AddPersonSheet";
 import { PeopleHeaderActions } from "../components/PeopleHeaderActions";
@@ -1350,9 +1350,8 @@ function PersonRow({
   // A change planned for later (51g) or a first day still ahead (51g4) leaves
   // them Active, and a planned return (51l) leaves them Offboarded, so it
   // reads beside the name.
-  const plannedLabel = staffStatus
-    ? describeUpcomingStatus(staffStatus, formatLocalDateKey(new Date()))
-    : null;
+  const today = useOrgToday();
+  const plannedLabel = staffStatus ? describeUpcomingStatus(staffStatus, today) : null;
   const initials =
     name
       .split(" ")

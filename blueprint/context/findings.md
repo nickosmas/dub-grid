@@ -1158,21 +1158,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Bucket hours by the Sunday week start (reuse the `computePeriodHours` approach or the shared work-limits counter), counting a week cut by the period edge from schedule data outside it, and word the subtitle "over 40h in a week".
 **Resolution:** Fixed on fix/dashboard-weeks-and-urgency (2026-12-07): `computeEmployeeWeeklyHours` measures overtime per Sunday-to-Saturday week the period touches, counting a cut week's days outside the period from the loaded shifts; the dashboard now loads through the Saturday of the period's last week and passes every loaded day; both overtime cards read "Staff over 40h in a week". The mobile dashboard already asks for one Sunday-to-Saturday week, so it was right. Tested in `dashboard-metrics.test.ts` (50 hours across two weeks isn't overtime; a cut week counts its days before the period) and `dashboardQueries.test.ts`.
 
-### F-255 [P2] open - Status changes run a day late for Hawaii and Alaska organizations
+### F-255 [P2] fixed - Status changes run a day late for Hawaii and Alaska organizations
 
 **File:** `apps/web/vercel.json:14` (`"0 8 * * *"`); `apps/web/src/app/api/cron/return-from-away/route.ts:22-23, 176-178`; `apps/web/src/lib/timezones.ts:14-15`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** The daily status job runs at 08:00 UTC on the stated assumption that this "lands just after midnight across US timezones", and each change is filtered by its organization's today. Organizations can pick Pacific/Honolulu and America/Anchorage, where 08:00 UTC is 22:00 or 23:00 the previous day, so planned Away starts, last-day offboards, suspension starts and ends, planned returns and Away returns all happen a day late there. A planned suspension leaves sign-in open an extra day; an Away person returns a day late to the grid and seat count.
 **Suggested fix:** Run the job at 10:00 UTC (00:00 in Honolulu), or hourly since it is idempotent per org day, and fix the route comment.
-**Resolution:**
+**Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): the daily status job runs at 10:05 UTC, just after midnight in Honolulu, the westernmost US timezone, so every US organization is on the day its changes are due. Vercel's daily schedule allows one time; an hourly run is the follow-up if organizations outside the US arrive.
 
-### F-256 [P3] open - The shift editor shows hours with the unpaid break included; every other surface subtracts it
+### F-256 [P3] fixed - The shift editor shows hours with the unpaid break included; every other surface subtracts it
 
 **File:** `apps/web/src/components/PillTimeEditor.tsx:60-69` (`durationText` via `calcTimeDuration`, `apps/web/src/lib/utils.ts:191-201`)
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** The editor reads "Standard shift time 7:00 AM - 3:30 PM (8h 30m)" and gives custom times the same gross length, while the grid hover card, Settings (`calcNetDuration`), hours and reports subtract `break_minutes` and show "8 hrs" for the same shift. A scheduler sizing a custom time against the 40-hour limit sees a different number than the warning uses.
 **Suggested fix:** Pass the shift's `breakMinutes` into `durationText` and show net hours (optionally "8h, 30m break").
-**Resolution:**
+**Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): `calcTimeDuration` takes an optional break, and the shift editor passes each shift's `breakMinutes` from the same resolver the panel's hours use, so 7:00 AM - 3:30 PM with a 30-minute break reads 8h, as the hover card and reports do. Tested in `calc-time-duration.test.ts`.
 
 ### F-257 [P3] open - The out-of-window draft banner splits 2-week periods by each draft's own week
 
@@ -1190,21 +1190,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** For staff, set the baseline at first look and count only changed days from today on, matching `schedule_change_views`; label the range with the view's own span.
 **Resolution:**
 
-### F-259 [P3] open - Settings tells every Admin "Some settings are read-only for you" on sections they can edit
+### F-259 [P3] fixed - Settings tells every Admin "Some settings are read-only for you" on sections they can edit
 
 **File:** `apps/web/src/components/settings/SettingsPage.tsx:287-293`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** The note shows on every section for anyone not a Super Admin or Gridmaster, so qa-admin sees it beside an Edit button on Certifications and on Labels (with Manage labels on). It reads as if the section in front of them is locked.
 **Suggested fix:** Show it only when the active section is view-only for the viewer, or name which sections are.
-**Resolution:**
+**Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): `canEditSection` in `nav-config.tsx` says whether the viewer can change the active section, and the note (now "You can view this section but not change it.") shows only where they can't. Tested in `nav-config.test.tsx`.
 
-### F-260 [P3] open - The app's status marks use the phone's date, not the organization's
+### F-260 [P3] fixed - The app's status marks use the phone's date, not the organization's
 
 **File:** `apps/mobile/src/features/people/components/StatusMark.tsx:94, 216`; `apps/mobile/src/features/people/screens/PeopleScreen.tsx:1354`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** Status icons, the status card and the "planned" line beside a name decide today with `formatLocalDateKey(new Date())`, while Home and the schedule use `getIsoDateInTimeZone(now, timeZone)` from the organization. A manager whose phone is in another timezone (travel, or late evening across zones) sees a planned Away or a first day as started or not a day off from the rest of the app.
 **Suggested fix:** Pass the organization's timezone (from bootstrap) and use `getIsoDateInTimeZone` as `useMyNextShift` does.
-**Resolution:**
+**Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): a `useOrgToday` hook gives the organization's date from bootstrap, and the status icon, the status card and the People row's planned line use it.
 
 ### F-261 [P1] fixed - In US evenings nobody can call off, swap or give away tonight's shift
 

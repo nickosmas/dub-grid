@@ -3870,6 +3870,12 @@ export default function ShiftEditPanel({
                           date: formatDateKey(modal.date),
                           timeZone: publicationTimeZone,
                         }}
+                        breakMinutes={
+                          shiftChangeResolvers.segment(
+                            currentSegments[i]?.shiftId ?? null,
+                            currentSegments[i]?.jobId,
+                          )?.breakMinutes
+                        }
                         onSave={(start, end) => {
                           if (editShiftTimesBesideAbsence(i, start, end)) return;
                           const newStarts = [...pillStarts];
@@ -5150,6 +5156,12 @@ export default function ShiftEditPanel({
                           date: formatDateKey(modal.date),
                           timeZone: publicationTimeZone,
                         }}
+                        breakMinutes={
+                          shiftChangeResolvers.segment(
+                            currentSegments[0]?.shiftId ?? null,
+                            currentSegments[0]?.jobId,
+                          )?.breakMinutes
+                        }
                         onSave={(start, end) => {
                           if (!editShiftTimesBesideAbsence(0, start, end)) {
                             onCustomTimeChange(start, end);
