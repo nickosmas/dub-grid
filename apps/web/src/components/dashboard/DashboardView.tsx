@@ -653,10 +653,11 @@ export default function DashboardView({
   // Employee hours (current + prev period)
   const currentHours = useMemo(
     () =>
+      // Every loaded day, so a week the period cuts still counts in full.
       computeAllEmployeeHours(
         activeEmployees,
         periodDateKeys,
-        currentPeriodShifts,
+        allShifts,
         assignmentById,
         overtimeThreshold,
         categoryById,
@@ -665,7 +666,7 @@ export default function DashboardView({
     [
       activeEmployees,
       periodDateKeys,
-      currentPeriodShifts,
+      allShifts,
       assignmentById,
       categoryById,
       overtimeThreshold,

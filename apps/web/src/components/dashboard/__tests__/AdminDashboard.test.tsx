@@ -136,7 +136,7 @@ describe("AdminDashboard", () => {
     // The coverage card's title says enough; no line restating it.
     expect(screen.queryByText(/required vs scheduled/)).not.toBeInTheDocument();
     expect(screen.getByText("2 unfilled these 2 weeks")).toBeInTheDocument();
-    expect(screen.getByText("Staff over 80h these 2 weeks")).toBeInTheDocument();
+    expect(screen.getByText("Staff over 80h in a week")).toBeInTheDocument();
 
     const coverageCard = screen.getByText("Coverage by wing").closest(".dg-card");
     expect(coverageCard).not.toBeNull();
