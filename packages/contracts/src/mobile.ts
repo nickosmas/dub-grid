@@ -4,6 +4,7 @@ import {
   resolvedSchedulePresentationSegmentSchema,
   scheduleCellStateSchema,
   shiftRequestResultSchema,
+  departedShiftSchema,
 } from "./schedule";
 import {
   optionalStaffEmailSchema,
@@ -660,6 +661,18 @@ export const mobileScheduleIndicatorSchema = z.object({
   state: z.enum(["published", "draft_added", "draft_removed"]).catch("published"),
 });
 
+/** A departed shift with its name resolved, since the app holds no shift catalog. */
+export const mobileDepartedShiftSchema = departedShiftSchema.extend({
+  display: z.object({
+    label: z.string(),
+    jobName: z.string().nullable(),
+    focusAreaName: z.string().nullable(),
+    timeLabel: z.string().nullable(),
+  }),
+});
+
+export type MobileDepartedShift = z.infer<typeof mobileDepartedShiftSchema>;
+
 export const mobileScheduleEntrySchema = z.object({
   employeeId: z.guid(),
   employeeName: z.string(),
@@ -680,6 +693,9 @@ export const mobileScheduleEntrySchema = z.object({
   // How a shift on this day came to its person through an approved request.
   // Only the schedule endpoints fill it; an older server sends none.
   requestResults: z.array(shiftRequestResultSchema).optional(),
+  // Shifts this day lost through an approved request: given away or called
+  // off. Its own field, so an older build that doesn't know it ignores it.
+  departedShifts: z.array(mobileDepartedShiftSchema).optional(),
 });
 
 /**

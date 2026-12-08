@@ -17,6 +17,7 @@ import {
 import {
   fetchMobileRequestResults,
   seesEveryRequestResult,
+  NO_REQUEST_STORIES,
   withRequestResults,
 } from "@/features/mobile/server/request-results";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
         }),
       fetchMobileScheduleNotes,
     });
-    let requestResults: Awaited<ReturnType<typeof fetchMobileRequestResults>> = [];
+    let requestResults: Awaited<ReturnType<typeof fetchMobileRequestResults>> = NO_REQUEST_STORIES;
     if (seesEveryRequestResult(auth.permissions)) {
       requestResults = await fetchMobileRequestResults(auth, null, range);
     } else {

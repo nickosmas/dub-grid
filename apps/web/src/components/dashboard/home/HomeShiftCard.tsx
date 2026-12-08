@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
+import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import CallOffBar from "./CallOffBar";
@@ -342,6 +343,9 @@ function ShiftBody({
         </div>
       ))}
       {renderNotes && shift.notes.length > 0 ? renderNotes(shift.notes) : null}
+      {shift.result ? (
+        <RequestResultBanner data-testid="home-shift-card-result" result={shift.result} />
+      ) : null}
     </>
   );
 }
@@ -663,6 +667,7 @@ export default function HomeShiftCard({
   // tile doesn't say.
   const statusDetail = context || null;
   const anyChange = card.shifts.some((shift) => shift.change);
+  // A result banner names its own approver; the footer stays the publish.
   // The banner names the publish or approval, so the footer doesn't repeat it.
   const changeLine = card.approvedBy ? `Approved by ${card.approvedBy}` : card.published;
   const footerPublished = anyChange ? null : card.published;

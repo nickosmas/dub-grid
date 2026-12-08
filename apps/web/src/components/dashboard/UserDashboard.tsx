@@ -33,6 +33,7 @@ import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
 import { queryKeys } from "@/lib/query-keys";
+import { useShiftRequestStories } from "@/hooks/useShiftRequestStories";
 import {
   approvedDayOutcome,
   approvedRequestOutcome,
@@ -442,6 +443,11 @@ export default function UserDashboard(props: DashboardContentProps) {
     () => new Set(correctedDatesQuery.data ?? []),
     [correctedDatesQuery.data],
   );
+  const { requestResultForShift, departedShiftsFor } = useShiftRequestStories(
+    org.id,
+    { startDate: periodStartKey, endDate: periodEndKey },
+    timeZone,
+  );
   const homeRows = useMemo(() => {
     const absenceNameById = new Map(
       [...absenceTypeById.values()].map((absence) => [
@@ -462,6 +468,7 @@ export default function UserDashboard(props: DashboardContentProps) {
       startTime: item.segment.startTime,
       endTime: item.segment.endTime,
       sortTime: item.segment.sortTime,
+      shiftKey: item.segment.shiftKey,
       isDeletedHistory: item.isDeletedHistory,
       removalHidden: item.removalHidden,
       changeKind:
@@ -521,6 +528,13 @@ export default function UserDashboard(props: DashboardContentProps) {
           .id ?? null,
       person: currentEmployee ?? null,
       approvedByDate,
+      resultForShift: (_dateKey, shiftKey) =>
+        currentEmpId ? requestResultForShift(currentEmpId, shiftKey) : null,
+      departedResultFor: (dateKey, shiftKey) =>
+        currentEmpId
+          ? (departedShiftsFor(currentEmpId, dateKey).find((entry) => entry.shiftKey === shiftKey)
+              ?.lines ?? null)
+          : null,
       waitingByDate,
       correctedDates,
       showPastChanges,
@@ -531,10 +545,12 @@ export default function UserDashboard(props: DashboardContentProps) {
     showPastChanges,
     currentEmpId,
     currentEmployee,
+    departedShiftsFor,
     myScheduleItems,
     org.coverageRuleConfig,
     periodDates,
     recentPublishedChanges,
+    requestResultForShift,
     shiftCategories,
     shiftRequests.allRequests,
     todayKey,
@@ -675,11 +691,21 @@ export default function UserDashboard(props: DashboardContentProps) {
               byShiftKey: cardOutcome.byShiftKey,
             }
           : null,
+        resultForShift: currentEmpId
+          ? (shiftKey, removed) =>
+              removed
+                ? (departedShiftsFor(currentEmpId, cardDate).find(
+                    (entry) => entry.shiftKey === shiftKey,
+                  )?.lines ?? null)
+                : requestResultForShift(currentEmpId, shiftKey)
+          : undefined,
       }),
     [
       absenceTypeById,
       actorNames,
       cardOutcome,
+      departedShiftsFor,
+      requestResultForShift,
       publishedDateRanges,
       org.timezone,
       org.focusAreaLabel,
@@ -2270,7 +2296,7 @@ function ScheduleEmptyState({
 }
 
 /**
- * A shift's notes under "Shift note(s)", spelled out: dots stay on the
+ * A shift's notes under "Schedule note(s)", spelled out: dots stay on the
  * schedule grid, where space is tight. Wraps rather than truncates; a
  * teammate's are one compact line.
  */
@@ -2286,7 +2312,7 @@ function ScheduleNotesLine({
   testId: string;
 }) {
   if (marks.length === 0) return null;
-  const label = marks.length === 1 ? "Shift note" : "Shift notes";
+  const label = marks.length === 1 ? "Schedule note" : "Schedule notes";
   const names = (
     <span style={{ overflowWrap: "anywhere" }}>
       {scheduleNoteMarksLabel(marks, indicatorTypes)}

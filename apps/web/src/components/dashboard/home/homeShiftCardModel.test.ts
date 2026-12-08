@@ -34,7 +34,12 @@ function item(overrides: Partial<HomeCardItem>): HomeCardItem {
 
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 
-function card(items: HomeCardItem[], dateKey = TODAY, nowMinutes = at(14, 40), extra = {}) {
+function card(
+  items: HomeCardItem[],
+  dateKey = TODAY,
+  nowMinutes = at(14, 40),
+  extra: Partial<Parameters<typeof buildHomeShiftCard>[0]> = {},
+) {
   return buildHomeShiftCard({
     dateKey,
     todayKey: TODAY,
@@ -553,5 +558,47 @@ describe("buildHomeShiftCard: an approved request on a two-shift day", () => {
     );
     expect(result.shifts[0]?.change).toEqual({ label: "Given away", tone: "red" });
     expect(result.badge).toEqual({ label: "Given away", tone: "red" });
+  });
+  it("tells a request's result in its shift's own banner, not a tag", () => {
+    const pickup = {
+      kind: "open_shift" as const,
+      title: "Picked up as an open shift",
+      approvedLine: "Approved",
+    };
+    const result = card([pickedUp(), own()], tomorrow, at(9), {
+      outcome: {
+        label: "Picked up",
+        kind: "modified",
+        byShiftKey: new Map([["k-day", { label: "Picked up", kind: "new" as const }]]),
+      },
+      resultForShift: (shiftKey) => (shiftKey === "k-day" ? pickup : null),
+    });
+    expect(result.shifts.map((shift) => [shift.change, shift.result])).toEqual([
+      [null, pickup],
+      [null, null],
+    ]);
+  });
+
+  it("doesn't repeat a given-away result above its shift", () => {
+    const given = {
+      kind: "given" as const,
+      title: "Picked up by Aisha Khan",
+      approvedLine: "Approved",
+    };
+    const result = card(
+      [{ ...pickedUp(), isDeletedHistory: true, changeKind: "deleted" }],
+      tomorrow,
+      at(9),
+      {
+        outcome: {
+          label: "Given away",
+          kind: "deleted",
+          byShiftKey: new Map([["k-day", { label: "Given away", kind: "deleted" as const }]]),
+        },
+        resultForShift: (_key, removed) => (removed ? given : null),
+      },
+    );
+    expect(result.shifts[0]?.result).toEqual(given);
+    expect(result.badge.label).not.toBe("Given away");
   });
 });

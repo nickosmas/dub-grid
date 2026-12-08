@@ -5,11 +5,11 @@ import { NextRequest } from "next/server";
 const requireOrgPermissions = vi.fn();
 const fetchHiddenStaffIds = vi.fn();
 const fetchLinkedEmployeeForUser = vi.fn();
-const fetchShiftRequestResults = vi.fn();
+const fetchShiftRequestStories = vi.fn();
 
 vi.mock("@/app/api/shared/permissions", () => ({ requireOrgPermissions, fetchHiddenStaffIds }));
 vi.mock("@/features/mobile/server", () => ({ fetchLinkedEmployeeForUser }));
-vi.mock("@/features/schedule/server/request-results", () => ({ fetchShiftRequestResults }));
+vi.mock("@/features/schedule/server/request-results", () => ({ fetchShiftRequestStories }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 
 const REQUESTED_ORG = "11111111-1111-4111-8111-111111111111";
@@ -45,7 +45,7 @@ describe("/api/schedule/request-results", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchHiddenStaffIds.mockResolvedValue(new Set([HIDDEN]));
-    fetchShiftRequestResults.mockResolvedValue([]);
+    fetchShiftRequestStories.mockResolvedValue({ results: [], departed: [] });
     fetchLinkedEmployeeForUser.mockResolvedValue({ id: EMPLOYEE });
   });
 
@@ -59,7 +59,7 @@ describe("/api/schedule/request-results", () => {
     const { GET } = await import("./route");
     const response = await GET(get(week));
     expect(response.status).toBe(200);
-    expect(fetchShiftRequestResults).toHaveBeenCalledWith(
+    expect(fetchShiftRequestStories).toHaveBeenCalledWith(
       {},
       { orgId: SANDBOX_ORG, employeeId: null, showApprover: true, hiddenEmployeeIds: [HIDDEN] },
       { startDate: "2026-12-06", endDate: "2026-12-12" },
@@ -72,7 +72,7 @@ describe("/api/schedule/request-results", () => {
     const { GET } = await import("./route");
     await GET(get(week));
     expect(fetchLinkedEmployeeForUser).toHaveBeenCalledWith({}, SANDBOX_ORG, "user-1");
-    expect(fetchShiftRequestResults).toHaveBeenCalledWith(
+    expect(fetchShiftRequestStories).toHaveBeenCalledWith(
       {},
       expect.objectContaining({ employeeId: EMPLOYEE, showApprover: false }),
       expect.anything(),
@@ -84,8 +84,8 @@ describe("/api/schedule/request-results", () => {
     fetchLinkedEmployeeForUser.mockResolvedValue(null);
     const { GET } = await import("./route");
     const response = await GET(get(week));
-    expect(await response.json()).toEqual({ results: [] });
-    expect(fetchShiftRequestResults).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({ results: [], departed: [] });
+    expect(fetchShiftRequestStories).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -108,7 +108,7 @@ describe("/api/schedule/request-results", () => {
 
   it("answers 500 when the read fails", async () => {
     requireOrgPermissions.mockResolvedValue(authorized({ canEditShifts: true }));
-    fetchShiftRequestResults.mockRejectedValue(new Error("boom"));
+    fetchShiftRequestStories.mockRejectedValue(new Error("boom"));
     const { GET } = await import("./route");
     expect((await GET(get(week))).status).toBe(500);
   });

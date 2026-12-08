@@ -41,7 +41,8 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
-import { requestResultLinesForEntry } from "../lib/requestResultLines";
+import { departedShiftLinesForEntry, requestResultLinesForEntry } from "../lib/requestResultLines";
+import { RequestResultBanner } from "../components/RequestResultBanner";
 import {
   getHeroStatus,
   getSegmentHeroStatuses,
@@ -150,8 +151,6 @@ import {
   canWorkRequiredFocusAreas,
   entriesHaveMatchingShiftAndFocusArea,
   entriesHaveOverlappingTimes,
-  formatPublishedAt,
-  formatPublishedSummary,
   formatShiftDate,
   formatWeekRangeLabel,
   getAbsenceTypeLabelForEntry,
@@ -195,7 +194,6 @@ import {
   ACTION_SEGMENT_PANEL_RADIUS,
   createStyles,
 } from "./shiftDetailScreenStyles";
-import { showsPastDayChanges, visibleDayChange } from "../lib/past-day-changes";
 
 type CoverageRequestType = "pickup" | "calloff" | null;
 type ShiftDetailConfirmation = {
@@ -525,14 +523,6 @@ export default function ShiftDetailScreen({
     scheduleEntries.find((entry) => {
       return entry.employeeId === employeeId && entry.date === shiftDate;
     }) ?? null;
-  // A past day's shift is done: to staff it says nothing of what changed.
-  const visibleChange = shiftEntry
-    ? visibleDayChange(shiftEntry.change, {
-        date: shiftEntry.date,
-        today: todayDateKey,
-        showPastChanges: showsPastDayChanges(bootstrapQuery.data?.effectiveRole),
-      })
-    : null;
   const isOwnShift = Boolean(
     shiftEntry && linkedEmployeeId && shiftEntry.employeeId === linkedEmployeeId,
   );
@@ -902,14 +892,6 @@ export default function ShiftDetailScreen({
   const primarySegmentTimeRange = primarySegment
     ? getScheduleEntrySegmentTimeRange(primarySegment)
     : null;
-  // Always "Published": a change is news told once on Home (item 62), so the
-  // shift names only its latest publish.
-  const footerAt = visibleChange?.publishedAt ?? shiftEntry?.publishedAt ?? null;
-  const footerBy = visibleChange?.publishedAt
-    ? (visibleChange.publishedByName ?? null)
-    : (shiftEntry?.publishedByName ?? null);
-  const publishedAtLabel = formatPublishedAt(footerAt, timeZone);
-  const publishedSummary = shiftEntry ? formatPublishedSummary(footerBy, publishedAtLabel) : null;
   const focusAreaName = shiftEntry ? getMobileScheduleEntryDisplayFocusAreaName(shiftEntry) : null;
   const jobChip = shiftEntry ? getEntryJobChip(mobileColors, isDark, shiftEntry) : null;
   const detailCardTitle = hasSplitShift
@@ -1604,6 +1586,7 @@ export default function ShiftDetailScreen({
               {hasSplitShift ? (
                 <ShiftEntrySegmentList
                   entry={shiftEntry}
+                  timeZone={timeZone ?? undefined}
                   getSegmentStatus={(_segment, index) => {
                     const status = segmentStatuses[index];
                     return status && showsHeroStatus(status) ? status : null;
@@ -1706,7 +1689,11 @@ export default function ShiftDetailScreen({
               ) : null}
               {/* Two shifts carry their notes each under its own shift. */}
               {hasSplitShift ? null : <ScheduleNotesDetailRow entry={shiftEntry} />}
-              <RequestResultDetailRows entry={shiftEntry} timeZone={timeZone ?? undefined} />
+              <RequestResultDetailRows
+                entry={shiftEntry}
+                showResults={!hasSplitShift}
+                timeZone={timeZone ?? undefined}
+              />
             </View>
 
             {canCreateRequestsForShift && !hasSplitShift ? (
@@ -1759,13 +1746,6 @@ export default function ShiftDetailScreen({
               </View>
             ) : null}
 
-            {publishedSummary ? (
-              <DetailPublishedFooter
-                publishedAtLabel={publishedAtLabel}
-                publishedByName={footerBy}
-                summary={publishedSummary}
-              />
-            ) : null}
             {/* Your request closes the card of the shift it is about; on a
                 double it sits in that shift's own section instead. */}
             {!hasSplitShift && activeShiftRequests[0] ? (
@@ -1987,39 +1967,59 @@ function ScheduleNotesDetailRow({ entry }: { entry: MobileScheduleEntry }) {
   );
 }
 
-/** How a picked-up or swapped shift came to its person, and who approved it. */
+/**
+ * How a shift came to its person through an approved request, under that
+ * shift, and each shift the day lost through one, crossed out with how.
+ */
 function RequestResultDetailRows({
   entry,
   timeZone,
+  showResults,
 }: {
   entry: MobileScheduleEntry;
   timeZone?: string;
+  /** A day of two shifts tells each result under its own shift instead. */
+  showResults: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  if (isDeletedScheduleHistory(entry)) return null;
-  const lines = requestResultLinesForEntry(entry, timeZone);
-  return lines.map((line) => {
-    const title = line.shiftName ? `${line.shiftName}: ${line.title}` : line.title;
-    return (
-      <View
-        accessibilityLabel={`${title}. ${line.approvedLine}`}
-        key={line.key}
-        style={styles.detailInfoRow}
-        testID="shift-detail-request-result"
-      >
-        <DetailIconTile iconName="swap-horizontal-outline" tone="blue" />
-        <View style={styles.detailInfoCopy}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoValue}>
-            {title}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailInfoLabel}>
-            {line.approvedLine}
-          </Text>
-        </View>
-      </View>
-    );
-  });
+  const results =
+    showResults && !isDeletedScheduleHistory(entry)
+      ? requestResultLinesForEntry(entry, timeZone)
+      : [];
+  const departed = departedShiftLinesForEntry(entry, timeZone);
+  return (
+    <>
+      {results.map((line) => (
+        <RequestResultBanner key={line.key} result={line.lines} />
+      ))}
+      {departed.map((line) => {
+        const detail = [line.display.jobName, line.display.focusAreaName]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <View key={line.key} style={styles.departedShift} testID="shift-detail-departed-shift">
+            <View accessible accessibilityLabel={`${line.display.label}, no longer yours`}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftName}>
+                {line.display.label}
+              </Text>
+              {detail ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
+                  {detail}
+                </Text>
+              ) : null}
+              {line.display.timeLabel ? (
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
+                  {line.display.timeLabel}
+                </Text>
+              ) : null}
+            </View>
+            <RequestResultBanner result={line.lines} testID="shift-detail-departed-result" />
+          </View>
+        );
+      })}
+    </>
+  );
 }
 
 function DetailInfoRow({
@@ -2052,56 +2052,6 @@ function DetailInfoRow({
         </Text>
       </View>
     </View>
-  );
-}
-
-function DetailPublishedFooter({
-  publishedAtLabel,
-  publishedByName,
-  summary,
-}: {
-  publishedAtLabel: string | null;
-  publishedByName: string | null;
-  summary: string;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const [showPublication, setShowPublication] = useState(false);
-
-  return (
-    <>
-      <PressableRow
-        accessibilityLabel={summary}
-        onPress={() => setShowPublication(true)}
-        style={styles.detailPublishedFooter}
-      >
-        {/* The solid glyph is its own gray disc, so no tile: a tinted tile
-            around a filled circle would read as two badges. */}
-        <Ionicons color={mobileColors.textSubtle} name="information-circle" size={20} />
-        {/* Two lines: one cut "Published Sep 18, 2026 at 3:3…" at a raised
-            text size, and the time is the part worth reading. */}
-        <Text
-          numberOfLines={2}
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={styles.detailPublishedText}
-        >
-          {publishedAtLabel ? `Published ${publishedAtLabel}` : "Published"}
-          {publishedByName ? (
-            <>
-              {" by "}
-              <Text style={styles.detailPublishedName}>{publishedByName}</Text>
-            </>
-          ) : null}
-        </Text>
-      </PressableRow>
-      <BottomSheetModal
-        visible={showPublication}
-        onDismiss={() => setShowPublication(false)}
-        header={<SheetHeader title="Publication details" />}
-      >
-        <Text style={styles.detailPublicationSummary}>{summary}</Text>
-      </BottomSheetModal>
-    </>
   );
 }
 
@@ -2662,6 +2612,7 @@ function ShiftEntrySegmentList({
   now,
   renderSegmentActions,
   suppressCountAccessibilityLabel = false,
+  timeZone,
   variant,
 }: {
   entry: MobileScheduleEntry;
@@ -2672,11 +2623,14 @@ function ShiftEntrySegmentList({
   /** A shift's own Drop shift | Swap, under its lines. */
   renderSegmentActions?: (segment: MobileScheduleEntrySegment) => ReactNode;
   suppressCountAccessibilityLabel?: boolean;
+  /** For the detail: the org's time zone, to date a shift's request result. */
+  timeZone?: string;
   variant: "detail" | "supporting";
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const segments = sortSplitShiftSegments(getScheduleEntrySegments(entry));
+  const results = variant === "detail" ? requestResultLinesForEntry(entry, timeZone) : [];
 
   return (
     <SplitShiftSegmentList
@@ -2720,11 +2674,13 @@ function ShiftEntrySegmentList({
                 now.time,
               )?.progress ?? null)
             : null;
-        return progress != null || stretches || notes.length > 0 || actions ? (
+        const result = results.find((line) => line.key === segment.shiftKey)?.lines ?? null;
+        return progress != null || stretches || notes.length > 0 || result || actions ? (
           <>
             {progress != null ? <HeroProgressBar progress={progress} surface /> : null}
             {stretches ? <CallOffBar live={progress != null} stretches={stretches} /> : null}
             {notes.length > 0 ? <ScheduleNoteLabels notes={notes} textVariant="body" /> : null}
+            {result ? <RequestResultBanner result={result} /> : null}
             {actions}
           </>
         ) : null;

@@ -11,6 +11,7 @@ import {
 } from "@/features/mobile/server";
 import {
   fetchMobileRequestResults,
+  NO_REQUEST_STORIES,
   withRequestResults,
 } from "@/features/mobile/server/request-results";
 import { createMobileOptionsHandler, withMobileCors } from "./cors";
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
   });
   const requestResults = payload.employee
     ? await fetchMobileRequestResults(auth, payload.employee.id, range)
-    : [];
+    : NO_REQUEST_STORIES;
   return json(
     mobileMeScheduleResponseSchema.parse({
       ...payload,

@@ -155,15 +155,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     activeRequestDetail: {
       gap: mobileSpace.md,
     },
-    detailPublishedFooter: {
-      borderTopWidth: 1,
-      borderTopColor: mobileColors.borderSubtle,
-      paddingTop: mobileSpace.md,
-      minHeight: 44,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.md,
-    },
     detailPreviousShiftFooter: {
       minHeight: 48,
       flexDirection: "row",
@@ -182,21 +173,19 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.bodyStrong,
       color: mobileColors.textSecondary,
     },
-    detailPublishedText: {
-      flex: 1,
-      minWidth: 0,
-      ...mobileText.meta,
-      color: mobileColors.textSubtle,
+    // A shift the day lost through a request: crossed out, then how it went.
+    departedShift: {
+      gap: mobileSpace.md,
     },
-    // Nested inside detailPublishedText, so it inherits that token's size and
-    // only needs to move the family up a weight.
-    detailPublishedName: {
-      fontFamily: mobileTypography.fontFamily.semibold,
+    departedShiftName: {
+      ...mobileText.cardTitle,
       color: mobileColors.textMuted,
+      textDecorationLine: "line-through",
     },
-    detailPublicationSummary: {
+    departedShiftLine: {
       ...mobileText.body,
-      color: mobileColors.textPrimary,
+      color: mobileColors.textMuted,
+      textDecorationLine: "line-through",
     },
     detailInfoRow: {
       flexDirection: "row",

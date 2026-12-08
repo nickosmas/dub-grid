@@ -261,7 +261,10 @@ test.describe("home: an approved pickup beside a shift you already have", () => 
 
     const daySection = sections.filter({ hasText: "Day Shift" });
     const eveningSection = sections.filter({ hasText: "Evening Shift" });
-    await expect(daySection.getByTestId("home-shift-card-change")).toContainText("Picked up");
+    // What the request did is told on its own shift, in the result banner.
+    await expect(daySection.getByTestId("home-shift-card-result")).toContainText("Picked up");
+    await expect(daySection.getByTestId("home-shift-card-change")).toHaveCount(0);
+    await expect(eveningSection.getByTestId("home-shift-card-result")).toHaveCount(0);
     await expect(eveningSection.getByTestId("home-shift-card-change")).toHaveCount(0);
   });
 
