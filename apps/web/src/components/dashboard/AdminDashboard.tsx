@@ -143,7 +143,7 @@ export default function AdminDashboard(props: DashboardContentProps) {
           canNavigateToDetailsPage={permissions.canManageEmployees}
           maxVisible={5}
           heading="Overtime watch"
-          subtitle={`Staff over ${overtimeThreshold}h ${periodLabel}`}
+          subtitle={`Staff over ${overtimeThreshold}h in a week`}
           emptyMessage="No overtime alerts this period"
           otThreshold={overtimeThreshold}
           onExpand={() => onExpandPanel("staffHours")}

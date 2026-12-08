@@ -7,6 +7,11 @@ import { formatDate, getCertName, formatRelativeTime, calcTimeDuration } from "@
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { addDays as addDaysUtil, formatDateKey } from "@/lib/utils";
+import {
+  departedShiftsToShow,
+  describeDepartedShiftView,
+  type DepartedShiftEntry,
+} from "@/lib/departed-shifts";
 import { timesOverlap } from "@/lib/schedule-logic";
 import { FILLED_PILL_BORDER, toDarkPillColors, darkenColor } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
@@ -14,6 +19,7 @@ import {
   CORRECTION_REASON_MAX_LENGTH,
   HIDDEN_ABSENCE_TYPE_ID,
   indefiniteArticle,
+  type ShiftRequestResultLines,
 } from "@dubgrid/domain";
 import type { TimeRange } from "@/lib/schedule-logic";
 import {
@@ -101,12 +107,12 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { Banner } from "@/components/ui/Banner";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import {
   CorrectedDayCard,
   PublishedChangeCard,
-  RequestResultCard,
   RequestCard,
   ShiftPanelView,
   type PanelRequestCard,
@@ -162,7 +168,9 @@ interface ShiftEditPanelProps {
   requestResultForShift?: (
     empId: string,
     shiftKey: string | null | undefined,
-  ) => { title: string; approvedLine: string } | null;
+  ) => ShiftRequestResultLines | null;
+  /** Shifts this day lost through an approved request: given away or called off. */
+  departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
   assignments: AssignmentDefinition[];
   /** Shift categories — used to compute time bounds for custom time validation. */
   shiftCategories?: ShiftCategory[];
@@ -512,6 +520,7 @@ export default function ShiftEditPanel({
   currentAssignmentIds = [],
   currentSegments = [],
   requestResultForShift,
+  departedShiftsFor,
   assignments,
   shiftCategories = [],
   jobs = [],
@@ -899,22 +908,11 @@ export default function ShiftEditPanel({
     assignableShiftDisplayMap,
     absenceTypes,
   ]);
-  const requestResults =
-    empId && requestResultForShift
-      ? currentSegments.flatMap((segment) => {
-          const lines = requestResultForShift(empId, segment.shiftKey);
-          return lines
-            ? [
-                {
-                  key: segment.shiftKey ?? "",
-                  shiftName:
-                    currentSegments.length > 1 ? (segment.shiftName ?? segment.label) : null,
-                  lines,
-                },
-              ]
-            : [];
-        })
-      : [];
+  /** How each shift came to its person through an approved request, by position. */
+  const requestResults = currentSegments.map((segment) =>
+    empId && requestResultForShift ? requestResultForShift(empId, segment.shiftKey) : null,
+  );
+  const hasRequestResult = requestResults.some((result) => result != null);
   // An approved request's chip names what it did (57c); a draft still outranks it.
   const approvalOutcome = shownPublishChange?.approvalOutcome ?? null;
   const pillChangeBadges =
@@ -968,6 +966,13 @@ export default function ShiftEditPanel({
       }),
     [assignments, shiftCategories, jobs, absenceTypes, focusAreas],
   );
+  const departedViews = useMemo(() => {
+    if (!modal.empId || !departedShiftsFor) return [];
+    return departedShiftsToShow(
+      departedShiftsFor(modal.empId, formatDateKey(modal.date)),
+      currentSegments.map((segment) => segment.shiftKey),
+    ).map((entry) => describeDepartedShiftView(entry, shiftChangeResolvers));
+  }, [modal.empId, modal.date, departedShiftsFor, currentSegments, shiftChangeResolvers]);
   const correctedView =
     correctedLabel && correctedChange && (correctedChange.before || correctedChange.after)
       ? describeCellStateChange(
@@ -3513,6 +3518,86 @@ export default function ShiftEditPanel({
     );
   }
 
+  /** How the shift came to its person, read under that shift. */
+  function renderRequestResult(index: number, style?: React.CSSProperties) {
+    const result = requestResults[index];
+    if (!result) return null;
+    return renderResultBanner(result, { "data-shift-request-result": index }, style);
+  }
+
+  function renderResultBanner(
+    result: ShiftRequestResultLines,
+    data: Record<string, string | number>,
+    style?: React.CSSProperties,
+  ) {
+    return <RequestResultBanner {...data} result={result} style={style} />;
+  }
+
+  /** Each shift the day lost through a request, crossed out, with how it went. */
+  function renderDepartedShifts() {
+    if (departedViews.length === 0) return null;
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
+        {departedViews.map((view) => (
+          <div
+            key={view.shiftKey}
+            data-departed-shift={view.shiftKey}
+            style={{
+              border: "1px dashed var(--dg-color-border-strong)",
+              borderRadius: "var(--dg-radius-lg)",
+              padding: 12,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+                textDecoration: "line-through",
+                color: "var(--dg-color-text-subtle)",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "var(--dg-fs-label)",
+                  fontWeight: 600,
+                  color: "var(--dg-color-text-muted)",
+                }}
+              >
+                {view.label}
+              </span>
+              {[view.jobName, view.focusAreaName].filter(Boolean).length > 0 ? (
+                <span
+                  style={{
+                    fontSize: "var(--dg-fs-caption)",
+                    color: "var(--dg-color-text-subtle)",
+                  }}
+                >
+                  {[view.jobName, view.focusAreaName].filter(Boolean).join(" · ")}
+                </span>
+              ) : null}
+              {view.timeLabel ? (
+                <span
+                  className="dg-tabular-nums"
+                  style={{
+                    fontSize: "var(--dg-fs-caption)",
+                    color: "var(--dg-color-text-subtle)",
+                  }}
+                >
+                  {view.timeLabel}
+                </span>
+              ) : null}
+            </div>
+            {renderResultBanner(view.lines, { "data-departed-shift-result": view.shiftKey })}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   function renderCurrentShiftPill() {
     if (!hasActiveShift || currentLabels.length === 0) return null;
     const noteTypes = getActiveIndicatorIds
@@ -3608,58 +3693,76 @@ export default function ShiftEditPanel({
           ? (focusAreaNameById.get(preview.assignment.focusAreaId) ?? null)
           : null;
       return (
-        <div
-          style={{
-            background: s.color,
-            border: getPanelDiffBorder({
-              diffKind: cellBorderKind,
-              publishKind: cellPublishKind,
-              fallback: FILLED_PANEL_PILL_BORDER,
-            }),
-            borderRadius: "var(--dg-radius-md)",
-            minHeight: 56,
-            padding: isNameMode ? "12px 16px" : "10px 16px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            position: "relative",
-            marginBottom: 16,
-            gap: 4,
-          }}
-        >
-          {renderShiftDiffBadge(cellDiffBadge)}
-          <MaybeHint content={previewLabel} side="top">
-            <span
-              style={{
-                fontWeight: 600,
-                fontSize: isNameMode ? "var(--dg-fs-body)" : "var(--dg-fs-card-title)",
-                color: s.text,
-                lineHeight: isNameMode ? 1.3 : 1.2,
-                maxWidth: "90%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                textAlign: "center",
-                ...(isNameMode
-                  ? {
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical" as const,
-                      wordBreak: "break-word" as const,
-                    }
-                  : { whiteSpace: "nowrap" }),
-              }}
-            >
-              {preview.displayParts.primaryLabel}
-            </span>
-          </MaybeHint>
-          {preview.displayParts.secondaryLabel ? (
+        <>
+          <div
+            style={{
+              background: s.color,
+              border: getPanelDiffBorder({
+                diffKind: cellBorderKind,
+                publishKind: cellPublishKind,
+                fallback: FILLED_PANEL_PILL_BORDER,
+              }),
+              borderRadius: "var(--dg-radius-md)",
+              minHeight: 56,
+              padding: isNameMode ? "12px 16px" : "10px 16px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              position: "relative",
+              marginBottom: requestResults[0] ? 12 : 16,
+              gap: 4,
+            }}
+          >
+            {renderShiftDiffBadge(cellDiffBadge)}
             <MaybeHint content={previewLabel} side="top">
+              <span
+                style={{
+                  fontWeight: 600,
+                  fontSize: isNameMode ? "var(--dg-fs-body)" : "var(--dg-fs-card-title)",
+                  color: s.text,
+                  lineHeight: isNameMode ? 1.3 : 1.2,
+                  maxWidth: "90%",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  textAlign: "center",
+                  ...(isNameMode
+                    ? {
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical" as const,
+                        wordBreak: "break-word" as const,
+                      }
+                    : { whiteSpace: "nowrap" }),
+                }}
+              >
+                {preview.displayParts.primaryLabel}
+              </span>
+            </MaybeHint>
+            {preview.displayParts.secondaryLabel ? (
+              <MaybeHint content={previewLabel} side="top">
+                <span
+                  style={{
+                    fontSize: "var(--dg-fs-footnote)",
+                    color: s.text,
+                    opacity: 0.7,
+                    lineHeight: 1.3,
+                    maxWidth: "90%",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {preview.displayParts.secondaryLabel}
+                </span>
+              </MaybeHint>
+            ) : null}
+            {focusAreaLabel ? (
               <span
                 style={{
                   fontSize: "var(--dg-fs-footnote)",
                   color: s.text,
-                  opacity: 0.7,
+                  opacity: 0.78,
                   lineHeight: 1.3,
                   maxWidth: "90%",
                   overflow: "hidden",
@@ -3667,28 +3770,13 @@ export default function ShiftEditPanel({
                   whiteSpace: "nowrap",
                 }}
               >
-                {preview.displayParts.secondaryLabel}
+                {focusAreaLabel}
               </span>
-            </MaybeHint>
-          ) : null}
-          {focusAreaLabel ? (
-            <span
-              style={{
-                fontSize: "var(--dg-fs-footnote)",
-                color: s.text,
-                opacity: 0.78,
-                lineHeight: 1.3,
-                maxWidth: "90%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {focusAreaLabel}
-            </span>
-          ) : null}
-          {renderNoteDots(noteTypes)}
-        </div>
+            ) : null}
+            {renderNoteDots(noteTypes)}
+          </div>
+          {renderRequestResult(0, { margin: "0 0 16px" })}
+        </>
       );
     }
 
@@ -3826,6 +3914,7 @@ export default function ShiftEditPanel({
                   borderRadius: `0 0 ${shiftEditCardInnerRadius} ${shiftEditCardInnerRadius}`,
                 }}
               >
+                {renderRequestResult(i, { margin: "0 0 10px" })}
                 {allowShiftEdits && currentSegments[i] ? (
                   <div
                     style={{
@@ -3870,6 +3959,12 @@ export default function ShiftEditPanel({
                           date: formatDateKey(modal.date),
                           timeZone: publicationTimeZone,
                         }}
+                        breakMinutes={
+                          shiftChangeResolvers.segment(
+                            currentSegments[i]?.shiftId ?? null,
+                            currentSegments[i]?.jobId,
+                          )?.breakMinutes
+                        }
                         onSave={(start, end) => {
                           if (editShiftTimesBesideAbsence(i, start, end)) return;
                           const newStarts = [...pillStarts];
@@ -4519,18 +4614,26 @@ export default function ShiftEditPanel({
             .filter(Boolean)
             .join(" · ")
         : null;
+      // Two shifts draw as cards that list their own notes.
       const noteFocusAreaId = assignment?.focusAreaId ?? activeTab;
-      const noteNames = (getActiveIndicatorIds?.(noteFocusAreaId, noteShiftOf(segment)) ?? [])
-        .map((id) => indicatorTypes.find((type) => type.id === id)?.name)
-        .filter((name): name is string => Boolean(name));
-      const prefix = count > 1 ? `Shift ${index + 1} ` : "";
+      const noteNames =
+        count > 1
+          ? []
+          : (getActiveIndicatorIds?.(noteFocusAreaId, noteShiftOf(segment)) ?? [])
+              .map((id) => indicatorTypes.find((type) => type.id === id)?.name)
+              .filter((name): name is string => Boolean(name));
       return [
         ...(time && !cardsShowTimes
           ? [{ label: count > 1 ? `Shift ${index + 1}` : "Time", value: time }]
           : []),
         ...(count === 1 && segment.isMentored ? [{ label: "Mentored", value: "Yes" }] : []),
         ...(noteNames.length > 0
-          ? [{ label: `${prefix}notes`.replace(/^n/, "N"), value: noteNames.join(", ") }]
+          ? [
+              {
+                label: noteNames.length > 1 ? "Schedule notes" : "Schedule note",
+                value: noteNames.join(", "),
+              },
+            ]
           : []),
       ];
     });
@@ -4953,19 +5056,15 @@ export default function ShiftEditPanel({
               }
             />
           ))}
-          {requestResults.map((result) => (
-            <RequestResultCard key={result.key} shiftName={result.shiftName} lines={result.lines} />
-          ))}
           {/* An approval the shifts already name would only repeat itself. */}
-          {publishedChangeLabel &&
-            !(shownPublishChange?.approvalOutcome && requestResults.length > 0) && (
-              <PublishedChangeCard
-                change={publishedChangeView}
-                notes={publishedChangeNotes}
-                publication={publishedChangeLabel}
-                approvalTitle={shownPublishChange?.approvalOutcome?.title}
-              />
-            )}
+          {publishedChangeLabel && !(shownPublishChange?.approvalOutcome && hasRequestResult) && (
+            <PublishedChangeCard
+              change={publishedChangeView}
+              notes={publishedChangeNotes}
+              publication={publishedChangeLabel}
+              approvalTitle={shownPublishChange?.approvalOutcome?.title}
+            />
+          )}
           {pastDayNotice && (
             <p
               data-past-day-notice
@@ -5016,40 +5115,43 @@ export default function ShiftEditPanel({
           ) : inViewMode ? (
             <ShiftPanelView
               header={
-                !pastDay ? (
-                  renderCurrentShiftWithPreferences()
-                ) : hasActiveShift ? (
-                  renderCurrentShiftPill()
-                ) : (
-                  <div
-                    data-past-day-empty
-                    style={{
-                      border: "1px dashed var(--dg-color-border-strong)",
-                      borderRadius: "var(--dg-radius-lg)",
-                      padding: "24px 16px",
-                      textAlign: "center",
-                    }}
-                  >
+                <>
+                  {!pastDay ? (
+                    renderCurrentShiftWithPreferences()
+                  ) : hasActiveShift ? (
+                    renderCurrentShiftPill()
+                  ) : (
                     <div
+                      data-past-day-empty
                       style={{
-                        fontSize: "var(--dg-fs-label)",
-                        fontWeight: 600,
-                        color: "var(--dg-color-text-primary)",
+                        border: "1px dashed var(--dg-color-border-strong)",
+                        borderRadius: "var(--dg-radius-lg)",
+                        padding: "24px 16px",
+                        textAlign: "center",
                       }}
                     >
-                      Nothing scheduled
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-label)",
+                          fontWeight: 600,
+                          color: "var(--dg-color-text-primary)",
+                        }}
+                      >
+                        Nothing scheduled
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                          marginTop: 4,
+                        }}
+                      >
+                        No shift or absence on this day.
+                      </div>
                     </div>
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                        marginTop: 4,
-                      }}
-                    >
-                      No shift or absence on this day.
-                    </div>
-                  </div>
-                )
+                  )}
+                  {renderDepartedShifts()}
+                </>
               }
               details={hasActiveShift ? buildViewDetails() : []}
               status={buildViewStatus()}
@@ -5150,6 +5252,12 @@ export default function ShiftEditPanel({
                           date: formatDateKey(modal.date),
                           timeZone: publicationTimeZone,
                         }}
+                        breakMinutes={
+                          shiftChangeResolvers.segment(
+                            currentSegments[0]?.shiftId ?? null,
+                            currentSegments[0]?.jobId,
+                          )?.breakMinutes
+                        }
                         onSave={(start, end) => {
                           if (!editShiftTimesBesideAbsence(0, start, end)) {
                             onCustomTimeChange(start, end);

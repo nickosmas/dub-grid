@@ -262,9 +262,11 @@ one it names.
   New, a removed shift with No shift after it. Opening it marks it
   seen on every device (`schedule_change_views`, migration 156); someone never
   asked starts at their first look, so nobody opens the app to old news.
-- The shift itself shows only what it is now: no "Was" lines, and its
-  footer always reads "Published … by …", never "Changed" (owner,
-  2026-12-05, replacing the "Was" lines under each field). Settings >
+- The shift itself shows only what it is now: no "Was" lines, and on web
+  its footer always reads "Published … by …", never "Changed" (owner,
+  2026-12-05, replacing the "Was" lines under each field). The app shows
+  no Published footer on any surface; who published is on the web only
+  (owner, 2026-12-07). Settings >
   Display still hides what a shift was, and the publisher, from staff; What
   changed then says only Added, Changed or Removed.
 - Cards, lists, the Month and the schedule carry no publish change tags; a
@@ -284,6 +286,16 @@ one it names.
   the unit where people read days: What changed, alerts and email (owner,
   2026-12-07). Every shift keeps one lasting key through edits, publish,
   discard, requests and approvals, so nothing pairs shifts by guessing.
+- What a request did reads under its own shift, never as a banner over the
+  day or a "Shift:" prefix: a tinted banner with an icon for which way the
+  shift moved and a line naming who approved it and when. Arrow in, green,
+  for a pickup (from a teammate or as an open shift); two arrows, amber, for
+  a swap; arrow out, gray, for a shift given away, since the person asked;
+  minus, red, for a call-off. A shift given away or called off stays on the
+  day crossed out with its banner, and the day repeats none of it above. The
+  same on web and in the app (owner, 2026-12-07). Schedule notes likewise
+  read under their own shift. Design: "Notes and request results on their
+  own shift" canvas.
 
 ### Day on the Schedule (item 64)
 

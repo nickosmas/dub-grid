@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:45309ae62761cf9a1aca71c004416bba1021715bdab298665738cc0eab2a106b",
+  "sourceDigest": "sha256:fc125abb697d78ddd7caddfbb13e709f21effbd636ac56f0203276f39763fa13",
   "webRoutes": [
     {
       "id": "web:/",
@@ -8143,7 +8143,7 @@
     {
       "id": "schedule:vercel:/api/cron/return-from-away",
       "provider": "vercel",
-      "schedule": "0 8 * * *",
+      "schedule": "5 10 * * *",
       "target": {
         "kind": "http",
         "path": "/api/cron/return-from-away"

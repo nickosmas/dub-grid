@@ -6,6 +6,7 @@ import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import type { ShiftRequestResultLines } from "@dubgrid/domain";
+import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import type { RequestWaitingOn } from "@/types";
 import { RequestDot } from "./badges";
 
@@ -16,10 +17,14 @@ export type ShiftDetailEntry = {
   timeLabel: string | null;
   isCustomTime: boolean;
   isMentored: boolean;
+  /** The schedule notes on this shift, by name. */
+  notes?: string[];
   /** On a day with two shifts, who acts next on a waiting request about this one. */
   requestWaitingOn?: RequestWaitingOn | null;
   /** How the shift came to its person through an approved request, worded. */
   requestResult?: ShiftRequestResultLines | null;
+  /** A shift that left its person, given away or called off: drawn crossed out. */
+  departed?: boolean;
 };
 
 /** The waiting requests a card describes, each already worded. */
@@ -40,6 +45,11 @@ const SHIFT_DETAIL_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
 });
+
+/** "Schedule note: Readings", or "Schedule notes: Readings, Shower". */
+export function scheduleNotesLine(names: readonly string[]): string {
+  return `${names.length === 1 ? "Schedule note" : "Schedule notes"}: ${names.join(", ")}`;
+}
 
 /** One change in the hover card: the full card for several items, else what it was. */
 export function ShiftDetailHoverCard({
@@ -65,6 +75,7 @@ export function ShiftDetailHoverCard({
   isViewer?: boolean;
   date: Date;
   entries: ShiftDetailEntry[];
+  /** Notes no shift above claims; each shift lists its own. */
   indicators: string[];
   /** The waiting requests on this day, each with what would happen. */
   request?: ShiftDetailRequests | null;
@@ -188,63 +199,86 @@ export function ShiftDetailHoverCard({
                 <div
                   key={`${entry.label}-${index}`}
                   data-shift-detail-entry
+                  data-shift-detail-departed={entry.departed ? "" : undefined}
                   style={{ display: "flex", flexDirection: "column", gap: 2 }}
                 >
                   <div
                     style={{
                       display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      fontSize: "var(--dg-fs-label)",
-                      fontWeight: 700,
+                      flexDirection: "column",
+                      gap: 2,
+                      opacity: entry.departed ? 0.6 : undefined,
+                      textDecoration: entry.departed ? "line-through" : undefined,
                     }}
                   >
-                    {entry.requestWaitingOn ? (
-                      <RequestDot waitingOn={entry.requestWaitingOn} />
-                    ) : null}
-                    <span>{entry.label}</span>
-                  </div>
-                  {entry.jobName ? (
                     <div
                       style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-secondary)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        fontSize: "var(--dg-fs-label)",
+                        fontWeight: 700,
                       }}
                     >
-                      {entry.jobName}
+                      {entry.requestWaitingOn ? (
+                        <RequestDot waitingOn={entry.requestWaitingOn} />
+                      ) : null}
+                      <span>{entry.label}</span>
                     </div>
-                  ) : null}
-                  {entry.focusAreaName ? (
+                    {entry.jobName ? (
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-secondary)",
+                        }}
+                      >
+                        {entry.jobName}
+                      </div>
+                    ) : null}
+                    {entry.focusAreaName ? (
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {entry.focusAreaName}
+                      </div>
+                    ) : null}
+                    {entry.timeLabel ? (
+                      <div
+                        className="dg-tabular-nums"
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                        }}
+                      >
+                        {entry.timeLabel}
+                        {entry.isCustomTime ? " · Custom time" : ""}
+                      </div>
+                    ) : null}
+                    {entry.isMentored ? (
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                        }}
+                      >
+                        Mentored shift
+                      </div>
+                    ) : null}
+                  </div>
+                  {entry.notes && entry.notes.length > 0 ? (
                     <div
+                      data-shift-detail-notes
                       style={{
                         fontSize: "var(--dg-fs-caption)",
                         color: "var(--dg-color-text-muted)",
                         overflowWrap: "anywhere",
                       }}
                     >
-                      {entry.focusAreaName}
-                    </div>
-                  ) : null}
-                  {entry.timeLabel ? (
-                    <div
-                      className="dg-tabular-nums"
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      {entry.timeLabel}
-                      {entry.isCustomTime ? " · Custom time" : ""}
-                    </div>
-                  ) : null}
-                  {entry.isMentored ? (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      Mentored shift
+                      {scheduleNotesLine(entry.notes)}
                     </div>
                   ) : null}
                   {entry.requestResult ? (
@@ -258,10 +292,18 @@ export function ShiftDetailHoverCard({
                         fontSize: "var(--dg-fs-caption)",
                       }}
                     >
-                      <div style={{ color: "var(--dg-color-text-secondary)" }}>
-                        {entry.requestResult.title}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          color: "var(--dg-color-text-secondary)",
+                        }}
+                      >
+                        <RequestResultIcon kind={entry.requestResult.kind} size={14} />
+                        <span>{entry.requestResult.title}</span>
                       </div>
-                      <div style={{ color: "var(--dg-color-text-muted)" }}>
+                      <div style={{ paddingLeft: 20, color: "var(--dg-color-text-muted)" }}>
                         {entry.requestResult.approvedLine}
                       </div>
                     </div>
@@ -335,7 +377,7 @@ export function ShiftDetailHoverCard({
                         color: "var(--dg-color-text-muted)",
                       }}
                     >
-                      Schedule notes: {indicators.join(", ")}
+                      {scheduleNotesLine(indicators)}
                     </div>
                   ) : null}
                   {shownChanges.map(({ view, draft }, index) => (
@@ -428,9 +470,7 @@ export function ShiftDetailHoverCard({
                   >
                     {/* An indicator describes the shift, not the change, so it stays
                       beside a change's details rather than giving way to them. */}
-                    {indicators.length > 0 ? (
-                      <div>Schedule notes: {indicators.join(", ")}</div>
-                    ) : null}
+                    {indicators.length > 0 ? <div>{scheduleNotesLine(indicators)}</div> : null}
                     {changeDetails.length === 0 && status ? <div>Status: {status}</div> : null}
                     {changeDetails.map((detail) => (
                       <div key={detail} style={{ whiteSpace: "pre-line" }}>

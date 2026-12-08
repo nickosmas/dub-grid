@@ -104,7 +104,8 @@ describe("dashboardWindows", () => {
       periodDays: 31,
     });
     expect(windows.schedule).toEqual([
-      { start: "2027-10-31", end: "2027-12-31" },
+      // Through Saturday, Jan 1: the last week's overtime counts its whole week.
+      { start: "2027-10-31", end: "2028-01-01" },
       { start: "2026-12-03", end: "2026-12-24" },
     ]);
     expect(windows.recentChanges).toEqual([

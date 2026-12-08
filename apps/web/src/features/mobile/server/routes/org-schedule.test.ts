@@ -18,7 +18,10 @@ vi.mock("@/features/mobile/server", () => ({
   resolveMobileDateRange,
 }));
 
-const fetchMobileRequestResults = vi.fn(async (..._args: unknown[]) => []);
+const fetchMobileRequestResults = vi.fn(async (..._args: unknown[]) => ({
+  results: [],
+  departed: [],
+}));
 vi.mock("@/features/mobile/server/request-results", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/mobile/server/request-results")>()),
   fetchMobileRequestResults,

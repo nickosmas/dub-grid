@@ -24,6 +24,7 @@ import {
 } from "@/features/settings/client";
 import { toast } from "sonner";
 import {
+  canEditSection,
   type SectionId,
   resolveSection,
   buildNavGroups,
@@ -293,11 +294,10 @@ export default function SettingsPage({
       : defaultSection;
   const maxWidth = getMaxWidth(activeSection);
 
-  // Permission notice for view-only users.
   const banner =
-    canAccessSettings && !isSuperAdmin && !isGridmaster ? (
+    canAccessSettings && !isGridmaster && !canEditSection(activeSection, perms) ? (
       <Banner tone="info" icon={Lock}>
-        Some settings are read-only for you.
+        You can view this section but not change it.
       </Banner>
     ) : null;
 

@@ -60,13 +60,13 @@ describe("approvedRequestOutcome", () => {
         },
         nameOf,
       ),
-    ).toEqual({ label: "Picked up", kind: "modified", title: "Picked up an open shift" });
+    ).toEqual({ label: "Picked up", kind: "modified", title: "Picked up as an open shift" });
     expect(
       approvedRequestOutcome(
         { empId: "thomas", kind: "new", approvedRequest: request({ fromCallOff: true }) },
         nameOf,
       )?.title,
-    ).toBe("Picked up an open shift");
+    ).toBe("Picked up as an open shift");
   });
 
   it("names the other person in a swap", () => {

@@ -1,12 +1,14 @@
-import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import { describeShiftRequestResult } from "@dubgrid/domain";
+import type { MobileDepartedShift, MobileScheduleEntry } from "@dubgrid/contracts";
+import {
+  describeDepartedShift,
+  describeShiftRequestResult,
+  type ShiftRequestResultLines,
+} from "@dubgrid/domain";
 
 export interface RequestResultLine {
+  /** The shift the result belongs to. */
   key: string;
-  /** Named only when the day holds more than one shift. */
-  shiftName: string | null;
-  title: string;
-  approvedLine: string;
+  lines: ShiftRequestResultLines;
 }
 
 /** How each shift on this day came to its person, for the shifts it still holds. */
@@ -17,13 +19,29 @@ export function requestResultLinesForEntry(
   const segments = entry.presentation?.segments ?? [];
   const lines: RequestResultLine[] = [];
   for (const result of entry.requestResults ?? []) {
-    const segment = segments.find((candidate) => candidate.shiftKey === result.shiftKey);
-    if (!segment) continue;
-    lines.push({
-      key: result.shiftKey,
-      shiftName: segments.length > 1 ? (segment.shiftName ?? null) : null,
-      ...describeShiftRequestResult(result, timeZone),
-    });
+    if (!segments.some((segment) => segment.shiftKey === result.shiftKey)) continue;
+    lines.push({ key: result.shiftKey, lines: describeShiftRequestResult(result, timeZone) });
   }
   return lines;
+}
+
+export interface DepartedShiftLine {
+  key: string;
+  display: MobileDepartedShift["display"];
+  lines: ShiftRequestResultLines;
+}
+
+/** The shifts this day lost through a request, given away or called off, unless it holds them again. */
+export function departedShiftLinesForEntry(
+  entry: Pick<MobileScheduleEntry, "presentation" | "departedShifts">,
+  timeZone?: string,
+): DepartedShiftLine[] {
+  const held = new Set((entry.presentation?.segments ?? []).map((segment) => segment.shiftKey));
+  return (entry.departedShifts ?? [])
+    .filter((departed) => !held.has(departed.shiftKey))
+    .map((departed) => ({
+      key: departed.shiftKey,
+      display: departed.display,
+      lines: describeDepartedShift(departed, timeZone),
+    }));
 }

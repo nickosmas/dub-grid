@@ -204,7 +204,25 @@ describe("buildHomeWeekRows: shifts, absences and today", () => {
     expect(result[1].hasNote).toBe(false);
   });
 
-  it("counts a double shift's notes together, for Shift note or Shift notes", () => {
+  it("gives each shift line its own notes", () => {
+    const result = rows([
+      shift(TODAY, "Day Shift", "07:00", "15:00", {
+        hasNotes: true,
+        noteMarks: [{ indicatorTypeId: 1, state: "published" }],
+      }),
+      shift(TODAY, "Evening Shift", "15:00", "23:00", {
+        hasNotes: true,
+        noteMarks: [{ indicatorTypeId: 2, state: "published" }],
+      }),
+    ]);
+    const lines = result[2].lines.filter((line) => line.kind === "shift");
+    expect(lines.map((line) => line.kind === "shift" && line.noteMarks)).toEqual([
+      [{ indicatorTypeId: 1, state: "published" }],
+      [{ indicatorTypeId: 2, state: "published" }],
+    ]);
+  });
+
+  it("counts a double shift's notes together", () => {
     const result = rows([
       shift(TODAY, "Day Shift", "07:00", "15:00", { hasNotes: true, noteCount: 1 }),
       shift(TODAY, "Evening Shift", "15:00", "23:00", { hasNotes: true, noteCount: 2 }),
@@ -356,6 +374,52 @@ describe("buildHomeWeekRows: requests and corrections", () => {
     expect(result[4]).toMatchObject({
       lines: [{ kind: "shift", struck: true }],
       tags: [{ label: "Given away", tone: "red" }],
+    });
+  });
+
+  it("tells a request's result under the shift it moved, not as a tag", () => {
+    const result = rows(
+      [
+        shift("2026-12-03", "Day Shift", "07:00", "15:00", { shiftKey: "kept" }),
+        shift("2026-12-03", "Evening Shift", "15:00", "23:00", { shiftKey: "picked" }),
+      ],
+      {
+        approvedByDate: new Map([["2026-12-03", { label: "Picked up", kind: "new" as const }]]),
+        resultForShift: (_date, shiftKey) =>
+          shiftKey === "picked"
+            ? { kind: "open_shift", title: "Picked up as an open shift", approvedLine: "Approved" }
+            : null,
+      },
+    );
+    expect(result[4].tags).toEqual([]);
+    expect(result[4].lines[0]).not.toHaveProperty("result");
+    expect(result[4].lines[1]).toMatchObject({
+      result: { kind: "open_shift", title: "Picked up as an open shift" },
+    });
+  });
+
+  it("tells who picked up a shift given away, on the crossed-out shift", () => {
+    const result = rows(
+      [
+        shift("2026-12-03", "Evening Shift", "15:00", "23:00", {
+          shiftKey: "gone",
+          isDeletedHistory: true,
+          changeKind: "deleted",
+        }),
+      ],
+      {
+        approvedByDate: new Map([
+          ["2026-12-03", { label: "Given away", kind: "deleted" as const }],
+        ]),
+        departedResultFor: (_date, shiftKey) =>
+          shiftKey === "gone"
+            ? { kind: "given", title: "Picked up by Aisha Khan", approvedLine: "Approved" }
+            : null,
+      },
+    );
+    expect(result[4]).toMatchObject({
+      lines: [{ kind: "shift", struck: true, result: { kind: "given" } }],
+      tags: [],
     });
   });
 

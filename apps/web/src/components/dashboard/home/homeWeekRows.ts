@@ -1,3 +1,4 @@
+import type { ShiftRequestResultKind, ShiftRequestResultLines } from "@dubgrid/domain";
 import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 
@@ -16,6 +17,10 @@ export type HomeWeekRowLine =
       /** "Caregiver · Memory Care": the job and focus area, when there are any. */
       detail?: string | null;
       struck: boolean;
+      /** This shift's own schedule notes. */
+      noteMarks?: ScheduleNoteMark[];
+      /** What an approved request did to this shift. */
+      result?: { kind: ShiftRequestResultKind; title: string };
     }
   | { kind: "absence"; title: string; time: string | null }
   | { kind: "empty"; title: string };
@@ -35,7 +40,7 @@ export interface HomeWeekRow {
   lines: HomeWeekRowLine[];
   tags: HomeWeekRowTag[];
   hasNote: boolean;
-  /** How many schedule notes the day's shifts carry, for "Shift note(s)". */
+  /** How many schedule notes the day's shifts carry. */
   noteCount?: number;
   /** The day's notes, spelled out in a row and drawn as dots on a tile. */
   noteMarks?: ScheduleNoteMark[];
@@ -56,6 +61,8 @@ export interface HomeWeekItem {
   startTime: string | null;
   endTime: string | null;
   sortTime: string;
+  /** The shift's lasting key, for what a request did to it. */
+  shiftKey?: string | null;
   /** A shift the latest publish removed, kept to show what was there. */
   isDeletedHistory: boolean;
   /** A removal the organization hides the details of. */
@@ -99,6 +106,10 @@ export interface HomeWeekRowsInput {
   dayOffAbsenceTypeId?: number | null;
   person?: HomeWeekPerson | null;
   approvedByDate?: ReadonlyMap<string, HomeApprovedOutcome>;
+  /** How a shift came to the viewer through an approved request. */
+  resultForShift?: (dateKey: string, shiftKey: string) => ShiftRequestResultLines | null;
+  /** How a shift left the viewer: given away or called off. */
+  departedResultFor?: (dateKey: string, shiftKey: string) => ShiftRequestResultLines | null;
   waitingByDate?: ReadonlyMap<string, readonly HomeWaitingMark[]>;
   correctedDates?: ReadonlySet<string>;
   /** A manager sees a past day's edits and removals, never "New". */
@@ -211,6 +222,12 @@ export function shiftDetail(item: Pick<HomeWeekItem, "title" | "jobName" | "focu
   return [job, item.focusAreaName].filter(Boolean).join(" · ") || null;
 }
 
+function lineResult(
+  lines: ShiftRequestResultLines | null | undefined,
+): { result: { kind: ShiftRequestResultKind; title: string } } | Record<string, never> {
+  return lines ? { result: { kind: lines.kind, title: lines.title } } : {};
+}
+
 function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   const { dateKey, active } = day;
   // A day that has passed is done: staff see no change on it, only that a
@@ -230,6 +247,10 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
         detail: shiftDetail(item),
         struck: false,
+        ...(item.noteMarks?.length ? { noteMarks: item.noteMarks } : {}),
+        ...(past || !item.shiftKey
+          ? {}
+          : lineResult(input.resultForShift?.(dateKey, item.shiftKey))),
       });
     } else if (item.absenceTypeId != null && item.absenceTypeId === input.dayOffAbsenceTypeId) {
       lines.push({
@@ -262,6 +283,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
         time: formatHomeShiftTime(dateKey, item.startTime, item.endTime),
         detail: shiftDetail(item),
         struck: true,
+        ...(item.shiftKey ? lineResult(input.departedResultFor?.(dateKey, item.shiftKey)) : {}),
       });
     }
   }
@@ -280,7 +302,10 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   }
 
   if (lines.length === 0) lines.push({ kind: "empty", title: "No shift" });
-  if (approved) pushTag(tags, { label: approved.label, tone: OUTCOME_TONE[approved.kind] });
+  // A shift that names its own result says it there; the tag is for a day without one.
+  const told = lines.some((line) => line.kind === "shift" && line.result);
+  if (approved && !told)
+    pushTag(tags, { label: approved.label, tone: OUTCOME_TONE[approved.kind] });
   if (input.correctedDates?.has(dateKey)) pushTag(tags, { label: "Corrected", tone: "white" });
   if (input.person?.firstDay === dateKey) pushTag(tags, { label: "First day", tone: "white" });
 
