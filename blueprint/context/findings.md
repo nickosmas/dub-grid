@@ -352,12 +352,12 @@
   **Update 2026-12-01 (fix/p3-small-costs-2):** (e) is fixed: `getAdminsWithPermission` in `events.ts` reads the Super Admins and the Admins together. (a), (b), (c), (d), (f) and the rest of (g) are still open.
   **Update 2026-12-08 (fix/tenant-sandbox-gaps):** closed.
   (a) `fetchShifts` reads only the snapshot and segment columns the grid uses.
-  (b) `fetchAllRows` still pages by range, but once a read runs past its first page it asks for three pages at a time, so a long read waits a round trip per three pages instead of per page; keyset paging would need a cursor per caller for the same gain.
+  (b) Decided to leave `fetchAllRows` paging one page at a time. Asking for several pages together was tried and reverted: a supabase-js builder's `.range()` changes the builder it is called on, so any of its twenty callers that reused one builder would get every page's request overwritten and stop after the first page, silently. Keyset paging would need a cursor per caller. Reads past 500 rows are rare.
   (c) Migration 167's `get_notification_facets` reads the caller's alerts once.
   (d) 167 adds a partial index on `audit_log ((details->>'employeeId'))`, like 066's for `targetUserId`.
   (f) The mobile People read leaves the Offboarded out in the query for anyone who isn't a staff manager; managers keep them, since their Status filter counts them.
   (g) `expire-requests` marks a batch with one statement per organization and alerts only the requests it changed.
-  Tests: `fetch-all-rows.test.ts`, `migration-167-smaller-data-costs.integration.test.ts`, `expire-requests/route.test.ts`, `read.test.ts`, `data-access/src/mobile.test.ts`.
+  Tests: `migration-167-smaller-data-costs.integration.test.ts`, `expire-requests/route.test.ts`, `read.test.ts`, `data-access/src/mobile.test.ts`.
 
 ### F-150 [P2] fixed - Every member's phone refetches after every schedule edit, drafts included, several times over
 

@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.get_notification_facets()
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
- SET search_path TO 'public'
+ SET search_path = public
 AS $function$
   WITH mine AS MATERIALIZED (
     SELECT read_at, archived_at, category, priority

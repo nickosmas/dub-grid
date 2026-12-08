@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:14f32bfddc001f2653e8dd42f9b639e1dd087a44d08f4fda2005a40b79e4e056",
+  "sourceDigest": "sha256:8780e99ecde61465611283a046d089f720355b1c24ae2b61a9a9c35d87cc07e4",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5749,7 +5749,7 @@
       "version": "167",
       "name": "smaller_data_costs",
       "file": "167_smaller_data_costs.sql",
-      "sha256": "a71fcfe58befbc4e9843c822dbf3be76038870896422e430e82320a75db8df4a",
+      "sha256": "0e2375c2c034ca4e87b15ffd1f38c1b973106b636a2a3d622a898dee4040931c",
       "source": {
         "path": "supabase/migrations/167_smaller_data_costs.sql"
       }
