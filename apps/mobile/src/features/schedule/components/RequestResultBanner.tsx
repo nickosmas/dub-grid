@@ -28,7 +28,7 @@ const GLYPHS: Record<ShiftRequestResultKind, RequestGlyph> = {
 const FILL = {
   gained: "#16A34A",
   changed: "#D97706",
-  handed_on: "#64748B",
+  handed_on: "#737373",
   lost: "#DC2626",
 } as const;
 const TINT = {

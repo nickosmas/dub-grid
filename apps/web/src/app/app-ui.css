@@ -2030,6 +2030,25 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
 }
+/* What an approved request did to a shift: gained it, changed it, handed it
+   on (given away, gray: the person asked) or lost it (called off). Each fill
+   clears 1.1:1 on the card; the icons carry a white glyph. */
+:root {
+  --dg-color-result-gained: #16a34a;
+  --dg-color-result-gained-bg: #d3f6df;
+  --dg-color-result-changed: #d97706;
+  --dg-color-result-changed-bg: #fcefc4;
+  --dg-color-result-handed-on: #737373;
+  --dg-color-result-handed-on-bg: #e5e5e5;
+  --dg-color-result-lost: #dc2626;
+  --dg-color-result-lost-bg: #fce1e1;
+}
+.dark {
+  --dg-color-result-gained-bg: #163a24;
+  --dg-color-result-changed-bg: #3d2e0c;
+  --dg-color-result-handed-on-bg: #2a2a2f;
+  --dg-color-result-lost-bg: #4a1c1c;
+}
 /* Every floating footer shares one corner, concentric with its buttons. */
 :root {
   --dg-floating-bar-radius: calc(var(--dg-btn-radius) + 12px);

@@ -3556,15 +3556,15 @@ export default function ShiftEditPanel({
                 display: "flex",
                 flexDirection: "column",
                 gap: 2,
-                opacity: 0.6,
                 textDecoration: "line-through",
+                color: "var(--dg-color-text-subtle)",
               }}
             >
               <span
                 style={{
                   fontSize: "var(--dg-fs-label)",
                   fontWeight: 600,
-                  color: "var(--dg-color-text-primary)",
+                  color: "var(--dg-color-text-muted)",
                 }}
               >
                 {view.label}
@@ -3573,7 +3573,7 @@ export default function ShiftEditPanel({
                 <span
                   style={{
                     fontSize: "var(--dg-fs-caption)",
-                    color: "var(--dg-color-text-secondary)",
+                    color: "var(--dg-color-text-subtle)",
                   }}
                 >
                   {[view.jobName, view.focusAreaName].filter(Boolean).join(" · ")}
@@ -3584,7 +3584,7 @@ export default function ShiftEditPanel({
                   className="dg-tabular-nums"
                   style={{
                     fontSize: "var(--dg-fs-caption)",
-                    color: "var(--dg-color-text-secondary)",
+                    color: "var(--dg-color-text-subtle)",
                   }}
                 >
                   {view.timeLabel}

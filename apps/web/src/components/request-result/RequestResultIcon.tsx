@@ -33,7 +33,13 @@ export function RequestResultIcon({
       style={{ flexShrink: 0 }}
     >
       <circle cx="12" cy="12" r="11" fill={requestResultColors(kind).fill} />
-      <g fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <g
+        fill="none"
+        stroke="var(--dg-color-text-inverse)"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         {REQUEST_GLYPH_PATHS[GLYPHS[kind]].map((d) => (
           <path key={d} d={d} />
         ))}
