@@ -1,10 +1,10 @@
 "use client";
 
+import { YouLabel } from "@/components/ui/you-label";
 import React, { useRef, useState } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { StatusPill } from "@/components/ui/status-pill";
 import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import type { RequestWaitingOn } from "@/types";
 import { RequestDot } from "./badges";
@@ -171,11 +171,7 @@ export function ShiftDetailHoverCard({
                 >
                   {employeeName}
                 </span>
-                {isViewer ? (
-                  <StatusPill variant="category" className="shrink-0">
-                    You
-                  </StatusPill>
-                ) : null}
+                {isViewer ? <YouLabel /> : null}
               </div>
               <div
                 style={{
