@@ -57,6 +57,25 @@ export function getScheduleStartForSpan(args: {
   return parseLocalIsoDateKey(startIso);
 }
 
+/**
+ * The grid period a day falls in, as the arrows step from `currentStart`:
+ * with no pay period, a 2-week grid steps 14 days from where it stands rather
+ * than from each day's own week (F-257).
+ */
+export function getViewPeriodStart(args: {
+  date: Date;
+  span: ScheduleSpan;
+  payPeriodStartDate?: string | null;
+  currentStart: Date;
+}): Date {
+  const { date, span, payPeriodStartDate, currentStart } = args;
+  return getScheduleStartForSpan({
+    date,
+    span,
+    payPeriodStartDate: payPeriodStartDate ?? (span === 2 ? toLocalIsoDateKey(currentStart) : null),
+  });
+}
+
 export function realignTwoWeekScheduleStart(
   currentStart: Date,
   span: ScheduleSpan,

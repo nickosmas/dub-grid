@@ -31,6 +31,10 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn(), warn: vi.fn() } }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
+const fetchOrgToday = vi.fn(async (..._args: unknown[]) => "2026-04-01");
+vi.mock("@/features/employees/server/org-today", () => ({
+  fetchOrgToday: (...args: unknown[]) => fetchOrgToday(...args),
+}));
 vi.mock("@/lib/server/schedule-draft-safety", () => ({
   fetchScheduleDraftBreakdown: (...args: unknown[]) => fetchScheduleDraftBreakdown(...args),
   publishScheduleDirect: (...args: unknown[]) => publishScheduleDirect(...args),

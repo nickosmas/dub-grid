@@ -16,8 +16,13 @@ import logger from "@/lib/logger";
 import { notifyPublishedShiftChanges } from "@/features/notifications/server/publish-alerts";
 import * as Sentry from "@/lib/sentry";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import { addDaysToIsoDate } from "@dubgrid/schedule-core";
+import { fetchOrgToday } from "@/features/employees/server/org-today";
 
 export const dynamic = "force-dynamic";
+
+const PAST_PERIOD_ERROR =
+  "These days have passed, so their drafts can't be published. Discard them, and use Correct this day to change a past day.";
 
 const bodySchema = z.object({
   orgId: z.guid(),
@@ -82,12 +87,32 @@ export async function POST(req: NextRequest) {
     // Effective organization: a sandboxed caller publishes the sandbox.
     const orgId = orgAuth.orgId;
 
+    // A day before today changes only through Correct this day (F-253):
+    // publish_schedule refuses a wholly past period and, for one that starts
+    // earlier, discards the drafts before today and publishes from today on.
+    const today = await fetchOrgToday(serviceClient, orgId);
+    if (endDate < today) {
+      return NextResponse.json({ error: PAST_PERIOD_ERROR }, { status: 409 });
+    }
+    const publishStart = startDate < today ? today : startDate;
+    const discardedPastChanges =
+      startDate < today
+        ? (
+            await fetchScheduleDraftBreakdown({
+              orgId,
+              startDate,
+              endDate: addDaysToIsoDate(today, -1),
+              serviceClient,
+            })
+          ).totalChanges
+        : 0;
+
     // Snapshot the breakdown about to be published, for the audit log + client
     // response. Must read BEFORE publishScheduleDirect: that RPC consumes the
     // draft snapshots, so a post-publish read would show ~zero changes.
     const publishedSummary = await fetchScheduleDraftBreakdown({
       orgId,
-      startDate,
+      startDate: publishStart,
       endDate,
       serviceClient,
     });
@@ -96,7 +121,7 @@ export async function POST(req: NextRequest) {
     // deletes the removed ones, so the note history has to be read first.
     const pendingNoteChanges = await fetchPendingNotePublishChanges({
       orgId,
-      startDate,
+      startDate: publishStart,
       endDate,
       serviceClient,
     });
@@ -104,7 +129,7 @@ export async function POST(req: NextRequest) {
     // ── Execute publish ─────────────────────────────────────────────
     const publishHistoryId = await publishScheduleDirect({
       orgId,
-      startDate,
+      startDate: publishStart,
       endDate,
       actorId: user.id,
       client: serviceClient,
@@ -137,9 +162,10 @@ export async function POST(req: NextRequest) {
       resource_type: "schedule",
       resource_id: orgId,
       details: {
-        startDate,
+        startDate: publishStart,
         endDate,
         summary: publishedSummary,
+        ...(discardedPastChanges > 0 ? { discardedPastChanges } : {}),
       },
     });
 
@@ -157,7 +183,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, summary: publishedSummary });
+    return NextResponse.json({ success: true, summary: publishedSummary, discardedPastChanges });
   } catch (err) {
     Sentry.captureException(err, {
       extra: { context: "shifts/publish", orgId: requestedOrgId },

@@ -23,7 +23,12 @@ export function formatDayLabel(dateKey: string): string {
  * publication is the baseline rather than a change. Reads only whose cell and
  * which day, which the server sends even when change details are hidden.
  */
-export function ownChangedDays(entries: readonly NoticeEntry[], empId: string | null): string[] {
+export function ownChangedDays(
+  entries: readonly NoticeEntry[],
+  empId: string | null,
+  /** A day before this one is history, not news (item 62): it isn't counted. */
+  fromDate?: string,
+): string[] {
   if (!empId) return [];
   const byDay = new Map<string, PublishChange[]>();
   const oldestFirst = [...entries].sort((left, right) =>
@@ -32,6 +37,7 @@ export function ownChangedDays(entries: readonly NoticeEntry[], empId: string | 
   for (const entry of oldestFirst) {
     for (const change of entry.changes) {
       if (change.empId !== empId) continue;
+      if (fromDate && change.date < fromDate) continue;
       byDay.set(change.date, [...(byDay.get(change.date) ?? []), change]);
     }
   }
@@ -89,16 +95,35 @@ export interface PublishPeriodGroup {
 }
 
 /**
- * Publishes outside the period on screen, one group per published period. An
- * editor or publisher counts everyone's changes; anyone else counts the days
- * their own shifts changed, and a period with none of theirs is left out.
+ * Publishes outside the period on screen. An editor or publisher gets one
+ * group per published period, counting everyone's changes. Anyone else gets
+ * the days their own shifts changed from `fromDate` on, grouped into the
+ * periods of the view they're in (`periodOf`); a period with none is left out.
  */
 export function groupPublishesByPeriod<
   TEntry extends NoticeEntry & Pick<PublishHistoryEntry, "startDate" | "endDate" | "changeCount">,
 >(
   entries: readonly TEntry[],
-  viewer: { seesOrgChanges: boolean; empId: string | null },
+  viewer: {
+    seesOrgChanges: boolean;
+    empId: string | null;
+    fromDate?: string;
+    periodOf?: (dateKey: string) => { startDate: string; endDate: string };
+  },
 ): PublishPeriodGroup[] {
+  if (!viewer.seesOrgChanges && viewer.periodOf) {
+    const byViewPeriod = new Map<string, PublishPeriodGroup>();
+    for (const day of ownChangedDays(entries, viewer.empId, viewer.fromDate)) {
+      const { startDate, endDate } = viewer.periodOf(day);
+      const key = `${startDate}_${endDate}`;
+      const group = byViewPeriod.get(key) ?? { key, startDate, endDate, changeCount: 0 };
+      group.changeCount += 1;
+      byViewPeriod.set(key, group);
+    }
+    return [...byViewPeriod.values()].sort((left, right) =>
+      left.startDate.localeCompare(right.startDate),
+    );
+  }
   const byPeriod = new Map<string, TEntry[]>();
   for (const entry of entries) {
     const key = `${entry.startDate}_${entry.endDate}`;
@@ -108,7 +133,7 @@ export function groupPublishesByPeriod<
   for (const [key, periodEntries] of byPeriod) {
     const changeCount = viewer.seesOrgChanges
       ? periodEntries.reduce((sum, entry) => sum + entry.changeCount, 0)
-      : ownChangedDays(periodEntries, viewer.empId).length;
+      : ownChangedDays(periodEntries, viewer.empId, viewer.fromDate).length;
     if (!viewer.seesOrgChanges && changeCount === 0) continue;
     const { startDate, endDate } = periodEntries[0]!;
     groups.push({ key, startDate, endDate, changeCount });
