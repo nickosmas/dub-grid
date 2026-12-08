@@ -893,6 +893,11 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingBottom: 0,
     },
     // Room for Home's Month on the open iPhone Duo, which insets itself.
+    homeWeekWho: {
+      alignSelf: "center",
+      maxWidth: 380,
+      width: "100%",
+    },
     homeMonth: {
       flex: 1,
     },

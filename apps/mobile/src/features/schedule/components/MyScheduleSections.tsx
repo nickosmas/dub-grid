@@ -1067,6 +1067,7 @@ export function UpcomingShiftsSection({
   items,
   onPressEntry,
   onPressDay,
+  onOpenUnscheduledDay,
   highlightedDate,
   todayDate,
   weekDays,
@@ -1077,6 +1078,8 @@ export function UpcomingShiftsSection({
   onPressEntry: (entry: MobileScheduleEntry) => void;
   /** Set in a split view, where an Unscheduled day opens that day beside the list. */
   onPressDay?: (date: string) => void;
+  /** Off a split view, an Unscheduled day opens as its own page, as a shift does. */
+  onOpenUnscheduledDay?: (date: string) => void;
   /** The day shown beside the list in a split view. */
   highlightedDate?: string | null;
   todayDate: string;
@@ -1319,14 +1322,20 @@ export function UpcomingShiftsSection({
               </View>
             </>
           );
-          // In a split the whole day, its date included, is one tap target.
-          return inSplit && onPressDay ? (
+          // In a split the whole day, its date included, is one tap target,
+          // as an Unscheduled day is off it.
+          const onPressGroup = inSplit
+            ? onPressDay
+            : group.items.length === 0
+              ? onOpenUnscheduledDay
+              : undefined;
+          return onPressGroup ? (
             <Pressable
               key={group.date}
               accessibilityLabel={formatCompactScheduleDate(group.date)}
               accessibilityRole="button"
               accessibilityState={{ selected: group.date === highlightedDate }}
-              onPress={() => onPressDay(group.date)}
+              onPress={() => onPressGroup(group.date)}
               style={groupStyle}
               testID={isToday ? `upcoming-today-row-${group.date}` : undefined}
             >
