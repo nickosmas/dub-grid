@@ -1150,13 +1150,13 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** In `publish_schedule_unguarded` (forward migration), skip or refuse draft rows dated before `org_today()` and report how many were left; mirror it in the publish route. In the grid, a period (or the past part of one) offers only Discard for past drafts, with a pointer to Correct this day, and the out-of-window banner leaves past-only periods out or labels them as drafts to discard.
 **Resolution:**
 
-### F-254 [P2] open - Dashboard Overtime watch counts weeks from the period's first day, not Sunday to Saturday
+### F-254 [P2] fixed - Dashboard Overtime watch counts weeks from the period's first day, not Sunday to Saturday
 
 **File:** `apps/web/src/lib/dashboard-stats.ts:203-255` (`computeEmployeeWeeklyHours`); `apps/web/src/components/dashboard/DashboardView.tsx:177-191, 296-317`; `apps/web/src/components/dashboard/AdminDashboard.tsx:146`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** The product's work week is Sunday to Saturday (items 49 and 60). The dashboard cuts the period's days into 7-day chunks from its first day: Month starts on the 1st (the last chunk is 2-3 days), and 2 Weeks follows the pay period start, so a person over 40 hours in a real week can be missed and one who isn't can be listed. The card's subtitle "Staff over 40h these 2 weeks" also reads as a 2-week total while the rows show one week's overtime (K. Crawford listed at 76.5h with "+2.5h OT"). `computePeriodHours` in `lib/staff-detail-stats.ts:328` already buckets by Sunday correctly.
 **Suggested fix:** Bucket hours by the Sunday week start (reuse the `computePeriodHours` approach or the shared work-limits counter), counting a week cut by the period edge from schedule data outside it, and word the subtitle "over 40h in a week".
-**Resolution:**
+**Resolution:** Fixed on fix/dashboard-weeks-and-urgency (2026-12-07): `computeEmployeeWeeklyHours` measures overtime per Sunday-to-Saturday week the period touches, counting a cut week's days outside the period from the loaded shifts; the dashboard now loads through the Saturday of the period's last week and passes every loaded day; both overtime cards read "Staff over 40h in a week". The mobile dashboard already asks for one Sunday-to-Saturday week, so it was right. Tested in `dashboard-metrics.test.ts` (50 hours across two weeks isn't overtime; a cut week counts its days before the period) and `dashboardQueries.test.ts`.
 
 ### F-255 [P2] open - Status changes run a day late for Hawaii and Alaska organizations
 
@@ -1214,21 +1214,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** In a forward migration, replace `CURRENT_DATE` with `public.org_today(org_id)` in all three functions (the started-shift checks already handle a shift that has begun). Add a live-database test that runs a request at a UTC instant where the org's date is a day behind.
 **Resolution:** Fixed on fix/requests-use-org-today (2026-12-07): migration 163 compares each of the three checks with `org_today()` instead of `CURRENT_DATE`; the started-shift checks still refuse a shift that has begun. `migration-163-requests-use-org-today.integration.test.ts` runs with the session's date a day ahead of the organization's and proves today is accepted, yesterday is still refused, and no request function reads `CURRENT_DATE`.
 
-### F-262 [P3] open - Open-shift urgency uses the server's UTC date, so tonight's gaps lose "urgent" in US evenings
+### F-262 [P3] fixed - Open-shift urgency uses the server's UTC date, so tonight's gaps lose "urgent" in US evenings
 
 **File:** `apps/web/src/features/mobile/server/data.ts:1670-1671, 1884`; `packages/schedule-core/src/coverage.ts:896-902` (`classifyOpenShiftUrgency`); `apps/web/src/features/dashboard/server/needs-you.ts:126-133`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** `buildMobileOpenShiftsFromGaps` takes today as `new Date()` at local midnight, which on Vercel is the UTC day. In US evenings that is tomorrow, so a gap tonight that hasn't started gets `daysUntil = -1` and reads "needed" instead of "urgent" on the app's Open shifts card, and the manager's Needs-you count drops it when it is the only urgent gap. Later gaps are a day closer than they are (the day after tomorrow reads urgent). Local dev runs in the Mac's Pacific time, which hides it.
 **Suggested fix:** Pass the organization's today (`getIsoDateInTimeZone(now, timeZone)`, already in scope as `input`) and compare ISO days rather than `Date` midnights.
-**Resolution:**
+**Resolution:** Fixed on fix/dashboard-weeks-and-urgency (2026-12-07): the app's open-shift feed and the web dashboard both take today as the organization's day (`getIsoDateInTimeZone`) at the same local midnight the gap dates use. Tested in `dashboard-metrics.test.ts` with an organization a day ahead of the host.
 
-### F-263 [P2] open - Impersonating "as User (read-only)" gives the Gridmaster the person's real role, with editing on
+### F-263 [P2] fixed - Impersonating "as User (read-only)" gives the Gridmaster the person's real role, with editing on
 
 **File:** `apps/web/src/components/gridmaster/EnhancedImpersonation.tsx:165-171, 473-495, 692, 784` (Role Override, written only to the cookie); `apps/web/src/components/ImpersonationBanner.tsx:113`; `apps/web/src/proxy.ts:592-594` and `apps/web/src/app/api/account/permissions/route.ts:103` (both use the membership's role from `verifyImpersonationSession`)
 **Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
 **Why it matters:** The portal offers Role Override "User (read-only)", the confirmation reads "Impersonate qa-admin@dubgrid.test in Calm Haven as user?", and the banner says "Viewing Calm Haven as user". The choice is stored only in the client cookie; the proxy, the permissions route and every write route use the target's real role (and, since F-250, a Gridmaster's powers are never narrowed). Reproduced as qa-gridmaster: started "User (read-only)" on qa-admin, landed on Schedule with Settings, the drafts banner and an editable shift editor. A Gridmaster who chose read-only to look safely at a customer's schedule can change it. 25d2c called the override "a display-only knob"; the labels say otherwise.
 **Suggested fix:** Remove Role Override (the owner decided on 2026-11-13 that impersonating never narrows), and have the banner and confirmation name the verified role from the session, not the cookie's copy.
-**Resolution:**
+**Resolution:** Fixed on fix/impersonation-shows-real-role (2026-12-08). Role Override is gone from both impersonation panels, so nothing offers a read-only or other role, as the 2026-11-13 decision has it: impersonating never narrows. The cookie now carries the person's own membership role, the same one `verifyImpersonationSession` reads, so the confirmation ("as Admin?") and the banner name the role that is actually in force. `EnhancedImpersonationStepUp.test.tsx` covers it.
 
 ### F-264 [P3] open - Every Test Sandbox entry alerts every Gridmaster that a new organization was created
 

@@ -150,4 +150,29 @@ describe("Starting an impersonation through step-up (41d7, F-75)", () => {
     expect(markAuthTransition).not.toHaveBeenCalled();
     expect(locationReplace).not.toHaveBeenCalled();
   });
+
+  it("impersonates with the person's own role and offers no other (F-263)", async () => {
+    fetchOrganizationUsers.mockResolvedValue([{ ...target, orgRole: "admin" }]);
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: /Calm Haven/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /staff@example\.com/ }));
+
+    expect(screen.queryByText(/Role Override/)).toBeNull();
+    expect(screen.queryByText(/read-only/i)).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText(/Why are you impersonating this user/), {
+      target: { value: JUSTIFICATION },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Impersonate staff@example.com" }));
+    expect(
+      await screen.findByText("Impersonate staff@example.com in Calm Haven as Admin?"),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start impersonation" }));
+
+    await waitFor(() =>
+      expect(setImpersonationCookie).toHaveBeenCalledWith(
+        expect.objectContaining({ targetOrgRole: "admin" }),
+      ),
+    );
+  });
 });
