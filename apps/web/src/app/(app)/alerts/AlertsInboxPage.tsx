@@ -24,7 +24,11 @@ import {
   resolveAlertDestination,
   type Audience,
 } from "@dubgrid/domain";
-import { formatCompactScheduleDate, type ShiftChange } from "@dubgrid/schedule-core";
+import {
+  formatCompactScheduleDate,
+  shiftChangeAlertDays,
+  type ShiftChangeAlertDay,
+} from "@dubgrid/schedule-core";
 import {
   fetchNotificationById,
   markAllNotificationsRead,
@@ -41,25 +45,6 @@ const PAGE_SIZE = 25;
 
 // Every alert, newest first: the page is a record of what happened (item 63).
 const LIST_QUERY: NotificationSearchParams = { limit: PAGE_SIZE, archived: "all", sort: "desc" };
-
-interface ChangedDay {
-  date: string;
-  change: ShiftChange;
-}
-
-/** The days a shift change alert keeps for Before and After, when staff may see them. */
-function changedDays(notification: Notification): ChangedDay[] {
-  if (notification.type !== "shift_change") return [];
-  const changes = notification.metadata?.changes;
-  if (!Array.isArray(changes)) return [];
-  return changes.filter(
-    (day): day is ChangedDay =>
-      typeof day?.date === "string" &&
-      typeof day?.change === "object" &&
-      day.change !== null &&
-      typeof (day.change as ShiftChange).kind === "string",
-  );
-}
 
 function AlertsInboxPage() {
   const router = useRouter();
@@ -266,7 +251,7 @@ export function InboxView({
   const handleRowClick = useCallback(
     (n: Notification) => {
       // A shift change with its days opens to Before and After in place.
-      if (changedDays(n).length > 0) {
+      if (shiftChangeAlertDays(n).length > 0) {
         void markRead(n);
         toggleExpanded(n.id);
         return;
@@ -434,7 +419,7 @@ function AlertRow({
   onIntent,
 }: AlertRowProps) {
   const destination = resolveAlertDestination(notification);
-  const days = changedDays(notification);
+  const days = shiftChangeAlertDays(notification);
   const details = formatNotificationMetadata(notification.metadata, { audience });
   // An organization's own notes read inline; platform rows unfold on demand.
   const inlineDetails = audience === "org" ? details : [];
@@ -549,7 +534,7 @@ function AlertRow({
   );
 }
 
-function ShiftChangeDays({ days, href }: { days: ChangedDay[]; href: string }) {
+function ShiftChangeDays({ days, href }: { days: ShiftChangeAlertDay[]; href: string }) {
   const several = days.length > 1;
   return (
     <div

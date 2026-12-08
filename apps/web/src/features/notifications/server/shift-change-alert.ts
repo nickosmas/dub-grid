@@ -1,9 +1,10 @@
 import { scheduleCellStateSchema, type ScheduleCellState } from "@dubgrid/contracts";
 import { resolveAlertDestination } from "@dubgrid/domain";
 import {
-  formatShiftChangeCompact,
   formatShiftChangePlain,
+  formatShiftChangeSummary,
   type ShiftChange,
+  type ShiftChangeFields,
 } from "@dubgrid/schedule-core";
 import type { NotificationEmailDetail } from "@/emails/NotificationEmail";
 
@@ -13,9 +14,17 @@ export interface ChangedDay {
   change: ShiftChange;
 }
 
+/** A changed day as the alert is built from it; `fields` names what moved on a one-shift day. */
+export interface ChangedDayInput extends ChangedDay {
+  fields?: ShiftChangeFields | null;
+}
+
 export interface ShiftChangeAlert {
   title: string;
-  /** The inbox row and the push body: the compact form, one line per day. */
+  /**
+   * The push body, and the line of a row that can't open to Before and After:
+   * what changed, never the day the title names.
+   */
   message: string;
   /** `changes` rides along only when staff may see what changed, so Alerts can show Before and After. */
   metadata: { date: string; dates: string[]; publishHistoryId: string; changes?: ChangedDay[] };
@@ -87,7 +96,7 @@ function emailDetails(day: ChangedDay): NotificationEmailDetail[] {
  * names who published. Null when nothing changed.
  */
 export function buildShiftChangeAlert(input: {
-  days: ChangedDay[];
+  days: ChangedDayInput[];
   showDetails: boolean;
   publishHistoryId: string;
 }): ShiftChangeAlert | null {
@@ -105,19 +114,19 @@ export function buildShiftChangeAlert(input: {
     days.length === 1
       ? "Open the schedule to see what changed."
       : `On ${listDays(labels)}. Open the schedule to see what changed.`;
-  // One day says what changed; several only name the days, since the alert
+  // One day says only what moved; several only name the days, since the alert
   // opens to each day's Before and After and the email spells them all out.
   const message = !input.showDetails
     ? summary
     : days.length === 1
-      ? `${labels[0]}: ${formatShiftChangeCompact(days[0]!.change)}`
+      ? formatShiftChangeSummary(days[0]!.change, days[0]!.fields)
       : `On ${listDays(labels)}.`;
 
   const metadata: ShiftChangeAlert["metadata"] = {
     date: days[0]!.date,
     dates: days.map((day) => day.date),
     publishHistoryId: input.publishHistoryId,
-    ...(input.showDetails ? { changes: days } : {}),
+    ...(input.showDetails ? { changes: days.map(({ date, change }) => ({ date, change })) } : {}),
   };
   const action = resolveAlertDestination({ type: "shift_change", metadata }) ?? undefined;
 

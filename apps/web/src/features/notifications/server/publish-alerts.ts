@@ -3,6 +3,7 @@ import { buildPermissionContext, scheduleViewerVisibility } from "@dubgrid/authz
 import {
   cellStateToChangeDay,
   describeShiftChange,
+  describeShiftChangeFields,
   type ShiftChangeResolvers,
 } from "@dubgrid/schedule-core";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -10,7 +11,7 @@ import type { AdminPermissions, OrganizationRole } from "@/types";
 import { isNoOpPublishChange, isNotePublishChangeRow } from "@/lib/db/publish-history";
 import logger from "@/lib/logger";
 import { sendNotificationsToMany, type BulkNotification } from "./sender";
-import { buildShiftChangeAlert, readCellState, type ChangedDay } from "./shift-change-alert";
+import { buildShiftChangeAlert, readCellState, type ChangedDayInput } from "./shift-change-alert";
 
 interface ChangeRow {
   emp_id: string;
@@ -106,18 +107,20 @@ export async function notifyPublishedShiftChanges(input: {
       );
     }
 
-    const daysByUser = new Map<string, ChangedDay[]>();
+    const daysByUser = new Map<string, ChangedDayInput[]>();
     for (const row of cellRows) {
       const userId = userByEmp.get(row.emp_id);
       const from = readCellState(row.from_state);
       const to = readCellState(row.to_state);
       if (!userId || from === undefined || to === undefined) continue;
-      const change = describeShiftChange(
-        cellStateToChangeDay(from, resolvers),
-        cellStateToChangeDay(to, resolvers),
-        { date: row.date },
-      );
-      daysByUser.set(userId, [...(daysByUser.get(userId) ?? []), { date: row.date, change }]);
+      const before = cellStateToChangeDay(from, resolvers);
+      const after = cellStateToChangeDay(to, resolvers);
+      const change = describeShiftChange(before, after, { date: row.date });
+      const fields = describeShiftChangeFields(before, after, change);
+      daysByUser.set(userId, [
+        ...(daysByUser.get(userId) ?? []),
+        { date: row.date, change, fields },
+      ]);
     }
 
     const alerts: BulkNotification[] = [];
