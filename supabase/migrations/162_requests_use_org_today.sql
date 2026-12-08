@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.create_shift_request_unguarded(p_org_id uuid, 
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+SET search_path = 'public'
 AS $function$
 DECLARE
   v_absence_conflict TEXT;
@@ -535,7 +535,7 @@ CREATE OR REPLACE FUNCTION public.respond_to_shift_request_unguarded(p_request_i
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+SET search_path = 'public'
 AS $function$
 DECLARE
   v_request RECORD;
@@ -779,7 +779,7 @@ CREATE OR REPLACE FUNCTION public.resolve_shift_request_unchecked(p_request_id u
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public'
+SET search_path = 'public'
 AS $function$
 DECLARE
   v_absence_conflict TEXT;
