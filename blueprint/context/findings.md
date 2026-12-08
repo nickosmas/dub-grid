@@ -72,6 +72,7 @@
 **Suggested fix:** Revisit when expo-router and React Navigation move to query-string 9.5 or later (which depends on decode-uri-component ^0.5.0), normally with an Expo SDK upgrade. Medium severity, below the `deps:audit` gate, so no allowlist entry is needed.
 **Update 2026-10-31:** GHSA-qr28-fpjm-wq7f (quadratic replacement, high, <= 0.5.0) joined the earlier advisory, putting the chain above the gate. Both are allowlisted until 2026-12-01 for the same reason: the fixes are ESM-only and query-string 7 needs CommonJS.
 **Update 2026-10-31 (56a):** Expo SDK 57 still brings query-string 7.1.3 and decode-uri-component 0.2.2, so the allowlist entry stays.
+**Update 2026-12-08:** re-checked: still blocked upstream. expo-router 58 drops query-string, but it needs the Expo SDK 58 upgrade (with F-123); SDK 57's expo-router still requires query-string ^7.1.3. The allowlist entry was renewed to 2027-03-01 on 2026-12-02.
 **Resolution:**
 
 ### F-125 [P3] fixed - Vitest's mocker advisory needs the Vitest 4 major
@@ -90,9 +91,10 @@
 **Found:** 2026-09-28 while clearing the open Dependabot alerts
 **Why it matters:** `faker.helpers.fake()` evaluates its template (GHSA-qxc2-j82w-r537, fixed in 10.5.0). Faker arrives only through the seed tooling (`@snaplet/seed` > `@snaplet/copycat`), whose templates we write, and nothing calls `helpers.fake` with outside input. copycat 6.0.0 is still its newest release and pins faker ^8.4.1, two majors below the fix.
 **Suggested fix:** Take a copycat release on faker 10.5 or later when one ships, or replace the seed data generator. The allowlist entry holds until 2026-12-01.
+**Update 2026-12-08:** re-checked: @snaplet/copycat 6.0.0 is still the newest release and still pins @faker-js/faker ^8.4.1; the allowlist entry was renewed to 2027-03-01 on 2026-12-02. Clearing it now means replacing the seed data generator.
 **Resolution:**
 
-### F-127 [P3] open - braces, node-forge and sprintf-js have no fix the mobile toolchain can take
+### F-127 [P3] fixed - braces, node-forge and sprintf-js have no fix the mobile toolchain can take
 
 **File:** `package-lock.json` (`braces` 3.0.3 under Metro, Jest, `eslint-config-next`, `shadcn` and `@snaplet/seed`; `node-forge` 1.4.0 under `@expo/cli`; `sprintf-js` 1.0.3 under `react-native`'s `babel-jest`); `scripts/audit-check.mjs` allowlist
 **Found:** 2026-10-13 while clearing the `deps:audit` gate for release PR #131
@@ -101,6 +103,7 @@
 **Update 2026-10-31:** the braces and sprintf-js advisories no longer appear in `npm audit`, so their entries were removed. node-forge gained eleven advisories; its fix 1.4.1 (2026-10-27) is inside the freshness window, and the entry now says to take 1.4.2 after 2026-11-03 (review 2026-11-10).
 **Update 2026-10-31 (56a):** Expo SDK 57's `@expo/cli` still depends on node-forge 1.4.0; the entry stands.
 **Resolution:**
+**Resolution 2026-12-08:** re-checked: `npm audit` no longer reports braces, sprintf-js or node-forge (the lockfile resolves node-forge 1.4.2 under `@expo/cli`), and `audit-check.mjs` carries no entry for any of them.
 
 ### F-128 [P3] fixed - The mobile session is stored in one SecureStore value over its 2,048-byte guidance
 
@@ -223,7 +226,7 @@
 **Update 2026-11-30 (fix/staff-page-person-scoped):** fixed. The person's record and their recurring shifts load together rather than one after the other. Corrections and schedule notes take an optional `empId` (`fetchCorrections`, `fetchScheduleNotes` in `schedule/manage`), and `GET /api/people/change-requests` an optional `employeeId` (refused unless a UUID), so the staff page reads only that person's rows for the chosen period; its query keys carry the id. Request rows look names up in a Map built once, not `directory.find` per row. Checked in the browser on a Calm Haven staff page: the recurring fetch starts beside the record, all three requests carry the person's id, and October's three corrected days still read Corrected with their Was text. The first-load JS size the finding cites is not addressed here; F-168 covers the page's rendering cost.
 **Update 2026-11-13 (re-check against dev):** requests are filtered by `empId`, and these queries now load only on the Schedule or Requests tab. The employee-then-recurring waterfall, organization-wide corrections and notes, every profile change request, and `directory.find` per row are still open.
 
-### F-140 [P3] open - Code splitting gaps across signed-in routes
+### F-140 [P3] fixed - Code splitting gaps across signed-in routes
 
 **File:**
 
@@ -243,6 +246,7 @@
   **Resolution:**
   **Update 2026-11-13 (re-check against dev):** every part is still present. Narrow the font advice: keep the DM Sans preload (every header's wordmark uses it) and drop only DM Mono if it isn't above the fold.
   **Update 2026-11-13 (fix/web-page-weight, measured):** a production build of dev puts first-load JS at 585 KB gzip on `/schedule`, 579 on `/people/[id]`, 556 on `/people` and 384 on `/dashboard`; 371 KB is shared by every app page (React DOM 72, Supabase auth and realtime 65, Next runtime 41, React Query and zod). Loading Schedule's Month view, history panel and modals, the person page's dialogs and the sandbox dialog on demand saved only 6, 2 and about 1 KB, so those were left static; Settings' billing-only screen loads `BillingSettings` on demand (-14 KB). The remaining weight is the pages' own grid and editors, not on-click code.
+  **Resolution 2026-12-08 (fix/web-first-load):** `subdomain.ts` reads `NEXT_PUBLIC_BASE_DOMAIN` directly, so the landing page's static imports no longer reach zod (traced before and after; `lib/env` is reached only through the session effect's dynamic import). The root layout preloads only the Latin DM Sans and Inter files; DM Mono sets two small schedule figures and loads on demand. dnd-kit stays in the grid: it is about 15 KB of a 585 KB page, and loading it only for editors would mean a second, hookless version of every grid cell's drag and drop wrapper.
 
 ### F-141 [P2] fixed - RLS policies call SECURITY DEFINER helpers per row instead of once per query
 
@@ -401,7 +405,7 @@
 
 The approver list's one `shift_request_draft_cells` call per awaiting request is accepted, not moved to Approve. Installed app builds read `draftCells` from the list to warn that approving replaces a draft, and store releases are on hold, so those builds would lose that warning. The calls run in parallel on the server, one per request awaiting approval. Revisit when the app version can be read, or once installed builds update with the server.
 
-### F-153 [P3] open - Mobile startup and list rendering costs
+### F-153 [P3] accepted - Mobile startup and list rendering costs
 
 **File:** `apps/mobile/src/shared/providers/AuthSessionProvider.tsx:223` and `StartupSplashGate.tsx:76-104` (session, then bootstrap, then the Home prefetch); `apps/mobile/src/shared/components/Screen.tsx:335, 349` (inline `renderItem`, and a new separator component type each render); `ScheduleScreen.tsx:680` (a one-minute clock re-renders the screen)
 **Found:** 2026-10-30 by /audit (scope: full; lens: performance)
@@ -414,6 +418,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
   **Resolution:** Re-examined 2026-10-30 (second /audit pass): confirmed at the cited lines, so moved to open. It missed the token refresh before bootstrap, fonts and the theme read gating bootstrap (F-183), Home content being a further wave after the splash, and the missing persisted cache (F-181).
   **Update 2026-11-13 (re-check against dev):** partly fixed: bootstrap starts at module load (F-183) and a restored cache starts Home at once (F-181). On a cold cache `/me/schedule` still waits for bootstrap; the inline `renderItem`, separator and minute clock are still open.
   **Update 2026-12-03 (re-check against dev):** the separator costs nothing in practice: no screen passes `itemSeparator`, so the list renders none. `renderItem` stays as it is: the wrapper adds nothing to the inline functions screens already pass, and a stable one would stop rows updating on screen state. Still open, and only with on-device profiling: memoizing list rows, and the Schedule screen's one-minute clock, which a dozen places read (today's date, the hero card, day labels, the hour line). `/me/schedule` on a cold cache still waits for bootstrap, which carries the organization's time zone and the person's role that pick its range.
+  **Accepted 2026-12-08 (owner's standing "fix all", decided by reasoning):** what is left has no measured cost and each change carries risk. The Schedule screen's clock renders once a minute; memoizing rows would need on-device profiling to show a gain, and a stable `renderItem` would stop rows updating on screen state. A cold-cache `/me/schedule` waits for bootstrap because the organization's time zone and the person's role pick its range, and a warm start already begins from the restored cache (F-181). Reopen with a profile that shows a dropped frame.
 
 ### F-154 [P2] fixed - After sign-in, the app shell's code downloads only once the dashboard has rendered on the server
 

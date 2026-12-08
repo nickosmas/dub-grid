@@ -60,8 +60,9 @@ test.describe("@preflight production login hydration", () => {
         face.descriptor,
       ).toBe(true);
     }
+    // Only the Latin Inter and DM Sans files; DM Mono loads on demand (F-140).
     const preloads = page.locator('link[rel="preload"][as="font"]');
-    await expect(preloads).toHaveCount(4);
+    await expect(preloads).toHaveCount(2);
     for (const href of await preloads.evaluateAll((links) =>
       links.map((link) => (link as HTMLLinkElement).href),
     )) {

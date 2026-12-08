@@ -35,9 +35,9 @@ describe("pinned self-hosted fonts", () => {
     expect(css).toContain('--font-dm-mono: "DM Mono", "DM Mono Fallback"');
   });
 
-  it("preloads exactly the original Latin faces and includes upstream licenses", () => {
+  it("preloads only the Latin DM Sans and Inter faces and includes upstream licenses", () => {
     const preloads = Object.keys(manifest).filter((file) => layout.includes(file));
-    expect(preloads).toHaveLength(4);
+    expect(preloads).toHaveLength(2);
     expect(preloads.every((file) => file.includes("-s.p."))).toBe(true);
     expect(layout).toContain('crossOrigin="anonymous"');
     for (const family of ["dmsans", "inter", "dmmono"])
