@@ -58,7 +58,7 @@ import { isLoaded as isFontLoaded } from "expo-font";
  */
 /**
  * Fills for `<Button>`'s solid tones. Deliberately fixed across themes, the way
- * `toastToneTokens` are and the way `warning` already was: a solid button is a
+ * `warning` already was: a solid button is a
  * high-emphasis control rather than a themed surface, so it reads the same in
  * both.
  *
