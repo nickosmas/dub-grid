@@ -70,7 +70,15 @@ import { ScheduleChangesLine } from "../components/ScheduleChanges";
 import { getMeHeroHeading } from "../lib/hero-status";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
-import { isHomeWeekEmpty } from "../lib/home-day";
+import {
+  hasOwnWeekShift,
+  homeNeeds,
+  isHomeWeekEmpty,
+  workingThatWeek,
+  type HomeNeedsInput,
+} from "../lib/home-day";
+import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
+import { openHomeDay } from "../lib/open-home-day";
 import {
   DuoHomeLayout,
   addMonthsToIso,
@@ -973,6 +981,56 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     [isTeamScope, linkedEmployee?.id, now, requestsQuery.data?.requests, timeZone],
   );
   const meOpenShifts = !isTeamScope ? (requestsQuery.data?.openShifts ?? []) : [];
+  // What Home's pane on an open iPhone Duo offers beside the week: the
+  // requests and open shifts it reads, once they load.
+  const meNeedsInput = useMemo<HomeNeedsInput | null>(
+    () =>
+      !isTeamScope && requestsQuery.data
+        ? {
+            requests: requestsQuery.data.requests,
+            openShifts: requestsQuery.data.openShifts ?? [],
+            entries: activeEntries,
+            viewerId: linkedEmployee?.id ?? null,
+            canApprove: Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests),
+            now,
+            timeZone,
+            openShiftVisibility,
+          }
+        : null,
+    [
+      activeEntries,
+      bootstrapQuery.data?.permissions.canApproveShiftRequests,
+      isTeamScope,
+      linkedEmployee?.id,
+      now,
+      openShiftVisibility,
+      requestsQuery.data,
+      timeZone,
+    ],
+  );
+  // Open on the iPhone Duo, a week with none of your shifts and nothing
+  // needing you is one empty state across the page, not an empty week beside
+  // an empty pane; who works it is a row under it.
+  const homeWeekEmpty =
+    homeSplit.split !== null &&
+    scheduleQuery.data !== undefined &&
+    (meNeedsInput !== null || Boolean(requestsQuery.error)) &&
+    isHomeWeekEmpty({
+      entries: activeEntries,
+      weekNeeds: meNeedsInput
+        ? homeNeeds(meNeedsInput, range.startDate, range.endDate)
+        : { needsYou: [], yours: [], openShifts: [] },
+    });
+  // Who works a week with none of your shifts sits under its empty state,
+  // except open beside a pane, which carries it while something needs you.
+  const showHomeWeekWho =
+    !isTeamScope &&
+    scheduleQuery.data !== undefined &&
+    !hasOwnWeekShift(activeEntries) &&
+    (homeSplit.split === null || homeWeekEmpty);
+  const homeWeekWorking = showHomeWeekWho
+    ? workingThatWeek(meTeamScheduleQuery.data?.entries ?? [], linkedEmployee?.id ?? null)
+    : [];
   const meWeeklyHours = useMemo(
     () => (!isTeamScope ? buildWeeklyHoursSummary(activeEntries, 40, timeZone) : null),
     [activeEntries, isTeamScope, timeZone],
@@ -1825,6 +1883,19 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               }
             />
           )}
+          {homeWeekWorking.length > 0 ? (
+            <View style={styles.homeWeekWho}>
+              <WhoIsWorkingRow
+                title="Who's working this week"
+                people={homeWeekWorking}
+                date={
+                  todayDate >= range.startDate && todayDate <= range.endDate
+                    ? todayDate
+                    : range.startDate
+                }
+              />
+            </View>
+          ) : null}
           {!isMeScheduleEmpty ? (
             <OpenShiftsSection
               linkedEmployeeId={linkedEmployee?.id ?? null}
@@ -1869,6 +1940,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               items={meUpcomingItems}
               onPressEntry={handleOpenShiftDetail}
               onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
+              onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
               highlightedDate={homeSplit.highlightedDate}
               todayDate={todayDate}
               weekDays={weekDays}
@@ -2102,21 +2174,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
 
   // Open on the iPhone Duo, Home is one header over the week beside a day of
   // it, or over the month.
-  // Nothing in the week and nobody on the day beside it: one empty state
-  // across the page, not an empty week beside an empty day.
-  const homeWeekEmpty =
-    homeSplit.split !== null &&
-    scheduleQuery.data !== undefined &&
-    (!canLoadMeTeamSchedule ||
-      meTeamScheduleQuery.data !== undefined ||
-      Boolean(meTeamScheduleQuery.error)) &&
-    isHomeWeekEmpty({
-      entries: activeEntries,
-      teamEntries: meTeamScheduleQuery.data?.entries ?? [],
-      day: homeSplit.day,
-      viewerId: linkedEmployee?.id ?? null,
-    });
-
   if (homeSplit.split) {
     const homeMonthTitle = getCalendarMonthTitleParts(homeMonth.visibleMonth);
     return (
@@ -2177,6 +2234,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     todayDate={todayDate}
                     showPastChanges={showPastChanges}
                     pendingRequestDays={pendingDays}
+                    needs={meNeedsInput}
                   />
                 }
               />

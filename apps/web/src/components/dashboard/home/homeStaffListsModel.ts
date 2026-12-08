@@ -65,8 +65,6 @@ export interface HomeStaffLists<OpenPayload, AskPayload> {
   asks: HomeListRow<AskPayload>[];
   /** The viewer's own requests. */
   requests: HomeListRow<AskPayload>[];
-  openEmpty: string;
-  requestsEmpty: string;
 }
 
 const ACTIVE = new Set(["open", "pending_approval"]);
@@ -87,8 +85,6 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
   open: readonly HomeOpenShiftInput<OpenPayload>[];
   asks: readonly HomeAskInput<AskPayload>[];
   own: readonly HomeOwnRequestInput[];
-  /** "these 2 weeks", "this week", or "in this period". */
-  periodWords: string;
 }): HomeStaffLists<OpenPayload, AskPayload> {
   const open = [...input.open]
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime))
@@ -137,7 +133,5 @@ export function buildHomeStaffLists<OpenPayload, AskPayload>(input: {
     open,
     asks,
     requests: mine,
-    openEmpty: `No open shifts fit you ${input.periodWords}`,
-    requestsEmpty: "You have no open requests",
   };
 }

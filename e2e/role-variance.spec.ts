@@ -27,10 +27,11 @@ test.describe("role variance: route entry contract", () => {
 
     await walkRoutes(page, [
       {
-        // getDashboardRoleVariant() -> "user": the staff Home lists (61c).
+        // getDashboardRoleVariant() -> "user": the staff Home. Its lists show
+        // only with rows, so the layout itself is the marker.
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByRole("heading", { name: "Open shifts for you" }),
+        marker: (p) => p.getByTestId("user-dashboard-me-layout"),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       { path: "/people", finalUrl: /\/people$/, marker: (p) => p.getByText("Directory") },
@@ -78,7 +79,7 @@ test.describe("role variance: route entry contract", () => {
       {
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByRole("heading", { name: "Open shifts for you" }),
+        marker: (p) => p.getByTestId("user-dashboard-me-layout"),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       {

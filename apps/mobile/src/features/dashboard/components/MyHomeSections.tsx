@@ -33,6 +33,8 @@ import {
 } from "../../schedule/lib/scheduleScreenHelpers";
 import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
+import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
+import { openHomeDay } from "../../schedule/lib/open-home-day";
 
 /**
  * The staff Home's personal sections on the admin Home: swaps asked of them,
@@ -44,8 +46,11 @@ export function MyHomeSections({
   range,
   selectedDate,
   split,
+  weekWorking = [],
 }: {
   data: MyHomeSectionsData;
+  /** Open on the Duo with a week that's empty for you: who else works it, under the empty state. */
+  weekWorking?: readonly MobileScheduleEntry[];
   range: MobileScheduleRange;
   /** The header stepper's day; the hero reads the week from it, as on the staff Home. */
   selectedDate: string;
@@ -170,6 +175,19 @@ export function MyHomeSections({
           onPress={hero.item ? () => openShiftDetail(hero.item!.entry) : undefined}
         />
       )}
+      {weekWorking.length > 0 ? (
+        <View style={styles.weekWho}>
+          <WhoIsWorkingRow
+            title="Who's working this week"
+            people={weekWorking}
+            date={
+              todayDate >= range.startDate && todayDate <= range.endDate
+                ? todayDate
+                : range.startDate
+            }
+          />
+        </View>
+      ) : null}
       <OpenShiftsSection
         linkedEmployeeId={linkedEmployeeId}
         now={now}
@@ -207,6 +225,7 @@ export function MyHomeSections({
           weekDays={weekDays}
           onPressEntry={openShiftDetail}
           onPressDay={split?.pickDay}
+          onOpenUnscheduledDay={split ? undefined : openHomeDay}
           highlightedDate={split?.highlightedDate}
         />
       ) : null}
@@ -215,6 +234,11 @@ export function MyHomeSections({
 }
 
 const styles = StyleSheet.create({
+  weekWho: {
+    alignSelf: "center",
+    maxWidth: 380,
+    width: "100%",
+  },
   // The dashboard's own rhythm between cards, so the two groups read as one page.
   sections: {
     gap: mobileSpacing.sectionGap,
