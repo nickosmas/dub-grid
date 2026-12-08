@@ -116,6 +116,15 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(general("2026-11-30")).toEqual({ label: "Done", tone: "quiet" });
   });
 
+  it("names a General shift by its job, without repeating it as a fact", () => {
+    const result = card([
+      item({ title: "Admin", jobName: "Admin", isGeneral: true, shiftId: null }),
+    ]);
+    expect(result.shifts[0].name).toBe("Admin");
+    expect(result.shifts[0].facts).not.toContainEqual({ label: "Job", value: "Admin" });
+    expect(result.shifts[0].facts).toContainEqual({ label: "Wing", value: "East Wing" });
+  });
+
   it("boxes each shift of a two-shift day", () => {
     const result = card(
       [
