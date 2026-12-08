@@ -503,6 +503,7 @@ function createServiceClientForShiftRequests() {
         requester: {
           first_name: "Sarah",
           last_name: "Jenkins",
+          avatar_color: 4,
         },
         target: {
           first_name: "Nic",
@@ -2124,7 +2125,9 @@ describe("fetchMobileShiftRequests", () => {
       expect.objectContaining({
         id: "196d610f-2283-486c-a9e0-197852969a31",
         requesterName: "Sarah Jenkins",
+        requesterAvatarColor: 4,
         targetName: "Nic Kosmas",
+        targetAvatarColor: null,
         requesterPresentation: expect.objectContaining({
           segments: [
             expect.objectContaining({

@@ -2107,6 +2107,8 @@ function mapMobileShiftRequestRows(
 
     return {
       ...mobileRequestRest,
+      requesterAvatarColor: requester?.avatar_color ?? null,
+      targetAvatarColor: target?.avatar_color ?? null,
       requesterState: baseRequest.requesterState,
       requesterPresentation: {
         label:

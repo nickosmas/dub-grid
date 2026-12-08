@@ -98,12 +98,15 @@ export function RequestTicket({
  */
 export function RequestWho({
   avatarSeed,
+  avatarColor,
   name,
   sentence,
   tag,
   onPress,
 }: {
   avatarSeed: string;
+  /** The person's stored avatar color; the seed's hash when absent. */
+  avatarColor?: number | null;
   /** The requester's name, or "You". */
   name: string;
   /** What they asked, starting lower case: "asked you to swap shifts". */
@@ -115,7 +118,7 @@ export function RequestWho({
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const isViewer = name === "You";
-  const tone = getAvatarTone(avatarSeed, isDark);
+  const tone = getAvatarTone(avatarSeed, isDark, avatarColor);
 
   return (
     <Pressable
