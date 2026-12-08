@@ -535,6 +535,11 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* Four tabs with counts across a phone's width. */
+.dg-span-tabs--tight > .dg-span-tab {
+  gap: 4px;
+  padding: 0 7px;
+}
 /* A tab's label truncates rather than pushing the control past its row. */
 .dg-span-tab-label {
   min-width: 0;

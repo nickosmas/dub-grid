@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:52d77ea59d49a9f5513cf96661dfafcd0bc51bc096de3c8bc88546b8e20912d2",
+  "sourceDigest": "sha256:45309ae62761cf9a1aca71c004416bba1021715bdab298665738cc0eab2a106b",
   "webRoutes": [
     {
       "id": "web:/",
@@ -650,6 +650,17 @@
       }
     },
     {
+      "id": "mobile:screen:/(tabs)/requests/needs-you:all",
+      "routerPath": "/(tabs)/requests/needs-you",
+      "urlPattern": "/requests/needs-you",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/requests/needs-you.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/(tabs)/requests/open-shifts:all",
       "routerPath": "/(tabs)/requests/open-shifts",
       "urlPattern": "/requests/open-shifts",
@@ -669,6 +680,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/requests/team.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/(tabs)/requests/yours:all",
+      "routerPath": "/(tabs)/requests/yours",
+      "urlPattern": "/requests/yours",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/(tabs)/requests/yours.tsx"
       }
     },
     {

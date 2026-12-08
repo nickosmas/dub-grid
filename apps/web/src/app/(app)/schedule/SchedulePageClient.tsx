@@ -11230,6 +11230,7 @@ function SchedulerContent({
               orgId={orgId ?? org?.id ?? null}
               staffOptions={requestHistoryStaffOptions}
               focusAreaNameMap={focusAreaNameById}
+              focusAreaLabel={org?.focusAreaLabel || undefined}
               openPickups={
                 canEditShifts
                   ? shiftRequests.openPickups
