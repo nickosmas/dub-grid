@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import type { ShiftRequestHistoryPage } from "@/features/schedule/client/api";
 import type { ShiftRequestDraftCell } from "@dubgrid/domain";
 import type { NamedRequestWorkLimitPerson } from "@dubgrid/schedule-core";
 import ShiftRequestBoard from "@/components/ShiftRequestBoard";
@@ -13,12 +14,20 @@ const fetchShiftRequestDraftCells = vi.fn(
 const fetchShiftRequestWorkLimits = vi.fn(
   async (..._args: unknown[]): Promise<NamedRequestWorkLimitPerson[] | null> => [],
 );
-const fetchShiftRequests = vi.fn(async (..._args: unknown[]): Promise<ShiftRequest[]> => []);
+const emptyHistoryPage = (): ShiftRequestHistoryPage => ({
+  requests: [],
+  nextCursor: null,
+  counts: { all: 0, approved: 0, rejected: 0, cancelled: 0, expired: 0 },
+  monthCounts: {},
+});
+const fetchShiftRequestHistory = vi.fn(
+  async (..._args: unknown[]): Promise<ShiftRequestHistoryPage> => emptyHistoryPage(),
+);
 vi.mock("@/features/schedule/client/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/schedule/client/api")>()),
   fetchShiftRequestDraftCells: (...args: unknown[]) => fetchShiftRequestDraftCells(...args),
   fetchShiftRequestWorkLimits: (...args: unknown[]) => fetchShiftRequestWorkLimits(...args),
-  fetchShiftRequests: (...args: unknown[]) => fetchShiftRequests(...args),
+  fetchShiftRequestHistory: (...args: unknown[]) => fetchShiftRequestHistory(...args),
 }));
 
 function makeRequest(overrides: Partial<ShiftRequest> = {}): ShiftRequest {
@@ -487,44 +496,68 @@ describe("ShiftRequestBoard", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives staff a history of their own decided requests, with the outcome and note", async () => {
+  it("gives staff a page of their decided requests that opens to the outcome and note", async () => {
     const user = userEvent.setup();
-    fetchShiftRequests.mockResolvedValueOnce([
-      makeRequest({
-        id: "mine-rejected",
-        type: "calloff",
-        status: "rejected",
-        requesterEmpId: "emp-2",
-        requesterName: "Me Myself",
-        adminNote: "We're short that day",
-        resolvedAt: "2026-04-15T09:00:00.000Z",
-      }),
-      makeRequest({
-        id: "someone-elses",
-        status: "approved",
-        requesterEmpId: "emp-7",
-        requesterName: "Other Person",
-        resolvedAt: "2026-04-15T09:00:00.000Z",
-      }),
-    ]);
+    fetchShiftRequestHistory.mockResolvedValueOnce({
+      requests: [
+        makeRequest({
+          id: "mine-rejected",
+          type: "calloff",
+          status: "rejected",
+          requesterEmpId: "emp-2",
+          requesterName: "Me Myself",
+          adminNote: "We're short that day",
+          resolvedAt: "2026-04-15T09:00:00.000Z",
+        }),
+      ],
+      nextCursor: null,
+      counts: { all: 1, approved: 0, rejected: 1, cancelled: 0, expired: 0 },
+      monthCounts: { "2026-04": 1 },
+    });
     renderBoard({ currentEmpId: "emp-2" });
 
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
-    expect(await screen.findByText("Manager note: We're short that day")).toBeInTheDocument();
-    expect(screen.getAllByText(/Rejected/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Other Person/)).not.toBeInTheDocument();
-    // Only a reviewer can look up other people.
+    const row = await screen.findByRole("button", { name: /Call-off · Rejected/ });
+    expect(screen.getByRole("heading", { name: "April 2026" })).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 1")).toBeInTheDocument();
+    expect(screen.getByText("That's everything for these filters.")).toBeInTheDocument();
+    expect(screen.queryByText("Manager note: We're short that day")).not.toBeInTheDocument();
+
+    await user.click(row);
+
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Manager note: We're short that day")).toBeInTheDocument();
+    // Only a reviewer can look up other people; the server scopes staff.
     expect(screen.queryByRole("button", { name: "Staff" })).not.toBeInTheDocument();
-    expect(fetchShiftRequests).toHaveBeenLastCalledWith(
+    expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
       "org-1",
       expect.any(Map),
-      expect.objectContaining({ status: ["approved", "rejected", "cancelled", "expired"] }),
+      { timeZone: expect.any(String) },
+      null,
     );
-    // Every decided request, whenever it was, until a date range narrows it.
-    const options = fetchShiftRequests.mock.lastCall?.[2] as Record<string, unknown>;
-    expect(options).not.toHaveProperty("startDate");
-    expect(options).not.toHaveProperty("endDate");
+  });
+
+  it("asks the server for the outcome picked and keeps History's tab without a count", async () => {
+    const user = userEvent.setup();
+    fetchShiftRequestHistory.mockResolvedValue({
+      ...emptyHistoryPage(),
+      counts: { all: 1284, approved: 912, rejected: 118, cancelled: 97, expired: 157 },
+    });
+    renderBoard({ canApprove: true });
+
+    await user.click(screen.getByRole("tab", { name: /history/i }));
+    await user.click(await screen.findByRole("button", { name: /^Rejected/ }));
+
+    expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
+    expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
+      "org-1",
+      expect.any(Map),
+      expect.objectContaining({ outcome: "rejected" }),
+      null,
+    );
+    expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("1284");
+    fetchShiftRequestHistory.mockImplementation(async () => emptyHistoryPage());
   });
 
   it("keeps the person filter on a reviewer's history", async () => {

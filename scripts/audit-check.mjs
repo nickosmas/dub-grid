@@ -35,20 +35,6 @@ import { execFileSync } from "node:child_process";
  */
 const ALLOWLIST = [
   {
-    ids: ["GHSA-ghv9-86vm-4v8m"],
-    package: "cross-spawn",
-    reviewBy: "2026-12-09",
-    reason:
-      "Command injection when spawning a batch file on Windows. Every copy is 7.0.6 inside build " +
-      "and developer tooling that spawns fixed commands: Expo CLI, autolinking, fingerprint and " +
-      "image utilities, React Native's debugger shell, eslint, shadcn, and @snaplet/seed's execa. " +
-      "None is in the mobile bundle or the web server, development runs on macOS and CI on Linux, " +
-      "so the Windows-only path never executes. The fix, 7.1.0, was published 2026-11-28, inside " +
-      "the 7-day hold every lock change resolves under (`--before`), and arrived with nine releases " +
-      "across three majors in two days, which is the kind of publish the hold exists to let age. " +
-      "Take 7.1.x on the ^7.0.6 ranges once it has cleared the hold, and remove this entry.",
-  },
-  {
     ids: [
       "GHSA-25mm-r35j-6hgm",
       "GHSA-mhqm-9wj8-w7r4",
@@ -68,6 +54,11 @@ const ALLOWLIST = [
       "GHSA-7c32-79xj-j3jp",
       "GHSA-72fp-85cc-g945",
       "GHSA-ph3c-p786-j4rp",
+      "GHSA-xm6h-2993-3ch9",
+      "GHSA-9hmx-4f52-v64x",
+      "GHSA-9239-v992-p74f",
+      "GHSA-5qxq-cgm8-6j7r",
+      "GHSA-343g-5v7x-x325",
     ],
     package: "tar (through giget)",
     reviewBy: "2027-01-15",
@@ -76,9 +67,10 @@ const ALLOWLIST = [
       "in node-tar. The one copy is tar 7.5.22 under giget 1.2.5, under c12 1.11.2, under the " +
       "@snaplet/seed devDependency. c12 calls giget only to download a remote config layer when a " +
       "config `extends` a GitHub or URL source, and seed.config.ts extends nothing, so no archive is " +
-      "ever extracted. Seventeen of the eighteen are fixed only in tar 8 (8.0.0 to 8.0.5, published " +
-      "2026-11-28 to 2026-12-02, inside the 7-day hold), a major beyond the ^6.2.1 giget declares " +
-      "and the ^7.5.22 override already lifts it to; 7.5.24 (2026-11-26, also inside the hold) " +
+      "ever extracted. Twenty-two of the twenty-three are fixed only in tar 8 (8.0.0 to 8.1.5, " +
+      "published 2026-11-28 to 2026-12-07; the five added 2026-12-07 are more memory and CPU " +
+      "exhaustion on extract), a major beyond the ^6.2.1 giget declares " +
+      "and the ^7.5.22 override already lifts it to; 7.5.24 (2026-11-26) " +
       "fixes only GHSA-ph3c-p786-j4rp. @snaplet/seed 0.98.0 (2024) is the newest release and still " +
       "on c12 1. Revisit once tar 8 has aged: check whether giget runs on it under an override.",
   },
