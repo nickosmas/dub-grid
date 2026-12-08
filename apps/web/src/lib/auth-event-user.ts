@@ -10,6 +10,7 @@ const TRUSTED_EVENTS: ReadonlySet<AuthChangeEvent> = new Set([
   "SIGNED_IN",
   "TOKEN_REFRESHED",
   "USER_UPDATED",
+  "MFA_CHALLENGE_VERIFIED",
 ]);
 
 /**

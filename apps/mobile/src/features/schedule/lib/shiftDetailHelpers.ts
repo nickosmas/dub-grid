@@ -14,7 +14,10 @@ import {
   getScheduleEntrySegmentTimeRange,
   getScheduleEntrySegments,
   getScheduleEntryStartTime,
+  getScheduleEntryTimeRange,
   getScheduleEntryTitle,
+  getMobileScheduleEntryDisplayFocusAreaName,
+  getMobileScheduleEntrySegmentFocusAreaName,
   getSplitShiftSegmentsForEntry,
   sortScheduleEntries,
 } from "./schedule";
@@ -297,6 +300,33 @@ export function getActionSegmentLabel(
 
   // Shift, then focus area, then time, as every shift is named.
   return [name, area, timeRange].filter(Boolean).join(" · ");
+}
+
+/**
+ * The Swap sheet's card: the shift's name, then its focus area and hours once,
+ * naming both days when it crosses midnight (F-268).
+ */
+export function getSwapSummaryText(
+  entry: MobileScheduleEntry,
+  segmentIndex?: number,
+): { title: string; meta: string } {
+  const segment =
+    segmentIndex != null
+      ? (getActionSegmentOptions(entry)[segmentIndex]?.segment ?? null)
+      : (getScheduleEntrySegments(entry)[0] ?? null);
+  const title =
+    (segmentIndex != null ? segment?.shiftName?.trim() || segment?.label?.trim() : null) ||
+    getScheduleEntryTitle(entry);
+  const focusAreaName = segment
+    ? getMobileScheduleEntrySegmentFocusAreaName(entry, segment)
+    : getMobileScheduleEntryDisplayFocusAreaName(entry);
+  const timeRange =
+    (segment ? getScheduleEntrySegmentTimeRange(segment, entry.date) : null) ??
+    getScheduleEntryTimeRange(entry, { namesDays: true });
+  return {
+    title,
+    meta: [focusAreaName, timeRange ?? "Time unavailable"].filter(Boolean).join(" · "),
+  };
 }
 
 export function getCurrentDateTimeParts(timeZone?: string | null): {

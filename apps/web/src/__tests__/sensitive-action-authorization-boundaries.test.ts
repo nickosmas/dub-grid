@@ -403,7 +403,7 @@ const MOBILE_DELEGATES: Record<string, RegExp[]> = {
   // Granting authority needs fresh proof (F-249): a role change, or turning a
   // permission on, before anything is written.
   "apps/web/src/features/mobile/server/routes/person-permissions.ts": [
-    /if \(grantsAdminPermission\(current, next\)\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}[\s\S]*?\.update\(\{ admin_permissions: next \}\)/,
+    /if \(grantsAdminPermission\(current, next\)\) \{\s*const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;\s*\}[\s\S]*?rpc\(\s*"update_member_admin_permissions"[\s\S]*?p_admin_permissions: next,/,
   ],
   "apps/web/src/features/mobile/server/routes/person-org-role.ts": [
     /const assurance = await requireMobileSensitiveActionAuth\(req\);\s*if \("response" in assurance\) return assurance\.response;[\s\S]*?\bchangeMobileMembershipOrgRole\s*\(/,

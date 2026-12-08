@@ -1,4 +1,3 @@
-import { orgDb } from "@/lib/db/org-db";
 import { NextResponse, type NextRequest, after } from "next/server";
 import {
   mobilePersonPermissionsBodySchema,
@@ -91,12 +90,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     if ("response" in assurance) return assurance.response;
   }
 
-  const { data: updated, error } = await orgDb(auth.serviceClient, auth.currentOrg.id)
-    .query("organization_memberships", (rows) => rows.update({ admin_permissions: next }))
-    .eq("user_id", membership.user_id)
-    .eq("updated_at", membership.updated_at)
-    .select("id")
-    .maybeSingle();
+  // Through the RPC so the permission ledger names who made the change (F-266).
+  const { data: updated, error } = await auth.serviceClient.rpc("update_member_admin_permissions", {
+    p_org_id: auth.currentOrg.id,
+    p_user_id: membership.user_id,
+    p_admin_permissions: next,
+    p_expected_updated_at: membership.updated_at,
+    p_changed_by_id: auth.user.id,
+  });
   if (error) throw error;
   if (!updated) {
     const latest = await loadMobilePersonWithAccess(auth.serviceClient, auth.currentOrg.id, id);
