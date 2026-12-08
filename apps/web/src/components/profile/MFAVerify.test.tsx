@@ -148,6 +148,23 @@ describe("MFAVerify session handoff", () => {
     expect(order).toEqual(["setSession", "onVerified"]);
   });
 
+  it("uses the authenticator it was given instead of listing them", async () => {
+    const onVerified = vi.fn();
+
+    render(<MFAVerify factorId="factor-known" onVerified={onVerified} onCancel={vi.fn()} />);
+    const input = screen.getByPlaceholderText("000000");
+    fireEvent.change(input, { target: { value: "123456" } });
+    expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+
+    await waitFor(() => expect(onVerified).toHaveBeenCalled());
+    expect(listBrowserMfaFactors).not.toHaveBeenCalled();
+    expect(verifyBrowserTotpEnrollment).toHaveBeenCalledWith({
+      factorId: "factor-known",
+      code: "123456",
+    });
+  });
+
   it("still hands over when the verification returns no session to write", async () => {
     verifyBrowserTotpEnrollment.mockResolvedValue({ data: null, error: null });
     const onVerified = vi.fn();
