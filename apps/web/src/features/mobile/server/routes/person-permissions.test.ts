@@ -69,14 +69,14 @@ function loadedAdmin(
   };
 }
 
-function makeServiceClient(updatedRow: unknown = { id: "m-1" }) {
-  const maybeSingle = vi.fn(async () => ({ data: updatedRow, error: null }));
-  const chain = {
-    update: vi.fn((_row: { admin_permissions: Record<string, boolean> }) => chain),
-    eq: vi.fn(() => chain),
-    select: vi.fn(() => ({ maybeSingle })),
-  };
-  return { from: vi.fn(() => chain), chain };
+function makeServiceClient(updatedId: string | null = "m-1") {
+  const rpc = vi.fn(
+    async (_name: string, _args: { p_admin_permissions: Record<string, boolean> }) => ({
+      data: updatedId,
+      error: null,
+    }),
+  );
+  return { rpc };
 }
 
 function authAs(serviceClient: unknown, permissions: Record<string, unknown> = {}) {
@@ -122,7 +122,7 @@ describe("mobile person permissions route", () => {
     );
 
     expect(response.status).toBe(403);
-    expect(serviceClient.chain.update).not.toHaveBeenCalled();
+    expect(serviceClient.rpc).not.toHaveBeenCalled();
   });
 
   it("saves the shown permissions and keeps the fixed ones", async () => {
@@ -144,7 +144,11 @@ describe("mobile person permissions route", () => {
     );
 
     expect(response.status).toBe(200);
-    const written = serviceClient.chain.update.mock.calls[0]?.[0].admin_permissions;
+    expect(serviceClient.rpc).toHaveBeenCalledWith(
+      "update_member_admin_permissions",
+      expect.objectContaining({ p_org_id: "org-1", p_changed_by_id: ACTOR_ID }),
+    );
+    const written = serviceClient.rpc.mock.calls[0]?.[1].p_admin_permissions;
     expect(written).toMatchObject({
       canEditShifts: true,
       canViewReports: false,
@@ -216,6 +220,6 @@ describe("mobile person permissions route", () => {
     );
 
     expect(response.status).toBe(409);
-    expect(serviceClient.chain.update).not.toHaveBeenCalled();
+    expect(serviceClient.rpc).not.toHaveBeenCalled();
   });
 });

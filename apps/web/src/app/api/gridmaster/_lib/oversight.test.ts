@@ -3,7 +3,9 @@ import {
   OVERSIGHT_PAGE_SIZE,
   loadGridmasterOrgBilling,
   buildPlatformActivitySummary,
+  loadGridmasterCompliance,
   loadGridmasterOrgHealth,
+  loadGridmasterOverview,
   resetOversightFactsMemoForTests,
 } from "./oversight";
 
@@ -90,8 +92,8 @@ class MockQuery {
     return this;
   }
 
-  limit() {
-    return this;
+  limit(count: number) {
+    return new MockQuery(this.rows.slice(0, count));
   }
 
   range(from: number, to: number) {
@@ -322,6 +324,50 @@ describe("gridmaster organization health facts", () => {
     expect(summaries[0].supportSnapshot.scheduleCellsCreated30d).toBe(total);
     expect(client.reads.filter((table) => table === "schedule_cells")).toHaveLength(2);
     expect(orderedBy.filter((column) => column === "id").length).toBeGreaterThan(10);
+  });
+
+  it("reads every audit row in the 30-day window, not the newest 1,000 (F-265)", async () => {
+    const realNow = Date.now();
+    const auditAt = (minutesAgo: number) => new Date(realNow - minutesAgo * 60_000).toISOString();
+    const busy = Array.from({ length: 1_200 }, (_, index) => ({
+      id: `b-${String(index).padStart(4, "0")}`,
+      org_id: orgId,
+      action: "employee.updated",
+      details: {},
+      created_at: auditAt(60 + index),
+    }));
+    const publishedAt = auditAt(3 * 24 * 60);
+    const client = mockServiceClient({
+      organizations: [organizationRow()],
+      audit_log: [
+        {
+          id: "a-publish",
+          org_id: orgId,
+          action: "schedule.published",
+          details: {},
+          created_at: publishedAt,
+        },
+        ...busy,
+        {
+          id: "c-gdpr",
+          org_id: orgId,
+          action: "gdpr.export",
+          details: {},
+          created_at: auditAt(5 * 24 * 60),
+        },
+      ],
+    });
+
+    const [overview, compliance] = await Promise.all([
+      loadGridmasterOverview(client),
+      loadGridmasterCompliance(client),
+    ]);
+    const health = await loadGridmasterOrgHealth(client);
+
+    expect(overview.activitySummary.last7dCount).toBe(1_202);
+    expect(health[0].supportSnapshot.lastSchedulePublishAt).toBe(publishedAt);
+    expect(compliance.gdprEvents).toHaveLength(1);
+    expect(client.reads.filter((table) => table === "audit_log").length).toBeGreaterThan(2);
   });
 
   it("drops the shared facts load when a lifecycle change asks it to", async () => {

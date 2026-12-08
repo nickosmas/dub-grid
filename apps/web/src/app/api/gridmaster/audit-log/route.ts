@@ -46,6 +46,7 @@ export async function GET(req: NextRequest) {
         changedByEmail: (row.changed_by_email as string | null) ?? null,
         fromRole: row.from_role as string,
         toRole: row.to_role as string,
+        changeType: (row.change_type as string | null) ?? "role_change",
         createdAt: row.created_at as string,
         orgId: (row.org_id as string | null) ?? null,
         orgName: (row.org_name as string | null) ?? null,
