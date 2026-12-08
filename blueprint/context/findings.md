@@ -1174,21 +1174,21 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Pass the shift's `breakMinutes` into `durationText` and show net hours (optionally "8h, 30m break").
 **Resolution:** Fixed on fix/small-audit-fixes (2026-12-07): `calcTimeDuration` takes an optional break, and the shift editor passes each shift's `breakMinutes` from the same resolver the panel's hours use, so 7:00 AM - 3:30 PM with a 30-minute break reads 8h, as the hover card and reports do. Tested in `calc-time-duration.test.ts`.
 
-### F-257 [P3] open - The out-of-window draft banner splits 2-week periods by each draft's own week
+### F-257 [P3] fixed - The out-of-window draft banner splits 2-week periods by each draft's own week
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:1294-1318` (`computeOutOfWindowDraftGroups`); `packages/schedule-core/src/pay-period.ts:56-67` (`getDashboardPeriodStartIso`)
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** With no `pay_period_start_date` (calmhaven), the period start falls back to each draft's own week start, so the 2 Weeks banner listed overlapping "10/25 - 11/7 (16)" and "11/1 - 11/14 (6)", and the first link opened 22 drafts, not 16. It also says "pay periods" for an organization that has none.
 **Suggested fix:** Group by the same 14-day steps the grid's navigation uses from the current window start, and say "periods" when no pay period is configured.
-**Resolution:**
+**Resolution:** 2026-12-07, `fix/publish-never-rewrites-past-days`. Drafts outside the window group by `getViewPeriodStart` (`apps/web/src/lib/schedule-view.ts`), the grid's own 14-day steps from the period on screen when no pay period is set, and the banner says "period" rather than "pay period" then. Test: `schedule-view.test.ts`.
 
-### F-258 [P3] open - Staff open the Schedule to old publishes as "Recently published"
+### F-258 [P3] fixed - Staff open the Schedule to old publishes as "Recently published"
 
 **File:** `apps/web/src/app/(app)/schedule/SchedulePageClient.tsx:1898-1907`; `apps/web/src/app/api/schedule/publish-history/recent/route.ts`
 **Found:** 2026-12-07 by /audit (scope: full; lens: all)
 **Why it matters:** With no last-viewed mark, staff get every publish over the loaded window: qa-regular sees "Recently published: Your shifts changed in 1 other pay period 10/18 - 10/31 (2)" for an Oct 22 publish about Oct 26 and 28, six weeks ago (Month says "1 other month" with that 2-week range). Item 62's rules say a change is news only from today on and that someone never asked starts at their first look.
 **Suggested fix:** For staff, set the baseline at first look and count only changed days from today on, matching `schedule_change_views`; label the range with the view's own span.
-**Resolution:**
+**Resolution:** 2026-12-07, `fix/publish-never-rewrites-past-days`. For anyone who doesn't edit or publish, both Recently published bars count only their own changed days from the organization's today on, and the other-periods bar groups those days by the view's own periods, so its ranges match its noun. Editors keep one group per published period. Tests: `publish-notice.test.ts`.
 
 ### F-259 [P3] fixed - Settings tells every Admin "Some settings are read-only for you" on sections they can edit
 

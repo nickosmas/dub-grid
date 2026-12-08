@@ -90,6 +90,13 @@ describe("ownChangedDays", () => {
     expect(ownChangedDays(entries, "me")).toEqual(["2026-11-03"]);
   });
 
+  it("leaves out days before the given day", () => {
+    const entries = [
+      entry({ changes: [change({ date: "2026-11-02" }), change({ date: "2026-11-05" })] }),
+    ];
+    expect(ownChangedDays(entries, "me", "2026-11-03")).toEqual(["2026-11-05"]);
+  });
+
   it("returns nothing without a staff record", () => {
     expect(ownChangedDays([entry({ changes: [change()] })], null)).toEqual([]);
   });
@@ -187,6 +194,40 @@ describe("groupPublishesByPeriod", () => {
         key: "2026-11-08_2026-11-14",
         startDate: "2026-11-08",
         endDate: "2026-11-14",
+        changeCount: 1,
+      },
+    ]);
+  });
+
+  it("counts staff's days from today on, grouped by the view's own periods (F-258)", () => {
+    const old = [
+      entry({
+        startDate: "2026-10-18",
+        endDate: "2026-10-31",
+        changes: [change({ date: "2026-10-26" }), change({ date: "2026-10-28" })],
+      }),
+      entry({
+        startDate: "2026-12-06",
+        endDate: "2026-12-19",
+        changes: [change({ date: "2026-12-06" }), change({ date: "2026-12-15" })],
+      }),
+    ];
+    const months = (dateKey: string) => {
+      const month = dateKey.slice(0, 7);
+      return { startDate: `${month}-01`, endDate: month === "2026-12" ? `${month}-31` : "" };
+    };
+    expect(
+      groupPublishesByPeriod(old, {
+        seesOrgChanges: false,
+        empId: "me",
+        fromDate: "2026-12-07",
+        periodOf: months,
+      }),
+    ).toEqual([
+      {
+        key: "2026-12-01_2026-12-31",
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
         changeCount: 1,
       },
     ]);
