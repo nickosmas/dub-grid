@@ -1230,42 +1230,42 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Remove Role Override (the owner decided on 2026-11-13 that impersonating never narrows), and have the banner and confirmation name the verified role from the session, not the cookie's copy.
 **Resolution:** Fixed on fix/impersonation-shows-real-role (2026-12-08). Role Override is gone from both impersonation panels, so nothing offers a read-only or other role, as the 2026-11-13 decision has it: impersonating never narrows. The cookie now carries the person's own membership role, the same one `verifyImpersonationSession` reads, so the confirmation ("as Admin?") and the banner name the role that is actually in force. `EnhancedImpersonationStepUp.test.tsx` covers it.
 
-### F-264 [P3] open - Every Test Sandbox entry alerts every Gridmaster that a new organization was created
+### F-264 [P3] fixed - Every Test Sandbox entry alerts every Gridmaster that a new organization was created
 
 **File:** `supabase/migrations/002_functions_triggers.sql:1049` (`notify_gridmasters_of_org_event`, `trg_notify_gridmasters_of_org_event` on every `organizations` insert, no `workspace_kind` check); `apps/web/src/features/test-sandbox/server.ts:246` (`createSandboxForUser`)
 **Found:** 2026-12-07 by /audit (scope: Test Sandbox; lens: all)
 **Why it matters:** Entering a sandbox as qa-admin at 04:32:10 UTC wrote "New organization created: Calm Haven (Sandbox) was just created." to qa-gridmaster and the owner's Gridmaster account. Enter, Reset and each new session's Enter clone a new row, so production Gridmasters get one alert per sandbox, for organizations the portal hides (dashboard and manage route filter `workspace_kind = 'real'`) and that are gone after Exit (the alert's `orgId` then names nothing). Locally 2,138 such alerts exist and the portal bell reads "Alerts (1992 new)", which buries real lifecycle alerts (archive, suspend, trial).
 **Suggested fix:** In a forward migration, return early from `notify_gridmasters_of_org_event` when `NEW.workspace_kind = 'sandbox'`, and delete existing `org_created` alerts whose `metadata->>'orgId'` is a sandbox or no longer exists.
-**Resolution:**
+**Resolution:** Fixed on fix/gridmaster-sandbox-p3 (2026-12-08). Migration 165 recreates `trg_notify_gridmasters_of_org_event` with `WHEN (NEW.workspace_kind = 'real')`, so a sandbox clone alerts nobody (Gridmasters, or the clone's own Super Admins), and deletes the `org_created` platform alerts already written for a sandbox, kept or gone (a `sandbox-` slug whose organization no longer exists). Rolled back locally it removed about 2,200 of 4,222. `migration-165-gridmaster-alerts-and-permission-actor.integration.test.ts` covers both.
 
-### F-265 [P3] open - The Gridmaster dashboard's activity and compliance counts stop at the newest 1,000 audit rows
+### F-265 [P3] fixed - The Gridmaster dashboard's activity and compliance counts stop at the newest 1,000 audit rows
 
 **File:** `apps/web/src/app/api/gridmaster/_lib/oversight.ts:287-295` (`.limit(1000)` on 30 days of `audit_log`), used at `:360-381` (Last 24h, Last 7 days, by type, busiest organizations), `:472` (each organization's last publish and settings change), `:554` (force logouts), `:742-743` (GDPR and account-deletion events)
 **Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
 **Why it matters:** The dashboard showed "1000 Last 7 days" while `audit_log` held 2,691 rows for 7 days (7,183 for 30). The type breakdown sums to 1,000 and shifts as new rows push old ones out (Security went 418 to 416 after two impersonation rows). In production any busy month undercounts activity, can report an organization's last publish as older than it is, and drops GDPR, deletion and force-logout events past the cutoff from Compliance.
 **Suggested fix:** Count per window and action with `count: "exact", head: true` queries or one SQL aggregate (RPC) instead of filtering a capped row list; read the last publish per organization with its own query.
-**Resolution:**
+**Resolution:** Fixed on fix/gridmaster-sandbox-p3 (2026-12-08). `loadOversightFactsUncached` pages through every `audit_log` row of the 30-day window with `selectAllPages`, as it does for the other tables, then sorts newest first for the lists that take the latest 25. `oversight.test.ts` reads 1,202 rows through a mock whose `limit` now truncates, and checks the 7-day count, an organization's last publish behind 1,200 newer rows, and a GDPR event past them; it fails on the old query.
 
-### F-266 [P3] open - Gridmaster Recent Activity shows every permission edit as "Unknown changed X from Admin → Admin"
+### F-266 [P3] fixed - Gridmaster Recent Activity shows every permission edit as "Unknown changed X from Admin → Admin"
 
 **File:** `supabase/migrations/002_functions_triggers.sql:446` (`log_permission_change` records `auth.uid()`); `apps/web/src/app/api/organizations/access/route.ts:354` and `apps/web/src/features/mobile/server/routes/person-permissions.ts:95` (service-client updates, so `auth.uid()` is NULL); `apps/web/src/components/gridmaster/GridmasterDashboard.tsx:149-171` (renders every row as a role change; `get_audit_log` doesn't return `change_type`)
 **Found:** 2026-12-07 by /audit (scope: Gridmaster portal; lens: all)
 **Why it matters:** All six local `role_change_log` rows are `permission_change` with `changed_by_id` NULL, and the dashboard lists them as "Unknown changed qa-admin@dubgrid.test from Admin → Admin". The platform's role and permission ledger loses who granted Admin permissions, and the line reads as a no-op role change. The organization's own `audit_log` entry from the route does name the actor.
 **Suggested fix:** Have the routes record the actor (call an RPC that takes `p_changed_by_id`, as `change_user_role` does, or set it in the same transaction), and return `change_type` from `get_audit_log` so the row reads "X changed Y's permissions".
-**Resolution:**
+**Resolution:** Fixed on fix/gridmaster-sandbox-p3 (2026-12-08). Migration 165 adds `update_member_admin_permissions` (service role only), which names the actor for the transaction, and `log_permission_change` records `COALESCE(auth.uid(), app.permission_changed_by)`. The web access route and the phone's permissions route save through it. `get_audit_log` returns `change_type`, and the dashboard reads a permission change as "X changed Y's permissions". Rows already written keep their missing actor. Covered by the live migration test and both route tests.
 
-### F-267 [P3] open - Sandbox Exit and Reset discard a sandbox open in another window or device without asking
+### F-267 [P3] fixed - Sandbox Exit and Reset discard a sandbox open in another window or device without asking
 
 **File:** `apps/web/src/app/api/test-sandbox/route.ts:77, 143-160`; `apps/web/src/features/test-sandbox/server.ts:385-405` (`deleteSandboxForUser` deletes every sandbox the person owns, in any session)
 **Found:** 2026-12-07 by /audit (scope: Test Sandbox; lens: all)
 **Why it matters:** F-219's follow-up (migration 136) stopped sign-in from deleting a sandbox still open in another session, and Enter now answers 409 `SANDBOX_OPEN_ELSEWHERE` before replacing one. Exit, Reset, and an Enter that finds this session's sandbox cloned from another organization still delete every sandbox the person owns, so Reset in one window silently ends the work in the other, which then gets `SANDBOX_ENDED`. Traced in code; not run with two live sessions.
 **Suggested fix:** Scope Exit and Reset to this session's sandbox plus ended-session ones (`delete_ended_session_sandboxes`), or give them the same 409 confirmation Enter has.
-**Resolution:**
+**Resolution:** Fixed on fix/gridmaster-sandbox-p3 (2026-12-08). A person holds one live sandbox at a time (`organizations_one_active_sandbox_per_user`), so Reset and the re-clone only ever reach this session's own sandbox. Exit was the real path: the web runs it at sign-in after a second factor and on an organization switch, and it deleted a sandbox open on another device. Exit now calls `deleteSessionSandboxes`, which removes this session's sandbox and, through `delete_ended_session_sandboxes`, any whose session has ended; one open in a live session stays. `route.test.ts` checks the session scope.
 
-### F-268 [P3] open - The phone's Swap sheet gives an overnight shift's hours without its days, twice
+### F-268 [P3] fixed - The phone's Swap sheet gives an overnight shift's hours without its days, twice
 
 **File:** `apps/mobile/src/features/schedule/screens/ShiftDetailScreen.tsx:2504-2512` (`SwapSummaryCard`: `getScheduleEntrySegmentTimeRange(primarySegment)` and `getScheduleEntryTimeRange(entry)` without the date or `namesDays`), plus the title from `getActionSegmentLabel`
 **Found:** 2026-12-07 by /audit (scope: mobile, iOS Simulator; lens: all)
 **Why it matters:** Times shown to people name both days when a shift crosses midnight. On the iPhone 17 simulator as qa-staff, Wed Dec 9's Evening Shift reads "Wed 3:30 PM - Thu 12:00 AM" on the shift card, but the Swap sheet's "Your shift" reads "Evening Shift · 3:30 PM - 12:00 AM" and "Skilled Nursing · 3:30 PM - 12:00 AM". "You give" and "You get" use the same card.
 **Suggested fix:** Pass `entry.date` to `getScheduleEntrySegmentTimeRange` and `namesDays: true` to `getScheduleEntryTimeRange` in `SwapSummaryCard`, and drop the time from one of the two lines.
-**Resolution:**
+**Resolution:** Fixed on fix/gridmaster-sandbox-p3 (2026-12-08). `SwapSummaryCard` reads `getSwapSummaryText`: the title is the shift's name and the line under it gives the focus area and the hours once, naming both days ("Skilled Nursing · Wed 3:30 PM - Thu 12:00 AM"). `shiftDetailHelpers.test.ts` covers an overnight and a split day. Not run on a simulator.

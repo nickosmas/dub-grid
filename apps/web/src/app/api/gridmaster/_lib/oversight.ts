@@ -284,15 +284,16 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
       "mobile_device_tokens",
       "user_id, org_id, platform, last_seen_at, disabled_at, created_at",
     ),
-    serviceClient
-      .from("audit_log")
-      .select(
-        "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, created_at, impersonation_session_id",
-      )
-      .gte("created_at", thirtyDaysAgo)
-      .order("created_at", { ascending: false })
-      .limit(1000)
-      .then(toRows),
+    // Every row in the window, not the newest 1,000: the counts, each
+    // organization's last publish and the compliance lists read them (F-265).
+    selectAllPages(() =>
+      serviceClient
+        .from("audit_log")
+        .select(
+          "id, org_id, actor_id, actor_email, action, resource_type, resource_id, details, created_at, impersonation_session_id",
+        )
+        .gte("created_at", thirtyDaysAgo),
+    ).then(newestFirst),
     serviceClient
       .from("impersonation_sessions")
       .select(
@@ -798,6 +799,10 @@ async function selectAllPages(buildQuery: () => any): Promise<Row[]> {
     if (page.length < OVERSIGHT_PAGE_SIZE || typeof query.range !== "function") break;
   }
   return rows;
+}
+
+function newestFirst(rows: Row[]): Row[] {
+  return rows.sort((left, right) => dateMs(right.created_at) - dateMs(left.created_at));
 }
 
 async function selectRows(client: QueryClient, table: string, columns: string): Promise<Row[]> {

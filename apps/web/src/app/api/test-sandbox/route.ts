@@ -14,6 +14,7 @@ import {
 import {
   createSandboxForUser,
   deleteSandboxForUser,
+  deleteSessionSandboxes,
   findActiveSandboxForUser,
   findSandboxFromOtherSession,
 } from "@/features/test-sandbox/server";
@@ -71,12 +72,12 @@ export async function POST(req: NextRequest) {
 
   try {
     if (parsed.data.action === "exit") {
-      // Delete every sandbox owned by this user. Don't rely on the cookie
-      // — if the cookie's stale or missing we still want a clean exit so
-      // orphans can't get re-attached on the next Enter.
-      await deleteSandboxForUser({
+      // By session, not by cookie: a stale or missing cookie still exits
+      // cleanly, and a sandbox open on another device stays.
+      await deleteSessionSandboxes({
         serviceClient,
         actor: auth.user,
+        sessionId: auth.sessionId,
       });
       const response = NextResponse.json({ success: true });
       response.cookies.set(SANDBOX_COOKIE_NAME, "", { path: "/", maxAge: 0 });
