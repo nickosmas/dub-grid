@@ -268,3 +268,59 @@ describe("loginMobileUser read order", () => {
     });
   });
 });
+
+describe("loginMobileUser trial start", () => {
+  const lookup = (trial: { subscriptionStatus: string; trialEndsAt: string | null }) =>
+    Promise.resolve({
+      id: ORG_B,
+      name: "Beta Clinic",
+      slug: "beta",
+      suspendedAt: null,
+      billingPolicyOverrides: {},
+      billingPausedAt: null,
+      paymentGraceStartedAt: null,
+      ...trial,
+    } as never);
+
+  function superAdminSessionClient() {
+    const built = buildSessionClient(ORG_B, true);
+    const memberships = built.rpc.getMockImplementation()!;
+    built.rpc.mockImplementation((async (name: string) => {
+      const result = await memberships(name);
+      if (name !== "get_my_organizations") return result;
+      return {
+        ...result,
+        data: (result.data as Array<Record<string, unknown>>).map((row) => ({
+          ...row,
+          org_role: "super_admin",
+        })),
+      };
+    }) as never);
+    return built;
+  }
+
+  it("starts the trial on a Super Admin's sign-in when it hasn't started", async () => {
+    const { client, rpc } = superAdminSessionClient();
+
+    await loginMobileUser(buildServiceClient(), client, LOGIN_INPUT, {
+      organization: lookup({ subscriptionStatus: "trialing", trialEndsAt: null }),
+    });
+
+    expect(rpc).toHaveBeenCalledWith("start_trial_for_org", { p_org_id: ORG_B });
+  });
+
+  it("asks nothing once the trial has started or the organization pays", async () => {
+    for (const trial of [
+      { subscriptionStatus: "trialing", trialEndsAt: "2026-12-20T00:00:00.000Z" },
+      { subscriptionStatus: "active", trialEndsAt: null },
+    ]) {
+      const { client, rpc } = superAdminSessionClient();
+
+      await loginMobileUser(buildServiceClient(), client, LOGIN_INPUT, {
+        organization: lookup(trial),
+      });
+
+      expect(rpc).not.toHaveBeenCalledWith("start_trial_for_org", expect.anything());
+    }
+  });
+});
