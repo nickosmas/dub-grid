@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const validateCsrfOrigin = vi.fn();
+const billingOff = vi.fn();
+vi.mock("@/lib/billing-policy", () => ({
+  refuseWhileBillingOff: () => billingOff(),
+}));
 const requireOrgPermissions = vi.fn();
 const syncCheckoutSessionToDb = vi.fn();
 
@@ -48,6 +52,7 @@ function makeRequest(body: unknown, options?: { sandbox?: boolean }) {
 describe("POST /api/stripe/checkout-complete", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    billingOff.mockResolvedValue(null);
     validateCsrfOrigin.mockReturnValue(null);
     requireOrgPermissions.mockResolvedValue({
       actor: { id: "user-1", email: "owner@example.com" },
@@ -90,6 +95,17 @@ describe("POST /api/stripe/checkout-complete", () => {
       },
     );
     await expect(response.json()).resolves.toEqual({ success: true });
+  });
+
+  it("refuses while billing is off for the platform", async () => {
+    billingOff.mockResolvedValueOnce(
+      NextResponse.json({ error: "Billing is turned off." }, { status: 503 }),
+    );
+
+    const response = await POST(makeRequest({ orgId: ORG_ID, sessionId: "cs_test_123" }));
+
+    expect(response.status).toBe(503);
+    expect(syncCheckoutSessionToDb).not.toHaveBeenCalled();
   });
 
   it("refuses a sandboxed caller the way its sibling routes do", async () => {

@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import {
   BILLING_ACCESS_SELECT,
   BILLING_POLICY_OVERRIDE_SELECT,
@@ -23,7 +24,7 @@ export { BILLING_ACCESS_SELECT, BILLING_POLICY_OVERRIDE_SELECT };
 export const ORG_ACCESS_SELECT = `suspended_at, archived_at, subscription_status, trial_ends_at, ${BILLING_ACCESS_SELECT}`;
 
 const PLATFORM_SELECT =
-  "default_trial_days, trial_grace_days, trial_reminder_days, payment_grace_days, updated_at";
+  "default_trial_days, trial_grace_days, trial_reminder_days, payment_grace_days, billing_off_since, updated_at";
 
 // The proxy and every route read the policy on each request. It is one row a
 // Gridmaster changes rarely, so each process keeps it for a minute and reads
@@ -32,6 +33,9 @@ const PLATFORM_SELECT =
 // saving process forgets it at once; others take up to a minute.
 const MEMO_MS = 60_000;
 let memo: { policy: BillingPolicy; expiresAt: number } | null = null;
+// Outlives the memo so a failed read can fall back to it instead of the
+// defaults, which would turn billing back on while it is off.
+let lastRead: BillingPolicy | null = null;
 let inFlight: Promise<BillingPolicy> | null = null;
 
 function isNumber(value: unknown): value is number {
@@ -53,6 +57,7 @@ function policyFromRow(row: Record<string, unknown> | null): BillingPolicy {
     paymentGraceDays: isNumber(row.payment_grace_days)
       ? row.payment_grace_days
       : DEFAULT_BILLING_POLICY.paymentGraceDays,
+    billingOffSince: typeof row.billing_off_since === "string" ? row.billing_off_since : null,
   };
 }
 
@@ -67,20 +72,22 @@ async function readPlatformPolicy(client: QueryClient): Promise<BillingPolicy> {
 }
 
 /**
- * The platform's billing defaults. Fails closed to the built-in defaults: a
- * database blip must never silently lengthen or shorten a grace period, and
- * the fallback is not kept, so the next read retries.
+ * The platform's billing defaults. A failed read reuses the last policy this
+ * process read, else the built-in defaults: a database blip must never
+ * silently change a grace period or turn billing back on. The fallback is not
+ * memoized, so the next read retries.
  */
 export async function getPlatformBillingPolicy(client: QueryClient): Promise<BillingPolicy> {
   if (memo && memo.expiresAt > Date.now()) return memo.policy;
   inFlight ??= readPlatformPolicy(client)
     .then((policy) => {
       memo = { policy, expiresAt: Date.now() + MEMO_MS };
+      lastRead = policy;
       return policy;
     })
     .catch((error: unknown) => {
       Sentry.captureException(error, { extra: { context: "platform-billing-policy-read" } });
-      return DEFAULT_BILLING_POLICY;
+      return lastRead ?? DEFAULT_BILLING_POLICY;
     })
     .finally(() => {
       inFlight = null;
@@ -168,5 +175,20 @@ export async function invalidatePlatformBillingPolicyCache(): Promise<void> {
 /** Test seam: forgets the per-process memo. */
 export function resetBillingPolicyMemoForTests(): void {
   memo = null;
+  lastRead = null;
   inFlight = null;
+}
+
+/** Whether billing is off for the whole platform. */
+export async function isPlatformBillingOff(client: QueryClient): Promise<boolean> {
+  return Boolean((await getPlatformBillingPolicy(client)).billingOffSince);
+}
+
+/**
+ * Checkout and the billing portal refuse while billing is off, so nobody can
+ * start paying for something the platform isn't charging for.
+ */
+export async function refuseWhileBillingOff(client: QueryClient): Promise<NextResponse | null> {
+  if (!(await isPlatformBillingOff(client))) return null;
+  return NextResponse.json({ error: "Billing is turned off." }, { status: 503 });
 }

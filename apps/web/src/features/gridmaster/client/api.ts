@@ -587,7 +587,8 @@ export function fetchGridmasterOrgSeatHistory(
 
 export type GridmasterBillingPolicyInput =
   | { scope: "platform"; values: BillingPolicy; expectedUpdatedAt: string }
-  | { scope: "organization"; orgId: string; overrides: BillingPolicyOverrides };
+  | { scope: "organization"; orgId: string; overrides: BillingPolicyOverrides }
+  | { scope: "billing"; off: boolean; reason: string };
 
 export function updateGridmasterBillingPolicy(
   input: GridmasterBillingPolicyInput,

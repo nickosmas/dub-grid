@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:d9a01066161881090d7b0bf7c1b02d4c35e4ba6e9f06024fba51a5fc3dd8ee73",
+  "sourceDigest": "sha256:ea120b07775840cf2f346052d24e82e4051e4acda4dd249d96058eeaef254773",
   "webRoutes": [
     {
       "id": "web:/",
@@ -793,7 +793,7 @@
       "defaultLabel": "Subscription",
       "route": "/settings?section=org-billing",
       "accessPredicates": [
-        "perms.isSuperAdmin || perms.isGridmaster"
+        "(perms.isSuperAdmin || perms.isGridmaster) && !perms.billingOff"
       ],
       "descriptorSource": {
         "path": "apps/web/src/components/settings/nav-config.tsx"
@@ -5670,6 +5670,16 @@
       "sha256": "ab1dbb0a503d212c559460761560ff0a6f1d016e700586265b5a7edb4859461f",
       "source": {
         "path": "supabase/migrations/161_day_staffing_needs.sql"
+      }
+    },
+    {
+      "id": "migration:162_platform_billing_off.sql",
+      "version": "162",
+      "name": "platform_billing_off",
+      "file": "162_platform_billing_off.sql",
+      "sha256": "a9b640f95ab79128c4b6e03919560aec6f8db673c99da8edbedf8b4a59a2c2ab",
+      "source": {
+        "path": "supabase/migrations/162_platform_billing_off.sql"
       }
     }
   ],

@@ -99,7 +99,14 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json(
     mobileOrgStatusResponseSchema.parse({
-      state: canViewAccessDetails ? billingAccess.state : available ? "active" : "unavailable",
+      // Installed apps don't know `billing_off`; to them it reads as open.
+      state: canViewAccessDetails
+        ? billingAccess.state === "billing_off"
+          ? "active"
+          : billingAccess.state
+        : available
+          ? "active"
+          : "unavailable",
       isLocked: billingAccess.isLocked,
       trialGraceEndsAt: canViewAccessDetails ? billingAccess.trialGraceEndsAt : null,
       orgRole: orgRole === "super_admin" || orgRole === "admin" ? orgRole : "user",
