@@ -50,6 +50,11 @@ vi.mock("@react-email/components", () => ({
   render: vi.fn(async () => "<html>trial</html>"),
 }));
 
+const billingOff = vi.fn();
+vi.mock("@/lib/billing-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/billing-policy")>()),
+  isPlatformBillingOff: () => billingOff(),
+}));
 vi.mock("@/lib/logger", () => ({ default: { error: vi.fn() } }));
 vi.mock("@/lib/sentry", () => ({ captureException: vi.fn() }));
 
@@ -107,6 +112,7 @@ describe("GET /api/trial-welcome", () => {
     orgResult = { data: null, error: null };
     claimResult = { data: { id: "org" }, error: null };
     maybeSingleCalls = 0;
+    billingOff.mockResolvedValue(false);
     requireAuthenticatedUserWithClaims.mockResolvedValue(superAdminAuth());
     serviceFrom.mockImplementation(() => makeQuery());
     allowLiveSuperAdmin();
@@ -131,6 +137,24 @@ describe("GET /api/trial-welcome", () => {
       trialEndsAt: "2026-06-05T00:00:00Z",
       trialGraceDays: 3,
     });
+  });
+
+  it("shows no welcome and sends no email while billing is off", async () => {
+    billingOff.mockResolvedValue(true);
+    orgResult = {
+      data: {
+        name: "Acme",
+        subscription_status: "trialing",
+        trial_ends_at: "2026-06-05T00:00:00Z",
+        trial_welcome_email_sent_at: null,
+        trial_welcome_seen_at: null,
+      },
+      error: null,
+    };
+
+    const res = await GET(request());
+    await expect(res.json()).resolves.toMatchObject({ shouldShowWelcome: false });
+    expect(sendResendEmail).not.toHaveBeenCalled();
   });
 
   it("hides the welcome once it has been dismissed", async () => {

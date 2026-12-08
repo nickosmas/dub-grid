@@ -1,9 +1,9 @@
 // @vitest-environment node
 
 /**
- * Migration 163 (F-253): publishing never rewrites a day before today. A
+ * Migration 164 (F-253): publishing never rewrites a day before today. A
  * draft left on a past day (written while the day was ahead) is discarded,
- * not published, and a wholly past period is refused. Each case runs 163
+ * not published, and a wholly past period is refused. Each case runs 164
  * from its file inside BEGIN/ROLLBACK against the seeded local database.
  *
  * Skipped when the local Postgres is unreachable (CI without Supabase).
@@ -36,7 +36,7 @@ async function probeDb(): Promise<boolean> {
 
 const reachable = await probeDb();
 
-const MIGRATION = readFileSync(migrationPath("163_publish_never_rewrites_past_days.sql"), "utf8");
+const MIGRATION = readFileSync(migrationPath("164_publish_never_rewrites_past_days.sql"), "utf8");
 
 let db: Client;
 let orgId: string;
@@ -44,7 +44,7 @@ let actorId: string;
 let today: string;
 let cellId: string;
 
-describe.skipIf(!reachable)("163 publishing never rewrites a day before today", () => {
+describe.skipIf(!reachable)("164 publishing never rewrites a day before today", () => {
   beforeAll(async () => {
     db = new Client(DB_CONFIG);
     await db.connect();

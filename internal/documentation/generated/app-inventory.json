@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:94ac3d28fccf97ce0a62bed92757dafdeec0c4712d6a47aa5c1bdedf6dd5d514",
+  "sourceDigest": "sha256:92df24d2d9fa17c27bfe1a54edf0096404881809c294c318588ec337d777ca86",
   "webRoutes": [
     {
       "id": "web:/",
@@ -793,7 +793,7 @@
       "defaultLabel": "Subscription",
       "route": "/settings?section=org-billing",
       "accessPredicates": [
-        "perms.isSuperAdmin || perms.isGridmaster"
+        "(perms.isSuperAdmin || perms.isGridmaster) && !perms.billingOff"
       ],
       "descriptorSource": {
         "path": "apps/web/src/components/settings/nav-config.tsx"
@@ -5673,23 +5673,33 @@
       }
     },
     {
-      "id": "migration:162_requests_use_org_today.sql",
+      "id": "migration:162_platform_billing_off.sql",
       "version": "162",
-      "name": "requests_use_org_today",
-      "file": "162_requests_use_org_today.sql",
-      "sha256": "d65eff521bf54ec77ce0b716f71dc1b6bfce7dc85f5d5b10b0532799cfc6a2c6",
+      "name": "platform_billing_off",
+      "file": "162_platform_billing_off.sql",
+      "sha256": "26728ee0143e80dcd55ea61f2d9a1d524c492684adf83eead9941b908ef55f6d",
       "source": {
-        "path": "supabase/migrations/162_requests_use_org_today.sql"
+        "path": "supabase/migrations/162_platform_billing_off.sql"
       }
     },
     {
-      "id": "migration:163_publish_never_rewrites_past_days.sql",
+      "id": "migration:163_requests_use_org_today.sql",
       "version": "163",
+      "name": "requests_use_org_today",
+      "file": "163_requests_use_org_today.sql",
+      "sha256": "d65eff521bf54ec77ce0b716f71dc1b6bfce7dc85f5d5b10b0532799cfc6a2c6",
+      "source": {
+        "path": "supabase/migrations/163_requests_use_org_today.sql"
+      }
+    },
+    {
+      "id": "migration:164_publish_never_rewrites_past_days.sql",
+      "version": "164",
       "name": "publish_never_rewrites_past_days",
-      "file": "163_publish_never_rewrites_past_days.sql",
+      "file": "164_publish_never_rewrites_past_days.sql",
       "sha256": "f365571fe5757a471b8ae3d6a5b26e0b27793b6c39828d338641a777a7a083b7",
       "source": {
-        "path": "supabase/migrations/163_publish_never_rewrites_past_days.sql"
+        "path": "supabase/migrations/164_publish_never_rewrites_past_days.sql"
       }
     }
   ],

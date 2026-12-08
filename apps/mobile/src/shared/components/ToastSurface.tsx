@@ -1,7 +1,7 @@
 import { TOAST_ICON_FILL } from "@dubgrid/design-tokens";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useEffect, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { hapticNotify } from "../lib/haptics";
 import { useMobileColors } from "../providers/ThemeModeProvider";
@@ -29,6 +29,7 @@ export function ToastSurface({
   title,
   message,
   isOfflineNotice = false,
+  action,
   onDismiss,
 }: ToastSurfaceProps) {
   const mobileColors = useMobileColors();
@@ -44,6 +45,12 @@ export function ToastSurface({
   useEffect(() => {
     if (tone !== "info") hapticNotify(tone);
   }, [tone]);
+
+  // Android reads the polite live region below; iOS VoiceOver needs telling.
+  const announcement = [title, message].filter(Boolean).join(". ");
+  useEffect(() => {
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
 
   const content = (
     <>
@@ -63,6 +70,18 @@ export function ToastSurface({
           {message}
         </Text>
       </View>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={action.onPress}
+          style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+        >
+          <Text fit="compact" numberOfLines={1} style={styles.actionLabel}>
+            {action.label}
+          </Text>
+        </Pressable>
+      ) : null}
     </>
   );
   const shape = [styles.toast, isTwoLine ? styles.box : styles.capsule];
@@ -130,5 +149,19 @@ const createStyles = (mobileColors: MobileColors, insetLeft: number, insetRight:
     message: {
       ...mobileText.meta,
       color: mobileColors.textSecondary,
+    },
+    action: {
+      minHeight: 30,
+      justifyContent: "center",
+      paddingHorizontal: mobileSpace.md,
+      borderRadius: 999,
+      backgroundColor: mobileColors.surfaceMuted,
+    },
+    actionPressed: {
+      opacity: 0.6,
+    },
+    actionLabel: {
+      ...mobileText.bodyStrong,
+      color: mobileColors.brand,
     },
   });

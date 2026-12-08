@@ -18,7 +18,7 @@ path is an edit for tomorrow left unpublished overnight.
 
 ## The fix
 
-- Migration 163: `publish_schedule` refuses a period that has wholly passed
+- Migration 164: `publish_schedule` refuses a period that has wholly passed
   and, for one that starts before today, discards the drafts on the days
   before today (cells, notes and added open shifts, through
   `discard_schedule_drafts`) and publishes from today on.
@@ -32,7 +32,7 @@ path is an edit for tomorrow left unpublished overnight.
 
 ## Verify
 
-- `migration-163-publish-never-rewrites-past-days.integration.test.ts`: a
+- `migration-164-publish-never-rewrites-past-days.integration.test.ts`: a
   wholly past period is refused; a past draft is discarded, its published day
   stays as it was, and the publish starts today.
 - `route.test.ts` for the publish route: 409 for a past period; a partly past

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { describeShiftChange, type ShiftChangeShiftInput } from "@dubgrid/schedule-core";
 import { createReactNativeModule } from "../../../test/native";
@@ -6,10 +6,9 @@ import { createReactNativeModule } from "../../../test/native";
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
 let ShiftChangeCard: (typeof import("./ShiftChangeView"))["ShiftChangeCard"];
-let ShiftChangeButton: (typeof import("./ShiftChangeView"))["ShiftChangeButton"];
 
 beforeAll(async () => {
-  ({ ShiftChangeCard, ShiftChangeButton } = await import("./ShiftChangeView"));
+  ({ ShiftChangeCard } = await import("./ShiftChangeView"));
 });
 
 function shift(overrides: Partial<ShiftChangeShiftInput> = {}): ShiftChangeShiftInput {
@@ -28,13 +27,13 @@ function shift(overrides: Partial<ShiftChangeShiftInput> = {}): ShiftChangeShift
 const evening = shift({ key: "2:10", shiftName: "Evening Shift", start: "15:00", end: "23:00" });
 
 describe("ShiftChangeCard (46d)", () => {
-  it("shows Before and After with every field and marks a whole-day change", () => {
+  it("shows Before and After with every field and marks what changed", () => {
     const change = describeShiftChange(
       { items: [shift(), evening] },
       { items: [shift({ end: "11:00" })] },
       { date: "2026-10-22" },
     );
-    render(<ShiftChangeCard change={change} showDayBar />);
+    render(<ShiftChangeCard change={change} />);
 
     expect(screen.getByText("BEFORE · 16 hrs")).toBeInTheDocument();
     expect(screen.getByText("AFTER · 4 hrs")).toBeInTheDocument();
@@ -64,28 +63,5 @@ describe("ShiftChangeCard (46d)", () => {
     expect(screen.queryByText("BEFORE")).not.toBeInTheDocument();
     expect(screen.queryByText("No shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Added")).not.toBeInTheDocument();
-  });
-});
-
-describe("ShiftChangeButton (46d)", () => {
-  it("offers nothing for a day that had nothing", () => {
-    const change = describeShiftChange({ items: [] }, { items: [shift()] }, { date: "2026-10-22" });
-    render(<ShiftChangeButton change={change} />);
-
-    expect(screen.queryByText("What changed")).not.toBeInTheDocument();
-  });
-
-  it("offers What changed and opens the Before and After sheet", () => {
-    const change = describeShiftChange(
-      { items: [shift()] },
-      { items: [shift({ focusAreaName: "Memory Care" })] },
-      { date: "2026-10-22" },
-    );
-    render(<ShiftChangeButton change={change} />);
-
-    expect(screen.queryByText("BEFORE")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "See what changed" }));
-    expect(screen.getByText("BEFORE")).toBeInTheDocument();
-    expect(screen.getByText("AFTER")).toBeInTheDocument();
   });
 });
