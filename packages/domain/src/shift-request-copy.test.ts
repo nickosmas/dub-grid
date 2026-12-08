@@ -4,7 +4,6 @@ import {
   describeClaimApproval,
   describeShiftRequestDeclined,
   describeCancelAwaitingRecipientCaution,
-  groupManagerQueue,
   isAwaitingRecipient,
   describeShiftRequest,
   shiftRequestViewerName,
@@ -192,26 +191,6 @@ describe("awaiting-recipient requests", () => {
     expect(describeCancelAwaitingRecipientCaution({ type: "pickup", targetName: null })).toMatch(
       /^The other person hasn't responded to this pickup yet/,
     );
-  });
-});
-
-describe("groupManagerQueue", () => {
-  it("splits the queue by what each request waits on and drops empty groups", () => {
-    const groups = groupManagerQueue([
-      { id: 1, type: "swap", status: "open", targetEmpId: "e2" },
-      { id: 2, type: "pickup", status: "open", targetEmpId: null },
-      { id: 3, type: "calloff", status: "pending_approval", targetEmpId: null },
-      { id: 4, type: "swap", status: "pending_approval", targetEmpId: "e2" },
-      { id: 5, type: "swap", status: "approved", targetEmpId: "e2" },
-    ] as const);
-    expect(
-      groups.map((group) => [group.key, group.label, group.requests.map((r) => r.id)]),
-    ).toEqual([
-      ["pending_approval", "Pending approval", [3, 4]],
-      ["pickups", "Pickups", [2]],
-      ["awaiting_recipient", "Waiting on a teammate", [1]],
-    ]);
-    expect(groupManagerQueue([])).toEqual([]);
   });
 });
 

@@ -1,0 +1,157 @@
+import type { MobileOpenShift, MobileShiftRequest } from "@dubgrid/contracts";
+import {
+  countRequestsBy,
+  filterRequests,
+  groupRequestsByShiftDay,
+  type RequestDay,
+  type RequestFilters,
+  type SectionableRequest,
+  type ShiftRequestType,
+} from "@dubgrid/domain";
+
+export type SeeAllItem =
+  | { kind: "request"; request: MobileShiftRequest }
+  | { kind: "open_shift"; openShift: MobileOpenShift };
+
+/** A See all page's item, in the shape the shared section rules read. */
+export type SeeAllRow = SectionableRequest & { item: SeeAllItem; focusAreaIds: number[] };
+
+export interface SeeAllChoice<K> {
+  key: K;
+  label: string;
+  count: number;
+}
+
+export interface SeeAllView {
+  /** Every item the filters keep, soonest shift first. */
+  matches: SeeAllRow[];
+  /** The loaded part of `matches` under its days, each counting all of `matches`. */
+  days: RequestDay<SeeAllRow>[];
+  shown: number;
+  types: SeeAllChoice<ShiftRequestType>[];
+  focusAreas: SeeAllChoice<number>[];
+  people: SeeAllChoice<string>[];
+}
+
+const TYPE_LABELS: Array<[ShiftRequestType, string]> = [
+  ["calloff", "Call-offs"],
+  ["swap", "Swaps"],
+  ["pickup", "Pickups"],
+];
+
+const isNumber = (value: number | null | undefined): value is number => typeof value === "number";
+
+/**
+ * An open shift no one asked for is a pickup on its day, with nobody on
+ * either side, so the shared filters and day groups treat it like the rest.
+ */
+export function toSeeAllRow(item: SeeAllItem): SeeAllRow {
+  if (item.kind === "open_shift") {
+    const { openShift } = item;
+    return {
+      id: openShift.id,
+      type: "pickup",
+      status: "open",
+      requesterEmpId: "",
+      requesterName: "",
+      requesterShiftDate: openShift.date,
+      targetEmpId: null,
+      targetName: null,
+      targetShiftDate: null,
+      createdAt: "",
+      item,
+      focusAreaIds: [openShift.focusAreaId],
+    };
+  }
+  const { request } = item;
+  return {
+    id: request.id,
+    type: request.type,
+    status: request.status,
+    requesterEmpId: request.requesterEmpId,
+    requesterName: request.requesterName,
+    requesterShiftDate: request.requesterShiftDate,
+    targetEmpId: request.targetEmpId,
+    targetName: request.targetName,
+    targetShiftDate: request.targetShiftDate,
+    createdAt: request.createdAt,
+    item,
+    focusAreaIds: [
+      request.requesterPresentation?.focusAreaId,
+      request.targetPresentation?.focusAreaId,
+    ].filter(isNumber),
+  };
+}
+
+const focusAreasOf = (row: SeeAllRow) => row.focusAreaIds;
+
+function choices<K>(
+  counts: Map<K, number>,
+  selected: readonly K[] | undefined,
+  labelOf: (key: K) => string | null,
+): SeeAllChoice<K>[] {
+  const keys = new Set<K>([...counts.keys(), ...(selected ?? [])]);
+  return [...keys].flatMap((key) => {
+    const label = labelOf(key);
+    return label ? [{ key, label, count: counts.get(key) ?? 0 }] : [];
+  });
+}
+
+/**
+ * A See all page: the filtered list under its days, and each filter's
+ * choices counted against the other filters, so a count says what ticking
+ * it would show.
+ */
+export function buildSeeAllView(
+  rows: readonly SeeAllRow[],
+  filters: RequestFilters,
+  shownCount: number,
+  focusAreaNames: ReadonlyMap<number, string>,
+): SeeAllView {
+  const matches = filterRequests(rows, filters, focusAreasOf);
+  const shown = matches.slice(0, shownCount);
+
+  const typeCounts = countRequestsBy(
+    filterRequests(rows, { ...filters, types: [] }, focusAreasOf),
+    (row) => [row.type],
+  );
+  const areaCounts = countRequestsBy(
+    filterRequests(rows, { ...filters, focusAreaIds: [] }, focusAreasOf),
+    focusAreasOf,
+  );
+  const peopleRows = filterRequests(rows, { ...filters, people: [] }, focusAreasOf);
+  const peopleCounts = countRequestsBy(peopleRows, (row) => [
+    row.requesterEmpId || null,
+    row.targetEmpId,
+  ]);
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    if (row.requesterEmpId) names.set(row.requesterEmpId, row.requesterName);
+    if (row.targetEmpId && row.targetName) names.set(row.targetEmpId, row.targetName);
+  }
+
+  return {
+    matches,
+    days: groupRequestsByShiftDay(shown, matches),
+    shown: shown.length,
+    types: TYPE_LABELS.flatMap(([key, label]) =>
+      typeCounts.has(key) || filters.types?.includes(key)
+        ? [{ key, label, count: typeCounts.get(key) ?? 0 }]
+        : [],
+    ),
+    focusAreas: choices(
+      areaCounts,
+      filters.focusAreaIds,
+      (id) => focusAreaNames.get(id) ?? null,
+    ).sort((a, b) => a.label.localeCompare(b.label)),
+    people: choices(peopleCounts, filters.people, (id) => names.get(id) ?? null).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    ),
+  };
+}
+
+/** How many filters are on, for the Filter button. */
+export function countActiveFilters(filters: RequestFilters): number {
+  return [filters.types, filters.focusAreaIds, filters.people].filter((list) => list?.length)
+    .length;
+}

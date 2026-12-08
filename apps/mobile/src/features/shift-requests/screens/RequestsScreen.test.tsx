@@ -42,12 +42,40 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient,
 }));
 
-vi.mock("expo-router", () => ({
-  router: { push: routerPush, setParams: vi.fn() },
-  Stack: { Screen: () => null },
-  useIsFocused: () => true,
-  useLocalSearchParams,
-}));
+// The native header's search field and bar buttons, as plain elements a test
+// can find by label and press.
+vi.mock("expo-router", async () => {
+  const React = await import("react");
+  type ButtonProps = { accessibilityLabel?: string; onPress?: () => void };
+  const Toolbar = Object.assign(
+    ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    {
+      Button: ({ accessibilityLabel, onPress }: ButtonProps) =>
+        React.createElement("button", { "aria-label": accessibilityLabel, onClick: onPress }),
+      View: ({ children }: { children?: React.ReactNode }) =>
+        React.createElement(React.Fragment, null, children),
+    },
+  );
+  const SearchBar = ({
+    placeholder,
+    onChangeText,
+  }: {
+    placeholder?: string;
+    onChangeText?: (event: { nativeEvent: { text: string } }) => void;
+  }) =>
+    React.createElement("input", {
+      "aria-label": placeholder,
+      onChange: (event: { target: { value: string } }) =>
+        onChangeText?.({ nativeEvent: { text: event.target.value } }),
+    });
+  return {
+    router: { push: routerPush, setParams: vi.fn() },
+    Stack: { Toolbar, SearchBar, Screen: () => null },
+    useIsFocused: () => true,
+    useLocalSearchParams,
+  };
+});
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
@@ -1692,5 +1720,114 @@ describe("RequestsScreen", () => {
 
     expect(screen.getByText("Saved History")).toBeInTheDocument();
     expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
+  });
+
+  describe("See all pages", () => {
+    // 20 call-offs and 10 swaps, all waiting on the manager, over three days.
+    const waiting = Array.from({ length: 30 }, (_, index) => {
+      const swap = index >= 20;
+      return {
+        id: `wait-${String(index).padStart(2, "0")}`,
+        requesterName: `Person ${String(index).padStart(2, "0")}`,
+        requesterShiftDate: `2026-04-${17 + (index % 3)}`,
+        status: "pending_approval",
+        type: swap ? "swap" : "calloff",
+        requesterShiftLabel: "Day",
+        requesterEmpId: `emp-w${index}`,
+        targetEmpId: swap ? "emp-zed" : null,
+        targetName: swap ? "Zed Ray" : null,
+        targetShiftDate: swap ? "2026-04-25" : null,
+        createdAt: `2026-04-10T00:00:${String(index).padStart(2, "0")}.000Z`,
+        requesterPresentation: { label: "Day Shift", segments: [] },
+        targetPresentation: swap ? { label: "Evening Shift", segments: [] } : null,
+      };
+    });
+    const showWaiting = () =>
+      useQuery.mockReturnValue({
+        data: { requests: waiting, openShifts: [] },
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      });
+
+    it("shows three of Needs you on the overview, then See all", () => {
+      showWaiting();
+      render(<RequestsScreen />);
+
+      expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(3);
+      // Soonest shift first: the 17th's three oldest asks.
+      expect(screen.getByText("Person 00")).toBeInTheDocument();
+      expect(screen.getByText("Person 06")).toBeInTheDocument();
+      expect(screen.queryByText("Person 09")).toBeNull();
+      expect(screen.queryByText("Person 01")).toBeNull();
+      fireEvent.click(screen.getByRole("link", { name: "See all needs you" }));
+      expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/needs-you");
+    });
+
+    it("lists a section by day, 25 at a time, with Load more", () => {
+      showWaiting();
+      render(<RequestsScreen view="needs-you" />);
+
+      expect(screen.getByText("30 · soonest shift first")).toBeInTheDocument();
+      expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
+      expect(screen.queryByText("Person 29")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      expect(screen.getByText("Person 29")).toBeInTheDocument();
+      expect(screen.queryByText(/^Showing/)).toBeNull();
+    });
+
+    it("filters by type and counts each choice against the other filters", () => {
+      showWaiting();
+      render(<RequestsScreen view="needs-you" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Filter requests" }));
+      expect(screen.getByText("Type")).toBeInTheDocument();
+      expect(screen.getByText("Call-offs")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Swaps"));
+
+      expect(screen.getByText("10 · soonest shift first")).toBeInTheDocument();
+      expect(screen.queryByText("Person 00")).toBeNull();
+      expect(screen.getByRole("button", { name: "Filter requests, 1 active" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+      expect(screen.getByText("30 · soonest shift first")).toBeInTheDocument();
+    });
+
+    it("searches people on either side", () => {
+      showWaiting();
+      render(<RequestsScreen view="needs-you" />);
+
+      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "zed" } });
+      expect(screen.getByText("10 · soonest shift first")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "nobody" } });
+      expect(screen.getByText("No requests match")).toBeInTheDocument();
+    });
+
+    it("opens the section holding a request an alert points at", () => {
+      showWaiting();
+      useLocalSearchParams.mockReturnValue({ requestId: "wait-29" });
+      render(<RequestsScreen />);
+
+      expect(routerPush).toHaveBeenCalledWith({
+        pathname: "/(tabs)/requests/needs-you",
+        params: { requestId: "wait-29" },
+      });
+    });
+
+    it("loads far enough to show the request an alert points at", () => {
+      showWaiting();
+      useLocalSearchParams.mockReturnValue({ requestId: "wait-29" });
+      render(<RequestsScreen view="needs-you" />);
+
+      expect(screen.getByText("Person 29")).toBeInTheDocument();
+    });
+
+    it("lands an old link to the approval tab on Needs you", () => {
+      showWaiting();
+      useLocalSearchParams.mockReturnValue({ tab: "approval" });
+      render(<RequestsScreen />);
+
+      expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
+    });
   });
 });

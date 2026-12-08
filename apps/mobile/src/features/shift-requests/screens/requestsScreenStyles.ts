@@ -23,6 +23,15 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     groupItems: {
       gap: mobileSpace.md,
     },
+    // A See all page's count and order, and its "Showing 25 of 1,240".
+    seeAllSummary: {
+      ...mobileText.meta,
+      color: mobileColors.textMuted,
+      paddingHorizontal: mobileSpace.lg,
+    },
+    paneSearch: {
+      paddingBottom: mobileSpace.md,
+    },
     // One inset grouped card per request: the details, the shift and the
     // actions are rows of the same card, never a box inside it.
     requestCard: IS_NATIVE_LIST
