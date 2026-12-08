@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   SESSION_PRESENCE_REFRESH_MS,
   getSessionPresenceKey,
+  loadSessionPresenceMark,
   reportSessionPresence,
+  saveSessionPresenceMark,
   shouldReportSessionPresence,
 } from "./session-presence-report";
 
@@ -82,5 +84,33 @@ describe("getSessionPresenceKey", () => {
   it("keys a token without a session id on the token itself", () => {
     const token = tokenFor({ sub: "user-1" }, "v1");
     expect(getSessionPresenceKey(token)).toBe(token);
+  });
+});
+
+describe("the presence mark across launches (F-188)", () => {
+  it("reads back the mark a landed report saved", async () => {
+    const store = new Map<string, string>();
+    const write = async (key: string, value: string) => {
+      store.set(key, value);
+    };
+    const read = async (key: string) => store.get(key) ?? null;
+
+    await saveSessionPresenceMark({ sessionKey: "a", reportedAt: 1_000 }, write);
+
+    await expect(loadSessionPresenceMark(read)).resolves.toEqual({
+      sessionKey: "a",
+      reportedAt: 1_000,
+    });
+  });
+
+  it("reads nothing from a missing, unreadable or malformed mark", async () => {
+    await expect(loadSessionPresenceMark(async () => null)).resolves.toBeNull();
+    await expect(loadSessionPresenceMark(async () => "{")).resolves.toBeNull();
+    await expect(loadSessionPresenceMark(async () => '{"sessionKey":1}')).resolves.toBeNull();
+    await expect(
+      loadSessionPresenceMark(async () => {
+        throw new Error("keychain locked");
+      }),
+    ).resolves.toBeNull();
   });
 });

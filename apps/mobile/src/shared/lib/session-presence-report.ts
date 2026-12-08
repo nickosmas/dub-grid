@@ -82,3 +82,32 @@ export function shouldReportSessionPresence(
   const age = now - last.reportedAt;
   return age < 0 || age >= SESSION_PRESENCE_REFRESH_MS;
 }
+
+const SESSION_PRESENCE_MARK_KEY = "dubgrid.session-presence-mark";
+
+/**
+ * The last report that landed, kept across launches: a cold start within half
+ * an hour of it is the same session the server already has, so it isn't
+ * posted again beside bootstrap (F-188).
+ */
+export async function loadSessionPresenceMark(
+  read: (key: string) => Promise<string | null>,
+): Promise<SessionPresenceMark | null> {
+  try {
+    const raw = await read(SESSION_PRESENCE_MARK_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SessionPresenceMark>;
+    return typeof parsed.sessionKey === "string" && typeof parsed.reportedAt === "number"
+      ? { sessionKey: parsed.sessionKey, reportedAt: parsed.reportedAt }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSessionPresenceMark(
+  mark: SessionPresenceMark,
+  write: (key: string, value: string) => Promise<void>,
+): Promise<void> {
+  await write(SESSION_PRESENCE_MARK_KEY, JSON.stringify(mark)).catch(() => undefined);
+}

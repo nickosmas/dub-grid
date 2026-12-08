@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import type { MobileNotification } from "@dubgrid/contracts";
 import { formatNotificationMetadata } from "@dubgrid/domain";
+import { shiftChangeAlertDays } from "@dubgrid/schedule-core";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -18,8 +19,10 @@ import { getScreenGutter } from "../../../shared/components/screen-layout";
 /**
  * One alert as a line about what happened (item 63): a dot while it is new,
  * the title with its time on the same line, and the message, which stops at
- * three lines. Tapping the row opens what it is about. There is nothing to
- * read, unread or archive: looking at Alerts is reading it.
+ * three lines. A shift change that carries its days shows no message: it
+ * opens to Before and After, which the line would only repeat. Tapping the
+ * row opens what it is about. There is nothing to read, unread or archive:
+ * looking at Alerts is reading it.
  */
 export function NotificationRow({
   notification,
@@ -36,6 +39,7 @@ export function NotificationRow({
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const notes = formatNotificationMetadata(notification.metadata, { audience: "org" });
+  const opensToBeforeAndAfter = shiftChangeAlertDays(notification).length > 0;
 
   return (
     <PressableRow
@@ -53,9 +57,11 @@ export function NotificationRow({
             {time}
           </Text>
         </View>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={3} style={styles.message}>
-          {notification.message}
-        </Text>
+        {opensToBeforeAndAfter ? null : (
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={3} style={styles.message}>
+            {notification.message}
+          </Text>
+        )}
         {notes.map((note) => (
           <Text key={note.label} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.note}>
             <Text style={styles.noteLabel}>{note.label}: </Text>

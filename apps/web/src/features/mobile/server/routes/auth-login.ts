@@ -10,6 +10,7 @@ import {
   loginMobileUser,
   MobileApiRequestError,
   normalizeMobileOrgSlug,
+  startMobileOrganizationLookup,
 } from "@dubgrid/mobile-api-core";
 import {
   checkRateLimit,
@@ -137,6 +138,11 @@ async function handlePOST(req: NextRequest, timer: Timer) {
     );
   }
 
+  const serviceClient = getServiceClient();
+  // Read beside the rate-limit check rather than after it; a throttled
+  // sign-in never looks at it.
+  const organization = startMobileOrganizationLookup(serviceClient, normalizedOrgSlug);
+
   const sourceIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const [emailHash, sourceHash] = await Promise.all([
     hashIdentifier(parsed.data.email),
@@ -182,7 +188,6 @@ async function handlePOST(req: NextRequest, timer: Timer) {
   }
   after(() => checkRateLimit(loginSurgeLimiter, "login:global"));
 
-  const serviceClient = getServiceClient();
   const supabaseUrl = getSupabaseUrl();
   const anonKey = getSupabasePublishableKey();
   if (!supabaseUrl || !anonKey) {
@@ -197,7 +202,10 @@ async function handlePOST(req: NextRequest, timer: Timer) {
         serviceClient,
         sessionClient,
         { ...parsed.data, orgSlug: normalizedOrgSlug },
-        { loadPlatformBillingPolicy: () => getPlatformBillingPolicy(serviceClient) },
+        {
+          loadPlatformBillingPolicy: () => getPlatformBillingPolicy(serviceClient),
+          organization,
+        },
       ),
     );
 

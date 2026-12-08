@@ -8,6 +8,7 @@ import {
   getScheduleEntryTimeRange,
   getScheduleEntryTitle,
   scheduleChangeKind,
+  type ShiftChange,
 } from "@dubgrid/schedule-core";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
@@ -23,14 +24,46 @@ import {
 import { useScheduleChanges } from "../lib/useScheduleChanges";
 import { ShiftChangeCard } from "./ShiftChangeView";
 
+function DayTile({ date }: { date: string }) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(date);
+  return (
+    <View style={styles.dateTile}>
+      <Text fit="fixed" style={styles.dateWeekday}>
+        {weekdayLabel}
+      </Text>
+      <Text fit="fixed" style={styles.dateDay}>
+        {dayLabel}
+      </Text>
+    </View>
+  );
+}
+
+/** One changed day's Before and After beside its date, as What changed and a shift change alert show it. */
+export function ShiftChangeDay({ date, change }: { date: string; change: ShiftChange }) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <View style={styles.day}>
+      <DayTile date={date} />
+      <View style={styles.dayBody}>
+        <ShiftChangeCard change={change} />
+      </View>
+    </View>
+  );
+}
+
 /** One changed day: its Before and After, or only what happened when the organization hides what it was. */
 function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const kind = scheduleChangeKind(entry.change);
-  const { weekdayLabel, dayLabel } = getCompactScheduleDateParts(entry.date);
   const time = getScheduleEntryTimeRange(entry);
   const shiftChange = entry.change?.shiftChange ?? null;
+  if (shiftChange && shiftChange.kind !== "none") {
+    return <ShiftChangeDay change={shiftChange} date={entry.date} />;
+  }
   const word =
     kind === "added"
       ? { text: "Added", color: mobileColors.successText }
@@ -40,28 +73,17 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
 
   return (
     <View style={styles.day}>
-      <View style={styles.dateTile}>
-        <Text fit="fixed" style={styles.dateWeekday}>
-          {weekdayLabel}
-        </Text>
-        <Text fit="fixed" style={styles.dateDay}>
-          {dayLabel}
-        </Text>
-      </View>
+      <DayTile date={entry.date} />
       <View style={styles.dayBody}>
-        {shiftChange && shiftChange.kind !== "none" ? (
-          <ShiftChangeCard change={shiftChange} />
-        ) : (
-          <View style={styles.hidden}>
-            <View style={styles.titleRow}>
-              <Text style={styles.dayTitle}>{getScheduleEntryTitle(entry)}</Text>
-              <Text style={[styles.word, { color: word.color }]}>{word.text}</Text>
-            </View>
-            {time ? (
-              <Text style={[styles.time, kind === "removed" && styles.struck]}>{time}</Text>
-            ) : null}
+        <View style={styles.hidden}>
+          <View style={styles.titleRow}>
+            <Text style={styles.dayTitle}>{getScheduleEntryTitle(entry)}</Text>
+            <Text style={[styles.word, { color: word.color }]}>{word.text}</Text>
           </View>
-        )}
+          {time ? (
+            <Text style={[styles.time, kind === "removed" && styles.struck]}>{time}</Text>
+          ) : null}
+        </View>
       </View>
     </View>
   );

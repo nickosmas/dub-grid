@@ -11,9 +11,12 @@ import type { Session } from "@supabase/supabase-js";
 import { authEntryRecorder } from "../../features/auth/lib/auth-entry-measurement";
 import { getMobileAuthIdentity, isSameMobileAuthIdentity } from "../lib/access-token";
 import { registerMobileSessionPresence } from "../lib/api";
+import { getStoredValue, setStoredValue } from "../lib/local-storage";
 import {
   getSessionPresenceKey,
+  loadSessionPresenceMark,
   reportSessionPresence,
+  saveSessionPresenceMark,
   shouldReportSessionPresence,
   type SessionPresenceMark,
 } from "../lib/session-presence-report";
@@ -99,6 +102,9 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
     let restoreInFlight: Promise<void> | null = null;
     let cancelRestore: (() => void) | null = null;
     let committedIdentity = getMobileAuthIdentity(null);
+    const presenceMarkLoaded = loadSessionPresenceMark(getStoredValue).then((mark) => {
+      lastPresenceRef.current ??= mark;
+    });
 
     // Settles even when storage or the provider never answers, so leaving is
     // always possible.
@@ -143,21 +149,28 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
         const token = session.access_token;
         lastTrackedAccessTokenRef.current = token;
         const sessionKey = getSessionPresenceKey(token);
-        if (shouldReportSessionPresence(lastPresenceRef.current, sessionKey, Date.now())) {
+        const isCurrent = () => lastTrackedAccessTokenRef.current === token;
+        void presenceMarkLoaded.then(() => {
+          if (!isCurrent()) return;
+          if (!shouldReportSessionPresence(lastPresenceRef.current, sessionKey, Date.now())) {
+            return;
+          }
           const mark = { sessionKey, reportedAt: Date.now() };
           lastPresenceRef.current = mark;
-          const isCurrent = () => lastTrackedAccessTokenRef.current === token;
           void reportSessionPresence(token, {
             send: registerMobileSessionPresence,
             isCurrent,
           }).then((reported) => {
-            if (reported) return;
+            if (reported) {
+              void saveSessionPresenceMark(mark, setStoredValue);
+              return;
+            }
             // Forget a report that never landed, so the next appearance of
             // this token, or the session's next token, reports again.
             if (isCurrent()) lastTrackedAccessTokenRef.current = null;
             if (lastPresenceRef.current === mark) lastPresenceRef.current = null;
           });
-        }
+        });
       }
 
       setValue({
