@@ -26,7 +26,7 @@ function ChangedDay({ entry }: { entry: MobileScheduleEntry }) {
   const shiftChange = entry.change?.shiftChange ?? null;
   const word =
     kind === "added"
-      ? { text: "Added", color: "var(--dg-color-success-text)" }
+      ? { text: "New", color: "var(--dg-color-success-text)" }
       : kind === "removed"
         ? { text: "Removed", color: "var(--dg-color-danger-text)" }
         : { text: "Changed", color: "var(--dg-color-warning-text)" };

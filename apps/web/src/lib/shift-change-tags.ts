@@ -46,6 +46,8 @@ export interface ShiftTagGhost {
   item: ShiftChangeItem;
   tag: ShiftTag;
   shiftKey: string | null;
+  /** `buildShiftJobPairKey` for a shift, `absence:<id>` for an absence. */
+  pairKey: string;
 }
 
 export interface ShiftChangeTags {
@@ -67,6 +69,12 @@ export interface ResolveShiftChangeTagsInput {
   /** The highlighted publish or approval, merged across the window. */
   publishChange?: PublishChange | null;
   isPastDay?: boolean;
+  /**
+   * Whether a draft on a day that had nothing says New. The grid says it, to
+   * tell unpublished additions from edits; the shift panel doesn't, since
+   * there the person is looking at the only thing on the day.
+   */
+  draftNewOnEmptyDay?: boolean;
 }
 
 const REQUEST_TONE: Record<Exclude<ShiftTagWord, "New" | "Changed" | "Removed">, ShiftTagTone> = {
@@ -197,10 +205,20 @@ function diffSides(
     );
     const notes =
       was.mentored !== item.mentored ? [was.mentored ? "Mentored" : "Not mentored"] : [];
-    if (change.kind === "none" && notes.length === 0) return null;
+    // Two definitions can read alike, so the pair itself counts too.
+    const samePair = was.input.key === item.input.key;
+    if (change.kind === "none" && samePair && notes.length === 0) return null;
     return {
       tag: tag("Changed", source),
-      changedFrom: { item: change.kind === "none" ? null : change.before.items[0]!, notes },
+      changedFrom: {
+        item:
+          change.kind !== "none"
+            ? change.before.items[0]!
+            : samePair
+              ? null
+              : describeOne(was.input, args),
+        notes,
+      },
     };
   });
   return {
@@ -210,6 +228,7 @@ function diffSides(
       item: describeOne(before[index]!.input, args),
       tag: tag("Removed", source),
       shiftKey: shiftKeyOf(before[index]!),
+      pairKey: before[index]!.input.key,
     })),
   };
 }
@@ -223,8 +242,11 @@ function isMeaningful(change: PublishChange | null | undefined): change is Publi
 }
 
 /**
- * Where each of a source's after items sits among the current pills: by
- * lasting key, else by its place among the shifts; an absence on the absence.
+ * Where each of a source's after items sits among the current pills. An
+ * absence goes on an absence of the same scope. A shift goes on the pill with
+ * its lasting key; without one, on a pill with the same shift and job, then on
+ * the pill in its place among the shifts. A pill with a different lasting key
+ * is a different shift and never takes another's tag.
  */
 function mapToPills(sourceItems: SideItem[], pills: SideItem[]): Array<number | null> {
   const used = new Set<number>();
@@ -232,23 +254,53 @@ function mapToPills(sourceItems: SideItem[], pills: SideItem[]): Array<number | 
     side.flatMap((item, index) => (item.input.kind === "shift" ? [index] : []));
   const pillShifts = shiftOrder(pills);
   const sourceShifts = shiftOrder(sourceItems);
-  return sourceItems.map((item, index) => {
+  const free = (index: number) => !used.has(index);
+  const compatible = (item: SideItem, pill: SideItem) => {
     const key = shiftKeyOf(item);
-    let match = -1;
-    if (item.input.kind === "absence") {
-      match = pills.findIndex((pill) => pill.input.kind === "absence");
-    } else if (key) {
-      match = pills.findIndex((pill) => shiftKeyOf(pill) === key);
+    const pillKey = shiftKeyOf(pill);
+    return !key || !pillKey || key === pillKey;
+  };
+  // Exact matches first, for every item, so a guess by place never takes a
+  // pill that another item matches exactly.
+  const exact = (item: SideItem): number => {
+    const input = item.input;
+    if (input.kind === "absence") {
+      return pills.findIndex(
+        (pill, pillIndex) =>
+          free(pillIndex) && pill.input.kind === "absence" && pill.input.scope === input.scope,
+      );
     }
-    if (match === -1 && item.input.kind === "shift") {
-      const position = sourceShifts.indexOf(index);
-      const candidate = pillShifts[position];
-      if (candidate != null && (!key || !shiftKeyOf(pills[candidate]!))) match = candidate;
+    const key = shiftKeyOf(item);
+    if (key) {
+      const byKey = pills.findIndex(
+        (pill, pillIndex) => free(pillIndex) && shiftKeyOf(pill) === key,
+      );
+      if (byKey !== -1) return byKey;
     }
-    if (match === -1 || used.has(match)) return null;
+    return (
+      pillShifts.find(
+        (pillIndex) =>
+          free(pillIndex) &&
+          pills[pillIndex]!.input.key === input.key &&
+          compatible(item, pills[pillIndex]!),
+      ) ?? -1
+    );
+  };
+  const placement: Array<number | null> = sourceItems.map((item) => {
+    const match = exact(item);
+    if (match === -1) return null;
     used.add(match);
     return match;
   });
+  sourceItems.forEach((item, index) => {
+    if (placement[index] != null || item.input.kind !== "shift") return;
+    const candidate = pillShifts[sourceShifts.indexOf(index)];
+    if (candidate != null && free(candidate) && compatible(item, pills[candidate]!)) {
+      placement[index] = candidate;
+      used.add(candidate);
+    }
+  });
+  return placement;
 }
 
 function requestTags(
@@ -258,7 +310,9 @@ function requestTags(
   const pill = new Map<number, ShiftTag>();
   const ghost = new Map<number, ShiftTag>();
   if (!change.approvedRequest) return { pill, ghost };
-  const byKey = approvedShiftOutcomes(change);
+  // An approval with no per-shift records falls back to the day's word.
+  const outcomes = approvedShiftOutcomes(change);
+  const byKey = outcomes && outcomes.size > 0 ? outcomes : null;
   const dayWord = approvedRequestOutcome(change, () => null)?.label ?? null;
   diff.afterItems.forEach((item, index) => {
     if (!diff.after[index]) return;
@@ -297,13 +351,18 @@ export function resolveShiftChangeTags(input: ResolveShiftChangeTagsInput): Shif
   if (change) applyPublish(result, change, pills, input, args);
 
   if (input.published !== undefined) {
-    const draft = diffSides(sideItems(input.published, input.resolvers), pills, "draft", args);
+    const publishedItems = sideItems(input.published, input.resolvers);
+    const draft = diffSides(publishedItems, pills, "draft", args);
+    const addsToDay = publishedItems.length > 0 || (input.draftNewOnEmptyDay ?? true);
     draft.after.forEach((entry, index) => {
-      if (entry) result.pills[index] = entry;
+      if (entry && (addsToDay || entry.tag.word !== "New")) result.pills[index] = entry;
     });
-    const draftRemoved = new Set(draft.removed.map((ghost) => ghost.shiftKey).filter(Boolean));
+    const sameGhost = (left: ShiftTagGhost, right: ShiftTagGhost) =>
+      left.shiftKey || right.shiftKey
+        ? left.shiftKey === right.shiftKey
+        : left.pairKey === right.pairKey;
     result.removed = [
-      ...result.removed.filter((ghost) => !ghost.shiftKey || !draftRemoved.has(ghost.shiftKey)),
+      ...result.removed.filter((ghost) => !draft.removed.some((other) => sameGhost(ghost, other))),
       ...draft.removed,
     ];
   }
@@ -349,8 +408,122 @@ function applyPublish(
       : { tag: entry.tag, changedFrom: entry.changedFrom };
     if (keep(shown.tag)) result.pills[pillIndex] = shown;
   });
+  // A shift the day still shows (a draft put it back) is not drawn as gone.
+  // Without a lasting key, it is back only when the day holds more of that
+  // shift than the publish left, so losing one of two alike still shows.
+  const count = (side: SideItem[], pairKey: string) =>
+    side.filter((item) => item.input.key === pairKey).length;
+  const onDay = (ghost: ShiftTagGhost) =>
+    ghost.shiftKey
+      ? pills.some((pill) => shiftKeyOf(pill) === ghost.shiftKey)
+      : count(pills, ghost.pairKey) > count(after, ghost.pairKey);
   result.removed = diff.removed.flatMap((ghost, index) => {
     const shown = { ...ghost, tag: requests.ghost.get(index) ?? ghost.tag };
-    return keep(shown.tag) ? [shown] : [];
+    return keep(shown.tag) && !onDay(shown) ? [shown] : [];
   });
+}
+
+type LegacySegment = {
+  shiftId: number | null;
+  jobId: number;
+  position?: number;
+  isMentored?: boolean;
+  shiftKey?: string | null;
+};
+
+function legacySide(args: {
+  ids: number[] | undefined;
+  segments: LegacySegment[] | undefined;
+  absenceTypeId: number | null | undefined;
+  restOfDayAbsenceTypeId: number | null | undefined;
+  customStart: string | null | undefined;
+  customEnd: string | null | undefined;
+  segmentOf: (assignmentId: number) => { shiftId: number | null; jobId: number } | null;
+}): ScheduleCellState | null {
+  const base = { seriesId: null, fromRecurring: false } as const;
+  if (args.absenceTypeId != null) {
+    return {
+      ...base,
+      kind: "absence",
+      segments: [],
+      absenceTypeId: args.absenceTypeId,
+      customStartTime: null,
+      customEndTime: null,
+    };
+  }
+  const segments: LegacySegment[] =
+    args.segments &&
+    args.segments.length > 0 &&
+    args.segments.every((segment) => segment.jobId != null)
+      ? args.segments
+      : (args.ids ?? []).flatMap((id) => {
+          const segment = args.segmentOf(id);
+          return segment ? [segment] : [];
+        });
+  if (segments.length === 0) return null;
+  return {
+    ...base,
+    kind: "worked",
+    segments: segments.map((segment, index) => ({
+      shiftId: segment.shiftId,
+      jobId: segment.jobId,
+      position: segment.position ?? index,
+      isMentored: segment.isMentored ?? false,
+      ...(segment.shiftKey ? { shiftKey: segment.shiftKey } : {}),
+    })),
+    absenceTypeId: args.restOfDayAbsenceTypeId ?? null,
+    customStartTime: args.customStart ?? null,
+    customEndTime: args.customEnd ?? null,
+  };
+}
+
+/**
+ * A publish change with its stored states, rebuilt from the older id fields
+ * where a change was recorded without them.
+ */
+export function withPublishStates<T extends PublishChange>(
+  change: T,
+  segmentOf: (assignmentId: number) => { shiftId: number | null; jobId: number } | null,
+): T {
+  const fromMissing = change.kind !== "new" && !change.fromState;
+  const toMissing = change.kind !== "deleted" && !change.toState;
+  if (!fromMissing && !toMissing) return change;
+  return {
+    ...change,
+    fromState: fromMissing
+      ? legacySide({
+          ids: change.from,
+          segments: change.fromSegments,
+          absenceTypeId: change.fromAbsenceTypeId,
+          restOfDayAbsenceTypeId: change.fromRestOfDayAbsenceTypeId,
+          customStart: change.fromCustomStart,
+          customEnd: change.fromCustomEnd,
+          segmentOf,
+        })
+      : change.fromState,
+    toState: toMissing
+      ? legacySide({
+          ids: change.to,
+          segments: change.toSegments,
+          absenceTypeId: change.toAbsenceTypeId,
+          restOfDayAbsenceTypeId: change.toRestOfDayAbsenceTypeId,
+          customStart: change.toCustomStart,
+          customEnd: change.toCustomEnd,
+          segmentOf,
+        })
+      : change.toState,
+  };
+}
+
+/** A tag's plain detail for a tooltip: what a changed shift was. */
+export function shiftTagDetail(pill: ShiftTagPill | null | undefined): string | undefined {
+  const tag = pill?.tag;
+  if (!tag) return undefined;
+  if (tag.word !== "Changed") return tag.word;
+  const from = pill.changedFrom;
+  if (!from) return "Changed";
+  const mentoring = from.notes.map((note) =>
+    note === "Mentored" ? "No longer mentored." : "Marked mentored.",
+  );
+  return [from.item ? `Was ${from.item.plain}.` : null, ...mentoring].filter(Boolean).join(" ");
 }

@@ -281,12 +281,52 @@ describe("resolveShiftChangeTags, drafts and hidden details", () => {
     expect(tags.pills[0]!.changedFrom?.item?.plain).toContain("9:00 AM");
   });
 
-  it("tags a draft addition New from the draft", () => {
+  it("tags a draft on a day that had nothing New for the grid", () => {
     const draft = worked([{ shift: 1, key: "a" }]);
     expect(resolve(draft, { published: null }).pills[0]!.tag).toMatchObject({
       word: "New",
       source: "draft",
     });
+  });
+
+  it("leaves a draft on a day that had nothing untagged for the shift panel", () => {
+    const draft = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const panel = { published: null, draftNewOnEmptyDay: false };
+    expect(words(resolve(draft, panel))).toEqual([null, null]);
+    expect(words(resolve(absent(4), panel))).toEqual([null]);
+  });
+
+  it("tags a draft shift New when it joins one already there, in the panel too", () => {
+    const live = worked([{ shift: 1, key: "a" }]);
+    const draft = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    expect(
+      resolve(draft, { published: live, draftNewOnEmptyDay: false }).pills[1]!.tag,
+    ).toMatchObject({
+      word: "New",
+      source: "draft",
+    });
+  });
+
+  it("tags a draft absence New beside a published shift", () => {
+    const live = worked([{ shift: 1, key: "a" }]);
+    const draft = worked([{ shift: 1, key: "a" }], { absenceTypeId: 5 });
+    expect(words(resolve(draft, { published: live }))).toEqual([null, "New"]);
+  });
+
+  it("keeps a published New under a draft on a day that had nothing", () => {
+    const after = worked([{ shift: 1, key: "a" }]);
+    const tags = resolve(after, {
+      published: null,
+      draftNewOnEmptyDay: false,
+      publishChange: published(null, after),
+    });
+    expect(tags.pills[0]!.tag).toMatchObject({ word: "New", source: "publish" });
   });
 
   it("draws a shift removed in the draft as a draft ghost", () => {
@@ -307,5 +347,260 @@ describe("resolveShiftChangeTags, drafts and hidden details", () => {
     });
     expect(words(tags)).toEqual(["Changed"]);
     expect(tags.pills[0]!.changedFrom).toBeNull();
+  });
+});
+
+describe("resolveShiftChangeTags, pairing edge cases", () => {
+  it("never pairs two lasting keys, even for the same shift and job", () => {
+    const before = worked([{ shift: 1, key: "a" }]);
+    const after = worked([{ shift: 1, key: "b" }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["New"]);
+    expect(ghosts(tags)).toHaveLength(1);
+  });
+
+  it("reads two shifts that only swapped places as no change", () => {
+    const before = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const after = worked([
+      { shift: 2, key: "b" },
+      { shift: 1, key: "a" },
+    ]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual([null, null]);
+    expect(tags.removed).toEqual([]);
+  });
+
+  it("pairs shifts stored before keys by what they are, wherever they sit", () => {
+    const before = worked([{ shift: 1 }, { shift: 2 }]);
+    const after = worked([{ shift: 2 }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual([null]);
+    expect(ghosts(tags)).toEqual([expect.stringMatching(/^Removed: Day Shift/)]);
+  });
+
+  it("still draws one of two alike keyless shifts as removed", () => {
+    const before = worked([{ shift: 1 }, { shift: 1 }]);
+    const after = worked([{ shift: 1 }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual([null]);
+    expect(tags.removed).toHaveLength(1);
+  });
+
+  it("reads one keyless shift replaced by another as Changed", () => {
+    const before = worked([{ shift: 1 }]);
+    const after = worked([{ shift: 2 }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["Changed"]);
+    expect(tags.pills[0]!.changedFrom?.item?.plain).toContain("Day Shift");
+  });
+
+  it("tags a new job on the same shift Changed, naming the old job", () => {
+    const before = worked([{ shift: 1, job: 10, key: "a" }]);
+    const after = worked([{ shift: 1, job: 11, key: "a" }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["Changed"]);
+    expect(tags.pills[0]!.changedFrom?.item?.plain).toContain("Registered Nurse");
+  });
+
+  it("tags mentoring alone Changed, with no item and the old state as a note", () => {
+    const before = worked([{ shift: 1, key: "a", mentored: true }]);
+    const after = worked([{ shift: 1, key: "a" }]);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["Changed"]);
+    expect(tags.pills[0]!.changedFrom).toEqual({ item: null, notes: ["Mentored"] });
+  });
+
+  it("leaves an unchanged day untagged", () => {
+    const day = worked([{ shift: 1, key: "a" }]);
+    const tags = resolve(day, { publishChange: published(day, day) });
+    expect(words(tags)).toEqual([null]);
+    expect(tags.removed).toEqual([]);
+  });
+});
+
+describe("resolveShiftChangeTags, absences beside shifts", () => {
+  const withSick = (times?: { start: string; end: string }) =>
+    worked([{ shift: 1, key: "a" }], {
+      absenceTypeId: 5,
+      ...(times ? { absenceStartTime: times.start, absenceEndTime: times.end } : {}),
+    });
+
+  it("tags a moved absence beside a shift Changed, and not the shift", () => {
+    const before = withSick({ start: "11:00", end: "15:00" });
+    const after = withSick({ start: "13:00", end: "15:00" });
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual([null, "Changed"]);
+  });
+
+  it("reads an absence beside a shift that became a whole-day absence as Removed plus New", () => {
+    const before = withSick();
+    const after = absent(4);
+    const tags = resolve(after, { publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["New"]);
+    expect(tags.removed.map((ghost) => ghost.tag.word)).toEqual(["Removed", "Removed"]);
+  });
+
+  it("never puts a whole-day absence's tag on an absence beside a shift", () => {
+    const live = absent(4);
+    const draft = withSick();
+    const tags = resolve(draft, {
+      published: live,
+      publishChange: published(null, live),
+    });
+    // The draft says both pills are new; the publish's Vacation is the draft's ghost.
+    expect(tags.pills.map((pill) => pill.tag?.source)).toEqual(["draft", "draft"]);
+    expect(ghosts(tags)).toEqual([expect.stringMatching(/^Removed: Vacation/)]);
+  });
+});
+
+describe("resolveShiftChangeTags, a publish under a draft", () => {
+  it("keeps a published New on its shift after the draft removes the shift before it", () => {
+    const live = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const draft = worked([{ shift: 2, key: "b" }]);
+    const tags = resolve(draft, {
+      published: live,
+      publishChange: published(worked([{ shift: 1, key: "a" }]), live),
+    });
+    expect(tags.pills[0]!.tag).toMatchObject({ word: "New", source: "publish" });
+    expect(tags.removed.map((ghost) => [ghost.tag.word, ghost.tag.source])).toEqual([
+      ["Removed", "draft"],
+    ]);
+  });
+
+  it("finds a keyless published New by what it is when the draft shifts places", () => {
+    const live = worked([{ shift: 1 }, { shift: 2 }]);
+    const draft = worked([{ shift: 2 }]);
+    const tags = resolve(draft, {
+      published: live,
+      publishChange: published(worked([{ shift: 1 }]), live),
+    });
+    expect(tags.pills[0]!.tag).toMatchObject({ word: "New", source: "publish" });
+  });
+
+  it("never moves a published tag onto a shift with another lasting key", () => {
+    const live = worked([{ shift: 1, key: "a" }]);
+    const draft = worked([{ shift: 1, key: "z" }]);
+    const tags = resolve(draft, {
+      published: live,
+      publishChange: published(null, live),
+    });
+    expect(tags.pills[0]!.tag).toMatchObject({ word: "New", source: "draft" });
+  });
+
+  it("does not draw a published removal the draft put back", () => {
+    const before = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const live = worked([{ shift: 1, key: "a" }]);
+    const draft = before;
+    const tags = resolve(draft, { published: live, publishChange: published(before, live) });
+    expect(tags.removed).toEqual([]);
+    expect(tags.pills[1]!.tag).toMatchObject({ word: "New", source: "draft" });
+  });
+});
+
+describe("resolveShiftChangeTags, requests by shift", () => {
+  const swap = {
+    id: "r-2",
+    type: "swap",
+    requesterEmpId: "emp-1",
+    targetEmpId: "emp-2",
+    fromCallOff: false,
+  } as unknown as PublishChange["approvedRequest"];
+  const record = (shiftKey: string, kind: string, requestRole: string) =>
+    ({ item: "shift", shiftKey, kind, requestRole }) as unknown as NonNullable<
+      PublishChange["shiftChanges"]
+    >[number];
+
+  it("tags the shift received in a swap and the one given, and nothing else", () => {
+    const before = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "kept" },
+    ]);
+    const after = worked([
+      { shift: 1, key: "theirs" },
+      { shift: 2, key: "kept" },
+    ]);
+    const tags = resolve(after, {
+      publishChange: published(before, after, {
+        approvedRequest: swap,
+        shiftChanges: [record("theirs", "added", "swapped"), record("a", "removed", "swapped")],
+      }),
+    });
+    expect(words(tags)).toEqual(["Swapped", null]);
+    expect(tags.removed.map((ghost) => ghost.tag.word)).toEqual(["Swapped"]);
+  });
+
+  it("tags a called-off shift's ghost Called off in red", () => {
+    const callOff = { ...swap, type: "calloff" } as PublishChange["approvedRequest"];
+    const before = worked([{ shift: 1, key: "a" }]);
+    const tags = resolve(null, {
+      publishChange: published(before, null, {
+        approvedRequest: callOff,
+        shiftChanges: [record("a", "removed", "called_off")],
+      }),
+    });
+    expect(tags.removed.map((ghost) => [ghost.tag.word, ghost.tag.tone])).toEqual([
+      ["Called off", "deleted"],
+    ]);
+  });
+
+  it("falls back to the day's word when an approval has no per-shift records", () => {
+    const pickup = {
+      ...swap,
+      type: "pickup",
+      targetEmpId: null,
+    } as PublishChange["approvedRequest"];
+    const after = worked([{ shift: 2, key: "b" }]);
+    const tags = resolve(after, {
+      publishChange: published(null, after, { approvedRequest: pickup, shiftChanges: [] }),
+    });
+    expect(tags.pills[0]!.tag).toMatchObject({ fromRequest: true, tone: "new" });
+  });
+});
+
+describe("resolveShiftChangeTags, past days and hidden details", () => {
+  it("keeps Changed and Removed on a day before today", () => {
+    const before = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const after = worked([{ shift: 1, key: "a" }], {
+      customStartTime: "09:00",
+      customEndTime: "17:00",
+    });
+    const tags = resolve(after, { isPastDay: true, publishChange: published(before, after) });
+    expect(words(tags)).toEqual(["Changed"]);
+    expect(tags.removed).toHaveLength(1);
+  });
+
+  it("says New on every shift of a hidden addition", () => {
+    const after = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const tags = resolve(after, {
+      publishChange: { ...published(null, after), detailsHidden: true },
+    });
+    expect(words(tags)).toEqual(["New", "New"]);
+    expect(tags.removed).toEqual([]);
+  });
+
+  it("marks a hidden removal on the empty cell", () => {
+    const tags = resolve(null, {
+      publishChange: {
+        ...published(worked([{ shift: 1, key: "a" }]), null),
+        detailsHidden: true,
+      },
+    });
+    expect(tags.pills).toEqual([]);
+    expect(tags.cellRemoved).toMatchObject({ word: "Removed", source: "publish" });
   });
 });

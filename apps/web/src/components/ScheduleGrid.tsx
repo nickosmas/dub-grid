@@ -50,6 +50,7 @@ import {
 import {
   buildShiftChangeResolvers,
   cellStateFromParts,
+  type CellStateParts,
   describeCellStateChange,
   describeMentoringChanges,
   formatShiftChangeWasText,
@@ -196,8 +197,6 @@ import {
   joinBoxShadows,
   getGridCellKey,
   getBulkSelectionRingStyle,
-  cellLevelDiffBadge,
-  publishCellLevelBadge,
   cellShowsDraftDiffBadge,
   formatActiveRequestLabel,
   buildPublishTooltip,
@@ -233,12 +232,14 @@ import { isDeepEqual } from "@/lib/deep-equal";
 import {
   buildShiftDiffDescriptors,
   expandDelimitedTimeRanges,
-  hiddenPublishDiffDescriptors,
-  type ShiftDiffBadgeDescriptor,
   type ShiftDiffBorderKind,
   type ShiftDiffTimeRange,
-  withoutNewMarks,
 } from "@/lib/shift-diff-badges";
+import {
+  resolveShiftChangeTags,
+  shiftTagDetail as tagDetail,
+  withPublishStates,
+} from "@/lib/shift-change-tags";
 
 interface LegacyScheduleGridProps {
   filteredEmployees: Employee[];
@@ -2686,22 +2687,25 @@ const SectionBlock = memo(function SectionBlock({
                               };
                             });
                         // A shift given away or called off stays in the card, crossed out.
-                        const departedHoverEntries: ShiftDetailEntry[] = departedShiftsToShow(
+                        const departedShifts = departedShiftsToShow(
                           departedShiftsFor?.(emp.id, dateKey) ?? [],
                           cellSegments.map((segment) => segment.shiftKey),
-                        ).map((entry) => {
-                          const view = describeDepartedShiftView(entry, shiftChangeResolvers);
-                          return {
-                            label: view.label,
-                            jobName: view.jobName,
-                            focusAreaName: view.focusAreaName,
-                            timeLabel: view.timeLabel,
-                            isCustomTime: false,
-                            isMentored: false,
-                            departed: true,
-                            requestResult: view.lines,
-                          };
-                        });
+                        );
+                        const departedHoverEntries: ShiftDetailEntry[] = departedShifts.map(
+                          (entry) => {
+                            const view = describeDepartedShiftView(entry, shiftChangeResolvers);
+                            return {
+                              label: view.label,
+                              jobName: view.jobName,
+                              focusAreaName: view.focusAreaName,
+                              timeLabel: view.timeLabel,
+                              isCustomTime: false,
+                              isMentored: false,
+                              departed: true,
+                              requestResult: view.lines,
+                            };
+                          },
+                        );
                         const hoverDetailEntries = [
                           ...departedHoverEntries,
                           ...shiftHoverEntries,
@@ -3238,200 +3242,182 @@ const SectionBlock = memo(function SectionBlock({
                                           resolveAbsenceLabel: resolveGridAbsenceLabel,
                                         })
                                       : null;
-                                    // Only a cell with a published change to
-                                    // paint pays for resolving its before and
-                                    // after states; every other cell used to
-                                    // derive both id lists and both history
-                                    // label lists on every render for nothing.
-                                    const fullPublishDiffSummary = isPubDiff
-                                      ? isPubDiff.detailsHidden && isPubDiff.kind !== "deleted"
-                                        ? hiddenPublishDiffDescriptors(
-                                            isPubDiff.kind,
-                                            labels.length,
-                                          )
-                                        : (() => {
-                                            const publishFrom =
-                                              isPubDiff.from ??
-                                              assignmentIdsFromPublishState(
-                                                isPubDiff.fromState,
-                                                publishedAssignmentIdByPair,
-                                              );
-                                            const publishTo =
-                                              isPubDiff.to ??
-                                              assignmentIdsFromPublishState(
-                                                isPubDiff.toState,
-                                                publishedAssignmentIdByPair,
-                                              );
-                                            return buildShiftDiffDescriptors({
-                                              before: {
-                                                assignmentIds: publishFrom,
-                                                absenceTypeId:
-                                                  isPubDiff.fromAbsenceTypeId ??
-                                                  absenceTypeIdFromPublishState(
-                                                    isPubDiff.fromState,
-                                                  ),
-                                                restOfDayAbsenceTypeId:
-                                                  isPubDiff.fromRestOfDayAbsenceTypeId ??
-                                                  restOfDayAbsenceTypeIdFromPublishState(
-                                                    isPubDiff.fromState,
-                                                  ),
-                                                timeRanges: timeRangesFromPublishState(
-                                                  isPubDiff.fromState,
-                                                  isPubDiff.fromCustomStart,
-                                                  isPubDiff.fromCustomEnd,
-                                                  publishFrom.length,
-                                                ),
-                                                isMentoredFlags: mentoredFlagsFromPublishState(
-                                                  isPubDiff.fromState,
-                                                ),
-                                                shiftKeys: shiftKeysFromPublishState(
-                                                  isPubDiff.fromState,
-                                                ),
-                                              },
-                                              after: {
-                                                assignmentIds: publishTo,
-                                                absenceTypeId:
-                                                  isPubDiff.toAbsenceTypeId ??
-                                                  absenceTypeIdFromPublishState(isPubDiff.toState),
-                                                restOfDayAbsenceTypeId:
-                                                  isPubDiff.toRestOfDayAbsenceTypeId ??
-                                                  restOfDayAbsenceTypeIdFromPublishState(
-                                                    isPubDiff.toState,
-                                                  ),
-                                                timeRanges: timeRangesFromPublishState(
-                                                  isPubDiff.toState,
-                                                  isPubDiff.toCustomStart,
-                                                  isPubDiff.toCustomEnd,
-                                                  publishTo.length,
-                                                ),
-                                                isMentoredFlags: mentoredFlagsFromPublishState(
-                                                  isPubDiff.toState,
-                                                ),
-                                                shiftKeys: shiftKeysFromPublishState(
-                                                  isPubDiff.toState,
-                                                ),
-                                              },
-                                              beforeShiftLabels:
-                                                snapshotLabels(isPubDiff.fromSegments) ??
-                                                publishFrom.map(resolveHistoryShiftLabel),
-                                              afterShiftLabels:
-                                                snapshotLabels(isPubDiff.toSegments) ??
-                                                cellCodeIds.map(resolveHistoryShiftLabel),
-                                              resolveAssignmentDefinitionLabel:
-                                                resolveHistoryShiftLabel,
-                                              resolveAbsenceLabel: (absenceTypeId) =>
-                                                absenceTypeMap?.get(absenceTypeId)?.name ?? "?",
-                                            });
-                                          })()
-                                      : null;
-                                    const publishDiffSummary =
-                                      isPastDay && fullPublishDiffSummary
-                                        ? withoutNewMarks(fullPublishDiffSummary)
-                                        : fullPublishDiffSummary;
-
-                                    const publishCellBadge = isPubDiff
-                                      ? publishCellLevelBadge(
-                                          publishDiffSummary,
-                                          labels.length + (restOfDayAbsenceTypeId != null ? 1 : 0),
-                                        )
-                                      : null;
-                                    const approvalBadge: GridDiffBadgeConfig | null =
-                                      isPubDiff &&
-                                      approvalOutcome &&
-                                      approvalOutcome.kind !== "deleted" &&
-                                      !(isPastDay && approvalOutcome.kind === "new")
-                                        ? {
-                                            source: "publish",
-                                            kind: approvalOutcome.kind,
-                                            text: approvalOutcome.label,
-                                            label: approvalOutcome.label,
-                                            tooltip: buildPublishTooltip({
-                                              publishDiff: publishDiff!,
-                                              resolvePublisherName,
-                                              detail: publishChangeText ?? undefined,
-                                              timeZone: publicationTimeZone,
-                                              approvalTitle: approvalOutcome.title,
-                                            }),
-                                          }
-                                        : null;
-                                    const publishBadge: GridDiffBadgeConfig | null =
-                                      approvalBadge ??
-                                      (publishCellBadge
-                                        ? {
-                                            source: "publish",
-                                            kind: publishCellBadge.kind,
-                                            text: publishCellBadge.text,
-                                            tooltip: buildPublishTooltip({
-                                              publishDiff: publishDiff!,
-                                              resolvePublisherName,
-                                              detail: publishChangeText ?? publishCellBadge.detail,
-                                              timeZone: publicationTimeZone,
-                                            }),
-                                          }
-                                        : null);
-                                    // An absence produces no pill diffs — pills
-                                    // are keyed off after-side assignment ids,
-                                    // which an absence has none of — so its ring
-                                    // has to come from the cell-level diff. The
-                                    // badge above already carries the text for
-                                    // that case; this only fills in a ring the
-                                    // badge itself doesn't imply (a plain "New").
-                                    const publishRingKind: ShiftDiffBorderKind =
-                                      publishBadge?.kind === "new" ||
-                                      publishBadge?.kind === "modified"
-                                        ? publishBadge.kind
-                                        : isPubDiff &&
-                                            publishDiffSummary &&
-                                            publishDiffSummary.pillDiffs.length === 0 &&
-                                            (publishDiffSummary.cellBadge?.kind === "new" ||
-                                              publishDiffSummary.cellBadge?.kind === "modified")
-                                          ? publishDiffSummary.cellBadge.kind
-                                          : null;
-
-                                    const draftCellBadge = showsDraftBadge
-                                      ? cellLevelDiffBadge(draftDiff)
-                                      : null;
-                                    const draftBadge: GridDiffBadgeConfig | null = draftCellBadge
-                                      ? {
-                                          source: "draft",
-                                          kind: draftCellBadge.kind,
-                                          text: draftCellBadge.text,
-                                          tooltip: draftChangeText ?? draftCellBadge.detail,
-                                        }
-                                      : null;
-
-                                    const buildPillBadge = (args: {
-                                      source: "publish" | "draft";
-                                      descriptor: ShiftDiffBadgeDescriptor | null | undefined;
-                                    }): GridDiffBadgeConfig | null => {
-                                      const { source, descriptor } = args;
-                                      // A draft "New" is already the dashed border.
-                                      if (
-                                        !descriptor ||
-                                        (descriptor.kind === "new" && source === "draft")
-                                      ) {
-                                        return null;
-                                      }
-
+                                    // One resolver tags each shift for every surface: by its lasting key,
+                                    // a removed shift as its own ghost, a request's word on the shift it moved.
+                                    const segmentOf = (assignmentId: number) => {
+                                      const definition = assignmentById.get(assignmentId);
+                                      if (!definition) return null;
+                                      // A definition saved before shifts and jobs keeps its own id as the pair.
                                       return {
-                                        source,
-                                        kind: descriptor.kind,
-                                        text: descriptor.text,
-                                        tooltip:
-                                          source === "publish" && publishDiff
-                                            ? buildPublishTooltip({
-                                                publishDiff,
-                                                resolvePublisherName,
-                                                detail: publishChangeText ?? descriptor.detail,
-                                                timeZone: publicationTimeZone,
-                                              })
-                                            : source === "draft"
-                                              ? (draftChangeText ?? descriptor.detail)
-                                              : descriptor.detail,
+                                        shiftId: definition.shiftId ?? null,
+                                        jobId: definition.jobId ?? -assignmentId,
                                       };
                                     };
-
-                                    if (labels.length === 1 && restOfDayAbsenceTypeId == null) {
+                                    // Older callers give a cell's ids without its segments.
+                                    const segmentsOrIds = (
+                                      segments: ReadonlyArray<
+                                        Pick<ShiftJobSegment, "shiftId" | "jobId"> &
+                                          Partial<
+                                            Pick<
+                                              ShiftJobSegment,
+                                              "position" | "isMentored" | "shiftKey"
+                                            >
+                                          >
+                                      >,
+                                      ids: number[],
+                                    ): CellStateParts["segments"] =>
+                                      segments.length > 0
+                                        ? segments
+                                        : ids.flatMap((id) => {
+                                            const segment = segmentOf(id);
+                                            return segment ? [segment] : [];
+                                          });
+                                    const cellChangeTags =
+                                      isPubDiff || showsDraftBadge
+                                        ? resolveShiftChangeTags({
+                                            date: dateKey,
+                                            resolvers: shiftChangeResolvers,
+                                            timeZone,
+                                            current:
+                                              draftKind === "deleted"
+                                                ? null
+                                                : cellStateFromParts({
+                                                    segments: segmentsOrIds(
+                                                      cellSegments,
+                                                      cellCodeIds,
+                                                    ),
+                                                    absenceTypeId: currentAbsenceTypeId,
+                                                    restOfDayAbsenceTypeId,
+                                                    restOfDayAbsenceTimes:
+                                                      absenceSpans?.range ?? null,
+                                                    customTimes,
+                                                  }),
+                                            ...(showsDraftBadge
+                                              ? {
+                                                  published:
+                                                    hasPublishedCell || publishedCodeIds.length > 0
+                                                      ? cellStateFromParts({
+                                                          segments: segmentsOrIds(
+                                                            publishedSegments,
+                                                            publishedCodeIds,
+                                                          ),
+                                                          absenceTypeId: publishedAbsenceTypeId,
+                                                          restOfDayAbsenceTypeId:
+                                                            publishedRestOfDayAbsenceTypeId,
+                                                          restOfDayAbsenceTimes:
+                                                            absenceSpans?.publishedRange ?? null,
+                                                          customTimes: publishedCustomTimes,
+                                                        })
+                                                      : null,
+                                                }
+                                              : {}),
+                                            publishChange: isPubDiff
+                                              ? withPublishStates(isPubDiff, segmentOf)
+                                              : null,
+                                            isPastDay,
+                                          })
+                                        : null;
+                                    const tagBadge = (
+                                      pillIndex: number,
+                                    ): GridDiffBadgeConfig | null => {
+                                      const pill = cellChangeTags?.pills[pillIndex];
+                                      const tag = pill?.tag;
+                                      const detail = tagDetail(pill);
+                                      return tag
+                                        ? {
+                                            source: tag.source,
+                                            kind: tag.tone === "given" ? "given" : tag.tone,
+                                            text: tag.word,
+                                            label: tag.word,
+                                            tooltip:
+                                              tag.source === "publish" && publishDiff
+                                                ? buildPublishTooltip({
+                                                    publishDiff,
+                                                    resolvePublisherName,
+                                                    detail: publishChangeText || detail,
+                                                    timeZone: publicationTimeZone,
+                                                    approvalTitle: tag.fromRequest
+                                                      ? approvalOutcome?.title
+                                                      : undefined,
+                                                  })
+                                                : draftChangeText || detail,
+                                          }
+                                        : null;
+                                    };
+                                    // The hover card reads each shift's own change, and a removed
+                                    // shift the requests don't already draw is crossed out in it.
+                                    const departedKeys = new Set(
+                                      departedShifts.map((entry) => entry.shiftKey),
+                                    );
+                                    const taggedHoverEntries: ShiftDetailEntry[] = cellChangeTags
+                                      ? [
+                                          ...departedHoverEntries,
+                                          ...[...shiftHoverEntries, ...restOfDayHoverEntries].map(
+                                            (entry, entryIndex) => ({
+                                              ...entry,
+                                              change: cellChangeTags.pills[entryIndex] ?? null,
+                                            }),
+                                          ),
+                                          ...cellChangeTags.removed
+                                            .filter(
+                                              (ghost) =>
+                                                !ghost.shiftKey ||
+                                                !departedKeys.has(ghost.shiftKey),
+                                            )
+                                            .map((ghost) => ({
+                                              label: ghost.item.title
+                                                .map((part) => part.text)
+                                                .join(""),
+                                              jobName: null,
+                                              focusAreaName: null,
+                                              timeLabel:
+                                                ghost.item.detail
+                                                  .map((part) => part.text)
+                                                  .join("") || null,
+                                              isCustomTime: false,
+                                              isMentored: false,
+                                              departed: true,
+                                              change: { tag: ghost.tag, changedFrom: null },
+                                            })),
+                                        ]
+                                      : hoverDetailEntries;
+                                    const ringOf = (pillIndex: number): ShiftDiffBorderKind => {
+                                      const tag = cellChangeTags?.pills[pillIndex]?.tag;
+                                      if (!tag || tag.source !== "publish") return null;
+                                      return tag.tone === "new" ? "new" : "modified";
+                                    };
+                                    // A shift that left the day is drawn where it was, crossed out, so the
+                                    // shift beside it never carries its tag.
+                                    const ghosts =
+                                      draftKind === "deleted"
+                                        ? []
+                                        : (cellChangeTags?.removed ?? []);
+                                    const ghostLabel = (pairKey: string, fallback: string) => {
+                                      if (pairKey.startsWith("absence:")) {
+                                        const absence = absenceTypeMap?.get(
+                                          Number(pairKey.slice(8)),
+                                        );
+                                        return (
+                                          (isNameMode ? absence?.name : absence?.label) || fallback
+                                        );
+                                      }
+                                      // A definition with no job is paired under its own id, negated.
+                                      const legacyId = /^null:-(\d+)$/.exec(pairKey)?.[1];
+                                      const id = legacyId
+                                        ? Number(legacyId)
+                                        : assignmentIdByPair.get(pairKey);
+                                      const definition =
+                                        id != null ? assignmentById.get(id) : undefined;
+                                      return (
+                                        (isNameMode ? definition?.name : definition?.label) ||
+                                        fallback
+                                      );
+                                    };
+                                    if (
+                                      labels.length === 1 &&
+                                      restOfDayAbsenceTypeId == null &&
+                                      ghosts.length === 0
+                                    ) {
                                       const label = labels[0];
                                       const isAbsence = cellAbsenceType != null;
                                       const style = isAbsence
@@ -3492,11 +3478,7 @@ const SectionBlock = memo(function SectionBlock({
                                           : null);
                                       const singleDraftBorderKind: DraftKind =
                                         singleDraftDiffBorderKind ?? draftKind;
-                                      // An approval's ring takes its chip's color (57c).
-                                      const singlePublishRingKind = approvalBadge
-                                        ? (approvalBadge.kind as ShiftDiffBorderKind)
-                                        : (publishDiffSummary?.pillDiffs[0]?.borderKind ??
-                                          publishRingKind);
+                                      const singlePublishRingKind = ringOf(0);
                                       const singleAuthorLeftInset = 5 + leadingDividerInset;
                                       const singleAuthorBottomInset = (customTimes ? 3 : 4) + 1;
                                       const singleUsesShiftColor = shouldUseShiftColorForDiffState({
@@ -3517,37 +3499,18 @@ const SectionBlock = memo(function SectionBlock({
                                       const effectiveBorder = singleDraftBorderKind
                                         ? getDraftBorder(singleDraftBorderKind, restingBorder)
                                         : restingBorder;
-                                      const singlePillBadge =
-                                        (showsDraftBadge &&
-                                        (draftBadge == null || draftBadge.text === "Changed")
-                                          ? buildPillBadge({
-                                              source: "draft",
-                                              descriptor: draftDiff?.pillDiffs[0]?.badge,
-                                            })
-                                          : null) ??
-                                        (publishBadge == null || publishBadge.text === "Changed"
-                                          ? buildPillBadge({
-                                              source: "publish",
-                                              descriptor: publishDiffSummary?.pillDiffs[0]?.badge,
-                                            })
-                                          : null);
+                                      const singlePillBadge = tagBadge(0);
                                       // A cell-level badge is still rendered inside this card (for
                                       // example, when the second segment of a former double shift
                                       // was removed). It must be treated as a foreground overlay too;
                                       // otherwise the card's own `overflow: hidden` cuts the chip in
                                       // half at exactly the top edge it is meant to straddle.
-                                      const singleHasChangeBadge = !!(
-                                        singlePillBadge ||
-                                        draftBadge ||
-                                        publishBadge
-                                      );
+                                      const singleHasChangeBadge = !!singlePillBadge;
                                       const singleHoverChangeDetails = Array.from(
                                         new Set(
-                                          [
-                                            singlePillBadge?.tooltip,
-                                            draftBadge?.tooltip,
-                                            publishBadge?.tooltip,
-                                          ].filter((detail): detail is string => !!detail),
+                                          [singlePillBadge?.tooltip].filter(
+                                            (detail): detail is string => !!detail,
+                                          ),
                                         ),
                                       );
                                       // A change chip is an overlay, never a
@@ -3614,7 +3577,8 @@ const SectionBlock = memo(function SectionBlock({
                                             employeeName={getEmployeeDisplayName(emp)}
                                             isViewer={isCurrentUser}
                                             date={date}
-                                            entries={hoverDetailEntries}
+                                            entries={taggedHoverEntries}
+                                            changesOnShifts={!!cellChangeTags}
                                             indicators={hoverIndicatorNames}
                                             request={activeRequest}
                                             status={hoverStatus}
@@ -3890,17 +3854,6 @@ const SectionBlock = memo(function SectionBlock({
                                                 isDark={isDarkTheme}
                                                 corner
                                               />
-                                              {(draftBadge || publishBadge) && (
-                                                <GridDiffBadge
-                                                  badge={{
-                                                    ...(draftBadge ?? publishBadge!),
-                                                    topOffset: 0,
-                                                    leftOffset: 4,
-                                                    overlapPillEdge: true,
-                                                    showChangeTooltip: !showShiftDetailHoverCards,
-                                                  }}
-                                                />
-                                              )}
                                             </div>
                                           </ShiftDetailHoverCard>
                                           {shouldShowAuthorName && auditName && (
@@ -3929,41 +3882,17 @@ const SectionBlock = memo(function SectionBlock({
                                     // shift's. They sit side by side while the column leaves each
                                     // one a single pill's width, and stack in a taller row when it
                                     // does not; halves about 30px wide had marks over their words.
-                                    const multiPillBadges = labels.map(
-                                      (_, labelIndex) =>
-                                        (showsDraftBadge &&
-                                        (draftBadge == null || draftBadge.text === "Changed")
-                                          ? buildPillBadge({
-                                              source: "draft",
-                                              descriptor: draftDiff?.pillDiffs[labelIndex]?.badge,
-                                            })
-                                          : null) ??
-                                        (publishBadge == null || publishBadge.text === "Changed"
-                                          ? buildPillBadge({
-                                              source: "publish",
-                                              descriptor:
-                                                publishDiffSummary?.pillDiffs[labelIndex]?.badge,
-                                            })
-                                          : null),
+                                    const multiPillBadges = labels.map((_, labelIndex) =>
+                                      tagBadge(labelIndex),
                                     );
                                     // The rest-of-day absence pill's own change (item 45).
                                     const restOfDayDraftDiff = draftDiff?.restOfDayDiff ?? null;
-                                    const restOfDayPublishDiff =
-                                      publishDiffSummary?.restOfDayDiff ?? null;
-                                    const restOfDayPillBadge =
-                                      (showsDraftBadge
-                                        ? buildPillBadge({
-                                            source: "draft",
-                                            descriptor: restOfDayDraftDiff?.badge,
-                                          })
-                                        : null) ??
-                                      buildPillBadge({
-                                        source: "publish",
-                                        descriptor: restOfDayPublishDiff?.badge,
-                                      });
+                                    const restOfDayPillBadge = tagBadge(labels.length);
+                                    const restOfDayRingKind = ringOf(labels.length);
                                     // The rest-of-day absence is the last pill (item 45).
-                                    const pillCount =
+                                    const ghostStart =
                                       labels.length + (restOfDayAbsenceTypeId != null ? 1 : 0);
+                                    const pillCount = ghostStart + ghosts.length;
                                     const stackShifts = stacksShifts(
                                       dayColumnWidth,
                                       pillCount,
@@ -4010,9 +3939,12 @@ const SectionBlock = memo(function SectionBlock({
                                       restOfDayAbsenceTypeId != null
                                         ? [absenceLayout?.joinsShift ?? true]
                                         : [];
-                                    const pillJoins = absenceFirst
-                                      ? [...absenceJoins, ...shiftJoins]
-                                      : [...shiftJoins, ...absenceJoins];
+                                    const pillJoins = [
+                                      ...(absenceFirst
+                                        ? [...absenceJoins, ...shiftJoins]
+                                        : [...shiftJoins, ...absenceJoins]),
+                                      ...ghosts.map(() => false),
+                                    ];
                                     // Stacked, each pill's share of spare height follows its
                                     // line count, so a one-line shift stays short beside a
                                     // pill carrying a time or a job.
@@ -4047,9 +3979,12 @@ const SectionBlock = memo(function SectionBlock({
                                                 : 0),
                                           ]
                                         : [];
-                                    const pillLines = absenceFirst
-                                      ? [...absenceLines, ...shiftLines]
-                                      : [...shiftLines, ...absenceLines];
+                                    const pillLines = [
+                                      ...(absenceFirst
+                                        ? [...absenceLines, ...shiftLines]
+                                        : [...shiftLines, ...absenceLines]),
+                                      ...ghosts.map(() => 1),
+                                    ];
                                     const pillAxis = stackShifts ? "stacked" : "side-by-side";
                                     const pillSeams = attachedPillSeams(pillAxis, pillJoins);
                                     const multiTopInset = 4;
@@ -4063,8 +3998,6 @@ const SectionBlock = memo(function SectionBlock({
                                     const multiHoverChangeDetails = Array.from(
                                       new Set(
                                         [
-                                          draftBadge?.tooltip,
-                                          publishBadge?.tooltip,
                                           ...multiPillBadges.map((badge) => badge?.tooltip),
                                           restOfDayPillBadge?.tooltip,
                                         ].filter((detail): detail is string => !!detail),
@@ -4093,7 +4026,8 @@ const SectionBlock = memo(function SectionBlock({
                                           employeeName={getEmployeeDisplayName(emp)}
                                           isViewer={isCurrentUser}
                                           date={date}
-                                          entries={hoverDetailEntries}
+                                          entries={taggedHoverEntries}
+                                          changesOnShifts={!!cellChangeTags}
                                           indicators={hoverIndicatorNames}
                                           request={activeRequest}
                                           status={hoverStatus}
@@ -4185,9 +4119,7 @@ const SectionBlock = memo(function SectionBlock({
                                                 const draftPillBorderKind: DraftKind = draftDiff
                                                   ? draftPillDiff.borderKind
                                                   : (draftPillDiff.borderKind ?? draftKind);
-                                                const publishRingStatus =
-                                                  publishDiffSummary?.pillDiffs[li]?.borderKind ??
-                                                  null;
+                                                const publishRingStatus = ringOf(li);
                                                 const multiUsesShiftColor =
                                                   shouldUseShiftColorForDiffState({
                                                     isCross,
@@ -4201,9 +4133,7 @@ const SectionBlock = memo(function SectionBlock({
                                                     );
                                                 const pillBadge = multiPillBadges[li];
                                                 // The cell's own chip rides on the first pill.
-                                                const pillHasChip =
-                                                  !!pillBadge ||
-                                                  (li === 0 && !!(draftBadge || publishBadge));
+                                                const pillHasChip = !!pillBadge;
                                                 const pillSeam = pillSeams[shiftOrder(li)];
                                                 const restingPillBorder = multiUsesShiftColor
                                                   ? FILLED_PILL_BORDER
@@ -4624,9 +4554,9 @@ const SectionBlock = memo(function SectionBlock({
                                                           pillAxis,
                                                           multiPillGap,
                                                         ),
-                                                        boxShadow: restOfDayPublishDiff?.borderKind
+                                                        boxShadow: restOfDayRingKind
                                                           ? getPublishDiffRing(
-                                                              restOfDayPublishDiff.borderKind,
+                                                              restOfDayRingKind,
                                                               borderColor(absenceFg),
                                                             )
                                                           : "none",
@@ -4702,18 +4632,84 @@ const SectionBlock = memo(function SectionBlock({
                                                     </div>
                                                   );
                                                 })()}
+                                              {ghosts.map((ghost, gi) => {
+                                                const order = ghostStart + gi;
+                                                const badge: GridDiffBadgeConfig = {
+                                                  source: ghost.tag.source,
+                                                  kind:
+                                                    ghost.tag.tone === "given"
+                                                      ? "given"
+                                                      : ghost.tag.tone,
+                                                  text: ghost.tag.word,
+                                                  label: ghost.tag.word,
+                                                  tooltip: `${ghost.tag.word}: ${ghost.item.plain}`,
+                                                };
+                                                const tone =
+                                                  ghost.tag.tone === "given"
+                                                    ? "var(--dg-color-text-muted)"
+                                                    : "var(--dg-color-danger-dark)";
+                                                return (
+                                                  <div
+                                                    key={`ghost-${ghost.pairKey}-${gi}`}
+                                                    data-shift-pill="removed"
+                                                    data-shift-ghost={ghost.tag.word}
+                                                    aria-label={badge.tooltip}
+                                                    style={{
+                                                      order,
+                                                      position: "relative",
+                                                      display: "flex",
+                                                      flexDirection: "column",
+                                                      alignItems: "center",
+                                                      justifyContent: "center",
+                                                      minWidth: 0,
+                                                      overflow: "visible",
+                                                      padding: "2px 3px",
+                                                      paddingTop: RAISED_CHIP_RESERVE,
+                                                      background: "transparent",
+                                                      border: `1px ${ghost.tag.source === "draft" ? "dashed" : "solid"} ${tone}`,
+                                                      borderRadius: SINGLE_SHIFT_PILL_RADIUS,
+                                                      color: tone,
+                                                      opacity: 0.75,
+                                                      ...gapBefore(
+                                                        order,
+                                                        pillSeams[order],
+                                                        pillAxis,
+                                                        multiPillGap,
+                                                      ),
+                                                    }}
+                                                  >
+                                                    <GridDiffBadge
+                                                      badge={{
+                                                        ...badge,
+                                                        topOffset: 0,
+                                                        leftOffset: 2,
+                                                        overlapPillEdge: true,
+                                                        showChangeTooltip:
+                                                          !showShiftDetailHoverCards,
+                                                      }}
+                                                    />
+                                                    <span
+                                                      data-pill-fit=""
+                                                      style={{
+                                                        ...gridFitLine(
+                                                          isNameMode
+                                                            ? "var(--dg-fs-caption)"
+                                                            : "var(--dg-fs-title)",
+                                                        ),
+                                                        textDecoration: "line-through",
+                                                      }}
+                                                    >
+                                                      {ghostLabel(
+                                                        ghost.pairKey,
+                                                        ghost.item.title
+                                                          .map((part) => part.text)
+                                                          .join(""),
+                                                      )}
+                                                    </span>
+                                                  </div>
+                                                );
+                                              })}
                                             </div>
-                                            {(draftBadge || publishBadge) && (
-                                              <GridDiffBadge
-                                                badge={{
-                                                  ...(draftBadge ?? publishBadge!),
-                                                  topOffset: 0,
-                                                  leftOffset: 2,
-                                                  overlapPillEdge: true,
-                                                  showChangeTooltip: !showShiftDetailHoverCards,
-                                                }}
-                                              />
-                                            )}
                                           </div>
                                         </ShiftDetailHoverCard>
                                         {shouldShowAuthorName && auditName && (

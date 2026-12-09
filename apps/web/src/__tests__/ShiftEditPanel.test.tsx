@@ -1417,8 +1417,10 @@ describe("ShiftEditPanel", () => {
         document.body.querySelectorAll("[data-shift-diff-badge]"),
       ) as HTMLElement[];
 
+      // Only the added shift says New, outlined while it is a draft.
       expect(document.body.querySelector('[data-shift-diff-index="0"]')).toBeNull();
-      expect(badges).toHaveLength(0);
+      expect(badges).toHaveLength(1);
+      expect(document.body.querySelector('[data-shift-diff-index="1"]')?.textContent).toBe("New");
 
       const firstCard = document.body.querySelector(
         '[data-shift-edit-card="0"]',
@@ -1473,15 +1475,15 @@ describe("ShiftEditPanel", () => {
         publishedCustomEndTime: "15:00",
       });
 
-      expect(document.body.querySelector('[data-shift-diff-index="0"]')?.textContent).toBe("Time");
-      expect(
-        (document.body.querySelector('[data-shift-diff-index="0"]') as HTMLElement)?.style
-          .background,
-      ).toBe("var(--dg-color-warning)");
-      expect(document.body.querySelector('[data-shift-diff-index="1"]')).toBeNull();
+      // The edited shift reads what it was under itself, with no chip; the added one says New.
+      expect(document.body.querySelector('[data-shift-diff-index="0"]')).toBeNull();
+      expect(document.body.querySelector("[data-shift-changed-from]")).not.toBeNull();
+      const added = document.body.querySelector('[data-shift-diff-index="1"]') as HTMLElement;
+      expect(added?.textContent).toBe("New");
+      expect(added?.style.background).toBe("var(--dg-color-surface)");
     });
 
-    it("keeps a brand-new shift with custom time border-only", () => {
+    it("keeps a brand-new draft shift with custom time badge-free", () => {
       renderPanel({
         currentShift: "E",
         currentAssignmentIds: [2],
@@ -1518,7 +1520,7 @@ describe("ShiftEditPanel", () => {
       expect(document.body.textContent).not.toContain("|");
     });
 
-    it("shows the compact Edited status when a published single shift is replaced", () => {
+    it("says what a replaced shift was under it, with no chip", () => {
       renderPanel({
         currentShift: "E",
         currentAssignmentIds: [2],
@@ -1526,8 +1528,9 @@ describe("ShiftEditPanel", () => {
         publishedAssignmentIds: [1],
       });
 
-      expect(document.body.querySelector('[data-shift-diff-badge="modified"]')?.textContent).toBe(
-        "Edited",
+      expect(document.body.querySelector("[data-shift-diff-badge]")).toBeNull();
+      expect(document.body.querySelector("[data-shift-changed-from]")?.textContent).toContain(
+        "Changed from",
       );
     });
   });
