@@ -19,6 +19,8 @@ interface LinkedRow {
 
 interface MismatchedRow extends LinkedRow {
   signInEmail: string;
+  /** What the record held when the run read it; `email` follows each move. */
+  originalEmail: string | null;
 }
 
 type RepairOutcome = "repaired" | "clash" | "skipped";
@@ -46,8 +48,12 @@ async function loadSignInEmails(db: SupabaseClient): Promise<Map<string, string>
   }
 }
 
+/**
+ * Records are read before sign-ins, so every sign-in is at least as new as the
+ * record it's compared with; a sign-in read first could be older than a move
+ * trigger 022 makes in between.
+ */
 async function loadMismatchedRows(db: SupabaseClient): Promise<MismatchedRow[]> {
-  const signInEmails = await loadSignInEmails(db);
   const rows = await fetchAllRows<LinkedRow>((from, to) =>
     db
       .from("employees")
@@ -63,25 +69,40 @@ async function loadMismatchedRows(db: SupabaseClient): Promise<MismatchedRow[]> 
         error: result.error,
       })),
   );
+  const signInEmails = await loadSignInEmails(db);
 
   const mismatched: MismatchedRow[] = [];
   for (const row of rows) {
     const signInEmail = signInEmails.get(row.user_id);
     if (!signInEmail || comparable(signInEmail) === comparable(row.email)) continue;
     if (row.organization?.workspace_kind !== "real" || row.organization.archived_at) continue;
-    mismatched.push({ ...row, signInEmail });
+    mismatched.push({ ...row, signInEmail, originalEmail: row.email });
   }
   return mismatched;
 }
 
-async function repairRow(db: SupabaseClient, row: MismatchedRow): Promise<RepairOutcome> {
-  const { data, error } = await orgDb(db, row.org_id)
-    .query("employees", (rows) => rows.update({ email: row.signInEmail, version: row.version + 1 }))
+/**
+ * Writes `email` only while the record still holds what the run last saw, so a
+ * newer move by trigger 022 (which leaves `version` alone) is never undone.
+ */
+async function setEmail(db: SupabaseClient, row: MismatchedRow, email: string) {
+  const result = await orgDb(db, row.org_id)
+    .query("employees", (rows) => rows.update({ email, version: row.version + 1 }))
     .eq("id", row.id)
     .eq("version", row.version)
+    .eq("email", row.email ?? "")
     .is("archived_at", null)
     .select("id")
     .maybeSingle();
+  if (result.data && !result.error) {
+    row.email = email;
+    row.version += 1;
+  }
+  return result;
+}
+
+async function repairRow(db: SupabaseClient, row: MismatchedRow): Promise<RepairOutcome> {
+  const { data, error } = await setEmail(db, row, row.signInEmail);
   if (error?.code === UNIQUE_VIOLATION) return "clash";
   if (error) {
     logger.error({ error, empId: row.id }, "linked-email-repair: update failed");
@@ -96,7 +117,7 @@ async function repairRow(db: SupabaseClient, row: MismatchedRow): Promise<Repair
     action: "employee.email_synced",
     resource_type: "employee",
     resource_id: row.id,
-    details: { previousEmail: row.email, email: row.signInEmail, changedFields: ["email"] },
+    details: { previousEmail: row.originalEmail, email: row.signInEmail, changedFields: ["email"] },
   });
   if (auditError) {
     logger.error({ error: auditError, empId: row.id }, "linked-email-repair: audit write failed");
@@ -155,32 +176,96 @@ async function reportClash(db: SupabaseClient, row: MismatchedRow): Promise<void
   if (error) logger.error({ error, empId: row.id }, "linked-email-repair: audit write failed");
 }
 
+function addressKey(orgId: string, email: string | null): string {
+  return `${orgId}\n${comparable(email)}`;
+}
+
+/** Which of these records currently holds each address, by organization. */
+function holdersOf(rows: MismatchedRow[]): Map<string, MismatchedRow> {
+  const holders = new Map<string, MismatchedRow>();
+  for (const row of rows) {
+    if (comparable(row.email)) holders.set(addressKey(row.org_id, row.email), row);
+  }
+  return holders;
+}
+
 /**
- * A confirmed sign-in change reaches every linked staff record through the
- * auth trigger (022), except a record whose organization already has another
- * staff record on that address: the trigger leaves that one behind with only a
- * database warning. This finds those rows, moves each one the moment it can,
- * and tells the organization's Super Admins once about any it can't. The other
- * record is theirs to change, so this never touches it.
+ * A record in a ring of records each holding the next one's address, such as
+ * two people who swapped. Following holders that leave the set ends the walk:
+ * that chain waits for the record outside it.
  */
-export async function repairLinkedEmails(db: SupabaseClient): Promise<LinkedEmailRepairResult> {
-  const mismatched = await loadMismatchedRows(db);
+function findCycleMember(clashes: MismatchedRow[]): MismatchedRow | null {
+  const holders = holdersOf(clashes);
+  for (const start of clashes) {
+    const path = new Set<MismatchedRow>();
+    let current: MismatchedRow | undefined = start;
+    while (current && !path.has(current)) {
+      path.add(current);
+      current = holders.get(addressKey(current.org_id, current.signInEmail));
+    }
+    if (current) return current;
+  }
+  return null;
+}
+
+/**
+ * Moving one record of a ring onto an address nobody holds frees the ring. It
+ * can't be blank: trigger 023 refills a linked record's blank email from its
+ * sign-in. `.invalid` never delivers and can't be anyone's sign-in, and the id
+ * keeps it unique; if the run stops here, the next run moves the record on.
+ */
+function parkingAddress(row: MismatchedRow): string {
+  return `moving-${row.id}@dubgrid.invalid`;
+}
+
+async function parkEmail(db: SupabaseClient, row: MismatchedRow): Promise<boolean> {
+  const { data, error } = await setEmail(db, row, parkingAddress(row));
+  if (error) logger.error({ error, empId: row.id }, "linked-email-repair: parking failed");
+  return Boolean(data) && !error;
+}
+
+async function repairPass(
+  db: SupabaseClient,
+  rows: MismatchedRow[],
+): Promise<{ repaired: number; clashes: MismatchedRow[] }> {
   let repaired = 0;
   const clashes: MismatchedRow[] = [];
-
-  for (const row of mismatched) {
+  for (const row of rows) {
     const outcome = await repairRow(db, row);
     if (outcome === "repaired") repaired += 1;
     if (outcome === "clash") clashes.push(row);
   }
+  return { repaired, clashes };
+}
 
-  // A clash may be with a row this run has just moved off that address.
-  let blocked = 0;
-  for (const row of clashes) {
-    const outcome = await repairRow(db, row);
-    if (outcome === "repaired") repaired += 1;
-    if (outcome !== "clash") continue;
-    blocked += 1;
+/**
+ * A confirmed sign-in change reaches every linked staff record through the
+ * auth trigger (022), except a record whose organization already has another
+ * staff record on that address: the trigger leaves that one behind with only a
+ * database warning. This finds those rows and moves each one the moment it
+ * can: a pass that frees an address lets the next pass use it, and a ring of
+ * records holding each other's addresses is broken by parking one of them.
+ * Super Admins hear once about a record held up by one this run isn't moving;
+ * that record is theirs to change, so this never touches it.
+ */
+export async function repairLinkedEmails(db: SupabaseClient): Promise<LinkedEmailRepairResult> {
+  let pending = await loadMismatchedRows(db);
+  let repaired = 0;
+
+  // Each round moves or parks at least one record, and none is parked twice.
+  const maxRounds = pending.length * 2 + 1;
+  for (let round = 0; round < maxRounds && pending.length > 0; round += 1) {
+    const pass = await repairPass(db, pending);
+    repaired += pass.repaired;
+    pending = pass.clashes;
+    if (pass.repaired > 0) continue;
+    const ringMember = findCycleMember(pending);
+    if (!ringMember || !(await parkEmail(db, ringMember))) break;
+  }
+
+  const holders = holdersOf(pending);
+  for (const row of pending) {
+    if (holders.has(addressKey(row.org_id, row.signInEmail))) continue;
     try {
       await reportClash(db, row);
     } catch (error) {
@@ -188,5 +273,5 @@ export async function repairLinkedEmails(db: SupabaseClient): Promise<LinkedEmai
     }
   }
 
-  return { repaired, blocked };
+  return { repaired, blocked: pending.length };
 }
