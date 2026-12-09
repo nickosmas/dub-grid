@@ -217,7 +217,11 @@ describe.skipIf(!reachable)("migration 168: atomic settings saves", () => {
         )
       ).rows[0]!.n;
     const { rows: members } = await db.query<{ user_id: string }>(
-      `SELECT user_id FROM public.organization_memberships WHERE org_id = $1 LIMIT 1`,
+      // The overrides check the actor's access first, so it has to be someone
+      // who may manage schedule definitions.
+      `SELECT user_id FROM public.organization_memberships
+        WHERE org_id = $1 AND org_role = 'super_admin' AND archived_at IS NULL
+        ORDER BY user_id LIMIT 1`,
       [org_id],
     );
     const actor = members[0]!.user_id;
