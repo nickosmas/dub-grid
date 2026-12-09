@@ -64,30 +64,42 @@ export async function GET(req: NextRequest) {
     ...(staleRequests ?? []).map((row) => row.org_id as string),
   ]);
 
-  let shiftRequestsExpired = 0;
+  // One statement per organization marks its batch; the status re-check skips
+  // any request answered since the read, and only rows it changed are told.
+  const staleIdsByOrg = new Map<string, string[]>();
   for (const row of staleRequests ?? []) {
-    const { error: updateError } = await db
+    const orgId = row.org_id as string;
+    staleIdsByOrg.set(orgId, [...(staleIdsByOrg.get(orgId) ?? []), row.id as string]);
+  }
+  const expiredRows: Array<{ id: string; org_id: string; type: string }> = [];
+  for (const [orgId, ids] of staleIdsByOrg) {
+    const { data: updated, error: updateError } = await db
       .from("shift_requests")
       .update({ status: "expired" })
-      .eq("org_id", row.org_id)
-      .eq("id", row.id)
-      .in("status", ["open", "pending_approval"]); // re-check to avoid races
+      .eq("org_id", orgId)
+      .in("id", ids)
+      .in("status", ["open", "pending_approval"])
+      .select("id, org_id, type");
     if (updateError) {
       logger.warn(
-        { error: updateError, requestId: row.id },
-        "expire-requests: failed to mark shift_request expired",
+        { error: updateError, orgId },
+        "expire-requests: failed to mark shift_requests expired",
       );
       continue;
     }
-    shiftRequestsExpired += 1;
+    expiredRows.push(...((updated ?? []) as typeof expiredRows));
+  }
+
+  const shiftRequestsExpired = expiredRows.length;
+  for (const row of expiredRows) {
     // Expired all the same, but nobody in an archived organization is told (F-209).
-    if (closedOrgIds.has(row.org_id as string)) continue;
-    const type = row.type as "pickup" | "swap" | "calloff" | string;
+    if (closedOrgIds.has(row.org_id)) continue;
+    const type = row.type;
     if (type !== "pickup" && type !== "swap" && type !== "calloff") continue;
     await dispatchNotificationEvent("expire-requests-cron", {
       action: "shift_request_expired",
-      orgId: row.org_id as string,
-      requestId: row.id as string,
+      orgId: row.org_id,
+      requestId: row.id,
       requestType: type,
     });
   }

@@ -1,3 +1,4 @@
+import { fetchInternalUserIds } from "@dubgrid/data-access";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const MAX_SLUG_ATTEMPTS = 5;
@@ -43,6 +44,7 @@ async function cloneOrgTable(
   sandboxOrgId: string,
   remappings: Remapping[] = [],
   extraStripFields: string[] = [],
+  skipRow: (row: Record<string, unknown>) => boolean = () => false,
 ): Promise<Map<number, number>> {
   const { data: rows, error } = await svc.from(table).select("*").eq("org_id", sourceOrgId);
   if (error) throw error;
@@ -55,6 +57,7 @@ async function cloneOrgTable(
     (row) =>
       row.archived_at == null &&
       row.status !== "removed" &&
+      !skipRow(row) &&
       remappings.every((r) => !r.required || (row[r.col] != null && r.map.has(Number(row[r.col])))),
   );
   if (liveRows.length === 0) return new Map();
@@ -166,6 +169,9 @@ async function cloneOrgIntoSandbox(
   // Phase 5 — employees. Strip user_id so the cloned employees are
   // detached from any auth user (they're test data, not linked to real
   // accounts). version is server-managed so let the default kick in.
+  // Internal (QA) accounts stay out: once user_id is stripped, nothing could
+  // hide them from the sandbox the way the real organization does.
+  const internalUserIds = new Set(await fetchInternalUserIds(svc));
   await cloneOrgTable(
     svc,
     "employees",
@@ -181,6 +187,7 @@ async function cloneOrgIntoSandbox(
       { col: "role_ids", map: roleMap, isArray: true },
     ],
     ["user_id", "version"],
+    (row) => typeof row.user_id === "string" && internalUserIds.has(row.user_id),
   );
 }
 

@@ -132,9 +132,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const payload = await loadMobilePeoplePayload(auth, {
-      fetchMobilePeople: async (serviceClient, orgId) => {
+      fetchMobilePeople: async (serviceClient, orgId, options) => {
         const [people, hiddenUserIds] = await Promise.all([
-          fetchMobilePeople(serviceClient, orgId),
+          fetchMobilePeople(serviceClient, orgId, options),
           fetchMobileHiddenPeople(auth),
         ]);
         const hidden = new Set(hiddenUserIds);
