@@ -23,6 +23,7 @@ import { apiErrorResponse } from "@/lib/error-handling";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import logger from "@/lib/logger";
 import { getServiceClient } from "@/lib/supabase-service";
+import { planNamedSettingsSave, saveNamedSettings } from "./_lib/named-settings";
 import {
   ABSENCE_TYPE_COLS,
   COVERAGE_REQ_COLS,
@@ -33,7 +34,6 @@ import {
   NAMED_ITEM_COLS,
   ORG_ROLE_COLS,
   SHIFT_CATEGORY_COLS,
-  upsertNamedEntities,
 } from "@/lib/db/shared";
 import {
   rowToAbsenceType,
@@ -111,14 +111,6 @@ const MAX_BATCH_ITEMS = 200;
 
 type SettingsServiceClient = ReturnType<typeof getServiceClient>;
 type ArchivableSettingsTable = "certifications" | "organization_roles" | "departments";
-
-function chunkNumberIds(ids: number[]): number[][] {
-  const chunks: number[][] = [];
-  for (let i = 0; i < ids.length; i += POSTGREST_MUTATION_BATCH_SIZE) {
-    chunks.push(ids.slice(i, i + POSTGREST_MUTATION_BATCH_SIZE));
-  }
-  return chunks;
-}
 
 function sameNumberSet(left: number[] | undefined, right: number[] | undefined): boolean {
   const a = [...(left ?? [])].sort((x, y) => x - y);
@@ -271,38 +263,6 @@ function departmentCollectionAuditChanges(
     }
   }
   return changes;
-}
-
-async function archiveSettingsRowsByIds(
-  serviceClient: SettingsServiceClient,
-  table: ArchivableSettingsTable,
-  orgId: string,
-  ids: number[],
-): Promise<void> {
-  if (ids.length === 0) return;
-
-  const archivedAt = new Date().toISOString();
-  for (const batch of chunkNumberIds(ids)) {
-    const { error } = await serviceClient
-      .from(table)
-      .update({ archived_at: archivedAt })
-      .eq("org_id", orgId)
-      .in("id", batch);
-    if (error) throw error;
-  }
-}
-
-async function hardDeleteSettingsRowsByIds(
-  serviceClient: SettingsServiceClient,
-  table: ArchivableSettingsTable,
-  orgId: string,
-  ids: number[],
-): Promise<void> {
-  if (ids.length === 0) return;
-  for (const batch of chunkNumberIds(ids)) {
-    const { error } = await serviceClient.from(table).delete().eq("org_id", orgId).in("id", batch);
-    if (error) throw error;
-  }
 }
 
 const coverageRequirementInputSchema = z
@@ -636,22 +596,10 @@ async function removeFocusAreaRow(
     return true;
   }
 
-  const now = new Date().toISOString();
-  const { error: categoryError } = await orgDb(serviceClient, orgId)
-    .query("shift_categories", (rows) => rows.update({ archived_at: now }))
-    .eq("focus_area_id", focusAreaId)
-    .is("archived_at", null);
-  if (categoryError) throw categoryError;
-
-  const { error: employeeError } = await serviceClient.rpc("remove_focus_area_from_employees", {
-    p_focus_area_id: focusAreaId,
+  const { error } = await serviceClient.rpc("archive_focus_area", {
     p_org_id: orgId,
+    p_focus_area_id: focusAreaId,
   });
-  if (employeeError) throw employeeError;
-
-  const { error } = await orgDb(serviceClient, orgId)
-    .query("focus_areas", (rows) => rows.update({ archived_at: now }))
-    .eq("id", focusAreaId);
   if (error) throw error;
   return false;
 }
@@ -801,31 +749,20 @@ async function saveJobRow(
   );
   const colorOverrides = normalizeShiftColorOverrides(job.shiftColorOverrides);
 
-  let savedRow;
-  if (job.id) {
-    const { data: updated, error } = await orgDb(serviceClient, job.orgId)
-      .query("jobs", (rows) => rows.update(row))
-      .eq("id", job.id)
-      .select(JOB_COLS)
-      .single();
-    if (error) throw error;
-    savedRow = updated;
-  } else {
-    const { data: inserted, error } = await orgDb(serviceClient, job.orgId)
-      .insert("jobs", row)
-      .select(JOB_COLS)
-      .single();
-    if (error) throw error;
-    savedRow = inserted;
-  }
-
-  const { error: overridesError } = await serviceClient.rpc("set_job_shift_overrides", {
-    p_job_id: savedRow.id,
+  const { data: savedJobId, error: saveError } = await serviceClient.rpc("save_job_definition", {
+    p_org_id: job.orgId,
+    p_job_id: job.id ?? null,
+    p_job: row,
     p_time_overrides: timeOverrides,
     p_color_overrides: colorOverrides,
     p_actor_id: actor.id,
   });
-  if (overridesError) throw overridesError;
+  if (saveError) throw saveError;
+  const { data: savedRow, error: savedRowError } = await orgDb(serviceClient, job.orgId)
+    .query("jobs", (rows) => rows.select(JOB_COLS))
+    .eq("id", savedJobId as number)
+    .single();
+  if (savedRowError) throw savedRowError;
   const { data: overrideRows, error: overrideRowsError } = await orgDb(serviceClient, job.orgId)
     .query("job_shift_overrides", (rows) => rows.select("shift_id, start_time, end_time, color"))
     .eq("job_id", savedRow.id);
@@ -842,34 +779,19 @@ async function replaceCoverageRequirements(
   orgId: string,
   entry: CoverageEntryInput,
 ): Promise<number> {
-  let deleteQuery = orgDb(serviceClient, orgId)
-    .query("coverage_requirements", (rows) => rows.delete())
-    .eq("focus_area_id", entry.focusAreaId)
-    .eq("job_id", entry.jobId);
-  deleteQuery =
-    entry.preferredShiftId == null
-      ? deleteQuery.is("preferred_shift_id", null)
-      : deleteQuery.eq("preferred_shift_id", entry.preferredShiftId);
-  const { error: deleteError } = await deleteQuery;
-  if (deleteError) throw deleteError;
-
-  const rows = entry.requirements
-    .filter((requirement) => requirement.minStaff > 0)
-    .map((requirement) => ({
-      org_id: orgId,
-      focus_area_id: entry.focusAreaId,
-      job_id: entry.jobId,
-      preferred_shift_id: entry.preferredShiftId,
+  const { data, error } = await serviceClient.rpc("replace_coverage_requirements", {
+    p_org_id: orgId,
+    p_focus_area_id: entry.focusAreaId,
+    p_job_id: entry.jobId,
+    p_preferred_shift_id: entry.preferredShiftId ?? null,
+    p_requirements: entry.requirements.map((requirement) => ({
       day_of_week: requirement.dayOfWeek,
       min_staff: requirement.minStaff,
       max_staff: requirement.maxStaff ?? null,
-    }));
-
-  if (rows.length > 0) {
-    const { error } = await orgDb(serviceClient, orgId).insert("coverage_requirements", rows);
-    if (error) throw error;
-  }
-  return rows.length;
+    })),
+  });
+  if (error) throw error;
+  return (data as number | null) ?? 0;
 }
 
 function coverageResourceId(entry: CoverageEntryInput): string {
@@ -2042,7 +1964,6 @@ export async function POST(req: NextRequest) {
           return validatedExisting.response;
         }
 
-        const existingIds = new Set(validatedExisting.items.map((item) => item.id));
         const newIds = new Set(
           validatedItems.items.filter((item) => item.id).map((item) => item.id),
         );
@@ -2066,28 +1987,22 @@ export async function POST(req: NextRequest) {
           else toArchive.push(item.id);
         });
 
-        await hardDeleteSettingsRowsByIds(
-          serviceClient,
-          "certifications",
-          data.orgId,
-          toHardDelete,
-        );
-        await archiveSettingsRowsByIds(serviceClient, "certifications", data.orgId, toArchive);
-
-        const { created, updated } = await upsertNamedEntities({
-          client: serviceClient,
+        const { created, updated } = await saveNamedSettings(serviceClient, {
           table: "certifications",
           orgId: data.orgId,
-          items: validatedItems.items,
-          existingIds,
-          existingItems: validatedExisting.items,
-          shouldUpdate: (existing, next, sortOrder) =>
-            namedItemChanged(existing, next, sortOrder, false),
-          toRow: (item, sortOrder) => ({
-            name: item.name,
-            abbr: item.abbr,
-            department_ids: item.departmentIds ?? [],
-            sort_order: sortOrder,
+          deleteIds: toHardDelete,
+          archiveIds: toArchive,
+          plan: planNamedSettingsSave({
+            items: validatedItems.items,
+            existingItems: validatedExisting.items,
+            shouldUpdate: (existing, next, sortOrder) =>
+              namedItemChanged(existing, next, sortOrder, false),
+            toRow: (item, sortOrder) => ({
+              name: item.name,
+              abbr: item.abbr,
+              department_ids: item.departmentIds ?? [],
+              sort_order: sortOrder,
+            }),
           }),
         });
 
@@ -2145,7 +2060,6 @@ export async function POST(req: NextRequest) {
           return validatedExisting.response;
         }
 
-        const existingIds = new Set(validatedExisting.items.map((item) => item.id));
         const newIds = new Set(
           validatedItems.items.filter((item) => item.id).map((item) => item.id),
         );
@@ -2169,30 +2083,24 @@ export async function POST(req: NextRequest) {
           else toArchive.push(item.id);
         });
 
-        await hardDeleteSettingsRowsByIds(
-          serviceClient,
-          "organization_roles",
-          data.orgId,
-          toHardDelete,
-        );
-        await archiveSettingsRowsByIds(serviceClient, "organization_roles", data.orgId, toArchive);
-
-        const { created, updated } = await upsertNamedEntities({
-          client: serviceClient,
+        const { created, updated } = await saveNamedSettings(serviceClient, {
           table: "organization_roles",
           orgId: data.orgId,
-          items: validatedItems.items,
-          existingIds,
-          existingItems: validatedExisting.items,
-          shouldUpdate: (existing, next, sortOrder) =>
-            namedItemChanged(existing, next, sortOrder, true),
-          toRow: (item, sortOrder) => ({
-            name: item.name,
-            abbr: item.abbr,
-            is_schedule_role: item.isScheduleRole ?? true,
-            department_ids: item.departmentIds ?? [],
-            required_certification_ids: item.requiredCertificationIds ?? [],
-            sort_order: sortOrder,
+          deleteIds: toHardDelete,
+          archiveIds: toArchive,
+          plan: planNamedSettingsSave({
+            items: validatedItems.items,
+            existingItems: validatedExisting.items,
+            shouldUpdate: (existing, next, sortOrder) =>
+              namedItemChanged(existing, next, sortOrder, true),
+            toRow: (item, sortOrder) => ({
+              name: item.name,
+              abbr: item.abbr,
+              is_schedule_role: item.isScheduleRole ?? true,
+              department_ids: item.departmentIds ?? [],
+              required_certification_ids: item.requiredCertificationIds ?? [],
+              sort_order: sortOrder,
+            }),
           }),
         });
 
@@ -2246,7 +2154,6 @@ export async function POST(req: NextRequest) {
           return validatedExisting.response;
         }
 
-        const existingIds = new Set(validatedExisting.items.map((item) => item.id));
         const newIds = new Set(
           validatedItems.items.filter((item) => item.id).map((item) => item.id),
         );
@@ -2276,30 +2183,23 @@ export async function POST(req: NextRequest) {
           }
         });
 
-        if (cascadeFocusAreaIds.length > 0) {
-          for (const batch of chunkNumberIds(cascadeFocusAreaIds)) {
-            const { error } = await orgDb(serviceClient, data.orgId)
-              .query("focus_areas", (rows) => rows.delete())
-              .in("id", batch);
-            if (error) throw error;
-          }
-        }
-        await hardDeleteSettingsRowsByIds(serviceClient, "departments", data.orgId, toHardDelete);
-        await archiveSettingsRowsByIds(serviceClient, "departments", data.orgId, toArchive);
-
-        const { created, updated } = await upsertNamedEntities({
-          client: serviceClient,
+        const { created, updated } = await saveNamedSettings(serviceClient, {
           table: "departments",
           orgId: data.orgId,
-          items: validatedItems.items,
-          existingIds,
-          existingItems: validatedExisting.items,
-          shouldUpdate: (existing, next, sortOrder) => departmentChanged(existing, next, sortOrder),
-          toRow: (item, sortOrder) => ({
-            name: item.name,
-            abbr: item.abbr || "",
-            type: item.type,
-            sort_order: sortOrder,
+          deleteIds: toHardDelete,
+          archiveIds: toArchive,
+          deleteFocusAreaIds: cascadeFocusAreaIds,
+          plan: planNamedSettingsSave({
+            items: validatedItems.items,
+            existingItems: validatedExisting.items,
+            shouldUpdate: (existing, next, sortOrder) =>
+              departmentChanged(existing, next, sortOrder),
+            toRow: (item, sortOrder) => ({
+              name: item.name,
+              abbr: item.abbr || "",
+              type: item.type,
+              sort_order: sortOrder,
+            }),
           }),
         });
 
