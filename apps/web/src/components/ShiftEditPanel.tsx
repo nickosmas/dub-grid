@@ -141,6 +141,7 @@ import {
 } from "@/lib/shift-change-web";
 import { isMeaningfulPublishChange } from "@/components/schedule-grid/cellChangeBadges";
 import { formatPublishedMetadata } from "@/components/schedule-grid/gridHelpers";
+import { PublishedLine } from "@/components/shift-panel/PublishedLine";
 import { RequestDot } from "@/components/schedule-grid/badges";
 import {
   cellStateToChangeDay,
@@ -249,6 +250,8 @@ interface ShiftEditPanelProps {
   resolvePublisherName?: (userId: string) => string | null;
   /** The organization's time zone for the publication time. */
   publicationTimeZone?: string | null;
+  /** When the day was last published, and by whom when the viewer may see that; null before its first publish. */
+  publishedLine?: string | null;
   /** The waiting requests on this day, each with what would happen (item 57a). */
   requestCards?: PanelRequestCard[];
   /** Approves or rejects a request awaiting approval; absent for someone who can't approve. */
@@ -563,6 +566,7 @@ export default function ShiftEditPanel({
   historicalAssignments,
   resolvePublisherName,
   publicationTimeZone = null,
+  publishedLine = null,
   requestCards = [],
   onResolveRequest,
   loadRequestApprovalWarning,
@@ -933,6 +937,12 @@ export default function ShiftEditPanel({
           shiftChangeResolvers,
           publicationTimeZone,
         )
+      : null;
+  // A shift not published yet has no publication to name, and the
+  // highlighted change's card already says when it was published.
+  const publishedFooter =
+    publishedLine && draftKind !== "new" && !shownPublishChange && hasActiveShift
+      ? publishedLine
       : null;
   const publishedChangeLabel = shownPublishChange
     ? formatPublishedMetadata({
@@ -5878,6 +5888,16 @@ export default function ShiftEditPanel({
             </div>
           </div>
         )}
+        {/* When the day was published closes the panel, below any actions. */}
+        {publishedFooter ? (
+          <div
+            className="dg-footer-bar"
+            data-panel-published
+            style={{ ["--dg-footer-bar-px" as string]: isMobile ? "16px" : "24px" }}
+          >
+            <PublishedLine ground="var(--dg-color-surface-footer)">{publishedFooter}</PublishedLine>
+          </div>
+        ) : null}
         <ScrollOverflowCue />
       </div>
 

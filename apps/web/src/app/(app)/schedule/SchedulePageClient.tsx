@@ -5005,7 +5005,7 @@ function SchedulerContent({
       date: Date,
     ): {
       publishedAt: string;
-      publishedBy: string;
+      publishedBy: string | null;
       timeZone?: string | null;
     } | null => {
       const dateKey = formatDateKey(date);
@@ -5019,10 +5019,12 @@ function SchedulerContent({
             : current,
         null,
       );
-      return latest?.publishedAt && latest.publishedBy
+      // The server leaves the publisher out when Settings > Display hides it
+      // from this viewer (item 46f); the date and time still show.
+      return latest?.publishedAt
         ? {
             publishedAt: latest.publishedAt,
-            publishedBy: latest.publishedBy,
+            publishedBy: latest.publishedBy ?? null,
             timeZone: org?.timezone ?? null,
           }
         : null;
@@ -11176,6 +11178,12 @@ function SchedulerContent({
               historicalAssignments={allAssignmentDefinitions}
               resolvePublisherName={actorNameOf}
               publicationTimeZone={org?.timezone ?? null}
+              publishedLine={(() => {
+                const metadata = publishedMetadataForKey(editPanel.empId, editPanel.date);
+                return metadata
+                  ? formatPublishedMetadata({ ...metadata, resolvePublisherName: actorNameOf })
+                  : null;
+              })()}
               requestCards={panelRequestCards}
               onResolveRequest={
                 canApproveShiftRequests

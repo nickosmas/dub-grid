@@ -816,6 +816,12 @@ describe("ScheduleGrid", () => {
       expect(screen.getByText("Night Shift")).toBeInTheDocument();
       expect(screen.getByText(/Published .*by Mina\./)).toBeInTheDocument();
     });
+    expect(
+      screen
+        .getByText(/Published .*by Mina\./)
+        .closest("[data-published-line]")
+        ?.querySelector("[data-published-icon]"),
+    ).not.toBeNull();
   });
 
   it("shows publish diffs when only the publish-diff overlay is enabled", () => {
