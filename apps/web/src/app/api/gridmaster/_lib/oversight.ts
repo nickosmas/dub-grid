@@ -255,10 +255,15 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
       "employees",
       "org_id, status, user_id, created_at, updated_at, archived_at",
     ),
-    selectRows(
-      serviceClient,
-      "invitations",
-      "org_id, email, accepted_at, revoked_at, expires_at, created_at, updated_at",
+    // Only what is still waiting: these tables grow with history, and the
+    // summaries count pending rows alone (F-178).
+    selectAllPages(() =>
+      serviceClient
+        .from("invitations")
+        .select("org_id, email, accepted_at, revoked_at, expires_at, created_at, updated_at")
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gte("expires_at", now.toISOString()),
     ),
     // L-3: push the 30-day window into the query instead of fetching the entire
     // schedule_cells table and filtering in JS (which both over-fetched and hit
@@ -269,10 +274,11 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
         .select("org_id, created_at, updated_at")
         .gte("created_at", thirtyDaysAgo),
     ),
-    selectRows(
-      serviceClient,
-      "shift_requests",
-      "org_id, type, status, created_at, updated_at, resolved_at, expires_at",
+    selectAllPages(() =>
+      serviceClient
+        .from("shift_requests")
+        .select("org_id, type, status, created_at, updated_at, resolved_at, expires_at")
+        .in("status", ["open", "pending_approval"]),
     ),
     selectRows(
       serviceClient,
@@ -313,10 +319,11 @@ async function loadOversightFactsUncached(serviceClient: QueryClient) {
     ),
     selectRows(serviceClient, "certifications", "id, org_id, archived_at"),
     selectRows(serviceClient, "organization_roles", "id, org_id, archived_at"),
-    selectRows(
-      serviceClient,
-      "profile_change_requests",
-      "org_id, status, created_at, resolved_at, cancelled_at",
+    selectAllPages(() =>
+      serviceClient
+        .from("profile_change_requests")
+        .select("org_id, status, created_at, resolved_at, cancelled_at")
+        .eq("status", "pending"),
     ),
     countRows(serviceClient, "terms_acceptances"),
     countRows(serviceClient, "cookie_consents"),

@@ -303,7 +303,7 @@ describe.skipIf(!reachable)("organization-bound references", () => {
 });
 
 describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound references", () => {
-  it("clones live staff and points only at the sandbox's own rows", async () => {
+  it("clones live staff, leaving internal accounts out, and points only at the sandbox's own rows", async () => {
     const client = new Client(DB_CONFIG);
     await client.connect();
     const service = createClient(SUPABASE_URL, SERVICE_KEY, {
@@ -332,8 +332,11 @@ describe.skipIf(!reachable)("a Test Sandbox clone under organization-bound refer
       const { rows: counts } = await client.query<{ cloned: number; live: number }>(
         `SELECT
            (SELECT count(*)::int FROM public.employees WHERE org_id = $1) AS cloned,
-           (SELECT count(*)::int FROM public.employees
-             WHERE org_id = $2 AND archived_at IS NULL AND status <> 'removed') AS live`,
+           (SELECT count(*)::int FROM public.employees e
+             WHERE e.org_id = $2 AND e.archived_at IS NULL AND e.status <> 'removed'
+               AND NOT EXISTS (
+                 SELECT 1 FROM public.profiles p WHERE p.id = e.user_id AND p.is_internal
+               )) AS live`,
         [sandbox.id, sourceOrgId],
       );
       expect(counts[0]!.cloned).toBe(counts[0]!.live);

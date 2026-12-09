@@ -71,6 +71,7 @@ describe("gridmaster platform activity summary", () => {
 });
 
 const orderedBy: string[] = [];
+const filteredBy: string[] = [];
 
 class MockQuery {
   constructor(private readonly rows: Record<string, unknown>[]) {}
@@ -85,6 +86,16 @@ class MockQuery {
 
   gte() {
     return this;
+  }
+
+  in(column: string, values: unknown[]) {
+    filteredBy.push(`${column} in ${values.join(",")}`);
+    return new MockQuery(this.rows.filter((row) => values.includes(row[column])));
+  }
+
+  is(column: string, value: null) {
+    filteredBy.push(`${column} is ${value}`);
+    return new MockQuery(this.rows.filter((row) => (row[column] ?? null) === value));
   }
 
   order(column?: string) {
@@ -324,6 +335,51 @@ describe("gridmaster organization health facts", () => {
     expect(summaries[0].supportSnapshot.scheduleCellsCreated30d).toBe(total);
     expect(client.reads.filter((table) => table === "schedule_cells")).toHaveLength(2);
     expect(orderedBy.filter((column) => column === "id").length).toBeGreaterThan(10);
+  });
+
+  it("reads only waiting requests and invitations, not their whole history (F-178)", async () => {
+    filteredBy.length = 0;
+    const later = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const request = (status: string) => ({
+      org_id: orgId,
+      type: "pickup",
+      status,
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+      resolved_at: null,
+      expires_at: later,
+    });
+    const invitation = (accepted: boolean) => ({
+      org_id: orgId,
+      email: "pat@example.com",
+      accepted_at: accepted ? now.toISOString() : null,
+      revoked_at: null,
+      expires_at: later,
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    });
+    const client = mockServiceClient({
+      organizations: [organizationRow()],
+      shift_requests: [
+        request("open"),
+        request("pending_approval"),
+        request("approved"),
+        request("expired"),
+      ],
+      invitations: [invitation(false), invitation(true)],
+    });
+
+    const [summary] = await loadGridmasterOrgHealth(client);
+
+    expect(summary.supportSnapshot.openShiftRequests).toBe(2);
+    expect(summary.supportSnapshot.pendingInvitations).toBe(1);
+    expect(filteredBy).toEqual(
+      expect.arrayContaining([
+        "status in open,pending_approval",
+        "accepted_at is null",
+        "revoked_at is null",
+      ]),
+    );
   });
 
   it("reads every audit row in the 30-day window, not the newest 1,000 (F-265)", async () => {

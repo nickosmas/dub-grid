@@ -246,9 +246,11 @@ describe("mobile people route", () => {
     const payload = await response.json();
 
     expect(response.status).toBe(200);
+    // This caller manages staff, so the Offboarded stay in the list.
     expect(fetchMobilePeople).toHaveBeenCalledWith(
       expect.objectContaining({ from: expect.any(Function) }),
       "org-1",
+      { includeOffboarded: true },
     );
     expect(payload.people).toEqual([
       {
