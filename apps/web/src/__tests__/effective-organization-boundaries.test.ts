@@ -15,9 +15,9 @@ const scanRoots = [path.join(webSrc, "app", "api"), path.join(webSrc, "lib", "au
  * call has been made the requested expression may not appear again except on
  * a logging line.
  *
- * Handlers that rewrite the parsed id in place before any check
- * (`resolveEffectiveOrgId` followed by `<expr> = effective`) are exempt: the
- * expression they pass is the effective id by construction.
+ * Handlers that rewrite the parsed body before any check
+ * (`redirectBodyOrgIds(data, ...)`) are exempt: the expression they pass is
+ * the effective id by construction.
  */
 const authorizationCall =
   /requireOrgPermissions\(\s*(?:req|request)\s*,\s*([A-Za-z_$][\w$]*(?:\.[\w$]+)*)\s*,/g;
@@ -48,13 +48,8 @@ function escapeRegExp(value: string): string {
 }
 
 function rewritesInPlace(source: string, expression: string): boolean {
-  // `(data as { orgId: string }).orgId = effective` names the same field as
-  // `data.orgId`, so the assignment is matched on the final segment.
-  const field = expression.split(".").pop() ?? expression;
-  return (
-    source.includes("resolveEffectiveOrgId(") &&
-    new RegExp(`\\.${escapeRegExp(field)}\\s*=\\s*effective\\w*`).test(source)
-  );
+  const root = expression.split(".")[0] ?? expression;
+  return new RegExp(`redirectBodyOrgIds\\(\\s*${escapeRegExp(root)}\\s*,`).test(source);
 }
 
 function requestedIdUsesAfterAuthorization(file: string): string[] {

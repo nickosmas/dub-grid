@@ -41,10 +41,11 @@ The mobile API (`/api/mobile/v1/*`) uses a Bearer token in the `Authorization` h
 | GET    | `/api/cron/expire-requests`              | Expire stale shift requests and pending invitations, notify the affected people                                                               | Hourly, `cron-expire-requests.yml` GitHub Action |
 | GET    | `/api/cron/trial-expiry`                 | Send trial-ending-soon and trial-expired billing notifications                                                                                | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/sandbox-cleanup`              | Delete abandoned test sandboxes (older than 14 days)                                                                                          | Daily, `apps/web/vercel.json`                    |
+| GET    | `/api/cron/return-from-away`             | Start planned Away and suspension periods, end those due, and offboard people past their last day, in each organization's timezone            | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/purge-archived-organizations` | Delete organizations archived 90 days ago, their activity log and the accounts left with no organization (`purge_archived_organization`, 142) | Daily, `apps/web/vercel.json`                    |
 | GET    | `/api/cron/prune-notifications`          | Delete read and archived alerts after 180 days and email records after 90, keeping unread alerts and the types that stop a repeat (F-143)     | Daily, `apps/web/vercel.json`                    |
 
-Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; a Gridmaster creates it turned off to stop the job.
+Each cron is also behind a `platform_feature_flags` kill switch (`cron_expire_requests`, `cron_trial_expiry`, `cron_sandbox_cleanup`, `cron_return_from_away`, `cron_purge_archived_orgs`, `cron_prune_notifications`). `cron_prune_notifications` is not seeded and reads as on; a Gridmaster creates it turned off to stop the job.
 
 ---
 

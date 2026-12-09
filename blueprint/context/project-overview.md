@@ -658,8 +658,8 @@ Main mobile surfaces:
 ## Deployment
 
 - **Web host:** Vercel. `apps/web/vercel.json` pins the region and the daily
-  trial-expiry, sandbox-cleanup, return-from-away and
-  purge-archived-organizations jobs.
+  trial-expiry, sandbox-cleanup, return-from-away,
+  purge-archived-organizations and prune-notifications jobs.
 - **Build and start:** `npm run build` and `npm run start`; the root production
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
@@ -669,7 +669,7 @@ Main mobile surfaces:
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
 - **Background jobs:** a GitHub Action expires stale requests and invitations
-  hourly; Vercel runs the four daily jobs above. They require
+  hourly; Vercel runs the five daily jobs above. They require
   `CRON_SECRET`.
 - **Health:** `GET /api/health`.
 - **Feature controls:** Gridmasters create and manage feature flags through the
