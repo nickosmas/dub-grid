@@ -59,7 +59,7 @@ export function PublishedIcon({
           height={Math.round(badge * 0.62)}
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#fff"
+          stroke="var(--dg-color-text-inverse)"
           strokeWidth={4}
           strokeLinecap="round"
           strokeLinejoin="round"
