@@ -4,8 +4,8 @@ import {
   addDaysToIsoDate,
   formatScheduleDateLabel,
   formatScheduleDayReference,
+  formatScheduleSpan,
   getScheduleDateTileParts,
-  getScheduleWeekRowParts,
   getScheduleMonthHeadings,
   withScheduleWeekday,
   formatScheduleTimeRange,
@@ -284,35 +284,27 @@ describe("entry time ranges with namesDays", () => {
 // Tue Dec 8, 2026: this week runs Sun Dec 6 to Sat Dec 12.
 const TODAY = "2026-12-08";
 
-describe("getScheduleWeekRowParts", () => {
-  it("keeps the weekday and names no month inside this week", () => {
-    expect(getScheduleWeekRowParts("2026-12-12", TODAY)).toEqual({
-      weekdayLabel: "SAT",
-      dayLabel: "12",
-      monthLabel: null,
-      accessibilityLabel: "Sat, Dec 12",
-    });
+describe("formatScheduleSpan", () => {
+  it("names the month once inside one month, and both across two", () => {
+    expect(formatScheduleSpan("2026-12-13", "2026-12-19", TODAY)).toBe("Dec 13 - 19");
+    expect(formatScheduleSpan("2026-11-29", "2026-12-05", TODAY)).toBe("Nov 29 - Dec 5");
   });
 
-  it("names the month under the date from the next week on", () => {
-    expect(getScheduleWeekRowParts("2026-12-13", TODAY)).toMatchObject({
-      weekdayLabel: "SUN",
-      dayLabel: "13",
-      monthLabel: "DEC",
-    });
-    expect(getScheduleWeekRowParts("2026-12-05", TODAY).monthLabel).toBe("DEC");
+  it("adds the year more than 6 months from today", () => {
+    expect(formatScheduleSpan("2027-06-06", "2027-06-12", TODAY)).toBe("Jun 6 - 12, 2027");
+    expect(formatScheduleSpan("2026-05-31", "2026-06-06", TODAY)).toBe("May 31 - Jun 6, 2026");
+    expect(formatScheduleSpan("2027-06-01", "2027-06-07", TODAY)).toBe("Jun 1 - 7");
   });
 
-  it("adds the year more than 6 months away", () => {
-    expect(getScheduleWeekRowParts("2027-06-09", TODAY)).toMatchObject({
-      monthLabel: "JUN 2027",
-      accessibilityLabel: "Wed, Jun 9, 2027",
-    });
-    expect(getScheduleWeekRowParts("2027-06-08", TODAY).monthLabel).toBe("JUN");
+  it("names each year when a far span crosses one", () => {
+    expect(formatScheduleSpan("2027-12-26", "2028-01-01", TODAY)).toBe(
+      "Dec 26, 2027 - Jan 1, 2028",
+    );
   });
 
-  it("names no month while today is unknown", () => {
-    expect(getScheduleWeekRowParts("2027-06-09", null).monthLabel).toBeNull();
+  it("leaves the year off a near span across New Year and while today is unknown", () => {
+    expect(formatScheduleSpan("2026-12-27", "2027-01-02", TODAY)).toBe("Dec 27 - Jan 2");
+    expect(formatScheduleSpan("2027-06-06", "2027-06-12", null)).toBe("Jun 6 - 12");
   });
 });
 

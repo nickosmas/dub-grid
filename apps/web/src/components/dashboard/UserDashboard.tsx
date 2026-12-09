@@ -30,7 +30,7 @@ import {
   type HomeWaitingMark,
   type HomeWeekItem,
 } from "./home/homeWeekRows";
-import { describeHomePeriod, formatHomeShiftCount, toHomeWaitingMark } from "./home/homeCardModel";
+import { describeHomePeriod, formatHomeCardCaption, toHomeWaitingMark } from "./home/homeCardModel";
 import { buildRequestMarks } from "@/lib/request-marks";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMyCorrectedDates, fetchScheduleActorNames } from "@/features/schedule/client";
@@ -1156,7 +1156,13 @@ export default function UserDashboard(props: DashboardContentProps) {
       hoursWhole={hoursFigure.whole}
       hoursRest={hoursFigure.rest}
       hoursLabel={`${hoursFigure.whole}${hoursFigure.rest === "h" ? "" : hoursFigure.rest.slice(0, -1)} hours scheduled`}
-      caption={formatHomeShiftCount(homeShiftCount)}
+      caption={formatHomeCardCaption(
+        homeShiftCount,
+        viewMode,
+        periodStartKeyForCard,
+        periodEndKeyForCard,
+        todayKey,
+      )}
       rows={homeRows}
       isCurrentPeriod={periodHoldsToday}
       viewMode={viewMode}

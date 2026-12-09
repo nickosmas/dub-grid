@@ -132,7 +132,7 @@ export function WeekNavigatorHeader({
   // On an iPhone Duo the arrows, Today and the bell stand in the side column.
   const sideColumn = useHasSideColumn();
   const steps = controls && !sideColumn;
-  const heading = getWeekHeading(range, todayDate, timeZone);
+  const heading = getWeekHeading(range, todayDate);
   const meta = [heading.dates, hoursLabel].filter(Boolean).join(" · ");
 
   // The title and its line sit together in one column, so the buttons'

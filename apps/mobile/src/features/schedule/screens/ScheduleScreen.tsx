@@ -2144,9 +2144,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               nextLabel: "Next week",
               onPrevious: handlePreviousWeek,
               onNext: handleNextWeek,
-              onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
-                ? null
-                : handleGoToToday,
+              onToday: getWeekHeading(range, todayDate).isThisWeek ? null : handleGoToToday,
             };
   const sideColumnBar = (
     <SideColumnAlertsBar

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatHomeCardCaption,
   formatHomeShiftCount,
   pickableHomeDate,
   describeHomePeriod,
@@ -25,8 +26,25 @@ describe("describeHomePeriod", () => {
   });
 
   it("falls back to the dates further away", () => {
-    expect(describeHomePeriod("week", "2026-12-13", "2026-12-19", TODAY)).toBe("Dec 13 - Dec 19");
-    expect(describeHomePeriod("week", "2026-11-15", "2026-11-21", TODAY)).toBe("Nov 15 - Nov 21");
+    expect(describeHomePeriod("week", "2026-12-13", "2026-12-19", TODAY)).toBe("Dec 13 - 19");
+    expect(describeHomePeriod("week", "2026-11-15", "2026-11-21", TODAY)).toBe("Nov 15 - 21");
+    expect(describeHomePeriod("week", "2027-06-06", "2027-06-12", TODAY)).toBe("Jun 6 - 12, 2027");
+  });
+});
+
+describe("formatHomeCardCaption", () => {
+  it("names the dates beside the count under a title that doesn't", () => {
+    expect(formatHomeCardCaption(9, "2weeks", "2026-12-06", "2026-12-19", TODAY)).toBe(
+      "9 shifts · Dec 6 - 19",
+    );
+    expect(formatHomeCardCaption(0, "week", "2026-11-29", "2026-12-05", TODAY)).toBe(
+      "No shifts · Nov 29 - Dec 5",
+    );
+  });
+
+  it("gives only the count when the title is the dates, and in Month", () => {
+    expect(formatHomeCardCaption(5, "week", "2026-12-13", "2026-12-19", TODAY)).toBe("5 shifts");
+    expect(formatHomeCardCaption(5, "month", "2026-12-01", "2026-12-31", TODAY)).toBe("5 shifts");
   });
 });
 
@@ -123,7 +141,6 @@ describe("toHomeDayTile", () => {
     head: "TUE 1",
     weekday: "TUE",
     day: "1",
-    month: null,
     dateKeys: ["2026-12-01"],
     isPast: false,
     isToday: false,

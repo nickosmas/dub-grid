@@ -104,7 +104,7 @@ export function HomeGlassWeek({
   loading = false,
   steps,
 }: WeekProps & { steps?: StepProps }) {
-  const heading = getWeekHeading(range, todayDate, timeZone);
+  const heading = getWeekHeading(range, todayDate);
   const coveragePercent = hours == null ? (coverage?.percent ?? null) : null;
   const figure =
     hours != null

@@ -58,29 +58,10 @@ function card(
 }
 
 describe("buildHomeShiftCard: shifts", () => {
-  it("names the month on the tile outside this week and moves the weekday to the time", () => {
-    const result = card([item({ dateKey: "2026-12-08" })], "2026-12-08");
-    expect(result.dateTile).toEqual({ top: "DEC", day: "8", year: null });
-    expect(result.shifts[0].time).toBe("Tue 7:00 AM - 3:00 PM");
-  });
-
-  it("adds the year to the tile more than 6 months away", () => {
-    const result = card([item({ dateKey: "2027-06-08" })], "2027-06-08");
-    expect(result.dateTile).toEqual({ top: "JUN", day: "8", year: "2027" });
-  });
-
-  it("names the weekday once on an overnight shift outside this week", () => {
-    const result = card(
-      [item({ dateKey: "2026-12-10", startTime: "23:00", endTime: "07:00" })],
-      "2026-12-10",
-    );
-    expect(result.shifts[0].time).toBe("Thu 11:00 PM - Fri 7:00 AM");
-  });
-
   it("shows a shift on duty with its countdown, progress and facts", () => {
     const result = card([item({})]);
     expect(result.kind).toBe("shifts");
-    expect(result.dateTile).toEqual({ top: "TUE", day: "1", year: null });
+    expect(result.dateTile).toEqual({ weekday: "TUE", day: "1" });
     expect(result.badge).toEqual({ label: "On duty", tone: "green" });
     const [shift] = result.shifts;
     expect(shift.time).toBe("7:00 AM - 3:00 PM");

@@ -138,7 +138,7 @@ function StatusLine({
   );
 }
 
-function DateTile({ top, day, year }: { top: string; day: string; year: string | null }) {
+function DateTile({ weekday, day }: { weekday: string; day: string }) {
   return (
     <div
       aria-hidden
@@ -163,7 +163,7 @@ function DateTile({ top, day, year }: { top: string; day: string; year: string |
           lineHeight: "14px",
         }}
       >
-        {top}
+        {weekday}
       </span>
       <span
         className="dg-tabular-nums"
@@ -176,19 +176,6 @@ function DateTile({ top, day, year }: { top: string; day: string; year: string |
       >
         {day}
       </span>
-      {year ? (
-        <span
-          className="dg-tabular-nums"
-          style={{
-            color: "var(--dg-color-text-muted)",
-            fontSize: 11,
-            fontWeight: 600,
-            lineHeight: "14px",
-          }}
-        >
-          {year}
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -699,7 +686,7 @@ export default function HomeShiftCard({
         {title}
         {line}
       </div>
-      {bare ? null : <DateTile {...card.dateTile} />}
+      {bare ? null : <DateTile weekday={card.dateTile.weekday} day={card.dateTile.day} />}
     </div>
   );
 

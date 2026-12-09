@@ -1,8 +1,6 @@
 import {
   callOffStretches,
   compareShiftmates,
-  getScheduleDateTileParts,
-  withScheduleWeekday,
   type CallOffStretch,
   type ShiftmateRank,
 } from "@dubgrid/schedule-core";
@@ -97,11 +95,8 @@ export type HomeCardKind = "shifts" | "absence" | "dayOff" | "away" | "beforeFir
 
 export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
-  /**
-   * The tile as on the phone's shift detail: the weekday over the day in this
-   * week, else the month, with the year past 6 months.
-   */
-  dateTile: { top: string; day: string; year: string | null };
+  /** The tile's weekday over its day, as on the phone's shift detail. */
+  dateTile: { weekday: string; day: string };
   badge: { label: string; tone: HomeCardTone };
   kind: HomeCardKind;
   shifts: HomeCardShift<Change, Note>[];
@@ -186,6 +181,7 @@ export interface HomeShiftCardInput<Change = unknown, Note = unknown> {
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_TILE = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTH_SHORT = [
   "Jan",
   "Feb",
@@ -394,9 +390,9 @@ function absenceRunLine(mine: readonly HomeCardItem[], dateKey: string, typeId: 
   return `All day · ${MONTH_SHORT[first.getUTCMonth()]} ${first.getUTCDate()} - ${lastLabel}`;
 }
 
-function tile(dateKey: string, todayKey: string): HomeShiftCard["dateTile"] {
-  const parts = getScheduleDateTileParts(dateKey, todayKey);
-  return { top: parts.topLabel, day: parts.dayLabel, year: parts.yearLabel };
+function tile(dateKey: string): { weekday: string; day: string } {
+  const date = utc(dateKey);
+  return { weekday: DAY_TILE[date.getUTCDay()], day: String(date.getUTCDate()) };
 }
 
 function shiftBadge(
@@ -423,11 +419,7 @@ function shiftBadge(
 }
 
 /** First start to last end, with the day's worked hours. */
-function daySpanLine(
-  shifts: readonly HomeCardItem[],
-  todayKey: string,
-  dated: (time: string) => string,
-): string | null {
+function daySpanLine(shifts: readonly HomeCardItem[], todayKey: string): string | null {
   const spans = shifts
     .map((item) => ({ item, times: span(item, todayKey) }))
     .filter((entry): entry is { item: HomeCardItem; times: { start: number; end: number } } =>
@@ -437,9 +429,7 @@ function daySpanLine(
   const first = spans.reduce((a, b) => (b.times.start < a.times.start ? b : a));
   const last = spans.reduce((a, b) => (b.times.end > a.times.end ? b : a));
   const total = spans.reduce((sum, entry) => sum + entry.times.end - entry.times.start, 0);
-  const time = dated(
-    formatHomeShiftTime(first.item.dateKey, first.item.startTime, last.item.endTime),
-  );
+  const time = formatHomeShiftTime(first.item.dateKey, first.item.startTime, last.item.endTime);
   return time ? `${time} · ${formatHours(total)}` : formatHours(total);
 }
 
@@ -473,11 +463,7 @@ function buildBaseCard<Change, Note>(
   );
   const whole = day.find((item) => item.isAbsence && !beside.includes(item));
   const next = nextShiftLine(mine, dateKey);
-  const base = { dateKey, dateTile: tile(dateKey, todayKey), next, daySpan: null };
-  // A tile that names the month leaves the weekday to the time line.
-  const dated = getScheduleDateTileParts(dateKey, todayKey).namesMonth
-    ? (time: string) => (time ? withScheduleWeekday(time, dateKey) : time)
-    : (time: string) => time;
+  const base = { dateKey, dateTile: tile(dateKey), next, daySpan: null };
 
   if (shiftItems.length > 0) {
     const live = shiftItems.filter(isWorked);
@@ -529,7 +515,7 @@ function buildBaseCard<Change, Note>(
       return {
         key: item.key,
         name: hidden ? "Shift removed" : item.title,
-        time: hidden ? "" : dated(formatHomeShiftTime(item.dateKey, item.startTime, item.endTime)),
+        time: hidden ? "" : formatHomeShiftTime(item.dateKey, item.startTime, item.endTime),
         countdown: when.countdown,
         countdownTone: when.tone,
         progress: when.progress,
@@ -558,7 +544,7 @@ function buildBaseCard<Change, Note>(
       kind: "shifts",
       badge: shiftBadge(states, dateKey, todayKey),
       shifts,
-      daySpan: shiftItems.length > 1 ? daySpanLine(live, todayKey, dated) : null,
+      daySpan: shiftItems.length > 1 ? daySpanLine(live, todayKey) : null,
       summary: null,
     };
   }
