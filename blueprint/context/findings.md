@@ -1314,3 +1314,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** `requireOrgPermissions` compared the requested organization with the session's only when the token named one (`sessionOrgId && sessionOrgId !== orgId`). The token hook drops the claim when the session's organization is archived or suspended or the membership ended, so in that state membership alone let a person act in another organization they belong to from a session that never entered it, the per-session isolation F-194 exists for.
 **Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
 **Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
+
+### F-276 [P2] fixed - An outdated app couldn't be told to update
+
+**File:** `apps/web/src/features/mobile/server/auth.ts`, `apps/mobile/src/shared/lib/api.ts`
+**Found:** 2026-12-09 in an architecture review (mobile release safety)
+**Why it matters:** The app didn't send its version and the mobile API had no minimum, so a change to the API's shape would break installed apps with no way to tell their users to update; they would see parse errors or wrong screens instead.
+**Suggested fix:** Send the app version on every request, let the server refuse versions below a configured minimum, and have the app show an update screen on that answer.
+**Resolution:** Fixed on fix/mobile-min-version (2026-12-09). The app sends `x-dubgrid-app-version`; with `MOBILE_MIN_APP_VERSION` set, mobile auth answers 426 with code `app_update_required` to an older or unversioned app (`isMobileAppVersionBelow` in `@dubgrid/contracts`), and `AppUpdateGate` covers the app with "Update the app" and Try again. Unset, every version is served, so nothing changes until a minimum is chosen. Apps installed before this change send no version, so setting a minimum refuses them too; they show the server's message as an ordinary error.
