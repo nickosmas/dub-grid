@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 
-export type PublishDiffPillKind = "new" | "modified" | "time" | "deleted";
+export type PublishDiffPillKind = "new" | "modified" | "time" | "deleted" | "given";
 
 type PublishDiffTone = {
   background: string;
@@ -23,6 +23,11 @@ export function getPublishDiffTone(kind: PublishDiffPillKind): PublishDiffTone {
     case "deleted":
       return {
         background: "rgba(220, 38, 38, 0.94)",
+        text: "var(--dg-color-text-inverse)",
+      };
+    case "given":
+      return {
+        background: "rgba(82, 82, 91, 0.94)",
         text: "var(--dg-color-text-inverse)",
       };
     default:
@@ -53,18 +58,32 @@ const basePublishDiffPillStyle: CSSProperties = {
 
 type PublishDiffPillProps = ComponentPropsWithoutRef<"span"> & {
   kind: PublishDiffPillKind;
+  /** A draft change: the tone as a dashed outline on the surface, not a fill. */
+  outlined?: boolean;
 };
 
-export function PublishDiffPill({ kind, style, children, ...props }: PublishDiffPillProps) {
+export function PublishDiffPill({
+  kind,
+  outlined = false,
+  style,
+  children,
+  ...props
+}: PublishDiffPillProps) {
   const tone = getPublishDiffTone(kind);
+  const colors = outlined
+    ? {
+        color: tone.background,
+        background: "var(--dg-color-surface)",
+        border: `1px dashed ${tone.background}`,
+      }
+    : { color: tone.text, background: tone.background };
 
   return (
     <span
       {...props}
       style={{
         ...basePublishDiffPillStyle,
-        color: tone.text,
-        background: tone.background,
+        ...colors,
         ...style,
       }}
     >

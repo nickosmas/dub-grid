@@ -167,6 +167,20 @@ one it names.
   who published (both on by default); the server enforces it. Anyone who edits
   or publishes always sees both. A schedule-change alert never names the
   publisher.
+- Change tags read the same on the grid, the hover card and the shift panel
+  (owner, 2026-12-08). Seven words: New, Changed, Removed, Picked up,
+  Swapped, Given away (gray) and Called off. A tag sits on the shift it
+  changed, paired by its lasting key; a removed shift is drawn crossed out
+  where it was, never as a tag on the shift beside it, and a shift replaced
+  by a whole-day absence reads as Removed plus New. A draft's chip is a
+  dashed outline and outranks a published change; in the shift panel a draft
+  on a day that had nothing carries no chip, since it is the only thing
+  there; the grid and hover card keep New to tell additions from edits
+  (owner, 2026-12-08). Past days drop New and Picked up. In the hover card and panel a shift carries no chip when a line
+  under it says what happened: a request banner, or a "Changed from" box
+  under each changed shift, replacing the day's "Was". Before and After uses
+  the same words and colors (New in green, Removed in red). Design:
+  "Schedule change tags" canvas.
 
 ### Staffing and Auto-build (items 47, 48, 49, 58)
 
@@ -277,7 +291,7 @@ one it names.
   no Published footer on any surface; who published is on the web only
   (owner, 2026-12-07). Settings >
   Display still hides what a shift was, and the publisher, from staff; What
-  changed then says only Added, Changed or Removed.
+  changed then says only New, Changed or Removed (2026-12-08).
 - Cards, lists, the Month and the schedule carry no publish change tags; a
   removed shift is told in What changed, not drawn. An approved request's
   outcome (Picked up, Called off, Swapped, Given away) stays, with the shift
@@ -394,11 +408,12 @@ one it names.
   The hover card and panel say what would happen and who asked or accepted,
   and when.
 - An approved request counts as a change in Highlight changes, like a
-  publish. Its chip says what happened (Picked up, Given away, Swapped,
-  Called off, New for the open shift a call-off leaves) and its color what
-  happened to the day: green gained a shift, amber changed, red lost its
-  shift. The hover card and panel say who approved it and when. Web only
-  (2026-11-14). Design: "Request marks on the schedule" canvas.
+  publish. Its chip, on the shift it moved, says what happened (Picked up,
+  Given away, Swapped, Called off, New for the open shift a call-off leaves):
+  green gained, amber swapped, gray given away, red called off (2026-12-08,
+  replacing the per-day chip). The hover card and panel say who approved it
+  and when, in the shift's banner instead of a chip. Web only (2026-11-14).
+  Design: "Request marks on the schedule" canvas.
 
 ### Mobile (item 56)
 

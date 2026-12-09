@@ -373,10 +373,21 @@ function sameDay(before: ShiftChangeItemInput[], after: ShiftChangeItemInput[]):
   );
 }
 
+/**
+ * Whether one item can be the other edited. Two shifts with different lasting
+ * keys are two shifts (item 65a), and a shift and an absence are never one
+ * thing changed: each reads as removed and added.
+ */
+function sameItemIdentity(before: ShiftChangeItemInput, after: ShiftChangeItemInput): boolean {
+  if (before.kind !== after.kind) return false;
+  if (before.kind !== "shift" || after.kind !== "shift") return true;
+  return !before.shiftKey || !after.shiftKey || before.shiftKey === after.shiftKey;
+}
+
 function pairSingle(before: ShiftChangeItemInput[], after: ShiftChangeItemInput[]) {
   const [b] = before;
   const [a] = after;
-  if (b && a) {
+  if (b && a && sameItemIdentity(b, a)) {
     const marks = shiftChangeMarks(b, a);
     return {
       before: [{ input: b, status: "changed" as const, marks }],

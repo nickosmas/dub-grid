@@ -109,7 +109,14 @@ import {
 } from "lucide-react";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { Banner } from "@/components/ui/Banner";
-import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
+import { ShiftChangeCard, ShiftChangedFromBox } from "@/components/shift-change/ShiftChangeCard";
+import {
+  resolveShiftChangeTags,
+  shiftTagDetail,
+  withPublishStates,
+  type ShiftTag,
+} from "@/lib/shift-change-tags";
+import { getPublishDiffTone } from "@/components/schedule-grid/publishDiffPill";
 import {
   CorrectedDayCard,
   PublishedChangeCard,
@@ -131,17 +138,10 @@ import {
   buildShiftChangeResolvers,
   describeCellStateChange,
   describeMentoringChanges,
-  publishChangeHasStates,
 } from "@/lib/shift-change-web";
-import {
-  buildPublishChangeDiff,
-  isMeaningfulPublishChange,
-  resolvePillChangeBadges,
-  type CellChangeBadge,
-} from "@/components/schedule-grid/cellChangeBadges";
+import { isMeaningfulPublishChange } from "@/components/schedule-grid/cellChangeBadges";
 import { formatPublishedMetadata } from "@/components/schedule-grid/gridHelpers";
 import { RequestDot } from "@/components/schedule-grid/badges";
-import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
 import {
   cellStateToChangeDay,
   describeShiftChangeItem,
@@ -226,6 +226,8 @@ interface ShiftEditPanelProps {
   publishedAbsenceTypeId?: number | null;
   /** Published rest-of-day absence on a worked cell (item 45). */
   publishedRestOfDayAbsenceTypeId?: number | null;
+  /** The time that published absence covers (item 50), so a moved absence reads as Changed. */
+  publishedRestOfDayAbsenceTimes?: ClockRange | null;
   /** The shifts as published, to say how the draft differs. */
   publishedSegments?: ShiftJobSegment[];
   /** Published custom start time override — used for published-vs-current diff badges. */
@@ -441,13 +443,18 @@ function parseMultiTimes(time: string | null | undefined, count: number): (strin
   return Array.from({ length: count }, (_, i) => parts[i] || null);
 }
 
-function getPanelDiffBadgeBackground(kind: CellChangeBadge["kind"]): string {
-  switch (kind) {
-    case "new":
-      return "var(--dg-color-success-text)";
-    default:
-      return "var(--dg-color-warning)";
-  }
+type PanelChip = { tag: ShiftTag; detail: string };
+
+/** The grid's chip colors: filled once published, a dashed outline while a draft. */
+function panelChipColors(tag: ShiftTag): React.CSSProperties {
+  const tone = getPublishDiffTone(tag.tone);
+  return tag.source === "draft"
+    ? {
+        color: tone.background,
+        background: "var(--dg-color-surface)",
+        border: `1px dashed ${tone.background}`,
+      }
+    : { color: tone.text, background: tone.background };
 }
 
 const CORNER_CHIP: React.CSSProperties = {
@@ -544,6 +551,7 @@ export default function ShiftEditPanel({
   publishedAssignmentIds = [],
   publishedAbsenceTypeId = null,
   publishedRestOfDayAbsenceTypeId = null,
+  publishedRestOfDayAbsenceTimes = null,
   publishedSegments,
   publishedCustomStartTime = null,
   publishedCustomEndTime = null,
@@ -750,6 +758,11 @@ export default function ShiftEditPanel({
   const [initialRestOfDayAbsenceTimes] = useState(
     () => `${currentRestOfDayAbsenceStartTime ?? ""}-${currentRestOfDayAbsenceEndTime ?? ""}`,
   );
+  const [initialAbsenceTimes] = useState<ClockRange | null>(() =>
+    currentRestOfDayAbsenceStartTime && currentRestOfDayAbsenceEndTime
+      ? { start: currentRestOfDayAbsenceStartTime, end: currentRestOfDayAbsenceEndTime }
+      : null,
+  );
   const [initialCustomStartTime] = useState(() => customStartTime ?? null);
   const [initialCustomEndTime] = useState(() => customEndTime ?? null);
   // Notes are tracked per focus area and shift. A shift added while editing
@@ -885,76 +898,11 @@ export default function ShiftEditPanel({
     : currentAssignmentIds.length + (currentRestOfDayAbsenceTypeId != null ? 1 : 0);
   const restOfDayPillIndex =
     !currentAbsenceTypeId && currentRestOfDayAbsenceTypeId != null ? panelPillCount - 1 : null;
-  const publishDiff = useMemo(() => {
-    if (!shownPublishChange) return null;
-    const labelOf = (assignmentId: number) => assignableShiftDisplayMap.get(assignmentId) ?? "?";
-    return buildPublishChangeDiff(shownPublishChange, {
-      pillCount: panelPillCount,
-      publishedAssignmentIdByPair: createAssignmentDefinitionIdByPairMap([
-        ...(historicalAssignments ?? []),
-        ...assignments,
-      ]),
-      resolveAssignmentLabel: labelOf,
-      resolveAbsenceLabel: (absenceTypeId) => {
-        const absenceType = absenceTypes.find((item) => item.id === absenceTypeId);
-        return absenceType ? absenceType.name || absenceType.label : "?";
-      },
-    });
-  }, [
-    shownPublishChange,
-    panelPillCount,
-    historicalAssignments,
-    assignments,
-    assignableShiftDisplayMap,
-    absenceTypes,
-  ]);
   /** How each shift came to its person through an approved request, by position. */
   const requestResults = currentSegments.map((segment) =>
     empId && requestResultForShift ? requestResultForShift(empId, segment.shiftKey) : null,
   );
   const hasRequestResult = requestResults.some((result) => result != null);
-  // An approved request's chip names what it did (57c); a draft still outranks it.
-  const approvalOutcome = shownPublishChange?.approvalOutcome ?? null;
-  const pillChangeBadges =
-    approvalOutcome && approvalOutcome.kind !== "deleted"
-      ? resolvePillChangeBadges({
-          draftDiff: panelDiff,
-          publishDiff: null,
-          pillCount: panelPillCount,
-          restOfDayIndex: restOfDayPillIndex,
-        }).map(
-          (badge, index): CellChangeBadge | null =>
-            badge ??
-            (index === 0
-              ? {
-                  source: "publish",
-                  kind: approvalOutcome.kind,
-                  text: approvalOutcome.label,
-                  label: approvalOutcome.label,
-                  detail: approvalOutcome.title,
-                }
-              : null),
-        )
-      : resolvePillChangeBadges({
-          draftDiff: panelDiff,
-          publishDiff,
-          pillCount: panelPillCount,
-          restOfDayIndex: restOfDayPillIndex,
-        });
-  /** The solid ring the grid draws around a shift the highlighted publish changed. */
-  function publishRingKindAt(index: number): ShiftDiffBorderKind {
-    if (!publishDiff) return null;
-    const pill =
-      index === restOfDayPillIndex ? publishDiff.restOfDayDiff : publishDiff.pillDiffs[index];
-    if (pill?.borderKind) return pill.borderKind;
-    const cellKind = publishDiff.cellBadge?.kind;
-    return panelPillCount <= 1 &&
-      publishDiff.pillDiffs.length === 0 &&
-      (cellKind === "new" || cellKind === "modified")
-      ? cellKind
-      : null;
-  }
-
   const shiftChangeResolvers = useMemo(
     () =>
       buildShiftChangeResolvers({
@@ -983,23 +931,6 @@ export default function ShiftEditPanel({
           publicationTimeZone,
         )
       : null;
-  const publishedChangeView =
-    shownPublishChange && publishChangeHasStates(shownPublishChange)
-      ? describeCellStateChange(
-          shownPublishChange.fromState,
-          shownPublishChange.toState,
-          formatDateKey(modal.date),
-          shiftChangeResolvers,
-          publicationTimeZone,
-        )
-      : null;
-  const publishedChangeNotes = shownPublishChange
-    ? describeMentoringChanges(
-        shownPublishChange.fromState,
-        shownPublishChange.toState,
-        shiftChangeResolvers,
-      )
-    : [];
   const publishedChangeLabel = shownPublishChange
     ? formatPublishedMetadata({
         publishedAt: shownPublishChange.publishedAt,
@@ -1045,6 +976,93 @@ export default function ShiftEditPanel({
   const hasTimeEdit =
     (customStartTime ?? null) !== initialCustomStartTime ||
     (customEndTime ?? null) !== initialCustomEndTime;
+
+  // The grid's own resolver tags each shift here too, so the panel says the
+  // same word on the same shift: by its lasting key, a removed shift on its own.
+  const panelSegmentOf = (assignmentId: number) => {
+    const definition = [...assignments, ...(historicalAssignments ?? [])].find(
+      (candidate) => candidate.id === assignmentId,
+    );
+    if (!definition) return null;
+    return { shiftId: definition.shiftId ?? null, jobId: definition.jobId ?? -assignmentId };
+  };
+  // Older callers give a cell's ids without its segments.
+  type PanelSegment = Pick<
+    ShiftJobSegment,
+    "shiftId" | "jobId" | "position" | "isMentored" | "shiftKey"
+  >;
+  const segmentsOrIds = (
+    segments: ReadonlyArray<PanelSegment> | undefined,
+    ids: readonly number[],
+  ): PanelSegment[] =>
+    segments && segments.length > 0
+      ? [...segments]
+      : ids.flatMap((assignmentId, position) => {
+          const segment = panelSegmentOf(assignmentId);
+          return segment ? [{ ...segment, position, isMentored: false, shiftKey: null }] : [];
+        });
+  const publishedPanelSegments = segmentsOrIds(
+    publishedSegments ? sortedByPosition(publishedSegments) : undefined,
+    publishedAssignmentIds,
+  );
+  const comparesDraft = draftKind != null || hasShiftEdit || hasTimeEdit;
+  const panelChangeTags = resolveShiftChangeTags({
+    date: formatDateKey(modal.date),
+    resolvers: shiftChangeResolvers,
+    timeZone: publicationTimeZone,
+    current: buildPanelInput({
+      segments: segmentsOrIds(currentSegments, currentAssignmentIds),
+      absenceTypeId: currentAbsenceTypeId ?? null,
+      customStartTime: customStartTime ?? null,
+      customEndTime: customEndTime ?? null,
+      restOfDayAbsenceTypeId: currentRestOfDayAbsenceTypeId,
+    }),
+    ...(comparesDraft
+      ? {
+          published: hasPublishedBaseline
+            ? buildPanelInput({
+                segments: publishedPanelSegments,
+                absenceTypeId: publishedAbsenceTypeId,
+                customStartTime: publishedCustomStartTime,
+                customEndTime: publishedCustomEndTime,
+                restOfDayAbsenceTypeId: publishedRestOfDayAbsenceTypeId,
+                absenceTimes: publishedRestOfDayAbsenceTimes,
+              })
+            : draftKind != null
+              ? null
+              : buildPanelInput({
+                  segments: segmentsOrIds(initialSegments, initialAssignmentIds),
+                  absenceTypeId: initialAbsenceTypeId,
+                  customStartTime: initialCustomStartTime,
+                  customEndTime: initialCustomEndTime,
+                  restOfDayAbsenceTypeId: initialRestOfDayAbsenceTypeId,
+                  absenceTimes: initialAbsenceTimes,
+                }),
+        }
+      : {}),
+    publishChange: shownPublishChange
+      ? withPublishStates(shownPublishChange, panelSegmentOf)
+      : null,
+    isPastDay: pastDay,
+    draftNewOnEmptyDay: false,
+  });
+  const departedKeys = new Set(departedViews.map((view) => view.shiftKey));
+  const removedGhosts = panelChangeTags.removed.filter(
+    (ghost) => !ghost.shiftKey || !departedKeys.has(ghost.shiftKey),
+  );
+  /** A shift's chip, unless a line under it already says what happened. */
+  const pillChangeBadges = panelChangeTags.pills.map((pill, index): PanelChip | null => {
+    const tag = pill.tag;
+    if (!tag || requestResults[index]) return null;
+    if (tag.word === "Changed" && pill.changedFrom) return null;
+    return { tag, detail: shiftTagDetail(pill) ?? tag.word };
+  });
+  /** The solid ring the grid draws around a shift the highlighted publish changed. */
+  function publishRingKindAt(index: number): ShiftDiffBorderKind {
+    const tag = panelChangeTags.pills[index]?.tag;
+    if (!tag || tag.source !== "publish") return null;
+    return tag.tone === "new" ? "new" : "modified";
+  }
   const hasNoteEdit = noteSlotChanges().some(
     (slot) => slot.added.length > 0 || slot.removed.length > 0,
   );
@@ -3411,7 +3429,7 @@ export default function ShiftEditPanel({
 
   // A shift's corner holds its change chip, then a chip per waiting request
   // about it, so the request reads on the shift it concerns.
-  function renderShiftDiffBadge(badge: CellChangeBadge | null, index?: number) {
+  function renderShiftDiffBadge(badge: PanelChip | null, index?: number) {
     const requests = requestCards.filter((card) =>
       card.affectedSegmentIndexes.includes(index ?? 0),
     );
@@ -3433,17 +3451,13 @@ export default function ShiftEditPanel({
       >
         {badge && (
           <span
-            data-shift-diff-badge={badge.kind}
-            data-shift-diff-source={badge.source}
+            data-shift-diff-badge={badge.tag.tone}
+            data-shift-diff-source={badge.tag.source}
             data-shift-diff-index={index != null ? String(index) : undefined}
-            aria-label={`${badge.text}: ${badge.detail}`}
-            style={{
-              ...CORNER_CHIP,
-              background: getPanelDiffBadgeBackground(badge.kind),
-              color: "var(--dg-color-text-inverse)",
-            }}
+            aria-label={`${badge.tag.word}: ${badge.detail}`}
+            style={{ ...CORNER_CHIP, ...panelChipColors(badge.tag) }}
           >
-            {badge.text}
+            {badge.tag.word}
           </span>
         )}
         {requests.map((card) => (
@@ -3521,8 +3535,14 @@ export default function ShiftEditPanel({
   /** How the shift came to its person, read under that shift. */
   function renderRequestResult(index: number, style?: React.CSSProperties) {
     const result = requestResults[index];
-    if (!result) return null;
-    return renderResultBanner(result, { "data-shift-request-result": index }, style);
+    if (result) return renderResultBanner(result, { "data-shift-request-result": index }, style);
+    const pill = panelChangeTags.pills[index];
+    if (pill?.tag?.word !== "Changed" || !pill.changedFrom) return null;
+    return (
+      <div style={style}>
+        <ShiftChangedFromBox item={pill.changedFrom.item} notes={pill.changedFrom.notes} />
+      </div>
+    );
   }
 
   function renderResultBanner(
@@ -3535,9 +3555,61 @@ export default function ShiftEditPanel({
 
   /** Each shift the day lost through a request, crossed out, with how it went. */
   function renderDepartedShifts() {
-    if (departedViews.length === 0) return null;
+    if (departedViews.length === 0 && removedGhosts.length === 0) return null;
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
+        {removedGhosts.map((ghost, index) => (
+          <div
+            key={`removed-${ghost.pairKey}-${index}`}
+            data-removed-shift={ghost.tag.word}
+            style={{
+              position: "relative",
+              border: "1px dashed var(--dg-color-border-strong)",
+              borderRadius: "var(--dg-radius-lg)",
+              padding: "14px 12px 12px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+            }}
+          >
+            <span
+              data-shift-diff-badge={ghost.tag.tone}
+              data-shift-diff-source={ghost.tag.source}
+              style={{
+                ...CORNER_CHIP,
+                ...panelChipColors(ghost.tag),
+                position: "absolute",
+                top: 0,
+                left: 8,
+                transform: "translateY(-50%)",
+              }}
+            >
+              {ghost.tag.word}
+            </span>
+            <span
+              style={{
+                fontSize: "var(--dg-fs-label)",
+                fontWeight: 600,
+                color: "var(--dg-color-text-muted)",
+                textDecoration: "line-through",
+              }}
+            >
+              {ghost.item.title.map((part) => part.text).join("")}
+            </span>
+            {ghost.item.detail.length > 0 ? (
+              <span
+                className="dg-tabular-nums"
+                style={{
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-subtle)",
+                  textDecoration: "line-through",
+                }}
+              >
+                {ghost.item.detail.map((part) => part.text).join("")}
+              </span>
+            ) : null}
+          </div>
+        ))}
         {departedViews.map((view) => (
           <div
             key={view.shiftKey}
@@ -5059,8 +5131,8 @@ export default function ShiftEditPanel({
           {/* An approval the shifts already name would only repeat itself. */}
           {publishedChangeLabel && !(shownPublishChange?.approvalOutcome && hasRequestResult) && (
             <PublishedChangeCard
-              change={publishedChangeView}
-              notes={publishedChangeNotes}
+              change={null}
+              notes={[]}
               publication={publishedChangeLabel}
               approvalTitle={shownPublishChange?.approvalOutcome?.title}
             />

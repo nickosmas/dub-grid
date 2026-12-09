@@ -265,7 +265,7 @@ function AwayRunChangeList({
             <ShiftChangeCard change={day.view} layout="stacked" />
           ) : (
             <div style={{ color: "var(--dg-color-text-secondary)" }}>
-              {day.kind === "deleted" ? "Removed" : day.kind === "new" ? "Added" : "Changed"}
+              {day.kind === "deleted" ? "Removed" : day.kind === "new" ? "New" : "Changed"}
             </div>
           )}
         </div>

@@ -8,7 +8,7 @@ import { PublishDiffPill } from "./publishDiffPill";
 
 export type GridDiffBadgeConfig = {
   source: "publish" | "draft";
-  kind: "new" | "modified" | "time" | "deleted";
+  kind: "new" | "modified" | "time" | "deleted" | "given";
   text: string;
   /** The chip's words when they name what happened rather than the kind, such as "Swapped" (57c). */
   label?: string;
@@ -104,6 +104,7 @@ export function GridDiffBadge({ badge }: { badge: GridDiffBadgeConfig }) {
   const badgeNode = (
     <PublishDiffPill
       kind={badge.kind}
+      outlined={badge.source === "draft"}
       {...dataAttributes}
       aria-label={badge.tooltip ?? label}
       style={{
