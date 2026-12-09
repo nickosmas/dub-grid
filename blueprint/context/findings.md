@@ -1314,3 +1314,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** `requireOrgPermissions` compared the requested organization with the session's only when the token named one (`sessionOrgId && sessionOrgId !== orgId`). The token hook drops the claim when the session's organization is archived or suspended or the membership ended, so in that state membership alone let a person act in another organization they belong to from a session that never entered it, the per-session isolation F-194 exists for.
 **Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
 **Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
+
+### F-275 [P3] fixed - Docs called RLS the boundary for routes that bypass it, and miscounted the cron jobs
+
+**File:** `blueprint/context/coding-standards.md:168`, `ARCHITECTURE.md:113`, `blueprint/context/project-overview.md:672`
+**Found:** 2026-12-09 in an architecture review
+**Why it matters:** The standards and architecture doc said RLS is the real security boundary, but most Route Handlers use the service-role client, which bypasses RLS; a reader trusting the claim could skip the route's own permission check or `orgDb` scoping. The overview counted four daily jobs where `vercel.json` has five, and the plan, secrets and API docs named two or left one out.
+**Suggested fix:** Say where RLS applies and what guards service-role routes, and list every scheduled job.
+**Resolution:** Fixed on fix/architecture-docs-drift (2026-12-09). The standards and architecture doc name `requireOrgPermissions`, `orgDb` and its two lint rules as the boundary for service-role routes; the overview, plan, API reference, secrets and folder docs list all five daily jobs. `apps/web/AGENTS.md` still carries the old line about the proxy fallback; it is being edited in the shared checkout and is left for that change.

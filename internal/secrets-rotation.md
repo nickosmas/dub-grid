@@ -23,8 +23,9 @@ at runtime:
 
 **Optional (warn in dev, degrade gracefully):**
 
-- `CRON_SECRET` - Bearer token for the scheduled jobs: the two `apps/web/vercel.json`
-  crons (`trial-expiry`, `sandbox-cleanup`) and the `cron-expire-requests.yml` GitHub
+- `CRON_SECRET` - Bearer token for the scheduled jobs: the five `apps/web/vercel.json`
+  crons (`trial-expiry`, `sandbox-cleanup`, `return-from-away`,
+  `purge-archived-organizations`, `prune-notifications`) and the `cron-expire-requests.yml` GitHub
   Action, which reads it from the repo secret of the same name. Optional in the
   schema because local dev never runs them, but **required on the Vercel production
   project and in GitHub Actions secrets**: without it Vercel sends no `Authorization`
