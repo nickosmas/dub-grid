@@ -532,10 +532,9 @@ export async function POST(req: NextRequest) {
         }
 
         const store = PREFERENCE_STORES[data.action === "fetchJobPreferences" ? "job" : "shift"];
-        let query = auth.serviceClient
-          .from(store.table)
-          .select(`employee_id, mode, ${store.idsColumn}`)
-          .eq("org_id", data.orgId);
+        let query = orgDb(auth.serviceClient, auth.orgId).query(store.table, (rows) =>
+          rows.select(`employee_id, mode, ${store.idsColumn}`),
+        );
         if (data.employeeId) {
           query = query.eq("employee_id", data.employeeId);
         }
@@ -581,20 +580,16 @@ export async function POST(req: NextRequest) {
           ids: "jobIds" in data.preference ? data.preference.jobIds : data.preference.shiftIds,
         };
         if (!preference) {
-          const { error } = await auth.serviceClient
-            .from(store.table)
-            .delete()
-            .eq("org_id", data.orgId)
+          const { error } = await orgDb(auth.serviceClient, auth.orgId)
+            .query(store.table, (rows) => rows.delete())
             .eq("employee_id", data.employeeId);
           if (error) {
             throw error;
           }
         } else {
           const ids = [...new Set(preference.ids)];
-          const { data: owned, error: ownedError } = await auth.serviceClient
-            .from(store.owner)
-            .select("id")
-            .eq("org_id", data.orgId)
+          const { data: owned, error: ownedError } = await orgDb(auth.serviceClient, auth.orgId)
+            .query(store.owner, (rows) => rows.select("id"))
             .in("id", ids);
           if (ownedError) {
             throw ownedError;
@@ -602,10 +597,10 @@ export async function POST(req: NextRequest) {
           if ((owned ?? []).length !== ids.length) {
             return NextResponse.json({ error: API_ERRORS.INVALID_INPUT }, { status: 400 });
           }
-          const { error } = await auth.serviceClient.from(store.table).upsert(
+          const { error } = await orgDb(auth.serviceClient, auth.orgId).upsert(
+            store.table,
             {
               employee_id: data.employeeId,
-              org_id: data.orgId,
               mode: preference.mode,
               [store.idsColumn]: ids,
               updated_by: auth.actor.id,
