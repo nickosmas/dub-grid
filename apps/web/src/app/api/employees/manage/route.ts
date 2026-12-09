@@ -1,3 +1,4 @@
+import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse, after } from "next/server";
 import {
@@ -556,10 +557,7 @@ export async function POST(req: NextRequest) {
   {
     const auth = await requireAuthenticatedUser(req);
     if (!("response" in auth)) {
-      const effective = await resolveEffectiveOrgId(req, auth.user.id, data.orgId);
-      if (effective !== data.orgId) {
-        (data as { orgId: string }).orgId = effective;
-      }
+      redirectBodyOrgIds(data, await resolveEffectiveOrgId(req, auth.user.id, data.orgId));
     }
   }
 

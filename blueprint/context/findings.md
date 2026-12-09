@@ -1322,3 +1322,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** Each save ran as separate statements with no transaction. Replacing a coverage option deleted its rows before inserting the new ones, so a refused insert left the option with no requirements, which the Staffing check and Auto-build read. A new job's overrides were written after the job, so a failure there followed by a retry created the job twice. Archiving a focus area took three writes, and a list save deleted, archived, updated and inserted one statement at a time.
 **Suggested fix:** Move each multi-write save into one database function so it applies whole or not at all.
 **Resolution:** Fixed on fix/settings-saves-atomic (2026-12-09). Migration 168 adds `replace_coverage_requirements`, `archive_focus_area`, `save_job_definition` and `save_named_settings`, granted to the server role alone and refusing any other caller. The route plans a list save (`planNamedSettingsSave`) and sends it in one call; the restore-by-name of an archived row moved into the function. The live test proves a refused row keeps the old coverage, a refused override creates no job, and a refused list insert leaves the archive and updates undone; route and helper tests cover the calls.
+
+### F-274 [P2] fixed - The Test Sandbox redirect listed each nested orgId by hand
+
+**File:** `apps/web/src/app/api/settings/config/route.ts:1990`
+**Found:** 2026-12-09 in an architecture review (large route handlers)
+**Why it matters:** Routes that read `orgId` from the body point it at the caller's Test Sandbox before any handler runs. The settings route did so field by field (`data.job.orgId`, `data.focusArea.orgId`, three batch lists); a new nested field left off that list would have sent a sandbox write to the real organization, with nothing to catch it.
+**Suggested fix:** Rewrite every `orgId` in the parsed body in one place.
+**Resolution:** Fixed on fix/sandbox-org-rewrite (2026-12-09). `redirectBodyOrgIds` (`apps/web/src/app/api/shared/redirect-org-ids.ts`) walks the whole body and points every text `orgId` at the authorized organization; the settings, recurring, requests, schedule manage and employees manage routes use it. Splitting the large route files was left alone: it would move thousands of lines other sessions are editing, for no behavior change.
