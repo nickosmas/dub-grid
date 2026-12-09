@@ -1314,3 +1314,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** `requireOrgPermissions` compared the requested organization with the session's only when the token named one (`sessionOrgId && sessionOrgId !== orgId`). The token hook drops the claim when the session's organization is archived or suspended or the membership ended, so in that state membership alone let a person act in another organization they belong to from a session that never entered it, the per-session isolation F-194 exists for.
 **Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
 **Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
+
+### F-274 [P2] fixed - The Test Sandbox redirect listed each nested orgId by hand
+
+**File:** `apps/web/src/app/api/settings/config/route.ts:1990`
+**Found:** 2026-12-09 in an architecture review (large route handlers)
+**Why it matters:** Routes that read `orgId` from the body point it at the caller's Test Sandbox before any handler runs. The settings route did so field by field (`data.job.orgId`, `data.focusArea.orgId`, three batch lists); a new nested field left off that list would have sent a sandbox write to the real organization, with nothing to catch it.
+**Suggested fix:** Rewrite every `orgId` in the parsed body in one place.
+**Resolution:** Fixed on fix/sandbox-org-rewrite (2026-12-09). `redirectBodyOrgIds` (`apps/web/src/app/api/shared/redirect-org-ids.ts`) walks the whole body and points every text `orgId` at the authorized organization; the settings, recurring, requests, schedule manage and employees manage routes use it. Splitting the large route files was left alone: it would move thousands of lines other sessions are editing, for no behavior change.
