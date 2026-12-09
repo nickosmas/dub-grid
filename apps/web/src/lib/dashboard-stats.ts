@@ -33,8 +33,7 @@ import {
   type CoverageTotals,
 } from "@dubgrid/schedule-core";
 import {
-  describeMemberSignupActivity,
-  describeShiftRequestActivity,
+  buildDashboardActivity,
   summarizePublishChanges,
   type CoverageRuleConfig,
 } from "@dubgrid/domain";
@@ -613,24 +612,6 @@ function relativeTimeString(date: Date): string {
   return `${diffDays} days ago`;
 }
 
-function getShiftRequestDisplayShiftName(request: ShiftRequest): string {
-  const segmentNames =
-    request.requesterPresentation?.segments
-      ?.map((segment) => segment.shiftName?.trim())
-      .filter((name): name is string => Boolean(name)) ?? [];
-  const uniqueSegmentNames = [...new Set(segmentNames)];
-
-  if (uniqueSegmentNames.length > 0) {
-    return uniqueSegmentNames.join(" + ");
-  }
-
-  return (
-    request.requesterPresentation?.shiftName?.trim() ||
-    request.requesterPresentation?.label?.trim() ||
-    request.requesterShiftLabel
-  );
-}
-
 export function buildActivityFeed(
   publishHistory: Array<PublishHistoryEntry | PublishHistoryEntryWithName>,
   shiftRequests: ShiftRequest[],
@@ -639,70 +620,61 @@ export function buildActivityFeed(
   /** Who is looking: their own publishes and requests say "You". */
   viewer: { userId: string | null; empId: string | null } | null = null,
 ): ActivityItem[] {
-  const items: ActivityItem[] = [];
+  const events = buildDashboardActivity({
+    publishes: publishHistory.map((entry) => ({
+      id: entry.id,
+      publishedAt: entry.publishedAt,
+      publishedBy: entry.publishedBy,
+      publisherName: ("publishedByName" in entry && entry.publishedByName) || null,
+      changes: entry.changes,
+      changeCount: entry.changeCount,
+      startDate: entry.startDate,
+    })),
+    requests: shiftRequests,
+    signups: invitations.map((invitation) => ({
+      id: invitation.id,
+      acceptedAt: invitation.acceptedAt,
+      email: invitation.email,
+      role: invitation.roleToAssign,
+    })),
+    viewer,
+    maxItems,
+  });
 
-  for (const historyEntry of publishHistory) {
-    const summary = summarizePublishChanges(historyEntry.changes, historyEntry.changeCount);
-    const named = "publishedByName" in historyEntry && historyEntry.publishedByName;
-    const publisher = !named
-      ? "Schedule published"
-      : viewer?.userId && historyEntry.publishedBy === viewer.userId
-        ? "You published the schedule"
-        : `${historyEntry.publishedByName} published the schedule`;
-    items.push({
-      id: `pub_${historyEntry.id}`,
-      type: "publish",
-      iconKind: "publish",
-      iconVariant: "success",
-      description: `${publisher} · ${summary}`,
-      highlight: summary,
-      timestamp: historyEntry.publishedAt,
-      relativeTime: relativeTimeString(new Date(historyEntry.publishedAt)),
-      href: `/schedule?date=${historyEntry.startDate}`,
-    });
-  }
-
-  for (const req of shiftRequests) {
-    items.push({
-      id: `req_${req.id}`,
-      type: "request",
-      iconKind: req.type === "pickup" ? "pickup" : req.type === "calloff" ? "calloff" : "swap",
-      iconVariant:
-        req.status === "open" ? "warning" : req.status === "approved" ? "success" : "neutral",
-      description: describeShiftRequestActivity({
-        type: req.type,
-        shiftName: getShiftRequestDisplayShiftName(req),
-        focusAreaName: req.requesterPresentation?.focusAreaName ?? null,
-        requesterName:
-          viewer?.empId && req.requesterEmpId === viewer.empId ? "You" : req.requesterName,
-        status: req.status,
-      }),
-      highlight: req.requesterShiftDate,
-      timestamp: req.createdAt,
-      relativeTime: relativeTimeString(new Date(req.createdAt)),
-      href: `/schedule?date=${req.requesterShiftDate}`,
-    });
-  }
-
-  for (const invitation of invitations) {
-    if (!invitation.acceptedAt) continue;
-    items.push({
-      id: `signup_${invitation.id}`,
-      type: "user_signup",
+  return events.map((event): ActivityItem => {
+    const base = {
+      id: event.id,
+      type: event.type,
+      description: event.description,
+      timestamp: event.timestamp,
+      relativeTime: relativeTimeString(new Date(event.timestamp)),
+    };
+    if (event.type === "publish") {
+      return {
+        ...base,
+        iconKind: "publish",
+        iconVariant: "success",
+        highlight: summarizePublishChanges(event.source.changes, event.source.changeCount),
+        href: `/schedule?date=${event.source.startDate}`,
+      };
+    }
+    if (event.type === "request") {
+      const req = event.source;
+      return {
+        ...base,
+        iconKind: req.type === "pickup" ? "pickup" : req.type === "calloff" ? "calloff" : "swap",
+        iconVariant:
+          req.status === "open" ? "warning" : req.status === "approved" ? "success" : "neutral",
+        highlight: req.requesterShiftDate,
+        href: `/schedule?date=${req.requesterShiftDate}`,
+      };
+    }
+    return {
+      ...base,
       iconKind: "user_signup",
       iconVariant: "success",
-      description: describeMemberSignupActivity({
-        email: invitation.email,
-        role: invitation.roleToAssign,
-      }),
       highlight: "",
-      timestamp: invitation.acceptedAt,
-      relativeTime: relativeTimeString(new Date(invitation.acceptedAt)),
       href: "/people",
-    });
-  }
-
-  return items
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, maxItems);
+    };
+  });
 }

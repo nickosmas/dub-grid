@@ -1314,3 +1314,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** `requireOrgPermissions` compared the requested organization with the session's only when the token named one (`sessionOrgId && sessionOrgId !== orgId`). The token hook drops the claim when the session's organization is archived or suspended or the membership ended, so in that state membership alone let a person act in another organization they belong to from a session that never entered it, the per-session isolation F-194 exists for.
 **Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
 **Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
+
+### F-277 [P3] fixed - Web and mobile built the dashboard activity feed separately, and drifted
+
+**File:** `apps/web/src/lib/dashboard-stats.ts:634`, `packages/mobile-api-core/src/dashboard.ts:542`
+**Found:** 2026-12-09 in an architecture review (duplicated dashboard logic)
+**Why it matters:** Each app assembled the feed itself from the shared copy helpers, and the two had already parted: the app named only a request's first shift where web named every shift it covered, and called an unknown publisher "Someone" where web said "Schedule published".
+**Suggested fix:** Build the feed's events once in `@dubgrid/domain` and let each app add only its own fields.
+**Resolution:** Fixed on fix/shared-activity-feed (2026-12-09). `buildDashboardActivity` (`packages/domain/src/dashboard-activity.ts`) lists publishes, requests and accepted invitations newest first with one set of rules; web adds icons, links and relative times, the app adds the week's dates since its rows don't open the week. The draft-or-published rule named alongside this finding was left: the app's copy is one `draft ?? published` lookup that already matches web's, and web's builder carries scheduler visibility the app doesn't need.
