@@ -362,7 +362,7 @@ async function requireEmployeeAction(
     return auth;
   }
 
-  const actorEmployeeId = await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, orgId);
+  const actorEmployeeId = await fetchActorEmployeeId(auth.serviceClient, auth.actor.id, auth.orgId);
   const canActForOthers =
     auth.permissions.isGridmaster ||
     auth.permissions.isSuperAdmin ||
