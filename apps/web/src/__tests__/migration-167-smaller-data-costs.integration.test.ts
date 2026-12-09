@@ -73,45 +73,41 @@ describe.skipIf(!reachable)("migration 167: smaller data costs", () => {
 
   it("counts every facet as the five separate scans did", async () => {
     const { rows } = await db.query<{ user_id: string; org_id: string }>(
-      `SELECT user_id, org_id FROM public.notifications
-        WHERE channel = 'in_app' AND org_id IS NOT NULL
-        GROUP BY user_id, org_id
-        ORDER BY count(*) DESC
-        LIMIT 3`,
+      `SELECT user_id, org_id FROM public.organization_memberships ORDER BY user_id LIMIT 1`,
     );
-    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBe(1);
+    const { user_id: userId, org_id: orgId } = rows[0]!;
     // The caller's organization straight from the claims; the real check
     // wants a live session, and the transaction rolls this back.
     await db.query(`CREATE OR REPLACE FUNCTION public.caller_org_id() RETURNS uuid
       LANGUAGE sql STABLE AS $$ SELECT NULLIF(auth.jwt() ->> 'org_id', '')::uuid $$`);
-    // Read and archive some of the caller's own alerts, so each facet has
-    // something to count.
+    await db.query(`DELETE FROM public.notifications WHERE user_id = $1`, [userId]);
+    // Unread, read and archived alerts across categories and priorities, one
+    // with no organization, and an email the facets never count.
     await db.query(
-      `UPDATE public.notifications SET read_at = now()
-        WHERE id IN (SELECT id FROM public.notifications
-                      WHERE user_id = $1 AND org_id = $2 AND channel = 'in_app' LIMIT 2)`,
-      [rows[0]!.user_id, rows[0]!.org_id],
-    );
-    await db.query(
-      `UPDATE public.notifications SET archived_at = now()
-        WHERE id IN (SELECT id FROM public.notifications
-                      WHERE user_id = $1 AND org_id = $2 AND channel = 'in_app'
-                      ORDER BY id DESC LIMIT 1)`,
-      [rows[0]!.user_id, rows[0]!.org_id],
+      `INSERT INTO public.notifications
+         (user_id, org_id, type, channel, category, priority, title, message, read_at, archived_at)
+       VALUES
+         ($1, $2, 'system', 'in_app', 'schedule', 'high', 'a', 'a', NULL, NULL),
+         ($1, $2, 'system', 'in_app', 'schedule', 'normal', 'b', 'b', now(), NULL),
+         ($1, $2, 'system', 'in_app', NULL, 'normal', 'c', 'c', now(), NULL),
+         ($1, $2, 'system', 'in_app', 'requests', 'low', 'd', 'd', NULL, now()),
+         ($1, NULL, 'system', 'in_app', 'security', 'critical', 'e', 'e', NULL, NULL),
+         ($1, $2, 'system', 'email', 'schedule', 'high', 'f', 'f', NULL, NULL)`,
+      [userId, orgId],
     );
 
-    const facetsOfEach = async () => {
-      const all: unknown[] = [];
-      for (const row of rows) all.push(await facetsAs(row.user_id, row.org_id));
-      return all;
-    };
-    const before = await facetsOfEach();
-    expect(before[0]).toMatchObject({ totalInbox: expect.any(Number) });
-    expect((before[0] as { totalInbox: number }).totalInbox).toBeGreaterThan(0);
-    expect((before[0] as { totalArchived: number }).totalArchived).toBeGreaterThan(0);
+    const before = await facetsAs(userId, orgId);
+    expect(before).toEqual({
+      totalInbox: 4,
+      totalUnread: 2,
+      totalArchived: 1,
+      byCategory: { schedule: 2, uncategorized: 1, security: 1 },
+      byPriority: { high: 1, normal: 2, critical: 1 },
+    });
     await db.query(MIGRATION);
 
-    expect(await facetsOfEach()).toEqual(before);
+    expect(await facetsAs(userId, orgId)).toEqual(before);
   });
 
   it("indexes the employeeId branch of a person's activity", async () => {
