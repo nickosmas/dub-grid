@@ -102,6 +102,7 @@
     "LOGIN_GLOBAL_LIMIT_PER_10_SECONDS": { "declaration": "optional", "exposure": "server-config" },
     "LOGIN_IP_LIMIT_PER_MINUTE": { "declaration": "optional", "exposure": "server-config" },
     "LOG_LEVEL": { "declaration": "optional", "exposure": "server-config" },
+    "MOBILE_MIN_APP_VERSION": { "declaration": "optional", "exposure": "server-config" },
     "NEXT_DIST_DIR": { "declaration": "optional", "exposure": "server-config" },
     "NEXT_PUBLIC_BASE_DOMAIN": { "declaration": "required", "exposure": "public" },
     "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": { "declaration": "optional", "exposure": "public" },

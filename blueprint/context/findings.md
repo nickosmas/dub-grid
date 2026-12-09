@@ -1338,3 +1338,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** The standards and architecture doc said RLS is the real security boundary, but most Route Handlers use the service-role client, which bypasses RLS; a reader trusting the claim could skip the route's own permission check or `orgDb` scoping. The overview counted four daily jobs where `vercel.json` has five, and the plan, secrets and API docs named two or left one out.
 **Suggested fix:** Say where RLS applies and what guards service-role routes, and list every scheduled job.
 **Resolution:** Fixed on fix/architecture-docs-drift (2026-12-09). The standards and architecture doc name `requireOrgPermissions`, `orgDb` and its two lint rules as the boundary for service-role routes; the overview, plan, API reference, secrets and folder docs list all five daily jobs. `apps/web/AGENTS.md` still carries the old line about the proxy fallback; it is being edited in the shared checkout and is left for that change.
+
+### F-276 [P2] fixed - An outdated app couldn't be told to update
+
+**File:** `apps/web/src/features/mobile/server/auth.ts`, `apps/mobile/src/shared/lib/api.ts`
+**Found:** 2026-12-09 in an architecture review (mobile release safety)
+**Why it matters:** The app didn't send its version and the mobile API had no minimum, so a change to the API's shape would break installed apps with no way to tell their users to update; they would see parse errors or wrong screens instead.
+**Suggested fix:** Send the app version on every request, let the server refuse versions below a configured minimum, and have the app show an update screen on that answer.
+**Resolution:** Fixed on fix/mobile-min-version (2026-12-09). The app sends `x-dubgrid-app-version`; with `MOBILE_MIN_APP_VERSION` set, mobile auth answers 426 with code `app_update_required` to an older or unversioned app (`isMobileAppVersionBelow` in `@dubgrid/contracts`), and `AppUpdateGate` covers the app with "Update the app" and Try again. Unset, every version is served, so nothing changes until a minimum is chosen. Apps installed before this change send no version, so setting a minimum refuses them too; they show the server's message as an ordinary error.

@@ -39,6 +39,9 @@ const serverSchema = z
     CONSENT_IP_HASH_SECRET: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    // The oldest app version the mobile API still serves, like 1.4.0. Older
+    // apps are told to update. Unset, every version is served.
+    MOBILE_MIN_APP_VERSION: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     STRIPE_PRICE_ID_MONTHLY: z.string().optional(),
