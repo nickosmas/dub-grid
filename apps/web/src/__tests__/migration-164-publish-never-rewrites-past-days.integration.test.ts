@@ -70,21 +70,24 @@ describe.skipIf(!reachable)("164 publishing never rewrites a day before today", 
     // A day three days ago published as worked, then the draft a scheduler
     // left while it was still ahead: removing it. Both are written past the
     // triggers, which refuse a new draft on a past day, so the case doesn't
-    // depend on what the seed happens to hold for that date.
+    // depend on what the seed happens to hold for that date. The person must
+    // be schedulable that day: a discard leaves someone Away's draft alone.
     await db.query("SET LOCAL session_replication_role = replica");
     const cell = await db.query<{ id: string }>(
       `INSERT INTO public.schedule_cells (org_id, emp_id, date)
        SELECT $1, e.id, $2::date - 3
          FROM public.employees e
         WHERE e.org_id = $1
+          AND public.employee_schedulable_on(e.id, $2::date - 3)
           AND NOT EXISTS (
             SELECT 1 FROM public.schedule_cells c
              WHERE c.emp_id = e.id AND c.date = $2::date - 3)
+        ORDER BY e.id
         LIMIT 1
        RETURNING id`,
       [orgId, today],
     );
-    if (!cell.rows[0]) throw new Error("Calm Haven needs a person free three days ago");
+    if (!cell.rows[0]) throw new Error("Calm Haven needs a schedulable person free three days ago");
     cellId = cell.rows[0].id;
     await db.query(
       `INSERT INTO public.schedule_cell_snapshots (cell_id, org_id, snapshot_kind, state_kind)
