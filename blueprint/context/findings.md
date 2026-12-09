@@ -1299,6 +1299,22 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Count the confirmation and banner from today on when the period started earlier, and, when past drafts exist, say in the confirmation that their N changes will be discarded and that past days change through Correct this day.
 **Resolution:** Fixed on fix/publish-counts-from-today (2026-12-08): `publishableDateRange` gives the window from today on, the split the publish route makes. The confirmation's title, editor cards, coverage line and work limits use it, its title names the days it publishes, and a first summary point says how many past changes it discards and points to Correct this day. The draft banner keeps the whole window (its chips are the key for every highlighted draft, and Discard clears them all) and disables Publish when every draft is on a past day. Tested in `draft-utils.test.ts` and `PublishChangeSummary.test.tsx`; checked in the browser with one past and one future draft.
 
+### F-270 [P2] fixed - The tenant lint rule could not see a table named by a variable
+
+**File:** `eslint-rules/no-raw-tenant-query.mjs:45`; `apps/web/src/app/api/settings/config/route.ts:276` (`archiveSettingsRowsByIds`, `hardDeleteSettingsRowsByIds`, `anyPreferenceUses`); `apps/web/src/app/api/schedule/recurring/route.ts:535`; `apps/web/src/app/api/employees/manage/route.ts:458`; `apps/web/src/lib/staff-validation.ts:173`
+**Found:** 2026-12-09 in an architecture review (tenant isolation)
+**Why it matters:** `design/no-raw-tenant-query` only checked `.from("<literal>")`, so `.from(table)` on the service client, which bypasses row level security, passed silently. Nine such queries scoped themselves by hand with `.eq("org_id", orgId)`; a dropped filter there would have reached every organization, a hard delete included, with lint staying quiet.
+**Suggested fix:** Refuse a non-literal table in the rule and move the nine queries onto `orgDb`.
+**Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The rule reports a table it can't read (constructor statics such as `Array.from` and `storage.from(bucket)` stay allowed), with rule tests for both. The nine queries go through `orgDb`, and the preference upsert lets `orgDb` stamp the organization.
+
+### F-271 [P2] fixed - A token naming no organization skipped the session-organization check
+
+**File:** `apps/web/src/app/api/shared/permissions.ts:540`
+**Found:** 2026-12-09 in an architecture review (tenant isolation)
+**Why it matters:** `requireOrgPermissions` compared the requested organization with the session's only when the token named one (`sessionOrgId && sessionOrgId !== orgId`). The token hook drops the claim when the session's organization is archived or suspended or the membership ended, so in that state membership alone let a person act in another organization they belong to from a session that never entered it, the per-session isolation F-194 exists for.
+**Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
+**Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
+
 ### F-272 [P2] fixed - Settings saves that write more than once could stop half-applied
 
 **File:** `apps/web/src/app/api/settings/config/route.ts` (`replaceCoverageRequirements`, `removeFocusAreaRow`, `saveJobRow`, and the certification, role and department list saves)

@@ -455,10 +455,8 @@ async function fetchEmployeeAuditReferenceLabels(
     tableIds: number[],
   ) => {
     if (tableIds.length === 0) return new Map<number, string>();
-    const { data, error } = await serviceClient
-      .from(table)
-      .select("id, name")
-      .eq("org_id", orgId)
+    const { data, error } = await orgDb(serviceClient, orgId)
+      .query(table, (rows) => rows.select("id, name"))
       .in("id", [...new Set(tableIds)]);
     if (error) throw error;
     return new Map((data ?? []).map((row) => [row.id as number, row.name as string] as const));

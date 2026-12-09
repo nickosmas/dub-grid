@@ -110,7 +110,6 @@ const POSTGREST_MUTATION_BATCH_SIZE = 50;
 const MAX_BATCH_ITEMS = 200;
 
 type SettingsServiceClient = ReturnType<typeof getServiceClient>;
-type ArchivableSettingsTable = "certifications" | "organization_roles" | "departments";
 
 function sameNumberSet(left: number[] | undefined, right: number[] | undefined): boolean {
   const a = [...(left ?? [])].sort((x, y) => x - y);
@@ -1229,10 +1228,8 @@ async function anyPreferenceUses(
   column: "shift_ids" | "job_ids",
   id: number,
 ): Promise<boolean> {
-  const { count, error } = await getServiceClient()
-    .from(table)
-    .select("employee_id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const { count, error } = await orgDb(getServiceClient(), orgId)
+    .query(table, (rows) => rows.select("employee_id", { count: "exact", head: true }))
     .contains(column, [id]);
   if (error) throw error;
   return (count ?? 0) > 0;
