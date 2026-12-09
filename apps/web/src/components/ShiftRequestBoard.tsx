@@ -70,7 +70,12 @@ import {
   splitRequestSections,
   type RequestSectionKey,
 } from "@dubgrid/domain";
-import { formatScheduleTimeRange, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import {
+  formatScheduleDateLabel,
+  formatScheduleDayReference,
+  formatScheduleTimeRange,
+  getIsoDateInTimeZone,
+} from "@dubgrid/schedule-core";
 import { resolveJobChipTone } from "@dubgrid/design-tokens";
 import { FILLED_PILL_BORDER } from "@/lib/colors";
 
@@ -493,7 +498,7 @@ export default function ShiftRequestBoard({
     if (req.type === "swap") {
       const targetParty = describeParty(req, "target", "", req.targetShiftLabel ?? "");
       if (targetParty) {
-        what += ` for ${targetParty.shiftLabel}, ${dayParts(targetParty.date).weekday}`;
+        what += ` for ${targetParty.shiftLabel}, ${formatScheduleDayReference(targetParty.date, todayIso)}`;
       }
     }
     if (requesterParty?.focusAreaName) what += ` \u00b7 ${requesterParty.focusAreaName}`;
@@ -529,11 +534,7 @@ export default function ShiftRequestBoard({
       joinShiftJobSegmentNames(req.requesterSegments ?? []) ||
       joinAssignmentNames(req.requesterAssignmentDefinitionIds, assignmentNameMap) ||
       req.requesterShiftLabel;
-    const when = new Date(`${req.requesterShiftDate}T00:00:00`).toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
+    const when = formatScheduleDateLabel(req.requesterShiftDate, todayIso);
     return {
       title: copy.title,
       summary: [copy.subtitle, [shift, when].filter(Boolean).join(", ")].join(" \u00b7 "),

@@ -101,6 +101,129 @@ export function getCompactScheduleDateParts(value: string): {
   };
 }
 
+const SHORT_DATE_PARTS = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function shortDateParts(value: string) {
+  const parts = SHORT_DATE_PARTS.formatToParts(new Date(`${value}T00:00:00.000Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? "";
+  return { weekday: part("weekday"), month: part("month"), day: part("day"), year: part("year") };
+}
+
+/** Whether a day falls in today's Sunday-to-Saturday week, where a weekday alone names it. */
+export function isInScheduleWeekOf(value: string, todayDate: string): boolean {
+  return getScheduleWeekStartDate(value) === getScheduleWeekStartDate(todayDate);
+}
+
+/**
+ * Whether a day is more than 6 months from today. Inside that 12-month window
+ * a month and day name one date, so only a day outside it needs its year.
+ */
+export function isScheduleDateFar(value: string, todayDate: string): boolean {
+  return value < addMonthsToIsoDate(todayDate, -6) || value > addMonthsToIsoDate(todayDate, 6);
+}
+
+export interface ScheduleDateTileParts {
+  /** "SAT" inside this week, "SEP" outside it. */
+  topLabel: string;
+  dayLabel: string;
+  /** "2025", only for a day more than 6 months away. */
+  yearLabel: string | null;
+  /** The tile names the month, so whatever reads beside it names the weekday. */
+  namesMonth: boolean;
+  /** "Sat, Sep 26", with ", 2025" past 6 months. */
+  accessibilityLabel: string;
+}
+
+/**
+ * A date tile's lines. Weekday over day while the weekday names the date: in
+ * this week, or where the surface already names the month (a week strip, a
+ * list under month headings). Elsewhere, month over day, and a third line
+ * with the year more than 6 months away. With no known today, weekday over day.
+ */
+export function getScheduleDateTileParts(
+  value: string,
+  todayDate: string | null | undefined,
+  options: { monthShown?: boolean } = {},
+): ScheduleDateTileParts {
+  const parts = shortDateParts(value);
+  const namesMonth =
+    todayDate != null && options.monthShown !== true && !isInScheduleWeekOf(value, todayDate);
+  const far = namesMonth && todayDate != null && isScheduleDateFar(value, todayDate);
+  return {
+    topLabel: (namesMonth ? parts.month : parts.weekday).toUpperCase(),
+    dayLabel: parts.day,
+    yearLabel: far ? parts.year : null,
+    namesMonth,
+    accessibilityLabel: formatScheduleDateLabel(value, todayDate),
+  };
+}
+
+/** "Sat, Sep 26"; "Fri, Nov 14, 2025" for a day more than 6 months from today. */
+export function formatScheduleDateLabel(
+  value: string,
+  todayDate: string | null | undefined,
+): string {
+  const parts = shortDateParts(value);
+  const label = `${parts.weekday}, ${parts.month} ${parts.day}`;
+  return todayDate != null && isScheduleDateFar(value, todayDate)
+    ? `${label}, ${parts.year}`
+    : label;
+}
+
+/** A day named beside other text: "Sun" inside this week, "Sun, Jan 3" outside it. */
+export function formatScheduleDayReference(
+  value: string,
+  todayDate: string | null | undefined,
+): string {
+  if (todayDate != null && isInScheduleWeekOf(value, todayDate)) {
+    return shortDateParts(value).weekday;
+  }
+  return formatScheduleDateLabel(value, todayDate);
+}
+
+/** "Sat". */
+export function formatScheduleWeekday(value: string): string {
+  return shortDateParts(value).weekday;
+}
+
+/**
+ * A time line beside a tile that names the month: "Sat 7:00 AM - 3:30 PM".
+ * An overnight range that already names its days stays as it is.
+ */
+export function withScheduleWeekday(time: string, value: string): string {
+  const weekday = shortDateParts(value).weekday;
+  return time.startsWith(`${weekday} `) ? time : `${weekday} ${time}`;
+}
+
+/**
+ * Month headings for a list in date order: "December" over each month's first
+ * day ("January 2025" past 6 months), null elsewhere. None while every day is
+ * in this week, where the weekday tiles name each day.
+ */
+export function getScheduleMonthHeadings(
+  dates: readonly string[],
+  todayDate: string | null | undefined,
+): Array<string | null> {
+  if (todayDate == null || dates.every((date) => isInScheduleWeekOf(date, todayDate))) {
+    return dates.map(() => null);
+  }
+  return dates.map((date, index) => {
+    if (index > 0 && dates[index - 1]?.slice(0, 7) === date.slice(0, 7)) return null;
+    return new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      ...(isScheduleDateFar(date, todayDate) ? { year: "numeric" as const } : {}),
+      timeZone: "UTC",
+    }).format(new Date(`${date}T00:00:00.000Z`));
+  });
+}
+
 export function getScheduleWeekStartDate(value: string): string {
   const date = parseIsoDate(value);
   return addDaysToIsoDate(value, -date.getUTCDay());

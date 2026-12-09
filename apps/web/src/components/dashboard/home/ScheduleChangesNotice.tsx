@@ -1,12 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { MobileScheduleEntry, ScheduleChangesResponse } from "@dubgrid/contracts";
 import {
   describeScheduleChangesLine,
   getCompactScheduleDateParts,
+  getIsoDateInTimeZone,
   getScheduleEntryTimeRange,
+  getScheduleMonthHeadings,
   getScheduleEntryTitle,
   newestScheduleChangeAt,
   scheduleChangeKind,
@@ -123,6 +125,11 @@ export default function ScheduleChangesNotice({
   const [shown, setShown] = useState<MobileScheduleEntry[] | null>(null);
   const entries = query.data?.entries ?? [];
   const line = describeScheduleChangesLine(entries, timeZone);
+  // Weekday tiles name each day; once the list leaves this week, month headings name the month.
+  const headings = getScheduleMonthHeadings(
+    (shown ?? []).map((entry) => entry.date),
+    getIsoDateInTimeZone(new Date(), timeZone),
+  );
 
   const open = () => {
     setShown(entries);
@@ -206,8 +213,15 @@ export default function ScheduleChangesNotice({
               padding: 0,
             }}
           >
-            {shown.map((entry) => (
-              <ChangedDay key={`${entry.employeeId}:${entry.date}`} entry={entry} />
+            {shown.map((entry, index) => (
+              <Fragment key={`${entry.employeeId}:${entry.date}`}>
+                {headings[index] ? (
+                  <li className="dg-type-content-group-heading" style={{ paddingTop: 4 }}>
+                    {headings[index]}
+                  </li>
+                ) : null}
+                <ChangedDay entry={entry} />
+              </Fragment>
             ))}
           </ul>
         </Modal>
