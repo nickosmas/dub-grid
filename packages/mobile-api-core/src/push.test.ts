@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   deliverMobilePushNotifications,
   isAccountWidePushType,
+  isRetryablePushStatus,
+  readPushReceipts,
   type MobileExpoPushMessage,
 } from "./push";
 
@@ -54,5 +56,57 @@ describe("deliverMobilePushNotifications", () => {
     d.fetchPushTokens.mockClear();
     await deliverMobilePushNotifications({ userId: "user-1", orgId: null, payload }, d);
     expect(d.fetchPushTokens).not.toHaveBeenCalled();
+  });
+});
+
+describe("what Expo answers", () => {
+  it("keeps each ticket to check later and names the tokens that no longer reach a device", async () => {
+    const d = deps(["token-a", "token-b", "token-c"]);
+    d.sendMessages.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      tickets: [
+        { status: "ok", id: "ticket-a" },
+        { status: "error", message: "gone", details: { error: "DeviceNotRegistered" } },
+        { status: "error", message: "too big", details: { error: "MessageTooBig" } },
+      ],
+    } as never);
+
+    const result = await deliverMobilePushNotifications(
+      { userId: "user-1", orgId: "org-1", payload },
+      d,
+    );
+
+    expect(result).toEqual({
+      receipts: [{ ticketId: "ticket-a", token: "token-a" }],
+      unregisteredTokens: ["token-b"],
+    });
+  });
+
+  it("reads receipts: a gone device, another error, and a receipt not ready yet", () => {
+    const result = readPushReceipts(
+      [
+        { ticketId: "t1", token: "token-a" },
+        { ticketId: "t2", token: "token-b" },
+        { ticketId: "t3", token: "token-c" },
+      ],
+      {
+        t1: { status: "error", details: { error: "DeviceNotRegistered" } },
+        t2: { status: "error", details: { error: "MessageRateExceeded" } },
+      },
+    );
+
+    expect(result).toEqual({
+      unregisteredTokens: ["token-a"],
+      errors: ["MessageRateExceeded"],
+      answeredTicketIds: ["t1", "t2"],
+    });
+  });
+
+  it("retries only a failure Expo says will pass", () => {
+    expect(isRetryablePushStatus(null)).toBe(true);
+    expect(isRetryablePushStatus(429)).toBe(true);
+    expect(isRetryablePushStatus(503)).toBe(true);
+    expect(isRetryablePushStatus(400)).toBe(false);
   });
 });
