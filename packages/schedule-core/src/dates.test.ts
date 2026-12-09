@@ -290,20 +290,23 @@ describe("formatScheduleSpan", () => {
     expect(formatScheduleSpan("2026-11-29", "2026-12-05", TODAY)).toBe("Nov 29 - Dec 5");
   });
 
-  it("adds the year more than 6 months from today", () => {
-    expect(formatScheduleSpan("2027-06-06", "2027-06-12", TODAY)).toBe("Jun 6 - 12, 2027");
-    expect(formatScheduleSpan("2026-05-31", "2026-06-06", TODAY)).toBe("May 31 - Jun 6, 2026");
-    expect(formatScheduleSpan("2027-06-01", "2027-06-07", TODAY)).toBe("Jun 1 - 7");
+  it("leaves the year off inside today's year, however far", () => {
+    expect(formatScheduleSpan("2026-01-04", "2026-01-10", TODAY)).toBe("Jan 4 - 10");
   });
 
-  it("names each year when a far span crosses one", () => {
-    expect(formatScheduleSpan("2027-12-26", "2028-01-01", TODAY)).toBe(
-      "Dec 26, 2027 - Jan 1, 2028",
+  it("names the year as soon as a day leaves today's year", () => {
+    expect(formatScheduleSpan("2026-12-27", "2027-01-02", TODAY)).toBe("Dec 27 - Jan 2, 2027");
+    expect(formatScheduleSpan("2027-01-03", "2027-01-09", TODAY)).toBe("Jan 3 - 9, 2027");
+    expect(formatScheduleSpan("2025-12-21", "2025-12-27", TODAY)).toBe("Dec 21 - 27, 2025");
+  });
+
+  it("names each year when a span outside today's year crosses one", () => {
+    expect(formatScheduleSpan("2025-12-28", "2026-01-03", TODAY)).toBe(
+      "Dec 28, 2025 - Jan 3, 2026",
     );
   });
 
-  it("leaves the year off a near span across New Year and while today is unknown", () => {
-    expect(formatScheduleSpan("2026-12-27", "2027-01-02", TODAY)).toBe("Dec 27 - Jan 2");
+  it("leaves the year off while today is unknown", () => {
     expect(formatScheduleSpan("2027-06-06", "2027-06-12", null)).toBe("Jun 6 - 12");
   });
 });

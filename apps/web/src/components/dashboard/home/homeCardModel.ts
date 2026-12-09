@@ -36,7 +36,7 @@ export function describeHomePeriod(
 
 /**
  * The line under the hours: "9 shifts · Dec 13 - 26", as on the phone. The
- * dates name the month (and the year far off), so the rows keep their
+ * dates name the month (and the year outside this one), so the rows keep their
  * weekdays; a title that is already the dates, and Month, give only the count.
  */
 export function formatHomeCardCaption(

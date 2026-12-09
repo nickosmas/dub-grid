@@ -40,6 +40,9 @@ describe("formatHomeCardCaption", () => {
     expect(formatHomeCardCaption(0, "week", "2026-11-29", "2026-12-05", TODAY)).toBe(
       "No shifts · Nov 29 - Dec 5",
     );
+    expect(formatHomeCardCaption(7, "2weeks", "2026-12-20", "2027-01-02", "2026-12-08")).toBe(
+      "7 shifts · Dec 20 - Jan 2, 2027",
+    );
   });
 
   it("gives only the count when the title is the dates, and in Month", () => {

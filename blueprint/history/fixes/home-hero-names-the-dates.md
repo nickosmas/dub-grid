@@ -17,8 +17,11 @@ on its tile right under the hero's dates.
 ## The fix
 
 - `formatScheduleSpan` in `@dubgrid/schedule-core` names a run of days as a
-  header does: "Dec 13 - 19", "Nov 29 - Dec 5", and "Jun 6 - 12, 2027" more
-  than 6 months from today.
+  header does: "Dec 13 - 19", "Nov 29 - Dec 5", and with the year once any day
+  leaves today's year: "Dec 27 - Jan 2, 2027", "Dec 21 - 27, 2025". Arrows
+  step a header from year to year, so it names the year on crossing, unlike
+  tiles in a list, which keep the 6-month rule. Both Month views already title
+  themselves with the month and year.
 - The phone's week header (Home, Schedule, Admin Home) reads its dates from
   it. The web Home card's caption adds them, as on the phone: "9 shifts · Dec
   6 - 19"; a period titled by its dates and Month keep the count alone.
@@ -29,6 +32,7 @@ on its tile right under the hero's dates.
 
 ## Verify
 
-- `dates.test.ts`, `week-range-label.test.ts` and `homeCardModel.test.ts`.
+- `dates.test.ts`, `week-range-label.test.ts` and `homeCardModel.test.ts`,
+  including weeks across New Year and in the year before.
 - Local web app as qa-staff: "These 2 weeks" reads "9 shifts · Dec 6 - 19",
   and "Next 2 weeks" reads "10 shifts · Dec 20 - Jan 2" over weekday rows.

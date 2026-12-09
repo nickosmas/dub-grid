@@ -25,9 +25,12 @@ describe("getWeekHeading", () => {
     );
   });
 
-  it("adds the year to the dates more than 6 months away, so the rows keep their weekdays", () => {
-    expect(getWeekHeading(week("2027-06-06", "2027-06-12"), "2026-11-21").dates).toBe(
-      "Jun 6 - 12, 2027",
+  it("adds the year to the dates once the week leaves this year", () => {
+    expect(getWeekHeading(week("2026-12-27", "2027-01-02"), "2026-11-21").dates).toBe(
+      "Dec 27 - Jan 2, 2027",
+    );
+    expect(getWeekHeading(week("2027-01-03", "2027-01-09"), "2026-11-21").dates).toBe(
+      "Jan 3 - 9, 2027",
     );
   });
 });

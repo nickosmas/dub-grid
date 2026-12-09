@@ -167,7 +167,8 @@ export function getScheduleDateTileParts(
 
 /**
  * A run of days as a header names it: "Dec 13 - 19", "Nov 29 - Dec 5", and
- * "Jun 6 - 12, 2027" more than 6 months from today. Rows under it can then
+ * with the year once any day is outside today's year: "Dec 27 - Jan 2, 2027",
+ * "Dec 21 - 27, 2025". Stepping into another year says so; the rows under it
  * keep their weekdays.
  */
 export function formatScheduleSpan(
@@ -177,15 +178,14 @@ export function formatScheduleSpan(
 ): string {
   const start = shortDateParts(startDate);
   const end = shortDateParts(endDate);
-  const far =
-    todayDate != null &&
-    (isScheduleDateFar(startDate, todayDate) || isScheduleDateFar(endDate, todayDate));
-  if (far && start.year !== end.year) {
+  const thisYear = todayDate?.slice(0, 4);
+  const namesYear = thisYear != null && (start.year !== thisYear || end.year !== thisYear);
+  if (namesYear && start.year !== end.year && start.year !== thisYear) {
     return `${start.month} ${start.day}, ${start.year} - ${end.month} ${end.day}, ${end.year}`;
   }
   const endLabel = start.month === end.month ? end.day : `${end.month} ${end.day}`;
   const span = `${start.month} ${start.day} - ${endLabel}`;
-  return far ? `${span}, ${end.year}` : span;
+  return namesYear ? `${span}, ${end.year}` : span;
 }
 
 /** "Sat, Sep 26"; "Fri, Nov 14, 2025" for a day more than 6 months from today. */
