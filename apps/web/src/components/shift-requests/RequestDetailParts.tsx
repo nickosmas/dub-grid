@@ -179,7 +179,7 @@ export function RequestShiftBlock({
         {tile.yearLabel ? (
           <span
             className="dg-tabular-nums"
-            style={{ fontSize: 10, color: "var(--dg-color-text-muted)" }}
+            style={{ fontSize: "var(--dg-fs-micro)", color: "var(--dg-color-text-muted)" }}
           >
             {tile.yearLabel}
           </span>
