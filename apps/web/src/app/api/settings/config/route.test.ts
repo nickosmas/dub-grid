@@ -342,6 +342,10 @@ describe("saving coverage requirements", () => {
           resolve({ data: [], error: null });
         return chain;
       },
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        inserts.push({ table: fn, rows: args });
+        return { data: 1, error: null };
+      },
     };
     return { client, inserts };
   }
@@ -371,35 +375,33 @@ describe("saving coverage requirements", () => {
     );
     return {
       status: res?.status,
-      rows: inserts.filter((insert) => insert.table === "coverage_requirements"),
+      calls: inserts.filter((insert) => insert.table === "replace_coverage_requirements"),
     };
   }
 
-  it("stores the maximum with each row", async () => {
-    const { status, rows } = await save([{ dayOfWeek: null, minStaff: 1, maxStaff: 1 }]);
+  it("replaces the option's requirements in one call, with the maximum on each row", async () => {
+    const { status, calls } = await save([{ dayOfWeek: null, minStaff: 1, maxStaff: 1 }]);
     expect(status).toBe(200);
-    expect(rows).toEqual([
+    expect(calls).toEqual([
       {
-        table: "coverage_requirements",
-        rows: [
-          {
-            org_id: REAL_ORG,
-            focus_area_id: 1,
-            job_id: 2,
-            preferred_shift_id: 3,
-            day_of_week: null,
-            min_staff: 1,
-            max_staff: 1,
-          },
-        ],
+        table: "replace_coverage_requirements",
+        rows: {
+          p_org_id: REAL_ORG,
+          p_focus_area_id: 1,
+          p_job_id: 2,
+          p_preferred_shift_id: 3,
+          p_requirements: [{ day_of_week: null, min_staff: 1, max_staff: 1 }],
+        },
       },
     ]);
   });
 
   it("refuses a maximum below the minimum, and saves no limit when none is sent", async () => {
     expect((await save([{ dayOfWeek: 1, minStaff: 3, maxStaff: 2 }])).status).toBe(400);
-    const { rows } = await save([{ dayOfWeek: 1, minStaff: 3 }]);
-    expect(rows[0].rows).toEqual([expect.objectContaining({ min_staff: 3, max_staff: null })]);
+    const { calls } = await save([{ dayOfWeek: 1, minStaff: 3 }]);
+    expect((calls[0].rows as { p_requirements: unknown }).p_requirements).toEqual([
+      { day_of_week: 1, min_staff: 3, max_staff: null },
+    ]);
   });
 });
 
@@ -414,6 +416,7 @@ describe("batch saves", () => {
     const audits: Array<Record<string, unknown>> = [];
     const writes: Array<{ table: string; op: string; payload: unknown }> = [];
     let nextId = 100;
+    let savedJob: Record<string, unknown> | null = null;
     const client = {
       from: (table: string) => {
         let payload: unknown = null;
@@ -438,6 +441,7 @@ describe("batch saves", () => {
           return chain;
         };
         chain.single = async () => {
+          if (table === "jobs" && payload === null) return { data: savedJob, error: null };
           const row = payload as Record<string, unknown>;
           if (failures.name && row.name === failures.name) {
             return {
@@ -468,10 +472,18 @@ describe("batch saves", () => {
       },
       rpc: async (fn: string, args: Record<string, unknown>) => {
         writes.push({ table: fn, op: "rpc", payload: args });
-        return fn === "remove_focus_area_from_employees" &&
-          args.p_focus_area_id === failures.rpcFocusAreaId
-          ? { data: null, error: { message: "boom" } }
-          : { data: null, error: null };
+        const refused =
+          (fn === "archive_focus_area" && args.p_focus_area_id === failures.rpcFocusAreaId) ||
+          (fn === "replace_coverage_requirements" && args.p_job_id === failures.coverageJobId) ||
+          (fn === "save_job_definition" &&
+            failures.name != null &&
+            (args.p_job as { name?: string }).name === failures.name);
+        if (refused) return { data: null, error: { message: "boom" } };
+        if (fn === "save_job_definition") {
+          savedJob = { id: nextId++, ...(args.p_job as Record<string, unknown>) };
+          return { data: savedJob.id, error: null };
+        }
+        return { data: null, error: null };
       },
     };
     return { client, audits, writes };
@@ -543,15 +555,14 @@ describe("batch saves", () => {
         (write) => write.table === "focus_areas" && write.op !== "delete",
       );
       expect(focusAreaRows.map((write) => (write.payload as { org_id?: string }).org_id)).toEqual([
-        undefined,
         SANDBOX_ORG,
         SANDBOX_ORG,
       ]);
-      expect(writes.filter((write) => write.table === "remove_focus_area_from_employees")).toEqual([
+      expect(writes.filter((write) => write.table === "archive_focus_area")).toEqual([
         {
-          table: "remove_focus_area_from_employees",
+          table: "archive_focus_area",
           op: "rpc",
-          payload: { p_focus_area_id: 9, p_org_id: SANDBOX_ORG },
+          payload: { p_org_id: SANDBOX_ORG, p_focus_area_id: 9 },
         },
       ]);
       expect(audits.map((audit) => [audit.action, audit.org_id])).toEqual([
@@ -746,8 +757,10 @@ describe("batch saves", () => {
       expect(res.status).toBe(200);
       expect((await res.json()).results).toEqual([{ ok: true }, { ok: true }]);
       expect(
-        writes.filter((write) => write.table === "coverage_requirements" && write.op === "insert"),
-      ).toHaveLength(2);
+        writes
+          .filter((write) => write.table === "replace_coverage_requirements")
+          .map((write) => (write.payload as { p_org_id: string; p_job_id: number }).p_job_id),
+      ).toEqual([5, 6]);
       expect(audits.map((audit) => audit.resource_id)).toEqual(["1_5_null", "1_6_null"]);
     });
 
