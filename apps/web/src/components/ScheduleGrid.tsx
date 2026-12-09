@@ -239,6 +239,7 @@ import {
   resolveShiftChangeTags,
   shiftTagDetail as tagDetail,
   withPublishStates,
+  type ShiftChangeTags,
 } from "@/lib/shift-change-tags";
 
 interface LegacyScheduleGridProps {
@@ -379,6 +380,8 @@ interface LegacyScheduleGridProps {
 
 interface SectionBlockProps {
   sectionId: number;
+  /** The organization's day off absence: replaced, it draws no Removed ghost. */
+  dayOffAbsenceTypeId?: number | null;
   sectionName: string;
   exclusiveCodeIds: Set<number>;
   employees: Employee[];
@@ -879,6 +882,7 @@ function sectionBlockPropsAreEqual(prev: SectionBlockProps, next: SectionBlockPr
 
 const SectionBlock = memo(function SectionBlock({
   sectionId,
+  dayOffAbsenceTypeId = null,
   sectionName,
   employees,
   renderedRows,
@@ -1448,6 +1452,105 @@ const SectionBlock = memo(function SectionBlock({
   const releaseRowIndex = Math.max(0, employees.length - STICKY_RELEASE_ROWS);
   const renderedEmployees =
     renderedRows === undefined ? employees : employees.slice(0, renderedRows);
+  // A definition's shift and job, for cells given ids without segments.
+  const segmentOf = (assignmentId: number) => {
+    const definition = assignmentById.get(assignmentId);
+    if (!definition) return null;
+    // A definition saved before shifts and jobs keeps its own id as the pair.
+    return { shiftId: definition.shiftId ?? null, jobId: definition.jobId ?? -assignmentId };
+  };
+  // Older callers give a cell's ids without its segments.
+  const segmentsOrIds = (
+    segments: ReadonlyArray<
+      Pick<ShiftJobSegment, "shiftId" | "jobId"> &
+        Partial<Pick<ShiftJobSegment, "position" | "isMentored" | "shiftKey">>
+    >,
+    ids: number[],
+  ): CellStateParts["segments"] =>
+    segments.length > 0
+      ? segments
+      : ids.flatMap((id) => {
+          const segment = segmentOf(id);
+          return segment ? [segment] : [];
+        });
+  // One resolver tags each shift for every surface: by its lasting key, a
+  // removed shift as its own ghost, a request's word on the shift it moved.
+  // The row's height reads the same tags as the cell, so a ghost has room.
+  const changeTagsCache = new Map<string, ShiftChangeTags | null>();
+  const changeTagsForCell = (
+    empId: string,
+    date: Date,
+    absenceTypeId: number | null,
+  ): ShiftChangeTags | null => {
+    const dateKey = formatDateKey(date);
+    const cacheKey = `${empId}_${dateKey}`;
+    if (changeTagsCache.has(cacheKey)) return changeTagsCache.get(cacheKey) ?? null;
+    const draftKind = draftKindForKey?.(empId, date) ?? null;
+    const publishDiff = showPublishDiffOverlay ? (publishDiffForKey?.(empId, date) ?? null) : null;
+    const isPastDay = isPastDateKey(dateKey, todayKey);
+    // A first publication is the baseline, and a past day's shift being new
+    // means nothing, to Admins too (2026-12-01).
+    const isPubDiff =
+      publishDiff &&
+      (publishDiff.kind !== "new" || (publishDiff.isNewAddition !== false && !isPastDay))
+        ? publishDiff
+        : null;
+    const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
+    let tags: ShiftChangeTags | null = null;
+    if (isPubDiff || showsDraftBadge) {
+      const restOfDayAbsenceTypeId =
+        absenceTypeId == null ? (restOfDayAbsenceTypeIdForKey?.(empId, date) ?? null) : null;
+      const spans = restOfDayAbsenceLayoutForKey?.(empId, date) ?? null;
+      const publishedSegments = publishedSegmentsForKey?.(empId, date) ?? [];
+      const publishedCodeIds = publishedAssignmentIdsForKey?.(empId, date) ?? [];
+      const publishedAbsenceTypeId = publishedAbsenceTypeIdForKey?.(empId, date) ?? null;
+      tags = resolveShiftChangeTags({
+        date: dateKey,
+        resolvers: shiftChangeResolvers,
+        timeZone,
+        current:
+          draftKind === "deleted"
+            ? null
+            : cellStateFromParts({
+                segments: segmentsOrIds(
+                  segmentsForKey?.(empId, date) ?? [],
+                  assignmentIdsForKey?.(empId, date) ?? [],
+                ),
+                absenceTypeId,
+                restOfDayAbsenceTypeId,
+                restOfDayAbsenceTimes: spans?.range ?? null,
+                customTimes: getCustomShiftTimes?.(empId, date) ?? null,
+              }),
+        ...(showsDraftBadge
+          ? {
+              published:
+                publishedSegments.length > 0 ||
+                publishedAbsenceTypeId != null ||
+                publishedCodeIds.length > 0
+                  ? cellStateFromParts({
+                      segments: segmentsOrIds(publishedSegments, publishedCodeIds),
+                      absenceTypeId: publishedAbsenceTypeId,
+                      restOfDayAbsenceTypeId:
+                        publishedRestOfDayAbsenceTypeIdForKey?.(empId, date) ?? null,
+                      restOfDayAbsenceTimes: spans?.publishedRange ?? null,
+                      customTimes: getPublishedCustomShiftTimes?.(empId, date) ?? null,
+                    })
+                  : null,
+            }
+          : {}),
+        publishChange: isPubDiff ? withPublishStates(isPubDiff, segmentOf) : null,
+        isPastDay,
+        dayOffAbsenceTypeId,
+      });
+    }
+    changeTagsCache.set(cacheKey, tags);
+    return tags;
+  };
+  // A shift that left the day, drawn crossed out as one more pill.
+  const ghostCountForCell = (empId: string, date: Date, absenceTypeId: number | null) =>
+    draftKindForKey?.(empId, date) === "deleted"
+      ? 0
+      : (changeTagsForCell(empId, date, absenceTypeId)?.removed.length ?? 0);
   // A day's draft and published change, for the Away bar that covers its cell.
   const describeDayChanges = (
     empId: string,
@@ -2207,9 +2310,13 @@ const SectionBlock = memo(function SectionBlock({
               for (const [index, date] of weekDates.entries()) {
                 if (rowAbsenceTypeIds[index] != null || rowAwayDays?.runs[index]) continue;
                 const labels = rowShiftLabels[index]?.split("/") ?? [];
-                // A rest-of-day absence (item 45) is one more pill, after the shifts.
+                // A rest-of-day absence (item 45) is one more pill, after the shifts,
+                // and so is each removed shift's ghost.
+                const ghostCount = ghostCountForCell(emp.id, date, null);
                 const pillCount =
-                  labels.length + (restOfDayAbsenceTypeIdForKey?.(emp.id, date) != null ? 1 : 0);
+                  labels.length +
+                  (restOfDayAbsenceTypeIdForKey?.(emp.id, date) != null ? 1 : 0) +
+                  ghostCount;
                 if (pillCount < 1) continue;
                 const hasTime = !!getCustomShiftTimes?.(emp.id, date);
                 // Most cells hold one shift on one line, which never outgrows the
@@ -2232,16 +2339,14 @@ const SectionBlock = memo(function SectionBlock({
                       pillsDown: stacksShifts(dayColumnWidth, pillCount, isNameMode)
                         ? pillCount
                         : 1,
-                      hasChip:
-                        draftKindForKey?.(emp.id, date) != null ||
-                        (!!showPublishDiffOverlay && publishDiffForKey?.(emp.id, date) != null),
+                      chips:
+                        (changeTagsForCell(emp.id, date, null)?.pills.filter((pill) => pill.tag)
+                          .length ?? 0) + ghostCount,
                     }),
                   );
                 } else if (singleShiftNeedsRoom(content)) {
                   // A single pill's chip rides over its edge, so it reserves no room.
-                  grownCellHeights.add(
-                    shiftCellHeight({ ...content, pillsDown: 1, hasChip: false }),
-                  );
+                  grownCellHeights.add(shiftCellHeight({ ...content, pillsDown: 1, chips: 0 }));
                 } else {
                   continue;
                 }
@@ -3242,81 +3347,11 @@ const SectionBlock = memo(function SectionBlock({
                                           resolveAbsenceLabel: resolveGridAbsenceLabel,
                                         })
                                       : null;
-                                    // One resolver tags each shift for every surface: by its lasting key,
-                                    // a removed shift as its own ghost, a request's word on the shift it moved.
-                                    const segmentOf = (assignmentId: number) => {
-                                      const definition = assignmentById.get(assignmentId);
-                                      if (!definition) return null;
-                                      // A definition saved before shifts and jobs keeps its own id as the pair.
-                                      return {
-                                        shiftId: definition.shiftId ?? null,
-                                        jobId: definition.jobId ?? -assignmentId,
-                                      };
-                                    };
-                                    // Older callers give a cell's ids without its segments.
-                                    const segmentsOrIds = (
-                                      segments: ReadonlyArray<
-                                        Pick<ShiftJobSegment, "shiftId" | "jobId"> &
-                                          Partial<
-                                            Pick<
-                                              ShiftJobSegment,
-                                              "position" | "isMentored" | "shiftKey"
-                                            >
-                                          >
-                                      >,
-                                      ids: number[],
-                                    ): CellStateParts["segments"] =>
-                                      segments.length > 0
-                                        ? segments
-                                        : ids.flatMap((id) => {
-                                            const segment = segmentOf(id);
-                                            return segment ? [segment] : [];
-                                          });
-                                    const cellChangeTags =
-                                      isPubDiff || showsDraftBadge
-                                        ? resolveShiftChangeTags({
-                                            date: dateKey,
-                                            resolvers: shiftChangeResolvers,
-                                            timeZone,
-                                            current:
-                                              draftKind === "deleted"
-                                                ? null
-                                                : cellStateFromParts({
-                                                    segments: segmentsOrIds(
-                                                      cellSegments,
-                                                      cellCodeIds,
-                                                    ),
-                                                    absenceTypeId: currentAbsenceTypeId,
-                                                    restOfDayAbsenceTypeId,
-                                                    restOfDayAbsenceTimes:
-                                                      absenceSpans?.range ?? null,
-                                                    customTimes,
-                                                  }),
-                                            ...(showsDraftBadge
-                                              ? {
-                                                  published:
-                                                    hasPublishedCell || publishedCodeIds.length > 0
-                                                      ? cellStateFromParts({
-                                                          segments: segmentsOrIds(
-                                                            publishedSegments,
-                                                            publishedCodeIds,
-                                                          ),
-                                                          absenceTypeId: publishedAbsenceTypeId,
-                                                          restOfDayAbsenceTypeId:
-                                                            publishedRestOfDayAbsenceTypeId,
-                                                          restOfDayAbsenceTimes:
-                                                            absenceSpans?.publishedRange ?? null,
-                                                          customTimes: publishedCustomTimes,
-                                                        })
-                                                      : null,
-                                                }
-                                              : {}),
-                                            publishChange: isPubDiff
-                                              ? withPublishStates(isPubDiff, segmentOf)
-                                              : null,
-                                            isPastDay,
-                                          })
-                                        : null;
+                                    const cellChangeTags = changeTagsForCell(
+                                      emp.id,
+                                      date,
+                                      currentAbsenceTypeId,
+                                    );
                                     const tagBadge = (
                                       pillIndex: number,
                                     ): GridDiffBadgeConfig | null => {
@@ -3506,9 +3541,11 @@ const SectionBlock = memo(function SectionBlock({
                                       // otherwise the card's own `overflow: hidden` cuts the chip in
                                       // half at exactly the top edge it is meant to straddle.
                                       const singleHasChangeBadge = !!singlePillBadge;
+                                      // Each shift carries its own change, so the
+                                      // footer repeats none of it.
                                       const singleHoverChangeDetails = Array.from(
                                         new Set(
-                                          [singlePillBadge?.tooltip].filter(
+                                          [cellChangeTags ? null : singlePillBadge?.tooltip].filter(
                                             (detail): detail is string => !!detail,
                                           ),
                                         ),
@@ -3900,7 +3937,8 @@ const SectionBlock = memo(function SectionBlock({
                                     );
                                     const multiPillGap = stackShifts
                                       ? multiPillBadges.slice(1).some(Boolean) ||
-                                        !!restOfDayPillBadge
+                                        !!restOfDayPillBadge ||
+                                        ghosts.length > 0
                                         ? STACKED_SHIFT_CHIP_GAP
                                         : STACKED_SHIFT_GAP
                                       : SIDE_BY_SIDE_SHIFT_GAP;
@@ -3997,10 +4035,13 @@ const SectionBlock = memo(function SectionBlock({
                                       !!noteMarksForKey && cellSegments.length === labels.length;
                                     const multiHoverChangeDetails = Array.from(
                                       new Set(
-                                        [
-                                          ...multiPillBadges.map((badge) => badge?.tooltip),
-                                          restOfDayPillBadge?.tooltip,
-                                        ].filter((detail): detail is string => !!detail),
+                                        (cellChangeTags
+                                          ? []
+                                          : [
+                                              ...multiPillBadges.map((badge) => badge?.tooltip),
+                                              restOfDayPillBadge?.tooltip,
+                                            ]
+                                        ).filter((detail): detail is string => !!detail),
                                       ),
                                     );
                                     return (
@@ -4670,6 +4711,7 @@ const SectionBlock = memo(function SectionBlock({
                                                       borderRadius: SINGLE_SHIFT_PILL_RADIUS,
                                                       color: tone,
                                                       opacity: 0.75,
+                                                      lineHeight: 1.2,
                                                       ...gapBefore(
                                                         order,
                                                         pillSeams[order],
@@ -5712,6 +5754,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                 return (
                   <SectionBlock
                     key={fa.id}
+                    dayOffAbsenceTypeId={dayOffAbsenceTypeId}
                     sectionId={sectionId}
                     sectionName={sectionName}
                     exclusiveCodeIds={exclusiveCodeIds}

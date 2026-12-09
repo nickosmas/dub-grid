@@ -226,6 +226,8 @@ interface ShiftEditPanelProps {
   publishedAbsenceTypeId?: number | null;
   /** Published rest-of-day absence on a worked cell (item 45). */
   publishedRestOfDayAbsenceTypeId?: number | null;
+  /** The organization's day off absence: replaced, it draws no Removed ghost. */
+  dayOffAbsenceTypeId?: number | null;
   /** The time that published absence covers (item 50), so a moved absence reads as Changed. */
   publishedRestOfDayAbsenceTimes?: ClockRange | null;
   /** The shifts as published, to say how the draft differs. */
@@ -552,6 +554,7 @@ export default function ShiftEditPanel({
   publishedAbsenceTypeId = null,
   publishedRestOfDayAbsenceTypeId = null,
   publishedRestOfDayAbsenceTimes = null,
+  dayOffAbsenceTypeId = null,
   publishedSegments,
   publishedCustomStartTime = null,
   publishedCustomEndTime = null,
@@ -1045,6 +1048,7 @@ export default function ShiftEditPanel({
       : null,
     isPastDay: pastDay,
     draftNewOnEmptyDay: false,
+    dayOffAbsenceTypeId,
   });
   const departedKeys = new Set(departedViews.map((view) => view.shiftKey));
   const removedGhosts = panelChangeTags.removed.filter(
@@ -5348,7 +5352,12 @@ export default function ShiftEditPanel({
               {/* A left-early absence comes after the shifts */}
               {absenceSession?.side !== "arrived-late" && renderRestOfDayAbsenceCard()}
 
-              {/* Make repeating; a shift with an absence beside it says why it can't */}
+              {/* What the day lost, crossed out, as the grid and hover card draw it */}
+              {(removedGhosts.length > 0 || departedViews.length > 0) && (
+                <div style={{ marginBottom: 16 }}>{renderDepartedShifts()}</div>
+              )}
+
+              {/* Make repeating;a shift with an absence beside it says why it can't */}
               {allowShiftEdits && hasActiveShift && !seriesId && onRepeatConfirm && (
                 <div style={{ marginBottom: 16 }}>
                   <div style={sectionLabel}>Repeating</div>

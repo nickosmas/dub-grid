@@ -604,3 +604,45 @@ describe("resolveShiftChangeTags, past days and hidden details", () => {
     expect(tags.cellRemoved).toMatchObject({ word: "Removed", source: "publish" });
   });
 });
+
+describe("resolveShiftChangeTags, the day off", () => {
+  const OFF = 4;
+
+  it("draws no ghost for a day off that shifts replaced", () => {
+    const before = absent(OFF);
+    const after = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const tags = resolve(after, {
+      dayOffAbsenceTypeId: OFF,
+      publishChange: published(before, after),
+    });
+    expect(words(tags)).toEqual(["New", "New"]);
+    expect(tags.removed).toEqual([]);
+  });
+
+  it("draws no ghost for a draft that schedules someone on their day off", () => {
+    const tags = resolve(worked([{ shift: 1, key: "a" }]), {
+      dayOffAbsenceTypeId: OFF,
+      published: absent(OFF),
+    });
+    expect(tags.removed).toEqual([]);
+  });
+
+  it("still draws a removed day off when nothing took its place", () => {
+    const tags = resolve(null, {
+      dayOffAbsenceTypeId: OFF,
+      publishChange: published(absent(OFF), null),
+    });
+    expect(ghosts(tags)).toEqual([expect.stringMatching(/^Removed: Vacation/)]);
+  });
+
+  it("still draws another absence that shifts replaced", () => {
+    const tags = resolve(worked([{ shift: 1, key: "a" }]), {
+      dayOffAbsenceTypeId: OFF,
+      publishChange: published(absent(5), worked([{ shift: 1, key: "a" }])),
+    });
+    expect(ghosts(tags)).toEqual([expect.stringMatching(/^Removed: Sick/)]);
+  });
+});

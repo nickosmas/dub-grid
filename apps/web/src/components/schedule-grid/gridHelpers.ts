@@ -103,8 +103,8 @@ export interface ShiftCellContent {
   hasSecondary: boolean;
   hasTime: boolean;
   hasNotes: boolean;
-  /** A change chip, whose lower half the pill keeps clear above its words. */
-  hasChip: boolean;
+  /** Pills carrying a change chip, each keeping its lower half clear above its words. */
+  chips: number;
 }
 
 // 2px of padding and a 1px border at top and bottom, plus a little air.
@@ -122,7 +122,7 @@ export function shiftCellHeight({
   hasSecondary,
   hasTime,
   hasNotes,
-  hasChip,
+  chips,
 }: ShiftCellContent): string {
   const lines = isNameMode
     ? [
@@ -135,11 +135,13 @@ export function shiftCellHeight({
   // Notes always take a row of their own, never the end of a line.
   const strip = hasNotes ? NOTE_STRIP : null;
   const pill = [...lines, strip, PILL_FRAME].filter(Boolean).join(" + ");
-  // One chip at most rides on a pill: its room above that pill's words, and a
-  // wider gap when it sits on a lower pill.
-  const chipRoom = hasChip
-    ? RAISED_CHIP_RESERVE - 2 + (pillsDown > 1 ? STACKED_SHIFT_CHIP_GAP - STACKED_SHIFT_GAP : 0)
-    : 0;
+  // Each chipped pill keeps room above its words (side by side, they share one
+  // row), and a chip on a lower pill widens every gap in the stack.
+  const chipRoom =
+    chips > 0
+      ? Math.min(chips, pillsDown) * (RAISED_CHIP_RESERVE - 2) +
+        (pillsDown - 1) * (STACKED_SHIFT_CHIP_GAP - STACKED_SHIFT_GAP)
+      : 0;
   return `calc(${CELL_INSETS}px + ${pillsDown} * (${pill}) + ${(pillsDown - 1) * STACKED_SHIFT_GAP + chipRoom}px)`;
 }
 
@@ -153,7 +155,7 @@ export function singleShiftNeedsRoom({
   hasSecondary,
   hasTime,
   hasNotes,
-}: Omit<ShiftCellContent, "pillsDown" | "hasChip">): boolean {
+}: Omit<ShiftCellContent, "pillsDown" | "chips">): boolean {
   return hasNotes && (hasTime || (isNameMode && hasSecondary));
 }
 
