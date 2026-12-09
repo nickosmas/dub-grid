@@ -185,6 +185,7 @@ describe("requireOrgPermissions", () => {
     resetOrgSetupCompleteMemo();
     requireAuthenticatedUser.mockResolvedValue({
       user: { id: "8af6f242-c060-4920-a7db-91b4cb66fd26" },
+      sessionOrgId: "11111111-1111-4111-8111-111111111111",
     });
     createRequestSupabaseClient.mockReturnValue({});
   });
@@ -335,6 +336,24 @@ describe("requireOrgPermissions", () => {
       getServiceClient.mockReturnValue(createServiceClientMock(member));
 
       expect("response" in (await ask(SESSION_ORG))).toBe(false);
+    });
+
+    it("refuses a token that names no organization, rather than trusting membership alone", async () => {
+      signedInTo(null);
+      getServiceClient.mockReturnValue(createServiceClientMock(member));
+
+      const result = await ask(OTHER_ORG);
+
+      expect("response" in result && result.response.status).toBe(403);
+    });
+
+    it("refuses an actor whose token names no organization", async () => {
+      readSessionOrgId.mockResolvedValue({ sessionOrgId: null });
+      getServiceClient.mockReturnValue(createServiceClientMock(member));
+
+      const result = await ask(SESSION_ORG, { actor: { id: USER_ID } });
+
+      expect("response" in result && result.response.status).toBe(403);
     });
 
     it("checks a caller passed in as the actor the same way", async () => {

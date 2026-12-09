@@ -170,14 +170,10 @@ async function fetchActiveIds(
     return new Set();
   }
 
-  let query = serviceClient.from(table).select("id").eq("org_id", orgId).in("id", ids);
-  if (table !== "certifications") {
-    query = query.is("archived_at", null);
-  } else {
-    query = query.is("archived_at", null);
-  }
-
-  const { data, error } = await query;
+  const { data, error } = await orgDb(serviceClient, orgId)
+    .query(table, (rows) => rows.select("id"))
+    .in("id", ids)
+    .is("archived_at", null);
   if (error) {
     throw error;
   }

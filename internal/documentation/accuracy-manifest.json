@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:871d81a16467bebb6bbafd5a3d069c812536649acf050f24ecc415e207221c8b"
+      "evidenceFingerprint": "sha256:8f86fdfa6ba6913e81b57e610d85b957774bf323e9789ab4940f7245a3260657"
     },
     {
       "id": "recurring-shifts",
@@ -856,7 +856,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5062acf83fd9870fcc687ffd5bbfb1265ee93758a34368b12209b045710df079"
+      "evidenceFingerprint": "sha256:9442d8d760024aeea4210d8f8f3571f54cb028696a40466c2447a9ff063a6247"
     },
     {
       "id": "invitations",
