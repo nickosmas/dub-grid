@@ -171,6 +171,7 @@ describe("loadMobilePeoplePayload", () => {
     const inactive = makePerson({ id: "employee-inactive", status: "inactive" });
     const offboarded = makePerson({ id: "employee-removed", status: "removed" });
 
+    const fetchMobilePeople = vi.fn(async () => [self, coworker, inactive, offboarded]);
     const payload = await loadMobilePeoplePayload(
       {
         currentOrg: { id: ORG_ID },
@@ -183,10 +184,12 @@ describe("loadMobilePeoplePayload", () => {
         },
       } as never,
       {
-        fetchMobilePeople: vi.fn(async () => [self, coworker, inactive, offboarded]),
+        fetchMobilePeople,
         mapEmployeeToMobilePerson: vi.fn((person) => person),
       } as never,
     );
+
+    expect(fetchMobilePeople).toHaveBeenCalledWith({}, ORG_ID, { includeOffboarded: false });
 
     // Someone Away is still a colleague, shown to them as Active.
     expect(payload.people.map((person) => person.id)).toEqual([

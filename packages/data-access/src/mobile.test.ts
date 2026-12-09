@@ -57,11 +57,12 @@ function makeServiceClient(pages: Array<{ data: MobilePeopleQueryRow[] | null; e
   const chain = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    neq: vi.fn(() => chain),
     order: vi.fn(() => chain),
     range,
   };
   const from = vi.fn(() => chain);
-  return { client: { from } as unknown as SupabaseClient, range };
+  return { client: { from } as unknown as SupabaseClient, range, neq: chain.neq };
 }
 
 describe("fetchMobilePeopleRows", () => {
@@ -93,6 +94,16 @@ describe("fetchMobilePeopleRows", () => {
     expect(range).toHaveBeenNthCalledWith(1, 0, 1);
     expect(range).toHaveBeenNthCalledWith(2, 2, 3);
     expect(range).toHaveBeenNthCalledWith(3, 4, 5);
+  });
+
+  it("leaves the Offboarded out only when asked to", async () => {
+    const managers = makeServiceClient([{ data: [makeRow(1)], error: null }]);
+    await fetchMobilePeopleRows(managers.client, "org-1", 5);
+    expect(managers.neq).not.toHaveBeenCalled();
+
+    const colleagues = makeServiceClient([{ data: [makeRow(1)], error: null }]);
+    await fetchMobilePeopleRows(colleagues.client, "org-1", 5, { includeOffboarded: false });
+    expect(colleagues.neq).toHaveBeenCalledWith("status", "removed");
   });
 
   it("propagates an error without swallowing it", async () => {

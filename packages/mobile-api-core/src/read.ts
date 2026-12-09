@@ -355,6 +355,7 @@ type FetchMobileScheduleNotes = (
 type FetchMobilePeople = (
   serviceClient: SupabaseClient,
   orgId: string,
+  options: { includeOffboarded: boolean },
 ) => Promise<MobilePersonSource[]>;
 
 export type FetchMobileNotificationsInput = {
@@ -608,7 +609,10 @@ export async function loadMobilePeoplePayload(
     throw new MobileApiAuthorizationError();
   }
 
-  const people = await deps.fetchMobilePeople(auth.serviceClient, auth.currentOrg.id);
+  // Only staff managers see the Offboarded, so nobody else's read fetches them.
+  const people = await deps.fetchMobilePeople(auth.serviceClient, auth.currentOrg.id, {
+    includeOffboarded: auth.permissions.canManageEmployees,
+  });
   const visiblePeople = auth.permissions.canManageEmployees
     ? people
     : // Someone Away is still a colleague; only the Offboarded leave the list.
