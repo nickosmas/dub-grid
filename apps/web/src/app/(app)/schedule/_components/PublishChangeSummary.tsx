@@ -138,6 +138,7 @@ export function publishSummaryPoints({
   activeEditors = [],
   coverageGapCount,
   coverageChange = null,
+  discardedPastChanges = 0,
 }: {
   editorRows: PublishEditorRow[];
   /** Other people on the schedule right now, drafts or not. */
@@ -145,8 +146,17 @@ export function publishSummaryPoints({
   coverageGapCount: number;
   /** Null when the organization has no coverage requirements. */
   coverageChange?: PublishCoverageChange | null;
+  /** Drafts on days before today, which the publish discards (F-253, F-269). */
+  discardedPastChanges?: number;
 }): string[] {
   const points: string[] = [];
+  if (discardedPastChanges > 0) {
+    points.push(
+      `${discardedPastChanges} ${
+        discardedPastChanges === 1 ? "change" : "changes"
+      } to days before today can't be published and will be discarded. Use Correct this day to change a past day.`,
+    );
+  }
   if (editorRows.some((row) => !row.isCurrentUser)) {
     points.push("Drafts from other editors are included, not just your own.");
   }

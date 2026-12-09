@@ -127,6 +127,19 @@ export interface DateRangeFilter {
 }
 
 /**
+ * The part of a publish window that a publish writes: from today on. Publish
+ * discards the drafts on days before today (F-253), so whatever describes a
+ * publish counts only these days (F-269). Empty (start after end) when the
+ * whole window has passed.
+ */
+export function publishableDateRange(range: DateRangeFilter, todayKey: string): DateRangeFilter {
+  return {
+    startDateKey: range.startDateKey < todayKey ? todayKey : range.startDateKey,
+    endDateKey: range.endDateKey,
+  };
+}
+
+/**
  * Extracts the YYYY-MM-DD date suffix from a shift or note map key.
  * - Shift keys: `${empId}_${dateKey}`
  * - Note keys: `${empId}_${dateKey}` or `${empId}_${dateKey}_${focusAreaId}`

@@ -215,6 +215,30 @@ describe("publishCoverageChangeText", () => {
   });
 });
 
+describe("past drafts (F-269)", () => {
+  const rows = [row({ isCurrentUser: true, newShifts: 1, totalChanges: 1 })];
+
+  it("names the past changes the publish discards, first", () => {
+    expect(
+      publishSummaryPoints({ editorRows: rows, coverageGapCount: 2, discardedPastChanges: 6 }),
+    ).toEqual([
+      "6 changes to days before today can't be published and will be discarded. Use Correct this day to change a past day.",
+      "2 coverage gaps remain in this period.",
+    ]);
+    expect(
+      publishSummaryPoints({ editorRows: rows, coverageGapCount: 0, discardedPastChanges: 1 }),
+    ).toEqual([
+      "1 change to days before today can't be published and will be discarded. Use Correct this day to change a past day.",
+    ]);
+  });
+
+  it("says nothing when no past day has a draft", () => {
+    expect(
+      publishSummaryPoints({ editorRows: rows, coverageGapCount: 0, discardedPastChanges: 0 }),
+    ).toEqual([]);
+  });
+});
+
 describe("work limits (60b)", () => {
   const laura = {
     employeeId: "laura",
