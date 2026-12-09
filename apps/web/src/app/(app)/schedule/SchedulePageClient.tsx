@@ -315,6 +315,7 @@ import {
   extractDateKeyFromCellKey,
   statusDraftEmpIds,
   countShiftsAddedToPublishedCell,
+  publishableDateRange,
 } from "@/lib/draft-utils";
 import { exportScheduleCSV, withOtherFocusAreas, withRestOfDayAbsence } from "@/lib/export-csv";
 import { buildRealtimeDraftDiff } from "@/lib/realtime-draft-utils";
@@ -1183,6 +1184,27 @@ function SchedulerContent({
       ),
     [shifts, notes, publishWindowDateRange, openShiftDrafts],
   );
+  // What Publish writes: the window from today on. The drafts before today
+  // are discarded by the publish (F-253), so the confirmation counts and
+  // checks only these and names the rest (F-269). The banner above keeps the
+  // whole window: its chips are the key for every draft highlighted on screen.
+  const publishRange = useMemo(
+    () => publishableDateRange(publishWindowDateRange, todayKey),
+    [publishWindowDateRange, todayKey],
+  );
+  const publishStartDate = useMemo(
+    () => parseLocalDateKey(publishRange.startDateKey),
+    [publishRange.startDateKey],
+  );
+  const publishBreakdown = useMemo(
+    () =>
+      withOpenShiftDrafts(
+        computeDraftBreakdown(shifts, notes, publishRange),
+        canEditShifts ? openShiftDraftCounts(staffingNeeds, publishRange) : NO_OPEN_SHIFT_DRAFTS,
+      ),
+    [shifts, notes, publishRange, canEditShifts, staffingNeeds],
+  );
+  const pastDraftChanges = draftBreakdown.totalChanges - publishBreakdown.totalChanges;
 
   // Drafts that exist in the loaded ±90-day data but fall OUTSIDE the current
   // publish window. Surfaced as a secondary notice so the user can navigate
@@ -1314,6 +1336,10 @@ function SchedulerContent({
   const editorBreakdowns = useMemo(
     () => computeEditorDraftBreakdowns(shifts, notes, authUser?.id ?? null, publishWindowDateRange),
     [shifts, notes, authUser?.id, publishWindowDateRange],
+  );
+  const publishEditorBreakdowns = useMemo(
+    () => computeEditorDraftBreakdowns(shifts, notes, authUser?.id ?? null, publishRange),
+    [shifts, notes, authUser?.id, publishRange],
   );
   // Super admins see both "discard mine" and "discard all" options only when
   // the org actually has drafts from other editors (i.e. mine totals differ).
@@ -2126,12 +2152,12 @@ function SchedulerContent({
 
   const publishEditorRows = useMemo<PublishEditorRow[]>(() => {
     const onlineUserIds = new Set(onlineUsers.map((user) => user.userId));
-    return editorBreakdowns.map((row) => ({
+    return publishEditorBreakdowns.map((row) => ({
       ...row,
       name: editorNames[row.editorId] ?? null,
       isOnline: onlineUserIds.has(row.editorId),
     }));
-  }, [editorBreakdowns, editorNames, onlineUsers]);
+  }, [publishEditorBreakdowns, editorNames, onlineUsers]);
 
   /**
    * Loads role and email for the editors on screen, only once the roster is
@@ -8238,7 +8264,7 @@ function SchedulerContent({
   const publishCoverageChange = useMemo((): PublishCoverageChange | null => {
     if (!showPublishConfirm || !canEditShifts || !hasCoverageRules) return null;
     const windowDates = Array.from(
-      iterateDateRange(currentPublishWindow.startDate, currentPublishWindow.endDate),
+      iterateDateRange(publishStartDate, currentPublishWindow.endDate),
       ({ dateKey }) => parseLocalDateKey(dateKey),
     );
     const publishedDates = windowDates.filter((date) => publishedDateSet.has(formatDateKey(date)));
@@ -8273,7 +8299,7 @@ function SchedulerContent({
     coverageCreditForKey,
     hasCoverageRules,
     currentPublishWindow.endDate,
-    currentPublishWindow.startDate,
+    publishStartDate,
     isCoverageSnapshotStarted,
     coveragePublishedAssignmentIdsForKey,
     publishedCoverageCreditForKey,
@@ -8284,7 +8310,7 @@ function SchedulerContent({
   const publishWorkLimits = useMemo(() => {
     if (!showPublishConfirm || !canEditShifts) return [];
     const windowDateKeys = Array.from(
-      iterateDateRange(currentPublishWindow.startDate, currentPublishWindow.endDate),
+      iterateDateRange(publishStartDate, currentPublishWindow.endDate),
       ({ dateKey }) => dateKey,
     );
     return workLimitBreaksAfterPublish(
@@ -8299,7 +8325,7 @@ function SchedulerContent({
   }, [
     showPublishConfirm,
     canEditShifts,
-    currentPublishWindow.startDate,
+    publishStartDate,
     currentPublishWindow.endDate,
     shifts,
     assignmentById,
@@ -8311,6 +8337,7 @@ function SchedulerContent({
     activeEditors: publishActiveEditors,
     coverageGapCount: allCoverageGaps.length,
     coverageChange: publishCoverageChange,
+    discardedPastChanges: pastDraftChanges,
   });
 
   // Editors only, while the panel is open: every suggestion is measured on a
@@ -10085,7 +10112,9 @@ function SchedulerContent({
                 publishBlockedReason={
                   periodPassed
                     ? "These days have passed, so their drafts can't be published. Use Correct this day to change a past day."
-                    : null
+                    : publishBreakdown.totalChanges === 0
+                      ? "Every draft here is on a day that has passed, so none can be published. Use Correct this day to change a past day."
+                      : null
                 }
               />
             )}
@@ -11522,9 +11551,9 @@ function SchedulerContent({
           {showPublishConfirm && (
             <ConfirmDialog
               icon={Send}
-              title={`Publish ${draftBreakdown.totalChanges} change${
-                draftBreakdown.totalChanges === 1 ? "" : "s"
-              } for ${currentPublishWindow.label}?`}
+              title={`Publish ${publishBreakdown.totalChanges} change${
+                publishBreakdown.totalChanges === 1 ? "" : "s"
+              } for ${PUBLISH_WINDOW_DATE_FORMATTER.format(publishStartDate)} to ${PUBLISH_WINDOW_DATE_FORMATTER.format(currentPublishWindow.endDate)}?`}
               message={
                 <PublishChangeSummary
                   editorRows={publishEditorRows}

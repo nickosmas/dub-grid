@@ -6,6 +6,7 @@ import {
   countDraftEntryChanges,
   countShiftsAddedToPublishedCell,
   countShiftsAddedToPublishedEntry,
+  publishableDateRange,
 } from "./draft-utils";
 
 const day = { shiftId: 1, jobId: 10 };
@@ -193,5 +194,36 @@ describe("computeDraftBreakdown", () => {
         statusEmpIds: [],
       },
     ]);
+  });
+});
+
+describe("publishableDateRange", () => {
+  const window = { startDateKey: "2026-12-06", endDateKey: "2026-12-19" };
+
+  it("starts at today when the window started earlier", () => {
+    expect(publishableDateRange(window, "2026-12-09")).toEqual({
+      startDateKey: "2026-12-09",
+      endDateKey: "2026-12-19",
+    });
+  });
+
+  it("keeps a window that starts today or later", () => {
+    expect(publishableDateRange(window, "2026-12-06")).toEqual(window);
+    expect(publishableDateRange(window, "2026-12-01")).toEqual(window);
+  });
+
+  it("is empty once the whole window has passed", () => {
+    const range = publishableDateRange(window, "2026-12-20");
+    expect(range.startDateKey > range.endDateKey).toBe(true);
+  });
+
+  it("counts only the drafts a publish writes", () => {
+    const shifts = {
+      "e1_2026-12-07": { draftKind: "new" },
+      "e1_2026-12-10": { draftKind: "new" },
+    } as unknown as ShiftMap;
+    const range = publishableDateRange(window, "2026-12-09");
+    expect(computeDraftBreakdown(shifts, {}, window).totalChanges).toBe(2);
+    expect(computeDraftBreakdown(shifts, {}, range).totalChanges).toBe(1);
   });
 });
