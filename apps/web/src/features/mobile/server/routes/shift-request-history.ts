@@ -6,6 +6,8 @@ import {
   mobileShiftRequestHistoryResponseSchema,
 } from "@dubgrid/contracts";
 import { loadMobileShiftRequestHistoryPayload } from "@dubgrid/mobile-api-core";
+import { scheduleViewerVisibility } from "@dubgrid/authz";
+import { fetchRequestDeciderNames } from "@/features/schedule/server/request-results";
 import logger from "@/lib/logger";
 import {
   fetchLinkedEmployeeForUser,
@@ -38,7 +40,21 @@ export async function GET(req: NextRequest) {
         }),
     });
 
-    return NextResponse.json(mobileShiftRequestHistoryResponseSchema.parse(payload));
+    const deciders = await fetchRequestDeciderNames(
+      auth.serviceClient,
+      auth.currentOrg.id,
+      payload.requests.map((request) => request.adminUserId),
+      scheduleViewerVisibility(auth.permissions, auth.currentOrg).showPublisher,
+    );
+    return NextResponse.json(
+      mobileShiftRequestHistoryResponseSchema.parse({
+        ...payload,
+        requests: payload.requests.map((request) => ({
+          ...request,
+          adminName: request.adminUserId ? (deciders.get(request.adminUserId) ?? null) : null,
+        })),
+      }),
+    );
   } catch (err) {
     logger.error(
       { err, route: "mobile/shift-requests/history" },

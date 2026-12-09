@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  fetchRequestDeciderNames,
   fetchShiftRequestResults,
   selectDepartedShifts,
   selectShiftRequestResults,
@@ -363,5 +364,21 @@ describe("selectDepartedShifts", () => {
     expect(selectDepartedShifts(rows, { employeeId: null, hiddenEmployeeIds: [DANA] })).toEqual([
       expect.objectContaining({ departed: expect.objectContaining({ employeeId: AISHA }) }),
     ]);
+  });
+});
+
+describe("fetchRequestDeciderNames", () => {
+  it("names each decider once", async () => {
+    const { client: serviceClient, built } = client(names);
+    const deciders = await fetchRequestDeciderNames(serviceClient, ORG, [DANA, null, DANA], true);
+    expect(deciders.get(DANA)).toBe("Dana Lee");
+    expect(built.profiles?.calls).toEqual(expect.arrayContaining([["in", ["id", [DANA]]]]));
+  });
+
+  it("looks no one up when the reader may not see who decided", async () => {
+    const { client: serviceClient, built } = client(names);
+    const deciders = await fetchRequestDeciderNames(serviceClient, ORG, [DANA], false);
+    expect(deciders.size).toBe(0);
+    expect(built.profiles).toBeUndefined();
   });
 });

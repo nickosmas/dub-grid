@@ -22,6 +22,7 @@ export * from "./self-guard";
 export * from "./staff";
 export * from "./terms";
 export * from "./text";
+export * from "./shift-request-banner";
 export * from "./shift-request-copy";
 export * from "./shift-request-note";
 export * from "./approval-draft-warning";

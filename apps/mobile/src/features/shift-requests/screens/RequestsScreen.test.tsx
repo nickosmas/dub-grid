@@ -1021,6 +1021,7 @@ describe("RequestsScreen", () => {
     // "Open" on a swap read as an open shift.
     expect(screen.queryByText("Swap request")).not.toBeInTheDocument();
     expect(screen.queryByText("Open")).not.toBeInTheDocument();
+    expect(screen.getByTestId("request-swap-disc")).toBeInTheDocument();
   });
 
   it("uses the org timezone to mark today's ticket", () => {

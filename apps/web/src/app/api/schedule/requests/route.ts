@@ -24,6 +24,7 @@ import { withoutHiddenRequests } from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchSegmentResolutionMaps } from "@/app/api/shared/schedule";
+import { fetchRequestDeciderNames } from "@/features/schedule/server/request-results";
 import {
   dispatchNotificationEventAfterResponse,
   type NotificationEvent,
@@ -632,8 +633,17 @@ export async function POST(req: NextRequest) {
           };
         }
 
+        const deciders = await fetchRequestDeciderNames(
+          auth.serviceClient,
+          auth.orgId,
+          shown.map((row) => row.admin_user_id as string | null),
+          auth.scheduleVisibility.showPublisher,
+        );
         return NextResponse.json({
-          requests: shown.map((row) => toShiftRequest(row, mapping)),
+          requests: shown.map((row) => ({
+            ...toShiftRequest(row, mapping),
+            adminName: deciders.get(row.admin_user_id as string) ?? null,
+          })),
           nextCursor,
           counts,
           monthCounts,

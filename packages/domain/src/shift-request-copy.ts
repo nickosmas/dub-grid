@@ -77,7 +77,12 @@ export function describeShiftRequest(
   const requester = requesterIsViewer ? "You" : request.requesterName;
   const target = targetIsViewer ? "you" : request.targetName;
 
-  const requesterShiftLabel = requesterIsViewer ? "Your shift" : `${possessive(requester)} shift`;
+  // A volunteer asked for an open shift, which was nobody's.
+  const requesterShiftLabel = isOpenShiftVolunteer(request)
+    ? "Open shift"
+    : requesterIsViewer
+      ? "Your shift"
+      : `${possessive(requester)} shift`;
   const targetShiftLabel =
     target == null ? null : targetIsViewer ? "Your shift" : `${possessive(target)} shift`;
 

@@ -2047,12 +2047,17 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --dg-color-result-handed-on-bg: #e5e5e5;
   --dg-color-result-lost: #dc2626;
   --dg-color-result-lost-bg: #fce1e1;
+  /* A request waiting on a teammate's answer. */
+  --dg-color-request-teammate: #475569;
+  --dg-color-request-teammate-bg: #e2e8f0;
 }
 .dark {
   --dg-color-result-gained-bg: #163a24;
   --dg-color-result-changed-bg: #3d2e0c;
   --dg-color-result-handed-on-bg: #2a2a2f;
   --dg-color-result-lost-bg: #4a1c1c;
+  --dg-color-request-teammate: #64748b;
+  --dg-color-request-teammate-bg: #1e2733;
 }
 /* Every floating footer shares one corner, concentric with its buttons. */
 :root {

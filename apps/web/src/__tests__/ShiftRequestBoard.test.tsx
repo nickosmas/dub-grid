@@ -567,12 +567,17 @@ describe("ShiftRequestBoard", () => {
     expect(screen.getByRole("heading", { name: "April 2026" })).toBeInTheDocument();
     expect(screen.getByText("Showing 1 of 1")).toBeInTheDocument();
     expect(screen.getByText("That's everything for these filters.")).toBeInTheDocument();
-    expect(screen.queryByText("Manager note: We're short that day")).not.toBeInTheDocument();
+    expect(screen.queryByText("We're short that day")).not.toBeInTheDocument();
 
     await user.click(row);
 
     expect(row).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Manager note: We're short that day")).toBeInTheDocument();
+    // It leads with what came of it, then the manager's words in their own box.
+    expect(screen.getByText("Nothing changed")).toBeInTheDocument();
+    expect(screen.getByText("A manager rejected it. You kept the shift.")).toBeInTheDocument();
+    expect(screen.getByText("Manager note")).toBeInTheDocument();
+    expect(screen.getByText("We're short that day")).toBeInTheDocument();
+    expect(screen.getByText(/^Asked [A-Z][a-z]{2} \d+(, \d{4})? at /)).toBeInTheDocument();
     // Only a reviewer can look up other people; the server scopes staff.
     expect(screen.queryByRole("button", { name: "Staff" })).not.toBeInTheDocument();
     expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpDown, ChevronLeft, Clock, Hourglass } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
@@ -26,9 +26,7 @@ import { describeCancelRequestConfirmation } from "@/components/shift-requests/c
 import ProgressBar from "@/components/ProgressBar";
 import { joinShiftJobSegmentNames } from "@/lib/shift-job-segments";
 import { joinAssignmentNames } from "@/lib/assignable-shifts";
-import { absenceStripeFill } from "@/lib/absence-stripes";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { Banner } from "@/components/ui/Banner";
 import CustomSelect from "@/components/CustomSelect";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import DateRangePicker from "@/components/ui/date-range-picker";
@@ -40,22 +38,27 @@ import {
 import { groupHistoryByMonth } from "@/components/shift-requests/request-history";
 import { RequestHistoryLedger } from "@/components/shift-requests/RequestHistoryLedger";
 import {
+  RequestBanner,
+  RequestNoteBox,
+  RequestShiftBlock,
+  SwapMark,
+} from "@/components/shift-requests/RequestDetailParts";
+import {
   RequestActiveList,
   type ActiveRequestGroup,
   type ActiveRequestRow,
 } from "@/components/shift-requests/RequestActiveList";
 import { queryKeys } from "@/lib/query-keys";
 import {
-  describeAwaitingRecipient,
   describeClaimApproval,
   describeShiftRequest,
+  describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   formatShiftRequestStatusLabel,
   isAwaitingRecipient,
   SHIFT_REQUEST_DECLINE_MESSAGE,
-  formatShiftRequestNote,
-  shiftRequestViewerName,
+  managerNoteOf,
   countRequestsBy,
   DEFAULT_ORGANIZATION_LABELS,
   describeShiftRequestWaitingOn,
@@ -77,7 +80,6 @@ import {
   getIsoDateInTimeZone,
 } from "@dubgrid/schedule-core";
 import { resolveJobChipTone } from "@dubgrid/design-tokens";
-import { FILLED_PILL_BORDER } from "@/lib/colors";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -154,14 +156,16 @@ const KIND_LABEL: Record<ShiftRequestType, string> = {
 // The row's answer; the note and Cancel wait in the opened details.
 const ROW_ACTION_KEYS = new Set(["claim", "accept", "decline", "reject", "approve"]);
 
-function formatResolvedAt(value: string): string {
-  return new Date(value).toLocaleString("en-US", {
+/** "Dec 7 at 8:10 AM" in the reader's time zone; another year adds it. */
+function formatAskedAt(value: string): string {
+  const at = new Date(value);
+  const date = at.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...(at.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const }),
   });
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${date} at ${time}`;
 }
 type PendingConfirmation = {
   confirmLabel: string;
@@ -631,57 +635,6 @@ export default function ShiftRequestBoard({
     );
   }
 
-  function renderShiftPanel(party: ShiftParty, seam?: "above" | "below") {
-    const when = [formatShiftDate(party.date), party.timeRange].filter(Boolean).join(" \u00b7 ");
-    return (
-      <div
-        style={{
-          background: "var(--dg-color-surface-alt)",
-          borderRadius: "var(--dg-radius-sm)",
-          padding: "10px 12px",
-          // Room for the swap disc that straddles the seam between two panels.
-          ...(seam === "below" ? { paddingBottom: 24 } : {}),
-          ...(seam === "above" ? { paddingTop: 24 } : {}),
-          display: "flex",
-          flexDirection: "column",
-          gap: 2,
-          minWidth: 0,
-        }}
-      >
-        <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
-          {party.name}
-        </span>
-        <span
-          style={{
-            fontSize: "var(--dg-fs-caption)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-primary)",
-          }}
-        >
-          {party.shiftLabel}
-        </span>
-        {party.jobs.length > 0 ? (
-          <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-            {party.jobs.map((job, index) => renderJobPill(job, index))}
-          </span>
-        ) : null}
-        {party.focusAreaName ? (
-          <span
-            style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-text-secondary)" }}
-          >
-            {party.focusAreaName}
-          </span>
-        ) : null}
-        <span
-          className="dg-tabular-nums"
-          style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-secondary)" }}
-        >
-          {when}
-        </span>
-      </div>
-    );
-  }
-
   function clearNote(requestId: string) {
     setResolveNotes((prev) => {
       const next = { ...prev };
@@ -721,20 +674,19 @@ export default function ShiftRequestBoard({
 
   // ── Request details ──────────────────────────────────────────────────────
 
-  // A row opened in place. The row already names who and what, so this shows
-  // the shifts, the absence, the time left or the decision, the note, and
-  // whatever the row has no room for (the decision note and Cancel).
+  // A row opened in place. It leads with what the request did, or who it
+  // waits on and what answering does for this reader; then each shift on its
+  // date tile with the absence it trades for, a manager's note, the answers,
+  // and when it was asked.
   function renderDetails(req: ShiftRequest) {
-    const isSwap = req.type === "swap";
-    const isCalloff = req.type === "calloff";
     const isOwnRequest = currentEmpId === req.requesterEmpId;
     const isTarget = currentEmpId === req.targetEmpId;
     const copy = describeShiftRequest(req, currentEmpId);
-    const absenceType =
-      isCalloff && req.absenceTypeId ? absenceTypeMap?.get(req.absenceTypeId) : null;
-    const absenceTypeColors = absenceType
-      ? absenceStripeFill(absenceType.color, isDarkTheme)
-      : null;
+    const banner = describeShiftRequestBanner(req, {
+      employeeId: currentEmpId,
+      canApprove,
+      impersonating: isImpersonating,
+    });
     // Segments only carry names once the server resolved them; fall back to
     // resolving the assignment ids through the full-name map, and only then
     // to the (possibly abbreviated) server-baked label.
@@ -746,110 +698,90 @@ export default function ShiftRequestBoard({
       joinShiftJobSegmentNames(req.targetSegments ?? []) ||
       joinAssignmentNames(req.targetAssignmentDefinitionIds ?? [], assignmentNameMap) ||
       req.targetShiftLabel;
+    const requesterParty = describeParty(
+      req,
+      "requester",
+      copy.requesterShiftLabel,
+      requesterLabel,
+    );
+    const targetParty =
+      req.type === "swap"
+        ? describeParty(
+            req,
+            "target",
+            copy.targetShiftLabel ?? req.targetName ?? "",
+            targetLabel ?? req.targetShiftLabel ?? "",
+          )
+        : null;
+    const absence = describeRequestAbsence(req);
+    const managerNote = managerNoteOf(req.adminNote);
 
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {/* Shift info: every request shows its shift as a panel; a swap shows both */}
-        {(() => {
-          const requesterParty = describeParty(
-            req,
-            "requester",
-            copy.requesterShiftLabel,
-            requesterLabel,
-          );
-          const targetParty = isSwap
-            ? describeParty(
-                req,
-                "target",
-                copy.targetShiftLabel ?? req.targetName ?? "",
-                targetLabel ?? req.targetShiftLabel ?? "",
-              )
-            : null;
-          if (!requesterParty) return null;
-          if (!targetParty) return renderShiftPanel(requesterParty);
-          // The two panels sit nearly flush and the swap disc straddles the
-          // seam between them; a ring in the card's colour lifts it off both.
-          return (
-            <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 4 }}>
-              {renderShiftPanel(requesterParty, "below")}
-              <span
-                aria-label="swaps with"
-                role="img"
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  top: "50%",
-                  transform: "translate(-50%, -50%)",
-                  width: 28,
-                  height: 28,
-                  borderRadius: 999,
-                  background: "var(--dg-color-brand-bg)",
-                  color: "var(--dg-color-brand)",
-                  boxShadow: "0 0 0 3px var(--dg-color-surface)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 1,
-                }}
-              >
-                <ArrowUpDown size={14} strokeWidth={2.5} />
-              </span>
-              {renderShiftPanel(targetParty, "above")}
-            </div>
-          );
-        })()}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {isCalloff && absenceType && (
-            <span
-              style={{
-                fontSize: "var(--dg-fs-caption)",
-                fontWeight: 600,
-                padding: "2px 8px",
-                borderRadius: "var(--dg-radius-sm)",
-                background: absenceTypeColors?.background || "var(--dg-color-surface-alt)",
-                color: absenceTypeColors?.text || "var(--dg-color-text-primary)",
-                border: absenceTypeColors ? FILLED_PILL_BORDER : "1px solid var(--dg-color-border)",
-              }}
-            >
-              {absenceType.label}: {absenceType.name}
-            </span>
-          )}
-        </div>
-
-        {/* A manager sees why an open swap cannot be decided yet: it is
-            waiting on the person it was aimed at, not on them. */}
-        {canApprove && isAwaitingRecipient(req) && req.targetName ? (
-          <Banner tone="warning" icon={Hourglass}>
-            {describeAwaitingRecipient(req.targetName)}
-          </Banner>
-        ) : null}
-        {/* Expiry while it can still be acted on; when it was decided once it is over */}
-        <div
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            color: "var(--dg-color-text-muted)",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-          }}
-        >
-          <Clock size={11} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-          {req.status === "open" || req.status === "pending_approval"
-            ? timeRemainingLabel(req.expiresAt)
-            : req.resolvedAt
-              ? `Decided ${formatResolvedAt(req.resolvedAt)}`
-              : `Requested ${formatShiftDate(req.createdAt.slice(0, 10))}`}
-        </div>
-        {formatShiftRequestNote(req.adminNote, shiftRequestViewerName(req, currentEmpId)) ? (
-          <div
-            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-secondary)" }}
-          >
-            {formatShiftRequestNote(req.adminNote, shiftRequestViewerName(req, currentEmpId))}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <RequestBanner banner={banner} />
+        {requesterParty ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {renderShiftBlock(requesterParty, absence, req.status === "approved")}
+            {targetParty ? (
+              <>
+                <SwapMark />
+                {renderShiftBlock(targetParty, null, false)}
+              </>
+            ) : null}
           </div>
         ) : null}
-
+        {managerNote ? (
+          <RequestNoteBox
+            heading={req.adminName ? `Note from ${req.adminName}` : "Manager note"}
+            text={managerNote}
+          />
+        ) : null}
         {renderActions(req, isOwnRequest, isTarget, "details")}
+        <span style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}>
+          Asked {formatAskedAt(req.createdAt)}
+        </span>
       </div>
+    );
+  }
+
+  // A call-off, or a cover request, trades the asker's shift for an absence.
+  function describeRequestAbsence(
+    req: ShiftRequest,
+  ): { label: string; covering: string | null } | null {
+    const isCover = req.type === "pickup" && req.targetEmpId != null && req.parentRequestId == null;
+    if (req.absenceTypeId == null || (req.type !== "calloff" && !isCover)) return null;
+    const name = absenceTypeMap?.get(req.absenceTypeId)?.name?.trim();
+    const covering = isCover
+      ? req.targetEmpId === currentEmpId
+        ? "you"
+        : (req.targetName?.trim().split(/\s+/)[0] ?? null)
+      : null;
+    return { label: name ? `${name} absence` : "An absence", covering };
+  }
+
+  function renderShiftBlock(
+    party: ShiftParty,
+    absence: { label: string; covering: string | null } | null,
+    struck: boolean,
+  ) {
+    return (
+      <RequestShiftBlock
+        label={party.name}
+        shiftName={party.shiftLabel}
+        struck={struck && absence != null}
+        jobs={
+          party.jobs.length > 0 ? (
+            <span style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              {party.jobs.map((job, index) => renderJobPill(job, index))}
+            </span>
+          ) : null
+        }
+        date={party.date}
+        todayIso={todayIso}
+        time={party.timeRange}
+        focusArea={party.focusAreaName}
+        absence={absence}
+      />
     );
   }
 
