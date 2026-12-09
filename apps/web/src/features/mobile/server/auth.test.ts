@@ -28,6 +28,9 @@ vi.mock("@/lib/feature-flags", () => ({
   isFeatureEnabled: async () => true,
 }));
 
+const env = vi.hoisted(() => ({ MOBILE_MIN_APP_VERSION: undefined as string | undefined }));
+vi.mock("@/lib/env.server", () => ({ serverEnv: env }));
+
 // Claims now come from local JWKS verification rather than a Supabase Auth
 // call. `getUser` is still mocked below because the MFA-factor check is the
 // one thing that genuinely can't be answered from the token.
@@ -208,6 +211,34 @@ describe("mobile auth server boundaries", () => {
     expect(await result.response.json()).toEqual({
       error: "Organization unavailable. Try again later.",
     });
+  });
+
+  it("tells an app below the minimum version to update, and serves the rest", async () => {
+    getServiceClient.mockReturnValue(createServiceClient({ setupComplete: true }));
+    env.MOBILE_MIN_APP_VERSION = "1.4.0";
+    const { requireMobileAuth } = await import("./auth");
+    const call = (version?: string) =>
+      requireMobileAuth(
+        new Request("http://localhost/api/mobile/v1/bootstrap", {
+          headers: {
+            authorization: "Bearer access-token",
+            ...(version ? { "x-dubgrid-app-version": version } : {}),
+          },
+        }) as never,
+      );
+
+    try {
+      for (const version of ["1.3.9", undefined]) {
+        const result = await call(version);
+        expect("response" in result && result.response.status).toBe(426);
+        if (!("response" in result)) return;
+        expect(await result.response.json()).toMatchObject({ code: "app_update_required" });
+      }
+      const current = await call("1.4.0");
+      expect("response" in current && current.response.status).not.toBe(426);
+    } finally {
+      env.MOBILE_MIN_APP_VERSION = undefined;
+    }
   });
 
   it("rejects a revoked session even though the token still verifies", async () => {

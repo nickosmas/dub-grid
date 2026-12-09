@@ -1,3 +1,4 @@
+import { redirectBodyOrgIds } from "@/app/api/shared/redirect-org-ids";
 import { orgDb } from "@/lib/db/org-db";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -1908,40 +1909,8 @@ export async function POST(req: NextRequest) {
     return authorized.response;
   }
 
-  // Redirect the request body's orgId fields to the effective (possibly
-  // sandbox) org id from auth. This file has 100+ references to
-  // `data.orgId` / `data.X.orgId` in sub-handlers; mutating the parsed
-  // body here means every downstream read/write uses the right org id
-  // without touching each handler. Without this, writes leak to the
-  // real organization while the user is in sandbox mode.
-  const effectiveOrgId = authorized.orgId;
-  if ("orgId" in data) {
-    (data as { orgId: string }).orgId = effectiveOrgId;
-  }
-  if ("focusArea" in data && data.focusArea) {
-    (data.focusArea as { orgId: string }).orgId = effectiveOrgId;
-  }
-  if ("shiftCategory" in data && data.shiftCategory) {
-    (data.shiftCategory as { orgId: string }).orgId = effectiveOrgId;
-  }
-  if ("job" in data && data.job) {
-    (data.job as { orgId: string }).orgId = effectiveOrgId;
-  }
-  if ("absenceType" in data && data.absenceType) {
-    (data.absenceType as { orgId: string }).orgId = effectiveOrgId;
-  }
-  if ("indicatorType" in data && data.indicatorType) {
-    (data.indicatorType as { orgId: string }).orgId = effectiveOrgId;
-  }
-  const batchItems =
-    data.action === "saveFocusAreas"
-      ? data.upserts
-      : data.action === "saveShiftCategories" || data.action === "saveJobDefinitions"
-        ? data.items
-        : [];
-  for (const item of batchItems) {
-    item.orgId = effectiveOrgId;
-  }
+  // Without this, writes leak to the real organization from a Test Sandbox.
+  redirectBodyOrgIds(data, authorized.orgId);
 
   const { actor, serviceClient } = authorized;
 

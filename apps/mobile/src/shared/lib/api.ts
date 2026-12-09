@@ -73,6 +73,7 @@ import {
   type MobileUpdateShiftRequestBody,
   MOBILE_REQUEST_TIMEOUT_MS,
   scheduleChangesResponseSchema,
+  MOBILE_APP_VERSION_HEADER,
 } from "@dubgrid/contracts";
 import {
   ApiResponseError,
@@ -96,6 +97,7 @@ import {
 } from "./access-token";
 import { getMobileEnvConfig } from "./env";
 import { reportServerReached } from "./network-state-source";
+import { isAppUpdateRequiredError, reportAppUpdateRequired } from "./app-update";
 import { getStoredValue, setStoredValue } from "./local-storage";
 
 type SupabaseSessionLike = {
@@ -279,6 +281,9 @@ async function mobileRequest<T>(
       path,
       init: {
         ...init,
+        headers: createHeaders(init, {
+          [MOBILE_APP_VERSION_HEADER]: Constants.expoConfig?.version,
+        }),
         signal: timeoutController.signal,
       },
       parse,
@@ -297,6 +302,7 @@ async function mobileRequest<T>(
     });
   } catch (error) {
     if (timedOut) throw new MobileRequestTimeoutError();
+    if (isAppUpdateRequiredError(error)) reportAppUpdateRequired();
     throw error;
   } finally {
     if (measurementRequestKind) {

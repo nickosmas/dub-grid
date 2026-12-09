@@ -503,7 +503,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:72e5c82c432f012d8294fd2b365beb6d296b035eb5c56bcd0b7f226b42baf5da"
+      "evidenceFingerprint": "sha256:0f6df2f802f0dc90a9580b5c1ab83ce1b1a95e73f6e1ca9932cb056a5303eb44"
     },
     {
       "id": "realtime",
@@ -626,7 +626,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8b84909084c6b88a87e1bb65b73e7ce11739c11c46beab0e7122e2e13660ba12"
+      "evidenceFingerprint": "sha256:cc1263a44bb4297cc079e56d834f7a9f6d7116e4073b213f8cebf66b7e3a9e4f"
     },
     {
       "id": "dashboard",
@@ -856,7 +856,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9442d8d760024aeea4210d8f8f3571f54cb028696a40466c2447a9ff063a6247"
+      "evidenceFingerprint": "sha256:6289b5a78473f266a8e6fa870f326af5e5223ef953a3287fec167878ec2a4e1d"
     },
     {
       "id": "invitations",
@@ -1332,7 +1332,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5194b016fe79f51e7204253da91a4b1480504bb820f45138d66f51ab48cadec6"
+      "evidenceFingerprint": "sha256:9866170491f1c34ede136038c8121315b14a252b45c508a6f4b10483eb6c4126"
     },
     {
       "id": "alerts",

@@ -344,8 +344,9 @@ does.
 ## 8. Deployment - Where and how will this ship?
 
 - **Host:** Vercel (web). `apps/web/vercel.json` pins the region and schedules
-  the trial-expiry and sandbox-cleanup crons; other project settings live in
-  the Vercel dashboard.
+  the daily crons (trial-expiry, sandbox-cleanup, return-from-away,
+  purge-archived-organizations, prune-notifications); other project
+  settings live in the Vercel dashboard.
 - **App type:** Next.js 16 App Router, standard Vercel build
   (`npm run build`) and start.
 - **Database:** Supabase (hosted Postgres + Auth + Realtime), an immutable
@@ -356,8 +357,8 @@ does.
   created via the Gridmaster UI; a new switch is one INSERT in a forward
   migration plus a call site.
 - **Background jobs:** `cron-expire-requests.yml` GitHub Action (hourly)
-  expires stale shift requests and invitations; Vercel crons run
-  trial-expiry notices and sandbox cleanup daily. All need `CRON_SECRET`.
+  expires stale shift requests and invitations; the five Vercel crons run
+  daily. All need `CRON_SECRET`.
 - **Env vars and health check:** `internal/secrets-rotation.md` lists every
   variable with its rotation procedure; `GET /api/health` is the health check.
 - **Domain notes:** not captured during adoption.
