@@ -1,12 +1,11 @@
 "use client";
 
-import { EmptyState } from "@/components/EmptyState";
-import React, { useMemo, useState } from "react";
+import React from "react";
+import { formatDate } from "@dubgrid/schedule-core";
 import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
   ArrowLeftRight,
   ArrowRight,
-  ChevronDown,
   Building2,
   CalendarDays,
   CircleDot,
@@ -27,25 +26,23 @@ import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import type { StatusPillTone } from "@/components/ui/status-pill";
 import type { FullAuditLogEntry } from "@/types";
 import { getAuditCategory, type AuditCategory } from "@/lib/audit/registry";
+import { isActivityGroup, type ActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
 import {
-  isActivityGroup,
-  summarizeActivityGroup,
-  type ActivityGroup,
-  type ActivityListItem,
-} from "@/lib/audit/grouping";
+  describeActivityItem,
+  type ActivityLine,
+  type ActivityPersonDays,
+  type ActivityView,
+} from "@/lib/audit/activity-view";
+import type { ActivityDayChange } from "@/lib/audit/day-changes";
 import {
-  describeAction,
-  formatActivityRowDetails,
   formatActivityTime,
   formatActivityTimestamp,
   getActionSeverity,
   getAuditActorLabel,
-  getAuditActorSecondaryLabel,
-  getAuditCategoryLabel,
-  getAuditTargetLabel,
-  type ActivityRowDetails,
+  type ActivityViewer,
   type DetailItem,
 } from "@/lib/activity-log-utils";
+import { cn } from "@/lib/utils";
 
 /** Any audit-shaped entry; ids differ between the org log and the person timeline. */
 export type ActivityEntryLike = Omit<FullAuditLogEntry, "id">;
@@ -77,29 +74,23 @@ const CATEGORY_ICONS: Record<AuditCategory, LucideIcon> = {
 export function ActivityKindIcon({
   action,
   tone,
+  size = "sm",
 }: {
   action: string;
   /** Overrides the action's own tint, for a group mixing kinds of change. */
   tone?: StatusPillTone;
+  size?: "sm" | "lg";
 }) {
   const category = getAuditCategory(action);
   const Icon = category ? CATEGORY_ICONS[category] : CircleDot;
   return (
     <span
       className="dg-activity-kind-icon"
+      data-size={size}
       data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}
     >
-      <Icon size={15} strokeWidth={2} aria-hidden />
+      <Icon size={size === "lg" ? 18 : 15} strokeWidth={2} aria-hidden />
     </span>
-  );
-}
-
-/** The kind's name, colored like its icon. */
-export function ActivityKindLabel({ action, tone }: { action: string; tone?: StatusPillTone }) {
-  return (
-    <div className="dg-activity-kind" data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}>
-      {getAuditCategoryLabel(action)}
-    </div>
   );
 }
 
@@ -123,320 +114,225 @@ export function formatActivityGroupTime(
   return `${startSuffix === end.slice(-3) ? start.slice(0, -3) : start} - ${end}`;
 }
 
-export function ActivityRowDetailLines({ change, details }: ActivityRowDetails) {
+/** "Dec 9, 2026, 9:24 AM PST", or "Dec 9, 2026, 9:24 - 9:31 AM PST" for a run. */
+export function formatActivityWhen(
+  startedAt: string,
+  createdAt: string,
+  timeZone: string | null,
+): string {
+  const end = formatActivityTimestamp(createdAt, timeZone);
+  const start = formatActivityTimestamp(startedAt, timeZone);
+  if (start === end) return end;
+  const day = (value: string) => value.slice(0, value.lastIndexOf(","));
+  if (day(start) !== day(end)) return `${start} - ${end}`;
+  const startTime = formatActivityTime(startedAt, timeZone);
+  const endTime = formatActivityTime(createdAt, timeZone);
+  const sameHalf = startTime.slice(-2) === endTime.slice(-2);
+  return end.replace(endTime, `${sameHalf ? startTime.slice(0, -3) : startTime} - ${endTime}`);
+}
+
+/** "By you", "By Dana Ruiz", or "Automatic" for the system. */
+export function activityActorPhrase(entry: ActivityEntryLike, viewerId: string | null): string {
+  if (entry.actorId === null && !entry.actorName && !entry.actorEmail) return "Automatic";
+  const label = getAuditActorLabel(entry, viewerId);
+  return `By ${label === "You" ? "you" : label}`;
+}
+
+export function activityOrganization(entry: ActivityEntryLike): string {
+  return entry.orgName ?? (entry.orgId ? "Unknown organization" : "Platform-wide");
+}
+
+/** The table's short line: "Day Shift → Night Shift" with After marked, or a fact. */
+export function ActivityLineText({ line }: { line: ActivityLine | null }) {
+  if (!line) return null;
+  if (line.kind === "text") return <div className="dg-activity-line">{line.text}</div>;
   return (
-    <>
-      {change && (
-        <div className="dg-activity-change">
-          {change.before === null ? (
-            <span className="dg-activity-change-new">New</span>
-          ) : (
-            <>
-              <span className="dg-activity-change-before">{change.before}</span>
-              <ArrowRight
-                className="dg-activity-change-arrow"
-                size={12}
-                strokeWidth={2.25}
-                aria-label="changed to"
-              />
-            </>
-          )}
-          <span>{change.after}</span>
-        </div>
-      )}
-      {details.length > 0 && (
-        <div className="dg-activity-detail-list">
-          {details.map((item) => (
-            <span className="dg-activity-detail" key={`${item.label}:${item.value}`}>
-              <span className="dg-activity-detail-key">{item.label}:</span> {item.value}
-            </span>
-          ))}
-        </div>
-      )}
-    </>
+    <div className="dg-activity-line">
+      {line.label ? <span className="dg-activity-line-label">{line.label}</span> : null}
+      <span className="dg-activity-line-before">{line.before}</span>
+      <ArrowRight className="dg-activity-line-arrow" size={12} strokeWidth={2.25} aria-label="to" />
+      <mark className="dg-activity-line-after">{line.after}</mark>
+      {line.extra ? <span className="dg-activity-line-extra">{line.extra}</span> : null}
+    </div>
   );
 }
 
-/** Opens the details for one entry, or for a group of them. */
+/** Opens the details for one entry, or for a run of them. */
 export function ActivityItemDialog({
   item,
-  ...props
-}: {
-  item: ActivityListItem<ActivityEntryLike>;
-  onClose: () => void;
-  timeZone?: string | null;
-  showOrganization?: boolean;
-}) {
-  return isActivityGroup(item) ? (
-    <ActivityGroupDialog group={item} {...props} />
-  ) : (
-    <ActivityDetailsDialog entry={item} {...props} />
-  );
-}
-
-export function ActivityDetailsDialog({
-  entry,
   onClose,
   timeZone = null,
   showOrganization = false,
+  subjectIsPage = false,
 }: {
-  entry: ActivityEntryLike;
+  item: ActivityListItem<ActivityEntryLike>;
   onClose: () => void;
   /** The organization's zone, so the timestamp matches the day it is filed under. */
   timeZone?: string | null;
   /** Gridmaster only: which organization the event belongs to. */
   showOrganization?: boolean;
+  /** On a person's own page, where the page already names them. */
+  subjectIsPage?: boolean;
 }) {
   const viewerId = useViewerUserId();
-  const { details } = formatActivityRowDetails(entry);
-  const shiftChange =
-    entry.shiftChange && entry.shiftChange.kind !== "none" ? entry.shiftChange : null;
-  const target = getAuditTargetLabel(entry);
-  const organization = showOrganization
-    ? (entry.orgName ?? (entry.orgId ? "Unknown organization" : "Platform-wide"))
-    : null;
+  const viewer: ActivityViewer = { viewerId, subjectIsPage };
+  const view = describeActivityItem(item, viewer);
+  const group = isActivityGroup(item) ? item : null;
+  const entry = group ? group.members[0] : (item as ActivityEntryLike);
+  const meta = [
+    showOrganization ? activityOrganization(entry) : null,
+    group
+      ? formatActivityWhen(group.startedAt, group.createdAt, timeZone)
+      : formatActivityTimestamp(entry.createdAt, timeZone),
+    activityActorPhrase(entry, viewerId),
+    view.inDraft ? "In the draft" : null,
+  ].filter(Boolean);
 
   return (
     <Modal
       title="Activity details"
       heading={
         <div className="dg-activity-details-heading">
+          <ActivityKindIcon
+            action={entry.action}
+            tone={group ? activityGroupTone(group) : undefined}
+            size="lg"
+          />
           <div className="dg-activity-details-titles">
-            <ActivityKindLabel action={entry.action} />
-            <h2 className="dg-activity-details-headline">{describeAction(entry)}</h2>
-            <div className="dg-activity-details-meta">
-              {organization ? (
-                <>
-                  <span>{organization}</span>
-                  <span aria-hidden>·</span>
-                </>
-              ) : null}
-              <span>{formatActivityTimestamp(entry.createdAt, timeZone)}</span>
-            </div>
+            <h2 className="dg-activity-details-headline">{view.headline}</h2>
+            <div className="dg-activity-details-meta">{meta.join(" · ")}</div>
           </div>
         </div>
       }
       onClose={onClose}
       className="dg-activity-details-modal"
     >
-      <div className="dg-activity-details">
-        <div className="dg-activity-details-people">
-          <ActivityDetailPerson
-            label="By"
-            primary={getAuditActorLabel(entry, viewerId)}
-            secondary={getAuditActorSecondaryLabel(entry, viewerId)}
-          />
-          <ActivityDetailPerson
-            label="Affected"
-            primary={target}
-            secondary={entry.targetLabel ? entry.targetEmail : null}
-          />
-        </div>
-        <section className="dg-activity-details-changes" aria-labelledby="activity-changes-title">
-          <h3 id="activity-changes-title" className="dg-type-content-group-heading">
-            What changed
-          </h3>
-          {shiftChange ? (
-            <ShiftChangeCard change={shiftChange} layout="stacked" showDayBar />
-          ) : details.length > 0 ? (
-            <DetailRows items={details} />
-          ) : (
-            <EmptyState size="inline" title="No additional details were recorded" />
-          )}
-        </section>
-        {shiftChange && details.length > 0 ? (
-          <dl className="dg-activity-details-note">
-            {details.map((item) => (
-              <div key={`${item.label}:${item.value}`}>
-                <dt className="dg-activity-details-label">{item.label}</dt>
-                <dd className="dg-activity-details-value">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </div>
+      <ActivityViewBody view={view} subjectIsPage={subjectIsPage} />
     </Modal>
   );
 }
 
-function DetailRows({ items }: { items: DetailItem[] }) {
-  return (
-    <dl className="dg-activity-details-list">
-      {items.map((item) => (
-        <div className="dg-activity-details-row" key={`${item.label}:${item.value}`}>
-          <dt className="dg-activity-details-label">{item.label}</dt>
-          <dd className="dg-activity-details-value">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+/** One entry's details; kept for callers that open a single row. */
+export function ActivityDetailsDialog({
+  entry,
+  ...props
+}: {
+  entry: ActivityEntryLike;
+  onClose: () => void;
+  timeZone?: string | null;
+  showOrganization?: boolean;
+  subjectIsPage?: boolean;
+}) {
+  return <ActivityItemDialog item={entry} {...props} />;
 }
 
-function ActivityDetailPerson({
-  label,
-  primary,
-  secondary,
-}: {
-  label: string;
-  primary: string;
-  secondary?: string | null;
-}) {
+function ActivityViewBody({ view, subjectIsPage }: { view: ActivityView; subjectIsPage: boolean }) {
+  const showNames = view.people.length > 1 || (!subjectIsPage && view.runRows.length === 0);
   return (
-    <div className="dg-activity-details-person">
-      <div className="dg-activity-details-label">{label}</div>
-      <div className="dg-activity-details-identity-primary">{primary}</div>
-      {secondary && secondary !== primary ? (
-        <div className="dg-activity-details-identity-secondary">{secondary}</div>
+    <div className="dg-activity-details">
+      {view.summary ? <p className="dg-activity-details-summary">{view.summary}</p> : null}
+      {view.people.map((person) => (
+        <PersonDays
+          key={person.key}
+          person={person}
+          showName={showNames && view.people.length > 1}
+        />
+      ))}
+      {view.fields.length > 0 ? <FieldTable title={view.fieldsTitle} fields={view.fields} /> : null}
+      {view.runRows.length > 0 ? (
+        <ul className="dg-activity-run-list">
+          {view.runRows.map((row, index) => (
+            <li key={`${row.name}:${index}`} className="dg-activity-run-row">
+              <div className="min-w-0">
+                <div className="dg-activity-run-name">{row.name}</div>
+                {row.detail ? <div className="dg-activity-run-detail">{row.detail}</div> : null}
+              </div>
+              {row.tag ? (
+                <span className="dg-activity-day-tag" data-tag={row.tag}>
+                  {row.tag}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
+      {view.facts.length > 0 ? <FactRows items={view.facts} /> : null}
     </div>
   );
 }
 
-const SEARCH_FROM = 8;
+const DAY_TAGS: Record<ActivityDayChange["kind"], string> = {
+  added: "New",
+  changed: "Changed",
+  removed: "Removed",
+};
 
-function ActivityGroupDialog({
-  group,
-  onClose,
-  timeZone = null,
-  showOrganization = false,
-}: {
-  group: ActivityGroup<ActivityEntryLike>;
-  onClose: () => void;
-  timeZone?: string | null;
-  showOrganization?: boolean;
-}) {
-  const viewerId = useViewerUserId();
-  const summary = summarizeActivityGroup(group, describeAction);
-  const newest = group.members[0];
-  const tone = activityGroupTone(group);
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-
-  const targets = useMemo(() => {
-    const byTarget = new Map<string, ActivityEntryLike[]>();
-    for (const member of group.members) {
-      const label = getAuditTargetLabel(member);
-      byTarget.set(label, [...(byTarget.get(label) ?? []), member]);
-    }
-    return [...byTarget.entries()].sort(
-      ([a, left], [b, right]) => right.length - left.length || a.localeCompare(b),
-    );
-  }, [group.members]);
-  const search = query.trim().toLowerCase();
-  const shown = search
-    ? targets.filter(([label]) => label.toLowerCase().includes(search))
-    : targets;
-  const unit = summary.isScheduleEdit ? ["shift", "shifts"] : ["change", "changes"];
-  const organization = showOrganization
-    ? (newest.orgName ?? (newest.orgId ? "Unknown organization" : "Platform-wide"))
-    : null;
-
+function PersonDays({ person, showName }: { person: ActivityPersonDays; showName: boolean }) {
   return (
-    <Modal
-      title="Activity details"
-      heading={
-        <div className="dg-activity-details-heading">
-          <div className="dg-activity-details-titles">
-            <ActivityKindLabel action={newest.action} tone={tone} />
-            <h2 className="dg-activity-details-headline">{summary.headline}</h2>
-            <div className="dg-activity-details-meta">
-              {organization ? (
-                <>
-                  <span>{organization}</span>
-                  <span aria-hidden>·</span>
-                </>
-              ) : null}
-              <span>
-                {formatActivityTimestamp(group.startedAt, timeZone)} to{" "}
-                {formatActivityTime(group.createdAt, timeZone)}
-              </span>
-            </div>
-          </div>
+    <section className="dg-activity-person">
+      {showName ? (
+        <div className="dg-activity-person-heading">
+          <h3 className="dg-type-content-group-heading">{person.name ?? "Someone"}</h3>
+          <span className="dg-activity-person-count">
+            {person.days.length} {person.days.length === 1 ? "day" : "days"}
+          </span>
         </div>
-      }
-      onClose={onClose}
-      className="dg-activity-details-modal"
-    >
-      <div className="dg-activity-details">
-        <div className="dg-activity-details-people">
-          <ActivityDetailPerson
-            label="By"
-            primary={getAuditActorLabel(newest, viewerId)}
-            secondary={getAuditActorSecondaryLabel(newest, viewerId)}
+      ) : null}
+      {person.days.map((day) => (
+        <div key={`${day.empId}:${day.date}`} className="dg-activity-day">
+          <div className="dg-activity-day-head">
+            <span>
+              {formatDate(day.date, { weekday: "short", month: "short", day: "numeric" })}
+            </span>
+            <span className="dg-activity-day-tag" data-tag={DAY_TAGS[day.kind]}>
+              {DAY_TAGS[day.kind]}
+            </span>
+          </div>
+          <ShiftChangeCard
+            change={day.change}
+            layout="responsive"
+            className="dg-activity-day-card"
           />
-          <ActivityDetailPerson label="Affected" primary={summary.affected} />
         </div>
-        {summary.isScheduleEdit ? (
-          <div className="dg-activity-group-totals">
-            {(
-              [
-                ["Added", summary.added],
-                ["Changed", summary.changed],
-                ["Removed", summary.removed],
-              ] as const
-            ).map(([label, count]) => (
-              <div key={label} className="dg-activity-group-total">
-                <span className="dg-activity-group-total-count">{count}</span>
-                <span className="dg-activity-details-label">{label}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-        <section className="dg-activity-details-changes" aria-labelledby="activity-group-title">
-          <h3 id="activity-group-title" className="dg-type-content-group-heading">
-            What changed
-          </h3>
-          {targets.length >= SEARCH_FROM ? (
-            <input
-              type="search"
-              className="dg-input"
-              placeholder="Find a name"
-              aria-label="Find a name"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          ) : null}
-          <ul className="dg-activity-group-targets">
-            {shown.map(([label, members]) => {
-              const expanded = open === label;
-              return (
-                <li key={label} className="dg-activity-group-target">
-                  <button
-                    type="button"
-                    className="dg-activity-group-target-toggle"
-                    aria-expanded={expanded}
-                    onClick={() => setOpen(expanded ? null : label)}
-                  >
-                    <span className="dg-activity-details-identity-primary">{label}</span>
-                    <span className="dg-activity-group-target-count">
-                      {members.length} {members.length === 1 ? unit[0] : unit[1]}
-                    </span>
-                    <ChevronDown
-                      className="dg-activity-group-target-chevron"
-                      size={14}
-                      strokeWidth={2.25}
-                      aria-hidden
-                    />
-                  </button>
-                  {expanded ? (
-                    <ul className="dg-activity-group-members">
-                      {members.map((member, index) => (
-                        <li key={`${member.createdAt}:${index}`}>
-                          <div className="dg-activity-description">{describeAction(member)}</div>
-                          <ActivityRowDetailLines {...formatActivityRowDetails(member)} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              );
-            })}
-            {shown.length === 0 ? (
-              <li className="dg-activity-details-empty">No one matches that name.</li>
-            ) : null}
-          </ul>
-        </section>
-      </div>
-    </Modal>
+      ))}
+    </section>
+  );
+}
+
+function FieldTable({ title, fields }: { title: string | null; fields: DetailItem[] }) {
+  return (
+    <table className="dg-activity-fields">
+      <thead>
+        <tr>
+          <th scope="col">{title ?? "Change"}</th>
+          <th scope="col">Before</th>
+          <th scope="col">After</th>
+        </tr>
+      </thead>
+      <tbody>
+        {fields.map((field) => (
+          <tr key={`${field.label}:${field.after}`}>
+            <th scope="row">{field.label}</th>
+            <td className="dg-activity-fields-before">{field.before}</td>
+            <td className={cn("dg-activity-fields-after")}>
+              <mark>{field.after}</mark>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function FactRows({ items }: { items: DetailItem[] }) {
+  return (
+    <dl className="dg-activity-facts">
+      {items.map((item) => (
+        <div key={`${item.label}:${item.value}`}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

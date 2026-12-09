@@ -33,6 +33,7 @@ import {
   getAuditSeverity,
   getResourceTypeLabel,
   matchesAuditCategory,
+  tidyHeadline,
   type ActionSeverity,
   type AuditContext,
   type AuditCategoryOption,
@@ -75,13 +76,31 @@ export function getActionSeverity(action: string): ActionSeverity {
 // Descriptions
 // ---------------------------------------------------------------------------
 
-function contextFromEntry(entry: ActivityEntryLike): AuditContext {
+/**
+ * Who is reading. On a person's own page (`subjectIsPage`) their name is left
+ * out of each sentence; a row about the reader's own account says "you".
+ */
+export interface ActivityViewer {
+  viewerId?: string | null;
+  subjectIsPage?: boolean;
+}
+
+function contextFromEntry(entry: ActivityEntryLike, viewer: ActivityViewer = {}): AuditContext {
+  const subject = viewer.subjectIsPage
+    ? "page"
+    : viewer.viewerId && entry.targetUserId === viewer.viewerId
+      ? "viewer"
+      : null;
   return {
     targetLabel: entry.targetLabel ?? null,
     targetEmail: entry.targetEmail ?? null,
     orgName: entry.orgName ?? null,
     resourceId: entry.resourceId ?? null,
     resourceType: entry.resourceType ?? "",
+    subject,
+    createdAt: entry.createdAt ?? null,
+    noteLabel: entry.noteLabel ?? null,
+    shiftChange: entry.shiftChange ?? null,
   };
 }
 
@@ -92,10 +111,15 @@ function detailsOf(entry: ActivityEntryLike): Record<string, unknown> {
     : {};
 }
 
-export function describeAction(entry: ActivityEntryLike & { action: string }): string {
+export function describeAction(
+  entry: ActivityEntryLike & { action: string },
+  viewer: ActivityViewer = {},
+): string {
   const spec = getAuditActionSpec(entry.action);
   if (!spec) return describeUnknownAction(entry.action);
-  return spec.headline(new AuditDetails(detailsOf(entry)), contextFromEntry(entry));
+  return tidyHeadline(
+    spec.headline(new AuditDetails(detailsOf(entry)), contextFromEntry(entry, viewer)),
+  );
 }
 
 export function describeAuditEvent(action: string, details: Record<string, unknown> = {}): string {
@@ -129,21 +153,6 @@ export function formatDetails(entry: ActivityEntryLike & { action: string }): De
     : ALWAYS_SUPPRESSED_DETAIL_KEYS;
 
   return flattenDetails(details, { skipKeys });
-}
-
-export interface ActivityRowDetails {
-  /** A shift edit's Before and After, set apart for the table to draw. */
-  change: { before: string | null; after: string } | null;
-  /** Every other detail; formatDetails lists the change first. */
-  details: DetailItem[];
-}
-
-export function formatActivityRowDetails(
-  entry: ActivityEntryLike & { action: string },
-): ActivityRowDetails {
-  const details = formatDetails(entry);
-  const change = entry.shiftChange ? formatShiftChangeCompactSides(entry.shiftChange) : null;
-  return { change, details: change ? details.slice(1) : details };
 }
 
 /** Compact inline summary for a table cell. */

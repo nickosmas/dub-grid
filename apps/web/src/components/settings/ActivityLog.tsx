@@ -22,7 +22,11 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ActivityDetailsDialog, ActivityItemDialog } from "@/components/activity/ActivityLogParts";
 import { ActivityTable } from "@/components/activity/ActivityTable";
 import { ActivitySkeleton } from "@/components/activity/ActivitySkeleton";
-import { ActivityPeriodStats } from "@/components/activity/ActivityPeriodStats";
+import {
+  ActivityPeriodStats,
+  AutomaticUpdatesToggle,
+} from "@/components/activity/ActivityPeriodStats";
+import { withoutAutomatic } from "@/lib/audit/activity-view";
 import { ActivityEmptyPeriod } from "@/components/activity/ActivityEmptyPeriod";
 import { PeriodNavigator } from "@/components/activity/PeriodNavigator";
 import { useUrlActivityPeriod } from "@/components/activity/useActivityPeriod";
@@ -45,6 +49,7 @@ export default function ActivityLog({
   const [pageOffsets, setPageOffsets] = useState<number[]>([0]);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAutomatic, setShowAutomatic] = useState(true);
   const [selectedItem, setSelectedItem] = useState<ActivityListItem<FullAuditLogEntry> | null>(
     null,
   );
@@ -55,7 +60,7 @@ export default function ActivityLog({
     [categoryOptions, categoryFilter],
   );
   const search = searchQuery.trim();
-  const hasFilters = categoryFilter !== "all" || search.length > 0;
+  const hasFilters = categoryFilter !== "all" || search.length > 0 || !showAutomatic;
   const filterKey = JSON.stringify({ categoryFilter, search });
 
   const requestFilters = {
@@ -120,8 +125,12 @@ export default function ActivityLog({
   const periodCounts = search.length === 0 ? (countsQuery.data ?? null) : null;
 
   const groups = useMemo(
-    () => groupByDay(items, { timeZone, todayDate: period.todayDate }),
-    [items, timeZone, period.todayDate],
+    () =>
+      groupByDay(showAutomatic ? items : withoutAutomatic(items), {
+        timeZone,
+        todayDate: period.todayDate,
+      }),
+    [items, showAutomatic, timeZone, period.todayDate],
   );
   const categories = useMemo(() => summarizeCategories(entries), [entries]);
 
@@ -214,6 +223,7 @@ export default function ActivityLog({
             activeFontWeight="var(--dg-type-control-weight)"
             letterSpacing="normal"
           />
+          <AutomaticUpdatesToggle checked={showAutomatic} onChange={setShowAutomatic} />
         </div>
       </div>
 
@@ -223,13 +233,14 @@ export default function ActivityLog({
         </p>
       ) : activityQuery.isPending ? (
         <ActivitySkeleton />
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 || groups.length === 0 ? (
         <ActivityEmptyPeriod
           periodPhrase={period.phrase}
           hasFilters={hasFilters}
           onClearFilters={() => {
             setSearchQuery("");
             setCategoryFilter("all");
+            setShowAutomatic(true);
             restart();
           }}
           previousActivity={previousActivity}
@@ -248,7 +259,7 @@ export default function ActivityLog({
           <ActivityTable
             groups={groups}
             timeZone={timeZone}
-            dayCounts={periodCounts?.counts}
+            dayCounts={showAutomatic ? periodCounts?.counts : undefined}
             onSelect={setSelectedItem}
           />
 
