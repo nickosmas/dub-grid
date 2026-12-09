@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  compactSameMonthRange,
-  formatSplitDayTitle,
-  formatWeekdayDayTitle,
-  getWeekHeading,
-} from "./week-range-label";
-
-describe("compactSameMonthRange", () => {
-  it("names a month once when the week stays inside it", () => {
-    expect(compactSameMonthRange("Nov 15 - Nov 21")).toBe("Nov 15 - 21");
-  });
-
-  it("keeps both months when the week crosses one", () => {
-    expect(compactSameMonthRange("Nov 29 - Dec 5")).toBe("Nov 29 - Dec 5");
-  });
-});
+import { formatSplitDayTitle, formatWeekdayDayTitle, getWeekHeading } from "./week-range-label";
 
 describe("getWeekHeading", () => {
   const week = (startDate: string, endDate: string) => ({ startDate, endDate });
@@ -37,6 +22,15 @@ describe("getWeekHeading", () => {
     });
     expect(getWeekHeading(week("2026-10-25", "2026-10-31"), "2026-11-21").title).toBe(
       "3 weeks ago",
+    );
+  });
+
+  it("adds the year to the dates once the week leaves this year", () => {
+    expect(getWeekHeading(week("2026-12-27", "2027-01-02"), "2026-11-21").dates).toBe(
+      "Dec 27 - Jan 2, 2027",
+    );
+    expect(getWeekHeading(week("2027-01-03", "2027-01-09"), "2026-11-21").dates).toBe(
+      "Jan 3 - 9, 2027",
     );
   });
 });

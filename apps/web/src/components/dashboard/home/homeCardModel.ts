@@ -1,5 +1,4 @@
-import { addDaysToIsoDate } from "@dubgrid/schedule-core";
-import { formatCompactRangeLabel } from "@/lib/period-presets";
+import { addDaysToIsoDate, formatScheduleSpan } from "@dubgrid/schedule-core";
 import type { RequestCellMark } from "@/lib/request-marks";
 import type { HomeWaitingMark, HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
@@ -32,7 +31,27 @@ export function describeHomePeriod(
   if (endKey < todayKey && todayKey <= addDaysToIsoDate(endKey, length)) {
     return viewMode === "2weeks" ? "Last 2 weeks" : "Last week";
   }
-  return formatCompactRangeLabel({ startDate: startKey, endDate: endKey });
+  return formatScheduleSpan(startKey, endKey, todayKey);
+}
+
+/**
+ * The line under the hours: "9 shifts · Dec 13 - 26", as on the phone. The
+ * dates name the month (and the year outside this one), so the rows keep their
+ * weekdays; a title that is already the dates, and Month, give only the count.
+ */
+export function formatHomeCardCaption(
+  shiftCount: number,
+  viewMode: "week" | "2weeks" | "month",
+  startKey: string,
+  endKey: string,
+  todayKey: string,
+): string {
+  const count = formatHomeShiftCount(shiftCount);
+  const dates = formatScheduleSpan(startKey, endKey, todayKey);
+  if (viewMode === "month" || describeHomePeriod(viewMode, startKey, endKey, todayKey) === dates) {
+    return count;
+  }
+  return `${count} · ${dates}`;
 }
 
 /** A waiting request's mark on the viewer's day, as the card reads it. */

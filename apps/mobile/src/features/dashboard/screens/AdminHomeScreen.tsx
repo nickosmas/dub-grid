@@ -523,7 +523,7 @@ export function AdminHomeScreen() {
                   nextLabel: "Next week",
                   onPrevious: () => stepToDate(addDaysToIsoDate(selectedDate, -7)),
                   onNext: () => stepToDate(addDaysToIsoDate(selectedDate, 7)),
-                  onToday: getWeekHeading(range, todayDate, timeZone).isThisWeek
+                  onToday: getWeekHeading(range, todayDate).isThisWeek
                     ? null
                     : () => stepToDate(null),
                 }
@@ -542,7 +542,7 @@ export function AdminHomeScreen() {
       </>
     );
   }
-  const heading = getWeekHeading(range, todayDate, timeZone);
+  const heading = getWeekHeading(range, todayDate);
   const monthTitle = getCalendarMonthTitleParts(month.visibleMonth);
   const duoMeta = monthView
     ? formatScheduledHours(buildWeeklyHoursSummary(month.entries, 40, timeZone))

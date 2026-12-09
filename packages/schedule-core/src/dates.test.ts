@@ -4,6 +4,7 @@ import {
   addDaysToIsoDate,
   formatScheduleDateLabel,
   formatScheduleDayReference,
+  formatScheduleSpan,
   getScheduleDateTileParts,
   getScheduleMonthHeadings,
   withScheduleWeekday,
@@ -282,6 +283,33 @@ describe("entry time ranges with namesDays", () => {
 
 // Tue Dec 8, 2026: this week runs Sun Dec 6 to Sat Dec 12.
 const TODAY = "2026-12-08";
+
+describe("formatScheduleSpan", () => {
+  it("names the month once inside one month, and both across two", () => {
+    expect(formatScheduleSpan("2026-12-13", "2026-12-19", TODAY)).toBe("Dec 13 - 19");
+    expect(formatScheduleSpan("2026-11-29", "2026-12-05", TODAY)).toBe("Nov 29 - Dec 5");
+  });
+
+  it("leaves the year off inside today's year, however far", () => {
+    expect(formatScheduleSpan("2026-01-04", "2026-01-10", TODAY)).toBe("Jan 4 - 10");
+  });
+
+  it("names the year as soon as a day leaves today's year", () => {
+    expect(formatScheduleSpan("2026-12-27", "2027-01-02", TODAY)).toBe("Dec 27 - Jan 2, 2027");
+    expect(formatScheduleSpan("2027-01-03", "2027-01-09", TODAY)).toBe("Jan 3 - 9, 2027");
+    expect(formatScheduleSpan("2025-12-21", "2025-12-27", TODAY)).toBe("Dec 21 - 27, 2025");
+  });
+
+  it("names each year when a span outside today's year crosses one", () => {
+    expect(formatScheduleSpan("2025-12-28", "2026-01-03", TODAY)).toBe(
+      "Dec 28, 2025 - Jan 3, 2026",
+    );
+  });
+
+  it("leaves the year off while today is unknown", () => {
+    expect(formatScheduleSpan("2027-06-06", "2027-06-12", null)).toBe("Jun 6 - 12");
+  });
+});
 
 describe("getScheduleDateTileParts", () => {
   it("reads weekday over day inside this week", () => {
