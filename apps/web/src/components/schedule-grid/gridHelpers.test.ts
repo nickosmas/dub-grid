@@ -196,7 +196,7 @@ describe("shiftCellHeight", () => {
     hasSecondary: true,
     hasTime: false,
     hasNotes: false,
-    hasChip: false,
+    chips: 0,
   };
 
   it("adds only the lines a double shift shows", () => {
@@ -215,8 +215,21 @@ describe("shiftCellHeight", () => {
 
   it("keeps a chip room above the words", () => {
     // Room above one pill's words, and a wider gap in case it rides the lower pill.
-    expect(shiftCellHeight({ ...base, hasChip: true })).toBe(
+    expect(shiftCellHeight({ ...base, chips: 1 })).toBe(
       "calc(8px + 2 * (var(--dg-fs-title) * 1.2 + 8px) + 17px)",
+    );
+  });
+
+  it("keeps room for every chipped pill, a removed shift's ghost included", () => {
+    // Two new shifts and the crossed-out day they replaced, each with its chip.
+    expect(shiftCellHeight({ ...base, pillsDown: 3, chips: 3 })).toBe(
+      "calc(8px + 3 * (var(--dg-fs-title) * 1.2 + 8px) + 41px)",
+    );
+  });
+
+  it("gives side-by-side chips one row of room", () => {
+    expect(shiftCellHeight({ ...base, pillsDown: 1, chips: 2 })).toBe(
+      "calc(8px + 1 * (var(--dg-fs-title) * 1.2 + 8px) + 7px)",
     );
   });
 

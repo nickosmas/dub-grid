@@ -75,6 +75,12 @@ export interface ResolveShiftChangeTagsInput {
    * there the person is looking at the only thing on the day.
    */
   draftNewOnEmptyDay?: boolean;
+  /**
+   * The organization's day off absence. It stands for a day not worked, so
+   * when something takes its place the new item is the news and the day off
+   * draws no ghost; with nothing in its place, its ghost is the only sign.
+   */
+  dayOffAbsenceTypeId?: number | null;
 }
 
 const REQUEST_TONE: Record<Exclude<ShiftTagWord, "New" | "Changed" | "Removed">, ShiftTagTone> = {
@@ -365,6 +371,10 @@ export function resolveShiftChangeTags(input: ResolveShiftChangeTagsInput): Shif
       ...result.removed.filter((ghost) => !draft.removed.some((other) => sameGhost(ghost, other))),
       ...draft.removed,
     ];
+  }
+  const dayOff = input.dayOffAbsenceTypeId;
+  if (dayOff != null && pills.length > 0) {
+    result.removed = result.removed.filter((ghost) => ghost.pairKey !== `absence:${dayOff}`);
   }
   return result;
 }

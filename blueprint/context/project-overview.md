@@ -172,7 +172,9 @@ one it names.
   Swapped, Given away (gray) and Called off. A tag sits on the shift it
   changed, paired by its lasting key; a removed shift is drawn crossed out
   where it was, never as a tag on the shift beside it, and a shift replaced
-  by a whole-day absence reads as Removed plus New. A draft's chip is a
+  by a whole-day absence reads as Removed plus New. The day off absence
+  that something replaced is not drawn crossed out; alone, it reads Removed
+  (2026-12-09). A draft's chip is a
   dashed outline and outranks a published change; in the shift panel a draft
   on a day that had nothing carries no chip, since it is the only thing
   there; the grid and hover card keep New to tell additions from edits
