@@ -561,3 +561,19 @@ describe("shift change hours across a DST change", () => {
     expect(describeShiftChangeItem(night, { date: "2026-10-31" }).minutes).toBe(8 * 60);
   });
 });
+
+describe("a job named like its shift", () => {
+  it("is said once", () => {
+    const night = {
+      kind: "shift" as const,
+      key: "a",
+      shiftName: "Night Shift",
+      jobName: "Night Shift",
+      focusAreaName: null,
+      start: "23:00",
+      end: "07:00",
+    };
+    const change = describeShiftChange({ items: [] }, { items: [night] }, { date: "2026-12-07" });
+    expect(change.after.items[0].plain).toMatch(/^Night Shift · Mon 11:00 PM/);
+  });
+});

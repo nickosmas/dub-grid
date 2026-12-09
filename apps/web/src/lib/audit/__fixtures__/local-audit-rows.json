@@ -1,0 +1,821 @@
+[
+  {
+    "action": "account.deleted",
+    "resourceType": "user",
+    "details": {
+      "reason": "super_admin_deleted",
+      "requestId": null,
+      "targetEmail": "person@example.test",
+      "cleanupFailures": []
+    }
+  },
+  {
+    "action": "billing.grace_extended",
+    "resourceType": "organization",
+    "details": {
+      "days": 4,
+      "reason": "Sample text",
+      "grace_days": 7,
+      "initiated_by": "gridmaster",
+      "previous_grace_days": 3
+    }
+  },
+  {
+    "action": "billing.paused",
+    "resourceType": "organization",
+    "details": {
+      "reason": "Sample text",
+      "initiated_by": "gridmaster"
+    }
+  },
+  {
+    "action": "billing.policy_overridden",
+    "resourceType": "organization",
+    "details": {
+      "changes": {
+        "trialGraceDays": {
+          "to": 10,
+          "from": null
+        }
+      },
+      "initiated_by": "gridmaster"
+    }
+  },
+  {
+    "action": "billing.resumed",
+    "resourceType": "organization",
+    "details": {
+      "paused_at": "2026-10-13T11:14:34.542+00:00",
+      "initiated_by": "gridmaster",
+      "trial_ends_at": "2026-10-10T09:08:56.914Z",
+      "previous_trial_ends_at": "2026-10-10T09:07:36.580701+00:00"
+    }
+  },
+  {
+    "action": "billing.status_overridden",
+    "resourceType": "organization",
+    "details": {
+      "reason": "Sample text",
+      "new_status": "active",
+      "initiated_by": "gridmaster",
+      "previous_status": "trialing"
+    }
+  },
+  {
+    "action": "billing.trial_changed",
+    "resourceType": "organization",
+    "details": {
+      "days": 90,
+      "initiated_by": "gridmaster",
+      "trial_ends_at": "2027-01-17T17:18:29.157Z",
+      "previous_trial_ends_at": "2026-10-10T09:07:36.580701+00:00"
+    }
+  },
+  {
+    "action": "billing.trial_ended",
+    "resourceType": "organization",
+    "details": {
+      "initiated_by": "gridmaster",
+      "trial_ends_at": "2026-10-12T16:14:10.118Z",
+      "previous_trial_ends_at": "2026-10-22T16:13:53.654+00:00"
+    }
+  },
+  {
+    "action": "billing.trial_expired",
+    "resourceType": "organization",
+    "details": {
+      "initiated_by": "gridmaster",
+      "trial_ends_at": "2026-10-12T16:14:10.118+00:00",
+      "previous_trial_ends_at": "2026-10-12T16:14:10.118+00:00"
+    }
+  },
+  {
+    "action": "coverage_requirements.saved",
+    "resourceType": "coverage_requirement",
+    "details": {
+      "count": 1
+    }
+  },
+  {
+    "action": "data.exported",
+    "resourceType": "data_export",
+    "details": {
+      "type": "staff"
+    }
+  },
+  {
+    "action": "employee.account_deleted",
+    "resourceType": "employee",
+    "details": {
+      "employeeId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "employee.activated",
+    "resourceType": "employee",
+    "details": {
+      "note": "Sample text",
+      "toStatus": "active",
+      "fromStatus": "inactive",
+      "changedFields": ["status"]
+    }
+  },
+  {
+    "action": "employee.away_plan_cancelled",
+    "resourceType": "employee",
+    "details": {
+      "plannedFrom": "2026-11-01",
+      "plannedUntil": "2026-11-22",
+      "changedFields": ["planned_status"]
+    }
+  },
+  {
+    "action": "employee.away_planned",
+    "resourceType": "employee",
+    "details": {
+      "plannedFrom": "2026-11-01",
+      "plannedUntil": "2026-11-07",
+      "changedFields": ["planned_status"],
+      "plannedAbsenceTypeId": 137
+    }
+  },
+  {
+    "action": "employee.created",
+    "resourceType": "employee",
+    "details": {
+      "source": "import",
+      "lastName": "Rivera",
+      "firstName": "Alex"
+    }
+  },
+  {
+    "action": "employee.deactivated",
+    "resourceType": "employee",
+    "details": {
+      "note": "Sample text",
+      "toStatus": "inactive",
+      "awayUntil": "2026-11-22",
+      "fromStatus": "active",
+      "changedFields": ["status"],
+      "awayAbsenceTypeId": 134
+    }
+  },
+  {
+    "action": "employee.email_sync_blocked",
+    "resourceType": "employee",
+    "details": {
+      "email": "person@example.test",
+      "holderEmpId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "employee.email_synced",
+    "resourceType": "employee",
+    "details": {
+      "email": "person@example.test",
+      "changedFields": ["email"],
+      "previousEmail": "person@example.test"
+    }
+  },
+  {
+    "action": "employee.last_day_cancelled",
+    "resourceType": "employee",
+    "details": {
+      "lastDay": "2026-10-29",
+      "changedFields": ["planned_status"]
+    }
+  },
+  {
+    "action": "employee.last_day_set",
+    "resourceType": "employee",
+    "details": {
+      "lastDay": "2026-10-29",
+      "changedFields": ["planned_status"]
+    }
+  },
+  {
+    "action": "employee.moved_to_new_email",
+    "resourceType": "employee",
+    "details": {
+      "to": {
+        "email": "person@example.test"
+      },
+      "from": {
+        "email": "person@example.test"
+      },
+      "role": "user",
+      "employeeId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "employee.removed",
+    "resourceType": "employee",
+    "details": {
+      "note": "Sample text",
+      "toStatus": "removed",
+      "fromStatus": "active",
+      "changedFields": ["status"]
+    }
+  },
+  {
+    "action": "employee.updated",
+    "resourceType": "employee",
+    "details": {
+      "to": {
+        "firstName": "Alex"
+      },
+      "from": {
+        "firstName": "Alex"
+      },
+      "lastName": "Rivera",
+      "firstName": "Alex",
+      "changedFields": ["firstName"]
+    }
+  },
+  {
+    "action": "impersonation.ended",
+    "resourceType": "impersonation_session",
+    "details": {
+      "reason": "manual",
+      "initiated_by": "gridmaster"
+    }
+  },
+  {
+    "action": "impersonation.started",
+    "resourceType": "impersonation_session",
+    "details": {
+      "initiated_by": "gridmaster",
+      "targetUserId": "00000000-0000-4000-8000-000000000000",
+      "justification": "Sample text"
+    }
+  },
+  {
+    "action": "indicator_type.deleted",
+    "resourceType": "indicator_type",
+    "details": {}
+  },
+  {
+    "action": "indicator_type.upserted",
+    "resourceType": "indicator_type",
+    "details": {
+      "name": "Sample text"
+    }
+  },
+  {
+    "action": "invitation.access_replaced",
+    "resourceType": "invitation",
+    "details": {
+      "changes": [
+        {
+          "to": "admin",
+          "from": "user",
+          "field": "roleToAssign",
+          "label": "Invitation Role"
+        }
+      ],
+      "changedFields": ["roleToAssign"],
+      "replacementInvitationId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "invitation.auto_revoked",
+    "resourceType": "invitation",
+    "details": {
+      "reason": "employee_email_changed",
+      "new_email": "person@example.test",
+      "old_email": "person@example.test",
+      "employee_id": "00000000-0000-4000-8000-000000000000",
+      "invitation_email": "person@example.test"
+    }
+  },
+  {
+    "action": "invitation.created",
+    "resourceType": "invitation",
+    "details": {
+      "role": "user",
+      "email": "person@example.test"
+    }
+  },
+  {
+    "action": "invitation.created",
+    "resourceType": "invitation",
+    "details": {
+      "email": "person@example.test",
+      "employeeId": "00000000-0000-4000-8000-000000000000",
+      "roleToAssign": "admin",
+      "changedFields": ["email", "employeeId", "roleToAssign"],
+      "adminPermissions": {
+        "canEditNotes": true,
+        "canViewStaff": true,
+        "canEditShifts": true,
+        "canViewReports": true,
+        "canViewSchedule": true,
+        "canViewOrgLabels": false,
+        "canViewFocusAreas": false,
+        "canManageEmployees": true,
+        "canManageOrgLabels": false,
+        "canPublishSchedule": true,
+        "canManageFocusAreas": false,
+        "canManageOrgSettings": false,
+        "canManageShiftSeries": true,
+        "canViewIndicatorTypes": false,
+        "canViewEmployeeDetails": true,
+        "canViewRecurringShifts": true,
+        "canApproveShiftRequests": false,
+        "canManageIndicatorTypes": false,
+        "canManageRecurringShifts": true,
+        "canApplyRecurringSchedule": true,
+        "canViewDashboardAnalytics": false,
+        "canViewScheduleDefinitions": false,
+        "canViewCoverageRequirements": false,
+        "canManageScheduleDefinitions": false,
+        "canManageCoverageRequirements": false
+      }
+    }
+  },
+  {
+    "action": "invitation.resent",
+    "resourceType": "invitation",
+    "details": {
+      "changes": [
+        {
+          "to": "2026-11-04T21:34:03.491Z",
+          "from": "2026-11-04T21:33:56.94964+00:00",
+          "field": "expiresAt",
+          "label": "Expiry"
+        }
+      ],
+      "changedFields": ["expiresAt"]
+    }
+  },
+  {
+    "action": "invitation.revoked",
+    "resourceType": "invitation",
+    "details": {
+      "changes": [
+        {
+          "to": "revoked",
+          "from": "pending",
+          "field": "invitationStatus",
+          "label": "Invitation Status"
+        }
+      ],
+      "changedFields": ["invitationStatus"]
+    }
+  },
+  {
+    "action": "job_preference.saved",
+    "resourceType": "employee",
+    "details": {
+      "jobs": 1,
+      "mode": "only"
+    }
+  },
+  {
+    "action": "job.upserted",
+    "resourceType": "job",
+    "details": {
+      "name": "Sample text"
+    }
+  },
+  {
+    "action": "open_shifts.added",
+    "resourceType": "schedule",
+    "details": {
+      "count": 1,
+      "jobName": "Supervisor",
+      "shiftName": "Day Shift",
+      "draftNeeded": 1,
+      "focusAreaName": "Skilled Nursing"
+    }
+  },
+  {
+    "action": "open_shifts.removed",
+    "resourceType": "schedule",
+    "details": {
+      "count": 1,
+      "jobName": "Default shift job",
+      "shiftName": "Evening Shift",
+      "draftNeeded": 1,
+      "focusAreaName": "Skilled Nursing"
+    }
+  },
+  {
+    "action": "org.updated",
+    "resourceType": "organization",
+    "details": {
+      "changes": [
+        {
+          "to": {
+            "overtimeThresholdHours": 24,
+            "mentoredCoverageCreditPercent": 100
+          },
+          "from": {
+            "overtimeThresholdHours": 40,
+            "mentoredCoverageCreditPercent": 100
+          },
+          "field": "coverageRuleConfig",
+          "label": "Coverage Rules"
+        }
+      ],
+      "changedFields": ["coverageRuleConfig"]
+    }
+  },
+  {
+    "action": "organization_access.updated",
+    "resourceType": "organization_membership",
+    "details": {
+      "changes": [
+        {
+          "to": {
+            "canEditNotes": true,
+            "canViewStaff": true,
+            "canEditShifts": true,
+            "canViewReports": true,
+            "canViewSchedule": true,
+            "canViewOrgLabels": true,
+            "canViewFocusAreas": true,
+            "canManageEmployees": true,
+            "canManageOrgLabels": true,
+            "canPublishSchedule": true,
+            "canManageFocusAreas": true,
+            "canManageOrgSettings": false,
+            "canManageShiftSeries": true,
+            "canViewIndicatorTypes": true,
+            "canViewEmployeeDetails": true,
+            "canViewRecurringShifts": true,
+            "canApproveShiftRequests": true,
+            "canManageIndicatorTypes": true,
+            "canManageRecurringShifts": true,
+            "canApplyRecurringSchedule": true,
+            "canViewDashboardAnalytics": true,
+            "canViewScheduleDefinitions": true,
+            "canViewCoverageRequirements": true,
+            "canManageScheduleDefinitions": true,
+            "canManageCoverageRequirements": false
+          },
+          "from": {
+            "canEditNotes": true,
+            "canViewStaff": true,
+            "canEditShifts": true,
+            "canViewSchedule": true,
+            "canViewOrgLabels": true,
+            "canViewFocusAreas": true,
+            "canManageEmployees": true,
+            "canManageOrgLabels": true,
+            "canPublishSchedule": true,
+            "canManageFocusAreas": true,
+            "canManageOrgSettings": true,
+            "canManageShiftSeries": true,
+            "canViewIndicatorTypes": true,
+            "canViewEmployeeDetails": true,
+            "canViewRecurringShifts": true,
+            "canApproveShiftRequests": true,
+            "canManageIndicatorTypes": true,
+            "canManageRecurringShifts": true,
+            "canApplyRecurringSchedule": true,
+            "canViewDashboardAnalytics": true,
+            "canViewScheduleDefinitions": true,
+            "canViewCoverageRequirements": true,
+            "canManageScheduleDefinitions": true,
+            "canManageCoverageRequirements": true
+          },
+          "field": "adminPermissions",
+          "label": "Admin Permissions"
+        }
+      ],
+      "changedFields": ["adminPermissions"]
+    }
+  },
+  {
+    "action": "recurring_schedule.applied",
+    "resourceType": "schedule",
+    "details": {
+      "endDate": "2026-12-12",
+      "startDate": "2026-12-06",
+      "generatedCount": 1
+    }
+  },
+  {
+    "action": "recurring_shift.deleted",
+    "resourceType": "recurring_shift",
+    "details": {
+      "dayOfWeek": 5
+    }
+  },
+  {
+    "action": "recurring_shift.upserted",
+    "resourceType": "recurring_shift",
+    "details": {
+      "changed": 1,
+      "cleared": 1
+    }
+  },
+  {
+    "action": "recurring_shift.upserted",
+    "resourceType": "recurring_shift",
+    "details": {
+      "input": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 44,
+            "shiftId": 79,
+            "position": 0,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "customStartTime": null
+      },
+      "dayOfWeek": 5,
+      "effectiveFrom": "2026-10-01"
+    }
+  },
+  {
+    "action": "schedule_note.deleted",
+    "resourceType": "schedule_note",
+    "details": {
+      "focusAreaId": 21,
+      "existingStatus": "draft",
+      "indicatorTypeId": 950
+    }
+  },
+  {
+    "action": "schedule_note.upserted",
+    "resourceType": "schedule_note",
+    "details": {
+      "shift": {
+        "jobId": 19,
+        "shiftId": 38
+      },
+      "status": "draft",
+      "focusAreaId": 23,
+      "indicatorTypeId": 996
+    }
+  },
+  {
+    "action": "schedule.drafts_discarded",
+    "resourceType": "schedule",
+    "details": {
+      "scope": "mine",
+      "endDate": "2026-12-19",
+      "summary": {
+        "newNotes": 0,
+        "newShifts": 1,
+        "newAbsences": 0,
+        "deletedNotes": 0,
+        "totalChanges": 2,
+        "deletedShifts": 0,
+        "modifiedShifts": 1
+      },
+      "startDate": "2026-12-06"
+    }
+  },
+  {
+    "action": "schedule.published",
+    "resourceType": "schedule",
+    "details": {
+      "endDate": "2026-12-12",
+      "summary": {
+        "newNotes": 0,
+        "newShifts": 0,
+        "newAbsences": 0,
+        "deletedNotes": 0,
+        "totalChanges": 2,
+        "deletedShifts": 2,
+        "modifiedShifts": 0
+      },
+      "startDate": "2026-12-09"
+    }
+  },
+  {
+    "action": "shift_preference.saved",
+    "resourceType": "employee",
+    "details": {
+      "mode": "only",
+      "shifts": 1
+    }
+  },
+  {
+    "action": "shift_series.archived",
+    "resourceType": "shift_series",
+    "details": {
+      "shiftsAffected": 4
+    }
+  },
+  {
+    "action": "shift_series.created",
+    "resourceType": "shift_series",
+    "details": {
+      "empId": "00000000-0000-4000-8000-000000000000",
+      "endDate": "2026-11-25",
+      "frequency": "weekly",
+      "startDate": "2026-11-16",
+      "keepExisting": false
+    }
+  },
+  {
+    "action": "shift_series.updated",
+    "resourceType": "shift_series",
+    "details": {
+      "endDate": "2026-11-06",
+      "frequency": "weekly",
+      "startDate": "2026-10-26",
+      "daysOfWeek": [1, 5],
+      "keepExisting": false,
+      "shiftsRemoved": 8,
+      "maxOccurrences": null,
+      "resetOccurrences": false
+    }
+  },
+  {
+    "action": "shift.corrected",
+    "resourceType": "shift",
+    "details": {
+      "input": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 41,
+            "shiftId": null,
+            "position": 0,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "absenceEndTime": null,
+        "customStartTime": null,
+        "absenceStartTime": null
+      },
+      "before": null,
+      "reason": null
+    }
+  },
+  {
+    "action": "shift.created",
+    "resourceType": "shift",
+    "details": {
+      "input": {
+        "kind": "absence",
+        "segments": [],
+        "seriesId": null,
+        "absenceTypeId": 134,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "absenceEndTime": null,
+        "customStartTime": null,
+        "absenceStartTime": null
+      },
+      "before": null
+    }
+  },
+  {
+    "action": "shift.deleted",
+    "resourceType": "shift",
+    "details": {
+      "before": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 44,
+            "shiftId": 79,
+            "position": 0,
+            "isMentored": false
+          },
+          {
+            "jobId": 44,
+            "shiftId": 80,
+            "position": 1,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "focusAreaId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "customStartTime": null
+      }
+    }
+  },
+  {
+    "action": "shift.moved",
+    "resourceType": "shift",
+    "details": {
+      "dragMode": "move",
+      "targetDate": "2026-10-27",
+      "targetEmpId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "shift.moved",
+    "resourceType": "shift",
+    "details": {
+      "input": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 45,
+            "shiftId": 79,
+            "position": 0,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "absenceEndTime": null,
+        "customStartTime": null,
+        "absenceStartTime": null
+      },
+      "before": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 45,
+            "shiftId": 79,
+            "position": 0,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "focusAreaId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "customStartTime": null
+      },
+      "dragMode": "move",
+      "targetDate": "2026-11-03",
+      "targetEmpId": "00000000-0000-4000-8000-000000000000",
+      "targetBefore": null
+    }
+  },
+  {
+    "action": "shift.updated",
+    "resourceType": "shift",
+    "details": {
+      "input": {
+        "kind": "worked",
+        "segments": [
+          {
+            "jobId": 44,
+            "shiftId": 79,
+            "position": 0,
+            "isMentored": false
+          },
+          {
+            "jobId": 44,
+            "shiftId": 80,
+            "position": 1,
+            "isMentored": false
+          }
+        ],
+        "seriesId": null,
+        "absenceTypeId": null,
+        "customEndTime": null,
+        "fromRecurring": false,
+        "absenceEndTime": null,
+        "customStartTime": null,
+        "absenceStartTime": null
+      },
+      "before": null
+    }
+  },
+  {
+    "action": "user.marked_client",
+    "resourceType": "user",
+    "details": {
+      "reason": "Sample text",
+      "initiated_by": "gridmaster",
+      "targetUserId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "user.marked_internal",
+    "resourceType": "user",
+    "details": {
+      "reason": "Sample text",
+      "initiated_by": "gridmaster",
+      "targetUserId": "00000000-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "action": "user.mfa_reset",
+    "resourceType": "user",
+    "details": {
+      "reason": "Sample text",
+      "initiated_by": "gridmaster",
+      "targetUserId": "00000000-0000-4000-8000-000000000000",
+      "factorsRemoved": 1
+    }
+  }
+]
