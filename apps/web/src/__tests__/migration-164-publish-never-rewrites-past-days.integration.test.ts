@@ -68,23 +68,26 @@ describe.skipIf(!reachable)("164 publishing never rewrites a day before today", 
     ({ orgId, actorId, today } = rows[0]);
 
     // A day three days ago published as worked, then the draft a scheduler
-    // left while it was still ahead: removing it. Both are written past the
-    // triggers, which refuse a new draft on a past day, so the case doesn't
-    // depend on what the seed happens to hold for that date.
+    // left while it was still ahead: removing it. The person is the test's
+    // own, so the case doesn't depend on who the seed has free that day, and
+    // both snapshots are written past the triggers, which refuse a new draft
+    // on a past day.
+    const person = await db.query<{ id: string }>(
+      `INSERT INTO public.employees
+         (org_id, employee_number, first_name, last_name, seniority)
+       VALUES ($1,
+         (SELECT COALESCE(max(employee_number), 0) + 1 FROM public.employees WHERE org_id = $1),
+         'Past', 'Fixture', 9999)
+       RETURNING id`,
+      [orgId],
+    );
     await db.query("SET LOCAL session_replication_role = replica");
     const cell = await db.query<{ id: string }>(
       `INSERT INTO public.schedule_cells (org_id, emp_id, date)
-       SELECT $1, e.id, $2::date - 3
-         FROM public.employees e
-        WHERE e.org_id = $1
-          AND NOT EXISTS (
-            SELECT 1 FROM public.schedule_cells c
-             WHERE c.emp_id = e.id AND c.date = $2::date - 3)
-        LIMIT 1
+       VALUES ($1, $2, $3::date - 3)
        RETURNING id`,
-      [orgId, today],
+      [orgId, person.rows[0].id, today],
     );
-    if (!cell.rows[0]) throw new Error("Calm Haven needs a person free three days ago");
     cellId = cell.rows[0].id;
     await db.query(
       `INSERT INTO public.schedule_cell_snapshots (cell_id, org_id, snapshot_kind, state_kind)
