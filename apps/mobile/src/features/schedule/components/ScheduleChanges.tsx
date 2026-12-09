@@ -1,11 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   describeScheduleChangesLine,
   getCompactScheduleDateParts,
+  getIsoDateInTimeZone,
   getScheduleEntryTimeRange,
+  getScheduleMonthHeadings,
   getScheduleEntryTitle,
   scheduleChangeKind,
   type ShiftChange,
@@ -36,6 +38,44 @@ function DayTile({ date }: { date: string }) {
       <Text fit="fixed" style={styles.dateDay}>
         {dayLabel}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * A list of days in date order, each under its month's heading once the list
+ * leaves this week, so the weekday tiles never have to name the month.
+ */
+export function ChangedDayList<T extends { date: string }>({
+  days,
+  todayDate,
+  renderDay,
+}: {
+  days: readonly T[];
+  todayDate: string;
+  renderDay: (day: T) => ReactNode;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const headings = getScheduleMonthHeadings(
+    days.map((day) => day.date),
+    todayDate,
+  );
+  return (
+    <View style={styles.days}>
+      {days.map((day, index) => {
+        const heading = headings[index];
+        return (
+          <Fragment key={day.date}>
+            {heading ? (
+              <Text accessibilityRole="header" style={styles.monthHeading}>
+                {heading}
+              </Text>
+            ) : null}
+            {renderDay(day)}
+          </Fragment>
+        );
+      })}
     </View>
   );
 }
@@ -133,11 +173,11 @@ export function ScheduleChangesLine() {
         visible={shown !== null}
         onDismiss={() => setShown(null)}
       >
-        <View style={styles.days}>
-          {(shown ?? []).map((entry) => (
-            <ChangedDay key={`${entry.employeeId}:${entry.date}`} entry={entry} />
-          ))}
-        </View>
+        <ChangedDayList
+          days={shown ?? []}
+          renderDay={(entry) => <ChangedDay entry={entry} />}
+          todayDate={getIsoDateInTimeZone(new Date(), timeZone)}
+        />
       </BottomSheetModal>
     </>
   );
@@ -178,6 +218,11 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     days: {
       gap: mobileSpace.md,
+    },
+    monthHeading: {
+      ...mobileTextWeighted("sectionTitle", "semibold"),
+      color: mobileColors.textPrimary,
+      paddingTop: mobileSpace.xs,
     },
     day: {
       flexDirection: "row",

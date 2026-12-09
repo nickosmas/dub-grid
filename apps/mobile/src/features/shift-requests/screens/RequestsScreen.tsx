@@ -1929,7 +1929,7 @@ function RequestShift({
         <JobPill chip={chip} compact isMentored={segmentMentored} key={index} />
       ))}
       date={date}
-      isToday={date === todayDate}
+      todayDate={todayDate}
       label={personName}
       meta={splitSegments.length > 1 ? null : focusAreaName}
       panel={panel}
@@ -2048,7 +2048,7 @@ export function OpenShiftCard({
         ) : null
       }
       date={openShift.date}
-      isToday={todayDate != null && openShift.date === todayDate}
+      todayDate={todayDate}
       meta={[splitSegments.length <= 1 ? focusAreaName : null, `${openShift.needed} needed`]
         .filter(Boolean)
         .join(" · ")}

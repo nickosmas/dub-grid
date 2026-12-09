@@ -2,6 +2,7 @@
 // 55f): their pickups, swaps and call-offs, and their profile change requests.
 
 import { formatShiftRequestStatusLabel } from "@dubgrid/domain";
+import { formatScheduleDateLabel } from "@dubgrid/schedule-core";
 import { formatShiftRequestTypeLabel } from "@/lib/client-facing";
 import type { ProfileChangeRequest } from "@/features/account/client/api";
 import type { ShiftJobSegment, ShiftRequest } from "@/types";
@@ -25,17 +26,6 @@ export interface PersonRequestRow {
   waiting: boolean;
   /** Where a manager reviews it. */
   reviewHref: string;
-}
-
-const DAY = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-function formatDay(date: string): string {
-  return DAY.format(new Date(`${date}T00:00:00Z`));
 }
 
 function shiftNames(
@@ -93,6 +83,8 @@ export function buildPersonRequestRows(
     shiftLabelById?: ReadonlyMap<number, string>;
     /** The viewer's own employee, named "you" as the other side of a request. */
     viewerEmpId?: string | null;
+    /** Today in the organization: a shift more than 6 months away shows its year. */
+    todayDate?: string | null;
   } = {},
 ): PersonRequestRow[] {
   const rows: PersonRequestRow[] = [];
@@ -113,7 +105,9 @@ export function buildPersonRequestRows(
     rows.push({
       key: `shift-${request.id}`,
       type: formatShiftRequestTypeLabel(request.type),
-      details: [ownDate ? formatDay(ownDate) : null, ownShift].filter(Boolean).join(" · "),
+      details: [ownDate ? formatScheduleDateLabel(ownDate, labels.todayDate) : null, ownShift]
+        .filter(Boolean)
+        .join(" · "),
       secondary: other ? (isTarget ? `from ${other}` : `with ${other}`) : null,
       sentDate: request.createdAt.slice(0, 10),
       state: formatShiftRequestStatusLabel(request.status),
