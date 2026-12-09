@@ -1330,3 +1330,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** Routes that read `orgId` from the body point it at the caller's Test Sandbox before any handler runs. The settings route did so field by field (`data.job.orgId`, `data.focusArea.orgId`, three batch lists); a new nested field left off that list would have sent a sandbox write to the real organization, with nothing to catch it.
 **Suggested fix:** Rewrite every `orgId` in the parsed body in one place.
 **Resolution:** Fixed on fix/sandbox-org-rewrite (2026-12-09). `redirectBodyOrgIds` (`apps/web/src/app/api/shared/redirect-org-ids.ts`) walks the whole body and points every text `orgId` at the authorized organization; the settings, recurring, requests, schedule manage and employees manage routes use it. Splitting the large route files was left alone: it would move thousands of lines other sessions are editing, for no behavior change.
+
+### F-275 [P3] fixed - Docs called RLS the boundary for routes that bypass it, and miscounted the cron jobs
+
+**File:** `blueprint/context/coding-standards.md:168`, `ARCHITECTURE.md:113`, `blueprint/context/project-overview.md:672`
+**Found:** 2026-12-09 in an architecture review
+**Why it matters:** The standards and architecture doc said RLS is the real security boundary, but most Route Handlers use the service-role client, which bypasses RLS; a reader trusting the claim could skip the route's own permission check or `orgDb` scoping. The overview counted four daily jobs where `vercel.json` has five, and the plan, secrets and API docs named two or left one out.
+**Suggested fix:** Say where RLS applies and what guards service-role routes, and list every scheduled job.
+**Resolution:** Fixed on fix/architecture-docs-drift (2026-12-09). The standards and architecture doc name `requireOrgPermissions`, `orgDb` and its two lint rules as the boundary for service-role routes; the overview, plan, API reference, secrets and folder docs list all five daily jobs. `apps/web/AGENTS.md` still carries the old line about the proxy fallback; it is being edited in the shared checkout and is left for that change.
