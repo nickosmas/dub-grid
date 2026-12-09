@@ -118,7 +118,8 @@ import {
   buildScheduleSections,
   buildScheduleShiftGroups,
   doScheduleEntrySegmentsShareShiftAndFocusArea,
-  formatCompactScheduleDate,
+  getScheduleDateTileParts,
+  withScheduleWeekday,
   getCompactScheduleDateParts,
   getScheduleEntrySegmentTimeRange,
   getScheduleEntrySegments,
@@ -817,9 +818,16 @@ export default function ShiftDetailScreen({
   const timeRange = shiftEntry ? getScheduleEntryTimeRange(shiftEntry) : null;
   // The page's own time names both days of an overnight shift; `timeRange`
   // stays plain to compare with the times under Working with.
-  const heroTimeRange = shiftEntry
+  const entryTimeRange = shiftEntry
     ? getScheduleEntryTimeRange(shiftEntry, { namesDays: true })
     : null;
+  // Beside a tile that names the month, the time names the weekday.
+  const heroTimeRange =
+    shiftEntry &&
+    entryTimeRange &&
+    getScheduleDateTileParts(shiftEntry.date, todayDateKey).namesMonth
+      ? withScheduleWeekday(entryTimeRange, shiftEntry.date)
+      : entryTimeRange;
   // The same status line as Home's shift card, so the card reads the same here.
   const detailStatus = shiftEntry
     ? getHeroStatus({
@@ -1568,7 +1576,7 @@ export default function ShiftDetailScreen({
                   </View>
                 </View>
               </View>
-              <DetailDateTile date={shiftEntry.date} />
+              <DetailDateTile date={shiftEntry.date} todayDate={todayDateKey} />
             </View>
 
             <View style={styles.detailInfoStack}>
@@ -1828,20 +1836,24 @@ function getPickupTargetDetailLabel(
   return getAbsenceTypeLabelForEntry(absenceTypes, entry);
 }
 
-function DetailDateTile({ date }: { date: string }) {
+function DetailDateTile({ date, todayDate }: { date: string; todayDate: string }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const dateLabel = formatCompactScheduleDate(date);
-  const dateParts = getCompactScheduleDateParts(date);
+  const dateParts = getScheduleDateTileParts(date, todayDate);
 
   return (
-    <View accessibilityLabel={dateLabel} style={styles.detailDateTile}>
+    <View accessibilityLabel={dateParts.accessibilityLabel} style={styles.detailDateTile}>
       <Text fit="fixed" style={styles.detailDateWeekday}>
-        {dateParts.weekdayLabel}
+        {dateParts.topLabel}
       </Text>
       <Text fit="fixed" style={styles.detailDateDay}>
         {dateParts.dayLabel}
       </Text>
+      {dateParts.yearLabel ? (
+        <Text fit="fixed" style={styles.detailDateWeekday}>
+          {dateParts.yearLabel}
+        </Text>
+      ) : null}
     </View>
   );
 }

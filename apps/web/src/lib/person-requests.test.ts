@@ -86,6 +86,17 @@ describe("buildPersonRequestRows", () => {
     });
   });
 
+  it("names the year of a shift more than 6 months from today", () => {
+    const [near] = buildPersonRequestRows("emp", [pickupTheyTook], [], names, {
+      todayDate: "2026-12-08",
+    });
+    expect(near?.details).toBe("Mon, Oct 19 · Day Shift");
+    const [far] = buildPersonRequestRows("emp", [pickupTheyTook], [], names, {
+      todayDate: "2027-06-08",
+    });
+    expect(far?.details).toBe("Mon, Oct 19, 2026 · Day Shift");
+  });
+
   it("says you when the viewer decided it or is the other side", () => {
     const [row] = buildPersonRequestRows(
       "emp",

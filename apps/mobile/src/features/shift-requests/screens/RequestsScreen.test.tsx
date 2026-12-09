@@ -594,8 +594,9 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    // The day is the ticket's tile, with no heading above the card.
-    expect(screen.getByLabelText("Sun, Apr 19")).toHaveTextContent("SUN19");
+    // The day is the ticket's tile, with no heading above the card. Sunday is
+    // next week, so the tile names the month and the time names the weekday.
+    expect(screen.getByLabelText("Sun, Apr 19")).toHaveTextContent("APR19");
     expect(screen.queryByText("Sun, Apr 19")).not.toBeInTheDocument();
     expect(screen.getByText("Day Shift")).toBeInTheDocument();
     const mentoredJobPill = screen.getByLabelText("Job Nurse mentored assignment");
@@ -604,13 +605,13 @@ describe("RequestsScreen", () => {
     expect(mentoredJobPill).not.toHaveTextContent("(MENTORED)");
     expect(screen.queryByLabelText("Mentored assignment")).not.toBeInTheDocument();
     expect(screen.getByText(/^Skilled Nursing · \d+ needed$/)).toBeInTheDocument();
-    expect(screen.getByText("7:00 AM - 3:00 PM")).toBeInTheDocument();
-    expect(screen.getAllByText("7:00 AM - 3:00 PM")).toHaveLength(1);
+    expect(screen.getByText("Sun 7:00 AM - 3:00 PM")).toBeInTheDocument();
+    expect(screen.getAllByText("Sun 7:00 AM - 3:00 PM")).toHaveLength(1);
     const pageText = document.body.textContent ?? "";
     // Shift name, then its job pill on the same row, then the time, then the
     // focus area and how many are needed.
     expect(pageText.indexOf("Day Shift")).toBeLessThan(pageText.indexOf("Nurse"));
-    expect(pageText.indexOf("Nurse")).toBeLessThan(pageText.indexOf("7:00 AM - 3:00 PM"));
+    expect(pageText.indexOf("Nurse")).toBeLessThan(pageText.indexOf("Sun 7:00 AM - 3:00 PM"));
     expect(pageText.indexOf("7:00 AM - 3:00 PM")).toBeLessThan(pageText.indexOf("Skilled Nursing"));
     fireEvent.click(screen.getByText("Claim"));
     expect(screen.getByText("Claim this shift?")).toBeInTheDocument();

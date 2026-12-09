@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { getScheduleEntrySegmentTimeRange, getScheduleEntryTimeRange } from "./entry-accessors";
 import {
   addDaysToIsoDate,
+  formatScheduleDateLabel,
+  formatScheduleDayReference,
+  getScheduleDateTileParts,
+  getScheduleMonthHeadings,
+  withScheduleWeekday,
   formatScheduleTimeRange,
   formatLocalDateKey,
   getIsoDateInTimeZone,
@@ -272,5 +277,97 @@ describe("entry time ranges with namesDays", () => {
     expect(
       getScheduleEntrySegmentTimeRange({ startTime: "23:00", endTime: "07:00" }, "2026-12-06"),
     ).toBe("Sun 11:00 PM - Mon 7:00 AM");
+  });
+});
+
+// Tue Dec 8, 2026: this week runs Sun Dec 6 to Sat Dec 12.
+const TODAY = "2026-12-08";
+
+describe("getScheduleDateTileParts", () => {
+  it("reads weekday over day inside this week", () => {
+    expect(getScheduleDateTileParts("2026-12-12", TODAY)).toEqual({
+      topLabel: "SAT",
+      dayLabel: "12",
+      yearLabel: null,
+      namesMonth: false,
+      accessibilityLabel: "Sat, Dec 12",
+    });
+    expect(getScheduleDateTileParts("2026-12-06", TODAY).topLabel).toBe("SUN");
+  });
+
+  it("names the month outside this week, either way", () => {
+    expect(getScheduleDateTileParts("2026-12-05", TODAY)).toMatchObject({
+      topLabel: "DEC",
+      dayLabel: "5",
+      namesMonth: true,
+      yearLabel: null,
+    });
+    expect(getScheduleDateTileParts("2026-09-26", TODAY).topLabel).toBe("SEP");
+    expect(getScheduleDateTileParts("2027-01-04", TODAY)).toMatchObject({
+      topLabel: "JAN",
+      yearLabel: null,
+    });
+  });
+
+  it("adds the year only more than 6 months away", () => {
+    expect(getScheduleDateTileParts("2026-06-08", TODAY).yearLabel).toBeNull();
+    expect(getScheduleDateTileParts("2026-06-07", TODAY)).toMatchObject({
+      topLabel: "JUN",
+      yearLabel: "2026",
+      accessibilityLabel: "Sun, Jun 7, 2026",
+    });
+    expect(getScheduleDateTileParts("2025-11-14", TODAY).yearLabel).toBe("2025");
+    expect(getScheduleDateTileParts("2027-06-09", TODAY).yearLabel).toBe("2027");
+  });
+
+  it("keeps the weekday where the surface names the month, or today is unknown", () => {
+    expect(getScheduleDateTileParts("2025-11-14", TODAY, { monthShown: true })).toMatchObject({
+      topLabel: "FRI",
+      yearLabel: null,
+      namesMonth: false,
+    });
+    expect(getScheduleDateTileParts("2025-11-14", null).topLabel).toBe("FRI");
+  });
+});
+
+describe("date text", () => {
+  it("adds the year past 6 months", () => {
+    expect(formatScheduleDateLabel("2026-09-26", TODAY)).toBe("Sat, Sep 26");
+    expect(formatScheduleDateLabel("2025-11-14", TODAY)).toBe("Fri, Nov 14, 2025");
+  });
+
+  it("names a day by weekday alone only inside this week", () => {
+    expect(formatScheduleDayReference("2026-12-06", TODAY)).toBe("Sun");
+    expect(formatScheduleDayReference("2027-01-03", TODAY)).toBe("Sun, Jan 3");
+  });
+
+  it("adds the weekday to a time line unless it already names it", () => {
+    expect(withScheduleWeekday("7:00 AM - 3:30 PM", "2026-09-26")).toBe("Sat 7:00 AM - 3:30 PM");
+    expect(withScheduleWeekday("Sun 3:30 PM - Mon 12:00 AM", "2026-09-27")).toBe(
+      "Sun 3:30 PM - Mon 12:00 AM",
+    );
+  });
+});
+
+describe("getScheduleMonthHeadings", () => {
+  it("heads each month once the list leaves this week", () => {
+    expect(getScheduleMonthHeadings(["2026-12-10", "2026-12-28", "2027-01-02"], TODAY)).toEqual([
+      "December",
+      null,
+      "January",
+    ]);
+    expect(getScheduleMonthHeadings(["2027-01-02", "2027-01-09"], TODAY)).toEqual([
+      "January",
+      null,
+    ]);
+  });
+
+  it("adds no heading while every day is in this week", () => {
+    expect(getScheduleMonthHeadings(["2026-12-09", "2026-12-12"], TODAY)).toEqual([null, null]);
+    expect(getScheduleMonthHeadings(["2026-12-09"], null)).toEqual([null]);
+  });
+
+  it("names the year of a month more than 6 months away", () => {
+    expect(getScheduleMonthHeadings(["2025-11-14"], TODAY)).toEqual(["November 2025"]);
   });
 });

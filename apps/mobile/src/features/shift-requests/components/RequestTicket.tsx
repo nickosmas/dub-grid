@@ -15,7 +15,11 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import { ScheduleDateTile } from "../../schedule/components/ScheduleDateTile";
-import { formatCompactScheduleDate } from "../../schedule/lib/schedule";
+import {
+  formatScheduleWeekday,
+  getScheduleDateTileParts,
+  withScheduleWeekday,
+} from "../../schedule/lib/schedule";
 
 const AVATAR_SIZE = 24;
 
@@ -23,11 +27,12 @@ const AVATAR_SIZE = 24;
  * One shift as a ticket: its day as a tile, then the shift, the time and a
  * quiet meta line, with an optional control at the right (an open shift's
  * Claim). Inside a swap it sits on a gray panel and its tile takes the card's
- * own fill. `segments` replaces the title and time for a split shift.
+ * own fill. `segments` replaces the title and time for a split shift. When
+ * the tile names the month, the time line names the weekday.
  */
 export function RequestTicket({
   date,
-  isToday = false,
+  todayDate = null,
   label,
   title,
   chips,
@@ -38,7 +43,8 @@ export function RequestTicket({
   panel,
 }: {
   date: string | null;
-  isToday?: boolean;
+  /** Today in the organization: fills the tile on the day and decides what it names. */
+  todayDate?: string | null;
   /** Whose shift it is, when the card holds more than one person's. */
   label?: string | null;
   title: string;
@@ -53,6 +59,9 @@ export function RequestTicket({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const tileParts = date ? getScheduleDateTileParts(date, todayDate) : null;
+  const weekdayFirst = date != null && tileParts?.namesMonth === true;
+  const shownTime = time && weekdayFirst ? withScheduleWeekday(time, date) : time;
 
   return (
     <View
@@ -65,23 +74,25 @@ export function RequestTicket({
     >
       {date ? (
         <ScheduleDateTile
-          accessibilityLabel={formatCompactScheduleDate(date)}
           date={date}
           fill={panel ? "surface" : "tinted"}
-          isToday={isToday}
           size="compact"
+          todayDate={todayDate}
           todayTestID="request-ticket-today"
         />
       ) : null}
       <View style={styles.body}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
+        {segments && weekdayFirst ? (
+          <Text style={styles.time}>{formatScheduleWeekday(date)}</Text>
+        ) : null}
         {segments ?? (
           <>
             <View style={styles.titleRow}>
               <Text style={styles.title}>{title}</Text>
               {chips}
             </View>
-            {time ? <Text style={styles.time}>{time}</Text> : null}
+            {shownTime ? <Text style={styles.time}>{shownTime}</Text> : null}
           </>
         )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
