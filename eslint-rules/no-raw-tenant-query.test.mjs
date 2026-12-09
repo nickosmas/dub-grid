@@ -12,8 +12,10 @@ new RuleTester({ languageOptions: { ecmaVersion: 2024, sourceType: "module" } })
     valid: [
       'orgDb(service, orgId).table("jobs").select("id");',
       'service.from("profiles").select("id").eq("id", userId);',
-      'service.from(table).select("id");',
       'Array.from("jobs");',
+      "Array.from(rows);",
+      "Buffer.from(body);",
+      "supabase.storage.from(bucket).upload(path, file);",
     ],
     invalid: [
       {
@@ -23,6 +25,18 @@ new RuleTester({ languageOptions: { ecmaVersion: 2024, sourceType: "module" } })
       {
         code: 'auth.serviceClient.from("employees").update(row).eq("id", id);',
         errors: [{ messageId: "raw" }],
+      },
+      {
+        code: 'service.from(table).delete().eq("org_id", orgId);',
+        errors: [{ messageId: "dynamic" }],
+      },
+      {
+        code: 'auth.serviceClient.from(store.table).select("id");',
+        errors: [{ messageId: "dynamic" }],
+      },
+      {
+        code: 'service.from(`jobs`).select("id");',
+        errors: [{ messageId: "dynamic" }],
       },
     ],
   },

@@ -18,7 +18,7 @@ const organizationUpdate = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
   createRequestSupabaseClient: vi.fn(() => ({})),
-  readSessionOrgId: vi.fn(async () => ({ sessionOrgId: null })),
+  readSessionOrgId: vi.fn(async () => ({ sessionOrgId: "11111111-1111-4111-8111-111111111111" })),
   requireAuthenticatedUser: (req: NextRequest) => requireAuthenticatedUser(req),
 }));
 
