@@ -23,8 +23,9 @@ at runtime:
 
 **Optional (warn in dev, degrade gracefully):**
 
-- `CRON_SECRET` - Bearer token for the scheduled jobs: the two `apps/web/vercel.json`
-  crons (`trial-expiry`, `sandbox-cleanup`) and the `cron-expire-requests.yml` GitHub
+- `CRON_SECRET` - Bearer token for the scheduled jobs: the five `apps/web/vercel.json`
+  crons (`trial-expiry`, `sandbox-cleanup`, `return-from-away`,
+  `purge-archived-organizations`, `prune-notifications`) and the `cron-expire-requests.yml` GitHub
   Action, which reads it from the repo secret of the same name. Optional in the
   schema because local dev never runs them, but **required on the Vercel production
   project and in GitHub Actions secrets**: without it Vercel sends no `Authorization`
@@ -42,6 +43,8 @@ at runtime:
 - `RESEND_FROM_EMAIL` / `DEMO_RECIPIENT_EMAIL` - Sender address and demo-request inbox
 - `RESEND_API_KEY` - Transactional email (invites, password resets)
 - `EXPO_ACCESS_TOKEN` - Expo push notifications
+- `MOBILE_MIN_APP_VERSION` - The oldest mobile app version the API serves, like
+  `1.4.0`; older apps are told to update. Not a secret; unset serves every version
 - `STRIPE_SECRET_KEY` - Stripe billing
 - `STRIPE_WEBHOOK_SECRET` - Stripe webhook signature verification
 - `STRIPE_PRICE_ID_MONTHLY` - Monthly subscription price ID

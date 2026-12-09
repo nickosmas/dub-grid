@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:52495d385c821296d193be6eaaf5827a5ea0dcc76369e9d0c480d3aa8004e5ab",
+  "sourceDigest": "sha256:5eca01b7cc0680ffa148adea4a3e6c5d1303f61dfc6298e73fe5b5bf87dd4035",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7073,6 +7073,24 @@
       ],
       "usages": [],
       "exampleFiles": []
+    },
+    {
+      "id": "env:MOBILE_MIN_APP_VERSION",
+      "name": "MOBILE_MIN_APP_VERSION",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
     },
     {
       "id": "env:NEXT_DIST_DIR",
