@@ -11142,6 +11142,7 @@ function SchedulerContent({
                   ?.publishedRestOfDayAbsenceTypeId ??
                 null
               }
+              dayOffAbsenceTypeId={dayOffAbsenceTypeId}
               publishedRestOfDayAbsenceTimes={(() => {
                 const entry =
                   panelShiftEntry ?? shifts[`${editPanel.empId}_${formatDateKey(editPanel.date)}`];

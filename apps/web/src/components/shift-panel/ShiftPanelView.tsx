@@ -1,6 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import {
+  CalendarCheck,
+  CircleCheck,
+  CircleDashed,
+  PencilLine,
+  type LucideIcon,
+} from "lucide-react";
 import type { ShiftChange } from "@dubgrid/schedule-core";
 import { RequestDot } from "@/components/schedule-grid/badges";
 import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
@@ -31,24 +38,23 @@ const card: React.CSSProperties = {
 function StatusHeading({
   title,
   detail,
-  dotColor,
+  icon: Icon,
+  color,
 }: {
   title: string;
   detail?: ReactNode;
-  dotColor: string;
+  /** What the line is: published, approved, or not published yet. */
+  icon: LucideIcon;
+  color: string;
 }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-      <span
+      <Icon
         aria-hidden="true"
-        style={{
-          width: 8,
-          height: 8,
-          marginTop: 6,
-          borderRadius: 4,
-          background: dotColor,
-          flexShrink: 0,
-        }}
+        data-status-icon
+        size={16}
+        strokeWidth={2.25}
+        style={{ marginTop: 2, color, flexShrink: 0 }}
       />
       <div style={{ minWidth: 0 }}>
         <div
@@ -96,7 +102,8 @@ function StatusCard({ status }: { status: NonNullable<PanelViewStatus> }) {
             ? `${status.personName} sees this once you publish.`
             : undefined
         }
-        dotColor="var(--dg-color-warning-text)"
+        icon={CircleDashed}
+        color="var(--dg-color-warning-text)"
       />
       {status.kind === "changed" ? <ShiftChangeWas change={status.change} /> : null}
     </div>
@@ -123,6 +130,8 @@ export function CorrectedDayCard({
     <ChangeCard
       data={{ "data-corrected-day": true }}
       title={summary ?? detail}
+      icon={PencilLine}
+      color="var(--dg-color-info-text)"
       detail={
         rest.length > 0 ? (
           <span data-correction-notice style={{ whiteSpace: "pre-line" }}>
@@ -161,6 +170,7 @@ export function PublishedChangeCard({
       data={{ "data-published-change": true }}
       title={approvalTitle ?? publication}
       detail={approvalTitle ? publication : undefined}
+      icon={approvalTitle ? CircleCheck : CalendarCheck}
       change={change}
       notes={notes}
     />
@@ -181,7 +191,8 @@ export function RequestResultCard({
       <StatusHeading
         title={shiftName ? `${shiftName}: ${lines.title}` : lines.title}
         detail={lines.approvedLine}
-        dotColor="var(--dg-color-text-muted)"
+        icon={CircleCheck}
+        color="var(--dg-color-success-text)"
       />
     </div>
   );
@@ -191,19 +202,23 @@ function ChangeCard({
   data,
   title,
   detail,
+  icon,
+  color = "var(--dg-color-success-text)",
   change,
   notes,
 }: {
   data: Record<string, boolean>;
   title: string;
   detail?: ReactNode;
+  icon: LucideIcon;
+  color?: string;
   change: ShiftChange | null;
   notes: string[];
 }) {
   const shownChange = change && change.kind !== "none" ? change : null;
   return (
     <div {...data} style={{ ...statusCard, marginBottom: 16 }}>
-      <StatusHeading title={title} detail={detail} dotColor="var(--dg-color-text-muted)" />
+      <StatusHeading title={title} detail={detail} icon={icon} color={color} />
       {shownChange || notes.length > 0 ? (
         <div data-change-was style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {shownChange ? <ShiftChangeWas change={shownChange} /> : null}
