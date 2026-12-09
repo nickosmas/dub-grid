@@ -123,6 +123,7 @@ describe("toHomeDayTile", () => {
     head: "TUE 1",
     weekday: "TUE",
     day: "1",
+    month: null,
     dateKeys: ["2026-12-01"],
     isPast: false,
     isToday: false,

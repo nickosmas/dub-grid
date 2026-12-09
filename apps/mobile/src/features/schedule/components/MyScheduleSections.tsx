@@ -1141,6 +1141,7 @@ export function UpcomingShiftsSection({
               <View style={[styles.upcomingDateColumn, inSplit && styles.upcomingDateColumnSplit]}>
                 <WeekDayLabel
                   date={group.date}
+                  todayDate={todayDate}
                   isPast={group.date < todayDate}
                   isToday={isToday}
                   muted={inSplit && group.items.length === 0}

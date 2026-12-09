@@ -98,6 +98,14 @@ describe("formatHomeShiftTime", () => {
 });
 
 describe("buildHomeWeekRows: shifts, absences and today", () => {
+  it("names the month under the day only outside this week", () => {
+    expect(rows([]).every((row) => row.month === null)).toBe(true);
+    const later = rows([], { todayKey: "2026-11-20" });
+    expect(later.map((row) => [row.dateKeys[0], row.month])).toEqual(
+      WEEK.map((dateKey) => [dateKey, dateKey < "2026-12-01" ? "NOV" : "DEC"]),
+    );
+  });
+
   it("gives every day a row, past days and today marked", () => {
     const result = rows([shift("2026-11-29", "Day Shift", "07:00", "15:00")]);
     expect(result.map((row) => row.head)).toEqual([

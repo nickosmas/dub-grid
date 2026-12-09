@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { getCompactScheduleDateParts } from "@dubgrid/schedule-core";
+import { getScheduleWeekRowParts } from "@dubgrid/schedule-core";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileSpace, mobileTextWeighted, type MobileColors } from "../../../shared/theme/tokens";
@@ -10,16 +10,19 @@ const DAY_CIRCLE = 36;
 /**
  * A day of Home's week as Calendar labels it: the weekday small above the
  * date, today's date in the brand circle the calendars use, days gone by
- * quieter. Fixed text: it is chrome and holds its shape at any text size.
+ * quieter. Outside this week the month sits under the date, with the year
+ * past 6 months. Fixed text: it is chrome and holds its shape at any text size.
  */
 export function WeekDayLabel({
   date,
+  todayDate,
   isToday = false,
   isPast = false,
   muted = false,
   todayTestID,
 }: {
   date: string;
+  todayDate: string | null;
   isToday?: boolean;
   isPast?: boolean;
   /** A day with nothing on it, lighter than one with shifts. */
@@ -28,7 +31,7 @@ export function WeekDayLabel({
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const parts = getCompactScheduleDateParts(date);
+  const parts = getScheduleWeekRowParts(date, todayDate);
 
   return (
     <View style={styles.label} testID={isToday ? todayTestID : undefined}>
@@ -51,6 +54,11 @@ export function WeekDayLabel({
           {parts.dayLabel}
         </Text>
       </View>
+      {parts.monthLabel ? (
+        <Text fit="fixed" style={[styles.weekday, muted && styles.weekdayMuted]}>
+          {parts.monthLabel}
+        </Text>
+      ) : null}
     </View>
   );
 }

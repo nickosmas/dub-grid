@@ -5,6 +5,7 @@ import {
   formatScheduleDateLabel,
   formatScheduleDayReference,
   getScheduleDateTileParts,
+  getScheduleWeekRowParts,
   getScheduleMonthHeadings,
   withScheduleWeekday,
   formatScheduleTimeRange,
@@ -282,6 +283,38 @@ describe("entry time ranges with namesDays", () => {
 
 // Tue Dec 8, 2026: this week runs Sun Dec 6 to Sat Dec 12.
 const TODAY = "2026-12-08";
+
+describe("getScheduleWeekRowParts", () => {
+  it("keeps the weekday and names no month inside this week", () => {
+    expect(getScheduleWeekRowParts("2026-12-12", TODAY)).toEqual({
+      weekdayLabel: "SAT",
+      dayLabel: "12",
+      monthLabel: null,
+      accessibilityLabel: "Sat, Dec 12",
+    });
+  });
+
+  it("names the month under the date from the next week on", () => {
+    expect(getScheduleWeekRowParts("2026-12-13", TODAY)).toMatchObject({
+      weekdayLabel: "SUN",
+      dayLabel: "13",
+      monthLabel: "DEC",
+    });
+    expect(getScheduleWeekRowParts("2026-12-05", TODAY).monthLabel).toBe("DEC");
+  });
+
+  it("adds the year more than 6 months away", () => {
+    expect(getScheduleWeekRowParts("2027-06-09", TODAY)).toMatchObject({
+      monthLabel: "JUN 2027",
+      accessibilityLabel: "Wed, Jun 9, 2027",
+    });
+    expect(getScheduleWeekRowParts("2027-06-08", TODAY).monthLabel).toBe("JUN");
+  });
+
+  it("names no month while today is unknown", () => {
+    expect(getScheduleWeekRowParts("2027-06-09", null).monthLabel).toBeNull();
+  });
+});
 
 describe("getScheduleDateTileParts", () => {
   it("reads weekday over day inside this week", () => {

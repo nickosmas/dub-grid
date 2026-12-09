@@ -368,6 +368,21 @@ function WeekRow({
           >
             {row.day}
           </span>
+          {row.month ? (
+            <span
+              style={{
+                color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_FAINT,
+                display: "block",
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.04em",
+                lineHeight: "14px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {row.month}
+            </span>
+          ) : null}
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (

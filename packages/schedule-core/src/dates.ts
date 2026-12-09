@@ -165,6 +165,37 @@ export function getScheduleDateTileParts(
   };
 }
 
+export interface ScheduleWeekRowParts {
+  weekdayLabel: string;
+  dayLabel: string;
+  /** "DEC" outside this week, "DEC 2027" more than 6 months away, null inside it. */
+  monthLabel: string | null;
+  accessibilityLabel: string;
+}
+
+/**
+ * A day in a week's rows keeps its weekday, which a week is read by, and
+ * names its month under the date once the week isn't this one.
+ */
+export function getScheduleWeekRowParts(
+  value: string,
+  todayDate: string | null | undefined,
+): ScheduleWeekRowParts {
+  const parts = shortDateParts(value);
+  const outsideWeek = todayDate != null && !isInScheduleWeekOf(value, todayDate);
+  const month = parts.month.toUpperCase();
+  return {
+    weekdayLabel: parts.weekday.toUpperCase(),
+    dayLabel: parts.day,
+    monthLabel: outsideWeek
+      ? isScheduleDateFar(value, todayDate)
+        ? `${month} ${parts.year}`
+        : month
+      : null,
+    accessibilityLabel: formatScheduleDateLabel(value, todayDate),
+  };
+}
+
 /** "Sat, Sep 26"; "Fri, Nov 14, 2025" for a day more than 6 months from today. */
 export function formatScheduleDateLabel(
   value: string,

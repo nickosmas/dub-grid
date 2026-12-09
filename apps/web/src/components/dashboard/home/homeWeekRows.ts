@@ -1,5 +1,5 @@
 import type { ShiftRequestResultKind, ShiftRequestResultLines } from "@dubgrid/domain";
-import { formatScheduleTimeValue } from "@dubgrid/schedule-core";
+import { formatScheduleTimeValue, getScheduleWeekRowParts } from "@dubgrid/schedule-core";
 import type { ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 
 export type HomeWeekRowTone = "green" | "amber" | "red" | "slate" | "white";
@@ -34,6 +34,8 @@ export interface HomeWeekRow {
   weekday: string;
   /** "1", drawn large. */
   day: string;
+  /** "DEC" under the day outside this week, "DEC 2027" past 6 months; null inside it. */
+  month: string | null;
   dateKeys: string[];
   isPast: boolean;
   isToday: boolean;
@@ -142,9 +144,12 @@ function dayHead(dateKey: string): string {
   return `${DAY_ABBR[date.getUTCDay()]} ${date.getUTCDate()}`;
 }
 
-function dayParts(dateKey: string): { weekday: string; day: string } {
-  const date = utcDate(dateKey);
-  return { weekday: DAY_ABBR[date.getUTCDay()], day: String(date.getUTCDate()) };
+function dayParts(
+  dateKey: string,
+  todayKey: string,
+): { weekday: string; day: string; month: string | null } {
+  const parts = getScheduleWeekRowParts(dateKey, todayKey);
+  return { weekday: parts.weekdayLabel, day: parts.dayLabel, month: parts.monthLabel };
 }
 
 function untilLabel(dateKey: string): string {
@@ -316,7 +321,7 @@ function buildDayRow(day: DayFacts, input: HomeWeekRowsInput): HomeWeekRow {
   return {
     key: dateKey,
     head: dayHead(dateKey),
-    ...dayParts(dateKey),
+    ...dayParts(dateKey, input.todayKey),
     dateKeys: [dateKey],
     isPast: dateKey < input.todayKey,
     isToday: dateKey === input.todayKey,
@@ -341,7 +346,7 @@ function spanRow(
   return {
     key: `${kind}:${first}`,
     head: dateKeys.length > 1 ? `${dayHead(first)} - ${dayHead(last)}` : dayHead(first),
-    ...dayParts(first),
+    ...dayParts(first, todayKey),
     dateKeys,
     isPast: last < todayKey,
     isToday: dateKeys.includes(todayKey),
