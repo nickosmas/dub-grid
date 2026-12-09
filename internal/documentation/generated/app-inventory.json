@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1c563123d294256c7dffcb392f8745814d56e51f3914bb4df4960785dc31e49b",
+  "sourceDigest": "sha256:52495d385c821296d193be6eaaf5827a5ea0dcc76369e9d0c480d3aa8004e5ab",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5763,6 +5763,16 @@
       "sha256": "0e2375c2c034ca4e87b15ffd1f38c1b973106b636a2a3d622a898dee4040931c",
       "source": {
         "path": "supabase/migrations/167_smaller_data_costs.sql"
+      }
+    },
+    {
+      "id": "migration:168_atomic_settings_saves.sql",
+      "version": "168",
+      "name": "atomic_settings_saves",
+      "file": "168_atomic_settings_saves.sql",
+      "sha256": "e5b8320915948057a4f8f9eacdaad0d5f07b08c54cb0441f41f04e15ce7bebe3",
+      "source": {
+        "path": "supabase/migrations/168_atomic_settings_saves.sql"
       }
     }
   ],

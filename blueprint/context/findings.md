@@ -1315,6 +1315,14 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Refuse a missing claim for anyone but a Gridmaster, except where the request was redirected to the caller's Test Sandbox.
 **Resolution:** Fixed on fix/tenant-scoping-gaps (2026-12-09). The check is `sessionOrgId !== orgId`. Organization switching (`/api/auth/organizations`) and onboarding don't rely on a missing claim. `permissions.test.ts` covers a session and an actor with no claim; three route tests' fixtures now sign in with a session organization. The full web suite passed (8,747 tests).
 
+### F-272 [P2] fixed - Settings saves that write more than once could stop half-applied
+
+**File:** `apps/web/src/app/api/settings/config/route.ts` (`replaceCoverageRequirements`, `removeFocusAreaRow`, `saveJobRow`, and the certification, role and department list saves)
+**Found:** 2026-12-09 in an architecture review
+**Why it matters:** Each save ran as separate statements with no transaction. Replacing a coverage option deleted its rows before inserting the new ones, so a refused insert left the option with no requirements, which the Staffing check and Auto-build read. A new job's overrides were written after the job, so a failure there followed by a retry created the job twice. Archiving a focus area took three writes, and a list save deleted, archived, updated and inserted one statement at a time.
+**Suggested fix:** Move each multi-write save into one database function so it applies whole or not at all.
+**Resolution:** Fixed on fix/settings-saves-atomic (2026-12-09). Migration 168 adds `replace_coverage_requirements`, `archive_focus_area`, `save_job_definition` and `save_named_settings`, granted to the server role alone and refusing any other caller. The route plans a list save (`planNamedSettingsSave`) and sends it in one call; the restore-by-name of an archived row moved into the function. The live test proves a refused row keeps the old coverage, a refused override creates no job, and a refused list insert leaves the archive and updates undone; route and helper tests cover the calls.
+
 ### F-277 [P3] fixed - Web and mobile built the dashboard activity feed separately, and drifted
 
 **File:** `apps/web/src/lib/dashboard-stats.ts:634`, `packages/mobile-api-core/src/dashboard.ts:542`
