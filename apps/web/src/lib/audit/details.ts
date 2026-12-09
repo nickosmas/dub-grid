@@ -15,6 +15,25 @@
 export interface DetailItem {
   label: string;
   value: string;
+  /** Set on a change, so a view can draw Before and After apart. */
+  before?: string;
+  after?: string;
+}
+
+/**
+ * One field's change, or nothing when both sides read the same: a row that
+ * says "Oct 12 → Oct 12" tells the reader nothing.
+ */
+export function fieldChange(
+  label: string,
+  before: string | null | undefined,
+  after: string | null | undefined,
+  empty = "None",
+): DetailItem[] {
+  const from = before?.trim() || empty;
+  const to = after?.trim() || empty;
+  if (from === to) return [];
+  return [{ label, value: `${from} → ${to}`, before: from, after: to }];
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

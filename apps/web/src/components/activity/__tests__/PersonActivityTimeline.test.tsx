@@ -49,7 +49,7 @@ describe("PersonActivityTimeline", () => {
     renderTimeline({ startDate: "2026-10-18", endDate: "2026-10-31", phrase: "this pay period" });
 
     expect(screen.queryByRole("button", { name: "Go to previous period" })).toBeNull();
-    expect(screen.getAllByText("this pay period").length).toBeGreaterThan(0);
+    expect(screen.getByText(/1 event this pay period/)).toBeInTheDocument();
     // Only October's change is inside the range, so one row names its author.
     expect(within(screen.getByRole("table")).getAllByText("Alex Admin")).toHaveLength(1);
   });

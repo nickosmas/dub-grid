@@ -4,10 +4,12 @@ import {
   flattenActivityItems,
   groupActivityEntries,
   isActivityGroup,
+  MAX_SYSTEM_RUN,
   splitActivityRuns,
   summarizeActivityGroup,
   toActivityGroup,
 } from "./grouping";
+import { withoutAutomatic } from "./activity-view";
 
 interface Entry {
   id: number;
@@ -105,8 +107,8 @@ describe("summarizeActivityGroup", () => {
     ]);
 
     const summary = summarizeActivityGroup(group, () => "unused");
-    expect(summary.headline).toBe("Edited the draft for Nov 2 - Nov 15, 2026");
-    expect(summary.counts).toEqual(["4 shifts", "3 people", "2 added", "1 changed", "1 removed"]);
+    expect(summary.headline).toBe("Changed shifts for 3 people on Nov 2 - Nov 15");
+    expect(summary.counts).toEqual(["4 days", "3 people", "2 added", "1 changed", "1 removed"]);
     expect(summary.affected).toBe("3 people");
   });
 
@@ -131,7 +133,7 @@ describe("summarizeActivityGroup", () => {
 
     const summary = summarizeActivityGroup(group, () => "unused");
     expect(summary.affected).toBe("Ana Torres");
-    expect(summary.counts).toEqual(["3 shifts", "3 added"]);
+    expect(summary.counts).toEqual(["3 days", "3 added"]);
   });
 });
 
@@ -172,5 +174,47 @@ describe("collectGroupedPage", () => {
       rows,
       nextOffset: null,
     });
+  });
+});
+
+describe("automatic runs", () => {
+  const sync = (index: number, minutesAgo: number) => ({
+    id: `sync-${index}`,
+    action: index % 2 ? "employee.email_synced" : "employee.email_sync_blocked",
+    actorId: null,
+    orgId: "org-1",
+    createdAt: new Date(Date.parse("2026-12-09T20:00:00Z") - minutesAgo * 60_000).toISOString(),
+    targetLabel: `person-${index % 3}`,
+  });
+
+  it("groups alternating sync actions an hour apart as one run, read as the job", () => {
+    const rows = [0, 1, 2, 3].map((index) => sync(index, index * 60));
+    const items = groupActivityEntries(rows);
+    expect(items).toHaveLength(1);
+    const [group] = items;
+    if (!isActivityGroup(group)) throw new Error("expected a group");
+    expect(summarizeActivityGroup(group, () => "row").headline).toBe(
+      "Matched staff emails to their sign-in emails for 3 people",
+    );
+  });
+
+  it("starts a new run past the cap, so pagination stays bounded", () => {
+    const rows = Array.from({ length: MAX_SYSTEM_RUN + 5 }, (_, index) => sync(index, index));
+    expect(splitActivityRuns(rows).map((run) => run.length)).toEqual([MAX_SYSTEM_RUN, 5]);
+  });
+
+  it("drops automatic rows and runs when they are hidden", () => {
+    const person = {
+      id: "p",
+      action: "role.changed",
+      actorId: "a",
+      orgId: "org-1",
+      createdAt: "2026-12-09T20:00:00Z",
+    };
+    const items = groupActivityEntries([
+      person,
+      ...[0, 1, 2].map((index) => sync(index, index + 1)),
+    ]);
+    expect(withoutAutomatic(items)).toEqual([person]);
   });
 });

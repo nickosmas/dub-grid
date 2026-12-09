@@ -181,12 +181,22 @@ function describeShift(
   const all = marks.all;
   const titleParts: ShiftChangeTextPart[] = [];
   const titleSeparators = new Set<number>();
+  // A job named like its shift ("Night Shift · Night Shift") is said once,
+  // unless the job itself is what changed.
+  const jobRepeatsShift =
+    !!item.shiftName &&
+    !marks.job &&
+    item.shiftName.trim().toLowerCase() === item.jobName.trim().toLowerCase();
   if (item.shiftName) {
     titleParts.push(part(withArchived(item.shiftName, item.shiftArchived), all || marks.shift));
-    titleSeparators.add(titleParts.length);
-    titleParts.push({ text: SEPARATOR });
+    if (!jobRepeatsShift) {
+      titleSeparators.add(titleParts.length);
+      titleParts.push({ text: SEPARATOR });
+    }
   }
-  titleParts.push(part(withArchived(item.jobName, item.jobArchived), all || marks.job));
+  if (!jobRepeatsShift) {
+    titleParts.push(part(withArchived(item.jobName, item.jobArchived), all || marks.job));
+  }
 
   const minutes = shiftChangeItemMinutes(item, { date, timeZone });
   const detailParts: ShiftChangeTextPart[] = [];

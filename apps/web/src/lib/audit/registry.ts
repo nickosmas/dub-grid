@@ -15,6 +15,7 @@
 import {
   AuditDetails,
   type DetailItem,
+  fieldChange,
   formatDateRange,
   formatMinorUnits,
   formatScalar,
@@ -64,6 +65,20 @@ export interface AuditContext {
   orgName: string | null;
   resourceId: string | null;
   resourceType: string;
+  /**
+   * Who the row's person is to the reader: the page they are reading
+   * (their own staff page), the reader themself, or neither.
+   */
+  subject?: "page" | "viewer" | null;
+  /** When the row was written, so dates in that year can drop the year. */
+  createdAt?: string | null;
+  /** A schedule note's type and the shift it sits on, resolved server side. */
+  noteLabel?: { note: string | null; shift: string | null } | null;
+  /** A schedule edit's recorded sides, so the headline can say what happened. */
+  shiftChange?: {
+    before: { items: Array<{ kind: string }> };
+    after: { items: Array<{ kind: string }> };
+  } | null;
 }
 
 export interface AuditActionSpec {
@@ -77,6 +92,11 @@ export interface AuditActionSpec {
    * which is the right answer whenever the payload is plain key/values.
    */
   details?: (d: AuditDetails, ctx: AuditContext) => DetailItem[];
+  /**
+   * Where the change lives, named above its Setting | Before | After table
+   * and as the table row's short line ("Settings › Schedule Display").
+   */
+  section?: (d: AuditDetails, ctx: AuditContext) => string | null;
   /**
    * Detail keys the headline already spells out, so the flattener doesn't
    * repeat them underneath. Only consulted when `details` is absent — a spec
@@ -123,9 +143,45 @@ const EMPTY_CONTEXT: AuditContext = {
 
 // ── Shared phrase helpers ────────────────────────────────────────────────────
 
-/** "Sarah Chen" when we resolved a name, otherwise a neutral noun. */
-function who(d: AuditDetails, ctx: AuditContext, fallback: string): string {
+/**
+ * "Sarah Chen" when we resolved a name, otherwise a neutral noun. On the
+ * person's own page the page already names them, so the name is left out
+ * (or `pageForm` stands in); the reader is "you".
+ */
+function who(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = ""): string {
+  if (ctx.subject === "page") return pageForm;
+  if (ctx.subject === "viewer") return "you";
   return d.personName() ?? ctx.targetLabel ?? ctx.targetEmail ?? fallback;
+}
+
+/** "Sarah Chen's ", "your ", or `pageForm` on their own page. */
+function whose(d: AuditDetails, ctx: AuditContext, fallback: string, pageForm = ""): string {
+  if (ctx.subject === "page") return pageForm;
+  if (ctx.subject === "viewer") return "your ";
+  return `${who(d, ctx, fallback)}'s `;
+}
+
+/**
+ * Tidies a headline built from optional parts: one space between words, none
+ * before punctuation, and a capital first letter once a leading name drops.
+ */
+/** A period in a headline, without the year when it is the year it happened. */
+function headlineRange(ctx: AuditContext, start: string, end: string): string {
+  const range = formatDateRange(start, end);
+  const year = ctx.createdAt?.slice(0, 4);
+  return year && start.startsWith(year) && end.startsWith(year)
+    ? range.replace(`, ${year}`, "")
+    : range;
+}
+
+export function tidyHeadline(text: string): string {
+  const tidy = text
+    .replace(/\s+/g, " ")
+    .replace(/ ([,.:;])/g, "$1")
+    .trim();
+  // An email address keeps its own case.
+  if (/^\S+@/.test(tidy)) return tidy;
+  return tidy.charAt(0).toUpperCase() + tidy.slice(1);
 }
 
 /** The name a config record was saved under, quoted, or a neutral noun. */
@@ -147,8 +203,8 @@ function describeScheduleCell(d: AuditDetails): string | null {
   if (!input) return null;
   const kind = typeof input.kind === "string" ? input.kind : null;
 
-  if (kind === "deleted") return "Cleared";
-  if (kind === "absence") return "Absence";
+  if (kind === "deleted") return "Nothing";
+  if (kind === "absence") return "An absence";
   if (kind !== "worked") return null;
 
   const segments = Array.isArray(input.segments) ? input.segments : [];
@@ -156,9 +212,7 @@ function describeScheduleCell(d: AuditDetails): string | null {
   const end = typeof input.customEndTime === "string" ? input.customEndTime : null;
 
   const parts: string[] = [];
-  parts.push(
-    segments.length > 1 ? `Working, ${pluralize(segments.length, "assignment")}` : "Working",
-  );
+  parts.push(pluralize(Math.max(segments.length, 1), "shift"));
   if (start && end) parts.push(`${formatClockTime(start)} - ${formatClockTime(end)}`);
   // A worked cell's absence type is the absence beside its shifts (items 45
   // and 50), with the time it covers once that is stored.
@@ -187,16 +241,21 @@ function formatClockTime(value: string): string {
 }
 
 /** The date half of a "<empId>:<date>" or "<empId>_<date>" resource id. */
-function dateFromResourceId(ctx: AuditContext): string | null {
-  if (!ctx.resourceId) return null;
-  const match = /(\d{4}-\d{2}-\d{2})/.exec(ctx.resourceId);
+function dateFromResourceId(
+  ctx: AuditContext,
+  value: string | null = ctx.resourceId,
+): string | null {
+  if (!value) return null;
+  const match = /(\d{4}-\d{2}-\d{2})/.exec(value);
   if (!match) return null;
   const date = new Date(`${match[1]}T00:00:00`);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, {
+  // A date in the year the row was written in needs no year.
+  const sameYear = ctx.createdAt?.startsWith(match[1].slice(0, 4)) ?? false;
+  return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
   });
 }
 
@@ -212,6 +271,76 @@ function openShiftRows(d: AuditDetails): Array<{ label: string; value: string }>
 function onDate(ctx: AuditContext): string {
   const date = dateFromResourceId(ctx);
   return date ? ` on ${date}` : "";
+}
+
+/** Label and value rows, skipping any value that is empty. */
+export function factRows(pairs: Array<[string, string | null | undefined]>): DetailItem[] {
+  return pairs
+    .filter(
+      (pair): pair is [string, string] => typeof pair[1] === "string" && pair[1].trim() !== "",
+    )
+    .map(([label, value]) => ({ label, value }));
+}
+
+const IMPERSONATION_END: Record<string, string> = {
+  manual: "By the Gridmaster",
+  navigation: "By leaving the organization",
+  expired: "When the session timed out",
+  escape: "By pressing Escape",
+};
+
+type CellRecord = Record<string, unknown> | null;
+
+/** "shift", "shifts" or "absence", by what a stored cell held. */
+function cellNoun(cell: CellRecord): string {
+  if (!cell) return "shift";
+  if (cell.kind === "absence") return "absence";
+  const segments = Array.isArray(cell.segments) ? cell.segments.length : 0;
+  return segments > 1 ? "shifts" : "shift";
+}
+
+function sideNoun(items: Array<{ kind: string }>): string {
+  if (items.length > 1) return "shifts";
+  return items[0]?.kind === "absence" ? "absence" : "shift";
+}
+
+/**
+ * A schedule edit reads as what happened to the day: Added when it had
+ * nothing, Removed when nothing is left, Changed otherwise. The action name
+ * is only the fallback for rows saved before the earlier version was kept.
+ */
+function shiftHeadline(d: AuditDetails, ctx: AuditContext, fallbackVerb: string): string {
+  const change = ctx.shiftChange;
+  let verb = fallbackVerb;
+  let noun: string;
+  if (change && (change.before.items.length || change.after.items.length)) {
+    const before = change.before.items;
+    const after = change.after.items;
+    verb = before.length === 0 ? "Added" : after.length === 0 ? "Removed" : "Changed";
+    noun =
+      verb === "Changed"
+        ? before.length > 1 || after.length > 1
+          ? "shifts"
+          : "shift"
+        : sideNoun(verb === "Added" ? after : before);
+  } else {
+    noun = cellNoun(fallbackVerb === "Removed" ? d.record("before") : d.record("input"));
+  }
+  const pageForm =
+    noun === "shifts" ? "" : verb === "Added" ? (noun === "absence" ? "an " : "a ") : "the ";
+  return `${verb} ${whose(d, ctx, "a team member", pageForm)}${noun}${onDate(ctx)}`;
+}
+
+function noteRows(d: AuditDetails, ctx: AuditContext): DetailItem[] {
+  const status = d.text("status", "existingStatus");
+  return factRows([
+    ["Note", ctx.noteLabel?.note],
+    ["Shift", ctx.noteLabel?.shift],
+    [
+      "Staff see it",
+      status === "draft" ? "After the next publish" : status === "published" ? "Now" : null,
+    ],
+  ]);
 }
 
 /**
@@ -248,17 +377,15 @@ function fieldDiffRows(d: AuditDetails): DetailItem[] {
   const from = d.record("from") ?? {};
   const to = d.record("to") ?? {};
 
-  return changedFields.map((field) => {
-    // Employee reference fields are deliberately stored as readable lists
-    // (roles, departments, focus areas), not scalar ids.
-    const before = formatValue(field, from[field]);
-    const after = formatValue(field, to[field]);
-    const label = friendlyLabel(field);
-    if (before && after) return { label, value: `${before} → ${after}` };
-    if (after) return { label, value: `Set to ${after}` };
-    if (before) return { label, value: `Cleared (was ${before})` };
-    return { label, value: "Updated" };
-  });
+  // Employee reference fields are deliberately stored as readable lists
+  // (roles, departments, focus areas), not scalar ids.
+  return changedFields.flatMap((field) =>
+    fieldChange(
+      friendlyLabel(field),
+      formatValue(field, from[field]),
+      formatValue(field, to[field]),
+    ),
+  );
 }
 
 /** Rows from the `{ field, label, from, to }` change array. */
@@ -267,12 +394,11 @@ function changeRows(d: AuditDetails): DetailItem[] {
     const label = change.label?.trim() || friendlyLabel(change.field);
     const permissionRows = permissionChangeRows(label, change.from, change.to);
     if (permissionRows) return permissionRows;
-    const before = formatScalar(change.field, change.from);
-    const after = formatScalar(change.field, change.to);
-    if (before && after) return [{ label, value: `${before} → ${after}` }];
-    if (after) return [{ label, value: `Set to ${after}` }];
-    if (before) return [{ label, value: `Cleared (was ${before})` }];
-    return [{ label, value: "Updated" }];
+    return fieldChange(
+      label,
+      formatScalar(change.field, change.from),
+      formatScalar(change.field, change.to),
+    );
   });
 }
 
@@ -334,6 +460,224 @@ function draftSummaryRows(d: AuditDetails, key = "summary"): DetailItem[] {
   return rows;
 }
 
+// ── Detail helpers for status, dates and plans ──────────────────────────────
+
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  inactive: "Away",
+  removed: "Offboarded",
+  suspended: "Suspended",
+};
+
+function statusName(value: string | null): string | null {
+  return value ? (STATUS_LABELS[value] ?? null) : null;
+}
+
+/** Status Before and After, from the `fromStatus`/`toStatus` pair. */
+function statusFields(d: AuditDetails, fallbackTo?: string): DetailItem[] {
+  return fieldChange(
+    "Status",
+    statusName(d.text("fromStatus")),
+    statusName(d.text("toStatus")) ?? fallbackTo,
+  );
+}
+
+/** A dated field that went from one date (or none) to another. */
+function dateChange(
+  d: AuditDetails,
+  label: string,
+  fromKey: string | null,
+  toKey: string | null,
+  empty = "None",
+): DetailItem[] {
+  return fieldChange(label, fromKey ? d.date(fromKey) : null, toKey ? d.date(toKey) : null, empty);
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function weekdayName(day: number | null): string | null {
+  return day !== null && day >= 0 && day < 7 ? `Every ${WEEKDAYS[day]}` : null;
+}
+
+const PREFERENCE_MODES: Record<string, string> = {
+  only: "Only these",
+  prefer: "Preferred",
+  preferred: "Preferred",
+  avoid: "Avoid these",
+};
+
+type SettingFormat = "text" | "onOff" | "shown" | "date" | "displayMode" | "openShifts";
+
+/** Each organization setting by its Settings page, name and value words. */
+const ORG_SETTINGS: Record<
+  string,
+  { section: string | null; label: string; format: SettingFormat }
+> = {
+  name: { section: "Organization Details", label: "Organization name", format: "text" },
+  phone: { section: "Organization Details", label: "Phone", format: "text" },
+  addressLine1: { section: "Organization Details", label: "Address line 1", format: "text" },
+  addressLine2: { section: "Organization Details", label: "Address line 2", format: "text" },
+  addressCity: { section: "Organization Details", label: "City", format: "text" },
+  addressState: { section: "Organization Details", label: "State / province", format: "text" },
+  addressPostalCode: { section: "Organization Details", label: "Postal code", format: "text" },
+  addressCountry: { section: "Organization Details", label: "Country", format: "text" },
+  timezone: { section: "Organization Details", label: "Time zone", format: "text" },
+  focusAreaLabel: { section: "Labels", label: "Schedule areas label", format: "text" },
+  certificationLabel: { section: "Labels", label: "Certifications label", format: "text" },
+  roleLabel: { section: "Labels", label: "Roles label", format: "text" },
+  departmentLabel: { section: "Labels", label: "Departments label", format: "text" },
+  shiftDisplayMode: { section: "Schedule Display", label: "Shift names", format: "displayMode" },
+  showShiftDetailHoverCards: {
+    section: "Schedule Display",
+    label: "Shift detail hover cards",
+    format: "onOff",
+  },
+  useCompactRoleCertificationLabels: {
+    section: "Schedule Display",
+    label: "Compact role and certification labels",
+    format: "onOff",
+  },
+  staffSeeShiftChanges: {
+    section: "Schedule Display",
+    label: "Staff see what changed",
+    format: "shown",
+  },
+  staffSeePublisher: {
+    section: "Schedule Display",
+    label: "Staff see who published",
+    format: "shown",
+  },
+  staffSeeAbsenceNames: {
+    section: "Schedule Display",
+    label: "Staff see absence names",
+    format: "shown",
+  },
+  enforceConflictPrevention: {
+    section: "Schedule Rules",
+    label: "Conflict prevention",
+    format: "onOff",
+  },
+  openShiftVisibility: {
+    section: "Schedule Rules",
+    label: "Open shifts shown to staff",
+    format: "openShifts",
+  },
+  payPeriodStartDate: { section: "Schedule Rules", label: "Pay period start date", format: "date" },
+  defaultShiftEnabled: { section: "Jobs", label: "Shift-only assignments", format: "onOff" },
+  dataRetentionDays: { section: null, label: "Data retention", format: "text" },
+};
+
+const COVERAGE_RULES: Record<string, (value: unknown) => string | null> = {
+  overtimeThresholdHours: (value) => (typeof value === "number" ? pluralize(value, "hour") : null),
+  mentoredCoverageCreditPercent: (value) => (typeof value === "number" ? `${value}%` : null),
+};
+const COVERAGE_RULE_LABELS: Record<string, string> = {
+  overtimeThresholdHours: "Overtime after",
+  mentoredCoverageCreditPercent: "Mentored staff count as",
+  dayOffAbsenceTypeId: "Day off absence",
+};
+
+function settingValue(format: SettingFormat, value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  switch (format) {
+    case "onOff":
+      return value ? "On" : "Off";
+    case "shown":
+      return value ? "Shown" : "Hidden";
+    case "date":
+      return typeof value === "string" ? formatShortDate(value) : null;
+    case "displayMode":
+      return value === "code" ? "Short codes" : value === "name" ? "Full names" : null;
+    case "openShifts":
+      return value === "hidden"
+        ? "Never"
+        : value === "matched"
+          ? "When it fits their availability"
+          : value === "always"
+            ? "Always"
+            : null;
+    default:
+      return typeof value === "string" || typeof value === "number" ? String(value) : null;
+  }
+}
+
+/** Each changed setting as Setting | Before | After, coverage rules one per rule. */
+function settingRows(d: AuditDetails): DetailItem[] {
+  return d.changes().flatMap((change) => {
+    if (change.field === "coverageRuleConfig") {
+      const from = (change.from ?? {}) as Record<string, unknown>;
+      const to = (change.to ?? {}) as Record<string, unknown>;
+      return [...new Set([...Object.keys(from), ...Object.keys(to)])].flatMap((key) => {
+        const label = COVERAGE_RULE_LABELS[key];
+        if (!label) return [];
+        if (key === "dayOffAbsenceTypeId") {
+          const set = (value: unknown) => (value == null ? "None" : "Chosen");
+          return from[key] === to[key] ? [] : fieldChange(label, set(from[key]), set(to[key]));
+        }
+        return fieldChange(label, COVERAGE_RULES[key](from[key]), COVERAGE_RULES[key](to[key]));
+      });
+    }
+    const setting = ORG_SETTINGS[change.field];
+    if (!setting) {
+      return fieldChange(
+        change.label?.trim() || friendlyLabel(change.field),
+        formatScalar(change.field, change.from),
+        formatScalar(change.field, change.to),
+      );
+    }
+    return fieldChange(
+      setting.label,
+      settingValue(setting.format, change.from),
+      settingValue(setting.format, change.to),
+      "Not set",
+    );
+  });
+}
+
+function settingSections(d: AuditDetails): string[] {
+  return [
+    ...new Set(
+      d
+        .changes()
+        .map((change) =>
+          change.field === "coverageRuleConfig"
+            ? "Schedule Rules"
+            : (ORG_SETTINGS[change.field]?.section ?? null),
+        )
+        .filter((section): section is string => Boolean(section)),
+    ),
+  ];
+}
+
+function settingsHeadline(d: AuditDetails): string {
+  const rows = settingRows(d);
+  const sections = settingSections(d);
+  if (rows.length === 1) {
+    const [row] = rows;
+    const label = row.label.charAt(0).toLowerCase() + row.label.slice(1);
+    if (row.after === "On") return `Turned on ${label}`;
+    if (row.after === "Off") return `Turned off ${label}`;
+    return `Changed ${label}`;
+  }
+  if (sections.length === 1)
+    return `Changed ${pluralize(rows.length, "setting")} in ${sections[0]}`;
+  return "Updated the organization settings";
+}
+
+const ACCOUNT_DELETION_REASONS: Record<string, string> = {
+  super_admin_deleted: "A Super Admin deleted it",
+  self_deleted: "They deleted it themselves",
+  user_requested: "They asked for it to be deleted",
+  gridmaster_deleted: "DubGrid support deleted it",
+};
+
+const EMPLOYEE_SOURCES: Record<string, string> = {
+  import: "A spreadsheet import",
+  csv: "A spreadsheet import",
+  manual: "Added by hand",
+  invitation: "An invitation",
+};
+
 // ── Config-record specs ──────────────────────────────────────────────────────
 
 /**
@@ -352,21 +696,25 @@ function configRecordSpecs(
       category,
       severity: "update",
       headline: (d) => `Saved ${named(d, noun)}`,
+      details: (d) => changeRows(d),
     },
     [`${prefix}.archived`]: {
       category,
       severity: "delete",
       headline: (d) => `Removed ${named(d, noun)}`,
+      details: () => [],
     },
     [`${prefix}.deleted`]: {
       category,
       severity: "delete",
       headline: (d) => `Deleted ${named(d, noun)}`,
+      details: () => [],
     },
     [`${prefix}.restored`]: {
       category,
       severity: "create",
       headline: (d) => `Restored ${named(d, noun)}`,
+      details: () => [],
     },
   };
 }
@@ -410,24 +758,24 @@ function subscriptionRows(d: AuditDetails): DetailItem[] {
   const seats = d.number("quantity");
   const previousSeats = d.number("previous_quantity");
   if (seats !== null) {
-    rows.push({
-      label: "Seats",
-      value:
-        previousSeats !== null && previousSeats !== seats
-          ? `${previousSeats} -> ${seats}`
-          : String(seats),
-    });
+    rows.push(
+      ...(previousSeats !== null && previousSeats !== seats
+        ? fieldChange("Seats", String(previousSeats), String(seats))
+        : [{ label: "Seats", value: String(seats) }]),
+    );
   }
   const status = d.text("status");
   const previousStatus = d.text("previous_status");
   if (status) {
-    rows.push({
-      label: "Status",
-      value:
-        previousStatus && previousStatus !== status
-          ? `${formatBillingStatusLabel(previousStatus)} -> ${formatBillingStatusLabel(status)}`
-          : formatBillingStatusLabel(status),
-    });
+    rows.push(
+      ...(previousStatus && previousStatus !== status
+        ? fieldChange(
+            "Status",
+            formatBillingStatusLabel(previousStatus),
+            formatBillingStatusLabel(status),
+          )
+        : [{ label: "Status", value: formatBillingStatusLabel(status) }]),
+    );
   }
   const renewsOn = d.text("current_period_end");
   if (renewsOn) rows.push({ label: "Current period ends", value: formatShortDate(renewsOn) });
@@ -443,12 +791,13 @@ function amountRows(d: AuditDetails, key: string): DetailItem[] {
 }
 
 function trialEndRows(d: AuditDetails): DetailItem[] {
-  const rows: DetailItem[] = [];
   const before = d.text("previous_trial_ends_at");
   const after = d.text("trial_ends_at");
-  if (before) rows.push({ label: "Previous end", value: formatShortDate(before) });
-  if (after) rows.push({ label: "New end", value: formatShortDate(after) });
-  return rows;
+  return fieldChange(
+    "Trial ends",
+    before ? formatShortDate(before) : null,
+    after ? formatShortDate(after) : null,
+  );
 }
 
 const POLICY_LABELS: Record<string, string> = {
@@ -467,10 +816,13 @@ function policyRows(previous: unknown, next: unknown): DetailItem[] {
   const before = (previous ?? {}) as Record<string, unknown>;
   return Object.entries(next as Record<string, unknown>)
     .filter(([key, value]) => before[key] !== value)
-    .map(([key, value]) => ({
-      label: POLICY_LABELS[key] ?? key,
-      value: `${policyValue(before[key])} → ${policyValue(value)}`,
-    }));
+    .flatMap(([key, value]) =>
+      fieldChange(
+        POLICY_LABELS[key] ?? friendlyLabel(key),
+        policyValue(before[key]),
+        policyValue(value),
+      ),
+    );
 }
 
 export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
@@ -478,23 +830,34 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "employee.created": {
     category: "people",
     severity: "create",
-    headline: (d, ctx) => `Added ${who(d, ctx, "a new team member")}`,
+    headline: (d, ctx) => `Added ${who(d, ctx, "a new team member", "to the team")}`,
+    details: (d) =>
+      factRows([
+        ["First day", d.date("firstDay")],
+        ["Added from", EMPLOYEE_SOURCES[d.text("source") ?? ""] ?? null],
+      ]),
   },
   "employee.updated": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Updated ${who(d, ctx, "a team member")}'s details`,
+    headline: (d, ctx) => `Updated ${whose(d, ctx, "a team member")}details`,
     details: (d) => fieldDiffRows(d),
   },
   "employee.deactivated": {
     category: "people",
     severity: "delete",
     headline: (d, ctx) => {
-      const note = d.text("note");
       const until = d.date("awayUntil");
-      return `Marked ${who(d, ctx, "a team member")} away${until ? ` until ${until}` : ""}${note ? `: ${note}` : ""}`;
+      return `Marked ${who(d, ctx, "a team member")} away${until ? ` until ${until}` : ""}`;
     },
-    suppressKeys: ["note", "awayUntil", "awayAbsenceTypeId", "plannedFrom"],
+    details: (d) => [
+      ...statusFields(d, "Away"),
+      ...dateChange(d, "Back on", null, "awayUntil", "No return date"),
+      ...factRows([
+        ["Starting", d.date("plannedFrom")],
+        ["Reason", d.text("note")],
+      ]),
+    ],
   },
   "employee.return_date_changed": {
     category: "people",
@@ -502,13 +865,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => {
       const until = d.date("toAwayUntil");
       if (until && until === d.date("fromAwayUntil")) {
-        return `Changed the absence on ${who(d, ctx, "a team member")}'s away days`;
+        return `Changed the absence on ${whose(d, ctx, "a team member")}away days`;
       }
       return until
         ? `Set ${who(d, ctx, "a team member")} to return ${until}`
-        : `Cleared ${who(d, ctx, "a team member")}'s return date`;
+        : `Cleared ${whose(d, ctx, "a team member")}return date`;
     },
-    suppressKeys: ["fromAwayUntil", "toAwayUntil", "fromAwayAbsenceTypeId", "toAwayAbsenceTypeId"],
+    details: (d) => dateChange(d, "Back on", "fromAwayUntil", "toAwayUntil", "No return date"),
   },
   "employee.activated": {
     category: "people",
@@ -527,7 +890,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `${who(d, ctx, "A team member")} came back from away on ${back}`
         : `Marked ${who(d, ctx, "a team member")} active`;
     },
-    suppressKeys: ["awayUntil", "returnDate"],
+    details: (d) => [...statusFields(d, "Active"), ...factRows([["Reason", d.text("note")]])],
   },
   "employee.restore_planned": {
     category: "people",
@@ -535,9 +898,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => {
       const returnDate = d.date("returnDate");
       const name = who(d, ctx, "a team member");
-      return returnDate ? `Planned ${name}'s return on ${returnDate}` : `Planned ${name}'s return`;
+      return returnDate
+        ? `Planned ${whose(d, ctx, "a team member")}return on ${returnDate}`
+        : `Planned ${whose(d, ctx, "a team member")}return`;
     },
-    suppressKeys: ["returnDate"],
+    details: (d) => dateChange(d, "Returns on", null, "returnDate"),
   },
   "employee.restore_plan_changed": {
     category: "people",
@@ -546,16 +911,16 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const returnDate = d.date("returnDate");
       const name = who(d, ctx, "a team member");
       return returnDate
-        ? `Moved ${name}'s return to ${returnDate}`
-        : `Changed ${name}'s planned return`;
+        ? `Moved ${whose(d, ctx, "a team member")}return to ${returnDate}`
+        : `Changed ${whose(d, ctx, "a team member")}planned return`;
     },
-    suppressKeys: ["fromReturnDate", "returnDate"],
+    details: (d) => dateChange(d, "Returns on", "fromReturnDate", "returnDate"),
   },
   "employee.restore_plan_cancelled": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Canceled ${who(d, ctx, "a team member")}'s planned return`,
-    suppressKeys: ["returnDate"],
+    headline: (d, ctx) => `Canceled ${whose(d, ctx, "a team member")}planned return`,
+    details: (d) => dateChange(d, "Returns on", "returnDate", null),
   },
   "employee.away_planned": {
     category: "people",
@@ -569,25 +934,28 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `Planned ${name} away ${from} to ${until}`
         : `Planned ${name} away from ${from}`;
     },
-    suppressKeys: ["plannedFrom", "plannedUntil", "plannedAbsenceTypeId"],
+    details: (d) => [
+      ...dateChange(d, "Away from", null, "plannedFrom"),
+      ...dateChange(d, "Back on", null, "plannedUntil", "No return date"),
+    ],
   },
   "employee.away_plan_changed": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Changed ${who(d, ctx, "a team member")}'s planned time away`,
-    suppressKeys: [
-      "fromPlannedFrom",
-      "fromPlannedUntil",
-      "plannedFrom",
-      "plannedUntil",
-      "plannedAbsenceTypeId",
+    headline: (d, ctx) => `Changed ${whose(d, ctx, "a team member")}planned time away`,
+    details: (d) => [
+      ...dateChange(d, "Away from", "fromPlannedFrom", "plannedFrom"),
+      ...dateChange(d, "Back on", "fromPlannedUntil", "plannedUntil", "No return date"),
     ],
   },
   "employee.away_plan_cancelled": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Canceled ${who(d, ctx, "a team member")}'s planned time away`,
-    suppressKeys: ["plannedFrom", "plannedUntil"],
+    headline: (d, ctx) => `Canceled ${whose(d, ctx, "a team member")}planned time away`,
+    details: (d) => [
+      ...dateChange(d, "Away from", "plannedFrom", null),
+      ...dateChange(d, "Back on", "plannedUntil", null),
+    ],
   },
   "employee.last_day_set": {
     category: "people",
@@ -595,9 +963,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => {
       const lastDay = d.date("lastDay");
       const name = who(d, ctx, "a team member");
-      return lastDay ? `Set ${name}'s last day to ${lastDay}` : `Set ${name}'s last day`;
+      return lastDay
+        ? `Set ${whose(d, ctx, "a team member")}last day to ${lastDay}`
+        : `Set ${whose(d, ctx, "a team member")}last day`;
     },
-    suppressKeys: ["lastDay"],
+    details: (d) => dateChange(d, "Last day", null, "lastDay"),
   },
   "employee.last_day_changed": {
     category: "people",
@@ -605,9 +975,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     headline: (d, ctx) => {
       const lastDay = d.date("lastDay");
       const name = who(d, ctx, "a team member");
-      return lastDay ? `Moved ${name}'s last day to ${lastDay}` : `Changed ${name}'s last day`;
+      return lastDay
+        ? `Moved ${whose(d, ctx, "a team member")}last day to ${lastDay}`
+        : `Changed ${whose(d, ctx, "a team member")}last day`;
     },
-    suppressKeys: ["fromLastDay", "lastDay"],
+    details: (d) => dateChange(d, "Last day", "fromLastDay", "lastDay"),
   },
   "employee.focus_area_shifts_cleared": {
     category: "people",
@@ -624,13 +996,17 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
             : "";
       return `Cleared ${shifts} for ${who(d, ctx, "a team member")}${where}`;
     },
-    suppressKeys: ["count", "focusAreas"],
+    details: (d) =>
+      factRows([
+        ["Upcoming shifts cleared", d.number("count")?.toString()],
+        ["Where", d.list("focusAreas").join(", ")],
+      ]),
   },
   "employee.last_day_cancelled": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Canceled ${who(d, ctx, "a team member")}'s last day`,
-    suppressKeys: ["lastDay"],
+    headline: (d, ctx) => `Canceled ${whose(d, ctx, "a team member")}last day`,
+    details: (d) => dateChange(d, "Last day", "lastDay", null),
   },
   "employee.suspended": {
     category: "people",
@@ -639,18 +1015,24 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       // The daily job starts a planned suspension (51g3) with no actor.
       const name = who(d, ctx, "a team member");
       const until = d.date("suspendedUntil");
-      const note = d.text("note");
-      const reason = note ? `: ${note}` : "";
+      const reason = "";
       if (d.date("plannedFrom")) {
         return until
-          ? `${who(d, ctx, "A team member")}'s planned suspension started, until ${until}${reason}`
-          : `${who(d, ctx, "A team member")}'s planned suspension started${reason}`;
+          ? `${whose(d, ctx, "A team member")}planned suspension started, until ${until}${reason}`
+          : `${whose(d, ctx, "A team member")}planned suspension started${reason}`;
       }
       return until
-        ? `Suspended ${name}'s access until ${until}${reason}`
-        : `Suspended ${name}'s access${reason}`;
+        ? `Suspended ${whose(d, ctx, "a team member")}access until ${until}${reason}`
+        : `Suspended ${whose(d, ctx, "a team member")}access${reason}`;
     },
-    suppressKeys: ["suspendedUntil", "plannedFrom", "note"],
+    details: (d) => [
+      ...fieldChange("Access", "Allowed", "Suspended"),
+      ...dateChange(d, "Suspended until", null, "suspendedUntil", "No end date"),
+      ...factRows([
+        ["Starting", d.date("plannedFrom")],
+        ["Reason", d.text("note")],
+      ]),
+    ],
   },
   "employee.reinstated": {
     category: "people",
@@ -659,10 +1041,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       // The daily job reinstates someone on their suspension's end date, with no actor.
       const until = d.date("suspendedUntil");
       return until
-        ? `${who(d, ctx, "A team member")}'s suspension ended on ${until}`
-        : `Reinstated ${who(d, ctx, "a team member")}'s access`;
+        ? `${whose(d, ctx, "A team member")}suspension ended on ${until}`
+        : `Reinstated ${whose(d, ctx, "a team member")}access`;
     },
-    suppressKeys: ["suspendedUntil"],
+    details: () => fieldChange("Access", "Suspended", "Allowed"),
   },
   "employee.suspension_end_changed": {
     category: "people",
@@ -671,10 +1053,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const until = d.date("toSuspendedUntil");
       const name = who(d, ctx, "a team member");
       return until
-        ? `Set ${name}'s suspension to end ${until}`
-        : `Cleared the end date of ${name}'s suspension`;
+        ? `Set ${whose(d, ctx, "a team member")}suspension to end ${until}`
+        : `Cleared the end date of ${whose(d, ctx, "a team member")}suspension`;
     },
-    suppressKeys: ["fromSuspendedUntil", "toSuspendedUntil"],
+    details: (d) =>
+      dateChange(d, "Suspended until", "fromSuspendedUntil", "toSuspendedUntil", "No end date"),
   },
   "employee.suspension_planned": {
     category: "people",
@@ -685,47 +1068,61 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const name = who(d, ctx, "a team member");
       if (!from) return `Planned a suspension for ${name}`;
       return until
-        ? `Planned ${name}'s suspension ${from} to ${until}`
-        : `Planned ${name}'s suspension from ${from}`;
+        ? `Planned ${whose(d, ctx, "a team member")}suspension ${from} to ${until}`
+        : `Planned ${whose(d, ctx, "a team member")}suspension from ${from}`;
     },
-    suppressKeys: ["plannedFrom", "plannedUntil"],
+    details: (d) => [
+      ...dateChange(d, "Suspended from", null, "plannedFrom"),
+      ...dateChange(d, "Until", null, "plannedUntil", "No end date"),
+    ],
   },
   "employee.suspension_plan_changed": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Changed ${who(d, ctx, "a team member")}'s planned suspension`,
-    suppressKeys: ["fromPlannedFrom", "fromPlannedUntil", "plannedFrom", "plannedUntil"],
+    headline: (d, ctx) => `Changed ${whose(d, ctx, "a team member")}planned suspension`,
+    details: (d) => [
+      ...dateChange(d, "Suspended from", "fromPlannedFrom", "plannedFrom"),
+      ...dateChange(d, "Until", "fromPlannedUntil", "plannedUntil", "No end date"),
+    ],
   },
   "employee.suspension_plan_cancelled": {
     category: "people",
     severity: "update",
-    headline: (d, ctx) => `Canceled ${who(d, ctx, "a team member")}'s planned suspension`,
-    suppressKeys: ["plannedFrom", "plannedUntil"],
+    headline: (d, ctx) => `Canceled ${whose(d, ctx, "a team member")}planned suspension`,
+    details: (d) => [
+      ...dateChange(d, "Suspended from", "plannedFrom", null),
+      ...dateChange(d, "Until", "plannedUntil", null),
+    ],
   },
   "employee.moved_to_new_email": {
     category: "people",
     severity: "warning",
     headline: (d, ctx) => `Moved ${who(d, ctx, "a staff member")} to a new email`,
+    details: (d) => fieldChange("Email", d.text("from"), d.text("to")),
   },
   "employee.email_synced": {
     category: "people",
     severity: "update",
     // Written by the daily job, which has no actor.
-    headline: (d, ctx) =>
-      `${who(d, ctx, "A staff member")}'s email now matches their sign-in email`,
-    suppressKeys: ["previousEmail", "email"],
+    headline: (d, ctx) => `${whose(d, ctx, "A staff member")}email now matches their sign-in email`,
+    details: (d) => fieldChange("Email", d.text("previousEmail"), d.text("email")),
   },
   "employee.email_sync_blocked": {
     category: "people",
     severity: "warning",
     headline: (d, ctx) =>
-      `${who(d, ctx, "A staff member")}'s email couldn't be updated: another staff record uses their sign-in email`,
-    suppressKeys: ["email", "holderEmpId"],
+      `${whose(d, ctx, "A staff member")}email couldn't be updated: another staff record uses their sign-in email`,
+    details: (d) =>
+      factRows([
+        ["Sign-in email", d.text("email")],
+        ["Why", "Another staff record already uses it"],
+      ]),
   },
   "employee.account_deleted": {
     category: "people",
     severity: "warning",
-    headline: (d, ctx) => `Deleted the account of ${who(d, ctx, "a staff member")}`,
+    headline: (d, ctx) => `Deleted ${whose(d, ctx, "a staff member", "the ")}account`,
+    details: () => [],
   },
   "employee.removed": {
     category: "people",
@@ -737,30 +1134,34 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `${who(d, ctx, "A team member")} was offboarded after their last day, ${lastDay}`
         : `Offboarded ${who(d, ctx, "a team member")}`;
     },
-    suppressKeys: ["lastDay"],
+    details: (d) => [
+      ...statusFields(d, "Offboarded"),
+      ...factRows([
+        ["Last day", d.date("lastDay")],
+        ["Reason", d.text("note")],
+      ]),
+    ],
   },
   // Historical keys from before the bench→deactivate / terminate→remove rename.
   // Old rows still carry them, so they render with the current copy.
   "employee.benched": {
     category: "people",
     severity: "delete",
-    headline: (d, ctx) => {
-      const note = d.text("note");
-      return `Marked ${who(d, ctx, "a team member")} away${note ? `: ${note}` : ""}`;
-    },
-    suppressKeys: ["note"],
+    headline: (d, ctx) => `Marked ${who(d, ctx, "a team member")} away`,
+    details: (d) => factRows([["Reason", d.text("note")]]),
   },
   "employee.archived": {
     category: "people",
     severity: "delete",
     headline: (d, ctx) => `Offboarded ${who(d, ctx, "a team member")}`,
+    details: () => [],
   },
 
   // ── Schedule ───────────────────────────────────────────────────────────────
   "shift.created": {
     category: "schedule",
     severity: "create",
-    headline: (d, ctx) => `Added a shift${onDate(ctx)}`,
+    headline: (d, ctx) => shiftHeadline(d, ctx, "Added"),
     details: (d) => {
       const cell = describeScheduleCell(d);
       return cell ? [{ label: "Shift", value: cell }] : [];
@@ -769,7 +1170,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "shift.updated": {
     category: "schedule",
     severity: "update",
-    headline: (d, ctx) => `Changed a shift${onDate(ctx)}`,
+    headline: (d, ctx) => shiftHeadline(d, ctx, "Changed"),
     details: (d) => {
       const cell = describeScheduleCell(d);
       return cell ? [{ label: "Shift", value: cell }] : [];
@@ -778,7 +1179,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "shift.deleted": {
     category: "schedule",
     severity: "delete",
-    headline: (_d, ctx) => `Removed a shift${onDate(ctx)}`,
+    headline: (d, ctx) => shiftHeadline(d, ctx, "Removed"),
     // The removed shift is the recorded earlier state, which the log draws as
     // Before and After rather than as raw fields.
     details: () => [],
@@ -787,8 +1188,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "schedule",
     severity: "update",
     headline: (d, ctx) => {
-      const target = d.date("targetDate");
-      return `Moved a shift${onDate(ctx)}${target ? ` to ${target}` : ""}`;
+      const from = dateFromResourceId(ctx);
+      const target = dateFromResourceId(ctx, d.text("targetDate"));
+      const verb = d.text("dragMode") === "copy" ? "Copied" : "Moved";
+      return `${verb} ${whose(d, ctx, "a team member", "the ")}${cellNoun(d.record("before"))}${from ? ` from ${from}` : ""}${target ? ` to ${target}` : ""}`;
     },
     details: (d) => {
       const cell = describeScheduleCell(d);
@@ -798,7 +1201,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "shift.corrected": {
     category: "schedule",
     severity: "update",
-    headline: (_d, ctx) => `Corrected a past day${onDate(ctx)}`,
+    headline: (d, ctx) => {
+      const named = ctx.subject || d.personName() || ctx.targetLabel;
+      const owner = named ? whose(d, ctx, "a team member", "a ") : "a ";
+      return `Corrected ${owner}past day${onDate(ctx)}`;
+    },
     // The day itself is drawn as Before and After; the typed reason, when
     // given, says why.
     details: (d) => {
@@ -827,11 +1234,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "schedule.published": {
     category: "schedule",
     severity: "create",
-    headline: (d) => {
+    headline: (d, ctx) => {
       const start = d.isoDate("startDate");
       const end = d.isoDate("endDate");
       return start && end
-        ? `Published the schedule for ${formatDateRange(start, end)}`
+        ? `Published the schedule for ${headlineRange(ctx, start, end)}`
         : "Published the schedule";
     },
     details: (d) => draftSummaryRows(d),
@@ -839,21 +1246,38 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "schedule.drafts_discarded": {
     category: "schedule",
     severity: "delete",
-    headline: (d) =>
-      d.text("scope") === "mine"
-        ? "Discarded their own unsaved changes"
-        : "Discarded unsaved schedule changes",
+    headline: (d, ctx) => {
+      const start = d.isoDate("startDate");
+      const end = d.isoDate("endDate");
+      const span = start && end ? ` for ${headlineRange(ctx, start, end)}` : "";
+      return d.text("scope") === "mine"
+        ? `Discarded draft changes${span}`
+        : `Discarded every editor's draft changes${span}`;
+    },
     details: (d) => draftSummaryRows(d),
   },
   "schedule_note.upserted": {
     category: "schedule",
     severity: "update",
-    headline: (_d, ctx) => `Saved a schedule note${onDate(ctx)}`,
+    headline: (d, ctx) => {
+      const note = ctx.noteLabel?.note;
+      const shift = ctx.noteLabel?.shift;
+      const what = note ? `a ${note} note` : "a schedule note";
+      const where = shift
+        ? `${whose(d, ctx, "a team member", "the ")}${shift}`
+        : `${whose(d, ctx, "a team member", "the ")}shift`;
+      return `Added ${what} to ${where}${onDate(ctx)}`;
+    },
+    details: (d, ctx) => noteRows(d, ctx),
   },
   "schedule_note.deleted": {
     category: "schedule",
     severity: "delete",
-    headline: (_d, ctx) => `Removed a schedule note${onDate(ctx)}`,
+    headline: (d, ctx) => {
+      const note = ctx.noteLabel?.note;
+      return `Removed ${whose(d, ctx, "a team member", "the ")}${note ? `${note} note` : "schedule note"}${onDate(ctx)}`;
+    },
+    details: (d, ctx) => noteRows(d, ctx),
   },
 
   // ── Shift requests ─────────────────────────────────────────────────────────
@@ -864,12 +1288,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const type = d.label("type");
       return type ? `Opened a ${type.toLowerCase()} request` : "Opened a shift request";
     },
-    suppressKeys: ["type"],
+    details: (d) => factRows([["Note", d.text("note")]]),
   },
   "shift_request.claimed": {
     category: "requests",
     severity: "update",
     headline: () => "Claimed an open shift",
+    details: () => [],
   },
   "shift_request.responded": {
     category: "requests",
@@ -879,7 +1304,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       if (accepted === null) return "Responded to a shift request";
       return accepted ? "Accepted a shift request" : "Declined a shift request";
     },
-    suppressKeys: ["accept"],
+    details: (d) => factRows([["Note", d.text("note")]]),
   },
   "shift_request.resolved": {
     category: "requests",
@@ -889,12 +1314,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       if (approved === null) return "Resolved a shift request";
       return approved ? "Approved a shift request" : "Denied a shift request";
     },
-    suppressKeys: ["approved"],
+    details: (d) => factRows([["Note", d.text("note", "managerNote")]]),
   },
   "shift_request.canceled": {
     category: "requests",
     severity: "delete",
     headline: () => "Canceled a shift request",
+    details: () => [],
   },
 
   // ── Access & roles ─────────────────────────────────────────────────────────
@@ -902,14 +1328,14 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => {
-      const target = who(d, ctx, "a team member");
+      const target = whose(d, ctx, "a team member");
       const to = d.label("toRole", "to_role", "newRole", "new_role");
-      return to ? `Changed ${target}'s role to ${to}` : `Changed ${target}'s role`;
+      return to ? `Changed ${target}role to ${to}` : `Changed ${target}role`;
     },
     details: (d) => {
       const from = d.label("fromRole", "from_role");
       const to = d.label("toRole", "to_role", "newRole", "new_role");
-      return from && to ? [{ label: "Role", value: `${from} → ${to}` }] : [];
+      return fieldChange("Access role", from, to);
     },
   },
   "role.assigned": {
@@ -920,7 +1346,12 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const role = d.label("role", "toRole", "to_role", "newRole", "new_role", "orgRole");
       return role ? `Gave ${target} the ${role} role` : `Assigned ${target} a role`;
     },
-    suppressKeys: ["role", "toRole", "to_role", "newRole", "new_role", "orgRole"],
+    details: (d) =>
+      fieldChange(
+        "Access role",
+        null,
+        d.label("role", "toRole", "to_role", "newRole", "new_role", "orgRole"),
+      ),
   },
   "permissions.updated": {
     category: "access",
@@ -944,105 +1375,137 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "organization_access.updated": {
     category: "access",
     severity: "warning",
-    headline: (d, ctx) => `Updated ${who(d, ctx, "a team member")}'s access`,
+    headline: (d, ctx) => `Updated ${whose(d, ctx, "a team member")}access`,
     details: (d) => changeRows(d),
   },
   "membership.updated": {
     category: "access",
     severity: "warning",
-    headline: (d, ctx) => `Updated ${who(d, ctx, "a team member")}'s access`,
+    headline: (d, ctx) => `Updated ${whose(d, ctx, "a team member")}access`,
     details: (d) => changeRows(d),
   },
   "department_permissions.updated": {
     category: "access",
     severity: "warning",
     headline: () => "Changed what a department can do",
+    details: (d) => changeRows(d),
   },
   "user.removed_from_org": {
     category: "access",
     severity: "delete",
     headline: (d, ctx) => `Removed ${who(d, ctx, "a team member")} from the organization`,
+    details: () => [],
   },
   "user.deactivated": {
     category: "access",
     severity: "delete",
     headline: (d, ctx) => `Deactivated ${who(d, ctx, "an account")}`,
+    details: () => [],
   },
   "user.reactivated": {
     category: "access",
     severity: "create",
     headline: (d, ctx) => `Reactivated ${who(d, ctx, "an account")}`,
+    details: () => [],
   },
   "user.terminated": {
     category: "access",
     severity: "delete",
     headline: (d, ctx) => `Terminated ${who(d, ctx, "an account")} platform-wide`,
+    details: (d) =>
+      factRows([
+        ["Reason", d.text("reason")],
+        ["Sessions ended", d.number("sessionsEnded")?.toString()],
+      ]),
   },
   "user.reinstated": {
     category: "access",
     severity: "create",
     headline: (d, ctx) => `Reinstated ${who(d, ctx, "an account")}`,
+    details: () => [],
   },
   "user.force_logout": {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => `Signed ${who(d, ctx, "a team member")} out of every device`,
+    details: () => [],
   },
   "user.name_changed": {
     category: "access",
     severity: "update",
-    headline: (d, ctx) => `Changed the account name of ${who(d, ctx, "an account")}`,
+    headline: (d, ctx) => `Changed ${whose(d, ctx, "an account", "the ")}account name`,
+    details: (d) => fieldChange("Name", d.text("previous"), d.text("next")),
   },
   "user.email_changed": {
     category: "access",
     severity: "warning",
-    headline: (d, ctx) => `Changed the sign-in email of ${who(d, ctx, "an account")}`,
+    headline: (d, ctx) => `Changed ${whose(d, ctx, "an account", "the ")}sign-in email`,
+    details: (d) => fieldChange("Sign-in email", d.text("previous", "from"), d.text("next", "to")),
   },
   "user.session_ended": {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => `Signed ${who(d, ctx, "a team member")} out of one session`,
+    details: () => [],
   },
   "user.device_forgotten": {
     category: "access",
     severity: "update",
-    headline: (d, ctx) => `Forgot a known device of ${who(d, ctx, "a team member")}`,
+    headline: (d, ctx) => `Forgot ${whose(d, ctx, "a team member", "a ")}known device`,
+    details: () => [],
   },
   "user.push_device_disabled": {
     category: "access",
     severity: "update",
     headline: (d, ctx) =>
-      `Turned off push notifications to a device of ${who(d, ctx, "a team member")}`,
+      `Turned off push notifications to ${whose(d, ctx, "a team member", "a ")}device`,
+    details: () => [],
   },
   "user.calendar_feed_revoked": {
     category: "access",
     severity: "update",
-    headline: (d, ctx) => `Revoked a calendar feed of ${who(d, ctx, "a team member")}`,
+    headline: (d, ctx) => `Revoked ${whose(d, ctx, "a team member", "a ")}calendar feed`,
+    details: () => [],
   },
   "user.login_lock_cleared": {
     category: "access",
     severity: "update",
-    headline: (d, ctx) => `Cleared the sign-in lock on ${who(d, ctx, "an account")}`,
+    headline: (d, ctx) => `Cleared ${whose(d, ctx, "an account", "the ")}sign-in lock`,
+    details: () => [],
   },
   "user.mfa_reset": {
     category: "access",
     severity: "warning",
-    headline: (d, ctx) => `Reset two-factor for ${who(d, ctx, "a team member")}`,
+    headline: (d, ctx) => `Reset ${whose(d, ctx, "a team member")}two-factor sign-in`,
+    details: (d) =>
+      factRows([
+        ["Methods removed", d.number("factorsRemoved")?.toString()],
+        ["Reason", d.text("reason")],
+      ]),
   },
   "user.marked_internal": {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => `Marked ${who(d, ctx, "an account")} as internal`,
+    details: (d) => [
+      ...fieldChange("Account", "Client", "Internal"),
+      ...factRows([["Reason", d.text("reason")]]),
+    ],
   },
   "user.marked_client": {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => `Made ${who(d, ctx, "an account")} a client account again`,
+    details: (d) => [
+      ...fieldChange("Account", "Internal", "Client"),
+      ...factRows([["Reason", d.text("reason")]]),
+    ],
   },
   "user.password_reset_sent": {
     category: "access",
     severity: "warning",
     headline: (d, ctx) => `Sent ${who(d, ctx, "a team member")} a password reset email`,
+    details: () => [],
   },
 
   // ── Invitations ────────────────────────────────────────────────────────────
@@ -1055,7 +1518,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const suffix = role ? ` as ${role}` : "";
       return target ? `Invited ${target}${suffix}` : `Sent an invitation${suffix}`;
     },
-    suppressKeys: ["role", "roleToAssign"],
+    details: (d) => factRows([["Access role", d.label("role", "roleToAssign")]]),
   },
   "invitation.created": {
     category: "invitations",
@@ -1064,7 +1527,11 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const target = d.text("email") ?? ctx.targetEmail ?? ctx.targetLabel;
       return target ? `Invited ${target}` : "Sent an invitation";
     },
-    details: (d) => changeRows(d),
+    details: (d) => [
+      ...factRows([["Access role", d.label("roleToAssign", "role")]]),
+      ...(permissionChangeRows("Permissions", null, d.rawValue("adminPermissions")) ?? []),
+      ...changeRows(d),
+    ],
   },
   "invitation.updated": {
     category: "invitations",
@@ -1093,6 +1560,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const target = d.text("email") ?? ctx.targetEmail ?? ctx.targetLabel;
       return target ? `${target} accepted their invitation` : "An invitation was accepted";
     },
+    details: (d) => factRows([["Access role", d.label("role")]]),
   },
   "invitation.revoked": {
     category: "invitations",
@@ -1101,6 +1569,8 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const target = d.text("email") ?? ctx.targetEmail ?? ctx.targetLabel;
       return target ? `Canceled the invitation for ${target}` : "Canceled an invitation";
     },
+    details: (d) =>
+      factRows([["Management access removed", d.bool("managementAccessRemoved") ? "Yes" : null]]),
   },
   "invitation.resent": {
     category: "invitations",
@@ -1109,6 +1579,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const target = d.text("email") ?? ctx.targetEmail ?? ctx.targetLabel;
       return target ? `Resent the invitation to ${target}` : "Resent an invitation";
     },
+    details: (d) => factRows([["Access role", d.label("role")]]),
   },
 
   "invitation.access_denied": {
@@ -1123,6 +1594,10 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `Was refused ${tier} access for ${target}`
         : `Was refused ${tier} access on an invitation`;
     },
+    details: (d) => [
+      ...fieldChange("Access role", d.label("currentRole"), d.label("requestedRole")),
+      ...factRows([["Why", "Only a Super Admin can give that access"]]),
+    ],
   },
 
   "invitation.auto_revoked": {
@@ -1145,6 +1620,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const target = d.text("email") ?? ctx.targetEmail ?? ctx.targetLabel;
       return target ? `The invitation for ${target} expired` : "An invitation expired";
     },
+    details: () => [],
   },
 
   // ── Setup: single records ──────────────────────────────────────────────────
@@ -1166,6 +1642,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "setup",
     severity: "create",
     headline: (d) => `Restored ${named(d, "department")}`,
+    details: () => [],
   },
   "certifications.saved": {
     category: "setup",
@@ -1177,6 +1654,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "setup",
     severity: "create",
     headline: (d) => `Restored ${named(d, "certification")}`,
+    details: () => [],
   },
   "org_roles.saved": {
     category: "setup",
@@ -1188,6 +1666,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "setup",
     severity: "create",
     headline: (d) => `Restored ${named(d, "role")}`,
+    details: () => [],
   },
   "coverage_requirements.saved": {
     category: "setup",
@@ -1199,12 +1678,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? "Cleared a coverage requirement"
         : `Updated a coverage requirement to ${pluralize(count, "person", "people")}`;
     },
-    suppressKeys: ["count"],
+    details: (d) => factRows([["People needed", d.number("count")?.toString()]]),
   },
   "coverage_rule_config.saved": {
     category: "setup",
     severity: "update",
     headline: () => "Updated the coverage rules",
+    details: (d) => changeRows(d),
   },
 
   // ── Recurring shifts ───────────────────────────────────────────────────────
@@ -1212,28 +1692,55 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "recurring",
     severity: "update",
     headline: () => "Saved a recurring shift",
+    details: (d) => {
+      const cell = describeScheduleCell(d);
+      return factRows([
+        ["Day", weekdayName(d.number("dayOfWeek"))],
+        ["Shift", cell],
+        ["Starting", d.date("effectiveFrom")],
+      ]);
+    },
   },
   "recurring_shift.deleted": {
     category: "recurring",
     severity: "delete",
     headline: () => "Removed a recurring shift",
+    details: (d) => factRows([["Day", weekdayName(d.number("dayOfWeek"))]]),
   },
   "recurring_schedule.applied": {
     category: "recurring",
     severity: "create",
     headline: () => "Applied the recurring schedule",
+    details: (d) => {
+      const start = d.isoDate("startDate");
+      const end = d.isoDate("endDate");
+      return factRows([
+        ["Dates", start && end ? formatDateRange(start, end) : null],
+        ["Shifts added", d.number("generatedCount")?.toString()],
+      ]);
+    },
   },
   "job_preference.saved": {
     category: "recurring",
     severity: "update",
     headline: (d) =>
       d.rawValue("cleared") === true ? "Cleared a job preference" : "Saved a job preference",
+    details: (d) =>
+      factRows([
+        ["Preference", PREFERENCE_MODES[d.text("mode") ?? ""] ?? null],
+        ["Jobs", d.number("jobs")?.toString()],
+      ]),
   },
   "shift_preference.saved": {
     category: "recurring",
     severity: "update",
     headline: (d) =>
       d.rawValue("cleared") === true ? "Cleared a shift preference" : "Saved a shift preference",
+    details: (d) =>
+      factRows([
+        ["Preference", PREFERENCE_MODES[d.text("mode") ?? ""] ?? null],
+        ["Shifts", d.number("shifts")?.toString()],
+      ]),
   },
   "shift_series.created": {
     category: "recurring",
@@ -1274,7 +1781,14 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? "Removed a repeating shift"
         : `Removed a repeating shift: ${pluralize(affected, "shift")} cleared`;
     },
-    suppressKeys: ["shiftsAffected"],
+    details: (d) => {
+      const start = d.isoDate("fromDate");
+      const end = d.isoDate("toDate");
+      return factRows([
+        ["Dates", start && end ? formatDateRange(start, end) : null],
+        ["Shifts cleared", d.number("shiftsAffected")?.toString()],
+      ]);
+    },
   },
 
   // ── Organization ───────────────────────────────────────────────────────────
@@ -1285,47 +1799,55 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const name = d.text("name") ?? ctx.orgName;
       return name ? `Created the organization ${name}` : "Created a new organization";
     },
+    details: () => [],
   },
   "org.updated": {
     category: "organization",
     severity: "update",
-    headline: () => "Updated the organization settings",
-    details: (d) => changeRows(d),
+    headline: (d) => settingsHeadline(d),
+    details: (d) => settingRows(d),
+    section: (d) => {
+      const sections = settingSections(d);
+      return sections.length === 1 ? `Settings › ${sections[0]}` : "Settings";
+    },
   },
   "org.archived": {
     category: "organization",
     severity: "delete",
     headline: () => "Archived the organization",
+    details: () => factRows([["Restorable until", "90 days after it was archived"]]),
   },
   "org.restored": {
     category: "organization",
     severity: "create",
     headline: () => "Restored the organization",
+    details: () => [],
   },
   "org.exported": {
     category: "organization",
     severity: "warning",
     headline: () => "DubGrid support downloaded the organization's data",
+    details: () => [],
   },
   "org.purged": {
     category: "organization",
     severity: "delete",
     headline: () => "Deleted the organization for good, 90 days after it was deleted",
-    suppressKeys: ["trigger", "name", "slug", "archivedAt", "memberCount"],
+    details: () => [],
   },
   "org.suspended": {
     category: "organization",
     severity: "delete",
     headline: (d) => {
-      const reason = d.text("reason");
-      return `Suspended the organization${reason ? `: ${reason}` : ""}`;
+      return "Suspended the organization";
     },
-    suppressKeys: ["reason"],
+    details: (d) => factRows([["Reason", d.text("reason")]]),
   },
   "org.unsuspended": {
     category: "organization",
     severity: "create",
     headline: () => "Lifted the suspension on the organization",
+    details: () => [],
   },
   "org.deleted": {
     category: "organization",
@@ -1334,6 +1856,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const name = d.text("name") ?? ctx.orgName;
       return name ? `Deleted the organization ${name}` : "Deleted the organization";
     },
+    details: () => [],
   },
   // The delete route writes this spelling; older rows use "org.deleted".
   "organization.deleted": {
@@ -1343,6 +1866,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const name = d.text("name") ?? ctx.orgName;
       return name ? `Deleted the organization ${name}` : "Deleted the organization";
     },
+    details: () => [],
   },
   "feature_flags.updated": {
     audience: "platform",
@@ -1355,10 +1879,9 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const keys = [...new Set([...Object.keys(from), ...Object.keys(to)])];
       return keys
         .filter((key) => from[key] !== to[key])
-        .map((key) => ({
-          label: titleCase(key),
-          value: to[key] ? "Turned on" : "Turned off",
-        }));
+        .flatMap((key) =>
+          fieldChange(titleCase(key), from[key] ? "On" : "Off", to[key] ? "On" : "Off"),
+        );
     },
   },
 
@@ -1368,11 +1891,12 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "impersonation",
     severity: "warning",
     headline: (d, ctx) => {
-      const target = who(d, ctx, "a team member");
-      const reason = d.text("justification");
-      return `Started viewing the app as ${target}${reason ? `: ${reason}` : ""}`;
+      const target = who(d, ctx, "a team member", "this person");
+      return ctx.orgName
+        ? `Started viewing ${ctx.orgName} as ${target}`
+        : `Started viewing the app as ${target}`;
     },
-    suppressKeys: ["justification"],
+    details: (d) => factRows([["Reason", d.text("justification")]]),
   },
   // Read-time rows for the Gridmaster person history (43e): one per session
   // from impersonation_sessions, carrying what the started and ended rows say.
@@ -1381,30 +1905,29 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "impersonation",
     severity: "warning",
     headline: (d, ctx) => {
-      const target = who(d, ctx, "this person");
+      const target = who(d, ctx, "this person", "this person");
       const minutes = d.number("durationMinutes");
-      const reason = d.text("justification");
-      const length =
-        minutes === null ? " (still going)" : ` for ${minutes} minute${minutes === 1 ? "" : "s"}`;
-      return `Viewed the app as ${target}${length}${reason ? `: ${reason}` : ""}`;
+      const length = minutes === null ? " (still going)" : ` for ${pluralize(minutes, "minute")}`;
+      return `Viewed the app as ${target}${length}`;
     },
-    suppressKeys: ["justification", "durationMinutes"],
+    details: (d) => factRows([["Reason", d.text("justification")]]),
   },
   "schedule.editor_session_ended": {
     category: "schedule",
     severity: "update",
     headline: (d, ctx) =>
-      `Another editor ended ${who(d, ctx, "this person")}'s schedule editing session`,
+      `Another editor ended ${whose(d, ctx, "this person")}schedule editing session`,
+    details: () => [],
   },
   "impersonation.ended": {
     audience: "platform",
     category: "impersonation",
     severity: "update",
-    headline: (d) => {
-      const reason = d.text("reason");
-      return `Stopped viewing the app as another person${reason ? `: ${reason}` : ""}`;
-    },
-    suppressKeys: ["reason"],
+    headline: (d, ctx) =>
+      ctx.orgName
+        ? `Stopped viewing ${ctx.orgName} as another person`
+        : "Stopped viewing the app as another person",
+    details: (d) => factRows([["Ended", IMPERSONATION_END[d.text("reason") ?? ""] ?? null]]),
   },
 
   // ── Billing ────────────────────────────────────────────────────────────────
@@ -1440,6 +1963,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "billing",
     severity: "update",
     headline: () => "Extended the trial",
+    details: (d) => trialEndRows(d),
   },
   "billing.trial_changed": {
     category: "billing",
@@ -1491,6 +2015,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "billing",
     severity: "update",
     headline: () => "Opened the billing portal",
+    details: () => [],
   },
   "billing.seats_synced": {
     audience: "platform",
@@ -1502,7 +2027,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? "Updated the billed seat count"
         : `Updated the billed seat count to ${pluralize(seats, "seat")}`;
     },
-    suppressKeys: ["seats", "quantity"],
+    details: () => [],
   },
   "billing.policy_updated": {
     audience: "platform",
@@ -1519,11 +2044,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     details: (d) => {
       const changes = d.rawValue("changes");
       if (!changes || typeof changes !== "object") return [];
-      return Object.entries(changes as Record<string, { from: unknown; to: unknown }>).map(
-        ([key, change]) => ({
-          label: POLICY_LABELS[key] ?? key,
-          value: `${policyValue(change?.from)} → ${policyValue(change?.to)}`,
-        }),
+      return Object.entries(changes as Record<string, { from: unknown; to: unknown }>).flatMap(
+        ([key, change]) =>
+          fieldChange(
+            POLICY_LABELS[key] ?? friendlyLabel(key),
+            policyValue(change?.from),
+            policyValue(change?.to),
+          ),
       );
     },
   },
@@ -1586,7 +2113,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const after = d.rawValue("grace_days");
       const reason = d.text("reason");
       if (typeof before === "number" && typeof after === "number") {
-        rows.push({ label: "Grace", value: `${policyValue(before)} → ${policyValue(after)}` });
+        rows.push(...fieldChange("Grace after the trial", policyValue(before), policyValue(after)));
       }
       if (reason) rows.push({ label: "Reason", value: reason });
       return rows;
@@ -1602,8 +2129,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const before = d.text("previous_status");
       const after = d.text("new_status");
       const reason = d.text("reason");
-      if (before) rows.push({ label: "Was", value: formatBillingStatusLabel(before) });
-      if (after) rows.push({ label: "Now", value: formatBillingStatusLabel(after) });
+      rows.push(
+        ...fieldChange(
+          "Billing status",
+          before ? formatBillingStatusLabel(before) : null,
+          after ? formatBillingStatusLabel(after) : null,
+        ),
+      );
       if (reason) rows.push({ label: "Reason", value: reason });
       return rows;
     },
@@ -1613,6 +2145,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "billing",
     severity: "update",
     headline: () => "Refreshed the billing details",
+    details: () => [],
   },
 
   // ── Data & privacy ─────────────────────────────────────────────────────────
@@ -1624,12 +2157,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
       const type = d.label("type");
       return type ? `Exported ${type.toLowerCase()} data` : "Exported data";
     },
-    suppressKeys: ["type"],
+    details: (d) => {
+      const start = d.isoDate("startDate");
+      const end = d.isoDate("endDate");
+      return factRows([
+        ["Dates", start && end ? formatDateRange(start, end) : null],
+        ["Format", d.text("format")?.toUpperCase()],
+      ]);
+    },
   },
   "data.portability_exported": {
     category: "data",
     severity: "warning",
     headline: () => "Downloaded a copy of their personal data",
+    details: () => [],
   },
   "audit.exported": {
     audience: "platform",
@@ -1647,12 +2188,14 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
   "account.deleted": {
     category: "data",
     severity: "delete",
-    headline: (d, ctx) => `Deleted the account for ${who(d, ctx, "a team member")}`,
+    headline: (d, ctx) => `Deleted ${whose(d, ctx, "a team member", "the ")}account`,
+    details: (d) => factRows([["Why", ACCOUNT_DELETION_REASONS[d.text("reason") ?? ""] ?? null]]),
   },
   "gdpr.erased": {
     category: "data",
     severity: "delete",
-    headline: (d, ctx) => `Erased the personal data for ${who(d, ctx, "a team member")}`,
+    headline: (d, ctx) => `Erased ${whose(d, ctx, "a team member")}personal data`,
+    details: () => [],
   },
   "account.deletion_started": {
     audience: "platform",
@@ -1731,24 +2274,29 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
     category: "platform",
     severity: "warning",
     headline: (d, ctx) => `Gave ${who(d, ctx, "an account")} gridmaster access`,
+    details: () => [],
   },
   "gridmaster_account.demoted": {
     audience: "platform",
     category: "platform",
     severity: "warning",
-    headline: (d, ctx) => `Removed gridmaster access from ${who(d, ctx, "an account")}`,
+    headline: (d, ctx) =>
+      `Removed gridmaster access from ${who(d, ctx, "an account", "this account")}`,
+    details: () => [],
   },
   "gridmaster_account.deactivated": {
     audience: "platform",
     category: "platform",
     severity: "delete",
-    headline: (d, ctx) => `Deactivated the gridmaster account for ${who(d, ctx, "a teammate")}`,
+    headline: (d, ctx) => `Deactivated ${whose(d, ctx, "a teammate", "the ")}gridmaster account`,
+    details: () => [],
   },
   "gridmaster_account.reactivated": {
     audience: "platform",
     category: "platform",
     severity: "create",
-    headline: (d, ctx) => `Reactivated the gridmaster account for ${who(d, ctx, "a teammate")}`,
+    headline: (d, ctx) => `Reactivated ${whose(d, ctx, "a teammate", "the ")}gridmaster account`,
+    details: () => [],
   },
   "platform_feature_flags.created": {
     audience: "platform",
@@ -1760,7 +2308,7 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `Added the platform-wide control "${titleCase(key)}"`
         : "Added a platform-wide control";
     },
-    suppressKeys: ["key", "flagName"],
+    details: () => [],
   },
   "platform_feature_flags.updated": {
     audience: "platform",
@@ -1772,7 +2320,13 @@ export const AUDIT_ACTIONS: Record<string, AuditActionSpec> = {
         ? `Changed the platform-wide control "${titleCase(key)}"`
         : "Changed a platform-wide control";
     },
-    suppressKeys: ["key", "flagName"],
+    details: (d) => {
+      const before = d.bool("previousEnabled", "fromEnabled");
+      const after = d.bool("enabled", "toEnabled");
+      return before === null || after === null
+        ? []
+        : fieldChange("Turned on", before ? "Yes" : "No", after ? "Yes" : "No");
+    },
   },
 };
 

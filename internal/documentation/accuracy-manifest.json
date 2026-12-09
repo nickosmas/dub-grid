@@ -448,7 +448,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3b94372fcc3ddba951b0884efcb229da0e8b24c8256ee4f299e0f198da567a9d"
+      "evidenceFingerprint": "sha256:866cbde4974015f1682b623047d707e39b1a7ecfaa4209ac3ea315b815ca8079"
     },
     {
       "id": "recurring-shifts",
@@ -856,7 +856,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9442d8d760024aeea4210d8f8f3571f54cb028696a40466c2447a9ff063a6247"
+      "evidenceFingerprint": "sha256:2ae3aa5e0954356ee5dec530f3b0c29d3e0429dbe7e1fe25ea08d109e5599a8d"
     },
     {
       "id": "invitations",
@@ -1845,7 +1845,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b40dc2b919538fe95d50e555af62c3b5ebff36b056cfaf183b94343d241b95c6"
+      "evidenceFingerprint": "sha256:35c160953d8e1069d9d7af5b2f7f820ffa56c2f4ecc6eee02cdca82b74470312"
     },
     {
       "id": "departments-focus-areas",

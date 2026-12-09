@@ -19,6 +19,8 @@ import type {
   ResolvedBillingPolicy,
 } from "@dubgrid/domain";
 import type { ShiftChange, ShiftChangeRecord } from "@dubgrid/schedule-core";
+import type { AuditShiftCell } from "@/lib/audit/day-changes";
+import type { PublishDays } from "@/lib/audit/publish-days";
 export type {
   AdminPermissions,
   AssignableOrganizationRole,
@@ -1339,10 +1341,18 @@ export interface FullAuditLogEntry {
   resourceId: string | null;
   targetLabel: string | null;
   targetEmail: string | null;
+  /** The account the row is about, so the reader's own rows can say "you". */
+  targetUserId?: string | null;
   details: Record<string, unknown>;
   createdAt: string;
+  /** A schedule note's type and the shift it sits on. */
+  noteLabel?: { note: string | null; shift: string | null } | null;
   /** A schedule edit's Before and After, when the edit recorded them (item 46h). */
   shiftChange?: ShiftChange | null;
+  /** Every cell the edit touched, so a run of edits reads as days. */
+  shiftCells?: AuditShiftCell[];
+  /** A publish's changed days, the people they belong to, and the notes it added. */
+  publishDays?: PublishDays;
 }
 
 /**
