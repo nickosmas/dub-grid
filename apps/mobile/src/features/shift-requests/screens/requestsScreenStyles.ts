@@ -137,7 +137,13 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: mobileColors.brandSoft,
+    },
+    // On the page, the disc's ring is the page itself.
+    swapArrowOnPage: {
+      borderColor: mobileColors.background,
+    },
+    detailStack: {
+      gap: mobileSpace.md,
     },
     // A tinted fill without an outline.
     statusChip: {
@@ -161,6 +167,21 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     awaitingNote: {
       ...mobileText.meta,
       color: mobileColors.warningText,
+    },
+    managerNote: {
+      gap: mobileSpace.xs,
+      padding: mobileSpace.md,
+      borderRadius: mobileRadii.control,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: mobileColors.border,
+    },
+    managerNoteHeading: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.textSecondary,
+    },
+    managerNoteText: {
+      ...mobileText.body,
+      color: mobileColors.textPrimary,
     },
     jobPill: {
       ...mobilePillOverflow.displayContainer,

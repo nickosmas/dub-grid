@@ -217,6 +217,22 @@ async function namesById(
   return { employees: toMap(employees.data), profiles: toMap(profiles.data) };
 }
 
+/**
+ * Who decided each request, by profile id, for a reader allowed to see it
+ * (Settings > Display's publisher setting). The ids come from the
+ * organization's own request rows.
+ */
+export async function fetchRequestDeciderNames(
+  serviceClient: SupabaseClient,
+  orgId: string,
+  adminUserIds: readonly (string | null | undefined)[],
+  showApprover: boolean,
+): Promise<Map<string, string | null>> {
+  const ids = [...new Set(adminUserIds.filter((id): id is string => Boolean(id)))];
+  if (!showApprover || ids.length === 0) return new Map();
+  return (await namesById(serviceClient, orgId, [], ids)).profiles;
+}
+
 async function loadRequestShiftRows(
   serviceClient: SupabaseClient,
   viewer: ShiftRequestResultsViewer,

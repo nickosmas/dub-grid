@@ -148,9 +148,7 @@ export function RequestHistoryLedger({
                           fontSize: "var(--dg-fs-caption)",
                           fontWeight: 600,
                           color: "var(--dg-color-text-primary)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {title}
@@ -160,9 +158,7 @@ export function RequestHistoryLedger({
                         style={{
                           fontSize: "var(--dg-fs-footnote)",
                           color: "var(--dg-color-text-secondary)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
                         }}
                       >
                         {summary}

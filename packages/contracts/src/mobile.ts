@@ -768,6 +768,8 @@ export const mobileShiftRequestSchema = z.object({
   parentRequestId: z.guid().nullable(),
   adminUserId: z.guid().nullable(),
   adminNote: z.string().nullable(),
+  // Who decided it, on History where the reader may see it; absent elsewhere and from older servers.
+  adminName: z.string().nullable().optional(),
   expiresAt: z.string(),
   resolvedAt: z.string().nullable(),
   createdAt: z.string(),

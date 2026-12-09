@@ -38,7 +38,7 @@ vi.mock("../../../auth/hooks/useAccessToken", () => ({
 }));
 
 vi.mock("../../../auth/hooks/useBootstrap", () => ({
-  useBootstrap: vi.fn(),
+  useBootstrap: vi.fn(() => ({ data: undefined })),
 }));
 
 vi.mock("../../../../shared/providers/ToastProvider", () => ({

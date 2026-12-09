@@ -5,11 +5,13 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   describeAwaitingRecipient,
   describeShiftRequest,
+  describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
   isAwaitingRecipient,
   isRequestNeedingYou,
   formatShiftRequestNote,
+  managerNoteOf,
   pluralLabelNoun,
   REQUEST_PAGE_SIZE,
   REQUEST_SECTION_TITLES,
@@ -117,6 +119,7 @@ import {
   hasShiftRequestStarted,
 } from "../../schedule/lib/schedule";
 import { RequestCardActions, type RequestCardAction } from "../components/RequestCardActions";
+import { RequestStatusBanner, requestToneFill } from "../components/RequestStatusBanner";
 import { RequestTag, RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
@@ -1475,6 +1478,7 @@ export default function RequestsScreen({
                   <RequestCard
                     variant="detail"
                     canApprove={canApprove && shownItem.request.requesterEmpId !== linkedEmployeeId}
+                    viewerCanApprove={canApprove}
                     highlighted={false}
                     linkedEmployeeId={linkedEmployeeId}
                     now={now}
@@ -1603,8 +1607,14 @@ export function RequestCard({
   selected = false,
   onSelect,
   onOpen,
+  viewerCanApprove = canApprove,
 }: {
   request: MobileShiftRequest;
+  /**
+   * The reader can approve requests, which decides what the detail's banner
+   * says their answer does; `canApprove` only offers Approve and Reject.
+   */
+  viewerCanApprove?: boolean;
   /**
    * "row": one line of a split view's grouped list, picked to show the whole
    * request beside it. "detail": the card in the pane beside it, whose title
@@ -1633,6 +1643,8 @@ export function RequestCard({
   const pill = describeShiftRequestPill(request.type, request.status);
   const pillTone = pill.tone === "kind" ? chipTones[request.type] : chipTones[pill.tone];
   const copy = describeShiftRequest(request, linkedEmployeeId);
+  const accessToken = useAccessToken();
+  const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
 
   const awaitingRecipient = isAwaitingRecipient(request);
   // The requester withdraws their own request; a manager may also withdraw
@@ -1770,16 +1782,26 @@ export function RequestCard({
     request.adminNote,
     shiftRequestViewerName(request, linkedEmployeeId),
   );
+  // The detail leads with what the request did, or who it waits on, and
+  // gives a manager's own words a box of their own.
+  const managerNote = variant === "detail" ? managerNoteOf(request.adminNote) : null;
+  const banner = describeShiftRequestBanner(request, {
+    employeeId: linkedEmployeeId,
+    canApprove: viewerCanApprove,
+  });
+  const absence = describeRequestAbsence(request, linkedEmployeeId, absenceTypes);
 
-  const cardStyle = [
-    styles.requestCard,
-    styles.ticketCard,
-    highlighted && styles.requestCardHighlighted,
-  ];
+  // The page holds a request's details straight on it, each shift its own
+  // panel; in a list the request is one card.
+  const cardStyle =
+    variant === "detail"
+      ? [styles.detailStack]
+      : [styles.requestCard, styles.ticketCard, highlighted && styles.requestCardHighlighted];
+  const onPage = variant === "detail";
   const content = (
     <>
       {variant === "detail" ? (
-        awaitingNote
+        <RequestStatusBanner banner={banner} />
       ) : (
         <>
           <RequestWho
@@ -1799,6 +1821,7 @@ export function RequestCard({
         <View>
           <RequestShift
             date={request.requesterShiftDate}
+            onPage={onPage}
             panel="seam-below"
             personName={copy.requesterShiftLabel}
             presentation={request.requesterPresentation}
@@ -1808,12 +1831,22 @@ export function RequestCard({
           {/* A fixed strip between the panels owns the disc, so it sits on
               the seam whatever the panels' heights or the text size. */}
           <View pointerEvents="none" style={styles.swapSeam}>
-            <View accessibilityLabel="Swap" accessibilityRole="image" style={styles.swapArrow}>
-              <Ionicons color={mobileColors.brand} name="swap-vertical" size={16} />
+            <View
+              accessibilityLabel="Swap"
+              accessibilityRole="image"
+              style={[
+                styles.swapArrow,
+                onPage && styles.swapArrowOnPage,
+                { backgroundColor: requestToneFill(banner.tone) },
+              ]}
+              testID="request-swap-disc"
+            >
+              <Ionicons color="#FFFFFF" name="swap-vertical" size={16} />
             </View>
           </View>
           <RequestShift
             date={request.targetShiftDate}
+            onPage={onPage}
             panel="seam-above"
             personName={copy.targetShiftLabel}
             presentation={request.targetPresentation ?? null}
@@ -1823,14 +1856,29 @@ export function RequestCard({
         </View>
       ) : (
         <RequestShift
+          absence={absence}
           date={request.requesterShiftDate}
+          onPage={onPage}
+          panel={onPage ? "solo" : undefined}
           personName={null}
           presentation={request.requesterPresentation}
           state={request.requesterState}
+          struck={request.status === "approved" && absence != null}
           todayDate={todayDate}
         />
       )}
-      {adminNote ? <Text style={styles.metaText}>{adminNote}</Text> : null}
+      {variant === "detail" ? (
+        managerNote ? (
+          <View style={styles.managerNote}>
+            <Text style={styles.managerNoteHeading}>
+              {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
+            </Text>
+            <Text style={styles.managerNoteText}>{managerNote}</Text>
+          </View>
+        ) : null
+      ) : adminNote ? (
+        <Text style={styles.metaText}>{adminNote}</Text>
+      ) : null}
       <RequestCardActions actions={actions} />
     </>
   );
@@ -1884,6 +1932,24 @@ function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: s
   };
 }
 
+/** A call-off, or a cover request, trades the asker's shift for an absence. */
+function describeRequestAbsence(
+  request: MobileShiftRequest,
+  linkedEmployeeId: string | null,
+  absenceTypes: readonly { id: number; name?: string }[] | undefined,
+): { label: string; covering: string | null } | null {
+  const isCover =
+    request.type === "pickup" && request.targetEmpId != null && request.parentRequestId == null;
+  if (request.absenceTypeId == null || (request.type !== "calloff" && !isCover)) return null;
+  const name = absenceTypes?.find((type) => type.id === request.absenceTypeId)?.name?.trim();
+  const covering = isCover
+    ? request.targetEmpId === linkedEmployeeId
+      ? "you"
+      : (request.targetName?.trim().split(/\s+/)[0] ?? null)
+    : null;
+  return { label: name ? `${name} absence` : "An absence", covering };
+}
+
 /**
  * One shift in a request card as a ticket: whose it is (only when the card
  * holds more than one person's shift), its day, the shift and its jobs, the
@@ -1891,19 +1957,25 @@ function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: s
  * Split shifts list their segments the way the open-shift card does.
  */
 function RequestShift({
+  absence = null,
   date,
+  onPage = false,
   personName,
   presentation,
   panel,
   state,
+  struck = false,
   todayDate,
 }: {
+  absence?: { label: string; covering: string | null } | null;
+  struck?: boolean;
+  onPage?: boolean;
   date: string | null;
   personName: string | null;
   presentation: ResolvedSchedulePresentation | null;
   state: ScheduleCellState | null;
   todayDate: string;
-  panel?: "seam-below" | "seam-above";
+  panel?: "solo" | "seam-below" | "seam-above";
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -1925,6 +1997,9 @@ function RequestShift({
 
   return (
     <RequestTicket
+      onPage={onPage}
+      absence={absence}
+      struck={struck}
       chips={jobChips.map(({ chip, isMentored: segmentMentored }, index) => (
         <JobPill chip={chip} compact isMentored={segmentMentored} key={index} />
       ))}

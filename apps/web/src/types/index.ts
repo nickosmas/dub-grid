@@ -1424,6 +1424,8 @@ export interface ShiftRequest {
   parentRequestId: string | null;
   adminUserId: string | null;
   adminNote: string | null;
+  /** Who decided it, where History says and the reader may see it. */
+  adminName?: string | null;
   expiresAt: string;
   resolvedAt: string | null;
   createdAt: string;

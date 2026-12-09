@@ -14,13 +14,63 @@ vi.mock("@/features/mobile/server", () => ({
   fetchMobileShiftRequestHistory,
 }));
 
+const fetchRequestDeciderNames = vi.fn(
+  async (..._args: unknown[]) => new Map<string, string | null>(),
+);
+vi.mock("@/features/schedule/server/request-results", () => ({
+  fetchRequestDeciderNames: (...args: unknown[]) => fetchRequestDeciderNames(...args),
+}));
+
+const DANA = "44444444-4444-4444-8444-444444444444";
+const decided = {
+  id: "11111111-1111-4111-8111-111111111111",
+  orgId: "22222222-2222-4222-8222-222222222222",
+  type: "calloff",
+  status: "approved",
+  requesterEmpId: "33333333-3333-4333-8333-333333333333",
+  requesterName: "Alex North",
+  requesterShiftDate: "2026-04-18",
+  requesterState: {
+    kind: "worked",
+    segments: [{ shiftId: 1, jobId: 10, position: 0 }],
+    absenceTypeId: null,
+    customStartTime: null,
+    customEndTime: null,
+    seriesId: null,
+    fromRecurring: false,
+  },
+  requesterPresentation: {
+    label: "Nurse",
+    shiftName: "Day Shift",
+    startTime: "07:00:00",
+    endTime: "15:00:00",
+    segments: [],
+  },
+  targetEmpId: null,
+  targetName: null,
+  targetShiftDate: null,
+  absenceTypeId: 2,
+  parentRequestId: null,
+  adminUserId: DANA,
+  adminNote: null,
+  expiresAt: "2026-04-19T00:00:00.000Z",
+  resolvedAt: "2026-04-18T10:00:00.000Z",
+  createdAt: "2026-04-18T00:00:00.000Z",
+  updatedAt: "2026-04-18T10:00:00.000Z",
+};
+
 function makeAuth(overrides?: {
   canApproveShiftRequests?: boolean;
   canEditShifts?: boolean;
   canManageEmployees?: boolean;
+  staffSeePublisher?: boolean;
 }) {
   return {
-    currentOrg: { id: "org-1", timezone: "UTC" },
+    currentOrg: {
+      id: "org-1",
+      timezone: "UTC",
+      staffSeePublisher: overrides?.staffSeePublisher,
+    },
     permissions: {
       canApproveShiftRequests: overrides?.canApproveShiftRequests ?? false,
       canEditShifts: overrides?.canEditShifts ?? false,
@@ -129,5 +179,35 @@ describe("mobile shift-request history route", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ requests: [], nextCursor: null });
     expect(fetchMobileShiftRequestHistory).not.toHaveBeenCalled();
+  });
+
+  it("names who decided each request where staff may see it", async () => {
+    requireMobileAuth.mockResolvedValue(makeAuth());
+    fetchLinkedEmployeeForUser.mockResolvedValue({ id: "emp-1" });
+    fetchMobileShiftRequestHistory.mockResolvedValue({ requests: [decided], nextCursor: null });
+    fetchRequestDeciderNames.mockResolvedValue(new Map([[DANA, "Dana Ortiz"]]));
+
+    const { GET } = await import("./shift-request-history");
+    const response = await GET({
+      nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history"),
+    } as never);
+
+    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], true);
+    expect((await response.json()).requests[0].adminName).toBe("Dana Ortiz");
+  });
+
+  it("asks for no names when the organization keeps the publisher from staff", async () => {
+    requireMobileAuth.mockResolvedValue(makeAuth({ staffSeePublisher: false }));
+    fetchLinkedEmployeeForUser.mockResolvedValue({ id: "emp-1" });
+    fetchMobileShiftRequestHistory.mockResolvedValue({ requests: [decided], nextCursor: null });
+    fetchRequestDeciderNames.mockResolvedValue(new Map());
+
+    const { GET } = await import("./shift-request-history");
+    const response = await GET({
+      nextUrl: new URL("http://localhost/api/mobile/v1/shift-requests/history"),
+    } as never);
+
+    expect(fetchRequestDeciderNames).toHaveBeenCalledWith({}, "org-1", [DANA], false);
+    expect((await response.json()).requests[0].adminName).toBeNull();
   });
 });
