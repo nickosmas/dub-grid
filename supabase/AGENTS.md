@@ -144,6 +144,10 @@ GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role
 ```
 
 Without this, all queries fail silently and auth/RBAC/subdomain routing breaks.
+The grant runs only as part of replaying the whole stream: later migrations
+revoke privileges it hands out (049, 122 and others take writes on the schedule
+tables away from `authenticated`). Never run it by itself against a database
+that already holds them.
 
 ## JWT Claims Structure
 

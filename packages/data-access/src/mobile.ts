@@ -1488,6 +1488,7 @@ export async function fetchMobilePeopleRows(
   serviceClient: SupabaseClient,
   orgId: string,
   pageSize: number = MOBILE_PEOPLE_PAGE_SIZE,
+  options: { includeOffboarded?: boolean } = {},
 ): Promise<MobilePeopleQueryRow[]> {
   // A single unpaged query here would silently truncate at PostgREST's
   // max_rows cap (200 OK, rows just missing) once an org has more employees
@@ -1497,12 +1498,14 @@ export async function fetchMobilePeopleRows(
   const rows: MobilePeopleQueryRow[] = [];
   let from = 0;
   for (;;) {
-    const { data, error } = await serviceClient
+    let query = serviceClient
       .from("employees")
       .select(
         "id, employee_number, first_name, last_name, employment_type, status, status_changed_at, status_note, away_until, away_absence_type_id, suspended_at, suspended_until, planned_status, planned_from, planned_until, planned_absence_type_id, first_day, avatar_color, certification_id, role_ids, seniority, focus_area_ids, department_ids, dept_admin_ids, phone, email, contact_notes, user_id, version",
       )
-      .eq("org_id", orgId)
+      .eq("org_id", orgId);
+    if (options.includeOffboarded === false) query = query.neq("status", "removed");
+    const { data, error } = await query
       .order("first_name", { ascending: true })
       .range(from, from + pageSize - 1);
 
