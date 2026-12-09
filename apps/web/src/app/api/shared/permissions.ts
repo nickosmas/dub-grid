@@ -537,7 +537,10 @@ export async function requireOrgPermissions(
       if ("response" in session) return { response: session.response };
       sessionOrgId = session.sessionOrgId;
     }
-    if (!redirectedToSandbox && sessionOrgId && sessionOrgId !== orgId) {
+    // A token naming no organization opens none: the hook drops the claim when
+    // the session's organization is archived or suspended or the membership
+    // ended, and membership in another organization doesn't stand in for it.
+    if (!redirectedToSandbox && sessionOrgId !== orgId) {
       return { response: forbiddenResponse(API_ERRORS.NOT_ORG_MEMBER) };
     }
     if (employee?.suspended_at != null) {

@@ -283,10 +283,8 @@ async function archiveSettingsRowsByIds(
 
   const archivedAt = new Date().toISOString();
   for (const batch of chunkNumberIds(ids)) {
-    const { error } = await serviceClient
-      .from(table)
-      .update({ archived_at: archivedAt })
-      .eq("org_id", orgId)
+    const { error } = await orgDb(serviceClient, orgId)
+      .query(table, (rows) => rows.update({ archived_at: archivedAt }))
       .in("id", batch);
     if (error) throw error;
   }
@@ -300,7 +298,9 @@ async function hardDeleteSettingsRowsByIds(
 ): Promise<void> {
   if (ids.length === 0) return;
   for (const batch of chunkNumberIds(ids)) {
-    const { error } = await serviceClient.from(table).delete().eq("org_id", orgId).in("id", batch);
+    const { error } = await orgDb(serviceClient, orgId)
+      .query(table, (rows) => rows.delete())
+      .in("id", batch);
     if (error) throw error;
   }
 }
@@ -1307,10 +1307,8 @@ async function anyPreferenceUses(
   column: "shift_ids" | "job_ids",
   id: number,
 ): Promise<boolean> {
-  const { count, error } = await getServiceClient()
-    .from(table)
-    .select("employee_id", { count: "exact", head: true })
-    .eq("org_id", orgId)
+  const { count, error } = await orgDb(getServiceClient(), orgId)
+    .query(table, (rows) => rows.select("employee_id", { count: "exact", head: true }))
     .contains(column, [id]);
   if (error) throw error;
   return (count ?? 0) > 0;
