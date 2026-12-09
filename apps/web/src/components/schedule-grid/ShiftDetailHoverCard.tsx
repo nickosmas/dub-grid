@@ -3,7 +3,9 @@
 import { YouLabel } from "@/components/ui/you-label";
 import React, { useRef, useState } from "react";
 import { isNewShiftChange, type ShiftChange } from "@dubgrid/schedule-core";
-import { ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
+import { ShiftChangedFromBox, ShiftChangeWas } from "@/components/shift-change/ShiftChangeCard";
+import type { ShiftTagPill } from "@/lib/shift-change-tags";
+import { PublishDiffPill, type PublishDiffPillKind } from "./publishDiffPill";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
@@ -25,7 +27,36 @@ export type ShiftDetailEntry = {
   requestResult?: ShiftRequestResultLines | null;
   /** A shift that left its person, given away or called off: drawn crossed out. */
   departed?: boolean;
+  /** This shift's change, from the grid's own resolver. */
+  change?: ShiftTagPill | null;
 };
+
+const TONE_KIND: Record<NonNullable<ShiftTagPill["tag"]>["tone"], PublishDiffPillKind> = {
+  new: "new",
+  modified: "modified",
+  deleted: "deleted",
+  given: "given",
+};
+
+/**
+ * A shift's chip, unless a line under it already says what happened: a request
+ * banner, or the Changed from box.
+ */
+function entryChip(entry: ShiftDetailEntry) {
+  const tag = entry.change?.tag;
+  if (!tag || entry.requestResult) return null;
+  if (tag.word === "Changed" && entry.change?.changedFrom) return null;
+  return (
+    <PublishDiffPill
+      kind={TONE_KIND[tag.tone]}
+      outlined={tag.source === "draft"}
+      data-shift-detail-chip={tag.word}
+      style={{ textDecoration: "none", flexShrink: 0 }}
+    >
+      {tag.word}
+    </PublishDiffPill>
+  );
+}
 
 /** The waiting requests a card describes, each already worded. */
 export interface ShiftDetailRequests {
@@ -67,6 +98,7 @@ export function ShiftDetailHoverCard({
   correctionLabel = null,
   correctionChange = null,
   correctionNotes = [],
+  changesOnShifts = false,
   children,
 }: {
   enabled: boolean;
@@ -91,6 +123,8 @@ export function ShiftDetailHoverCard({
   correctionChange?: ShiftChange | null;
   /** What the correction changed that the change model leaves out, such as mentoring. */
   correctionNotes?: string[];
+  /** Each entry carries its own change, so the day's Was is not repeated. */
+  changesOnShifts?: boolean;
   children: React.ReactElement<
     React.HTMLAttributes<HTMLDivElement> & React.RefAttributes<HTMLDivElement>
   >;
@@ -224,6 +258,7 @@ export function ShiftDetailHoverCard({
                         <RequestDot waitingOn={entry.requestWaitingOn} />
                       ) : null}
                       <span>{entry.label}</span>
+                      {entryChip(entry)}
                     </div>
                     {entry.jobName ? (
                       <div
@@ -269,6 +304,13 @@ export function ShiftDetailHoverCard({
                       </div>
                     ) : null}
                   </div>
+                  {entry.change?.tag?.word === "Changed" && entry.change.changedFrom ? (
+                    <ShiftChangedFromBox
+                      item={entry.change.changedFrom.item}
+                      notes={entry.change.changedFrom.notes}
+                      className="mt-1"
+                    />
+                  ) : null}
                   {entry.notes && entry.notes.length > 0 ? (
                     <div
                       data-shift-detail-notes
@@ -394,7 +436,7 @@ export function ShiftDetailHoverCard({
                             : "Not published yet. Staff still see the published shift."}
                         </div>
                       ) : null}
-                      <ShiftChangeWas change={view} />
+                      {changesOnShifts ? null : <ShiftChangeWas change={view} />}
                     </div>
                   ))}
                   {publicationLabel ? (

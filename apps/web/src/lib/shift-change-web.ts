@@ -194,6 +194,7 @@ export interface CellStateParts {
     jobId: number;
     position?: number;
     isMentored?: boolean;
+    shiftKey?: string | null;
   }>;
   /** A whole-day absence. */
   absenceTypeId: number | null;
@@ -235,6 +236,7 @@ export function cellStateFromParts(parts: CellStateParts): ScheduleCellState {
       jobId: segment.jobId,
       position: segment.position ?? index,
       isMentored: segment.isMentored ?? false,
+      ...(segment.shiftKey ? { shiftKey: segment.shiftKey } : {}),
     })),
     absenceTypeId: parts.restOfDayAbsenceTypeId,
     ...(parts.restOfDayAbsenceTypeId != null && parts.restOfDayAbsenceTimes

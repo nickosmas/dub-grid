@@ -11142,6 +11142,17 @@ function SchedulerContent({
                   ?.publishedRestOfDayAbsenceTypeId ??
                 null
               }
+              publishedRestOfDayAbsenceTimes={(() => {
+                const entry =
+                  panelShiftEntry ?? shifts[`${editPanel.empId}_${formatDateKey(editPanel.date)}`];
+                return entry?.publishedRestOfDayAbsenceStartTime &&
+                  entry.publishedRestOfDayAbsenceEndTime
+                  ? {
+                      start: entry.publishedRestOfDayAbsenceStartTime,
+                      end: entry.publishedRestOfDayAbsenceEndTime,
+                    }
+                  : null;
+              })()}
               publishedSegments={
                 panelShiftEntry?.publishedSegments ??
                 shifts[`${editPanel.empId}_${formatDateKey(editPanel.date)}`]?.publishedSegments ??

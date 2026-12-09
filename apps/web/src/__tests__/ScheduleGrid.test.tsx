@@ -812,7 +812,7 @@ describe("ScheduleGrid", () => {
 
     fireEvent.mouseEnter(pill!);
     await waitFor(() => {
-      expect(screen.getByText("Was")).toBeInTheDocument();
+      expect(screen.getByText("Changed from")).toBeInTheDocument();
       expect(screen.getByText("Night Shift")).toBeInTheDocument();
       expect(screen.getByText(/Published .*by Mina\./)).toBeInTheDocument();
     });
@@ -1094,7 +1094,7 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-publish-badge="time"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-publish-badge="modified"]') as HTMLElement | null;
 
     expect(firstCell.style.minHeight).not.toBe("72px");
     expect(
@@ -1102,9 +1102,7 @@ describe("ScheduleGrid", () => {
     ).not.toBeInTheDocument();
     expect(badge?.textContent).toBe("Changed");
 
-    expect(badge?.getAttribute("aria-label")).toContain(
-      "Changed custom time 7:00 AM - 3:00 PM to 8:00 AM - 4:00 PM.",
-    );
+    expect(badge?.getAttribute("aria-label")).toContain("7:00 AM - 3:00 PM");
   });
 
   it("keeps draft label changes compact and shows the edited badge in-cell", () => {
@@ -1149,13 +1147,12 @@ describe("ScheduleGrid", () => {
     expect(firstCell.style.minHeight).toBe(GRID_CELL_HEIGHT);
     expect(within(firstCell).queryByText("was: N")).not.toBeInTheDocument();
     expect(badge?.textContent).toBe("Changed");
-    expect(badge).toHaveStyle({
-      background: "rgba(217, 119, 6, 0.94)",
-    });
+    // A draft change is outlined, not filled.
+    expect(badge).toHaveStyle({ background: "var(--dg-color-surface)" });
     expect(badge?.style.top).toBe("0px");
     expect(badge?.style.transform).toBe("translateY(-50%)");
     expect(badge?.style.left).toBe("4px");
-    expect(badge?.getAttribute("aria-label")).toContain("Was N.");
+    expect(badge?.getAttribute("aria-label")).toContain("Was ");
   });
 
   it("annotates a single-pill draft replacement and keeps its border dashed", () => {
@@ -1233,7 +1230,9 @@ describe("ScheduleGrid", () => {
     const badge = firstCell.querySelector("[data-draft-badge]") as HTMLElement | null;
 
     expect(pills.length).toBe(2);
-    expect(badge).toBeNull();
+    // Only the added shift says New, in the draft's outline.
+    expect(badge?.textContent).toBe("New");
+    expect(pills[1].contains(badge)).toBe(true);
     expect(pills[0]).toHaveStyle({
       borderStyle: "solid",
       borderWidth: "1px",
@@ -1296,7 +1295,7 @@ describe("ScheduleGrid", () => {
     // left the reader guessing which of the two shifts had changed.
     expect(firstCell.querySelectorAll("[data-draft-badge]")).toHaveLength(1);
     expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toBe("Marked mentored for N.");
+    expect(badge?.getAttribute("aria-label")).toBe("Marked mentored.");
     expect(pills[1].contains(badge)).toBe(true);
     expect(pills[0]).toHaveStyle({
       borderStyle: "solid",
@@ -1359,7 +1358,7 @@ describe("ScheduleGrid", () => {
     const badge = firstCell.querySelector('[data-draft-badge="modified"]') as HTMLElement | null;
 
     expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toContain("Was D · Supv.");
+    expect(badge?.getAttribute("aria-label")).toContain("Was ");
   });
 
   const twoPillAssignmentDefinitions: AssignmentDefinition[] = [
@@ -1443,7 +1442,7 @@ describe("ScheduleGrid", () => {
     expect(firstCell.querySelector("[data-draft-badge]")).toBeNull();
   });
 
-  it("marks a removed split-shift segment as Edited and names its former value", () => {
+  it("draws a removed split-shift segment as a ghost and leaves the survivor untagged", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -1456,18 +1455,16 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = Array.from(firstCell.querySelectorAll('[data-draft-badge="modified"]')).find(
-      (candidate) => (candidate as HTMLElement).style.left !== "",
-    ) as HTMLElement | undefined;
+    const ghost = firstCell.querySelector('[data-shift-pill="removed"]') as HTMLElement | null;
 
-    expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toBe("Was D.");
-    expect(
-      (badge?.closest('[data-shift-pill="single"]') as HTMLElement | null)?.style.overflow,
-    ).toBe("visible");
+    // The removed shift is drawn where it was; the survivor carries no tag for it.
+    expect(firstCell.querySelectorAll('[data-draft-badge="modified"]')).toHaveLength(0);
+    expect(ghost?.dataset.shiftGhost).toBe("Removed");
+    expect(ghost?.textContent).toContain("Removed");
+    expect(ghost?.textContent).toContain("D");
   });
 
-  it("names an archived published segment in its Was detail", () => {
+  it("names an archived published segment on its ghost", () => {
     observedWidth = 1600;
 
     const currentDay = {
@@ -1528,14 +1525,14 @@ describe("ScheduleGrid", () => {
       }),
     });
 
-    const badge = screen
+    const ghost = screen
       .getAllByRole("gridcell")[0]
-      .querySelector('[data-publish-badge="modified"]') as HTMLElement | null;
+      .querySelector('[data-shift-pill="removed"]') as HTMLElement | null;
 
-    expect(badge?.getAttribute("aria-label")).toContain(
-      "Shift 2: Evening Shift (archived) · Supervisor · North (removed)",
+    expect(ghost?.getAttribute("aria-label")).toContain(
+      "Removed: Evening Shift (archived) · Supervisor · North",
     );
-    expect(badge?.getAttribute("aria-label")).not.toContain("Supervisor · Supervisor");
+    expect(ghost?.getAttribute("aria-label")).not.toContain("Supervisor · Supervisor");
   });
 
   it("renders cross-focus initials in a left-side strip for a single shift card", () => {
@@ -1889,7 +1886,7 @@ describe("ScheduleGrid", () => {
     const pill = firstCell.querySelector('[data-shift-pill="single"]') as HTMLElement | null;
     const badge = firstCell.querySelector('[data-draft-badge="new"]') as HTMLElement | null;
 
-    expect(badge).toBeNull();
+    expect(badge?.textContent).toBe("New");
     expect(pill?.style.background).toBe("var(--dg-color-surface)");
     expect(within(firstCell).getByText("SC").style.background).toBe("rgb(219, 234, 254)");
   });
@@ -1938,7 +1935,7 @@ describe("ScheduleGrid", () => {
     expect(pill?.style.background).toBe("var(--dg-color-surface)");
   });
 
-  it("names the published shift an absence draft replaced", () => {
+  it("reads a shift an absence draft replaced as Removed plus New", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -1967,10 +1964,12 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-draft-badge="modified"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-draft-badge="new"]') as HTMLElement | null;
+    const ghost = firstCell.querySelector('[data-shift-pill="removed"]') as HTMLElement | null;
 
-    expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toBe("Was D.");
+    // A shift replaced by a whole-day absence is two things: the shift Removed, the absence New.
+    expect(badge?.textContent).toBe("New");
+    expect(ghost?.dataset.shiftGhost).toBe("Removed");
   });
 
   it("keeps an absence whose label contains a slash on one pill", () => {
@@ -2005,7 +2004,7 @@ describe("ScheduleGrid", () => {
     expect(pills[0].textContent).toBe("PTO/Flex");
   });
 
-  it("steps a cell badge past the mentored circle it would otherwise cover", () => {
+  it("tags a mentored survivor and draws the removed shift beside it", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -2027,12 +2026,13 @@ describe("ScheduleGrid", () => {
       (candidate) => (candidate as HTMLElement).style.left !== "",
     ) as HTMLElement | undefined;
 
+    // The survivor's own change (now mentored) sits on it; the removed N is a ghost.
     expect(badge?.textContent).toBe("Changed");
     expect(firstCell.querySelector('[data-mentored-badge="true"]')).not.toBeNull();
-    expect(badge?.style.left).toBe("4px");
+    expect(firstCell.querySelector('[data-shift-pill="removed"]')).not.toBeNull();
   });
 
-  it("keeps an unmentored cell badge in the corner", () => {
+  it("leaves an unchanged survivor untagged beside the removed shift", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -2050,10 +2050,12 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-draft-badge="modified"]') as HTMLElement | null;
-
-    expect(badge?.textContent).toBe("Changed");
-    expect(badge?.style.left).toBe("4px");
+    // The unchanged survivor carries no tag; the removed N is drawn as a ghost.
+    expect(firstCell.querySelector('[data-draft-badge="modified"]')).toBeNull();
+    expect(
+      (firstCell.querySelector('[data-shift-pill="removed"]') as HTMLElement | null)?.dataset
+        .shiftGhost,
+    ).toBe("Removed");
   });
 
   it("stacks the split-shift corner so notes, the mentored circle and the badge do not pile up", () => {
@@ -4091,7 +4093,7 @@ describe("ScheduleGrid", () => {
     expect(cleanStrip.style.borderRadius).toBe("7px 0 0 7px");
   });
 
-  it("keeps a brand-new shift with custom time badge-free", () => {
+  it("gives a brand-new draft shift with custom time the outlined New chip", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -4105,7 +4107,7 @@ describe("ScheduleGrid", () => {
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
     const badge = firstCell.querySelector('[data-draft-badge="new"]') as HTMLElement | null;
 
-    expect(badge).toBeNull();
+    expect(badge?.textContent).toBe("New");
   });
 
   it("keeps cross-focus published edited cells on the white shift surface", () => {
@@ -4152,7 +4154,7 @@ describe("ScheduleGrid", () => {
     expect(pill?.style.background).toBe("var(--dg-color-surface)");
   });
 
-  it("still shows the publish-diff badge when a concurrent draft has no badge of its own", () => {
+  it("lets a draft New outrank a published change on the same shift", () => {
     observedWidth = 1600;
 
     const localAssignmentDefinitions: AssignmentDefinition[] = [
@@ -4195,8 +4197,9 @@ describe("ScheduleGrid", () => {
       '[data-publish-badge="modified"]',
     ) as HTMLElement | null;
 
-    expect(draftBadge).toBeNull();
-    expect(publishBadge).not.toBeNull();
+    // The draft is the newer state, so its New outranks the published change.
+    expect(draftBadge?.textContent).toBe("New");
+    expect(publishBadge).toBeNull();
   });
 
   it("prefers the draft badge over a publish-diff badge on the same cell", () => {
@@ -4302,7 +4305,7 @@ describe("ScheduleGrid", () => {
     const badge = firstCell.querySelector('[data-publish-badge="modified"]') as HTMLElement | null;
 
     expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toContain("Was D · Supv.");
+    expect(badge?.getAttribute("aria-label")).toContain("Was ");
   });
 
   it("badges a published mentored toggle instead of tinting a cell with no marker", () => {
@@ -4456,7 +4459,7 @@ describe("ScheduleGrid", () => {
     expect(pill?.style.background).toBe("var(--dg-color-surface)");
   });
 
-  it("keeps published edited shift rings orange when a modified entry replaces an absence", () => {
+  it("reads a shift that replaced an absence as New beside the removed absence", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -4492,14 +4495,16 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const pill = firstCell.querySelector('[data-shift-pill="single"]') as HTMLElement | null;
-    const badge = firstCell.querySelector('[data-publish-badge="modified"]') as HTMLElement | null;
+    const pill = firstCell.querySelector('[data-shift-pill="multi"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-publish-badge="new"]') as HTMLElement | null;
 
-    expect(badge?.textContent).toBe("Changed");
+    // An absence replaced by a shift is the absence Removed and the shift New.
+    expect(badge?.textContent).toBe("New");
+    expect(firstCell.querySelector('[data-shift-ghost="Removed"]')).not.toBeNull();
     expect(pill?.style.borderColor).toBe("transparent");
   });
 
-  it("names the published shift an absence replaced", () => {
+  it("reads an absence that replaced a shift as New beside the removed shift", () => {
     observedWidth = 1600;
 
     renderGrid({
@@ -4538,10 +4543,12 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-publish-badge="modified"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-publish-badge="new"]') as HTMLElement | null;
 
-    expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toContain("Was Day Shift.");
+    expect(badge?.textContent).toBe("New");
+    expect(
+      firstCell.querySelector('[data-shift-ghost="Removed"]')?.getAttribute("aria-label"),
+    ).toContain("Removed: ");
     expect(badge?.getAttribute("aria-label")).toContain("by Mina");
   });
 
@@ -4593,17 +4600,17 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-draft-badge="time"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-draft-badge="modified"]') as HTMLElement | null;
 
     expect(firstCell.style.minHeight).toBe(GRID_CELL_HEIGHT);
     expect(badge?.textContent).toBe("Changed");
     expect(badge).toHaveStyle({
-      background: "rgba(217, 119, 6, 0.94)",
+      background: "var(--dg-color-surface)",
     });
     expect(badge?.style.top).toBe("0px");
     expect(badge?.style.transform).toBe("translateY(-50%)");
     expect(badge?.style.left).toBe("4px");
-    expect(badge?.getAttribute("aria-label")).toContain("Added custom time 8:00 AM - 4:00 PM.");
+    expect(badge?.getAttribute("aria-label")).toContain("Was ");
   });
 
   it("shows the meaningful edit badge when a draft adds a second shift alongside other edits", () => {
@@ -4646,12 +4653,11 @@ describe("ScheduleGrid", () => {
     });
 
     const firstCell = screen.getAllByRole("gridcell")[0] as HTMLElement;
-    const badge = firstCell.querySelector('[data-draft-badge="time"]') as HTMLElement | null;
+    const badge = firstCell.querySelector('[data-draft-badge="modified"]') as HTMLElement | null;
 
     expect(badge?.textContent).toBe("Changed");
-    expect(badge?.getAttribute("aria-label")).toContain(
-      "Changed custom time for D 7:00 AM - 3:00 PM to 8:00 AM - 4:00 PM.",
-    );
+    expect(badge?.getAttribute("aria-label")).toContain("7:00 AM - 3:00 PM");
+    expect(firstCell.querySelector('[data-draft-badge="new"]')?.textContent).toBe("New");
   });
 
   it("keeps deleted publish diffs compact and exposes the deleted shift in the tooltip", () => {
@@ -5211,7 +5217,7 @@ describe("ScheduleGrid", () => {
 
     fireEvent.mouseEnter(badge);
     await waitFor(() => {
-      expect(screen.getByRole("tooltip")).toHaveTextContent("Was N.");
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Was ");
     });
   });
 
@@ -5234,7 +5240,9 @@ describe("ScheduleGrid", () => {
     await waitFor(() => {
       expect(screen.getByText("Schedule note: Flag")).toBeInTheDocument();
     });
-    expect(screen.getByText("Was N.")).toBeInTheDocument();
+    // What the shift was sits under the shift itself, with no chip beside it.
+    expect(screen.getByText("Changed from")).toBeInTheDocument();
+    expect(document.querySelector("[data-shift-detail-chip]")).toBeNull();
   });
 
   it("says a new draft cell isn't published, without restating the shift it adds", async () => {

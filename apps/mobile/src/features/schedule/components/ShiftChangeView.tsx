@@ -99,7 +99,7 @@ function ItemLines({
               fit="compact"
               style={item.status === "added" ? styles.addedTagText : styles.removedTagText}
             >
-              {item.status === "added" ? "Added" : "Removed"}
+              {item.status === "added" ? "New" : "Removed"}
             </Text>
           </View>
         ) : null}

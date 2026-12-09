@@ -20,6 +20,9 @@ const LABEL_TEXT: Record<ShiftChangeItemLabel, string> = {
 };
 
 /** Consecutive marked parts read as one highlighted run, as on the canvas. */
+/** Before, After and Changed from share one small-caps heading. */
+const SIDE_HEADING = "text-[length:var(--dg-fs-micro)] font-bold uppercase tracking-[0.08em]";
+
 function MarkedText({ parts, tone }: { parts: ShiftChangeTextPart[]; tone: SideTone }) {
   const runs: Array<{ text: string; changed: boolean }> = [];
   for (const part of parts) {
@@ -58,11 +61,11 @@ function StatusTag({ item }: { item: ShiftChangeItem }) {
       className={cn(
         "whitespace-nowrap rounded-full px-2 py-px text-[length:var(--dg-fs-micro)] font-bold",
         item.status === "removed"
-          ? "bg-bg-secondary text-text-secondary"
-          : "bg-brand-bg text-accent-text",
+          ? "bg-danger-bg text-danger-text"
+          : "bg-success-bg text-success-text",
       )}
     >
-      {item.status === "removed" ? "Removed" : "Added"}
+      {item.status === "removed" ? "Removed" : "New"}
     </span>
   );
 }
@@ -196,7 +199,8 @@ function SideBlock({
     <div className="flex min-w-0 flex-col gap-2.5">
       <div
         className={cn(
-          "flex items-baseline justify-between gap-2 text-[length:var(--dg-fs-micro)] font-bold uppercase tracking-[0.08em]",
+          "flex items-baseline justify-between gap-2",
+          SIDE_HEADING,
           tone === "before" ? "text-text-muted" : "text-brand",
         )}
       >
@@ -321,6 +325,38 @@ export function ShiftChangeWas({ change, className }: { change: ShiftChange; cla
         showTotal={change.kind === "multi"}
         scale={null}
       />
+    </div>
+  );
+}
+
+/**
+ * What a changed shift was, under the shift itself. The heading says the shift
+ * changed, so no chip sits beside it.
+ */
+export function ShiftChangedFromBox({
+  item,
+  notes,
+  className,
+}: {
+  item: ShiftChangeItem | null;
+  notes: readonly string[];
+  className?: string;
+}) {
+  if (!item && notes.length === 0) return null;
+  return (
+    <div
+      data-shift-changed-from
+      className={cn("rounded-[8px] border border-border-light bg-bg px-3 py-2", className)}
+    >
+      <div className={cn("mb-1 text-warning-text", SIDE_HEADING)}>Changed from</div>
+      {item ? (
+        <ChangeItem item={{ ...item, label: null }} tone="before" showStatus={false} />
+      ) : null}
+      {notes.map((note) => (
+        <div key={note} className="text-[13px] leading-snug text-text-secondary">
+          {note}
+        </div>
+      ))}
     </div>
   );
 }
