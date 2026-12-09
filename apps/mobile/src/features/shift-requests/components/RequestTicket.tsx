@@ -41,6 +41,9 @@ export function RequestTicket({
   segments,
   trailing,
   panel,
+  struck = false,
+  absence,
+  onPage = false,
 }: {
   date: string | null;
   /** Today in the organization: fills the tile on the day and decides what it names. */
@@ -53,8 +56,16 @@ export function RequestTicket({
   meta?: string | null;
   segments?: ReactNode;
   trailing?: ReactNode;
-  /** A swap's shift: a gray panel, leaving room on one edge for the disc. */
-  panel?: "seam-below" | "seam-above";
+  /**
+   * A shift on its own panel: "solo", or a swap's, leaving room on one edge
+   * for the disc. Gray inside a card; white straight on the page (`onPage`).
+   */
+  panel?: "solo" | "seam-below" | "seam-above";
+  onPage?: boolean;
+  /** The shift is gone: a call-off or cover was approved. */
+  struck?: boolean;
+  /** The absence a request trades this shift for ("Sick absence"), and who covers it. */
+  absence?: { label: string; covering: string | null } | null;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -68,6 +79,7 @@ export function RequestTicket({
       style={[
         styles.ticket,
         panel && styles.panel,
+        panel && onPage && styles.panelOnPage,
         panel === "seam-below" && styles.panelSeamBelow,
         panel === "seam-above" && styles.panelSeamAbove,
       ]}
@@ -75,7 +87,7 @@ export function RequestTicket({
       {date ? (
         <ScheduleDateTile
           date={date}
-          fill={panel ? "surface" : "tinted"}
+          fill={panel && !onPage ? "surface" : "tinted"}
           size="compact"
           todayDate={todayDate}
           todayTestID="request-ticket-today"
@@ -89,13 +101,21 @@ export function RequestTicket({
         {segments ?? (
           <>
             <View style={styles.titleRow}>
-              <Text style={styles.title}>{title}</Text>
+              <Text style={[styles.title, struck && styles.struck]}>{title}</Text>
               {chips}
             </View>
             {shownTime ? <Text style={styles.time}>{shownTime}</Text> : null}
           </>
         )}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {absence ? (
+          <View style={styles.absenceRow}>
+            <Text style={styles.absence}>
+              <Text style={styles.absenceName}>{absence.label}</Text> in place of this shift
+              {absence.covering ? `, with ${absence.covering} covering` : ""}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>
@@ -209,6 +229,13 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.control,
       backgroundColor: mobileColors.surfaceSecondary,
     },
+    // Straight on the page, a panel is a card of its own.
+    panelOnPage: {
+      backgroundColor: mobileColors.surface,
+      borderRadius: mobileRadii.card,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: mobileColors.borderSubtle,
+    },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,
     },
@@ -242,6 +269,23 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     meta: {
       ...mobileText.meta,
       color: mobileColors.textMuted,
+    },
+    struck: {
+      textDecorationLine: "line-through",
+    },
+    absenceRow: {
+      marginTop: mobileSpace.sm,
+      paddingTop: mobileSpace.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: mobileColors.borderSubtle,
+    },
+    absence: {
+      ...mobileText.meta,
+      color: mobileColors.textSecondary,
+    },
+    absenceName: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.textPrimary,
     },
     trailing: {
       flexShrink: 0,

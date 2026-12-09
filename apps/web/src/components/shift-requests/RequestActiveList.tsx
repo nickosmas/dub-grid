@@ -222,9 +222,7 @@ export function RequestActiveList({
                             fontSize: "var(--dg-fs-caption)",
                             fontWeight: 600,
                             color: "var(--dg-color-text-primary)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {row.who}
@@ -234,9 +232,7 @@ export function RequestActiveList({
                           style={{
                             fontSize: "var(--dg-fs-footnote)",
                             color: "var(--dg-color-text-secondary)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {row.summary}
