@@ -219,16 +219,56 @@ describe("describeShiftChange, one item each side", () => {
     expect(change.after.items).toEqual([]);
   });
 
-  it("marks the whole item when a shift becomes an absence (Sat)", () => {
+  it("reads a shift that became an absence as one removed and one added (Sat)", () => {
     const change = describeShiftChange(
       { items: [shift({ shiftName: "Evening Shift", start: "15:00", end: "23:00" })] },
       { items: [absence("Vacation", "allDay", 3)] },
       { date: DATES.sat },
     );
-    expect(change.before.items[0].title.every((p) => p.changed)).toBe(true);
-    expect(change.before.items[0].detail.every((p) => p.changed)).toBe(true);
-    expect(change.after.items[0].title.every((p) => p.changed)).toBe(true);
+    expect(change.before.items[0].status).toBe("removed");
+    expect(change.after.items[0].status).toBe("added");
+    expect(marked(change.after.items[0].title)).toEqual([]);
     expect(change.after.items[0].plain).toBe("Vacation (all day)");
+  });
+
+  it("reads two shifts with different lasting keys as one removed and one added", () => {
+    const change = describeShiftChange(
+      { items: [shift({ shiftKey: "key-a" })] },
+      {
+        items: [
+          shift({
+            shiftKey: "key-b",
+            key: "2:5",
+            shiftName: "Evening Shift",
+            start: "15:00",
+            end: "23:00",
+          }),
+        ],
+      },
+      { date: DATES.sat },
+    );
+    expect(change.before.items[0].status).toBe("removed");
+    expect(change.after.items[0].status).toBe("added");
+  });
+
+  it("reads a shift that kept its lasting key as the same shift changed", () => {
+    const change = describeShiftChange(
+      { items: [shift({ shiftKey: "key-a" })] },
+      {
+        items: [
+          shift({
+            shiftKey: "key-a",
+            key: "2:5",
+            shiftName: "Evening Shift",
+            start: "15:00",
+            end: "23:00",
+          }),
+        ],
+      },
+      { date: DATES.sat },
+    );
+    expect(change.after.items[0].status).toBe("changed");
+    expect(marked(change.after.items[0].title)).toContain("Evening Shift");
   });
 
   it("marks a retired shift's replacement (Sun)", () => {
