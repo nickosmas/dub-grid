@@ -72,7 +72,7 @@ describe("ActivityTab", () => {
   it("shows the change log for the page's period, filtered from its own dropdown", () => {
     renderTab();
 
-    expect(screen.getByText("Changed Sam Rivera's role to Admin")).toBeInTheDocument();
+    expect(screen.getByText("Changed role to Admin")).toBeInTheDocument();
     expect(screen.getByText("Invited sam@example.com as User")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Filter by activity type" })).toBeInTheDocument();
     // No segmented filter and no navigator: the page's period drives the log.

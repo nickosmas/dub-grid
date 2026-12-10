@@ -165,6 +165,8 @@ export async function POST(req: NextRequest) {
         startDate: publishStart,
         endDate,
         summary: publishedSummary,
+        // The activity log reads each person's changed days through this.
+        ...(publishHistoryId ? { publishHistoryId } : {}),
         ...(discardedPastChanges > 0 ? { discardedPastChanges } : {}),
       },
     });

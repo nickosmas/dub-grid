@@ -292,9 +292,9 @@ describe("audit copy never leaks implementation detail", () => {
         },
       });
     expect(shift(4)).toEqual([
-      { label: "Shift", value: "Working, then an absence for part of the day" },
+      { label: "Shift", value: "1 shift, then an absence for part of the day" },
     ]);
-    expect(shift(null)).toEqual([{ label: "Shift", value: "Working" }]);
+    expect(shift(null)).toEqual([{ label: "Shift", value: "1 shift" }]);
   });
 
   it("names the time an absence beside a shift covers (item 50)", () => {
@@ -316,7 +316,7 @@ describe("audit copy never leaks implementation detail", () => {
     ).toEqual([
       {
         label: "Shift",
-        value: "Working, 7:00 AM - 11:00 AM, with an absence, 11:00 AM - 3:00 PM",
+        value: "1 shift, 7:00 AM - 11:00 AM, with an absence, 11:00 AM - 3:00 PM",
       },
     ]);
   });
@@ -335,17 +335,14 @@ describe("audit copy never leaks implementation detail", () => {
     expect(headline({})).toBe("Cleared upcoming shifts for Barbara Trent");
   });
 
-  it("adds a suspension's reason to its headline and not to the detail rows", () => {
+  it("keeps a suspension's reason out of its headline and in the detail rows", () => {
     const headline = (details: Record<string, unknown>) =>
       describeAuditAction("employee.suspended", details, { targetLabel: "Barbara Trent" });
-    expect(headline({ note: "Under review" })).toBe(
-      "Suspended Barbara Trent's access: Under review",
-    );
+    expect(headline({ note: "Under review" })).toBe("Suspended Barbara Trent's access");
     expect(headline({ suspendedUntil: "2026-11-20", note: "Under review" })).toContain("until");
-    expect(headline({})).toBe("Suspended Barbara Trent's access");
     expect(
       formatDetails({ action: "employee.suspended", details: { note: "Under review" } }),
-    ).toEqual([]);
+    ).toContainEqual({ label: "Reason", value: "Under review" });
   });
 
   it("renders a change list as before/after rows using its own labels", () => {
@@ -356,7 +353,14 @@ describe("audit copy never leaks implementation detail", () => {
         changes: [{ field: "timeZone", label: "Time zone", from: "UTC", to: "America/Chicago" }],
       },
     });
-    expect(rows).toEqual([{ label: "Time zone", value: "UTC → America/Chicago" }]);
+    expect(rows).toEqual([
+      {
+        label: "Time zone",
+        value: "UTC → America/Chicago",
+        before: "UTC",
+        after: "America/Chicago",
+      },
+    ]);
   });
 
   it("names every resource type without echoing the column value", () => {
@@ -672,8 +676,8 @@ describe("audience", () => {
       "Status",
       "Current period ends",
     ]);
-    expect(subscription[0]?.value).toBe("12 -> 14");
-    expect(subscription[1]?.value).toBe("Trial active -> Active");
+    expect(subscription[0]?.value).toBe("12 → 14");
+    expect(subscription[1]?.value).toBe("Trial active → Active");
   });
 });
 

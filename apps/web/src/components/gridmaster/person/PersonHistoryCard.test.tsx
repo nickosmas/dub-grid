@@ -108,7 +108,7 @@ describe("PersonHistoryCard", () => {
 
     expect(fetchGridmasterPersonHistory).toHaveBeenCalledWith({ kind: "user", userId: "user-1" });
     expect(
-      await screen.findByText(/Viewed the app as Sam Rivera for 12 minutes/),
+      await screen.findByText(/Viewed the app as this person for 12 minutes/),
     ).toBeInTheDocument();
     expect(rows()).toHaveLength(3);
   });

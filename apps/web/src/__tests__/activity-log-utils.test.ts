@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeShiftChange, type ShiftChangeShiftInput } from "@dubgrid/schedule-core";
 import {
-  formatActivityRowDetails,
   formatActivityTime,
   formatActivityTimestamp,
   formatDetails,
@@ -35,6 +34,7 @@ function makeEntry(overrides: Partial<FullAuditLogEntry>): FullAuditLogEntry {
 describe("activity log display formatting", () => {
   it("formats audit detail keys and values in client-friendly language", () => {
     const entry = makeEntry({
+      action: "test.unregistered",
       details: {
         initiated_by: "gridmaster",
         targetUserId: "33333333-3333-4333-8333-333333333333",
@@ -97,8 +97,12 @@ describe("activity log display formatting", () => {
       },
     });
 
-    expect(formatDetails(entry)).toEqual([
-      { label: "Certification", value: "Certified Nursing Assistant → Registered Nurse" },
+    expect(formatDetails(entry)).toMatchObject([
+      {
+        label: "Certification",
+        before: "Certified Nursing Assistant",
+        after: "Registered Nurse",
+      },
       { label: "Roles", value: "Caregiver → Charge Nurse" },
       { label: "Focus Areas", value: "Memory care → Rehabilitation" },
       { label: "Departments", value: "East wing → West wing" },
@@ -123,11 +127,14 @@ describe("activity log display formatting", () => {
       },
     });
 
-    expect(formatDetails(entry)).toEqual([{ label: "Certification name", value: "Nurse → Staff" }]);
+    expect(formatDetails(entry)).toMatchObject([
+      { label: "Certification name", before: "Nurse", after: "Staff" },
+    ]);
   });
 
   it("keeps every client-readable item in a changed list", () => {
     const entry = makeEntry({
+      action: "test.unregistered",
       details: {
         roles: [
           "Caregiver",
@@ -150,7 +157,7 @@ describe("activity log display formatting", () => {
   });
 
   it("uses the Reports name instead of a stored report identifier", () => {
-    const entry = makeEntry({ details: { report: "staff-hours" } });
+    const entry = makeEntry({ action: "test.unregistered", details: { report: "staff-hours" } });
 
     expect(formatDetails(entry)).toEqual([{ label: "Report", value: "Staff hours" }]);
   });
@@ -246,51 +253,6 @@ describe("activity timestamps", () => {
   });
 });
 
-describe("formatActivityRowDetails", () => {
-  const day: ShiftChangeShiftInput = {
-    kind: "shift",
-    key: "1:10",
-    shiftName: "Day Shift",
-    jobName: "Registered Nurse",
-    focusAreaName: null,
-    start: "07:00",
-    end: "15:00",
-  };
-  const change = describeShiftChange(
-    { items: [day] },
-    { items: [{ ...day, shiftName: "Evening Shift", start: "15:00", end: "23:00" }] },
-    { date: "2026-10-27" },
-  );
-
-  it("sets a corrected day's Before and After apart from its reason", () => {
-    const rows = formatActivityRowDetails(
-      makeEntry({
-        action: "shift.corrected",
-        details: { reason: "Left early" },
-        shiftChange: change,
-      }),
-    );
-
-    expect(rows.change).toEqual({
-      before: "Day Shift · Registered Nurse · 7:00 AM - 3:00 PM (8 hrs)",
-      after: "Evening Shift · Registered Nurse · 3:00 PM - 11:00 PM (8 hrs)",
-    });
-    expect(rows.details).toEqual([{ label: "Reason", value: "Left early" }]);
-  });
-
-  it("keeps every detail when there is no shift change", () => {
-    const entry = makeEntry({
-      action: "role.changed",
-      details: { fromRole: "user", toRole: "admin" },
-    });
-
-    expect(formatActivityRowDetails(entry)).toEqual({
-      change: null,
-      details: formatDetails(entry),
-    });
-  });
-});
-
 describe("paired from and to details", () => {
   it("reads a status change as one Before and After row", () => {
     const entry = makeEntry({
@@ -298,15 +260,19 @@ describe("paired from and to details", () => {
       details: { note: "", toStatus: "active", fromStatus: "inactive", changedFields: ["status"] },
     });
 
-    expect(formatDetails(entry)).toEqual([{ label: "Status", value: "Away → Active" }]);
+    expect(formatDetails(entry)).toMatchObject([
+      { label: "Status", before: "Away", after: "Active" },
+    ]);
   });
 
-  it("keeps the changed-field list when nothing pairs", () => {
+  it("reads a cancelled last day as Before and After, not a raw field list", () => {
     const entry = makeEntry({
       action: "employee.last_day_cancelled",
       details: { lastDay: "2026-10-29", changedFields: ["planned_status"] },
     });
 
-    expect(formatDetails(entry).map((item) => item.label)).toContain("Changed");
+    expect(formatDetails(entry)).toMatchObject([
+      { label: "Last day", before: "Oct 29, 2026", after: "None" },
+    ]);
   });
 });

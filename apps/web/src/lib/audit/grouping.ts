@@ -1,4 +1,5 @@
 import { formatDate } from "@dubgrid/schedule-core";
+import { mergeShiftCells, type ActivityDayChange, type AuditShiftCell } from "./day-changes";
 import { getAuditCategory } from "./registry";
 
 /** The fields that decide whether two activity entries belong to one run. */
@@ -42,9 +43,24 @@ export function isActivityGroup<T>(item: ActivityListItem<T>): item is ActivityG
   return (item as ActivityGroup<T>).kind === "group" && "members" in (item as object);
 }
 
+// A daily job's rows trickle in over hours and alternate between actions
+// (an email matched, the next one blocked), so its run spans its category.
+export const MAX_SYSTEM_GROUP_GAP_MS = 12 * 60 * 60_000;
+
+// Bounds one automatic run, since pagination never splits a run.
+export const MAX_SYSTEM_RUN = 100;
+
+export function isSystemActivity(entry: { actorId: string | null }): boolean {
+  return entry.actorId === null;
+}
+
 function runKey(entry: GroupableActivity): string | null {
   if (NEVER_GROUPED.has(entry.action)) return null;
-  const family = SCHEDULE_CELL_ACTIONS.has(entry.action) ? "schedule.cells" : entry.action;
+  const family = SCHEDULE_CELL_ACTIONS.has(entry.action)
+    ? "schedule.cells"
+    : isSystemActivity(entry)
+      ? `category:${getAuditCategory(entry.action) ?? entry.action}`
+      : entry.action;
   return `${entry.orgId ?? ""}|${entry.actorId ?? "system"}|${family}`;
 }
 
@@ -52,7 +68,7 @@ function continuesRun(previous: GroupableActivity, next: GroupableActivity): boo
   const key = runKey(previous);
   if (key === null || key !== runKey(next)) return false;
   const gap = Math.abs(Date.parse(previous.createdAt) - Date.parse(next.createdAt));
-  return gap <= MAX_GROUP_GAP_MS;
+  return gap <= (isSystemActivity(previous) ? MAX_SYSTEM_GROUP_GAP_MS : MAX_GROUP_GAP_MS);
 }
 
 /**
@@ -65,7 +81,8 @@ export function splitActivityRuns<T extends GroupableActivity>(entries: T[]): T[
   let current: T[] = [];
   for (const entry of entries) {
     const last = current[current.length - 1];
-    if (last && continuesRun(last, entry)) {
+    const full = isSystemActivity(entry) && current.length >= MAX_SYSTEM_RUN;
+    if (last && !full && continuesRun(last, entry)) {
       current.push(entry);
       continue;
     }
@@ -110,6 +127,7 @@ export function flattenActivityItems<T>(items: ActivityListItem<T>[]): T[] {
 interface DescribableMember extends GroupableActivity {
   resourceId?: string | null;
   targetLabel?: string | null;
+  shiftCells?: AuditShiftCell[] | null;
 }
 
 export interface ActivityGroupSummary {
@@ -122,6 +140,8 @@ export interface ActivityGroupSummary {
   added: number;
   changed: number;
   removed: number;
+  /** A schedule run read as days, from the edits that recorded both versions. */
+  days: ActivityDayChange[];
 }
 
 const PERSON_CATEGORIES = new Set(["people", "schedule", "requests", "invitations", "access"]);
@@ -142,6 +162,34 @@ function formatDayRange(dates: string[]): string | null {
   return `${start} - ${formatDate(last, withYear)}`;
 }
 
+/** "Dec 7", "Dec 7 and Dec 9", "Dec 7, Dec 8 and Dec 9", or a range past three. */
+function formatDayList(dates: string[], year: string | null): string | null {
+  const sorted = [...new Set(dates)].sort();
+  if (sorted.length === 0) return null;
+  const crossesYear = sorted.some((date) => date.slice(0, 4) !== (year ?? sorted[0].slice(0, 4)));
+  if (sorted.length > 3) {
+    const range = formatDayRange(sorted);
+    return range && !crossesYear ? range.replace(/, \d{4}$/, "") : range;
+  }
+  const options = crossesYear
+    ? ({ month: "short", day: "numeric", year: "numeric" } as const)
+    : ({ month: "short", day: "numeric" } as const);
+  const names = sorted.map((date) => formatDate(date, options));
+  return names.length === 1
+    ? names[0]
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+const EMAIL_SYNC_ACTIONS = new Set(["employee.email_synced", "employee.email_sync_blocked"]);
+
+/** A job's run reads as the job, not as its first row and how many more. */
+function runHeadline(members: GroupableActivity[], people: number): string | null {
+  if (members.every((member) => EMAIL_SYNC_ACTIONS.has(member.action))) {
+    return `Matched staff emails to their sign-in emails for ${plural(people || members.length, "person", "people")}`;
+  }
+  return null;
+}
+
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -153,6 +201,7 @@ function plural(count: number, one: string, many: string): string {
 export function summarizeActivityGroup<T extends DescribableMember>(
   group: ActivityGroup<T>,
   describeMember: (member: T) => string,
+  view: { subjectIsPage?: boolean } = {},
 ): ActivityGroupSummary {
   const { members } = group;
   const isScheduleEdit = SCHEDULE_CELL_ACTIONS.has(members[0].action);
@@ -165,7 +214,9 @@ export function summarizeActivityGroup<T extends DescribableMember>(
 
   if (!isScheduleEdit) {
     return {
-      headline: `${describeMember(members[0])} and ${members.length - 1} more`,
+      headline:
+        runHeadline(members, targets.size) ??
+        `${describeMember(members[0])} and ${members.length - 1} more`,
       counts: [
         plural(members.length, "change", "changes"),
         ...(targets.size > 1 ? [affected] : []),
@@ -175,19 +226,40 @@ export function summarizeActivityGroup<T extends DescribableMember>(
       added: 0,
       changed: 0,
       removed: 0,
+      days: [],
     };
   }
 
-  const added = members.filter((member) => member.action === "shift.created").length;
-  const removed = members.filter((member) => member.action === "shift.deleted").length;
-  const changed = members.length - added - removed;
-  const range = formatDayRange(
-    members.map((member) => cellDate(member.resourceId)).filter((date): date is string => !!date),
+  // Edits saved before the log kept both versions still count one per event.
+  const days = mergeShiftCells(members);
+  const unmerged = members.filter((member) => !member.shiftCells?.length);
+  const merged = (kind: ActivityDayChange["kind"]) =>
+    days.filter((day) => day.kind === kind).length;
+  const byAction = (action: string) => unmerged.filter((member) => member.action === action).length;
+  const added = merged("added") + byAction("shift.created");
+  const removed = merged("removed") + byAction("shift.deleted");
+  const changed =
+    merged("changed") + unmerged.length - byAction("shift.created") - byAction("shift.deleted");
+  const dates = formatDayList(
+    [
+      ...days.map((day) => day.date),
+      ...unmerged
+        .map((member) => cellDate(member.resourceId))
+        .filter((date): date is string => !!date),
+    ],
+    group.createdAt.slice(0, 4),
   );
+  const kinds = [added && "Added", changed && "Changed", removed && "Removed"].filter(Boolean);
+  const verb = kinds.length === 1 ? String(kinds[0]) : "Changed";
+  const whose = view.subjectIsPage ? "" : targets.size === 1 ? `${[...targets][0]}'s ` : "";
+  const forPeople = !view.subjectIsPage && targets.size > 1 ? ` for ${affected}` : "";
+  const headline = dates
+    ? `${verb} ${whose}shifts${forPeople} on ${dates}`
+    : `Changed ${whose}shifts${forPeople} and put them back`;
   return {
-    headline: range ? `Edited the draft for ${range}` : "Edited the draft",
+    headline: headline.charAt(0).toUpperCase() + headline.slice(1),
     counts: [
-      plural(members.length, "shift", "shifts"),
+      plural(added + changed + removed, "day", "days"),
       ...(targets.size > 1 ? [affected] : []),
       ...(added ? [`${added} added`] : []),
       ...(changed ? [`${changed} changed`] : []),
@@ -198,5 +270,6 @@ export function summarizeActivityGroup<T extends DescribableMember>(
     added,
     changed,
     removed,
+    days,
   };
 }

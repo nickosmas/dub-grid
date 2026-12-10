@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatDetails } from "@/lib/activity-log-utils";
 import { describeAuditAction } from "@/lib/audit/registry";
 import { HISTORY_SOURCE_CAP, loadAccountHistoryRows } from "./person-history";
 
@@ -155,14 +156,16 @@ describe("loadAccountHistoryRows", () => {
 });
 
 describe("history headlines", () => {
-  it("says how long an impersonation lasted and why", () => {
+  it("says how long an impersonation lasted, with why in its details", () => {
+    const details = { durationMinutes: 12, justification: "Ticket 42" };
     expect(
-      describeAuditAction(
-        "impersonation.session",
-        { durationMinutes: 12, justification: "Ticket 42" },
-        { targetLabel: "Ada Lovelace" },
-      ),
-    ).toBe("Viewed the app as Ada Lovelace for 12 minutes: Ticket 42");
+      describeAuditAction("impersonation.session", details, { targetLabel: "Ada Lovelace" }),
+    ).toBe("Viewed the app as Ada Lovelace for 12 minutes");
+    expect(
+      formatDetails({ action: "impersonation.session", details } as Parameters<
+        typeof formatDetails
+      >[0]),
+    ).toEqual([{ label: "Reason", value: "Ticket 42" }]);
     expect(describeAuditAction("impersonation.session", { durationMinutes: 1 })).toBe(
       "Viewed the app as this person for 1 minute",
     );
