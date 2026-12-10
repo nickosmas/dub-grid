@@ -1,3 +1,4 @@
+import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { MAX_MOBILE_SCHEDULE_RANGE_DAYS } from "@dubgrid/contracts";
 import {
   addDaysToIsoDate,
@@ -15,18 +16,14 @@ import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { getCurrentTimeValue } from "./scheduleScreenHelpers";
 
 /**
- * When your next shift starts, looking past the days on screen (the longest
- * range the API serves). Undefined until it loads; null when nothing falls in
- * that window, so a shift further out reads Scheduled.
+ * Your own days from today on, past the days on screen (the longest range the
+ * API serves). Undefined until they load.
  */
-export function useMyNextShift({ enabled = true }: { enabled?: boolean } = {}):
-  NextShiftStart | null | undefined {
+export function useMyDaysAhead({ enabled = true }: { enabled?: boolean } = {}):
+  MobileScheduleEntry[] | undefined {
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
-  const timeZone = bootstrap?.currentOrg?.timezone;
-  const now = useRealtimeNow();
-  const todayDate = getIsoDateInTimeZone(now, timeZone);
-  const currentTime = getCurrentTimeValue(now, timeZone);
+  const todayDate = getIsoDateInTimeZone(useRealtimeNow(), bootstrap?.currentOrg?.timezone);
   const range = useMemo(
     () => ({
       startDate: todayDate,
@@ -34,12 +31,27 @@ export function useMyNextShift({ enabled = true }: { enabled?: boolean } = {}):
     }),
     [todayDate],
   );
-  const query = useQuery({
+  return useQuery({
     queryKey: mobileQueryKeys.mySchedule(accessToken, range),
     queryFn: ({ signal }) => getMySchedule(accessToken!, range, signal),
     enabled: enabled && Boolean(accessToken) && Boolean(bootstrap?.linkedEmployee),
-  });
-  const entries = query.data?.entries;
+  }).data?.entries;
+}
+
+/**
+ * When your next shift starts, looking past the days on screen. Undefined
+ * until it loads; null when nothing falls in that window, so a shift further
+ * out reads Scheduled.
+ */
+export function useMyNextShift(
+  options: { enabled?: boolean } = {},
+): NextShiftStart | null | undefined {
+  const accessToken = useAccessToken();
+  const timeZone = useBootstrap(accessToken).data?.currentOrg?.timezone;
+  const now = useRealtimeNow();
+  const todayDate = getIsoDateInTimeZone(now, timeZone);
+  const currentTime = getCurrentTimeValue(now, timeZone);
+  const entries = useMyDaysAhead(options);
 
   return useMemo(
     () => (entries ? findNextShiftStart(entries, todayDate, currentTime) : undefined),
