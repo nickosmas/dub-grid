@@ -1,19 +1,21 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/Button";
+
+const ICONS = { left: ArrowLeft, right: ArrowRight, down: ArrowDown };
 
 export function ScrollCueButton({
   direction,
   label,
   onClick,
 }: {
-  direction: "left" | "right";
+  direction: keyof typeof ICONS;
   label: string;
   onClick: () => void;
 }) {
-  const Icon = direction === "left" ? ArrowLeft : ArrowRight;
+  const Icon = ICONS[direction];
 
   return (
     <Button

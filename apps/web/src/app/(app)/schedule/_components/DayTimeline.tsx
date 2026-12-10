@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
   useState,
   type CSSProperties,
@@ -17,6 +18,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { RequestCornerFold } from "@/components/schedule-grid/badges";
 import { ShiftDetailHoverCard } from "@/components/schedule-grid/ShiftDetailHoverCard";
 import { MaybeHint } from "@/components/ui/hint";
+import { ScrollCueButton } from "@/components/ui/scroll-cue-button";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
@@ -63,6 +65,8 @@ const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
 /** On a short screen the chart stays this tall and the page scrolls instead. */
 const MIN_CHART_HEIGHT = 450;
+/** The chart's bottom padding: with only this left to scroll, nothing is hidden. */
+const CHART_END_PADDING = 16;
 const TRACK_INSET = `calc(${SIDE_PADDING}px + ${NAME_COLUMN} + ${COLUMN_GAP}px)`;
 
 /**
@@ -106,6 +110,36 @@ interface DayTimelineChartProps {
   onAddOpenShifts?: (focusAreaId: number) => void;
   /** And take back an added one nobody fills. */
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+}
+
+/** Whether the chart has rows below its bottom edge, and the way down to them. */
+function useMoreBelow() {
+  // State rather than a ref: a day nobody works draws no chart, so it can mount later.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  useEffect(() => {
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    const update = () =>
+      setMoreBelow(
+        scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > CHART_END_PADDING,
+      );
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    // Folding an area changes the rows' height without resizing the scroller.
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [scroller]);
+
+  const scrollDown = () =>
+    scroller?.scrollBy({ top: scroller.clientHeight * 0.8, behavior: "smooth" });
+
+  return { setScroller, moreBelow, scrollDown };
 }
 
 /** A person's avatar: their own color, and initials from their real name, never "You". */
@@ -445,6 +479,7 @@ function DayTimelineChart({
   onAddOpenShifts,
   onRemoveOpenShift,
 }: DayTimelineChartProps) {
+  const { setScroller, moreBelow, scrollDown } = useMoreBelow();
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
     setFolded((current) => {
@@ -546,10 +581,17 @@ function DayTimelineChart({
           display: "flex",
           flexDirection: "column",
           minHeight: 0,
+          position: "relative",
         }}
       >
-        <div style={{ overflow: "auto", minHeight: 0 }}>
-          <div style={{ minWidth: 960, position: "relative", padding: `0 ${SIDE_PADDING}px 16px` }}>
+        <div ref={setScroller} style={{ overflow: "auto", minHeight: 0 }}>
+          <div
+            style={{
+              minWidth: 960,
+              position: "relative",
+              padding: `0 ${SIDE_PADDING}px ${CHART_END_PADDING}px`,
+            }}
+          >
             <div
               style={{
                 ...rowGrid(HOUR_ROW),
@@ -828,6 +870,32 @@ function DayTimelineChart({
             ) : null}
           </div>
         </div>
+        {moreBelow ? (
+          <div
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 72,
+              zIndex: 4,
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "center",
+              paddingBottom: 12,
+              background: "linear-gradient(to top, var(--dg-color-surface), transparent)",
+              pointerEvents: "none",
+            }}
+          >
+            <div style={{ pointerEvents: "auto" }}>
+              <ScrollCueButton
+                direction="down"
+                label="Scroll down to see more"
+                onClick={scrollDown}
+              />
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   );
