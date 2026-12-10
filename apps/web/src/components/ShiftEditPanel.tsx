@@ -4910,6 +4910,12 @@ export default function ShiftEditPanel({
 
   const showStandaloneRequestFlow =
     !requestOnlyMode && activeRequestMode != null && (canRenderCoverage || canRenderSwap);
+  // Mirrors the footer strips rendered below: at most one shows at a time.
+  const actionsBarShown =
+    showStandaloneRequestFlow ||
+    repeatFormOpen ||
+    (inViewMode && (!pastDay || !!correction)) ||
+    (!inViewMode && (hasEdits || canReturnToView));
 
   // ── Request-only mode: show the shared request controls without edit UI ──
   if (requestOnlyMode && (canRenderCoverage || canRenderSwap)) {
@@ -5888,12 +5894,18 @@ export default function ShiftEditPanel({
             </div>
           </div>
         )}
-        {/* When the day was published closes the panel, below any actions. */}
+        {/* When the day was published closes the panel. Under the panel's
+            buttons it joins their strip, so the foot carries one rule. */}
         {publishedFooter ? (
           <div
             className="dg-footer-bar"
             data-panel-published
-            style={{ ["--dg-footer-bar-px" as string]: isMobile ? "16px" : "24px" }}
+            data-joins-actions={actionsBarShown ? "" : undefined}
+            style={
+              actionsBarShown
+                ? { borderTop: "none", paddingTop: 0 }
+                : { ["--dg-footer-bar-px" as string]: isMobile ? "16px" : "24px" }
+            }
           >
             <PublishedLine ground="var(--dg-color-surface-footer)">{publishedFooter}</PublishedLine>
           </div>
