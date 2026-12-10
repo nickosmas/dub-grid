@@ -154,7 +154,7 @@ export function MonthCalendarPane({
                   dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
                   isScheduled={scheduledDates.has(day.date)}
                   minHeight={rowHeight}
-                  onPress={() => onSelectDate(day.date === todayDate ? null : day.date)}
+                  onPress={(date) => onSelectDate(date === todayDate ? null : date)}
                 />
               ))}
             </View>

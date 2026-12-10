@@ -342,7 +342,7 @@ export function HeroTimeAndProgress({
           <View style={styles.meHeroTimeRow}>
             <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
             {/* One line always: a long range shrinks to fit beside its countdown. */}
-            <FitText align="start" style={[styles.meHeroTimeText, sf?.primary]}>
+            <FitText align="start" fill style={[styles.meHeroTimeText, sf?.primary]}>
               {timeRange}
             </FitText>
           </View>

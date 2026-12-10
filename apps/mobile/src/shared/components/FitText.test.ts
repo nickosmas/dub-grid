@@ -9,10 +9,18 @@ describe("resolveFitScale", () => {
     expect(resolveFitScale(120, 0, 0.8)).toBe(0.8);
   });
 
-  it("leaves a label that fits alone, with half a point of tolerance", () => {
+  it("leaves a label that fits alone", () => {
     expect(resolveFitScale(100, 100, 1)).toBe(1);
-    expect(resolveFitScale(100.4, 100, 1)).toBe(1);
     expect(resolveFitScale(100, 80, 0.8)).toBe(0.8);
+  });
+
+  it("shrinks a full-size label even a hair too wide, which iOS would truncate", () => {
+    expect(resolveFitScale(156.44, 156.33, 1)).toBeCloseTo(156.33 / 156.44);
+  });
+
+  it("gives a shrunk label half a point, so it never chases its own rounding", () => {
+    expect(resolveFitScale(100, 79.6, 0.8)).toBe(0.8);
+    expect(resolveFitScale(100, 79.4, 0.8)).toBeCloseTo(0.794);
   });
 
   it("shrinks by the ratio of slot to natural width", () => {

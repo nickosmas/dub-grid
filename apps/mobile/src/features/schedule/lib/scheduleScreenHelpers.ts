@@ -1,6 +1,6 @@
 import type { GestureResponderEvent } from "react-native";
 import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
-import type { WeeklyHoursSummary } from "@dubgrid/schedule-core";
+import { dateFormatter, type WeeklyHoursSummary } from "@dubgrid/schedule-core";
 
 export const WEEK_SWIPE_FALLBACK_WIDTH = 360;
 export const WEEK_SWIPE_MIN_THRESHOLD = 96;
@@ -17,7 +17,7 @@ export function getTimePartsInTimeZone(
   value: Date,
   timeZone?: string | null,
 ): { hour: number; minute: number; second: number } {
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = dateFormatter({
     timeZone: timeZone ?? "UTC",
     hour: "2-digit",
     minute: "2-digit",
