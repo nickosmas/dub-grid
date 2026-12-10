@@ -23,6 +23,8 @@ interface OpenShiftStaffingModalProps {
   candidates: OpenShiftStaffingCandidate[];
   dateLabel: string;
   needed: number;
+  /** Where the open shift comes from: added in Day, the coverage requirements or a call-off. */
+  source?: string;
   currentEmployeeId?: string | null;
   isSubmitting?: boolean;
   onAssign: (candidate: OpenShiftStaffingCandidate, option: OpenShiftStaffingOption) => unknown;
@@ -70,6 +72,7 @@ export function OpenShiftStaffingModal({
   candidates,
   dateLabel,
   needed,
+  source,
   currentEmployeeId = null,
   isSubmitting = false,
   onAssign,
@@ -154,6 +157,7 @@ export function OpenShiftStaffingModal({
           <strong>{assignmentLabel}</strong>
           <span>{dateLabel}</span>
           <span>{needed === 1 ? "1 person needed" : `${needed} people needed`}</span>
+          {source ? <span>{source}</span> : null}
         </div>
         {onRemove ? (
           <Button

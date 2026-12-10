@@ -59,6 +59,7 @@ import {
   type DayTimelineTag,
   type DayTimelineModel,
   type DayTimelineOpenShiftTarget,
+  type DayTimelineRow,
 } from "../_lib/day-timeline";
 
 /** The name column's width, set on the chart: narrower on a phone. */
@@ -111,6 +112,8 @@ interface DayTimelineChartProps {
   onAddOpenShifts?: (focusAreaId: number) => void;
   /** And take back an added one nobody fills. */
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+  /** Claims an open shift, by its id, for someone who can't edit the schedule. */
+  onClaimOpenShift?: (openShiftId: string) => void;
 }
 
 /** An hour is centered on its line; the first starts on it, and the last keeps off the card's edge. */
@@ -314,7 +317,7 @@ function NameCell({
   certification: string;
   /** Null on an open shift, which nobody works yet. */
   avatar: PersonAvatarLook | null;
-  /** After the name: Remove on an added open shift. */
+  /** After the name: Remove or Claim on an open shift. */
   action?: ReactNode;
   /** The action goes under the name, where a narrow column can't fit both. */
   stacked?: boolean;
@@ -515,6 +518,7 @@ function DayTimelineChart({
   showHoverCards,
   onAddOpenShifts,
   onRemoveOpenShift,
+  onClaimOpenShift,
 }: DayTimelineChartProps) {
   const hoursRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -545,6 +549,35 @@ function DayTimelineChart({
       />
     );
   }
+
+  const openShiftAction = (row: DayTimelineRow): ReactNode => {
+    const { removable, claimable } = row;
+    if (onRemoveOpenShift && removable) {
+      return (
+        <button
+          type="button"
+          className="dg-btn dg-btn-danger dg-btn-sm"
+          onClick={() => onRemoveOpenShift(removable)}
+        >
+          Remove
+        </button>
+      );
+    }
+    if (onClaimOpenShift && claimable) {
+      return (
+        <button
+          type="button"
+          className="dg-btn dg-btn-ghost dg-btn-sm"
+          style={{ color: "var(--dg-color-brand)", paddingInline: compact ? 0 : undefined }}
+          aria-label={`Claim, ${row.bars[0]?.label ?? row.name}`}
+          onClick={() => onClaimOpenShift(claimable)}
+        >
+          Claim
+        </button>
+      );
+    }
+    return undefined;
+  };
 
   const { axisEnd, nowMinute } = model;
   const ticks = dayTimelineTicks(dateKey, axisEnd);
@@ -746,7 +779,7 @@ function DayTimelineChart({
                           <div
                             key={row.key}
                             style={rowGrid(
-                              compact && onRemoveOpenShift && row.removable ? 68 : 38,
+                              compact && openShiftAction(row) ? 68 : 38,
                               lastKey === row.key,
                             )}
                           >
@@ -756,17 +789,7 @@ function DayTimelineChart({
                               certification={row.certification}
                               avatar={row.personId ? avatarFor(row.personId) : null}
                               stacked={compact}
-                              action={
-                                onRemoveOpenShift && row.removable ? (
-                                  <button
-                                    type="button"
-                                    className="dg-btn dg-btn-danger dg-btn-sm"
-                                    onClick={() => onRemoveOpenShift(row.removable!)}
-                                  >
-                                    Remove
-                                  </button>
-                                ) : undefined
-                              }
+                              action={openShiftAction(row)}
                             />
                             <div
                               style={{ position: "relative", height: 26, background: gridLines }}
@@ -779,13 +802,24 @@ function DayTimelineChart({
                                 >
                                   <div
                                     className="dg-tabular-nums"
-                                    style={barStyle(
-                                      bar,
-                                      axisEnd,
-                                      bar.kind === "absence"
-                                        ? colorsForAbsence(bar.absenceTypeId)
-                                        : colorsForShift(bar.shiftId),
-                                    )}
+                                    // The row's Claim button is the keyboard's way in.
+                                    onClick={
+                                      onClaimOpenShift && row.claimable
+                                        ? () => onClaimOpenShift(row.claimable!)
+                                        : undefined
+                                    }
+                                    style={{
+                                      ...barStyle(
+                                        bar,
+                                        axisEnd,
+                                        bar.kind === "absence"
+                                          ? colorsForAbsence(bar.absenceTypeId)
+                                          : colorsForShift(bar.shiftId),
+                                      ),
+                                      ...(onClaimOpenShift && row.claimable
+                                        ? { cursor: "pointer" }
+                                        : null),
+                                    }}
                                   >
                                     <BarContent bar={bar} />
                                   </div>
@@ -986,6 +1020,8 @@ interface DayTimelineProps {
   openShiftAdditions?: ReadonlyMap<string, { unpublished: number; removable: number }>;
   onAddOpenShifts?: (focusAreaId: number) => void;
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+  /** Claims an open shift, by its id, for someone who can't edit the schedule. */
+  onClaimOpenShift?: (openShiftId: string) => void;
   /** How a shift came to its person through an approved request, worded. */
   requestResultForShift?: (
     empId: string,
@@ -1108,7 +1144,7 @@ function dayRequests(summary: ActiveShiftRequestSummary | null): DayTimelineRequ
   };
 }
 
-/** One day as a timeline of who works it, by area (item 64a). Read only. */
+/** One day as a timeline of who works it, by area (item 64a). Read only but for its open shifts. */
 export default function DayTimeline({
   dateKey,
   todayKey,
@@ -1134,6 +1170,7 @@ export default function DayTimeline({
   openShiftAdditions,
   onAddOpenShifts,
   onRemoveOpenShift,
+  onClaimOpenShift,
   requestResultForShift,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
@@ -1300,6 +1337,7 @@ export default function DayTimeline({
       showHoverCards={showHoverCards}
       onAddOpenShifts={onAddOpenShifts}
       onRemoveOpenShift={onRemoveOpenShift}
+      onClaimOpenShift={onClaimOpenShift}
     />
   );
 }

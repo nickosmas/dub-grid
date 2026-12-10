@@ -196,3 +196,20 @@ export function buildGridCalloffOpenShiftsFromRequests({
     return openShifts;
   }, []);
 }
+
+/**
+ * Where an open shift comes from, so a scheduler can tell one added in Day,
+ * which Remove takes back, from one their coverage requirements ask for.
+ */
+export function openShiftSourceText(
+  openShift: Pick<GridOpenShift, "source" | "calledOffBy" | "needed">,
+  added: number,
+): string {
+  if (openShift.source === "calloff") {
+    return openShift.calledOffBy ? `Called off by ${openShift.calledOffBy}` : "From a call-off";
+  }
+  const needed = Math.max(1, openShift.needed ?? 1);
+  if (added >= needed) return "Added in Day";
+  if (added > 0) return `${added} added in Day, ${needed - added} from coverage requirements`;
+  return "From coverage requirements";
+}

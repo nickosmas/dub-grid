@@ -301,6 +301,25 @@ describe("buildDayTimeline", () => {
     expect(weekly.areas[0].rows[0].removable).toBeNull();
   });
 
+  it("lets only someone who can work an open shift claim it", () => {
+    const openShift = {
+      id: "o1",
+      date: "2026-12-06",
+      focusAreaId: NURSING,
+      shiftIds: [DAY_SHIFT],
+      jobIds: [DEFAULT_JOB],
+      customStartTime: null,
+      customEndTime: null,
+    };
+    const claimable = (viewerAction?: "assign" | "volunteer" | "details") =>
+      buildDayTimeline(input({}, { openShifts: [{ ...openShift, viewerAction }] })).areas[0].rows[0]
+        .claimable;
+    expect(claimable("volunteer")).toBe("o1");
+    expect(claimable("assign")).toBeNull();
+    expect(claimable("details")).toBeNull();
+    expect(claimable()).toBeNull();
+  });
+
   it("counts who is on duty now and fades what's over, on today", () => {
     const model = buildDayTimeline(
       input(

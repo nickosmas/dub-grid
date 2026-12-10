@@ -379,8 +379,10 @@ one it names.
   as an open shift wherever coverage gaps do, closes as anyone is scheduled
   into it, and nobody is alerted (owner, 2026-12-06). An unfilled one can be
   removed from Day or from its popup on the week grid, and goes at once, for
-  staff too, with no publish (owner, 2026-12-10, migration 170).
-  Managers reach Day from Home. Design: "Working today on web Home" canvas,
+  staff too, with no publish (owner, 2026-12-10, migration 170); the popup
+  says whether an open shift was added in Day or comes from coverage
+  requirements, and Remove never touches a requirement's. Staff can claim
+  an open shift from Day (owner, 2026-12-10). Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
 - Add open shift sits beside each area's name, with the red time passing
   behind it. An open shift's bar always names its shift and the job picked,

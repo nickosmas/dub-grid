@@ -65,6 +65,7 @@ import {
   buildGridCalloffOpenShiftsFromRequests,
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
+  openShiftSourceText,
   isEmployeeEligibleForOpenShift,
   selectVisibleCoverageGaps,
 } from "./_lib/open-shifts";
@@ -509,9 +510,18 @@ type PendingOpenShiftRemoval = {
   target: DayTimelineOpenShiftTarget;
   dateKey: string;
   staffSeeIt: boolean;
-  /** How many are open for that shift and job; one is removed at a time. */
+  /** How many of the shift's openings were added, and how many are open in all. */
+  added: number;
   open: number;
 };
+
+function longDayLabel(dateKey: string): string {
+  return parseLocalDateKey(dateKey).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
 
 type ContextMenuState = {
   anchorEl: HTMLElement;
@@ -4713,6 +4723,17 @@ function SchedulerContent({
     return additions;
   }, [canEditShifts, coverageRequirements, gridOpenShifts, staffingNeeds]);
 
+  const sourcedOpenShifts = useMemo(
+    () =>
+      openShiftAdditions?.size
+        ? gridOpenShifts.map((openShift) => ({
+            ...openShift,
+            addedInDay: openShiftAdditions.get(openShift.id)?.removable ?? 0,
+          }))
+        : gridOpenShifts,
+    [gridOpenShifts, openShiftAdditions],
+  );
+
   const askToRemoveOpenShift = useCallback(
     (target: DayTimelineOpenShiftTarget, dateKey: string) => {
       const need = staffingNeeds.find(
@@ -4725,18 +4746,23 @@ function SchedulerContent({
       // One staff haven't seen goes first (migration 170).
       const staffSeeIt =
         need?.needed != null && (need.draftNeeded == null || need.draftNeeded <= need.needed);
-      const open =
-        gridOpenShifts.find(
-          (item) =>
-            item.source === "coverage_gap" &&
-            item.focusAreaId === target.focusAreaId &&
-            item.shiftIds?.[0] === target.shiftId &&
-            item.jobIds?.[0] === target.jobId &&
-            item.date === dateKey,
-        )?.needed ?? 1;
-      setPendingOpenShiftRemoval({ target, dateKey, staffSeeIt, open });
+      const openShift = gridOpenShifts.find(
+        (item) =>
+          item.source === "coverage_gap" &&
+          item.focusAreaId === target.focusAreaId &&
+          item.shiftIds?.[0] === target.shiftId &&
+          item.jobIds?.[0] === target.jobId &&
+          item.date === dateKey,
+      );
+      setPendingOpenShiftRemoval({
+        target,
+        dateKey,
+        staffSeeIt,
+        added: (openShift && openShiftAdditions?.get(openShift.id)?.removable) ?? 1,
+        open: openShift?.needed ?? 1,
+      });
     },
-    [gridOpenShifts, staffingNeeds],
+    [gridOpenShifts, openShiftAdditions, staffingNeeds],
   );
 
   const refreshStaffingNeeds = useCallback(() => {
@@ -8215,6 +8241,14 @@ function SchedulerContent({
     [canEditShifts, canSeeAllOpenShifts, handleClaimOpenShift],
   );
 
+  const claimFromDay = useCallback(
+    (openShiftId: string) => {
+      const openShift = gridOpenShifts.find((item) => item.id === openShiftId);
+      if (openShift) handleOpenShiftClick(openShift);
+    },
+    [gridOpenShifts, handleOpenShiftClick],
+  );
+
   const findCoverageGapForCell = useCallback(
     (focusAreaId: number, cell: CoverageMatrixCell) =>
       visibleCoverageGaps.find(
@@ -9472,7 +9506,7 @@ function SchedulerContent({
         // The server sends a publisher only to a viewer the organization lets
         // see it (item 46f); everyone else reads the time alone.
         resolvePublisherName: actorNameOf,
-        openShifts: gridOpenShifts,
+        openShifts: sourcedOpenShifts,
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
         highlightScrollKey: normalizedStaffSearch || undefined,
@@ -9534,7 +9568,7 @@ function SchedulerContent({
       editingCells,
       avatarColorByUserId,
       actorNameOf,
-      gridOpenShifts,
+      sourcedOpenShifts,
       activeFocusArea,
       searchMatchedEmployeeIds,
       normalizedStaffSearch,
@@ -10580,6 +10614,9 @@ function SchedulerContent({
                     ? (target) => askToRemoveOpenShift(target, formatDateKey(dayViewDate))
                     : undefined
                 }
+                onClaimOpenShift={
+                  isSessionEnded || !handleClaimOpenShift ? undefined : claimFromDay
+                }
               />
             )}
 
@@ -10747,6 +10784,10 @@ function SchedulerContent({
                   day: "numeric",
                 })}
                 needed={staffingOpenShift.needed ?? 1}
+                source={openShiftSourceText(
+                  staffingOpenShift,
+                  openShiftAdditions?.get(staffingOpenShift.id)?.removable ?? 0,
+                )}
                 currentEmployeeId={currentEmpId}
                 onAssign={handleStaffOpenShift}
                 onRemove={
@@ -10761,9 +10802,11 @@ function SchedulerContent({
               <ConfirmDialog
                 icon={Trash2}
                 title={
-                  pendingOpenShiftRemoval.open > 1
-                    ? `Remove one of these ${pendingOpenShiftRemoval.open} open shifts?`
-                    : "Remove this open shift?"
+                  pendingOpenShiftRemoval.added > 1
+                    ? `Remove one of the ${pendingOpenShiftRemoval.added} added open shifts?`
+                    : pendingOpenShiftRemoval.open > 1
+                      ? "Remove the added open shift?"
+                      : "Remove this open shift?"
                 }
                 message={
                   pendingOpenShiftRemoval.staffSeeIt
@@ -10910,12 +10953,14 @@ function SchedulerContent({
                 confirmLabel="Claim"
                 isLoading={isCoverageGapVolunteerPending}
                 // The volunteer posts a coverage gap's request themselves.
-                message={describeClaimApproval({
-                  viewerCanApprove: canApproveShiftRequests,
-                  posterApprovalCounts: false,
-                  impersonating: isImpersonating,
-                })}
-                title={`Claim ${pendingCoverageGapVolunteer.assignmentLabel} on ${pendingCoverageGapVolunteer.date}?`}
+                message={`${longDayLabel(pendingCoverageGapVolunteer.date)}. ${describeClaimApproval(
+                  {
+                    viewerCanApprove: canApproveShiftRequests,
+                    posterApprovalCounts: false,
+                    impersonating: isImpersonating,
+                  },
+                )}`}
+                title={`Claim ${pendingCoverageGapVolunteer.assignmentLabel}?`}
                 variant="info"
                 onCancel={() => {
                   if (!isCoverageGapVolunteerPending) {
@@ -10951,10 +10996,10 @@ function SchedulerContent({
                 title={`Claim ${
                   spellOutAssignment(pendingClaimShift.assignmentIds[0]) ??
                   pendingClaimShift.assignmentLabel
-                } on ${pendingClaimShift.date}?`}
+                }?`}
                 // Grid open shifts are call-off vacancies and coverage gaps,
                 // where only the claimer's approval counts.
-                message={`${pendingClaimShift.calledOffBy ? "This shift was called off. " : ""}${describeClaimApproval(
+                message={`${longDayLabel(pendingClaimShift.date)}. ${pendingClaimShift.calledOffBy ? "This shift was called off. " : ""}${describeClaimApproval(
                   {
                     viewerCanApprove: canApproveShiftRequests,
                     posterApprovalCounts: false,
