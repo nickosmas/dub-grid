@@ -428,10 +428,10 @@ describe("buildActivityFeed", () => {
     );
   });
 
-  it("falls back to Someone when the publisher name can't be resolved", () => {
+  it("reads as on web when the publisher name can't be resolved", () => {
     const result = buildActivityFeed([makeRow({ published_by: null })], [], [], new Map());
 
-    expect(result[0]?.description).toContain("Someone published");
+    expect(result[0]?.description).toMatch(/^Schedule published for /);
   });
 
   it("names nobody when the organization hides who published", () => {
@@ -456,7 +456,7 @@ describe("buildActivityFeed", () => {
     expect(result).toHaveLength(1);
     expect(result.filter((item) => item.type === "shift_change")).toHaveLength(0);
     expect(result[0]?.description).toBe(
-      "Someone published the schedule for May 11 to May 17 · 7 shifts added, 7 removed",
+      "Schedule published for May 11 to May 17 · 7 shifts added, 7 removed",
     );
   });
 
@@ -486,6 +486,28 @@ describe("buildActivityFeed", () => {
       description: "Pickup request · Day Shift · Open",
       timestamp: "2026-05-10T09:00:00.000Z",
     });
+  });
+
+  it("names every shift a request covers, as web does", () => {
+    const requests = [
+      {
+        id: "req-4",
+        type: "pickup",
+        status: "open",
+        requesterName: "Alex Rivera",
+        requesterShiftDate: "2026-05-12",
+        requesterPresentation: {
+          label: "D/E",
+          shiftName: null,
+          segments: [{ shiftName: "Day Shift" }, { shiftName: "Evening Shift" }],
+        },
+        createdAt: "2026-05-10T09:00:00.000Z",
+      } as unknown as MobileShiftRequest,
+    ];
+
+    const result = buildActivityFeed([], requests, [], new Map());
+
+    expect(result[0]?.description).toBe("Pickup request · Day Shift + Evening Shift · Open");
   });
 
   it("names the shift from its segment when the cell carries only the code", () => {
