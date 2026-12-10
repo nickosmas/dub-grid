@@ -61,7 +61,13 @@ describe("/api/schedule/request-results", () => {
     expect(response.status).toBe(200);
     expect(fetchShiftRequestStories).toHaveBeenCalledWith(
       {},
-      { orgId: SANDBOX_ORG, employeeId: null, showApprover: true, hiddenEmployeeIds: [HIDDEN] },
+      {
+        orgId: SANDBOX_ORG,
+        employeeId: null,
+        showApprover: true,
+        hiddenEmployeeIds: [HIDDEN],
+        viewerUserId: "user-1",
+      },
       { startDate: "2026-12-06", endDate: "2026-12-12" },
     );
     expect(fetchLinkedEmployeeForUser).not.toHaveBeenCalled();

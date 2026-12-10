@@ -51,6 +51,19 @@ describe("describeShiftRequestResult", () => {
     ).toBe("Approved Dec 7, 2:14 PM");
   });
 
+  it("says an approval settled on asking was automatic, not a person's", () => {
+    expect(
+      describeShiftRequestResult({ ...base, approval: "automatic" }, "America/Los_Angeles")
+        .approvedLine,
+    ).toBe("Approved automatically, Dec 7, 2:14 PM");
+  });
+
+  it("calls the reader's own approval theirs", () => {
+    expect(
+      describeShiftRequestResult({ ...base, approval: "you" }, "America/Los_Angeles").approvedLine,
+    ).toBe("Approved by you, Dec 7, 2:14 PM");
+  });
+
   it("dates the approval in the organization's time zone", () => {
     expect(describeShiftRequestResult(base, "America/New_York").approvedLine).toBe(
       "Approved by Dana Lee, Dec 7, 5:14 PM",
