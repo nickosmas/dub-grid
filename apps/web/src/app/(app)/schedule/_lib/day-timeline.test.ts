@@ -15,6 +15,7 @@ const NIGHT = 3;
 const DEFAULT_JOB = 100;
 const SUPERVISOR = 101;
 const OFFICE = 102;
+const HIDDEN_ON_GRID = 103;
 const NURSING = 10;
 const MEMORY = 20;
 const SICK = 7;
@@ -50,9 +51,13 @@ function input(
       [NIGHT, { name: "Night", startTime: "23:00", endTime: "07:00" }],
     ]),
     jobs: new Map([
-      [DEFAULT_JOB, { name: "Default shift job", shown: false, durationMinutes: null }],
-      [SUPERVISOR, { name: "Supervisor", shown: true, durationMinutes: null }],
-      [OFFICE, { name: "Office", shown: true, durationMinutes: 480 }],
+      [
+        DEFAULT_JOB,
+        { name: "Default shift job", shown: false, pickable: false, durationMinutes: null },
+      ],
+      [SUPERVISOR, { name: "Supervisor", shown: true, pickable: true, durationMinutes: null }],
+      [OFFICE, { name: "Office", shown: true, pickable: true, durationMinutes: 480 }],
+      [HIDDEN_ON_GRID, { name: "Aide", shown: false, pickable: true, durationMinutes: null }],
     ]),
     absenceNames: new Map([[SICK, "Sick"]]),
     openShifts: [],
@@ -220,6 +225,36 @@ describe("buildDayTimeline", () => {
         area.rows.length,
       ]),
     ).toEqual(input({}).focusAreas.map((area) => [area.name, 0]));
+  });
+
+  it("names an open shift's job, even one hidden on the grid", () => {
+    const labelFor = (jobId: number) =>
+      buildDayTimeline(
+        input(
+          {},
+          {
+            openShifts: [
+              {
+                id: "o1",
+                date: "2026-12-06",
+                focusAreaId: NURSING,
+                shiftIds: [DAY_SHIFT],
+                jobIds: [jobId],
+                customStartTime: null,
+                customEndTime: null,
+              },
+            ],
+          },
+        ),
+      ).areas[0].rows[0].bars[0].label;
+    expect(labelFor(SUPERVISOR)).toBe("Open Day shift · Supervisor");
+    expect(labelFor(HIDDEN_ON_GRID)).toBe("Open Day shift · Aide");
+    expect(labelFor(DEFAULT_JOB)).toBe("Open Day shift");
+    expect(
+      onlyBar(
+        buildDayTimeline(input({ "maria_2026-12-06": worked(DAY_SHIFT, {}, HIDDEN_ON_GRID) })),
+      )[0].label,
+    ).toBe("Day");
   });
 
   it("splits an open shift the draft adds to, and lets Remove take back an added one", () => {

@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefAttributes,
 } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, User } from "lucide-react";
 import { useTheme } from "next-themes";
 import { getAvatarTone, resolveAvatarSeed, type AvatarTone } from "@dubgrid/design-tokens";
 import { getCurrentTimeValueInTimeZone } from "@dubgrid/schedule-core";
@@ -22,6 +22,7 @@ import { MaybeHint } from "@/components/ui/hint";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
+import { isDefaultShiftSystemJob } from "@/lib/system-jobs";
 import { getCertAbbr, getEmployeeDisplayName, getInitials } from "@/lib/utils";
 import { formatReturnDate, type ShiftRequestResultLines } from "@dubgrid/domain";
 import {
@@ -84,6 +85,8 @@ const PINNED_NAME_COLUMN: CSSProperties = {
   paddingRight: COLUMN_GAP,
   background: "var(--dg-color-surface)",
 };
+/** The now line passes behind, so it never crosses the words. */
+const OVER_NOW_LINE: CSSProperties = { zIndex: 2, background: "var(--dg-color-surface)" };
 /** The now line and its label: a plain vibrant red, not the darker danger text. */
 const NOW_RED = "var(--dg-color-danger)";
 /** An absence all day spans midnight to midnight, not into the next morning. */
@@ -270,7 +273,9 @@ function BarContent({ bar }: { bar: DayTimelineBar }) {
   );
 }
 
-function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
+/** Nobody yet: an empty outline of a person, not a "+" that would read as a button. */
+function Avatar({ look }: { look: PersonAvatarLook | null }) {
+  const tone = look?.tone ?? null;
   return (
     <span
       aria-hidden
@@ -290,7 +295,7 @@ function Avatar({ text, tone }: { text: string; tone: AvatarTone | null }) {
         border: tone ? `1px solid ${tone.borderColor}` : "1px dashed var(--dg-color-border-strong)",
       }}
     >
-      {text}
+      {look ? look.initials : <User size={14} strokeWidth={2} />}
     </span>
   );
 }
@@ -301,53 +306,71 @@ function NameCell({
   certification,
   avatar,
   action,
+  stacked = false,
 }: {
   name: string;
   /** The viewer's own row: their name first, then "(You)", which never truncates. */
   isYou?: boolean;
   certification: string;
-  /** Null on an open shift, which gets a dashed "+" instead. */
+  /** Null on an open shift, which nobody works yet. */
   avatar: PersonAvatarLook | null;
   /** After the name: Remove on an added open shift. */
   action?: ReactNode;
+  /** The action goes under the name, where a narrow column can't fit both. */
+  stacked?: boolean;
 }) {
   return (
     <div
       style={{ ...PINNED_NAME_COLUMN, display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
     >
-      <Avatar text={avatar ? avatar.initials : "+"} tone={avatar?.tone ?? null} />
-      <span
+      <Avatar look={avatar} />
+      <div
         style={{
-          fontSize: 13,
-          fontWeight: 500,
-          color: "var(--dg-color-text-primary)",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          flexDirection: stacked && action ? "column" : "row",
+          alignItems: stacked && action ? "flex-start" : "center",
+          gap: stacked && action ? 2 : 10,
         }}
       >
-        {name}
-      </span>
-      {isYou ? (
         <span
           style={{
-            flex: "none",
-            marginLeft: -6,
+            maxWidth: "100%",
+            minWidth: 0,
             fontSize: 13,
             fontWeight: 500,
-            color: "var(--dg-color-text-secondary)",
+            color: "var(--dg-color-text-primary)",
             whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
-          (You)
+          {name}
         </span>
-      ) : null}
-      {certification ? (
-        <span style={{ fontSize: 12, color: "var(--dg-color-text-muted)", whiteSpace: "nowrap" }}>
-          {certification}
-        </span>
-      ) : null}
-      {action ? <span style={{ marginLeft: "auto", flex: "none" }}>{action}</span> : null}
+        {isYou ? (
+          <span
+            style={{
+              flex: "none",
+              marginLeft: -6,
+              fontSize: 13,
+              fontWeight: 500,
+              color: "var(--dg-color-text-secondary)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            (You)
+          </span>
+        ) : null}
+        {certification ? (
+          <span style={{ fontSize: 12, color: "var(--dg-color-text-muted)", whiteSpace: "nowrap" }}>
+            {certification}
+          </span>
+        ) : null}
+        {action ? (
+          <span style={{ marginLeft: stacked ? 0 : "auto", flex: "none" }}>{action}</span>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -371,6 +394,7 @@ function GroupHeader({
   last,
   onToggle,
   action,
+  compact = false,
 }: {
   name: string;
   headcount: number;
@@ -380,81 +404,103 @@ function GroupHeader({
   onToggle: () => void;
   /** Beside the toggle, never inside it: Add open shift. */
   action?: ReactNode;
+  /** Phone width: the detail goes under the name, so the action fits beside it. */
+  compact?: boolean;
 }) {
-  const toggle = (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      style={{
-        flex: 1,
-        minWidth: 0,
-        height: 48,
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: 0,
-        border: 0,
-        borderBottom: action || last ? "none" : "1px solid var(--dg-color-border)",
-        background: "transparent",
-        color: "var(--dg-color-text-primary)",
-        font: "inherit",
-        cursor: "pointer",
-        textAlign: "left",
-      }}
-    >
+  const border = last ? "none" : "1px solid var(--dg-color-border)";
+  const detailText = detail ? (
+    <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
+      {detail}
+    </span>
+  ) : null;
+  const label = (
+    <>
+      <ChevronRight
+        size={16}
+        strokeWidth={2.5}
+        aria-hidden
+        style={{
+          flex: "none",
+          color: "var(--dg-color-text-muted)",
+          transform: open ? "rotate(90deg)" : undefined,
+          transition: "transform 120ms ease",
+        }}
+      />
       <span
         style={{
-          position: "sticky",
-          left: SIDE_PADDING,
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8,
+          display: "flex",
+          flexDirection: compact ? "column" : "row",
+          alignItems: compact ? "flex-start" : "center",
+          columnGap: 8,
+          minWidth: 0,
         }}
       >
-        <ChevronRight
-          size={16}
-          strokeWidth={2.5}
-          aria-hidden
-          style={{
-            color: "var(--dg-color-text-muted)",
-            transform: open ? "rotate(90deg)" : undefined,
-            transition: "transform 120ms ease",
-          }}
-        />
-        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
-        <span
-          className="dg-tabular-nums"
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: "var(--dg-color-text-muted)",
-            background: "var(--dg-color-bg-secondary)",
-            borderRadius: 999,
-            padding: "1px 8px",
-          }}
-        >
-          {headcount}
-        </span>
-        {detail ? (
-          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
-            {detail}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
+          <span
+            className="dg-tabular-nums"
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--dg-color-text-muted)",
+              background: "var(--dg-color-bg-secondary)",
+              borderRadius: 999,
+              padding: "1px 8px",
+            }}
+          >
+            {headcount}
           </span>
-        ) : null}
+        </span>
+        {detailText}
       </span>
-    </button>
+    </>
   );
-  if (!action) return toggle;
+  const buttonStyle: CSSProperties = {
+    minHeight: 48,
+    padding: 0,
+    border: 0,
+    background: "transparent",
+    color: "var(--dg-color-text-primary)",
+    font: "inherit",
+    cursor: "pointer",
+    textAlign: "left",
+  };
+  const pinned: CSSProperties = {
+    position: "sticky",
+    left: SIDE_PADDING,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 8,
+    // What the page's width leaves beside its own margins and the card's.
+    maxWidth: compact ? `calc(100vw - ${SIDE_PADDING * 4}px)` : undefined,
+  };
+  if (!action) {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        style={{ ...buttonStyle, display: "block", width: "100%", borderBottom: border }}
+      >
+        <span style={pinned}>{label}</span>
+      </button>
+    );
+  }
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
-      }}
-    >
-      {toggle}
-      <span style={{ position: "sticky", right: SIDE_PADDING, flex: "none" }}>{action}</span>
+    <div style={{ display: "flex", alignItems: "stretch", borderBottom: border }}>
+      <div style={{ ...pinned, ...OVER_NOW_LINE }}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          style={{ ...buttonStyle, display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}
+        >
+          {label}
+        </button>
+        {action}
+      </div>
+      {/* The rest of the line folds the area too, as it does without an action. */}
+      <div aria-hidden onClick={onToggle} style={{ flex: 1, cursor: "pointer" }} />
     </div>
   );
 }
@@ -680,6 +726,7 @@ function DayTimelineChart({
                       detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
                       open={open}
                       last={lastKey === area.key}
+                      compact={compact}
                       onToggle={() => toggle(area.key)}
                       action={
                         onAddOpenShifts && area.focusAreaId != null ? (
@@ -696,12 +743,19 @@ function DayTimelineChart({
                     />
                     {open
                       ? area.rows.map((row) => (
-                          <div key={row.key} style={rowGrid(38, lastKey === row.key)}>
+                          <div
+                            key={row.key}
+                            style={rowGrid(
+                              compact && onRemoveOpenShift && row.removable ? 68 : 38,
+                              lastKey === row.key,
+                            )}
+                          >
                             <NameCell
                               name={row.name}
                               isYou={row.isYou}
                               certification={row.certification}
                               avatar={row.personId ? avatarFor(row.personId) : null}
+                              stacked={compact}
                               action={
                                 onRemoveOpenShift && row.removable ? (
                                   <button
@@ -1153,7 +1207,12 @@ export default function DayTimeline({
               (job.defaultDurationHours ?? 0) * 60 + (job.defaultDurationMinutes ?? 0);
             return [
               job.id,
-              { name: job.name, shown: shouldShowJobOnGrid(job), durationMinutes: minutes || null },
+              {
+                name: job.name,
+                shown: shouldShowJobOnGrid(job),
+                pickable: !isDefaultShiftSystemJob(job),
+                durationMinutes: minutes || null,
+              },
             ];
           }),
         ),
