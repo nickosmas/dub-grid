@@ -273,10 +273,15 @@ describe("buildDayTimeline", () => {
     ).areas[0];
     expect(split.focusAreaId).toBe(NURSING);
     expect(
-      split.rows.map((row) => [row.bars[0].label, row.bars[0].draft, row.removable !== null]),
+      split.rows.map((row) => [
+        row.bars[0].label,
+        row.name,
+        row.bars[0].draft,
+        row.removable !== null,
+      ]),
     ).toEqual([
-      ["Open Day shift", null, false],
-      ["Open Day shift · 2 needed · Not published", "new", true],
+      ["Open Day shift", "1 staff needed", null, false],
+      ["Open Day shift · Not published", "2 staff needed", "new", true],
     ]);
     expect(split.rows[1].removable).toEqual({
       focusAreaId: NURSING,
@@ -288,9 +293,9 @@ describe("buildDayTimeline", () => {
     const published = buildDayTimeline(
       input({}, { openShifts: [{ ...openShift, added: { unpublished: 0, removable: 1 } }] }),
     );
-    expect(
-      published.areas[0].rows.map((row) => [row.bars[0].label, row.removable != null]),
-    ).toEqual([["Open Day shift · 3 needed", true]]);
+    expect(published.areas[0].rows.map((row) => [row.name, row.removable != null])).toEqual([
+      ["3 staff needed", true],
+    ]);
     expect(published.openShiftCount).toBe(3);
 
     // A shift named "... Shift" isn't called a shift twice.
@@ -299,6 +304,25 @@ describe("buildDayTimeline", () => {
     // A weekly requirement's gap has nothing to take back.
     const weekly = buildDayTimeline(input({}, { openShifts: [openShift] }));
     expect(weekly.areas[0].rows[0].removable).toBeNull();
+  });
+
+  it("lets only someone who can work an open shift claim it", () => {
+    const openShift = {
+      id: "o1",
+      date: "2026-12-06",
+      focusAreaId: NURSING,
+      shiftIds: [DAY_SHIFT],
+      jobIds: [DEFAULT_JOB],
+      customStartTime: null,
+      customEndTime: null,
+    };
+    const claimable = (viewerAction?: "assign" | "volunteer" | "details") =>
+      buildDayTimeline(input({}, { openShifts: [{ ...openShift, viewerAction }] })).areas[0].rows[0]
+        .claimable;
+    expect(claimable("volunteer")).toBe("o1");
+    expect(claimable("assign")).toBeNull();
+    expect(claimable("details")).toBeNull();
+    expect(claimable()).toBeNull();
   });
 
   it("counts who is on duty now and fades what's over, on today", () => {

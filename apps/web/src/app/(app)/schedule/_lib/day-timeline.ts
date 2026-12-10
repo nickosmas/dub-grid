@@ -91,6 +91,8 @@ export interface DayTimelineOpenShift {
    * a weekly requirement, so Remove can take them back.
    */
   added?: { unpublished: number; removable: number } | null;
+  /** What choosing it does for the viewer; only claiming is open in Day. */
+  viewerAction?: "assign" | "volunteer" | "details";
 }
 
 /** What an added open shift is for, so Remove can take one back. */
@@ -223,6 +225,8 @@ export interface DayTimelineRow {
   bars: DayTimelineBar[];
   /** An open shift added from Day that nobody fills yet, which Remove takes back. */
   removable: DayTimelineOpenShiftTarget | null;
+  /** The open shift the viewer can claim, by its id. */
+  claimable: string | null;
 }
 
 export interface DayTimelineArea {
@@ -667,7 +671,7 @@ function openShiftRow(
     },
     input,
   );
-  const needed = part.needed > 1 ? `${part.needed} needed` : null;
+  const needed = `${part.needed} staff needed`;
   const calledOff = openShift.calledOffBy ? `${openShift.calledOffBy} called off` : null;
   const notPublished = part.unpublished ? "Not published" : null;
   const bars = timed.map((segment) => {
@@ -677,7 +681,6 @@ function openShiftRow(
       openShiftTitle(segment.shiftName),
       jobName,
       segment.ownHours,
-      needed,
       calledOff,
       notPublished,
     ]
@@ -721,7 +724,7 @@ function openShiftRow(
     key: `open:${openShift.id}${part.unpublished ? ":draft" : ""}`,
     kind: "open",
     personId: null,
-    name: "Open shift",
+    name: needed,
     certification: "",
     isYou: false,
     onDuty: false,
@@ -735,6 +738,7 @@ function openShiftRow(
             jobId: first.source.jobId,
           }
         : null,
+    claimable: openShift.viewerAction === "volunteer" ? openShift.id : null,
   };
 }
 
@@ -911,6 +915,7 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
           onDuty: isOnDuty,
           removed,
           removable: null,
+          claimable: null,
           // A shift with no area of its own is in the row's area, as the grid's card says.
           bars: bars.map((bar) =>
             bar.kind === "work" && !bar.hover.entry.focusAreaName

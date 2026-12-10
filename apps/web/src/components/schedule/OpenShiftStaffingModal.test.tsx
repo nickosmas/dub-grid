@@ -125,6 +125,18 @@ describe("OpenShiftStaffingModal", () => {
     expect(within(dialog).getByRole("button", { name: "Assign to schedule" })).toBeDisabled();
   });
 
+  it("offers Remove only when the open shift can be removed", () => {
+    const onRemove = vi.fn();
+    renderModal({ onRemove, candidates: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no Remove for an open shift from a requirement or a call-off", () => {
+    renderModal();
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
+
   it("says a suspended person won't see the shift, and still lets you assign them", () => {
     const list = candidates();
     list[0] = {

@@ -1504,6 +1504,8 @@ export interface GridOpenShift {
   requestId?: string;
   /** Number of staff still needed for this open shift. */
   needed?: number;
+  /** For schedulers: how many of `needed` were added in Day, so Remove can take them back. */
+  addedInDay?: number;
   /**
    * Whether the viewer is personally qualified (focus area + role + cert) to
    * claim this shift for themselves. Computed per-viewer when the grid's

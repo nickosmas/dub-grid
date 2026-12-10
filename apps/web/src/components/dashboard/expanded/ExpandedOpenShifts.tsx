@@ -171,11 +171,7 @@ export default function ExpandedOpenShifts({
               ) : (
                 filtered.map((shift) => {
                   const badge = BADGE_STYLES[shift.urgency];
-                  const metaText = [
-                    shift.focusAreaName,
-                    shift.timeRange,
-                    shift.needed > 1 ? `${shift.needed} needed` : null,
-                  ]
+                  const metaText = [shift.focusAreaName, shift.timeRange, `${shift.needed} needed`]
                     .filter(Boolean)
                     .join(" · ");
                   return (

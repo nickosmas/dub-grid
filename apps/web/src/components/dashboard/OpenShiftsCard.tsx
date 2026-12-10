@@ -98,11 +98,7 @@ export default function OpenShiftsCard({
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {visible.map((shift) => {
               const badge = BADGE_STYLES[shift.urgency];
-              const metaText = [
-                shift.focusAreaName,
-                shift.timeRange,
-                shift.needed > 1 ? `${shift.needed} needed` : null,
-              ]
+              const metaText = [shift.focusAreaName, shift.timeRange, `${shift.needed} needed`]
                 .filter(Boolean)
                 .join(" · ");
               const rowStyle: CSSProperties = {

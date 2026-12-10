@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:43e709772c604a37873185bfcb739e801da949a631d94446a4314a50ab3702b9",
+  "sourceDigest": "sha256:42deb9f898d9b49bfb4b76ac9eff079266c933d2e09a1f9abcc694e19db93bcd",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5792,6 +5792,16 @@
       "sha256": "06a26172e4784b9976cee66d626f40a2f7ed962f68ba725a6e53e9afb3a86891",
       "source": {
         "path": "supabase/migrations/169_push_tickets.sql"
+      }
+    },
+    {
+      "id": "migration:170_remove_open_shift_now.sql",
+      "version": "170",
+      "name": "remove_open_shift_now",
+      "file": "170_remove_open_shift_now.sql",
+      "sha256": "60f04539481c92d02edebf996db05605dc9c9401b1ca78bd55c5ce3aa5bfe001",
+      "source": {
+        "path": "supabase/migrations/170_remove_open_shift_now.sql"
       }
     }
   ],

@@ -2105,12 +2105,14 @@ const SectionBlock = memo(function SectionBlock({
                             ? "click to assign"
                             : viewerAction === "details"
                               ? "click for details"
-                              : "click to volunteer";
+                              : "click to claim";
                         const openShiftHint = os.claimedBy
-                          ? `Claimed by ${os.claimedBy}, awaiting approval, ${actionHint}`
+                          ? `${needed} needed, claimed by ${os.claimedBy}, awaiting approval, ${actionHint}`
                           : os.calledOffBy
-                            ? `Called off by ${os.calledOffBy}, ${actionHint}`
-                            : `${needed} needed, ${actionHint}`;
+                            ? `${needed} needed, called off by ${os.calledOffBy}, ${actionHint}`
+                            : os.addedInDay
+                              ? `${needed} needed, ${os.addedInDay >= needed ? "added in Day" : `${os.addedInDay} added in Day`}, ${actionHint}`
+                              : `${needed} needed, ${actionHint}`;
                         return (
                           <MaybeHint key={os.id} content={openShiftHint} side="top">
                             <Button
