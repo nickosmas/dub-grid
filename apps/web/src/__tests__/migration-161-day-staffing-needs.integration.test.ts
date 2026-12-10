@@ -45,6 +45,7 @@ const MIGRATION = readFileSync(migrationPath("161_day_staffing_needs.sql"), "utf
 const REWIND = `
   DROP TABLE IF EXISTS public.day_staffing_needs;
   DROP FUNCTION IF EXISTS public.add_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER, INTEGER);
+  DROP FUNCTION IF EXISTS public.add_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER, INTEGER, INTEGER);
   DROP FUNCTION IF EXISTS public.remove_added_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER);
   DROP FUNCTION IF EXISTS public.day_staffing_needs_in_range(UUID, DATE, DATE);
   DROP FUNCTION IF EXISTS public.refuse_staffing_need_write(UUID, BIGINT, DATE, BIGINT, BIGINT);

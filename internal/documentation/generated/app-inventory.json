@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:42deb9f898d9b49bfb4b76ac9eff079266c933d2e09a1f9abcc694e19db93bcd",
+  "sourceDigest": "sha256:2cbbf0eb81e719d90b28ea1514e4db74f87df708962a1e6238ff95f4ed236718",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5802,6 +5802,16 @@
       "sha256": "60f04539481c92d02edebf996db05605dc9c9401b1ca78bd55c5ce3aa5bfe001",
       "source": {
         "path": "supabase/migrations/170_remove_open_shift_now.sql"
+      }
+    },
+    {
+      "id": "migration:171_open_shifts_live_on_save.sql",
+      "version": "171",
+      "name": "open_shifts_live_on_save",
+      "file": "171_open_shifts_live_on_save.sql",
+      "sha256": "53b7dcb4c592ec18bbe555ad16b72e58c75f39a1b0957dca303b22139be3ed16",
+      "source": {
+        "path": "supabase/migrations/171_open_shifts_live_on_save.sql"
       }
     }
   ],

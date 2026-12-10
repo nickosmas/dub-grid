@@ -832,7 +832,7 @@ export async function fetchMyCorrectedDates(
   return payload.dates ?? [];
 }
 
-/** Added open shifts in a span (item 64b): editors also get the draft count. */
+/** Added open shifts in a span (item 64b). */
 export async function fetchDayStaffingNeeds(
   orgId: string,
   startDate: string,
@@ -856,38 +856,38 @@ export interface OpenShiftTarget {
 }
 
 /**
- * Adds open shifts to the draft. `base` is the head count the caller sees for
- * the day; the draft becomes the larger of it and the stored count, plus `count`.
+ * Adds open shifts, which staff see at once. `base` is the head count the
+ * caller sees for the day, drafts included; `publishedBase` is what staff see.
  */
 export async function addOpenShifts(
   orgId: string,
   target: OpenShiftTarget,
   base: number,
+  publishedBase: number,
   count: number,
-): Promise<number> {
-  const payload = await requestScheduleManage<{ draftNeeded: number }>({
+): Promise<void> {
+  await requestScheduleManage<{ needed: number }>({
     action: "addOpenShifts",
     orgId,
     ...target,
     base,
+    publishedBase,
     count,
   });
-  return payload.draftNeeded;
 }
 
-/** Takes added open shifts back out of the draft. */
+/** Takes added open shifts away, for staff too. */
 export async function removeAddedOpenShifts(
   orgId: string,
   target: OpenShiftTarget,
   count = 1,
-): Promise<number> {
-  const payload = await requestScheduleManage<{ draftNeeded: number }>({
+): Promise<void> {
+  await requestScheduleManage<{ needed: number }>({
     action: "removeAddedOpenShifts",
     orgId,
     ...target,
     count,
   });
-  return payload.draftNeeded;
 }
 
 export async function fetchCorrections(

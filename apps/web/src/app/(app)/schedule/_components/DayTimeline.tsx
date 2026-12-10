@@ -145,11 +145,7 @@ interface PersonAvatarLook {
 
 const pct = (minute: number, axisEnd: number) => `${(minute / axisEnd) * 100}%`;
 
-/** An open shift added from Day that isn't published yet (item 64b). */
-const isDraftOpen = (bar: DayTimelineBar) => bar.kind === "open" && bar.draft === "new";
-
 function barBorder(bar: DayTimelineBar, colors: DayTimelineColors): string {
-  if (isDraftOpen(bar)) return "1px dashed var(--dg-color-brand)";
   if (bar.draft === "removed" || bar.kind === "open") {
     return "1px dashed var(--dg-color-border-strong)";
   }
@@ -160,7 +156,6 @@ function barBorder(bar: DayTimelineBar, colors: DayTimelineColors): string {
 function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColors): CSSProperties {
   const isOpen = bar.kind === "open";
   const quiet = isOpen || bar.draft === "removed";
-  const draftOpen = isDraftOpen(bar);
   return {
     position: "absolute",
     top: 0,
@@ -173,12 +168,8 @@ function barStyle(bar: DayTimelineBar, axisEnd: number, colors: DayTimelineColor
     gap: 6,
     padding: "0 8px",
     borderRadius: bar.clippedStart ? "0 6px 6px 0" : 6,
-    background: draftOpen
-      ? "var(--dg-color-brand-bg)"
-      : quiet
-        ? "var(--dg-color-surface)"
-        : colors.background,
-    color: draftOpen ? "var(--dg-color-brand)" : quiet ? "var(--dg-color-text-muted)" : colors.text,
+    background: quiet ? "var(--dg-color-surface)" : colors.background,
+    color: quiet ? "var(--dg-color-text-muted)" : colors.text,
     border: barBorder(bar, colors),
     opacity: bar.past ? 0.5 : 1,
     fontSize: 12,
@@ -984,8 +975,8 @@ interface DayTimelineProps {
   compact?: boolean;
   /** The organization's shift hover cards (Settings > Display); off leaves a plain hint. */
   showHoverCards?: boolean;
-  /** For schedulers: how much of each open shift the draft adds (item 64b), by its id. */
-  openShiftAdditions?: ReadonlyMap<string, { unpublished: number; removable: number }>;
+  /** For schedulers: how much of each open shift was added here (item 64b), by its id. */
+  openShiftAdditions?: ReadonlyMap<string, number>;
   onAddOpenShifts?: (focusAreaId: number) => void;
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
   /** Claims an open shift, by its id, for someone who can't edit the schedule. */
@@ -1226,7 +1217,7 @@ export default function DayTimeline({
         openShifts: openShiftAdditions
           ? openShifts.map((openShift) => ({
               ...openShift,
-              added: openShiftAdditions.get(openShift.id) ?? null,
+              added: openShiftAdditions.get(openShift.id) ?? 0,
             }))
           : openShifts,
         nowMinute,
