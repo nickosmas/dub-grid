@@ -3,6 +3,7 @@ import type { DayTimelineOpenShift } from "./day-timeline";
 import {
   buildDayTimeline,
   dayTimelineTicks,
+  nowLabelCoversDigits,
   type DayTimelineCell,
   type DayTimelineInput,
 } from "./day-timeline";
@@ -313,6 +314,22 @@ describe("dayTimelineTicks", () => {
     expect(ticks[4]).toEqual({ minute: 480, label: "8 AM" });
     expect(ticks.find((tick) => tick.minute === 1440)?.label).toBe("Mon 12 AM");
     expect(ticks.at(-1)?.minute).toBe(1800);
+  });
+});
+
+describe("nowLabelCoversDigits", () => {
+  const now = { left: 100, right: 160 };
+
+  it("keeps an hour whose digits are clear, even with its PM covered", () => {
+    expect(nowLabelCoversDigits(now, { left: 80, right: 90 })).toBe(false);
+    expect(nowLabelCoversDigits(now, { left: 90, right: 100 })).toBe(false);
+    expect(nowLabelCoversDigits(now, { left: 160, right: 175 })).toBe(false);
+  });
+
+  it("hides an hour whose digits are covered in part or whole", () => {
+    expect(nowLabelCoversDigits(now, { left: 92, right: 101 })).toBe(true);
+    expect(nowLabelCoversDigits(now, { left: 155, right: 170 })).toBe(true);
+    expect(nowLabelCoversDigits(now, { left: 120, right: 130 })).toBe(true);
   });
 });
 
