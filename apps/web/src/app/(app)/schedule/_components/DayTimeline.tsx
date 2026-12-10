@@ -62,10 +62,6 @@ const NAME_COLUMN = "var(--dg-day-name-column)";
 const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
-/** Today's hour row is taller: the now time sits under the hours, so it never covers one. */
-const HOUR_ROW_TODAY = 48;
-const HOUR_LABEL_CENTER_TODAY = 14;
-const NOW_LABEL_CENTER = 35;
 /** Narrower than this, the day scrolls sideways under the pinned names. */
 const CHART_MIN_WIDTH = 960;
 const TRACK_INSET = `calc(${SIDE_PADDING}px + ${NAME_COLUMN} + ${COLUMN_GAP}px)`;
@@ -470,7 +466,6 @@ function DayTimelineChart({
 
   const { axisEnd, nowMinute } = model;
   const ticks = dayTimelineTicks(dateKey, axisEnd);
-  const hourRow = nowMinute != null ? HOUR_ROW_TODAY : HOUR_ROW;
   const lastArea = model.areas.at(-1);
   const lastOf = (groupKey: string, rowKeys: string[]) =>
     folded.has(groupKey) ? groupKey : (rowKeys.at(-1) ?? groupKey);
@@ -551,7 +546,7 @@ function DayTimelineChart({
             }}
           >
             <div style={{ minWidth: CHART_MIN_WIDTH, padding: `0 ${SIDE_PADDING}px` }}>
-              <div style={{ ...rowGrid(hourRow), alignItems: "end" }}>
+              <div style={{ ...rowGrid(HOUR_ROW), alignItems: "end" }}>
                 <span style={PINNED_NAME_COLUMN} />
                 <div style={{ position: "relative", height: "100%" }}>
                   {ticks.map((tick) => (
@@ -560,7 +555,7 @@ function DayTimelineChart({
                       className="dg-tabular-nums"
                       style={{
                         position: "absolute",
-                        top: nowMinute != null ? HOUR_LABEL_CENTER_TODAY : "50%",
+                        top: "50%",
                         left: pct(tick.minute, axisEnd),
                         transform: tick.minute === 0 ? "translateY(-50%)" : "translate(-50%, -50%)",
                         fontSize: "var(--dg-fs-micro)",
@@ -578,7 +573,7 @@ function DayTimelineChart({
                         position: "absolute",
                         // From under the label through the hour row's border, to meet
                         // the line below it.
-                        top: NOW_LABEL_CENTER,
+                        top: "50%",
                         bottom: -1,
                         left: pct(nowMinute, axisEnd),
                         width: 2,
@@ -592,8 +587,8 @@ function DayTimelineChart({
                       className="dg-tabular-nums"
                       style={{
                         position: "absolute",
-                        top: NOW_LABEL_CENTER,
-                        // Whole at either end of the day, clear of the names and the edge.
+                        top: "50%",
+                        // Over any hour it meets, and whole at either end of the day.
                         left: `clamp(34px, ${pct(nowMinute, axisEnd)}, calc(100% - 14px))`,
                         transform: "translate(-50%, -50%)",
                         width: "max-content",
