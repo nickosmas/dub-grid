@@ -156,6 +156,8 @@ const SYSTEM_JOB_ROUTES: Record<string, string> = {
     "Vercel cron authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/prune-notifications/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",
+  "apps/web/src/app/api/cron/push-receipts/route.ts":
+    "Hourly GitHub Action authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "Vercel cron authenticates with CRON_SECRET.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts":

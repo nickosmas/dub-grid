@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:5eca01b7cc0680ffa148adea4a3e6c5d1303f61dfc6298e73fe5b5bf87dd4035",
+  "sourceDigest": "sha256:43e709772c604a37873185bfcb739e801da949a631d94446a4314a50ab3702b9",
   "webRoutes": [
     {
       "id": "web:/",
@@ -1331,6 +1331,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/cron/purge-archived-organizations/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/api/cron/push-receipts",
+      "method": "GET",
+      "path": "/api/cron/push-receipts",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/cron/push-receipts/route.ts"
       }
     },
     {
@@ -5774,6 +5783,16 @@
       "source": {
         "path": "supabase/migrations/168_atomic_settings_saves.sql"
       }
+    },
+    {
+      "id": "migration:169_push_tickets.sql",
+      "version": "169",
+      "name": "push_tickets",
+      "file": "169_push_tickets.sql",
+      "sha256": "06a26172e4784b9976cee66d626f40a2f7ed962f68ba725a6e53e9afb3a86891",
+      "source": {
+        "path": "supabase/migrations/169_push_tickets.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6015,6 +6034,18 @@
       },
       "enabledIn": {
         "path": "supabase/migrations/003_rls_policies.sql"
+      }
+    },
+    {
+      "id": "rls:public.mobile_push_tickets",
+      "schema": "public",
+      "table": "mobile_push_tickets",
+      "enabled": true,
+      "createdIn": {
+        "path": "supabase/migrations/169_push_tickets.sql"
+      },
+      "enabledIn": {
+        "path": "supabase/migrations/169_push_tickets.sql"
       }
     },
     {

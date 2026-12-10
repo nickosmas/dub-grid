@@ -1,4 +1,5 @@
-# Hourly sweeper for expired shift requests and invitations.
+# Hourly sweeper for expired shift requests and invitations, and the push
+# receipt check (/api/cron/push-receipts, F-273).
 #
 # This used to be a Vercel cron (apps/web/vercel.json), but Vercel's Hobby plan
 # caps crons at once/day, so the hourly schedule failed every deployment. The
@@ -33,11 +34,11 @@ concurrency:
 
 jobs:
   ping:
-    name: Ping expire-requests endpoint
+    name: Ping hourly cron endpoints
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Call cron endpoint
+      - name: Call cron endpoints
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
@@ -47,26 +48,29 @@ jobs:
             echo "::error::CRON_SECRET and NEXT_PUBLIC_SITE_URL repo secrets must both be set"
             exit 1
           fi
-          url="${SITE_URL%/}/api/cron/expire-requests"
-          echo "Calling $url"
-          # Capture body + status; fail the job on any non-2xx so a broken cron is visible.
-          # Deliberately no -L: curl strips the Authorization header on a
-          # cross-host redirect, so following one just turns a 307 into a 401.
-          # Report the redirect instead, with the target, so the cause is obvious.
-          status=$(curl -sS -o /tmp/cron-body.txt -D /tmp/cron-headers.txt -w '%{http_code}' \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "$url")
-          echo "HTTP $status"
-          cat /tmp/cron-body.txt
-          echo
-          if [ "$status" -ge 300 ] && [ "$status" -lt 400 ]; then
-            # `|| true` — under `set -euo pipefail` a Location-less 3xx would
-            # otherwise abort the script before it could report anything.
-            location=$(grep -i '^location:' /tmp/cron-headers.txt | tail -1 | tr -d '\r' | cut -d' ' -f2- || true)
-            echo "::error::$url redirected (HTTP $status) to ${location:-an unknown location}. NEXT_PUBLIC_SITE_URL must be the origin that serves the app directly, not one that redirects to it."
-            exit 1
-          fi
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
-            echo "::error::expire-requests returned HTTP $status"
-            exit 1
-          fi
+          failed=0
+          for path in expire-requests push-receipts; do
+            url="${SITE_URL%/}/api/cron/${path}"
+            echo "Calling $url"
+            # Capture body + status; fail the job on any non-2xx so a broken cron is visible.
+            # Deliberately no -L: curl strips the Authorization header on a
+            # cross-host redirect, so following one just turns a 307 into a 401.
+            # Report the redirect instead, with the target, so the cause is obvious.
+            status=$(curl -sS -o /tmp/cron-body.txt -D /tmp/cron-headers.txt -w '%{http_code}' \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "$url")
+            echo "HTTP $status"
+            cat /tmp/cron-body.txt
+            echo
+            if [ "$status" -ge 300 ] && [ "$status" -lt 400 ]; then
+              # `|| true` — under `set -euo pipefail` a Location-less 3xx would
+              # otherwise abort the script before it could report anything.
+              location=$(grep -i '^location:' /tmp/cron-headers.txt | tail -1 | tr -d '\r' | cut -d' ' -f2- || true)
+              echo "::error::$url redirected (HTTP $status) to ${location:-an unknown location}. NEXT_PUBLIC_SITE_URL must be the origin that serves the app directly, not one that redirects to it."
+              failed=1
+            elif [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+              echo "::error::${path} returned HTTP $status"
+              failed=1
+            fi
+          done
+          exit "$failed"

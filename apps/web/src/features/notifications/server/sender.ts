@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { render } from "@react-email/components";
 import { createClient } from "@supabase/supabase-js";
@@ -11,6 +12,7 @@ import {
 } from "@/features/mobile/server";
 import logger from "@/lib/logger";
 import { sendResendEmail } from "@/lib/resend";
+import { isTransientDbError, withDeliveryRetries } from "@/lib/delivery-retry";
 import type { NotificationType } from "@/types";
 import { getSupabaseSecretKey, getSupabaseUrl } from "@/lib/supabase-keys";
 import { serverEnv } from "@/lib/env.server";
@@ -182,20 +184,24 @@ export async function sendNotification(
   // 1. Create the in-app notification unless the caller opted out.
   let insertedNotificationId: string | null = null;
   if (writeInApp) {
-    const { data: insertedNotification, error: insertError } = await supabase
-      .from("notifications")
-      .insert({
-        user_id: userId,
-        org_id: orgId,
-        type,
-        channel: "in_app",
-        category,
-        title,
-        message,
-        metadata,
-      })
-      .select("id")
-      .maybeSingle();
+    const { data: insertedNotification, error: insertError } = await withDeliveryRetries(
+      async () =>
+        await supabase
+          .from("notifications")
+          .insert({
+            user_id: userId,
+            org_id: orgId,
+            type,
+            channel: "in_app",
+            category,
+            title,
+            message,
+            metadata,
+          })
+          .select("id")
+          .maybeSingle(),
+      ({ value, error }) => error !== undefined || isTransientDbError(value?.error),
+    );
     if (insertError) {
       logger.error({ error: insertError, type, userId }, "Failed to create notification");
     } else {
@@ -556,6 +562,7 @@ async function sendAlertEmail(
       to: address,
       subject: context?.subjectPrefix ? `${context.subjectPrefix}: ${title}` : title,
       html,
+      idempotencyKey: randomUUID(),
     });
 
     // Recorded for the throttle, read and archived so it never surfaces in
