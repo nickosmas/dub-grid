@@ -740,6 +740,35 @@ describe("ShiftEditPanel", () => {
       expect(line?.querySelector("[data-published-icon]")).not.toBeNull();
     });
 
+    it("puts the published line under the panel's buttons, in their strip", () => {
+      renderPanel({
+        currentShift: "D",
+        currentAssignmentIds: [1],
+        allowShiftEdits: true,
+        pastDay: true,
+        correction: { onSave: vi.fn() },
+        publishedLine: "Published Jan 12, 2024, 9:00 AM PST by you.",
+      });
+      const bar = document.querySelector<HTMLElement>("[data-panel-published]");
+      expect(bar).toHaveAttribute("data-joins-actions");
+      expect(bar?.style.borderTopStyle).toBe("none");
+      expect(bar?.previousElementSibling).toContainElement(
+        screen.getByRole("button", { name: "Correct this day" }),
+      );
+    });
+
+    it("gives the published line its own strip when the panel has no buttons", () => {
+      renderPanel({
+        currentShift: "D",
+        currentAssignmentIds: [1],
+        allowShiftEdits: false,
+        publishedLine: "Published Jan 12, 2024, 9:00 AM PST.",
+      });
+      const bar = document.querySelector<HTMLElement>("[data-panel-published]");
+      expect(bar).not.toHaveAttribute("data-joins-actions");
+      expect(bar?.style.borderTop).toBe("");
+    });
+
     it("names no publication for a shift that isn't published yet", () => {
       renderPanel({
         currentShift: "D",
