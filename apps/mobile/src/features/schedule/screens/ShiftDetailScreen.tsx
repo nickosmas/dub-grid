@@ -43,6 +43,7 @@ import {
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
 import { departedShiftLinesForEntry, requestResultLinesForEntry } from "../lib/requestResultLines";
 import { RequestResultBanner } from "../components/RequestResultBanner";
+import { PublishedFooter } from "../components/PublishedFooter";
 import {
   getHeroStatus,
   getSegmentHeroStatuses,
@@ -1750,6 +1751,13 @@ export default function ShiftDetailScreen({
               <ShiftRequestRow
                 onPress={() => openShiftRequest(activeShiftRequests[0].id)}
                 request={activeShiftRequests[0]}
+              />
+            ) : null}
+            {shiftEntry?.publishedAt ? (
+              <PublishedFooter
+                publishedAt={shiftEntry.publishedAt}
+                publishedByName={shiftEntry.publishedByName}
+                timeZone={timeZone}
               />
             ) : null}
           </View>

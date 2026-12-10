@@ -11,6 +11,7 @@ import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import type { RequestWaitingOn } from "@/types";
 import { RequestDot } from "./badges";
+import { PublishedLine } from "@/components/shift-panel/PublishedLine";
 
 export type ShiftDetailEntry = {
   label: string;
@@ -80,6 +81,11 @@ const SHIFT_DETAIL_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
 /** "Schedule note: Readings", or "Schedule notes: Readings, Shower". */
 export function scheduleNotesLine(names: readonly string[]): string {
   return `${names.length === 1 ? "Schedule note" : "Schedule notes"}: ${names.join(", ")}`;
+}
+
+/** A plain publication line gets the published icon; an approval names what it did first. */
+function isPublishedLine(label: string): boolean {
+  return label.startsWith("Published ");
 }
 
 /** One change in the hover card: the full card for several items, else what it was. */
@@ -440,15 +446,19 @@ export function ShiftDetailHoverCard({
                     </div>
                   ))}
                   {publicationLabel ? (
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        color: "var(--dg-color-text-muted)",
-                        whiteSpace: "pre-line",
-                      }}
-                    >
-                      {publicationLabel}
-                    </div>
+                    isPublishedLine(publicationLabel) ? (
+                      <PublishedLine>{publicationLabel}</PublishedLine>
+                    ) : (
+                      <div
+                        style={{
+                          fontSize: "var(--dg-fs-caption)",
+                          color: "var(--dg-color-text-muted)",
+                          whiteSpace: "pre-line",
+                        }}
+                      >
+                        {publicationLabel}
+                      </div>
+                    )
                   ) : null}
                   {shownCorrection || shownCorrectionNotes.length > 0 ? (
                     <div
@@ -520,7 +530,11 @@ export function ShiftDetailHoverCard({
                       </div>
                     ))}
                     {changeDetails.length === 0 && publicationLabel ? (
-                      <div>{publicationLabel}</div>
+                      isPublishedLine(publicationLabel) ? (
+                        <PublishedLine style={{ marginTop: 1 }}>{publicationLabel}</PublishedLine>
+                      ) : (
+                        <div>{publicationLabel}</div>
+                      )
                     ) : null}
                     {correctionLabel ? (
                       <div data-correction-detail style={{ whiteSpace: "pre-line" }}>
