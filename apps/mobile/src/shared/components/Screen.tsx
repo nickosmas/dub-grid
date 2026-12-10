@@ -149,6 +149,7 @@ export function Screen<T = never>({
   children,
   refreshing = false,
   onRefresh,
+  refreshTint: refreshTintOverride,
   onScroll,
   onScrollBeginDrag,
   scrollEventThrottle,
@@ -189,6 +190,8 @@ export function Screen<T = never>({
   scrollViewRef?: RefObject<ScreenScrollHandle | null>;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** The pull-to-refresh spinner's color, over a page background of its own. */
+  refreshTint?: string;
   onScroll?: ScreenScrollViewProps["onScroll"];
   onScrollBeginDrag?: ScreenScrollViewProps["onScrollBeginDrag"];
   scrollEventThrottle?: number;
@@ -385,7 +388,8 @@ export function Screen<T = never>({
   // from that page was torn down and presented again). The lock on the scroll
   // view stops the pull on iOS; Android's swipe layout needs `enabled`.
   // A page that draws its own top is Home's blue wash, where brand blue vanishes.
-  const refreshTint = ownsTopInset ? mobileColors.textInverse : mobileColors.brand;
+  const refreshTint =
+    refreshTintOverride ?? (ownsTopInset ? mobileColors.textInverse : mobileColors.brand);
   const refreshControl = onRefresh ? (
     <RefreshControl
       // iOS keeps the tint the control first drew with; a new color remounts it.

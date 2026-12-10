@@ -317,6 +317,8 @@ export const mobileHomeGlass = {
   type: {
     eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 12, lineHeight: 16, letterSpacing: 1.7 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+    /** The calm Home's one sentence, on a day with no work in it. */
+    headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
     figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
   },
   /** The light text on the blue: headline, labels a step quieter, the faint decimal. */

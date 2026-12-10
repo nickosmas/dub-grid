@@ -81,8 +81,10 @@ export function SegmentedControl<Value extends string>({
    * `"plain"` is the quiet one: the gray track with the chosen segment raised
    * in the surface color and dark ink, as iOS draws it, for a header that
    * wants no brand color (Home's Month on an open iPhone Duo).
+   * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
+   * a see-through white track with a white thumb and dark labels.
    */
-  track?: "neutral" | "background" | "tint" | "plain";
+  track?: "neutral" | "background" | "tint" | "plain" | "pale";
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -174,6 +176,7 @@ export function SegmentedControl<Value extends string>({
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
         track === "tint" && styles.trackTint,
+        track === "pale" && styles.trackPale,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -185,7 +188,7 @@ export function SegmentedControl<Value extends string>({
         style={[
           styles.thumb,
           track === "tint" && styles.thumbTint,
-          track === "plain" && styles.thumbPlain,
+          (track === "plain" || track === "pale") && styles.thumbPlain,
           thumbStyle,
         ]}
       />
@@ -226,7 +229,8 @@ export function SegmentedControl<Value extends string>({
                 mobilePillOverflow.interactiveText,
                 selected ? styles.labelSelected : styles.labelIdle,
                 track === "tint" && selected && styles.labelSelectedTint,
-                track === "plain" && (selected ? styles.labelSelectedPlain : styles.labelIdlePlain),
+                (track === "plain" || track === "pale") &&
+                  (selected ? styles.labelSelectedPlain : styles.labelIdlePlain),
                 onBlue && !selected && styles.labelIdleTint,
               ]}
             >
@@ -269,6 +273,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     labelIdlePlain: {
       color: mobileColors.textSecondary,
+    },
+    trackPale: {
+      backgroundColor: "rgba(255, 255, 255, 0.45)",
+      borderColor: "rgba(255, 255, 255, 0.6)",
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,

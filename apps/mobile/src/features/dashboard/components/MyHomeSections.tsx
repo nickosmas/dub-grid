@@ -1,6 +1,7 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
 import { hasPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
+import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
@@ -47,6 +48,7 @@ export function MyHomeSections({
   selectedDate,
   split,
   weekWorking = [],
+  calm,
 }: {
   data: MyHomeSectionsData;
   /** Open on the Duo with a week that's empty for you: who else works it, under the empty state. */
@@ -54,6 +56,11 @@ export function MyHomeSections({
   range: MobileScheduleRange;
   /** The header stepper's day; the hero reads the week from it, as on the staff Home. */
   selectedDate: string;
+  /** On a phone, a day with no work in it is the calm page instead. */
+  calm?: Pick<
+    ComponentProps<typeof CalmHomePage<string>>,
+    "calm" | "sky" | "chrome" | "onOpenNext"
+  > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
     pickShift: (entry: MobileScheduleEntry) => void;
@@ -133,20 +140,86 @@ export function MyHomeSections({
     });
   };
 
+  const coverRequestsSection = (
+    <ShiftCoverRequestsSection
+      linkedEmployeeId={linkedEmployeeId}
+      pendingAction={data.pendingAction}
+      requests={coverRequests}
+      requestsError={data.requestsError}
+      todayDate={todayDate}
+      onRespond={(requestId, accept) => {
+        if (!linkedEmployeeId) return;
+        data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });
+      }}
+    />
+  );
+  const openShiftsSection = (
+    <OpenShiftsSection
+      linkedEmployeeId={linkedEmployeeId}
+      now={now}
+      openShifts={data.openShifts}
+      pendingAction={data.pendingAction}
+      requests={openShiftRequests}
+      requestsError={data.requestsError}
+      scheduleEntries={entries}
+      showEveryGap
+      timeZone={timeZone}
+      onClaim={(requestId) => {
+        if (!linkedEmployeeId) return;
+        data.runRequestAction(requestId, { action: "claim", claimerEmpId: linkedEmployeeId });
+      }}
+      onSeeAll={() => router.push("/(tabs)/requests")}
+      onVolunteer={(openShift) => {
+        if (!linkedEmployeeId) return;
+        data.runRequestAction(openShift.id, {
+          action: "volunteer_open_shift",
+          empId: linkedEmployeeId,
+          shiftDate: openShift.date,
+          focusAreaId: openShift.focusAreaId,
+          state: openShift.state,
+        });
+      }}
+    />
+  );
+  const weekSection = (days: typeof weekDays) => (
+    <UpcomingShiftsSection
+      items={upcomingItems}
+      showPastChanges={data.showPastChanges}
+      pendingRequestDays={pendingDays}
+      todayDate={todayDate}
+      weekDays={days}
+      onPressEntry={openShiftDetail}
+      onPressDay={split?.pickDay}
+      onOpenUnscheduledDay={split ? undefined : openHomeDay}
+      highlightedDate={split?.highlightedDate}
+    />
+  );
+
+  if (calm) {
+    return (
+      <CalmHomePage
+        {...calm}
+        notices={
+          <>
+            <ScheduleChangesLine />
+            {coverRequestsSection}
+          </>
+        }
+        openShifts={
+          data.openShifts.length + openShiftRequests.length > 0 ? openShiftsSection : null
+        }
+        range={range}
+        week={weekSection}
+        weekDays={weekDays}
+        working={weekWorking}
+      />
+    );
+  }
+
   return (
     <View style={styles.sections}>
       <ScheduleChangesLine />
-      <ShiftCoverRequestsSection
-        linkedEmployeeId={linkedEmployeeId}
-        pendingAction={data.pendingAction}
-        requests={coverRequests}
-        requestsError={data.requestsError}
-        todayDate={todayDate}
-        onRespond={(requestId, accept) => {
-          if (!linkedEmployeeId) return;
-          data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });
-        }}
-      />
+      {coverRequestsSection}
       {/* Open, the week beside the day stands in for the card, unless it's a
           week with no shifts at all: then the empty state, not seven bare days. */}
       {split && hasScheduledDay ? null : (
@@ -188,47 +261,10 @@ export function MyHomeSections({
           />
         </View>
       ) : null}
-      <OpenShiftsSection
-        linkedEmployeeId={linkedEmployeeId}
-        now={now}
-        openShifts={data.openShifts}
-        pendingAction={data.pendingAction}
-        requests={openShiftRequests}
-        requestsError={data.requestsError}
-        scheduleEntries={entries}
-        showEveryGap
-        timeZone={timeZone}
-        onClaim={(requestId) => {
-          if (!linkedEmployeeId) return;
-          data.runRequestAction(requestId, { action: "claim", claimerEmpId: linkedEmployeeId });
-        }}
-        onSeeAll={() => router.push("/(tabs)/requests")}
-        onVolunteer={(openShift) => {
-          if (!linkedEmployeeId) return;
-          data.runRequestAction(openShift.id, {
-            action: "volunteer_open_shift",
-            empId: linkedEmployeeId,
-            shiftDate: openShift.date,
-            focusAreaId: openShift.focusAreaId,
-            state: openShift.state,
-          });
-        }}
-      />
+      {openShiftsSection}
       {/* A week with nothing in it is the empty state above alone, not that
           and seven Unscheduled days, as the Schedule tab already does. */}
-      {hasScheduledDay ? (
-        <UpcomingShiftsSection
-          items={upcomingItems}
-          showPastChanges={data.showPastChanges}
-          pendingRequestDays={pendingDays}
-          todayDate={todayDate}
-          weekDays={weekDays}
-          onPressEntry={openShiftDetail}
-          onPressDay={split?.pickDay}
-          onOpenUnscheduledDay={split ? undefined : openHomeDay}
-          highlightedDate={split?.highlightedDate}
-        />
-      ) : null}
+      {hasScheduledDay ? weekSection(weekDays) : null}
     </View>
   );
 }
