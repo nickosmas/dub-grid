@@ -59,6 +59,7 @@ import {
   type DayTimelineTag,
   type DayTimelineModel,
   type DayTimelineOpenShiftTarget,
+  type DayTimelineRow,
 } from "../_lib/day-timeline";
 
 /** The name column's width, set on the chart: narrower on a phone. */
@@ -85,8 +86,6 @@ const PINNED_NAME_COLUMN: CSSProperties = {
   paddingRight: COLUMN_GAP,
   background: "var(--dg-color-surface)",
 };
-/** The now line passes behind, so it never crosses the words. */
-const OVER_NOW_LINE: CSSProperties = { zIndex: 2, background: "var(--dg-color-surface)" };
 /** The now line and its label: a plain vibrant red, not the darker danger text. */
 const NOW_RED = "var(--dg-color-danger)";
 /** An absence all day spans midnight to midnight, not into the next morning. */
@@ -111,6 +110,8 @@ interface DayTimelineChartProps {
   onAddOpenShifts?: (focusAreaId: number) => void;
   /** And take back an added one nobody fills. */
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+  /** Claims an open shift, by its id, for someone who can't edit the schedule. */
+  onClaimOpenShift?: (openShiftId: string) => void;
 }
 
 /** An hour is centered on its line; the first starts on it, and the last keeps off the card's edge. */
@@ -314,7 +315,7 @@ function NameCell({
   certification: string;
   /** Null on an open shift, which nobody works yet. */
   avatar: PersonAvatarLook | null;
-  /** After the name: Remove on an added open shift. */
+  /** After the name: Remove or Claim on an open shift. */
   action?: ReactNode;
   /** The action goes under the name, where a narrow column can't fit both. */
   stacked?: boolean;
@@ -393,8 +394,6 @@ function GroupHeader({
   open,
   last,
   onToggle,
-  action,
-  compact = false,
 }: {
   name: string;
   headcount: number;
@@ -402,106 +401,67 @@ function GroupHeader({
   open: boolean;
   last: boolean;
   onToggle: () => void;
-  /** Beside the toggle, never inside it: Add open shift. */
-  action?: ReactNode;
-  /** Phone width: the detail goes under the name, so the action fits beside it. */
-  compact?: boolean;
 }) {
-  const border = last ? "none" : "1px solid var(--dg-color-border)";
-  const detailText = detail ? (
-    <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
-      {detail}
-    </span>
-  ) : null;
-  const label = (
-    <>
-      <ChevronRight
-        size={16}
-        strokeWidth={2.5}
-        aria-hidden
-        style={{
-          flex: "none",
-          color: "var(--dg-color-text-muted)",
-          transform: open ? "rotate(90deg)" : undefined,
-          transition: "transform 120ms ease",
-        }}
-      />
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      style={{
+        display: "block",
+        width: "100%",
+        minHeight: 48,
+        padding: 0,
+        border: 0,
+        borderBottom: last ? "none" : "1px solid var(--dg-color-border)",
+        background: "transparent",
+        color: "var(--dg-color-text-primary)",
+        font: "inherit",
+        cursor: "pointer",
+        textAlign: "left",
+      }}
+    >
       <span
         style={{
-          display: "flex",
-          flexDirection: compact ? "column" : "row",
-          alignItems: compact ? "flex-start" : "center",
-          columnGap: 8,
-          minWidth: 0,
+          position: "sticky",
+          left: SIDE_PADDING,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
         }}
       >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
-          <span
-            className="dg-tabular-nums"
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: "var(--dg-color-text-muted)",
-              background: "var(--dg-color-bg-secondary)",
-              borderRadius: 999,
-              padding: "1px 8px",
-            }}
-          >
-            {headcount}
-          </span>
-        </span>
-        {detailText}
-      </span>
-    </>
-  );
-  const buttonStyle: CSSProperties = {
-    minHeight: 48,
-    padding: 0,
-    border: 0,
-    background: "transparent",
-    color: "var(--dg-color-text-primary)",
-    font: "inherit",
-    cursor: "pointer",
-    textAlign: "left",
-  };
-  const pinned: CSSProperties = {
-    position: "sticky",
-    left: SIDE_PADDING,
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 8,
-    // What the page's width leaves beside its own margins and the card's.
-    maxWidth: compact ? `calc(100vw - ${SIDE_PADDING * 4}px)` : undefined,
-  };
-  if (!action) {
-    return (
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        style={{ ...buttonStyle, display: "block", width: "100%", borderBottom: border }}
-      >
-        <span style={pinned}>{label}</span>
-      </button>
-    );
-  }
-  return (
-    <div style={{ display: "flex", alignItems: "stretch", borderBottom: border }}>
-      <div style={{ ...pinned, ...OVER_NOW_LINE }}>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          style={{ ...buttonStyle, display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}
+        <ChevronRight
+          size={16}
+          strokeWidth={2.5}
+          aria-hidden
+          style={{
+            flex: "none",
+            color: "var(--dg-color-text-muted)",
+            transform: open ? "rotate(90deg)" : undefined,
+            transition: "transform 120ms ease",
+          }}
+        />
+        <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
+        <span
+          className="dg-tabular-nums"
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: "var(--dg-color-text-muted)",
+            background: "var(--dg-color-bg-secondary)",
+            borderRadius: 999,
+            padding: "1px 8px",
+          }}
         >
-          {label}
-        </button>
-        {action}
-      </div>
-      {/* The rest of the line folds the area too, as it does without an action. */}
-      <div aria-hidden onClick={onToggle} style={{ flex: 1, cursor: "pointer" }} />
-    </div>
+          {headcount}
+        </span>
+        {detail ? (
+          <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
+            {detail}
+          </span>
+        ) : null}
+      </span>
+    </button>
   );
 }
 
@@ -515,6 +475,7 @@ function DayTimelineChart({
   showHoverCards,
   onAddOpenShifts,
   onRemoveOpenShift,
+  onClaimOpenShift,
 }: DayTimelineChartProps) {
   const hoursRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -546,8 +507,40 @@ function DayTimelineChart({
     );
   }
 
+  const openShiftAction = (row: DayTimelineRow): ReactNode => {
+    const { removable, claimable } = row;
+    if (onRemoveOpenShift && removable) {
+      return (
+        <button
+          type="button"
+          className="dg-btn dg-btn-danger dg-btn-sm"
+          onClick={() => onRemoveOpenShift(removable)}
+        >
+          Remove
+        </button>
+      );
+    }
+    if (onClaimOpenShift && claimable) {
+      return (
+        <button
+          type="button"
+          className="dg-btn dg-btn-ghost dg-btn-sm"
+          style={{ color: "var(--dg-color-brand)", paddingInline: compact ? 0 : undefined }}
+          aria-label={`Claim, ${[row.bars[0]?.label, row.name].filter(Boolean).join(", ")}`}
+          onClick={() => onClaimOpenShift(claimable)}
+        >
+          Claim
+        </button>
+      );
+    }
+    return undefined;
+  };
+
   const { axisEnd, nowMinute } = model;
   const ticks = dayTimelineTicks(dateKey, axisEnd);
+  const canAddTo = (area: DayTimelineModel["areas"][number]) =>
+    Boolean(onAddOpenShifts) && area.focusAreaId != null;
+  const addRowKey = (area: DayTimelineModel["areas"][number]) => `add:${area.key}`;
   const lastArea = model.areas.at(-1);
   const lastOf = (groupKey: string, rowKeys: string[]) =>
     folded.has(groupKey) ? groupKey : (rowKeys.at(-1) ?? groupKey);
@@ -565,7 +558,7 @@ function DayTimelineChart({
         : lastArea
           ? lastOf(
               lastArea.key,
-              lastArea.rows.map((row) => row.key),
+              canAddTo(lastArea) ? [addRowKey(lastArea)] : lastArea.rows.map((row) => row.key),
             )
           : null;
   const gridLines = `repeating-linear-gradient(to right, var(--dg-color-border) 0 1px, transparent 1px calc(100% / ${axisEnd / 60}))`;
@@ -578,7 +571,7 @@ function DayTimelineChart({
   ].filter(Boolean);
   const callouts = [
     {
-      text: counted(model.openShiftCount, "open shift", "open shifts"),
+      text: counted(model.openShiftCount, "staff needed", "staff needed"),
       color: "var(--dg-color-status-warning-text)",
     },
     {
@@ -726,27 +719,14 @@ function DayTimelineChart({
                       detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
                       open={open}
                       last={lastKey === area.key}
-                      compact={compact}
                       onToggle={() => toggle(area.key)}
-                      action={
-                        onAddOpenShifts && area.focusAreaId != null ? (
-                          <button
-                            type="button"
-                            className="dg-btn dg-btn-ghost dg-btn-sm"
-                            style={{ color: "var(--dg-color-brand)" }}
-                            onClick={() => onAddOpenShifts(area.focusAreaId!)}
-                          >
-                            Add open shift
-                          </button>
-                        ) : undefined
-                      }
                     />
                     {open
                       ? area.rows.map((row) => (
                           <div
                             key={row.key}
                             style={rowGrid(
-                              compact && onRemoveOpenShift && row.removable ? 68 : 38,
+                              compact && openShiftAction(row) ? 68 : 38,
                               lastKey === row.key,
                             )}
                           >
@@ -756,17 +736,7 @@ function DayTimelineChart({
                               certification={row.certification}
                               avatar={row.personId ? avatarFor(row.personId) : null}
                               stacked={compact}
-                              action={
-                                onRemoveOpenShift && row.removable ? (
-                                  <button
-                                    type="button"
-                                    className="dg-btn dg-btn-danger dg-btn-sm"
-                                    onClick={() => onRemoveOpenShift(row.removable!)}
-                                  >
-                                    Remove
-                                  </button>
-                                ) : undefined
-                              }
+                              action={openShiftAction(row)}
                             />
                             <div
                               style={{ position: "relative", height: 26, background: gridLines }}
@@ -779,13 +749,24 @@ function DayTimelineChart({
                                 >
                                   <div
                                     className="dg-tabular-nums"
-                                    style={barStyle(
-                                      bar,
-                                      axisEnd,
-                                      bar.kind === "absence"
-                                        ? colorsForAbsence(bar.absenceTypeId)
-                                        : colorsForShift(bar.shiftId),
-                                    )}
+                                    // The row's Claim button is the keyboard's way in.
+                                    onClick={
+                                      onClaimOpenShift && row.claimable
+                                        ? () => onClaimOpenShift(row.claimable!)
+                                        : undefined
+                                    }
+                                    style={{
+                                      ...barStyle(
+                                        bar,
+                                        axisEnd,
+                                        bar.kind === "absence"
+                                          ? colorsForAbsence(bar.absenceTypeId)
+                                          : colorsForShift(bar.shiftId),
+                                      ),
+                                      ...(onClaimOpenShift && row.claimable
+                                        ? { cursor: "pointer" }
+                                        : null),
+                                    }}
                                   >
                                     <BarContent bar={bar} />
                                   </div>
@@ -795,6 +776,27 @@ function DayTimelineChart({
                           </div>
                         ))
                       : null}
+                    {open && canAddTo(area) ? (
+                      <div style={rowGrid(44, lastKey === addRowKey(area))}>
+                        <div
+                          style={{ ...PINNED_NAME_COLUMN, display: "flex", alignItems: "center" }}
+                        >
+                          <button
+                            type="button"
+                            className="dg-btn dg-btn-ghost dg-btn-sm"
+                            // Its label lines up with the names above.
+                            style={{
+                              color: "var(--dg-color-brand)",
+                              marginLeft: "calc(36px - var(--dg-btn-px-sm))",
+                            }}
+                            aria-label={`Add open shift, ${area.name}`}
+                            onClick={() => onAddOpenShifts?.(area.focusAreaId!)}
+                          >
+                            Add open shift
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
@@ -986,6 +988,8 @@ interface DayTimelineProps {
   openShiftAdditions?: ReadonlyMap<string, { unpublished: number; removable: number }>;
   onAddOpenShifts?: (focusAreaId: number) => void;
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+  /** Claims an open shift, by its id, for someone who can't edit the schedule. */
+  onClaimOpenShift?: (openShiftId: string) => void;
   /** How a shift came to its person through an approved request, worded. */
   requestResultForShift?: (
     empId: string,
@@ -1108,7 +1112,7 @@ function dayRequests(summary: ActiveShiftRequestSummary | null): DayTimelineRequ
   };
 }
 
-/** One day as a timeline of who works it, by area (item 64a). Read only. */
+/** One day as a timeline of who works it, by area (item 64a). Read only but for its open shifts. */
 export default function DayTimeline({
   dateKey,
   todayKey,
@@ -1134,6 +1138,7 @@ export default function DayTimeline({
   openShiftAdditions,
   onAddOpenShifts,
   onRemoveOpenShift,
+  onClaimOpenShift,
   requestResultForShift,
 }: DayTimelineProps) {
   const { resolvedTheme } = useTheme();
@@ -1300,6 +1305,7 @@ export default function DayTimeline({
       showHoverCards={showHoverCards}
       onAddOpenShifts={onAddOpenShifts}
       onRemoveOpenShift={onRemoveOpenShift}
+      onClaimOpenShift={onClaimOpenShift}
     />
   );
 }

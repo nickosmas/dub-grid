@@ -365,7 +365,7 @@ one it names.
   an unpublished change (New, Changed from, Removed). An Absent group lists
   who is off all day and why (an absence, or Away with the return date), each
   as a bar across the whole day; a regular day off isn't listed. The line
-  above the table counts open shifts, requests waiting and changes not
+  above the table counts staff needed, requests waiting and changes not
   published (owner, 2026-12-06). Design: board B4.
 - Day's table has no scroll bars of its own; the page scrolls, as with the
   week grid, and the hours pin under the toolbar. The red time sits on the
@@ -377,15 +377,20 @@ one it names.
   many up to 10) to the draft, published with the period (item 64b). An
   added open shift means the day needs that many more in the area: it shows
   as an open shift wherever coverage gaps do, closes as anyone is scheduled
-  into it, an unfilled one can be removed from Day, and nobody is alerted
-  (owner, 2026-12-06).
-  Managers reach Day from Home. Design: "Working today on web Home" canvas,
+  into it, and nobody is alerted (owner, 2026-12-06). An unfilled one can be
+  removed from Day or from its popup on the week grid, and goes at once, for
+  staff too, with no publish (owner, 2026-12-10, migration 170); the popup
+  says whether an open shift was added in Day or comes from coverage
+  requirements, and Remove never touches a requirement's. Staff can claim
+  an open shift from Day (owner, 2026-12-10). Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
-- Add open shift sits beside each area's name, with the red time passing
-  behind it. An open shift's bar always names its shift and the job picked,
-  even a job hidden on the grid, and its circle holds a person outline, never
+- Add open shift is the last row of each area, under its people. An open
+  shift always says how many people it needs, 1 included, here and
+  everywhere else. In Day its row is named for it ("2 staff needed"), as is
+  the line above the table; its bar names its shift and the job picked, even a job
+  hidden on the grid, and its circle holds a person outline, never
   a plus that reads as a button (owner, 2026-12-10). Design: "Day view Add
-  open shift" canvas.
+  open shift" canvas, and "Day view staff needed".
 
 ### Work limits (item 60)
 
@@ -698,7 +703,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `169`.
+  checksum-locked through `170`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

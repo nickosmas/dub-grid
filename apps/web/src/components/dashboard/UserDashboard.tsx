@@ -2203,7 +2203,9 @@ function buildAvailableShiftItems(input: {
               openShift,
               subtitle: [
                 openShift.focusAreaName,
-                openShift.needed > 1 ? `${openShift.needed} teammates needed` : null,
+                openShift.needed === 1
+                  ? "1 teammate needed"
+                  : `${openShift.needed} teammates needed`,
               ]
                 .filter(Boolean)
                 .join(" · "),

@@ -4,6 +4,7 @@ import {
   countPendingVolunteerRequestsForCoverageGap,
   hasPendingVolunteerRequestForCoverageGap,
   isEmployeeEligibleForOpenShift,
+  openShiftSourceText,
   selectVisibleCoverageGaps,
 } from "./open-shifts";
 import type {
@@ -521,5 +522,23 @@ describe("isEmployeeEligibleForOpenShift", () => {
         jobs: [],
       }),
     ).toBe(false);
+  });
+});
+
+describe("openShiftSourceText", () => {
+  const gap = { source: "coverage_gap" as const, needed: 3 };
+
+  it("tells an added open shift from one the coverage requirements ask for", () => {
+    expect(openShiftSourceText(gap, 0)).toBe("From coverage requirements");
+    expect(openShiftSourceText(gap, 1)).toBe("1 added in Day, 2 from coverage requirements");
+    expect(openShiftSourceText(gap, 3)).toBe("Added in Day");
+    expect(openShiftSourceText({ source: "coverage_gap" }, 1)).toBe("Added in Day");
+  });
+
+  it("names who called off", () => {
+    expect(openShiftSourceText({ source: "calloff", calledOffBy: "Nadia Cruz" }, 0)).toBe(
+      "Called off by Nadia Cruz",
+    );
+    expect(openShiftSourceText({ source: "calloff" }, 0)).toBe("From a call-off");
   });
 });
