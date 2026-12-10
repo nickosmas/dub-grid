@@ -3013,15 +3013,22 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-open-shift-staffing-summary {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--dg-color-border-light);
   border-radius: var(--dg-btn-radius);
   background: var(--dg-color-bg-secondary);
   color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-caption);
+}
+.dg-open-shift-staffing-summary-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
 }
 .dg-open-shift-staffing-search {
   position: relative;

@@ -504,6 +504,15 @@ const SHIFT_WITHOUT_JOB_OFF_MESSAGE =
 
 type CoverageGap = ReturnType<typeof computeCoverageGaps>[number];
 
+/** An added open shift about to be removed, and whether staff see it now. */
+type PendingOpenShiftRemoval = {
+  target: DayTimelineOpenShiftTarget;
+  dateKey: string;
+  staffSeeIt: boolean;
+  /** How many are open for that shift and job; one is removed at a time. */
+  open: number;
+};
+
 type ContextMenuState = {
   anchorEl: HTMLElement;
   cellId: GridCellId;
@@ -4574,7 +4583,7 @@ function SchedulerContent({
   // Add open shifts in Day (item 64b): an area's day needs more people than it has.
   const [addOpenShiftsAreaId, setAddOpenShiftsAreaId] = useState<number | null>(null);
   const [pendingOpenShiftRemoval, setPendingOpenShiftRemoval] =
-    useState<DayTimelineOpenShiftTarget | null>(null);
+    useState<PendingOpenShiftRemoval | null>(null);
   const [removingOpenShift, setRemovingOpenShift] = useState(false);
   const dayViewKey = dayViewActive && dayViewDate ? formatDateKey(dayViewDate) : null;
   // Past days are finished (item 53): Correct this day is how one changes.
@@ -4666,9 +4675,9 @@ function SchedulerContent({
     ],
   );
 
-  /** How much of each of the day's open shifts the draft adds, and Remove can take back. */
+  /** How much of each open shift the draft adds, and Remove can take back. */
   const openShiftAdditions = useMemo(() => {
-    if (!canEditShifts || !dayViewKey) return undefined;
+    if (!canEditShifts) return undefined;
     const needByKey = new Map(
       staffingNeeds.map((need) => [
         `${need.focusAreaId}:${need.shiftId}:${need.jobId}:${need.date}`,
@@ -4677,7 +4686,7 @@ function SchedulerContent({
     );
     const additions = new Map<string, { unpublished: number; removable: number }>();
     for (const openShift of gridOpenShifts) {
-      if (openShift.source !== "coverage_gap" || openShift.date !== dayViewKey) continue;
+      if (openShift.source !== "coverage_gap") continue;
       const shiftId = openShift.shiftIds?.[0];
       const jobId = openShift.jobIds?.[0];
       if (shiftId == null || jobId == null) continue;
@@ -4702,7 +4711,33 @@ function SchedulerContent({
       });
     }
     return additions;
-  }, [canEditShifts, coverageRequirements, dayViewKey, gridOpenShifts, staffingNeeds]);
+  }, [canEditShifts, coverageRequirements, gridOpenShifts, staffingNeeds]);
+
+  const askToRemoveOpenShift = useCallback(
+    (target: DayTimelineOpenShiftTarget, dateKey: string) => {
+      const need = staffingNeeds.find(
+        (item) =>
+          item.focusAreaId === target.focusAreaId &&
+          item.shiftId === target.shiftId &&
+          item.jobId === target.jobId &&
+          item.date === dateKey,
+      );
+      // One staff haven't seen goes first (migration 170).
+      const staffSeeIt =
+        need?.needed != null && (need.draftNeeded == null || need.draftNeeded <= need.needed);
+      const open =
+        gridOpenShifts.find(
+          (item) =>
+            item.source === "coverage_gap" &&
+            item.focusAreaId === target.focusAreaId &&
+            item.shiftIds?.[0] === target.shiftId &&
+            item.jobIds?.[0] === target.jobId &&
+            item.date === dateKey,
+        )?.needed ?? 1;
+      setPendingOpenShiftRemoval({ target, dateKey, staffSeeIt, open });
+    },
+    [gridOpenShifts, staffingNeeds],
+  );
 
   const refreshStaffingNeeds = useCallback(() => {
     if (!org?.id) return Promise.resolve();
@@ -4733,19 +4768,32 @@ function SchedulerContent({
   );
 
   const confirmRemoveOpenShift = useCallback(async () => {
-    if (!org?.id || !dayViewKey || !pendingOpenShiftRemoval) return;
+    if (!org?.id || !pendingOpenShiftRemoval) return;
+    const { target, dateKey } = pendingOpenShiftRemoval;
     setRemovingOpenShift(true);
     try {
-      await removeAddedOpenShifts(org.id, { ...pendingOpenShiftRemoval, date: dayViewKey });
+      await removeAddedOpenShifts(org.id, { ...target, date: dateKey });
       await refreshStaffingNeeds();
       setPendingOpenShiftRemoval(null);
-      toast.success("Open shift removed from the draft");
+      setStaffingOpenShift(null);
+      toast.success("Open shift removed");
     } catch (error) {
       toast.error(formatClientErrorMessage(error, "The open shift wasn't removed. Try again."));
     } finally {
       setRemovingOpenShift(false);
     }
-  }, [dayViewKey, org?.id, pendingOpenShiftRemoval, refreshStaffingNeeds]);
+  }, [org?.id, pendingOpenShiftRemoval, refreshStaffingNeeds]);
+
+  /** What Remove takes away in the Assign open shift popup; null when it isn't offered. */
+  const staffingRemovalTarget = useMemo<DayTimelineOpenShiftTarget | null>(() => {
+    if (!staffingOpenShift || !canEditShifts || staffingOpenShift.date < todayKey) return null;
+    if ((openShiftAdditions?.get(staffingOpenShift.id)?.removable ?? 0) === 0) return null;
+    const shiftId = staffingOpenShift.shiftIds?.[0];
+    const jobId = staffingOpenShift.jobIds?.[0];
+    const focusAreaId = staffingOpenShift.focusAreaId;
+    if (shiftId == null || jobId == null || focusAreaId == null) return null;
+    return { focusAreaId, shiftId, jobId };
+  }, [canEditShifts, openShiftAdditions, staffingOpenShift, todayKey]);
 
   const draftKindForKey = useCallback(
     (empId: string, date: Date): DraftKind => {
@@ -10527,7 +10575,11 @@ function SchedulerContent({
                 showHoverCards={org?.showShiftDetailHoverCards ?? true}
                 openShiftAdditions={openShiftAdditions}
                 onAddOpenShifts={canAddOpenShifts ? setAddOpenShiftsAreaId : undefined}
-                onRemoveOpenShift={canAddOpenShifts ? setPendingOpenShiftRemoval : undefined}
+                onRemoveOpenShift={
+                  canAddOpenShifts
+                    ? (target) => askToRemoveOpenShift(target, formatDateKey(dayViewDate))
+                    : undefined
+                }
               />
             )}
 
@@ -10542,19 +10594,6 @@ function SchedulerContent({
                 options={openShiftOptionsFor(addOpenShiftsAreaId, formatDateKey(dayViewDate))}
                 onAdd={handleAddOpenShifts}
                 onClose={() => setAddOpenShiftsAreaId(null)}
-              />
-            ) : null}
-
-            {pendingOpenShiftRemoval ? (
-              <ConfirmDialog
-                icon={Trash2}
-                title="Remove an added open shift?"
-                message="It comes off the draft. Staff stop seeing it once the schedule is published."
-                confirmLabel="Remove"
-                variant="danger"
-                isLoading={removingOpenShift}
-                onConfirm={() => confirmRemoveOpenShift()}
-                onCancel={() => setPendingOpenShiftRemoval(null)}
               />
             ) : null}
 
@@ -10710,9 +10749,34 @@ function SchedulerContent({
                 needed={staffingOpenShift.needed ?? 1}
                 currentEmployeeId={currentEmpId}
                 onAssign={handleStaffOpenShift}
+                onRemove={
+                  staffingRemovalTarget
+                    ? () => askToRemoveOpenShift(staffingRemovalTarget, staffingOpenShift.date)
+                    : undefined
+                }
                 onClose={() => setStaffingOpenShift(null)}
               />
             )}
+            {pendingOpenShiftRemoval ? (
+              <ConfirmDialog
+                icon={Trash2}
+                title={
+                  pendingOpenShiftRemoval.open > 1
+                    ? `Remove one of these ${pendingOpenShiftRemoval.open} open shifts?`
+                    : "Remove this open shift?"
+                }
+                message={
+                  pendingOpenShiftRemoval.staffSeeIt
+                    ? "Staff stop seeing it right away."
+                    : "Staff haven't seen it yet."
+                }
+                confirmLabel="Remove"
+                variant="danger"
+                isLoading={removingOpenShift}
+                onConfirm={() => confirmRemoveOpenShift()}
+                onCancel={() => setPendingOpenShiftRemoval(null)}
+              />
+            ) : null}
             {coverageGapSelection && currentEmpId && (
               <Modal
                 title="Choose Assignment"

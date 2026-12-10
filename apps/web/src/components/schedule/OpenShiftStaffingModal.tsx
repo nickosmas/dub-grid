@@ -26,6 +26,8 @@ interface OpenShiftStaffingModalProps {
   currentEmployeeId?: string | null;
   isSubmitting?: boolean;
   onAssign: (candidate: OpenShiftStaffingCandidate, option: OpenShiftStaffingOption) => unknown;
+  /** Takes this open shift away; offered only for one added to the day. */
+  onRemove?: () => void;
   onClose: () => void;
 }
 
@@ -71,6 +73,7 @@ export function OpenShiftStaffingModal({
   currentEmployeeId = null,
   isSubmitting = false,
   onAssign,
+  onRemove,
   onClose,
 }: OpenShiftStaffingModalProps) {
   const [query, setQuery] = useState("");
@@ -147,9 +150,21 @@ export function OpenShiftStaffingModal({
       }
     >
       <div className="dg-open-shift-staffing-summary">
-        <strong>{assignmentLabel}</strong>
-        <span>{dateLabel}</span>
-        <span>{needed === 1 ? "1 person needed" : `${needed} people needed`}</span>
+        <div className="dg-open-shift-staffing-summary-copy">
+          <strong>{assignmentLabel}</strong>
+          <span>{dateLabel}</span>
+          <span>{needed === 1 ? "1 person needed" : `${needed} people needed`}</span>
+        </div>
+        {onRemove ? (
+          <Button
+            type="button"
+            className="dg-btn dg-btn-danger dg-btn-sm"
+            disabled={isSubmitting}
+            onClick={onRemove}
+          >
+            Remove
+          </Button>
+        ) : null}
       </div>
 
       {/* The adjacent-day overlap check reads the loaded shift window; when a

@@ -377,8 +377,9 @@ one it names.
   many up to 10) to the draft, published with the period (item 64b). An
   added open shift means the day needs that many more in the area: it shows
   as an open shift wherever coverage gaps do, closes as anyone is scheduled
-  into it, an unfilled one can be removed from Day, and nobody is alerted
-  (owner, 2026-12-06).
+  into it, and nobody is alerted (owner, 2026-12-06). An unfilled one can be
+  removed from Day or from its popup on the week grid, and goes at once, for
+  staff too, with no publish (owner, 2026-12-10, migration 170).
   Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
 - Add open shift sits beside each area's name, with the red time passing
@@ -698,7 +699,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `169`.
+  checksum-locked through `170`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
