@@ -28,7 +28,7 @@ import {
 import { withoutHiddenStaff } from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
-import { fetchAssignmentIdByPairMap } from "@/app/api/shared/schedule";
+import { fetchAssignmentIdByPairMap, fetchShiftChangeResolvers } from "@/app/api/shared/schedule";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { employeeToRow, rowToEmployee, rowToInvitation } from "@/lib/db/mappers";
 import { EMPLOYEE_COLS, fetchAllRows } from "@/lib/db/shared";
@@ -67,6 +67,8 @@ import { dispatchNotificationEvent } from "@/features/notifications/server/event
 import { reorderSeniority } from "@/features/employees/server/reorder-seniority";
 import { insertEmployees, MAX_EMPLOYEE_BATCH } from "@/features/employees/server/insert-employees";
 import { enrichAuditRows } from "@/lib/audit/enrich";
+import { withShiftChanges } from "@/lib/audit/shift-changes";
+import { fetchNoteTypeNames } from "@/lib/audit/note-names";
 import {
   buildEmployeeActivityRows,
   fetchEmployeeAuditRows,
@@ -1321,9 +1323,13 @@ export async function POST(req: NextRequest) {
         ]);
 
         const rows = buildEmployeeActivityRows({ employee, auditRows, roleChanges, invitations });
-        const entries = await enrichAuditRows<string>(
-          auth.serviceClient,
-          rows.map((row) => ({ ...row, id: String(row.id) })),
+        const entries = await withShiftChanges(
+          await enrichAuditRows<string>(
+            auth.serviceClient,
+            rows.map((row) => ({ ...row, id: String(row.id) })),
+          ),
+          (orgId) => fetchShiftChangeResolvers(auth.serviceClient, orgId),
+          (orgId) => fetchNoteTypeNames(auth.serviceClient, orgId),
         );
 
         return NextResponse.json({ entries });

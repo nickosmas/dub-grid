@@ -98,7 +98,7 @@ describe("ActivityLog date navigation", () => {
     );
   });
 
-  it("reports the period as stat boxes and groups the rows by day", async () => {
+  it("reports the period in one line and groups the rows by day", async () => {
     mockedFetch.mockResolvedValue([
       makeEntry({ id: 1, createdAt: "2026-09-04T14:00:00.000Z" }),
       makeEntry({ id: 2, createdAt: "2026-09-04T16:00:00.000Z", action: "employee.updated" }),
@@ -113,10 +113,11 @@ describe("ActivityLog date navigation", () => {
 
     renderLog();
 
-    expect(await screen.findByLabelText("Events: 3, this week")).toBeInTheDocument();
-    expect(screen.getByLabelText("Days with activity: 2, this week")).toBeInTheDocument();
-    expect(screen.getByLabelText("People involved: 1, this week")).toBeInTheDocument();
-    expect(screen.getByLabelText("Most common: 2, Access & roles")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "3 events this week · on 2 days · by 1 person · mostly Access & roles (2)",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("honors a period named in the URL", async () => {
@@ -198,8 +199,9 @@ describe("ActivityLog date navigation", () => {
     renderLog();
 
     // The page holds one row; the period holds 200 across two days.
-    expect(await screen.findByLabelText("Events: 200, this week")).toBeInTheDocument();
-    expect(screen.getByLabelText("Days with activity: 2, this week")).toBeInTheDocument();
+    expect(
+      await screen.findByText("200 events this week · on 2 days · by 1 person"),
+    ).toBeInTheDocument();
     expect(await screen.findByText("140 events")).toBeInTheDocument();
     expect(mockedCounts).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -221,7 +223,7 @@ describe("ActivityLog date navigation", () => {
     await user.type(screen.getByRole("textbox", { name: "Search activity" }), "sam");
 
     // The count endpoint cannot apply free-text search, so it is not asked.
-    await waitFor(() => expect(screen.getByLabelText(/^Events: /)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^\d+ events? this week · /)).toBeInTheDocument());
     expect(mockedCounts).not.toHaveBeenCalled();
   });
 });

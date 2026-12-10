@@ -8,7 +8,13 @@ export type EnrichedAuditEntry<TId = number> = Omit<FullAuditLogEntry, "id"> & {
 type AuditEntityLabel = {
   name: string | null;
   email: string | null;
+  userId?: string | null;
 };
+
+/** The person a schedule cell or schedule note belongs to: `emp:date` or `emp_date`. */
+function cellEmployeeId(resourceId: string): string {
+  return resourceId.replace(/[:_]\d{4}-\d{2}-\d{2}$/, "");
+}
 
 /**
  * Resolves actor names and target labels for raw `audit_log` rows so a view can
@@ -40,8 +46,8 @@ export async function enrichAuditRows<TId = number>(
     if (!resourceId) continue;
     if (resourceType === "employee") {
       employeeTargetIds.add(resourceId);
-    } else if (resourceType === "shift") {
-      employeeTargetIds.add(resourceId.split(":")[0]!);
+    } else if (resourceType === "shift" || resourceType === "schedule_note") {
+      employeeTargetIds.add(cellEmployeeId(resourceId));
     } else if (resourceType === "user" || resourceType === "organization_membership") {
       profileTargetIds.add(resourceId);
     } else if (resourceType === "invitation") {
@@ -93,37 +99,59 @@ export async function enrichAuditRows<TId = number>(
   });
 }
 
+// One request per 100 ids keeps the PostgREST URL under its length limit.
+const ID_CHUNK = 100;
+
+async function selectByIds(
+  serviceClient: SupabaseClient,
+  table: string,
+  columns: string,
+  ids: string[],
+): Promise<AuditRow[]> {
+  const rows: AuditRow[] = [];
+  for (let index = 0; index < ids.length; index += ID_CHUNK) {
+    // eslint-disable-next-line design/no-raw-tenant-query -- names the rows of an activity log already read, whichever organization
+    const { data, error } = await serviceClient
+      .from(table)
+      .select(columns)
+      .in("id", ids.slice(index, index + ID_CHUNK));
+    if (error) throw error;
+    rows.push(...((data ?? []) as unknown as AuditRow[]));
+  }
+  return rows;
+}
+
 async function fetchProfileLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
-  const { data, error } = await serviceClient
-    .from("profiles")
-    .select("id, first_name, last_name")
-    .in("id", ids);
-  if (error) throw error;
+  const data = await selectByIds(serviceClient, "profiles", "id, first_name, last_name", ids);
   return new Map(
-    ((data ?? []) as AuditRow[]).map(
+    data.map(
       (row) =>
-        [String(row.id), { name: fullName(row.first_name, row.last_name), email: null }] as const,
+        [
+          String(row.id),
+          { name: fullName(row.first_name, row.last_name), email: null, userId: String(row.id) },
+        ] as const,
     ),
   );
 }
 
 async function fetchEmployeeLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
-  // eslint-disable-next-line design/no-raw-tenant-query -- names the rows of an activity log already read, whichever organization
-  const { data, error } = await serviceClient
-    .from("employees")
-    .select("id, first_name, last_name, email")
-    .in("id", ids);
-  if (error) throw error;
+  const data = await selectByIds(
+    serviceClient,
+    "employees",
+    "id, first_name, last_name, email, user_id",
+    ids,
+  );
   return new Map(
-    ((data ?? []) as AuditRow[]).map(
+    data.map(
       (row) =>
         [
           String(row.id),
           {
             name: fullName(row.first_name, row.last_name),
             email: stringOrNull(row.email),
+            userId: stringOrNull(row.user_id),
           },
         ] as const,
     ),
@@ -132,14 +160,14 @@ async function fetchEmployeeLabels(serviceClient: SupabaseClient, ids: string[])
 
 async function fetchInvitationLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
-  // eslint-disable-next-line design/no-raw-tenant-query -- names the rows of an activity log already read, whichever organization
-  const { data, error } = await serviceClient
-    .from("invitations")
-    .select("id, first_name, last_name, email")
-    .in("id", ids);
-  if (error) throw error;
+  const data = await selectByIds(
+    serviceClient,
+    "invitations",
+    "id, first_name, last_name, email",
+    ids,
+  );
   return new Map(
-    ((data ?? []) as AuditRow[]).map(
+    data.map(
       (row) =>
         [
           String(row.id),
@@ -154,15 +182,9 @@ async function fetchInvitationLabels(serviceClient: SupabaseClient, ids: string[
 
 async function fetchOrganizationLabels(serviceClient: SupabaseClient, ids: string[]) {
   if (ids.length === 0) return new Map<string, AuditEntityLabel>();
-  const { data, error } = await serviceClient
-    .from("organizations")
-    .select("id, name")
-    .in("id", ids);
-  if (error) throw error;
+  const data = await selectByIds(serviceClient, "organizations", "id, name", ids);
   return new Map(
-    ((data ?? []) as AuditRow[]).map(
-      (row) => [String(row.id), { name: stringOrNull(row.name), email: null }] as const,
-    ),
+    data.map((row) => [String(row.id), { name: stringOrNull(row.name), email: null }] as const),
   );
 }
 
@@ -180,15 +202,16 @@ function resolveTargetIdentity(input: {
     return {
       targetLabel: detailIdentity.name,
       targetEmail: detailIdentity.email,
+      targetUserId: null,
     };
   }
 
   let entity: AuditEntityLabel | undefined;
   if (input.resourceType === "employee") {
     entity = input.employeeLabels.get(input.resourceId);
-  } else if (input.resourceType === "shift") {
-    // A schedule cell is `employeeId:date`; name the person whose day it is.
-    entity = input.employeeLabels.get(input.resourceId.split(":")[0]!);
+  } else if (input.resourceType === "shift" || input.resourceType === "schedule_note") {
+    // A schedule cell or note is keyed by person and date; name the person.
+    entity = input.employeeLabels.get(cellEmployeeId(input.resourceId));
   } else if (input.resourceType === "user" || input.resourceType === "organization_membership") {
     entity = input.profileLabels.get(input.resourceId);
   } else if (input.resourceType === "invitation") {
@@ -200,6 +223,7 @@ function resolveTargetIdentity(input: {
   return {
     targetLabel: entity?.name ?? detailIdentity.name ?? entity?.email ?? detailIdentity.email,
     targetEmail: entity?.email ?? detailIdentity.email,
+    targetUserId: entity?.userId ?? null,
   };
 }
 

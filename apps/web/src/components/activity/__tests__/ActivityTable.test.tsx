@@ -44,13 +44,14 @@ function renderTable(
 }
 
 describe("ActivityTable", () => {
-  it("shows the columns the view asked for and hides the rest", () => {
+  it("shows Time, Activity and By, with no Affected column", () => {
     renderTable([entry({ id: "a" })]);
 
     const table = screen.getByRole("table");
-    for (const name of ["Time", "Activity", "By", "Affected"]) {
+    for (const name of ["Time", "Activity", "By"]) {
       expect(within(table).getByRole("columnheader", { name })).toBeInTheDocument();
     }
+    expect(within(table).queryByRole("columnheader", { name: "Affected" })).toBeNull();
     expect(within(table).queryByRole("columnheader", { name: "Organization" })).toBeNull();
     expect(table.closest("[data-settings-table-layout]")).toHaveAttribute(
       "data-settings-table-layout",
@@ -58,16 +59,13 @@ describe("ActivityTable", () => {
     );
   });
 
-  it("drops the target column for a person's own page", () => {
-    renderTable([entry({ id: "a" })], { showTarget: false });
-
-    expect(screen.queryByRole("columnheader", { name: "Affected" })).toBeNull();
-  });
-
-  it("adds an organization column for the platform-wide log", () => {
-    renderTable([entry({ id: "a" })], { showOrganization: true });
+  it("adds Organization and High risk tags for the platform-wide log", () => {
+    renderTable([entry({ id: "a", action: "billing.policy_updated", details: {} })], {
+      showOrganization: true,
+    });
 
     expect(screen.getByRole("columnheader", { name: "Organization" })).toBeInTheDocument();
+    expect(screen.getByText("High risk")).toBeInTheDocument();
   });
 
   it("heads each day with its label and event count", () => {
@@ -106,18 +104,19 @@ describe("ActivityTable", () => {
     expect(screen.queryByRole("button", { name: "View details" })).toBeNull();
   });
 
-  it("names the kind of change above the headline", () => {
+  it("reads the headline with no category label, and the change under it", () => {
     renderTable([entry({ id: "a" })]);
 
     const row = screen.getByRole("row", { name: /Open details/ });
-    expect(within(row).getByText("Access & roles")).toHaveClass("dg-activity-kind");
+    expect(within(row).queryByText("Access & roles")).toBeNull();
     expect(within(row).getByText("Changed Sam Rivera's role to Admin")).toBeInTheDocument();
+    expect(within(row).getByText("Admin").tagName).toBe("MARK");
   });
 
-  it("repeats the actor under the description for narrow screens", () => {
+  it("folds the time and By under the headline for narrow screens", () => {
     renderTable([entry({ id: "a" })]);
 
-    expect(screen.getByText(/By Alex Admin/)).toHaveClass("md:hidden");
+    expect(screen.getByText("10:00 AM · Alex Admin")).toHaveClass("dg-activity-narrow-meta");
   });
 });
 
@@ -162,18 +161,18 @@ describe("ActivityDetailsDialog", () => {
       />,
     );
 
-    expect(screen.getByText("Sep 6, 2026, 10:00 AM EDT")).toBeInTheDocument();
+    expect(screen.getByText(/^Sep 6, 2026, 10:00 AM EDT · By/)).toBeInTheDocument();
   });
 
   it("names the organization only when asked", () => {
     const { unmount } = render(
       <ActivityDetailsDialog entry={entry({ id: "a" })} onClose={vi.fn()} />,
     );
-    expect(screen.queryByText("Calm Haven")).toBeNull();
+    expect(screen.queryByText(/^Calm Haven ·/)).toBeNull();
     unmount();
 
     render(<ActivityDetailsDialog entry={entry({ id: "a" })} onClose={vi.fn()} showOrganization />);
-    expect(screen.getByText("Calm Haven")).toBeInTheDocument();
+    expect(screen.getByText(/^Calm Haven ·/)).toBeInTheDocument();
   });
 
   it("calls a platform-level event platform-wide", () => {
@@ -185,7 +184,7 @@ describe("ActivityDetailsDialog", () => {
       />,
     );
 
-    expect(screen.getByText("Platform-wide")).toBeInTheDocument();
+    expect(screen.getByText(/^Platform-wide ·/)).toBeInTheDocument();
   });
 });
 
@@ -195,15 +194,32 @@ describe("grouped runs", () => {
       id: `run-${index}`,
       action: "shift.created",
       resourceType: "shift",
-      resourceId: `employee-${index}:2026-11-0${index + 3}`,
+      resourceId: `employee-${name.split(" ")[0].toLowerCase()}:2026-11-0${index + 3}`,
       targetLabel: name,
       targetEmail: null,
       details: {},
+      shiftChange: describeShiftChange(
+        { items: [] },
+        {
+          items: [
+            {
+              kind: "shift" as const,
+              key: `k${index}`,
+              shiftName: "Day Shift",
+              jobName: "Supervisor",
+              focusAreaName: null,
+              start: "07:00",
+              end: "15:00",
+            },
+          ],
+        },
+        { date: `2026-11-0${index + 3}` },
+      ),
       createdAt: `2026-09-06T14:0${3 - index}:00.000Z`,
     }),
   );
 
-  it("shows a run of shift edits as one row with its counts", () => {
+  it("shows a run of shift edits as one row naming its days", () => {
     const items = groupActivityEntries(run);
     render(
       <ActivityTable
@@ -213,25 +229,18 @@ describe("grouped runs", () => {
       />,
     );
 
-    const row = screen.getByRole("row", { name: /Edited the draft for Nov 3 - Nov 5, 2026/ });
-    const counts = [...row.querySelectorAll(".dg-activity-group-count")].map(
-      (chip) => chip.textContent,
-    );
-    expect(counts).toEqual(["3 shifts", "2 people", "3 added"]);
-    expect(within(row).getByText("10:01 - 10:03 AM")).toBeInTheDocument();
-    expect(screen.getAllByRole("row", { name: /Open details/ })).toHaveLength(1);
+    const rows = screen.getAllByRole("row", { name: /Open details/ });
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("10:01 - 10:03 AM")).toBeInTheDocument();
   });
 
-  it("lists who a run touched, opening each to its changes", async () => {
-    const user = userEvent.setup();
+  it("lists each person's days in one scroll, with no accordion", () => {
     const [group] = groupActivityEntries(run);
     if (!isActivityGroup(group)) throw new Error("expected a group");
     render(<ActivityItemDialog item={group} onClose={vi.fn()} timeZone={NEW_YORK} />);
 
-    const ana = screen.getByRole("button", { name: /Ana Torres\s*2 shifts/ });
-    expect(ana).toHaveAttribute("aria-expanded", "false");
-    await user.click(ana);
-    expect(ana).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByText(/Added a shift on Nov/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: "Ana Torres" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Leo Grant" })).toBeInTheDocument();
   });
 });

@@ -325,6 +325,26 @@ one it names.
   read under their own shift. Design: "Notes and request results on their
   own shift" canvas.
 
+### Activity log (owner, 2026-12-09)
+
+- Every audit log page (Settings > Activity Log, the staff Activity tab,
+  Gridmaster's Audit log and person History card) reads each event as one
+  sentence naming its subject; a person's own page leaves their name out,
+  and the viewer is "you". The icon carries the category; no label repeats
+  it. Columns are Time, Activity and By (Gridmaster adds Organization and a
+  High risk tag); under 720px the time and By fold under the headline.
+- A schedule change is a day: a run's rows for one cell merge into the
+  earliest Before and latest After, Added, Changed or Removed comes from
+  those sides, and a day that nets back to where it started drops out. A
+  publish lists each person's changed days and the notes it added.
+- Before and After mark what changed on both sides, with an After mark that
+  clears the 1.1:1 / 1.2:1 visibility rule. Settings, status, access and
+  billing read as a Setting | Before | After table named by its section.
+  The popup is one scroll with no By or Affected boxes, zero tallies or
+  empty boxes. "Show automatic updates" (on by default) hides what the
+  system did on its own, whose runs group across one category.
+  Design: "Activity Log redesign" canvas.
+
 ### Day on the Schedule (item 64)
 
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a

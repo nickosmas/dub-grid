@@ -199,6 +199,7 @@ describe("GET /api/gridmaster/audit-log/full", () => {
           resourceId: EMPLOYEE_ID,
           targetLabel: "Alexandra Stone",
           targetEmail: "alexandra@example.com",
+          targetUserId: null,
           details: { field: "name" },
           createdAt: "2026-05-01T15:00:00.000Z",
         },
