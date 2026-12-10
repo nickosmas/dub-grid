@@ -270,6 +270,15 @@ describe.skipIf(!reachable)("157 each shift of a double can have its own request
   });
 
   async function publishDouble(day: string) {
+    // The seed puts its standing requests on random people and days, and one that
+    // lands here would refuse every request below.
+    await db.query(
+      `UPDATE public.shift_requests SET status = 'cancelled', resolved_at = now()
+        WHERE org_id = $1 AND status IN ('open', 'pending_approval')
+          AND ((requester_emp_id = $2 AND requester_shift_date = $3::date)
+            OR (target_emp_id = $2 AND target_shift_date = $3::date))`,
+      [fx.orgId, double.empId, day],
+    );
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO public.schedule_cells (org_id, emp_id, date) VALUES ($1, $2, $3)
        ON CONFLICT (emp_id, date) DO UPDATE SET date = EXCLUDED.date
