@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  activityRequestShiftName,
+  buildDashboardActivity,
   describeMemberSignupActivity,
+  describePublishActivity,
   describeShiftRequestActivity,
   summarizePublishChanges,
 } from "./dashboard-activity";
@@ -83,5 +86,80 @@ describe("describeMemberSignupActivity", () => {
     expect(describeMemberSignupActivity({ email: "kim@example.com", role: "user" })).toBe(
       "New member · kim@example.com · User",
     );
+  });
+});
+
+describe("buildDashboardActivity", () => {
+  const publish = {
+    id: "p1",
+    publishedAt: "2026-05-10T12:00:00.000Z",
+    publishedBy: "profile-1",
+    publisherName: "Jordan Lee",
+    changes: [{ kind: "new" as const }],
+  };
+  const request = {
+    id: "r1",
+    type: "pickup",
+    status: "open",
+    createdAt: "2026-05-10T13:00:00.000Z",
+    requesterEmpId: "emp-1",
+    requesterName: "Alex Rivera",
+    requesterPresentation: {
+      label: "D/E",
+      shiftName: null,
+      segments: [{ shiftName: "Day Shift" }, { shiftName: "Evening Shift" }],
+    },
+  };
+  const signup = {
+    id: "s1",
+    acceptedAt: "2026-05-10T11:00:00.000Z",
+    email: "jane@example.com",
+    role: "admin",
+  };
+
+  it("lists publishes, requests and sign-ups newest first, up to the cap", () => {
+    const events = buildDashboardActivity({
+      publishes: [publish],
+      requests: [request],
+      signups: [signup, { ...signup, id: "s2", acceptedAt: null }],
+      viewer: null,
+      maxItems: 2,
+    });
+
+    expect(events.map((event) => event.id)).toEqual(["req_r1", "pub_p1"]);
+  });
+
+  it("names every shift a request covers, and the viewer as You", () => {
+    const [event] = buildDashboardActivity({
+      publishes: [],
+      requests: [request],
+      signups: [],
+      viewer: { userId: null, empId: "emp-1" },
+      maxItems: 10,
+    });
+
+    expect(event?.description).toBe("Pickup request · Day Shift + Evening Shift · Open");
+    expect(
+      activityRequestShiftName({
+        ...request,
+        requesterPresentation: null,
+        requesterShiftLabel: "D",
+      }),
+    ).toBe("D");
+  });
+
+  it("reads a publish with its publisher, the viewer, a hidden name, and a range", () => {
+    expect(describePublishActivity(publish, null)).toBe(
+      "Jordan Lee published the schedule · 1 shift added",
+    );
+    expect(describePublishActivity(publish, { userId: "profile-1", empId: null })).toBe(
+      "You published the schedule · 1 shift added",
+    );
+    expect(
+      describePublishActivity(
+        { ...publish, publisherName: null, rangeLabel: "May 11 to May 17" },
+        null,
+      ),
+    ).toBe("Schedule published for May 11 to May 17 · 1 shift added");
   });
 });

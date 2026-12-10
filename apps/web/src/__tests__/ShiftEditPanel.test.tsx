@@ -299,6 +299,7 @@ function renderPanel(
     onResolveRequest?: (requestId: string, approved: boolean, note?: string) => Promise<boolean>;
     loadRequestApprovalWarning?: (requestId: string) => Promise<string[]>;
     resolvePublisherName?: (userId: string) => string | null;
+    publishedLine?: string | null;
     correction?: { onSave: (reason: string) => void } | null;
     pastDay?: boolean;
     pastDayNotice?: string | null;
@@ -339,6 +340,7 @@ function panelElement(
       onResolveRequest={overrides.onResolveRequest}
       loadRequestApprovalWarning={overrides.loadRequestApprovalWarning}
       resolvePublisherName={overrides.resolvePublisherName}
+      publishedLine={overrides.publishedLine}
       modal={overrides.modalOverride ?? modal}
       currentShift={overrides.currentShift ?? null}
       currentAssignmentIds={overrides.currentAssignmentIds ?? []}
@@ -725,6 +727,27 @@ describe("ShiftEditPanel", () => {
       renderPanel();
       const closeButtons = screen.getAllByRole("button", { name: "Close" });
       expect(closeButtons.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it("ends with when the day was published, under its icon", () => {
+      renderPanel({
+        currentShift: "D",
+        currentAssignmentIds: [1],
+        publishedLine: "Published Jan 12, 2024, 9:00 AM PST by Nic Kosmas.",
+      });
+      const line = document.querySelector("[data-published-line]");
+      expect(line).toHaveTextContent("Published Jan 12, 2024, 9:00 AM PST by Nic Kosmas.");
+      expect(line?.querySelector("[data-published-icon]")).not.toBeNull();
+    });
+
+    it("names no publication for a shift that isn't published yet", () => {
+      renderPanel({
+        currentShift: "D",
+        currentAssignmentIds: [1],
+        draftKind: "new",
+        publishedLine: "Published Jan 12, 2024, 9:00 AM PST.",
+      });
+      expect(document.querySelector("[data-published-line]")).toBeNull();
     });
 
     it("keeps real names in the audit footer instead of showing Me", () => {

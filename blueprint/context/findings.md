@@ -1346,3 +1346,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Why it matters:** The app didn't send its version and the mobile API had no minimum, so a change to the API's shape would break installed apps with no way to tell their users to update; they would see parse errors or wrong screens instead.
 **Suggested fix:** Send the app version on every request, let the server refuse versions below a configured minimum, and have the app show an update screen on that answer.
 **Resolution:** Fixed on fix/mobile-min-version (2026-12-09). The app sends `x-dubgrid-app-version`; with `MOBILE_MIN_APP_VERSION` set, mobile auth answers 426 with code `app_update_required` to an older or unversioned app (`isMobileAppVersionBelow` in `@dubgrid/contracts`), and `AppUpdateGate` covers the app with "Update the app" and Try again. Unset, every version is served, so nothing changes until a minimum is chosen. Apps installed before this change send no version, so setting a minimum refuses them too; they show the server's message as an ordinary error.
+
+### F-277 [P3] fixed - Web and mobile built the dashboard activity feed separately, and drifted
+
+**File:** `apps/web/src/lib/dashboard-stats.ts:634`, `packages/mobile-api-core/src/dashboard.ts:542`
+**Found:** 2026-12-09 in an architecture review (duplicated dashboard logic)
+**Why it matters:** Each app assembled the feed itself from the shared copy helpers, and the two had already parted: the app named only a request's first shift where web named every shift it covered, and called an unknown publisher "Someone" where web said "Schedule published".
+**Suggested fix:** Build the feed's events once in `@dubgrid/domain` and let each app add only its own fields.
+**Resolution:** Fixed on fix/shared-activity-feed (2026-12-09). `buildDashboardActivity` (`packages/domain/src/dashboard-activity.ts`) lists publishes, requests and accepted invitations newest first with one set of rules; web adds icons, links and relative times, the app adds the week's dates since its rows don't open the week. The draft-or-published rule named alongside this finding was left: the app's copy is one `draft ?? published` lookup that already matches web's, and web's builder carries scheduler visibility the app doesn't need.

@@ -36,6 +36,10 @@ function fakeDb(input: {
   holder?: string | null;
   priorReport?: boolean;
   usersPages?: Array<Array<{ id: string; email?: string }>>;
+  /** Records the repair doesn't load, such as someone who hasn't joined. */
+  others?: Array<{ id: string; email: string }>;
+  /** Runs when sign-ins are read, as a confirmation landing mid-run would. */
+  onReadSignIns?: () => void;
 }) {
   const audit: Array<Record<string, unknown>> = [];
   const updates: Array<{ id: string; email: string; version: number }> = [];
@@ -43,8 +47,10 @@ function fakeDb(input: {
     Object.entries(input.signIns).map(([id, email]) => ({ id, email })),
   ];
 
+  // The unique index leaves blank emails out.
   const emailInUse = (email: string, exceptId: string) =>
-    input.rows.some(
+    email.trim() !== "" &&
+    [...input.rows, ...(input.others ?? [])].some(
       (candidate) =>
         candidate.id !== exceptId && candidate.email.toLowerCase() === email.toLowerCase(),
     );
@@ -60,7 +66,7 @@ function fakeDb(input: {
       ilike: () => chain,
       limit: () => chain,
       order: () => chain,
-      range: async () => ({ data: input.rows, error: null }),
+      range: async () => ({ data: input.rows.map((stored) => ({ ...stored })), error: null }),
       update: (values: { email: string; version: number }) => {
         patch = values;
         return chain;
@@ -74,7 +80,14 @@ function fakeDb(input: {
           return { data: input.holder ? { id: input.holder } : null, error: null };
         }
         const target = input.rows.find((candidate) => candidate.id === filters.id);
+        // Trigger 023 refills a linked record's blank email from its sign-in.
+        if (target && patch.email.trim() === "") {
+          patch = { ...patch, email: input.signIns[target.user_id] ?? "" };
+        }
         if (!target || target.version !== filters.version) return { data: null, error: null };
+        if ("email" in filters && target.email !== filters.email) {
+          return { data: null, error: null };
+        }
         if (emailInUse(patch.email, target.id)) {
           return { data: null, error: { code: "23505", message: "duplicate" } };
         }
@@ -104,10 +117,10 @@ function fakeDb(input: {
     from: (table: string) => (table === "audit_log" ? auditLog() : employees()),
     auth: {
       admin: {
-        listUsers: async ({ page }: { page: number }) => ({
-          data: { users: pages[page - 1] ?? [] },
-          error: null,
-        }),
+        listUsers: async ({ page }: { page: number }) => {
+          if (page === 1) input.onReadSignIns?.();
+          return { data: { users: pages[page - 1] ?? [] }, error: null };
+        },
       },
     },
   } as unknown as SupabaseClient;
@@ -251,5 +264,76 @@ describe("repairLinkedEmails", () => {
 
     await expect(repairLinkedEmails(db)).resolves.toEqual({ repaired: 0, blocked: 0 });
     expect(updates).toEqual([]);
+  });
+  it("moves a chain of three in one run, whatever the order, without an alert", async () => {
+    const { db, updates } = fakeDb({
+      rows: [
+        row("e1", "u1", "c@example.com"),
+        row("e2", "u2", "b@example.com"),
+        row("e3", "u3", "a@example.com"),
+      ],
+      signIns: { u1: "b@example.com", u2: "a@example.com", u3: "new@example.com" },
+    });
+
+    await expect(repairLinkedEmails(db)).resolves.toEqual({ repaired: 3, blocked: 0 });
+    expect(updates.map((update) => update.id)).toEqual(["e3", "e2", "e1"]);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("completes a swap by parking one record first, and logs its original email", async () => {
+    const { db, updates, audit } = fakeDb({
+      rows: [row("e1", "u1", "a@example.com"), row("e2", "u2", "b@example.com")],
+      signIns: { u1: "b@example.com", u2: "a@example.com" },
+    });
+
+    await expect(repairLinkedEmails(db)).resolves.toEqual({ repaired: 2, blocked: 0 });
+    expect(updates.map(({ id, email }) => [id, email])).toEqual([
+      ["e1", "moving-e1@dubgrid.invalid"],
+      ["e2", "a@example.com"],
+      ["e1", "b@example.com"],
+    ]);
+    expect(audit).toEqual([
+      expect.objectContaining({
+        resource_id: "e2",
+        details: expect.objectContaining({ previousEmail: "b@example.com" }),
+      }),
+      expect.objectContaining({
+        resource_id: "e1",
+        details: expect.objectContaining({ previousEmail: "a@example.com" }),
+      }),
+    ]);
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("alerts only about the record held up by one it isn't moving", async () => {
+    const { db, updates } = fakeDb({
+      rows: [row("e1", "u1", "c@example.com"), row("e2", "u2", "b@example.com")],
+      signIns: { u1: "b@example.com", u2: "a@example.com" },
+      others: [{ id: "e9", email: "a@example.com" }],
+      holder: "e9",
+    });
+
+    await expect(repairLinkedEmails(db)).resolves.toEqual({ repaired: 0, blocked: 2 });
+    expect(updates).toEqual([]);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(
+      "linked-email-repair-cron",
+      expect.objectContaining({ empId: "e2", holderEmpId: "e9" }),
+    );
+  });
+
+  it("leaves a record that a newer sign-in change moved while the run was reading", async () => {
+    const record = row("e1", "u1", "old@example.com");
+    const { db, updates } = fakeDb({
+      rows: [record],
+      signIns: { u1: "stale@example.com" },
+      onReadSignIns: () => {
+        record.email = "newest@example.com";
+      },
+    });
+
+    await expect(repairLinkedEmails(db)).resolves.toEqual({ repaired: 0, blocked: 0 });
+    expect(updates).toEqual([]);
+    expect(record.email).toBe("newest@example.com");
   });
 });
