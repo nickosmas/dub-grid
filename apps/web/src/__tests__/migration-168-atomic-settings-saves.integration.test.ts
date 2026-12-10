@@ -216,14 +216,14 @@ describe.skipIf(!reachable)("migration 168: atomic settings saves", () => {
           [org_id],
         )
       ).rows[0]!.n;
+    // Saving a job needs a Super Admin, so the refusal can only come from the shift.
     const { rows: members } = await db.query<{ user_id: string }>(
-      // The overrides check the actor's access first, so it has to be someone
-      // who may manage schedule definitions.
       `SELECT user_id FROM public.organization_memberships
         WHERE org_id = $1 AND org_role = 'super_admin' AND archived_at IS NULL
         ORDER BY user_id LIMIT 1`,
       [org_id],
     );
+    if (!members[0]) throw new Error("The seed needs a Super Admin in the organization");
     const actor = members[0]!.user_id;
     await asServer();
 
