@@ -987,24 +987,50 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
   };
 }
 
-/** Hour marks every two hours from midnight to the axis's end. */
+/** A mark on every hour from midnight to the axis's end; `dayTimelineShownHours` picks which show. */
 export function dayTimelineTicks(
   dateKey: string,
   axisEnd: number,
 ): Array<{ minute: number; label: string }> {
   const ticks: Array<{ minute: number; label: string }> = [];
-  for (let minute = 0; minute <= axisEnd - 60; minute += 120) {
+  for (let minute = 0; minute <= axisEnd; minute += 60) {
     const clock = clockText(minute).replace(":00", "");
-    ticks.push({ minute, label: minute === DAY ? `${weekdayOf(dateKey, 1)} ${clock}` : clock });
+    // Either can be the next day's first hour, depending on which hours show.
+    const startsNextDay = axisEnd > DAY && (minute === DAY || minute === DAY + 60);
+    ticks.push({ minute, label: startsNextDay ? `${weekdayOf(dateKey, 1)} ${clock}` : clock });
   }
   return ticks;
+}
+
+/**
+ * The hours that show: the even ones, but after the current time the odd ones when it
+ * covers the next even hour and not the odd one behind it, so the spacing stays two
+ * hours. With no hour left after the time, the end of the day shows instead.
+ */
+export function dayTimelineShownHours(
+  hours: ReadonlyArray<{ minute: number; covered: boolean }>,
+  nowMinute: number | null,
+  axisEnd: number,
+): Set<number> {
+  const clear = new Set(hours.filter((hour) => !hour.covered).map((hour) => hour.minute));
+  const now = nowMinute ?? axisEnd;
+  const nextEven = (Math.floor(now / 120) + 1) * 120;
+  const oddAfter = nextEven < axisEnd && !clear.has(nextEven) && clear.has(nextEven + 60);
+  const shown = new Set(
+    [...clear].filter(
+      (minute) => minute < axisEnd && minute % 120 === (oddAfter && minute > now ? 60 : 0),
+    ),
+  );
+  const anyAfter = [...shown].some((minute) => minute > now);
+  if (nowMinute != null && !anyAfter && clear.has(axisEnd)) shown.add(axisEnd);
+  return shown;
 }
 
 export function dayTimelineNowText(nowMinute: number): string {
   return clockText(nowMinute);
 }
 
-/** Whether the now label reaches an hour's digits, which hides that hour. Covering only its AM or PM doesn't. */
+/** Whether the now label reaches an hour's digits; covering only its AM or PM doesn't count. */
 export function nowLabelCoversDigits(
   now: { left: number; right: number },
   digits: { left: number; right: number },

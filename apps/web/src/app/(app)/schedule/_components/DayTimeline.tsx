@@ -48,6 +48,7 @@ import {
   buildDayTimeline,
   clockMinutes,
   dayTimelineNowText,
+  dayTimelineShownHours,
   dayTimelineTicks,
   nowLabelCoversDigits,
   type DayTimelineBar,
@@ -109,13 +110,26 @@ interface DayTimelineChartProps {
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
 }
 
-/** Hides the hours whose digits the now label covers; measured, since it turns on the width. */
-function hideCoveredHours(hours: HTMLElement) {
-  const now = hours.querySelector("[data-now-label]")?.getBoundingClientRect();
-  for (const hour of hours.querySelectorAll<HTMLElement>("[data-hour-label]")) {
-    const digits = hour.firstElementChild?.getBoundingClientRect();
-    const covered = now && digits && nowLabelCoversDigits(now, digits);
-    hour.style.visibility = covered ? "hidden" : "";
+/** An hour is centered on its line; the first starts on it, and the last keeps off the card's edge. */
+function hourPlace(minute: number, axisEnd: number): CSSProperties {
+  if (minute === 0) return { left: 0, transform: "translateY(-50%)" };
+  if (minute === axisEnd) {
+    return { left: `calc(100% + ${SIDE_PADDING - 8}px)`, transform: "translate(-100%, -50%)" };
+  }
+  return { left: pct(minute, axisEnd), transform: "translate(-50%, -50%)" };
+}
+
+/** Shows the hours that fit around the now label; measured, since that turns on the width. */
+function showFittingHours(row: HTMLElement, nowMinute: number | null, axisEnd: number) {
+  const now = row.querySelector("[data-now-label]")?.getBoundingClientRect();
+  const hours = [...row.querySelectorAll<HTMLElement>("[data-hour-minute]")].map((element) => {
+    const digits = element.firstElementChild?.getBoundingClientRect();
+    const covered = Boolean(now && digits && nowLabelCoversDigits(now, digits));
+    return { element, minute: Number(element.dataset.hourMinute), covered };
+  });
+  const shown = dayTimelineShownHours(hours, nowMinute, axisEnd);
+  for (const { element, minute } of hours) {
+    element.style.visibility = shown.has(minute) ? "" : "hidden";
   }
 }
 
@@ -460,9 +474,10 @@ function DayTimelineChart({
   useLayoutEffect(() => {
     const hours = hoursRef.current;
     if (!hours) return;
-    hideCoveredHours(hours);
+    const fit = () => showFittingHours(hours, model.nowMinute, model.axisEnd);
+    fit();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => hideCoveredHours(hours));
+    const observer = new ResizeObserver(fit);
     observer.observe(hours);
     return () => observer.disconnect();
   });
@@ -573,13 +588,12 @@ function DayTimelineChart({
                   {ticks.map((tick) => (
                     <span
                       key={tick.minute}
-                      data-hour-label
+                      data-hour-minute={tick.minute}
                       className="dg-tabular-nums"
                       style={{
                         position: "absolute",
                         top: "50%",
-                        left: pct(tick.minute, axisEnd),
-                        transform: tick.minute === 0 ? "translateY(-50%)" : "translate(-50%, -50%)",
+                        ...hourPlace(tick.minute, axisEnd),
                         fontSize: "var(--dg-fs-micro)",
                         color: "var(--dg-color-text-muted)",
                         whiteSpace: "nowrap",
@@ -612,7 +626,7 @@ function DayTimelineChart({
                       style={{
                         position: "absolute",
                         top: "50%",
-                        // Over any hour it meets (hideCoveredHours), and whole at either end of the day.
+                        // Over any hour it meets (showFittingHours), and whole at either end of the day.
                         left: `clamp(34px, ${pct(nowMinute, axisEnd)}, calc(100% - 14px))`,
                         transform: "translate(-50%, -50%)",
                         width: "max-content",
