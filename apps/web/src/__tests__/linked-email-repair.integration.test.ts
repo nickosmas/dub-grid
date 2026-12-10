@@ -4,7 +4,8 @@
  * Drives the daily email repair against the real auth server and database: a
  * confirmed sign-in change that the auth trigger (022) can't carry onto a
  * staff record, because another record holds the address, is reported once and
- * applied the day the address comes free.
+ * applied the day the address comes free; two people who swapped addresses
+ * both move in one run.
  *
  * Skipped when the local Supabase stack is unreachable (CI without it).
  */
@@ -56,6 +57,8 @@ describe.skipIf(!reachable)("the daily linked email repair", () => {
   let orgId: string;
   let linkedId: string;
   let holderId: string;
+  const swapUserIds: string[] = [];
+  const swapRowIds: string[] = [];
 
   async function addEmployee(first: string, email: string, user: string | null): Promise<string> {
     const { rows } = await pg.query(
@@ -101,9 +104,10 @@ describe.skipIf(!reachable)("the daily linked email repair", () => {
   afterAll(async () => {
     if (!pg) return;
     await pg.query(`DELETE FROM public.employees WHERE id = ANY($1::uuid[])`, [
-      [linkedId, holderId].filter(Boolean),
+      [linkedId, holderId, ...swapRowIds].filter(Boolean),
     ]);
     if (userId) await service.auth.admin.deleteUser(userId);
+    for (const id of swapUserIds) await service.auth.admin.deleteUser(id);
     await pg.end();
   });
 
@@ -149,5 +153,56 @@ describe.skipIf(!reachable)("the daily linked email repair", () => {
       "employee.email_synced",
     ]);
     expect(rows[1].details).toMatchObject({ previousEmail: oldEmail, email: newEmail });
+  });
+  it("moves two people who swapped addresses in one run, without an alert", async () => {
+    const first = `repair-swap-a-${stamp}@dubgrid.test`;
+    const second = `repair-swap-b-${stamp}@dubgrid.test`;
+    const parked = `repair-swap-parked-${stamp}@dubgrid.test`;
+
+    async function signIn(email: string): Promise<string> {
+      const { data, error } = await service.auth.admin.createUser({ email, email_confirm: true });
+      if (error) throw error;
+      swapUserIds.push(data.user.id);
+      return data.user.id;
+    }
+    async function changeSignIn(id: string, email: string): Promise<void> {
+      const { error } = await service.auth.admin.updateUserById(id, { email, email_confirm: true });
+      if (error) throw error;
+    }
+
+    const userA = await signIn(first);
+    const userB = await signIn(second);
+    const rowA = await addEmployee("SwapA", first, userA);
+    const rowB = await addEmployee("SwapB", second, userB);
+    // A record holding the address A parks on keeps trigger 022 from moving A,
+    // so each step of the swap leaves both records behind.
+    const blocker = await addEmployee("Parked", parked, null);
+    swapRowIds.push(rowA, rowB, blocker);
+
+    await changeSignIn(userA, parked);
+    await changeSignIn(userB, first);
+    await changeSignIn(userA, second);
+    expect((await employee(rowA)).email).toBe(first);
+    expect((await employee(rowB)).email).toBe(second);
+
+    dispatch.mockClear();
+    await repairLinkedEmails(service);
+
+    expect((await employee(rowA)).email).toBe(second);
+    expect((await employee(rowB)).email).toBe(first);
+    const alerted = dispatch.mock.calls.map(
+      (call) => ((call as unknown[])[1] as { empId: string }).empId,
+    );
+    expect(alerted).not.toContain(rowA);
+    expect(alerted).not.toContain(rowB);
+
+    const { rows } = await pg.query(
+      `SELECT resource_id, details FROM public.audit_log
+        WHERE resource_id = ANY($1::text[]) AND action = 'employee.email_synced'`,
+      [[rowA, rowB]],
+    );
+    const logged = Object.fromEntries(rows.map((row) => [row.resource_id, row.details]));
+    expect(logged[rowA]).toMatchObject({ previousEmail: first, email: second });
+    expect(logged[rowB]).toMatchObject({ previousEmail: second, email: first });
   });
 });

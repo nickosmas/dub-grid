@@ -287,13 +287,16 @@ one it names.
   New, a removed shift with No shift after it. Opening it marks it
   seen on every device (`schedule_change_views`, migration 156); someone never
   asked starts at their first look, so nobody opens the app to old news.
-- The shift itself shows only what it is now: no "Was" lines, and on web
-  its footer always reads "Published … by …", never "Changed" (owner,
-  2026-12-05, replacing the "Was" lines under each field). The app shows
-  no Published footer on any surface; who published is on the web only
-  (owner, 2026-12-07). Settings >
-  Display still hides what a shift was, and the publisher, from staff; What
-  changed then says only New, Changed or Removed (2026-12-08).
+- The shift itself shows only what it is now: no "Was" lines, and its
+  footer always reads "Published … by …", never "Changed" (owner,
+  2026-12-05, replacing the "Was" lines under each field). Every shift
+  detail ends with that line for everyone, staff included, beside a
+  calendar with a green check: the last line of the app's shift card, and
+  the very bottom of the web hover card and slide-over. A shift never
+  published has none (owner, 2026-12-09, replacing 2026-12-07's "no
+  Published footer" in the app). Settings > Display still hides what a
+  shift was, and the publisher, from staff (the date and time still
+  show); What changed then says only New, Changed or Removed (2026-12-08).
 - Cards, lists, the Month and the schedule carry no publish change tags; a
   removed shift is told in What changed, not drawn. An approved request's
   outcome (Picked up, Called off, Swapped, Given away) stays, with the shift

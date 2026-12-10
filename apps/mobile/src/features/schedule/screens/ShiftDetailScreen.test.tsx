@@ -794,11 +794,13 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
   });
 
-  it("leaves who published a shift to the web", () => {
+  it("ends the shift card with when it was published and by whom", () => {
     useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn(), reset: vi.fn() });
     render(<ShiftDetailScreen />);
 
-    expect(screen.queryByText(/Published/)).toBeNull();
+    const card = within(screen.getByTestId("shift-detail-card"));
+    const footer = card.getByTestId("shift-detail-published-footer");
+    expect(footer).toHaveTextContent("Published Apr 15, 11:30 AM by Mina Diaz");
     expect(screen.queryByText("Publication details")).toBeNull();
   });
 
