@@ -257,7 +257,7 @@ describe("buildDayTimeline", () => {
     ).toBe("Day");
   });
 
-  it("splits an open shift the draft adds to, and lets Remove take back an added one", () => {
+  it("says how many an open shift needs, and lets Remove take back an added one", () => {
     const openShift = {
       id: "o1",
       date: "2026-12-06",
@@ -268,35 +268,16 @@ describe("buildDayTimeline", () => {
       customEndTime: null,
       needed: 3,
     };
-    const split = buildDayTimeline(
-      input({}, { openShifts: [{ ...openShift, added: { unpublished: 2, removable: 2 } }] }),
-    ).areas[0];
-    expect(split.focusAreaId).toBe(NURSING);
+    const added = buildDayTimeline(input({}, { openShifts: [{ ...openShift, added: 1 }] }));
     expect(
-      split.rows.map((row) => [
-        row.bars[0].label,
-        row.name,
-        row.bars[0].draft,
-        row.removable !== null,
-      ]),
-    ).toEqual([
-      ["Open Day shift", "1 staff needed", null, false],
-      ["Open Day shift · Not published", "2 staff needed", "new", true],
-    ]);
-    expect(split.rows[1].removable).toEqual({
+      added.areas[0].rows.map((row) => [row.bars[0].label, row.name, row.bars[0].draft]),
+    ).toEqual([["Open Day shift", "3 staff needed", null]]);
+    expect(added.areas[0].rows[0].removable).toEqual({
       focusAreaId: NURSING,
       shiftId: DAY_SHIFT,
       jobId: DEFAULT_JOB,
     });
-
-    // Published already: one row, and Remove drafts taking one back.
-    const published = buildDayTimeline(
-      input({}, { openShifts: [{ ...openShift, added: { unpublished: 0, removable: 1 } }] }),
-    );
-    expect(published.areas[0].rows.map((row) => [row.name, row.removable != null])).toEqual([
-      ["3 staff needed", true],
-    ]);
-    expect(published.openShiftCount).toBe(3);
+    expect(added.openShiftCount).toBe(3);
 
     // A shift named "... Shift" isn't called a shift twice.
     expect(openShiftRow({ ...openShift, needed: 1 }, "Evening Shift")).toBe("Open Evening Shift");

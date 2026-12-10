@@ -4,10 +4,10 @@ import { Client } from "pg";
 import { loginAsQaSuperAdmin, QA_CALM_HAVEN_ORIGIN, QA_SUPER_ADMIN_EMAIL } from "./helpers/auth";
 
 // Item 64b: a scheduler adds an open shift to an area's day in Day. It shows as
-// a dashed "Not published" row, publishes with the period, a teammate offers
-// to cover it, a manager approves, and the open shift closes. Publish, the
-// offer and the approval run through the real SQL functions, on tomorrow in
-// the organization's own time zone, for a shift and job no weekly requirement
+// a dashed row and goes live at once, with nothing to publish: a teammate offers
+// to cover it, a manager approves, and the open shift closes. The offer and
+// the approval run through the real SQL functions, on tomorrow in the
+// organization's own time zone, for a shift and job no weekly requirement
 // asks for, so the only open shift there is the one added.
 
 const DB_URL =
@@ -163,7 +163,7 @@ async function loadFixture(db: Client): Promise<Fixture> {
   };
 }
 
-test.describe("Day: an added open shift publishes, is covered and closes", () => {
+test.describe("Day: an added open shift goes live, is covered and closes", () => {
   test.beforeAll(async ({ browserName }) => {
     // One browser sets up the shared seed day; the others would race it.
     if (browserName !== "chromium") return;
@@ -203,7 +203,7 @@ test.describe("Day: an added open shift publishes, is covered and closes", () =>
     });
   });
 
-  test("adds, publishes, is covered and closes", async ({ page, browserName }) => {
+  test("adds, is covered and closes", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "The seeded day is set up once, for chromium.");
     expect(fx).not.toBeNull();
     const fixture = fx!;
@@ -244,18 +244,8 @@ test.describe("Day: an added open shift publishes, is covered and closes", () =>
     await page.getByRole("button", { name: "Add open shift", exact: true }).last().click();
 
     await expect(openRows).toHaveCount(1, { timeout: 30_000 });
-    await expect(openRows.first()).toContainText("Not published");
-
-    await withDatabase(async (db) => {
-      await db.query(`SELECT public.publish_schedule_unguarded($1, $2::DATE, $2::DATE, $3)`, [
-        fixture.orgId,
-        fixture.day,
-        fixture.managerUserId,
-      ]);
-    });
     await openDay();
     await expect(openRows).toHaveCount(1, { timeout: 30_000 });
-    await expect(openRows.first()).not.toContainText("Not published");
 
     await withDatabase(async (db) => {
       const offer = await asUser<{ id: string }>(
