@@ -61,6 +61,8 @@ const NAME_COLUMN = "var(--dg-day-name-column)";
 const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
+/** On a short screen the chart stays this tall and the page scrolls instead. */
+const MIN_CHART_HEIGHT = 450;
 const TRACK_INSET = `calc(${SIDE_PADDING}px + ${NAME_COLUMN} + ${COLUMN_GAP}px)`;
 
 /**
@@ -516,6 +518,7 @@ function DayTimelineChart({
           display: "flex",
           flexDirection: "column",
           gap: 10,
+          maxHeight: `max(${MIN_CHART_HEIGHT}px, calc(100dvh - var(--dg-app-shell-header-height, 56px) - var(--dg-schedule-chrome-height, 0px) - ${compact ? 16 : 32}px))`,
           "--dg-day-name-column": compact ? "172px" : "240px",
         } as CSSProperties
       }
@@ -523,7 +526,7 @@ function DayTimelineChart({
       <p
         className="dg-tabular-nums"
         data-testid="day-timeline-summary"
-        style={{ margin: 0, fontSize: 13, color: "var(--dg-color-text-muted)" }}
+        style={{ margin: 0, flexShrink: 0, fontSize: 13, color: "var(--dg-color-text-muted)" }}
       >
         {summary.join(" · ")}
         {callouts.map((callout) => (
@@ -542,14 +545,10 @@ function DayTimelineChart({
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
+          minHeight: 0,
         }}
       >
-        <div
-          style={{
-            overflow: "auto",
-            maxHeight: "max(420px, calc(100dvh - var(--dg-app-shell-header-height, 56px) - 210px))",
-          }}
-        >
+        <div style={{ overflow: "auto", minHeight: 0 }}>
           <div style={{ minWidth: 960, position: "relative", padding: `0 ${SIDE_PADDING}px 16px` }}>
             <div
               style={{
