@@ -384,9 +384,10 @@ one it names.
   requirements, and Remove never touches a requirement's. Staff can claim
   an open shift from Day (owner, 2026-12-10). Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
-- Add open shift sits beside each area's name, with the red time passing
-  behind it. An open shift's bar always names its shift and the job picked,
-  even a job hidden on the grid, and its circle holds a person outline, never
+- Add open shift is the last row of each area, under its people. An open
+  shift always says how many people it needs, 1 included, here and
+  everywhere else; its bar names its shift and the job picked, even a job
+  hidden on the grid, and its circle holds a person outline, never
   a plus that reads as a button (owner, 2026-12-10). Design: "Day view Add
   open shift" canvas.
 
