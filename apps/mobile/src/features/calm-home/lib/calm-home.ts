@@ -7,6 +7,7 @@ import {
   formatScheduleTimeValue,
   getFeaturedMeScheduleSegment,
   getScheduleEntryAbsenceTypeId,
+  getScheduleEntryStartTime,
   getScheduleEntryTitle,
   isDeletedScheduleHistory,
   type NextShiftStart,
@@ -119,6 +120,46 @@ function dayHeadline(
   });
 }
 
+const MINUTES_IN_DAY = 24 * 60;
+
+function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours! * 60 + minutes!;
+}
+
+/** Minutes from the midnight before `start`; a time before `start` falls after the next one. */
+function minutesFrom(start: string, time: string): number {
+  const minutes = minutesOf(time);
+  return minutes < minutesOf(start) ? minutes + MINUTES_IN_DAY : minutes;
+}
+
+type Missing = {
+  kind: "starts_later" | "left";
+  name: string;
+  /** When they start, or when they left: "HH:MM", in minutes from the shift's own midnight. */
+  time: string;
+  minutes: number;
+  shiftDate: string;
+};
+
+/** The part of a shift an absence covers, while it's being missed. */
+function missingNow(entry: MobileScheduleEntry | undefined, now: number): Missing | null {
+  const beside = entry?.presentation?.restOfDayAbsence;
+  if (!entry || !beside?.startTime || !beside.endTime) return null;
+  const from = beside.startTime.slice(0, 5);
+  const to = beside.endTime.slice(0, 5);
+  const shared = { name: beside.name || beside.label, shiftDate: entry.date };
+  if (beside.arrivedLate) {
+    const until = minutesFrom(from, to);
+    return now < until ? { ...shared, kind: "starts_later", time: to, minutes: until } : null;
+  }
+  const left = minutesFrom(getScheduleEntryStartTime(entry) ?? from, from);
+  return now >= left ? { ...shared, kind: "left", time: from, minutes: left } : null;
+}
+
+const isWorked = (entry: MobileScheduleEntry | undefined): entry is MobileScheduleEntry =>
+  entry != null && getScheduleEntryAbsenceTypeId(entry) == null;
+
 /**
  * The calm Home for right now, or null when there's work today, or a shift
  * from last night still running, and Home shows as usual.
@@ -132,39 +173,37 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   }
   const entries = [...byDate.values()];
   const today = byDate.get(todayDate);
-  const isWorkedToday = today != null && getScheduleEntryAbsenceTypeId(today) == null;
-  const beside = isWorkedToday ? today.presentation?.restOfDayAbsence : null;
-  const besideName = beside ? beside.name || beside.label : "";
-  const isTimedToday = beside?.startTime && beside.endTime && beside.startTime < beside.endTime;
-  const startsLater =
-    isTimedToday && beside.arrivedLate === true && currentTime < beside.endTime!.slice(0, 5);
-  const hasLeft =
-    isTimedToday && beside.arrivedLate !== true && currentTime >= beside.startTime!.slice(0, 5);
-
-  if (startsLater && beside?.endTime) {
-    const time = beside.endTime.slice(0, 5);
-    return {
-      headline: `You start at ${nonBreaking(formatScheduleTimeValue(time))}`,
-      line: `${besideName} until then`,
-      scene: "hills",
-      next: {
-        label: "Your shift",
-        when: formatShiftWhen({ date: todayDate, time }, todayDate),
-        date: todayDate,
-      },
-      isWeekEmpty: false,
-    };
-  }
-  if (isWorkedToday && !hasLeft) return null;
-  if (!hasLeft) {
-    const now = getFeaturedMeScheduleSegment({
-      entries,
+  const now = minutesOf(currentTime);
+  const yesterday = byDate.get(addDaysToIsoDate(todayDate, -1));
+  const missingLastNight = isWorked(yesterday) ? missingNow(yesterday, now + MINUTES_IN_DAY) : null;
+  if (isWorked(yesterday) && missingLastNight?.kind !== "left") {
+    const lastNight = getFeaturedMeScheduleSegment({
+      entries: [yesterday],
       selectedDate: todayDate,
       todayDate,
       currentTime,
     });
-    if (now.status === "active") return null;
+    if (lastNight.status === "active") return null;
   }
+  const missingToday = isWorked(today) ? missingNow(today, now) : null;
+  const missing = isWorked(today) ? missingToday : missingLastNight;
+
+  if (missing?.kind === "starts_later") {
+    const days = Math.floor(missing.minutes / MINUTES_IN_DAY);
+    const date = addDaysToIsoDate(missing.shiftDate, days);
+    return {
+      headline: `You start at ${nonBreaking(formatScheduleTimeValue(missing.time))}`,
+      line: `${missing.name} until then`,
+      scene: "hills",
+      next: {
+        label: "Your shift",
+        when: formatShiftWhen({ date, time: missing.time }, todayDate),
+        date: missing.shiftDate,
+      },
+      isWeekEmpty: false,
+    };
+  }
+  if (isWorked(today) && !missing) return null;
 
   // Someone who left early takes no more work that day.
   const nextStart = findNextShiftStart(
@@ -177,11 +216,9 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     : null;
   const isWeekEmpty = !input.weekEntries.some((entry) => !isDeletedScheduleHistory(entry));
 
-  if (hasLeft && beside?.startTime) {
-    const said = leftEarlyHeadline(
-      besideName,
-      formatScheduleTimeValue(beside.startTime.slice(0, 5)),
-    );
+  // Leaving last night's shift is past by morning; today speaks for itself.
+  if (missing?.kind === "left" && (missing === missingToday || isNight(currentTime))) {
+    const said = leftEarlyHeadline(missing.name, formatScheduleTimeValue(missing.time));
     return { ...calm(said, currentTime), next, isWeekEmpty };
   }
   if (input.away) {
@@ -216,11 +253,14 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   return { ...calm(dayHeadline(byDate, input, calledOff), currentTime), next, isWeekEmpty };
 }
 
+const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;
+
 function calm(said: Headline, currentTime: string): Pick<CalmHome, "headline" | "line" | "scene"> {
-  const hour = Number(currentTime.slice(0, 2));
-  const isEvening = hour >= EVENING_HOUR || hour < NIGHT_END_HOUR;
+  const isEvening = Number(currentTime.slice(0, 2)) >= EVENING_HOUR || isNight(currentTime);
+  // Court and classes are daytime things, so "tonight" never fits them.
+  const isDaytime = said.reading === "jury" || said.reading === "training";
   return {
-    headline: isEvening ? said.headline.replace(/today$/, "tonight") : said.headline,
+    headline: isEvening && !isDaytime ? said.headline.replace(/today$/, "tonight") : said.headline,
     line: said.line,
     scene: sceneFor(said),
   };

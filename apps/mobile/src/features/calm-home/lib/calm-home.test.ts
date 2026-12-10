@@ -40,7 +40,7 @@ const calm = (days: MobileScheduleEntry[], extra: Partial<CalmHomeInput> = {}) =
     currentTime: "09:30",
     linkedEmployeeId: "me",
     weekEntries: days.filter((day) => day.date >= "2026-12-06" && day.date <= "2026-12-12"),
-    aheadEntries: days.filter((day) => day.date >= TODAY),
+    aheadEntries: days.filter((day) => day.date >= "2026-12-09"),
     aheadEndDate: "2027-01-09",
     requests: [],
     away: null,
@@ -95,6 +95,21 @@ describe("buildCalmHome", () => {
     );
   });
 
+  it("sees a Saturday night shift still running on Sunday", () => {
+    const days = [shift("2026-12-12", "23:00:00", "07:00:00"), absence("2026-12-13", "Off")];
+    const sunday = { todayDate: "2026-12-13", weekEntries: [days[1]!], aheadEntries: days };
+    expect(calm(days, { ...sunday, currentTime: "02:00" })).toBeNull();
+    expect(calm(days, { ...sunday, currentTime: "08:00" })?.headline).toBe("Enjoy your day off!");
+  });
+
+  it("never puts jury duty or training at night", () => {
+    for (const name of ["Jury Duty", "Training"]) {
+      expect(calm([absence(TODAY, name)], { currentTime: "18:00" })?.headline).not.toMatch(
+        /tonight/,
+      );
+    }
+  });
+
   it("is quiet about a called-off shift", () => {
     const calloff = {
       type: "calloff",
@@ -142,6 +157,47 @@ describe("buildCalmHome", () => {
         next: { label: "Your shift", date: TODAY },
       });
       expect(calm([late], { currentTime: "11:00" })).toBeNull();
+    });
+
+    it("waits for the early hours when the part missed falls past midnight", () => {
+      const tonight = shift(TODAY, "23:00:00", "02:00:00", {
+        name: "Sick",
+        startTime: "02:00",
+        endTime: "07:00",
+      });
+      expect(calm([tonight], { currentTime: "10:00" })).toBeNull();
+      const lastNight = { ...tonight, date: "2026-12-09" };
+      expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "01:00" })).toBeNull();
+      expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "02:30" })).toMatchObject({
+        headline: "Take care tonight",
+        line: "Sick from 2:00 AM",
+      });
+      expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "09:00" })?.headline).toBe(
+        "Enjoy your day off!",
+      );
+    });
+
+    it("says when they start past midnight", () => {
+      const lateNight = shift("2026-12-09", "02:00:00", "07:00:00", {
+        name: "Personal",
+        startTime: "23:00",
+        endTime: "02:00",
+        arrivedLate: true,
+      });
+      expect(calm([lateNight, absence(TODAY, "Off")], { currentTime: "01:00" })).toMatchObject({
+        headline: "You start at 2:00 AM",
+        next: { when: "Today, 2:00 AM", date: "2026-12-09" },
+      });
+    });
+
+    it("goes calm after leaving a shift that ends at midnight", () => {
+      const evening = shift(TODAY, "15:30:00", "20:00:00", {
+        name: "Sick",
+        startTime: "20:00",
+        endTime: "00:00",
+      });
+      expect(calm([evening], { currentTime: "19:00" })).toBeNull();
+      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("Take care tonight");
     });
 
     it("stays the usual Home when it has no times", () => {

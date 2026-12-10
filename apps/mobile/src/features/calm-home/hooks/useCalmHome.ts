@@ -30,6 +30,9 @@ export function useCalmHome({
 
   return useMemo(() => {
     if (!enabled || !linkedEmployee) return null;
+    // Saturday night's shift isn't in Sunday's week, so wait to hear of one.
+    const isSunday = new Date(`${todayDate}T00:00:00Z`).getUTCDay() === 0;
+    if (isSunday && !aheadEntries) return null;
     return buildCalmHome({
       todayDate,
       currentTime,
@@ -38,7 +41,7 @@ export function useCalmHome({
       aheadEntries: aheadEntries ?? [],
       // Until they load, nothing is said about days past today.
       aheadEndDate: aheadEntries
-        ? addDaysToIsoDate(todayDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 1)
+        ? addDaysToIsoDate(todayDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 2)
         : todayDate,
       requests,
       away,
