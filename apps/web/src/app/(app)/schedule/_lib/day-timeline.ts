@@ -86,11 +86,10 @@ export interface DayTimelineOpenShift {
   calledOffBy?: string;
   needed?: number;
   /**
-   * Open shifts added from Day (item 64b): how many of `needed` the draft adds
-   * that staff can't see yet, and how many come from an added need rather than
-   * a weekly requirement, so Remove can take them back.
+   * Open shifts added from Day (item 64b): how many of `needed` come from an
+   * added need rather than a weekly requirement, so Remove can take them back.
    */
-  added?: { unpublished: number; removable: number } | null;
+  added?: number;
   /** What choosing it does for the viewer; only claiming is open in Day. */
   viewerAction?: "assign" | "volunteer" | "details";
 }
@@ -650,11 +649,12 @@ function openShiftTitle(shiftName: string): string {
   return /\bshift$/i.test(shiftName) ? `Open ${shiftName}` : `Open ${shiftName} shift`;
 }
 
-function openShiftRow(
-  openShift: DayTimelineOpenShift,
-  input: DayTimelineInput,
-  part: { needed: number; unpublished: boolean; removable: boolean },
-): DayTimelineRow {
+/** How many people an open shift needs. */
+function openShiftNeededOf(openShift: DayTimelineOpenShift): number {
+  return Math.max(1, openShift.needed ?? 1);
+}
+
+function openShiftRow(openShift: DayTimelineOpenShift, input: DayTimelineInput): DayTimelineRow {
   const segments =
     openShift.segments && openShift.segments.length > 0
       ? openShift.segments
@@ -671,19 +671,12 @@ function openShiftRow(
     },
     input,
   );
-  const needed = `${part.needed} staff needed`;
+  const needed = `${openShiftNeededOf(openShift)} staff needed`;
   const calledOff = openShift.calledOffBy ? `${openShift.calledOffBy} called off` : null;
-  const notPublished = part.unpublished ? "Not published" : null;
   const bars = timed.map((segment) => {
     const range = `${momentText(segment.start, input.dateKey)} - ${momentText(segment.end, input.dateKey)}`;
     const jobName = openShiftJobName(segment.source.jobId, input);
-    const label = [
-      openShiftTitle(segment.shiftName),
-      jobName,
-      segment.ownHours,
-      calledOff,
-      notPublished,
-    ]
+    const label = [openShiftTitle(segment.shiftName), jobName, segment.ownHours, calledOff]
       .filter(Boolean)
       .join(" · ");
     return {
@@ -695,7 +688,7 @@ function openShiftRow(
       clippedStart: false,
       past: isPast(segment.end, input.nowMinute),
       label,
-      title: [openShiftTitle(segment.shiftName), jobName, range, needed, calledOff, notPublished]
+      title: [openShiftTitle(segment.shiftName), jobName, range, needed, calledOff]
         .filter(Boolean)
         .join(" · "),
       hover: {
@@ -708,20 +701,16 @@ function openShiftRow(
         },
         notes: [],
         requests: [],
-        details: [
-          needed,
-          calledOff,
-          part.unpublished ? "Added in the draft. Not published yet, so staff can't see it." : null,
-        ].filter((line): line is string => !!line),
+        details: [needed, calledOff].filter((line): line is string => !!line),
       },
       tags: [],
       fold: null,
-      draft: part.unpublished ? ("new" as const) : null,
+      draft: null,
     };
   });
   const first = timed[0];
   return {
-    key: `open:${openShift.id}${part.unpublished ? ":draft" : ""}`,
+    key: `open:${openShift.id}`,
     kind: "open",
     personId: null,
     name: needed,
@@ -731,7 +720,7 @@ function openShiftRow(
     removed: false,
     bars,
     removable:
-      part.removable && first && first.shiftId != null && first.source.jobId >= 0
+      (openShift.added ?? 0) > 0 && first && first.shiftId != null && first.source.jobId >= 0
         ? {
             focusAreaId: openShift.focusAreaId,
             shiftId: first.shiftId,
@@ -740,39 +729,6 @@ function openShiftRow(
         : null,
     claimable: openShift.viewerAction === "volunteer" ? openShift.id : null,
   };
-}
-
-/**
- * An open shift's row, split in two when the draft adds to it: what staff
- * already see, then the open shifts that aren't published yet (item 64b).
- */
-function openShiftRows(openShift: DayTimelineOpenShift, input: DayTimelineInput): DayTimelineRow[] {
-  const needed = Math.max(1, openShift.needed ?? 1);
-  const unpublished = Math.min(needed, Math.max(0, openShift.added?.unpublished ?? 0));
-  const removable = (openShift.added?.removable ?? 0) > 0;
-  const rows: DayTimelineRow[] = [];
-  if (needed > unpublished) {
-    rows.push(
-      openShiftRow(openShift, input, {
-        needed: needed - unpublished,
-        unpublished: false,
-        removable: removable && unpublished === 0,
-      }),
-    );
-  }
-  if (unpublished > 0) {
-    rows.push(
-      openShiftRow(openShift, input, { needed: unpublished, unpublished: true, removable }),
-    );
-  }
-  return rows;
-}
-
-/** How many people an open shift row stands for. */
-function openShiftNeededOf(row: DayTimelineRow, openShift: DayTimelineOpenShift): number {
-  const needed = Math.max(1, openShift.needed ?? 1);
-  const unpublished = Math.min(needed, Math.max(0, openShift.added?.unpublished ?? 0));
-  return row.key.endsWith(":draft") ? unpublished : needed - unpublished;
 }
 
 function rowStart(row: DayTimelineRow): number {
@@ -957,12 +913,11 @@ export function buildDayTimeline(input: DayTimelineInput): DayTimelineModel {
     if (openShift.date !== input.dateKey) continue;
     const bucket = bucketFor(openShift.focusAreaId);
     if (!bucket) continue;
-    for (const row of openShiftRows(openShift, input)) {
-      if (row.bars.length === 0) continue;
-      if (row.bars.some((bar) => !bar.past)) openShiftCount += openShiftNeededOf(row, openShift);
-      maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
-      bucket.rows.push(row);
-    }
+    const row = openShiftRow(openShift, input);
+    if (row.bars.length === 0) continue;
+    if (row.bars.some((bar) => !bar.past)) openShiftCount += openShiftNeededOf(openShift);
+    maxEnd = Math.max(maxEnd, ...row.bars.map((bar) => bar.end));
+    bucket.rows.push(row);
   }
 
   if (input.listEveryArea) {

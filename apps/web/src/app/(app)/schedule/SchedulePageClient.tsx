@@ -135,6 +135,7 @@ import { startedShiftsKey } from "@/lib/started-shifts-key";
 import {
   buildCoverageMatrix,
   computeCoverageCategorySnapshots,
+  type CoverageComputationInput,
   formatScheduleTimeValue,
   getCurrentTimeValueInTimeZone,
   resolveRequirementByJobShift,
@@ -310,7 +311,6 @@ import {
 } from "@/features/schedule/client";
 import {
   computeDraftBreakdown,
-  withOpenShiftDrafts,
   computeOutOfWindowDraftGroups,
   describeKeptStatusDrafts,
   extractDateKeyFromCellKey,
@@ -440,7 +440,6 @@ import { createConcurrencyLimit } from "@/lib/concurrency-limit";
 import { queryKeys } from "@/lib/query-keys";
 import {
   draftDatedNeeds,
-  openShiftDraftCounts,
   publishedDatedNeeds,
   type DayStaffingNeed,
 } from "@/lib/day-staffing-needs";
@@ -505,11 +504,10 @@ const SHIFT_WITHOUT_JOB_OFF_MESSAGE =
 
 type CoverageGap = ReturnType<typeof computeCoverageGaps>[number];
 
-/** An added open shift about to be removed, and whether staff see it now. */
+/** An added open shift about to be removed. */
 type PendingOpenShiftRemoval = {
   target: DayTimelineOpenShiftTarget;
   dateKey: string;
-  staffSeeIt: boolean;
   /** How many of the shift's openings were added, and how many are open in all. */
   added: number;
   open: number;
@@ -589,7 +587,6 @@ const scheduleEditorSessionIds = new Map<string, string>();
 /** How long teardown waits for a joining channel to settle before forcing it. */
 const CHANNEL_SETTLE_TIMEOUT_MS = 5_000;
 const NO_STAFFING_NEEDS: DayStaffingNeed[] = [];
-const NO_OPEN_SHIFT_DRAFTS = { added: 0, removed: 0, changes: 0 };
 /** The work limits a build plans with; 6 days in a week and in a row when allowed. */
 function planningLimits(allowSixthDay: boolean | undefined): WorkLimits {
   return {
@@ -920,8 +917,9 @@ function SchedulerContent({
     };
   }, [org?.id, canEditShifts, shiftFetchStart, shiftFetchEnd]);
 
-  // Added open shifts (item 64b): editors count the draft, everyone else what
-  // was published. A need is a requirement, so coverage reads it with them.
+  // Added open shifts (item 64b): editors count them against the draft schedule,
+  // everyone else the published one. A need is a requirement, so coverage reads
+  // it with them.
   const staffingNeedsQuery = useQuery({
     queryKey: queryKeys.shifts.needs(org?.id ?? "", shiftFetchStart, shiftFetchEnd, canEditShifts),
     queryFn: () => fetchDayStaffingNeeds(org!.id, shiftFetchStart, shiftFetchEnd),
@@ -1188,20 +1186,9 @@ function SchedulerContent({
   // DraftBanner and the publish confirm dialog. Scoping is critical: the
   // publish RPC only commits cells whose date falls in [startDate, endDate],
   // so the banner count and the publish button must agree on the same set.
-  const openShiftDrafts = useMemo(
-    () =>
-      canEditShifts
-        ? openShiftDraftCounts(staffingNeeds, publishWindowDateRange)
-        : NO_OPEN_SHIFT_DRAFTS,
-    [canEditShifts, staffingNeeds, publishWindowDateRange],
-  );
   const draftBreakdown = useMemo(
-    () =>
-      withOpenShiftDrafts(
-        computeDraftBreakdown(shifts, notes, publishWindowDateRange),
-        openShiftDrafts,
-      ),
-    [shifts, notes, publishWindowDateRange, openShiftDrafts],
+    () => computeDraftBreakdown(shifts, notes, publishWindowDateRange),
+    [shifts, notes, publishWindowDateRange],
   );
   // What Publish writes: the window from today on. The drafts before today
   // are discarded by the publish (F-253), so the confirmation counts and
@@ -1216,12 +1203,8 @@ function SchedulerContent({
     [publishRange.startDateKey],
   );
   const publishBreakdown = useMemo(
-    () =>
-      withOpenShiftDrafts(
-        computeDraftBreakdown(shifts, notes, publishRange),
-        canEditShifts ? openShiftDraftCounts(staffingNeeds, publishRange) : NO_OPEN_SHIFT_DRAFTS,
-      ),
-    [shifts, notes, publishRange, canEditShifts, staffingNeeds],
+    () => computeDraftBreakdown(shifts, notes, publishRange),
+    [shifts, notes, publishRange],
   );
   const pastDraftChanges = draftBreakdown.totalChanges - publishBreakdown.totalChanges;
 
@@ -1277,12 +1260,8 @@ function SchedulerContent({
     return kept;
   }, [shifts, isStatusDraftDay]);
   const discardAllBreakdown = useMemo(
-    () =>
-      withOpenShiftDrafts(
-        computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
-        openShiftDrafts,
-      ),
-    [discardableShifts, notes, publishWindowDateRange, openShiftDrafts],
+    () => computeDraftBreakdown(discardableShifts, notes, publishWindowDateRange),
+    [discardableShifts, notes, publishWindowDateRange],
   );
   // Local "my drafts" breakdown — filter shifts by updatedBy. Notes can't be
   // filtered client-side (no updatedBy on the local ScheduleNote shape), so
@@ -1296,19 +1275,8 @@ function SchedulerContent({
     for (const [key, entry] of Object.entries(discardableShifts)) {
       if (entry?.updatedBy === uid) mineShifts[key] = entry;
     }
-    // Added open shifts carry no author here either; counted whole, like notes.
-    return withOpenShiftDrafts(
-      computeDraftBreakdown(mineShifts, notes, publishWindowDateRange),
-      openShiftDrafts,
-    );
-  }, [
-    authUser?.id,
-    discardAllBreakdown,
-    discardableShifts,
-    notes,
-    publishWindowDateRange,
-    openShiftDrafts,
-  ]);
+    return computeDraftBreakdown(mineShifts, notes, publishWindowDateRange);
+  }, [authUser?.id, discardAllBreakdown, discardableShifts, notes, publishWindowDateRange]);
   const viewPeriodStartOf = useCallback(
     (date: Date) =>
       getViewPeriodStart({ date, span: spanWeeks, payPeriodStartDate, currentStart: weekStart }),
@@ -4655,37 +4623,61 @@ function SchedulerContent({
   );
 
   /**
-   * The head count an editor sees for an area, shift and job on a day: who is
-   * scheduled, or more if a requirement or an earlier addition asks for it.
-   * Added open shifts go on top of it.
+   * The head count for an area, shift and job on a day, as an editor sees it
+   * (the draft) and as staff do (what's published): who is scheduled, or more
+   * if a requirement or an earlier addition asks for it. Added open shifts go
+   * on top of it.
    */
-  const openShiftBase = useCallback(
-    (target: DayTimelineOpenShiftTarget, dateKey: string): number => {
+  const openShiftBases = useCallback(
+    (target: DayTimelineOpenShiftTarget, dateKey: string) => {
       const rowKey = `${target.focusAreaId}:${target.jobId}:${target.shiftId}`;
-      const snapshotWith = (needs: typeof datedNeeds) =>
+      const snapshotWith = (
+        needs: typeof datedNeeds,
+        schedule: Pick<CoverageComputationInput, "assignmentIdsForKey" | "coverageCreditForKey">,
+      ) =>
         computeCoverageCategorySnapshots({
           ...coverageBase,
           focusAreas: orderedFocusAreas.filter((area) => area.id === target.focusAreaId),
           datedNeeds: needs,
           dates: [parseLocalDateKey(dateKey)],
+          ...schedule,
+        }).find((snapshot) => snapshot.rowKey === rowKey);
+      const baseFor = (
+        needs: typeof datedNeeds,
+        schedule: Parameters<typeof snapshotWith>[1],
+      ): number => {
+        const current = snapshotWith(needs, schedule);
+        // A need this large always makes the row, so it counts who is scheduled.
+        const counted = snapshotWith(
+          [...needs, { ...target, date: dateKey, needed: 200 }],
+          schedule,
+        );
+        return Math.max(current?.status.required ?? 0, Math.ceil(counted?.status.actual ?? 0));
+      };
+      return {
+        draft: baseFor(datedNeeds, {
           assignmentIdsForKey: coverageAssignmentIdsForKey,
           coverageCreditForKey,
-        }).find((snapshot) => snapshot.rowKey === rowKey);
-      const current = snapshotWith(datedNeeds);
-      // A need this large always makes the row, so it counts who is scheduled.
-      const counted = snapshotWith([...datedNeeds, { ...target, date: dateKey, needed: 200 }]);
-      return Math.max(current?.status.required ?? 0, Math.ceil(counted?.status.actual ?? 0));
+        }),
+        published: baseFor(publishedNeeds, {
+          assignmentIdsForKey: coveragePublishedAssignmentIdsForKey,
+          coverageCreditForKey: publishedCoverageCreditForKey,
+        }),
+      };
     },
     [
       coverageAssignmentIdsForKey,
       coverageBase,
       coverageCreditForKey,
+      coveragePublishedAssignmentIdsForKey,
       datedNeeds,
       orderedFocusAreas,
+      publishedCoverageCreditForKey,
+      publishedNeeds,
     ],
   );
 
-  /** How much of each open shift the draft adds, and Remove can take back. */
+  /** How much of each open shift was added in Day, so Remove can take it back. */
   const openShiftAdditions = useMemo(() => {
     if (!canEditShifts) return undefined;
     const needByKey = new Map(
@@ -4694,7 +4686,7 @@ function SchedulerContent({
         need,
       ]),
     );
-    const additions = new Map<string, { unpublished: number; removable: number }>();
+    const additions = new Map<string, number>();
     for (const openShift of gridOpenShifts) {
       if (openShift.source !== "coverage_gap") continue;
       const shiftId = openShift.shiftIds?.[0];
@@ -4712,13 +4704,7 @@ function SchedulerContent({
         )?.minStaff ?? 0;
       const effective = need.draftNeeded ?? need.needed ?? 0;
       const shortage = Math.max(1, openShift.needed ?? 1);
-      additions.set(openShift.id, {
-        unpublished: Math.min(
-          shortage,
-          Math.max(0, effective - Math.max(weekly, need.needed ?? 0)),
-        ),
-        removable: Math.min(shortage, Math.max(0, effective - weekly)),
-      });
+      additions.set(openShift.id, Math.min(shortage, Math.max(0, effective - weekly)));
     }
     return additions;
   }, [canEditShifts, coverageRequirements, gridOpenShifts, staffingNeeds]);
@@ -4728,7 +4714,7 @@ function SchedulerContent({
       openShiftAdditions?.size
         ? gridOpenShifts.map((openShift) => ({
             ...openShift,
-            addedInDay: openShiftAdditions.get(openShift.id)?.removable ?? 0,
+            addedInDay: openShiftAdditions.get(openShift.id) ?? 0,
           }))
         : gridOpenShifts,
     [gridOpenShifts, openShiftAdditions],
@@ -4736,16 +4722,6 @@ function SchedulerContent({
 
   const askToRemoveOpenShift = useCallback(
     (target: DayTimelineOpenShiftTarget, dateKey: string) => {
-      const need = staffingNeeds.find(
-        (item) =>
-          item.focusAreaId === target.focusAreaId &&
-          item.shiftId === target.shiftId &&
-          item.jobId === target.jobId &&
-          item.date === dateKey,
-      );
-      // One staff haven't seen goes first (migration 170).
-      const staffSeeIt =
-        need?.needed != null && (need.draftNeeded == null || need.draftNeeded <= need.needed);
       const openShift = gridOpenShifts.find(
         (item) =>
           item.source === "coverage_gap" &&
@@ -4757,12 +4733,11 @@ function SchedulerContent({
       setPendingOpenShiftRemoval({
         target,
         dateKey,
-        staffSeeIt,
-        added: (openShift && openShiftAdditions?.get(openShift.id)?.removable) ?? 1,
+        added: (openShift && openShiftAdditions?.get(openShift.id)) ?? 1,
         open: openShift?.needed ?? 1,
       });
     },
-    [gridOpenShifts, openShiftAdditions, staffingNeeds],
+    [gridOpenShifts, openShiftAdditions],
   );
 
   const refreshStaffingNeeds = useCallback(() => {
@@ -4774,23 +4749,23 @@ function SchedulerContent({
     async (shiftId: number, jobId: number, count: number) => {
       if (!org?.id || !dayViewKey || addOpenShiftsAreaId == null) return;
       const target = { focusAreaId: addOpenShiftsAreaId, shiftId, jobId };
+      const bases = openShiftBases(target, dayViewKey);
       try {
         await addOpenShifts(
           org.id,
           { ...target, date: dayViewKey },
-          openShiftBase(target, dayViewKey),
+          bases.draft,
+          bases.published,
           count,
         );
         await refreshStaffingNeeds();
         setAddOpenShiftsAreaId(null);
-        toast.success(
-          count === 1 ? "Open shift added to the draft" : `${count} open shifts added to the draft`,
-        );
+        toast.success(count === 1 ? "Open shift added" : `${count} open shifts added`);
       } catch (error) {
         toast.error(formatClientErrorMessage(error, "The open shifts weren't added. Try again."));
       }
     },
-    [addOpenShiftsAreaId, dayViewKey, openShiftBase, org?.id, refreshStaffingNeeds],
+    [addOpenShiftsAreaId, dayViewKey, openShiftBases, org?.id, refreshStaffingNeeds],
   );
 
   const confirmRemoveOpenShift = useCallback(async () => {
@@ -4813,7 +4788,7 @@ function SchedulerContent({
   /** What Remove takes away in the Assign open shift popup; null when it isn't offered. */
   const staffingRemovalTarget = useMemo<DayTimelineOpenShiftTarget | null>(() => {
     if (!staffingOpenShift || !canEditShifts || staffingOpenShift.date < todayKey) return null;
-    if ((openShiftAdditions?.get(staffingOpenShift.id)?.removable ?? 0) === 0) return null;
+    if ((openShiftAdditions?.get(staffingOpenShift.id) ?? 0) === 0) return null;
     const shiftId = staffingOpenShift.shiftIds?.[0];
     const jobId = staffingOpenShift.jobIds?.[0];
     const focusAreaId = staffingOpenShift.focusAreaId;
@@ -10629,6 +10604,13 @@ function SchedulerContent({
                   day: "numeric",
                 })}
                 options={openShiftOptionsFor(addOpenShiftsAreaId, formatDateKey(dayViewDate))}
+                staffSee={
+                  org?.openShiftVisibility?.coverageGap === "hidden"
+                    ? "never"
+                    : publishedDateSet.has(formatDateKey(dayViewDate))
+                      ? "now"
+                      : "whenPublished"
+                }
                 onAdd={handleAddOpenShifts}
                 onClose={() => setAddOpenShiftsAreaId(null)}
               />
@@ -10786,7 +10768,7 @@ function SchedulerContent({
                 needed={staffingOpenShift.needed ?? 1}
                 source={openShiftSourceText(
                   staffingOpenShift,
-                  openShiftAdditions?.get(staffingOpenShift.id)?.removable ?? 0,
+                  openShiftAdditions?.get(staffingOpenShift.id) ?? 0,
                 )}
                 currentEmployeeId={currentEmpId}
                 onAssign={handleStaffOpenShift}
@@ -10808,11 +10790,7 @@ function SchedulerContent({
                       ? "Remove the added open shift?"
                       : "Remove this open shift?"
                 }
-                message={
-                  pendingOpenShiftRemoval.staffSeeIt
-                    ? "Staff stop seeing it right away."
-                    : "Staff haven't seen it yet."
-                }
+                message="Staff stop seeing it right away."
                 confirmLabel="Remove"
                 variant="danger"
                 isLoading={removingOpenShift}

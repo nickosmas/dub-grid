@@ -214,6 +214,8 @@ const requestActionSchema = z.discriminatedUnion("action", [
     shiftId: z.number().int().positive(),
     jobId: z.number().int().positive(),
     base: z.number().int().min(0).max(200),
+    // A page opened before it was sent has none.
+    publishedBase: z.number().int().min(0).max(200).optional(),
     count: z.number().int().min(1).max(10),
   }),
   z.object({
@@ -1563,8 +1565,12 @@ export async function POST(req: NextRequest) {
           p_job_id: data.jobId,
           p_count: data.count,
         };
-        const { data: draftNeeded, error } = adding
-          ? await auth.userClient.rpc("add_open_shifts", { ...target, p_base: data.base })
+        const { data: needed, error } = adding
+          ? await auth.userClient.rpc("add_open_shifts", {
+              ...target,
+              p_base: data.base,
+              p_published_base: data.publishedBase ?? null,
+            })
           : await auth.userClient.rpc("remove_added_open_shifts", target);
         if (error) {
           // 22023: a count, day or shift and job it refuses; P0002: nothing to remove.
@@ -1584,9 +1590,9 @@ export async function POST(req: NextRequest) {
           action: adding ? "open_shifts.added" : "open_shifts.removed",
           resourceType: "schedule",
           resourceId: `${data.focusAreaId}:${data.shiftId}:${data.jobId}:${data.date}`,
-          details: { count: data.count, draftNeeded, ...names },
+          details: { count: data.count, needed, ...names },
         });
-        return NextResponse.json({ draftNeeded });
+        return NextResponse.json({ needed });
       }
 
       case "fetchMyCorrectedDates": {
