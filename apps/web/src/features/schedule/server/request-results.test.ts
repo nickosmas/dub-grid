@@ -23,6 +23,8 @@ function row(
     target?: string | null;
     parent?: string | null;
     approvedAt?: string;
+    approvedBy?: string;
+    accounts?: { requester?: string | null; target?: string | null };
   },
 ): RequestShiftChangeRow {
   const {
@@ -31,6 +33,8 @@ function row(
     target = BEN,
     parent = null,
     approvedAt = "2026-12-07T22:14:00Z",
+    approvedBy = DANA,
+    accounts = {},
     ...rest
   } = overrides;
   return {
@@ -41,12 +45,14 @@ function row(
     request_change_id: 1,
     request_change: {
       approved_at: approvedAt,
-      approved_by: DANA,
+      approved_by: approvedBy,
       shift_requests: {
         type,
         requester_emp_id: requester,
         target_emp_id: target,
         parent_request_id: parent,
+        requester: { user_id: accounts.requester ?? null },
+        target: accounts.target === undefined ? null : { user_id: accounts.target },
       },
     },
     ...rest,
@@ -73,6 +79,7 @@ describe("selectShiftRequestResults", () => {
       },
       otherEmployeeId: AISHA,
       approvedBy: DANA,
+      approval: null,
     });
     // Ben's kept Evening Shift has no request record, so nothing names it.
     expect(result?.result.shiftKey).not.toBe(EVENING_KEY);
@@ -186,6 +193,30 @@ describe("selectShiftRequestResults", () => {
     expect(result?.otherEmployeeId).toBeNull();
   });
 
+  it("reads an approval by a party to the request as automatic", () => {
+    const [result] = selectShiftRequestResults(
+      [row({ approvedBy: "user-aisha", accounts: { requester: "user-aisha" } })],
+      { ...everyone, viewerUserId: "user-aisha" },
+    );
+    expect(result?.approval).toBe("automatic");
+  });
+
+  it("reads the viewer's own approval of someone else's request as theirs", () => {
+    const [result] = selectShiftRequestResults(
+      [row({ accounts: { requester: "user-aisha", target: "user-ben" } })],
+      { ...everyone, viewerUserId: DANA },
+    );
+    expect(result?.approval).toBe("you");
+  });
+
+  it("leaves another manager's approval to their name", () => {
+    const [result] = selectShiftRequestResults(
+      [row({ accounts: { requester: "user-aisha", target: "user-ben" } })],
+      { ...everyone, viewerUserId: "user-cara" },
+    );
+    expect(result?.approval).toBeNull();
+  });
+
   it("reads nothing from nothing", () => {
     expect(selectShiftRequestResults([], everyone)).toEqual([]);
   });
@@ -244,6 +275,7 @@ describe("fetchShiftRequestResults", () => {
         otherEmployeeName: "Aisha Khan",
         approvedAt: "2026-12-07T22:14:00Z",
         approvedByName: "Dana Lee",
+        approval: null,
       },
     ]);
     expect(built.schedule_shift_changes?.calls).toEqual(

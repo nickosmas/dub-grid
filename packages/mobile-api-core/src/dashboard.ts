@@ -6,11 +6,7 @@ import type {
   MobileShiftRequest,
   ScheduleCellState,
 } from "@dubgrid/contracts";
-import {
-  describeMemberSignupActivity,
-  describeShiftRequestActivity,
-  summarizePublishChanges,
-} from "@dubgrid/domain";
+import { buildDashboardActivity } from "@dubgrid/domain";
 import {
   formatLocalDateKey,
   parseLocalDateKey,
@@ -532,13 +528,7 @@ export function computeStaffHoursForPeriod(
   return results.sort((a, b) => b.overtimeHours - a.overtimeHours);
 }
 
-// Same event types as web's buildActivityFeed (apps/web/src/lib/
-// dashboard-stats.ts): publish (one row per publish, its cell changes folded
-// into the description), request (any shift request, no status/type filter,
-// matching web's unfiltered fetch), and user_signup (any invitation with a
-// non-null acceptedAt). The copy comes from @dubgrid/domain so both feeds
-// read the same. `shift_change` stays in the contract for cached payloads
-// but is no longer emitted.
+/** The dashboard's recent activity, built by the same rules as web's (buildDashboardActivity). */
 export function buildActivityFeed(
   publishHistoryRows: DashboardPublishHistoryRow[],
   shiftRequests: MobileShiftRequest[],
@@ -549,60 +539,28 @@ export function buildActivityFeed(
   /** Who is looking: their own publishes and requests say "You". */
   viewer: { userId: string; empId: string | null } | null = null,
 ): MobileDashboardResponse["activity"] {
-  const items: MobileDashboardResponse["activity"] = [];
-
-  for (const row of publishHistoryRows) {
-    const publisherName =
-      row.published_by && row.published_by === viewer?.userId
-        ? "You"
-        : row.published_by
-          ? (nameByProfileId.get(row.published_by) ?? "Someone")
-          : "Someone";
-    const range = `${formatUsDateForActivity(row.start_date)} to ${formatUsDateForActivity(row.end_date)}`;
-    items.push({
-      id: `pub_${row.published_at}`,
-      type: "publish",
-      description: `${showPublisher ? `${publisherName} published the schedule` : "Schedule published"} for ${range} · ${summarizePublishChanges(row.changes, row.change_count)}`,
-      timestamp: row.published_at,
-    });
-  }
-
-  for (const request of shiftRequests) {
-    items.push({
-      id: `req_${request.id}`,
-      type: "request",
-      description: describeShiftRequestActivity({
-        type: request.type,
-        // Spelled out, as the app names a shift everywhere: the segment carries
-        // the shift's name when the cell-level one is empty, before the code.
-        shiftName:
-          request.requesterPresentation.segments?.[0]?.shiftName ||
-          request.requesterPresentation.shiftName ||
-          request.requesterPresentation.label,
-        focusAreaName: request.requesterPresentation.focusAreaName ?? null,
-        requesterName:
-          viewer?.empId && request.requesterEmpId === viewer.empId ? "You" : request.requesterName,
-        status: request.status,
-      }),
-      timestamp: request.createdAt,
-    });
-  }
-
-  for (const invitation of acceptedInvitations) {
-    items.push({
-      id: `signup_${invitation.accepted_at}_${invitation.email}`,
-      type: "user_signup",
-      description: describeMemberSignupActivity({
-        email: invitation.email,
-        role: invitation.role_to_assign,
-      }),
-      timestamp: invitation.accepted_at,
-    });
-  }
-
-  return items
-    .sort((a, b) => (a.timestamp === b.timestamp ? 0 : a.timestamp < b.timestamp ? 1 : -1))
-    .slice(0, maxItems);
+  return buildDashboardActivity({
+    publishes: publishHistoryRows.map((row) => ({
+      id: row.published_at,
+      publishedAt: row.published_at,
+      publishedBy: row.published_by,
+      publisherName:
+        showPublisher && row.published_by ? (nameByProfileId.get(row.published_by) ?? null) : null,
+      changes: row.changes,
+      changeCount: row.change_count,
+      // The app's rows don't open the week, so they name it.
+      rangeLabel: `${formatUsDateForActivity(row.start_date)} to ${formatUsDateForActivity(row.end_date)}`,
+    })),
+    requests: shiftRequests,
+    signups: acceptedInvitations.map((invitation) => ({
+      id: `${invitation.accepted_at}_${invitation.email}`,
+      acceptedAt: invitation.accepted_at,
+      email: invitation.email,
+      role: invitation.role_to_assign,
+    })),
+    viewer,
+    maxItems,
+  }).map(({ id, type, description, timestamp }) => ({ id, type, description, timestamp }));
 }
 
 // ── Payload loader ───────────────────────────────────────────────────────

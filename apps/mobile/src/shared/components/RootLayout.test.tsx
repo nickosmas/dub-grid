@@ -71,6 +71,14 @@ vi.mock("../../features/consent/components/TermsGate", async () => {
   };
 });
 
+vi.mock("./AppUpdateGate", async () => {
+  const React = await import("react");
+  return {
+    AppUpdateGate: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+  };
+});
+
 vi.mock("../../features/auth/components/TwoFactorReenrollGate", async () => {
   const React = await import("react");
   return {

@@ -2035,6 +2035,16 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
 }
+/* What a change became, marked in Before and After: clears 1.1:1 on the
+   card in light and 1.2:1 in dark, with AA text. */
+:root {
+  --dg-color-change-after-bg: #dbeafe;
+  --dg-color-change-after-text: #1d4ed8;
+}
+.dark {
+  --dg-color-change-after-bg: #1e3a5f;
+  --dg-color-change-after-text: #93c5fd;
+}
 /* What an approved request did to a shift: gained it, changed it, handed it
    on (given away, gray: the person asked) or lost it (called off). Each fill
    clears 1.1:1 on the card; the icons carry a white glyph. */
@@ -2356,8 +2366,8 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 /* Activity details keeps context quiet so the event and changed values lead. */
 .dg-activity-details-modal {
-  max-width: 520px;
-  width: min(520px, calc(100vw - 32px));
+  max-width: 600px;
+  width: min(600px, calc(100vw - 32px));
 }
 
 /* For a body that opens on a filled notice: the usual 20px under the header
@@ -2401,178 +2411,191 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   flex-direction: column;
   gap: 20px;
 }
-.dg-activity-details-people {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.dg-activity-details-person {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.dg-activity-details-person .dg-activity-details-label {
-  margin-bottom: 2px;
-}
-.dg-activity-details-changes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.dg-activity-details-list {
+.dg-activity-details-summary {
   margin: 0;
-  border: 1px solid var(--dg-color-border-light);
-  border-radius: var(--dg-radius-lg);
-}
-.dg-activity-details-row {
-  display: grid;
-  grid-template-columns: minmax(96px, 128px) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  padding: 9px 12px;
-}
-.dg-activity-details-row + .dg-activity-details-row {
-  border-top: 1px solid var(--dg-color-border-light);
-}
-.dg-activity-details-label {
-  color: var(--dg-type-field-title-color);
-  font-size: var(--dg-type-field-title-size);
-  font-weight: var(--dg-type-field-title-weight);
-  line-height: var(--dg-type-field-title-line-height);
-}
-.dg-activity-details-value {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--dg-type-body-color);
-  font-size: var(--dg-type-body-size);
-  font-weight: var(--dg-type-body-weight);
-  line-height: var(--dg-type-body-line-height);
-}
-.dg-activity-details-identity-primary {
   color: var(--dg-color-text-primary);
-  font-weight: 500;
+  font-size: var(--dg-type-body-size);
+  line-height: 1.5;
 }
-.dg-activity-details-identity-secondary {
-  margin-top: 2px;
-  color: var(--dg-type-metadata-color);
-  font-size: var(--dg-type-metadata-size);
-  font-weight: var(--dg-type-metadata-weight);
-  line-height: var(--dg-type-metadata-line-height);
-}
-.dg-activity-details-note {
+.dg-activity-person {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--dg-color-border-light);
-  border-radius: var(--dg-radius-lg);
 }
-.dg-activity-details-note dt {
-  margin-bottom: 2px;
-}
-.dg-activity-group-counts {
+.dg-activity-person-heading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-top: 5px;
-}
-.dg-activity-group-count {
-  padding: 1px 8px;
-  border: 1px solid var(--dg-color-border);
-  border-radius: 999px;
-  color: var(--dg-color-text-secondary);
-  font-size: var(--dg-fs-footnote);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.dg-activity-group-totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
 }
-.dg-activity-group-total {
+.dg-activity-person-heading h3 {
+  margin: 0;
+}
+.dg-activity-person-count {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.dg-activity-day {
   display: flex;
   flex-direction: column;
-  padding: 8px 12px;
-  border: 1px solid var(--dg-color-border-light);
-  border-radius: var(--dg-radius-lg);
+  gap: 6px;
 }
-.dg-activity-group-total-count {
+.dg-activity-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-heading);
+  font-size: var(--dg-fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.dg-activity-group-targets {
-  max-height: 320px;
+.dg-activity-day-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dg-color-bg-secondary);
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dg-activity-day-tag[data-tag="New"],
+.dg-activity-day-tag[data-tag="Updated"] {
+  background: var(--dg-color-success-bg);
+  color: var(--dg-color-success-text);
+}
+.dg-activity-day-tag[data-tag="Removed"] {
+  background: var(--dg-color-danger-bg);
+  color: var(--dg-color-danger-text);
+}
+.dg-activity-day-tag[data-tag="Not updated"] {
+  background: var(--dg-color-warning-bg);
+  color: var(--dg-color-warning-text);
+}
+.dg-activity-fields {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--dg-color-border-light);
+  border-radius: var(--dg-radius-lg);
+  font-size: var(--dg-type-body-size);
+  table-layout: fixed;
+}
+.dg-activity-fields :where(th, td) {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.dg-activity-fields thead th {
+  border-bottom: 1px solid var(--dg-color-border-light);
+  background: var(--dg-color-bg);
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-footnote);
+  font-weight: 600;
+}
+.dg-activity-fields thead th:first-child {
+  width: 42%;
+  border-top-left-radius: var(--dg-radius-lg);
+}
+.dg-activity-fields thead th:last-child {
+  border-top-right-radius: var(--dg-radius-lg);
+}
+.dg-activity-fields tbody tr + tr > * {
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-activity-fields tbody th {
+  color: var(--dg-color-text-primary);
+  font-weight: 400;
+}
+.dg-activity-fields-before {
+  color: var(--dg-color-text-muted);
+}
+.dg-activity-fields-after mark,
+.dg-activity-line-after {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--dg-color-change-after-bg);
+  color: var(--dg-color-change-after-text);
+  font-weight: 600;
+}
+.dg-activity-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+.dg-activity-facts > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 120px) minmax(0, 1fr);
+  gap: 12px;
+  font-size: var(--dg-type-body-size);
+  line-height: 1.45;
+}
+.dg-activity-facts dt {
+  color: var(--dg-color-text-muted);
+}
+.dg-activity-facts dd {
+  margin: 0;
+  color: var(--dg-color-text-primary);
+  overflow-wrap: anywhere;
+}
+.dg-activity-run-list {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
   border: 1px solid var(--dg-color-border-light);
   border-radius: var(--dg-radius-lg);
 }
-.dg-activity-group-target + .dg-activity-group-target {
+.dg-activity-run-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+}
+.dg-activity-run-row + .dg-activity-run-row {
   border-top: 1px solid var(--dg-color-border-light);
 }
-.dg-activity-group-targets > .dg-activity-details-empty {
-  padding: 10px 12px;
-}
-.dg-activity-group-target-toggle {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 0;
-  background: transparent;
+.dg-activity-run-name {
   color: var(--dg-color-text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  font-size: var(--dg-type-body-size);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
-.dg-activity-group-target-toggle:hover {
-  background: var(--dg-color-row-alt);
-}
-.dg-activity-group-target-toggle:focus-visible {
-  outline: 2px solid var(--dg-color-border-focus);
-  outline-offset: -2px;
-}
-.dg-activity-group-target-toggle .dg-activity-details-identity-primary {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dg-activity-group-target-count {
+.dg-activity-run-detail {
   color: var(--dg-color-text-muted);
   font-size: var(--dg-fs-footnote);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.dg-activity-group-target-chevron {
+.dg-activity-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 3px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-footnote);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dg-activity-line-label {
+  color: var(--dg-color-text-muted);
+}
+.dg-activity-line-label::after {
+  content: ":";
+}
+.dg-activity-line-before {
+  color: var(--dg-color-text-secondary);
+}
+.dg-activity-line-arrow {
   flex: none;
   color: var(--dg-color-text-muted);
-  transition: transform 150ms ease;
 }
-.dg-activity-group-target-toggle[aria-expanded="true"] .dg-activity-group-target-chevron {
-  transform: rotate(180deg);
-}
-.dg-activity-group-members {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 2px 12px 12px;
-  list-style: none;
-}
-.dg-activity-details-empty {
-  color: var(--dg-type-metadata-color);
-  font-size: var(--dg-type-metadata-size);
-  font-weight: var(--dg-type-metadata-weight);
-  line-height: var(--dg-type-metadata-line-height);
+.dg-activity-line-extra {
+  color: var(--dg-color-text-muted);
 }
 .dg-activity-toolbar {
   display: flex;
@@ -2831,21 +2854,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   background: var(--dg-color-danger-bg);
   color: var(--dg-color-danger-text);
 }
-.dg-activity-kind {
-  margin-bottom: 1px;
-  font-size: var(--dg-fs-footnote);
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--dg-color-text-secondary);
-}
-.dg-activity-kind[data-tone="success"] {
-  color: var(--dg-color-success-text);
-}
-.dg-activity-kind[data-tone="warning"] {
-  color: var(--dg-color-warning-text);
-}
-.dg-activity-kind[data-tone="danger"] {
-  color: var(--dg-color-danger-text);
+.dg-activity-kind-icon[data-size="lg"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
 }
 .dg-activity-identity {
   display: flex;
@@ -2864,47 +2876,39 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   line-height: 1.4;
   color: var(--dg-color-text-primary);
 }
-.dg-activity-change {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  margin-top: 4px;
-  font-size: var(--dg-fs-footnote);
-  line-height: 1.5;
-  color: var(--dg-color-text-primary);
-  font-variant-numeric: tabular-nums;
-}
-.dg-activity-change-arrow {
-  color: var(--dg-color-text-muted);
-}
-.dg-activity-change-before {
-  color: var(--dg-color-text-muted);
-  text-decoration: line-through;
-  text-decoration-color: var(--dg-color-text-faint);
-}
-.dg-activity-change-new {
-  font-weight: 500;
-  color: var(--dg-color-success-text);
-}
-.dg-activity-detail-list {
+.dg-activity-narrow-meta {
+  display: none;
   margin-top: 3px;
-  font-size: var(--dg-fs-footnote);
   color: var(--dg-color-text-muted);
-  line-height: 1.5;
+  font-size: var(--dg-fs-footnote);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.dg-activity-detail:not(:last-child)::after {
-  content: " · ";
-}
-.dg-activity-detail-key {
-  font-weight: 500;
-  color: var(--dg-color-text-secondary);
-}
-.dg-activity-context {
-  margin-top: 4px;
+.dg-activity-risk {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--dg-color-warning-bg);
+  color: var(--dg-color-warning-text);
   font-size: var(--dg-fs-footnote);
-  color: var(--dg-color-text-muted);
+  font-weight: 600;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+/* Under 720px the time and By fold under the headline, so the activity
+   keeps the row's width. */
+@media (max-width: 720px) {
+  .dg-activity-table .dg-activity-wide {
+    display: none;
+  }
+  .dg-activity-narrow-meta {
+    display: block;
+  }
+  .dg-activity-cell:first-child,
+  .dg-activity-head-row > :first-child {
+    padding-left: 16px;
+  }
 }
 .dg-activity-cell--chevron {
   width: 40px;
@@ -2981,12 +2985,9 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   white-space: nowrap;
 }
 @media (max-width: 480px) {
-  .dg-activity-details-row {
+  .dg-activity-facts > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
-  }
-  .dg-activity-details-people {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 .dg-modal-section {
@@ -5307,4 +5308,24 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-month-panel__title-text {
   flex: 1;
   min-width: 0;
+}
+.dg-activity-summary-line {
+  margin: 0 0 12px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.dg-activity-automatic-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* The activity popup is read top to bottom in one scroll; the floating cue
+   would sit over the days it lists. */
+.dg-activity-details-modal .dg-scroll-overflow-cue {
+  display: none;
 }

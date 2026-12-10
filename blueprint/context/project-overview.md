@@ -322,6 +322,26 @@ one it names.
   read under their own shift. Design: "Notes and request results on their
   own shift" canvas.
 
+### Activity log (owner, 2026-12-09)
+
+- Every audit log page (Settings > Activity Log, the staff Activity tab,
+  Gridmaster's Audit log and person History card) reads each event as one
+  sentence naming its subject; a person's own page leaves their name out,
+  and the viewer is "you". The icon carries the category; no label repeats
+  it. Columns are Time, Activity and By (Gridmaster adds Organization and a
+  High risk tag); under 720px the time and By fold under the headline.
+- A schedule change is a day: a run's rows for one cell merge into the
+  earliest Before and latest After, Added, Changed or Removed comes from
+  those sides, and a day that nets back to where it started drops out. A
+  publish lists each person's changed days and the notes it added.
+- Before and After mark what changed on both sides, with an After mark that
+  clears the 1.1:1 / 1.2:1 visibility rule. Settings, status, access and
+  billing read as a Setting | Before | After table named by its section.
+  The popup is one scroll with no By or Affected boxes, zero tallies or
+  empty boxes. "Show automatic updates" (on by default) hides what the
+  system did on its own, whose runs group across one category.
+  Design: "Activity Log redesign" canvas.
+
 ### Day on the Schedule (item 64)
 
 - The web Schedule's view picker reads Day, 1 Week, 2 Weeks, Month. Day is a
@@ -658,18 +678,19 @@ Main mobile surfaces:
 ## Deployment
 
 - **Web host:** Vercel. `apps/web/vercel.json` pins the region and the daily
-  trial-expiry, sandbox-cleanup, return-from-away and
-  purge-archived-organizations jobs.
+  trial-expiry, sandbox-cleanup, return-from-away,
+  purge-archived-organizations and prune-notifications jobs.
 - **Build and start:** `npm run build` and `npm run start`; the root production
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `167`.
+  checksum-locked through `169`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
-- **Background jobs:** a GitHub Action expires stale requests and invitations
-  hourly; Vercel runs the four daily jobs above. They require
+- **Background jobs:** a GitHub Action hourly expires stale requests and
+  invitations and reads push receipts, disabling devices Expo reports gone
+  (F-273); Vercel runs the five daily jobs above. They require
   `CRON_SECRET`.
 - **Health:** `GET /api/health`.
 - **Feature controls:** Gridmasters create and manage feature flags through the

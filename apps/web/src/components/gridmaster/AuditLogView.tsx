@@ -23,7 +23,11 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ActivityItemDialog } from "@/components/activity/ActivityLogParts";
 import { ActivityTable } from "@/components/activity/ActivityTable";
 import { ActivitySkeleton } from "@/components/activity/ActivitySkeleton";
-import { ActivityPeriodStats } from "@/components/activity/ActivityPeriodStats";
+import {
+  ActivityPeriodStats,
+  AutomaticUpdatesToggle,
+} from "@/components/activity/ActivityPeriodStats";
+import { withoutAutomatic } from "@/lib/audit/activity-view";
 import { ActivityEmptyPeriod } from "@/components/activity/ActivityEmptyPeriod";
 import { PeriodNavigator } from "@/components/activity/PeriodNavigator";
 import { useActivityPeriod } from "@/components/activity/useActivityPeriod";
@@ -53,6 +57,7 @@ export default function AuditLogView({
   const [resourceType, setResourceType] = useState("");
   const [target, setTarget] = useState("");
   const [highRiskOnly, setHighRiskOnly] = useState(false);
+  const [showAutomatic, setShowAutomatic] = useState(true);
   const [selectedItem, setSelectedItem] = useState<ActivityListItem<FullAuditLogEntry> | null>(
     null,
   );
@@ -65,7 +70,11 @@ export default function AuditLogView({
 
   const trimmedTarget = target.trim();
   const hasFilters =
-    actionFilter !== "all" || resourceType !== "" || trimmedTarget !== "" || highRiskOnly;
+    actionFilter !== "all" ||
+    resourceType !== "" ||
+    trimmedTarget !== "" ||
+    highRiskOnly ||
+    !showAutomatic;
 
   const requestFilters = {
     orgId,
@@ -136,8 +145,12 @@ export default function AuditLogView({
   const periodCounts = countsEnabled ? (countsQuery.data ?? null) : null;
 
   const groups = useMemo(
-    () => groupByDay(items, { timeZone, todayDate: period.todayDate }),
-    [items, timeZone, period.todayDate],
+    () =>
+      groupByDay(showAutomatic ? items : withoutAutomatic(items), {
+        timeZone,
+        todayDate: period.todayDate,
+      }),
+    [items, showAutomatic, timeZone, period.todayDate],
   );
   const categories = useMemo(() => summarizeCategories(entries), [entries]);
 
@@ -237,6 +250,7 @@ export default function AuditLogView({
             />
             High risk
           </label>
+          <AutomaticUpdatesToggle checked={showAutomatic} onChange={setShowAutomatic} />
         </div>
       </div>
 
@@ -246,7 +260,7 @@ export default function AuditLogView({
         </Banner>
       ) : auditQuery.isPending ? (
         <ActivitySkeleton rows={8} />
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 || groups.length === 0 ? (
         <ActivityEmptyPeriod
           periodPhrase={period.phrase}
           hasFilters={hasFilters}
@@ -255,6 +269,7 @@ export default function AuditLogView({
             setResourceType("");
             setTarget("");
             setHighRiskOnly(false);
+            setShowAutomatic(true);
             restart();
           }}
           previousActivity={previousActivity}
@@ -274,7 +289,7 @@ export default function AuditLogView({
             groups={groups}
             timeZone={timeZone}
             showOrganization={!orgId}
-            dayCounts={periodCounts?.counts}
+            dayCounts={showAutomatic ? periodCounts?.counts : undefined}
             onSelect={setSelectedItem}
           />
 

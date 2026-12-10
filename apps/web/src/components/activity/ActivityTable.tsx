@@ -13,27 +13,20 @@ import {
 import { MaybeHint } from "@/components/ui/hint";
 import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
-  describeAction,
   formatActivityDayDate,
-  formatActivityRowDetails,
   formatActivityTime,
   formatActivityTimestamp,
-  getAuditActorLabel,
   getAuditActorSecondaryLabel,
-  getAuditTargetLabel,
   type ActivityDayGroup,
 } from "@/lib/activity-log-utils";
-import {
-  isActivityGroup,
-  summarizeActivityGroup,
-  type ActivityGroup,
-  type ActivityListItem,
-} from "@/lib/audit/grouping";
+import { isActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
+import { describeActivityItem, isHighRiskAction } from "@/lib/audit/activity-view";
 import {
   ActivityKindIcon,
-  ActivityKindLabel,
-  ActivityRowDetailLines,
+  ActivityLineText,
+  activityActorPhrase,
   activityGroupTone,
+  activityOrganization,
   formatActivityGroupTime,
   type ActivityEntryLike,
 } from "./ActivityLogParts";
@@ -44,9 +37,9 @@ interface ActivityTableProps<T extends ActivityTableEntry> {
   /** Days of entries; a run of the same change by one person arrives as one group. */
   groups: ActivityDayGroup<ActivityListItem<T>>[];
   timeZone: string | null;
-  /** Who or what the event acted on. Off on a person's own page, where it is always them. */
-  showTarget?: boolean;
-  /** Which organization the event belongs to. Gridmaster's platform-wide view only. */
+  /** On a person's own page, where headlines leave out their name. */
+  subjectIsPage?: boolean;
+  /** Gridmaster's platform-wide view: the organization column and High risk tags. */
   showOrganization?: boolean;
   /**
    * True per-day totals for the period. A loaded page can hold fewer rows than
@@ -59,33 +52,28 @@ interface ActivityTableProps<T extends ActivityTableEntry> {
 export function ActivityTable<T extends ActivityTableEntry>({
   groups,
   timeZone,
-  showTarget = true,
+  subjectIsPage = false,
   showOrganization = false,
   dayCounts,
   onSelect,
 }: ActivityTableProps<T>) {
   const shellRef = useRef<HTMLDivElement>(null);
   useStickyAtScrollEdge(shellRef);
-  const columnCount = 3 + (showTarget ? 1 : 0) + (showOrganization ? 1 : 0) + 1;
+  const columnCount = 4 + (showOrganization ? 1 : 0);
 
   return (
     <div ref={shellRef} className="dg-activity-table-shell" data-settings-table-layout="available">
       <Table scrollable={false} className="dg-activity-table">
         <TableHeader>
           <TableRow className="dg-activity-head-row hover:bg-transparent">
-            <TableHead className="dg-activity-head--when">Time</TableHead>
+            <TableHead className="dg-activity-head--when dg-activity-wide">Time</TableHead>
             <TableHead className="w-full">Activity</TableHead>
-            <TableHead className="dg-activity-head--identity hidden md:table-cell">By</TableHead>
-            {showTarget && (
-              <TableHead className="dg-activity-head--identity hidden md:table-cell">
-                Affected
-              </TableHead>
-            )}
             {showOrganization && (
-              <TableHead className="dg-activity-head--identity hidden lg:table-cell">
+              <TableHead className="dg-activity-head--identity dg-activity-wide">
                 Organization
               </TableHead>
             )}
+            <TableHead className="dg-activity-head--identity dg-activity-wide">By</TableHead>
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>
@@ -109,27 +97,16 @@ export function ActivityTable<T extends ActivityTableEntry>({
                   </div>
                 </th>
               </tr>
-              {group.entries.map((item) =>
-                isActivityGroup(item) ? (
-                  <ActivityGroupRow
-                    key={item.id}
-                    group={item}
-                    timeZone={timeZone}
-                    showTarget={showTarget}
-                    showOrganization={showOrganization}
-                    onSelect={onSelect}
-                  />
-                ) : (
-                  <ActivityRow
-                    key={item.id}
-                    entry={item}
-                    timeZone={timeZone}
-                    showTarget={showTarget}
-                    showOrganization={showOrganization}
-                    onSelect={onSelect}
-                  />
-                ),
-              )}
+              {group.entries.map((item) => (
+                <ActivityRow
+                  key={item.id}
+                  item={item}
+                  timeZone={timeZone}
+                  subjectIsPage={subjectIsPage}
+                  showOrganization={showOrganization}
+                  onSelect={onSelect}
+                />
+              ))}
             </React.Fragment>
           ))}
         </TableBody>
@@ -179,167 +156,85 @@ function DayCount({ count }: { count: number }) {
 }
 
 function ActivityRow<T extends ActivityTableEntry>({
-  entry,
+  item,
   timeZone,
-  showTarget,
+  subjectIsPage,
   showOrganization,
   onSelect,
 }: {
-  entry: T;
+  item: ActivityListItem<T>;
   timeZone: string | null;
-  showTarget: boolean;
+  subjectIsPage: boolean;
   showOrganization: boolean;
   onSelect: (item: ActivityListItem<T>) => void;
 }) {
-  const description = describeAction(entry);
-  const rowDetails = formatActivityRowDetails(entry);
   const viewerId = useViewerUserId();
-  const actorLabel = getAuditActorLabel(entry, viewerId);
-  const targetLabel = getAuditTargetLabel(entry);
+  const view = describeActivityItem(item, { viewerId, subjectIsPage });
+  const group = isActivityGroup(item) ? item : null;
+  const entry = group ? group.members[0] : (item as T);
+  const time = group
+    ? formatActivityGroupTime(group, timeZone)
+    : formatActivityTime(entry.createdAt, timeZone);
+  const by = activityActorPhrase(entry, viewerId);
+  const byLabel = by === "By you" ? "You" : by === "Automatic" ? by : by.slice(3);
+  const highRisk =
+    showOrganization &&
+    (group ? group.members : [entry]).some((member) => isHighRiskAction(member.action));
+  const organization = activityOrganization(entry);
 
   return (
     <TableRow
       className="dg-activity-row"
+      data-activity-group={group ? "" : undefined}
+      data-automatic={view.isSystem ? "" : undefined}
       tabIndex={0}
-      aria-label={`${description}. Open details`}
-      onClick={() => onSelect(entry)}
+      aria-label={`${view.headline}. Open details`}
+      onClick={() => onSelect(item)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        onSelect(entry);
+        onSelect(item);
       }}
     >
-      <TableCell className="dg-activity-cell dg-activity-cell--when">
-        <MaybeHint content={formatActivityTimestamp(entry.createdAt, timeZone)}>
-          <span className="dg-activity-time">{formatActivityTime(entry.createdAt, timeZone)}</span>
+      <TableCell className="dg-activity-cell dg-activity-cell--when dg-activity-wide">
+        <MaybeHint
+          content={formatActivityTimestamp(group ? group.startedAt : entry.createdAt, timeZone)}
+        >
+          <span className="dg-activity-time">{time}</span>
         </MaybeHint>
       </TableCell>
 
       <TableCell className="dg-activity-cell whitespace-normal">
         <div className="dg-activity-main">
-          <ActivityKindIcon action={entry.action} />
+          <ActivityKindIcon
+            action={entry.action}
+            tone={group ? activityGroupTone(group) : undefined}
+          />
           <div className="min-w-0">
-            <ActivityKindLabel action={entry.action} />
-            <div className="dg-activity-description">{description}</div>
-            <ActivityRowDetailLines {...rowDetails} />
-            <div className="dg-activity-context md:hidden">
-              By {actorLabel === "You" ? "you" : actorLabel}
-              {showTarget ? ` · Affected: ${targetLabel}` : ""}
+            <div className="dg-activity-description">
+              {view.headline}
+              {highRisk ? <span className="dg-activity-risk">High risk</span> : null}
+            </div>
+            <ActivityLineText line={view.line} />
+            <div className="dg-activity-narrow-meta">
+              {[showOrganization ? organization : null, time, byLabel].filter(Boolean).join(" · ")}
             </div>
           </div>
         </div>
       </TableCell>
 
-      <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
+      {showOrganization && (
+        <TableCell className="dg-activity-cell dg-activity-cell--identity dg-activity-wide">
+          <ActivityIdentity primary={organization} />
+        </TableCell>
+      )}
+
+      <TableCell className="dg-activity-cell dg-activity-cell--identity dg-activity-wide">
         <ActivityIdentity
-          primary={actorLabel}
+          primary={byLabel}
           secondary={getAuditActorSecondaryLabel(entry, viewerId)}
         />
       </TableCell>
-
-      {showTarget && (
-        <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
-          <ActivityIdentity
-            primary={targetLabel}
-            secondary={entry.targetLabel ? entry.targetEmail : null}
-          />
-        </TableCell>
-      )}
-
-      {showOrganization && (
-        <TableCell className="dg-activity-cell dg-activity-cell--identity hidden lg:table-cell">
-          <ActivityIdentity
-            primary={entry.orgName ?? (entry.orgId ? "Unknown organization" : "Platform-wide")}
-          />
-        </TableCell>
-      )}
-
-      <TableCell className="dg-activity-cell dg-activity-cell--chevron">
-        <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function ActivityGroupRow<T extends ActivityTableEntry>({
-  group,
-  timeZone,
-  showTarget,
-  showOrganization,
-  onSelect,
-}: {
-  group: ActivityGroup<T>;
-  timeZone: string | null;
-  showTarget: boolean;
-  showOrganization: boolean;
-  onSelect: (item: ActivityListItem<T>) => void;
-}) {
-  const summary = summarizeActivityGroup(group, describeAction);
-  const newest = group.members[0];
-  const viewerId = useViewerUserId();
-  const actorLabel = getAuditActorLabel(newest, viewerId);
-  const tone = activityGroupTone(group);
-
-  return (
-    <TableRow
-      className="dg-activity-row"
-      data-activity-group=""
-      tabIndex={0}
-      aria-label={`${summary.headline}, ${summary.counts.join(", ")}. Open details`}
-      onClick={() => onSelect(group)}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        onSelect(group);
-      }}
-    >
-      <TableCell className="dg-activity-cell dg-activity-cell--when">
-        <MaybeHint content={formatActivityTimestamp(group.startedAt, timeZone)}>
-          <span className="dg-activity-time">{formatActivityGroupTime(group, timeZone)}</span>
-        </MaybeHint>
-      </TableCell>
-
-      <TableCell className="dg-activity-cell whitespace-normal">
-        <div className="dg-activity-main">
-          <ActivityKindIcon action={newest.action} tone={tone} />
-          <div className="min-w-0">
-            <ActivityKindLabel action={newest.action} tone={tone} />
-            <div className="dg-activity-description">{summary.headline}</div>
-            <div className="dg-activity-group-counts">
-              {summary.counts.map((count) => (
-                <span key={count} className="dg-activity-group-count">
-                  {count}
-                </span>
-              ))}
-            </div>
-            <div className="dg-activity-context md:hidden">
-              By {actorLabel === "You" ? "you" : actorLabel}
-              {showTarget ? ` · Affected: ${summary.affected}` : ""}
-            </div>
-          </div>
-        </div>
-      </TableCell>
-
-      <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
-        <ActivityIdentity
-          primary={actorLabel}
-          secondary={getAuditActorSecondaryLabel(newest, viewerId)}
-        />
-      </TableCell>
-
-      {showTarget && (
-        <TableCell className="dg-activity-cell dg-activity-cell--identity hidden md:table-cell">
-          <ActivityIdentity primary={summary.affected} />
-        </TableCell>
-      )}
-
-      {showOrganization && (
-        <TableCell className="dg-activity-cell dg-activity-cell--identity hidden lg:table-cell">
-          <ActivityIdentity
-            primary={newest.orgName ?? (newest.orgId ? "Unknown organization" : "Platform-wide")}
-          />
-        </TableCell>
-      )}
 
       <TableCell className="dg-activity-cell dg-activity-cell--chevron">
         <ChevronRight size={14} strokeWidth={2.5} aria-hidden />

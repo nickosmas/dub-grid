@@ -58,7 +58,7 @@ export function seesEveryRequestResult(permissions: MobileAuthContext["permissio
  * filter here: they have no entry for a result to ride on.
  */
 export async function fetchMobileRequestResults(
-  auth: Pick<MobileAuthContext, "serviceClient" | "currentOrg" | "permissions">,
+  auth: Pick<MobileAuthContext, "serviceClient" | "currentOrg" | "permissions" | "user">,
   employeeId: string | null,
   range: { startDate: string; endDate: string },
 ): Promise<MobileRequestStories> {
@@ -68,6 +68,7 @@ export async function fetchMobileRequestResults(
       orgId: auth.currentOrg.id,
       employeeId,
       showApprover: scheduleViewerVisibility(auth.permissions, auth.currentOrg).showPublisher,
+      viewerUserId: auth.user.id,
     },
     range,
   );
