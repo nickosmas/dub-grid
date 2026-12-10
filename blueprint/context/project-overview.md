@@ -367,6 +367,12 @@ one it names.
   as a bar across the whole day; a regular day off isn't listed. The line
   above the table counts open shifts, requests waiting and changes not
   published (owner, 2026-12-06). Design: board B4.
+- Day's table has no scroll bars of its own; the page scrolls, as with the
+  week grid, and the hours pin under the toolbar. The red time sits on the
+  hours' line, over any it meets, and an hour whose digits it covers hides.
+  When it covers the next even hour, the hours after it turn odd, still two
+  apart, until an even one fits; with no hour left after it, 12 AM marks the
+  end (owner, 2026-12-09). Design: "Day view hour markers" canvas.
 - Day is read only, except that schedulers add open shifts (shift, job, how
   many up to 10) to the draft, published with the period (item 64b). An
   added open shift means the day needs that many more in the area: it shows
