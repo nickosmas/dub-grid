@@ -41,7 +41,7 @@ function MarkedText({ parts, tone }: { parts: ShiftChangeTextPart[]; tone: SideT
               "rounded-[4px] px-1 font-semibold",
               tone === "before"
                 ? "bg-bg-secondary text-text-primary"
-                : "bg-brand-bg text-accent-text",
+                : "bg-[var(--dg-color-change-after-bg)] text-[var(--dg-color-change-after-text)]",
             )}
           >
             {run.text}
@@ -237,7 +237,7 @@ export function ShiftChangeCard({
   className,
 }: {
   change: ShiftChange;
-  layout?: "wide" | "stacked";
+  layout?: "wide" | "stacked" | "responsive";
   showDayBar?: boolean;
   className?: string;
 }) {
@@ -267,7 +267,11 @@ export function ShiftChangeCard({
     <div
       className={cn(
         "grid overflow-hidden rounded-[10px] border border-border-light bg-surface",
-        layout === "wide" ? "grid-cols-2" : "grid-cols-1",
+        layout === "wide"
+          ? "grid-cols-2"
+          : layout === "responsive"
+            ? "grid-cols-1 sm:grid-cols-2"
+            : "grid-cols-1",
         className,
       )}
     >
@@ -283,7 +287,11 @@ export function ShiftChangeCard({
       <div
         className={cn(
           "px-3.5 py-3",
-          layout === "wide" ? "border-l border-border-light" : "border-t border-border-light",
+          layout === "wide"
+            ? "border-l border-border-light"
+            : layout === "responsive"
+              ? "border-t border-border-light sm:border-t-0 sm:border-l"
+              : "border-t border-border-light",
         )}
       >
         <SideBlock

@@ -62,6 +62,7 @@ export async function GET(req: NextRequest) {
         employeeId,
         showApprover: auth.scheduleVisibility.showPublisher,
         hiddenEmployeeIds: [...hiddenEmployeeIds],
+        viewerUserId: auth.actor.id,
       },
       { startDate: parsed.data.startDate, endDate: parsed.data.endDate },
     );

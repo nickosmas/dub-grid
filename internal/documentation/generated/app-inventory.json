@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:1c563123d294256c7dffcb392f8745814d56e51f3914bb4df4960785dc31e49b",
+  "sourceDigest": "sha256:5eca01b7cc0680ffa148adea4a3e6c5d1303f61dfc6298e73fe5b5bf87dd4035",
   "webRoutes": [
     {
       "id": "web:/",
@@ -5764,6 +5764,16 @@
       "source": {
         "path": "supabase/migrations/167_smaller_data_costs.sql"
       }
+    },
+    {
+      "id": "migration:168_atomic_settings_saves.sql",
+      "version": "168",
+      "name": "atomic_settings_saves",
+      "file": "168_atomic_settings_saves.sql",
+      "sha256": "e5b8320915948057a4f8f9eacdaad0d5f07b08c54cb0441f41f04e15ce7bebe3",
+      "source": {
+        "path": "supabase/migrations/168_atomic_settings_saves.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -7063,6 +7073,24 @@
       ],
       "usages": [],
       "exampleFiles": []
+    },
+    {
+      "id": "env:MOBILE_MIN_APP_VERSION",
+      "name": "MOBILE_MIN_APP_VERSION",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
     },
     {
       "id": "env:NEXT_DIST_DIR",

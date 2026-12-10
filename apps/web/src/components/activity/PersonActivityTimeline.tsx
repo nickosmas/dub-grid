@@ -20,7 +20,10 @@ import { ActivityItemDialog } from "@/components/activity/ActivityLogParts";
 import { groupActivityEntries, type ActivityListItem } from "@/lib/audit/grouping";
 import { ActivityTable } from "@/components/activity/ActivityTable";
 import { ActivitySkeleton } from "@/components/activity/ActivitySkeleton";
-import { ActivityPeriodStats } from "@/components/activity/ActivityPeriodStats";
+import {
+  ActivityPeriodStats,
+  AutomaticUpdatesToggle,
+} from "@/components/activity/ActivityPeriodStats";
 import { ActivityEmptyPeriod } from "@/components/activity/ActivityEmptyPeriod";
 import { PeriodNavigator } from "@/components/activity/PeriodNavigator";
 import { useActivityPeriod } from "@/components/activity/useActivityPeriod";
@@ -68,6 +71,7 @@ export function PersonActivityTimeline({
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [organizationFilter, setOrganizationFilter] = useState("all");
+  const [showAutomatic, setShowAutomatic] = useState(true);
 
   const categoryOptions = useMemo(
     () =>
@@ -105,16 +109,20 @@ export function PersonActivityTimeline({
   );
 
   const hasFilters =
-    categoryFilter !== "all" || organizationFilter !== "all" || searchQuery.trim().length > 0;
+    categoryFilter !== "all" ||
+    organizationFilter !== "all" ||
+    searchQuery.trim().length > 0 ||
+    !showAutomatic;
   const visible = useMemo(
     () =>
       inPeriod.filter(
         (entry) =>
           matchesCategory(entry.action, categoryFilter) &&
           (organizationFilter === "all" || (entry.orgId ?? "none") === organizationFilter) &&
-          matchesActivitySearch(entry, searchQuery),
+          matchesActivitySearch(entry, searchQuery) &&
+          (showAutomatic || entry.actorId !== null),
       ),
-    [inPeriod, categoryFilter, organizationFilter, searchQuery],
+    [inPeriod, categoryFilter, organizationFilter, searchQuery, showAutomatic],
   );
 
   const groups = useMemo(
@@ -213,6 +221,7 @@ export function PersonActivityTimeline({
                   letterSpacing="normal"
                 />
               ) : null}
+              <AutomaticUpdatesToggle checked={showAutomatic} onChange={setShowAutomatic} />
             </div>
           ) : null}
         </div>
@@ -226,6 +235,7 @@ export function PersonActivityTimeline({
             setSearchQuery("");
             setCategoryFilter("all");
             setOrganizationFilter("all");
+            setShowAutomatic(true);
           }}
           previousActivity={nearestActivity}
           description={entries.length === 0 && !hasFilters ? emptyDescription : undefined}
@@ -243,7 +253,7 @@ export function PersonActivityTimeline({
           <ActivityTable
             groups={groups}
             timeZone={timeZone}
-            showTarget={false}
+            subjectIsPage
             showOrganization={Boolean(organizations)}
             onSelect={setSelectedItem}
           />
@@ -254,6 +264,8 @@ export function PersonActivityTimeline({
         <ActivityItemDialog
           item={selectedItem}
           timeZone={timeZone}
+          showOrganization={Boolean(organizations)}
+          subjectIsPage
           onClose={() => setSelectedItem(null)}
         />
       ) : null}

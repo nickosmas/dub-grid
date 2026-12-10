@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DepartedShift, ShiftRequestResult } from "@dubgrid/contracts";
+import type { ShiftRequestApproval } from "@dubgrid/domain";
 import { orgDb } from "@/lib/db/org-db";
 
 export interface ShiftRequestResultsViewer {
@@ -10,6 +11,12 @@ export interface ShiftRequestResultsViewer {
   showApprover: boolean;
   /** People this viewer must not be shown (internal accounts). */
   hiddenEmployeeIds?: readonly string[];
+  /** The reader's own account, so their approvals read "by you". */
+  viewerUserId?: string | null;
+}
+
+interface EmbeddedPerson {
+  user_id: string | null;
 }
 
 interface EmbeddedRequest {
@@ -17,6 +24,8 @@ interface EmbeddedRequest {
   requester_emp_id: string;
   target_emp_id: string | null;
   parent_request_id: string | null;
+  requester?: EmbeddedPerson | EmbeddedPerson[] | null;
+  target?: EmbeddedPerson | EmbeddedPerson[] | null;
 }
 
 interface EmbeddedRequestChange {
@@ -47,6 +56,22 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 }
 
 /**
+ * An approver who was party to the request settled it on asking
+ * (`auto_approve_shift_request`), so it reads as automatic; otherwise the
+ * reader's own approval reads "by you".
+ */
+export function approvalOf(
+  approvedBy: string | null,
+  request: EmbeddedRequest,
+  viewerUserId: string | null | undefined,
+): ShiftRequestApproval | null {
+  if (!approvedBy) return null;
+  const parties = [one(request.requester)?.user_id, one(request.target)?.user_id];
+  if (parties.includes(approvedBy)) return "automatic";
+  return viewerUserId && approvedBy === viewerUserId ? "you" : null;
+}
+
+/**
  * The newest approval to touch each shift. Both sides of one approval share
  * its time, so the side that took the shift wins over the side that gave it.
  */
@@ -70,7 +95,8 @@ function newestPerShift(rows: readonly RequestShiftChangeRow[]) {
 }
 
 interface PendingResult {
-  result: Omit<ShiftRequestResult, "otherEmployeeName" | "approvedByName">;
+  result: Omit<ShiftRequestResult, "otherEmployeeName" | "approvedByName" | "approval">;
+  approval: ShiftRequestApproval | null;
   otherEmployeeId: string | null;
   approvedBy: string | null;
 }
@@ -82,7 +108,7 @@ interface PendingResult {
  */
 export function selectShiftRequestResults(
   rows: readonly RequestShiftChangeRow[],
-  viewer: Pick<ShiftRequestResultsViewer, "employeeId" | "hiddenEmployeeIds">,
+  viewer: Pick<ShiftRequestResultsViewer, "employeeId" | "hiddenEmployeeIds" | "viewerUserId">,
 ): PendingResult[] {
   const hidden = new Set(viewer.hiddenEmployeeIds ?? []);
   const pending: PendingResult[] = [];
@@ -111,6 +137,7 @@ export function selectShiftRequestResults(
       },
       otherEmployeeId: otherId && !hidden.has(otherId) ? otherId : null,
       approvedBy: change.approved_by,
+      approval: approvalOf(change.approved_by, request, viewer.viewerUserId),
     });
   }
   return pending.sort(
@@ -121,9 +148,10 @@ export function selectShiftRequestResults(
 }
 
 interface PendingDeparted {
-  departed: Omit<DepartedShift, "otherEmployeeName" | "approvedByName">;
+  departed: Omit<DepartedShift, "otherEmployeeName" | "approvedByName" | "approval">;
   requestChangeId: number;
   approvedBy: string | null;
+  approval: ShiftRequestApproval | null;
 }
 
 /**
@@ -133,7 +161,7 @@ interface PendingDeparted {
  */
 export function selectDepartedShifts(
   rows: readonly RequestShiftChangeRow[],
-  viewer: Pick<ShiftRequestResultsViewer, "employeeId" | "hiddenEmployeeIds">,
+  viewer: Pick<ShiftRequestResultsViewer, "employeeId" | "hiddenEmployeeIds" | "viewerUserId">,
 ): PendingDeparted[] {
   const hidden = new Set(viewer.hiddenEmployeeIds ?? []);
   const newest = new Map<string, { row: RequestShiftChangeRow; change: EmbeddedRequestChange }>();
@@ -177,6 +205,7 @@ export function selectDepartedShifts(
       },
       requestChangeId: row.request_change_id,
       approvedBy: change.approved_by,
+      approval: approvalOf(change.approved_by, request, viewer.viewerUserId),
     });
   }
   return pending.sort(
@@ -241,7 +270,7 @@ async function loadRequestShiftRows(
   let query = orgDb(serviceClient, viewer.orgId)
     .query("schedule_shift_changes", (rows) =>
       rows.select(
-        "shift_key, emp_id, date, request_role, request_change_id, from_item, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id))",
+        "shift_key, emp_id, date, request_role, request_change_id, from_item, request_change:shift_request_changes!schedule_shift_changes_request_change_id_fkey(approved_at, approved_by, shift_requests!shift_request_changes_shift_request_id_fkey(type, requester_emp_id, target_emp_id, parent_request_id, requester:employees!shift_requests_requester_emp_id_fkey(user_id), target:employees!shift_requests_target_emp_id_fkey(user_id)))",
       ),
     )
     .eq("item", "shift")
@@ -288,6 +317,7 @@ async function resultsFromRows(
       : null,
     approvedByName:
       viewer.showApprover && item.approvedBy ? (names.profiles.get(item.approvedBy) ?? null) : null,
+    approval: item.approval,
   }));
 }
 
@@ -351,6 +381,7 @@ export async function fetchShiftRequestStories(
         viewer.showApprover && item.approvedBy
           ? (names.profiles.get(item.approvedBy) ?? null)
           : null,
+      approval: item.approval,
     };
   });
   return { results, departed };

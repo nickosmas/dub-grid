@@ -13,73 +13,53 @@ const entry: FullAuditLogEntry = {
   actorId: "actor-1",
   actorEmail: "nickosmas@outlook.com",
   actorName: "Nic Kosmas",
-  action: "shift.updated",
-  resourceType: "shift",
-  resourceId: "employee-1:2026-09-05",
-  targetLabel: "Shift",
+  action: "org.updated",
+  resourceType: "organization",
+  resourceId: "org-1",
+  targetLabel: "Calm Haven",
   targetEmail: null,
   details: {
-    input: {
-      kind: "worked",
-      segments: [],
-    },
+    changes: [{ field: "showShiftDetailHoverCards", label: "Hover cards", from: false, to: true }],
   },
   createdAt: "2026-09-02T10:21:00.000Z",
 };
 
 describe("ActivityDetailsDialog", () => {
-  it("uses a compact hierarchy and separates primary identity from supporting email", () => {
+  it("leads with the headline and one meta line, with no By or Affected boxes", () => {
     render(<ActivityDetailsDialog entry={entry} onClose={vi.fn()} />);
 
     const dialog = screen.getByRole("dialog", { name: "Activity details" });
     expect(dialog).toHaveClass("dg-activity-details-modal");
-
-    // The header leads with the event: its kind, then the headline, then when.
-    const headline = within(dialog).getByRole("heading", {
-      level: 2,
-      name: "Changed a shift on Sep 5, 2026",
-    });
+    const headline = within(dialog).getByRole("heading", { level: 2 });
     expect(headline).toHaveClass("dg-activity-details-headline");
-    const kind = within(dialog).getByText("Schedule");
-    expect(kind).toHaveClass("dg-activity-kind");
-    expect(kind.parentElement).toHaveClass("dg-activity-details-titles");
-
-    expect(within(dialog).getByText("Nic Kosmas")).toHaveClass(
-      "dg-activity-details-identity-primary",
+    expect(within(dialog).getByText(/Sep 2, 2026, 10:21 AM UTC · By Nic Kosmas/)).toHaveClass(
+      "dg-activity-details-meta",
     );
-    expect(within(dialog).getByText("nickosmas@outlook.com")).toHaveClass(
-      "dg-activity-details-identity-secondary",
-    );
-    expect(
-      within(dialog).queryByText("Nic Kosmas (nickosmas@outlook.com)"),
-    ).not.toBeInTheDocument();
-
-    expect(within(dialog).getByText("Affected")).toBeInTheDocument();
-    // The header already names the kind, so no row repeats it.
-    expect(within(dialog).queryByText("Kind of change")).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("region", { name: "What changed" })).toHaveClass(
-      "dg-activity-details-changes",
-    );
-    expect(within(dialog).getByText("Working")).toHaveClass("dg-activity-details-value");
+    expect(within(dialog).queryByText("Affected")).toBeNull();
+    expect(within(dialog).queryByText("No additional details were recorded")).toBeNull();
   });
 
-  it("binds the hierarchy to shared type roles and keeps narrow layouts readable", () => {
-    const css =
-      readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8") +
-      readFileSync(path.resolve(__dirname, "../../../app/app-ui.css"), "utf8");
+  it("reads a setting as a Setting | Before | After table named by its section", () => {
+    render(<ActivityDetailsDialog entry={entry} onClose={vi.fn()} />);
 
-    expect(css).toMatch(/\.dg-activity-details-heading\s*\{[\s\S]*?align-items:\s*flex-start;/);
-    expect(css).toMatch(
-      /\.dg-activity-details-headline\s*\{[\s\S]*?font-size:\s*var\(--dg-fs-heading\);/,
+    const table = screen.getByRole("table");
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent);
+    expect(headers[0]).toBe("Settings › Schedule Display");
+    expect(headers.slice(1)).toEqual(["Before", "After"]);
+    expect(within(table).getByText("On").tagName).toBe("MARK");
+  });
+
+  it("keeps the popup in one scroll, with no inner list height", () => {
+    const css = readFileSync(path.resolve(__dirname, "../../../app/app-ui.css"), "utf8");
+    const popup = css.slice(
+      css.indexOf(".dg-activity-details {"),
+      css.indexOf(".dg-activity-toolbar {"),
     );
+    expect(popup).not.toMatch(/max-height/);
     expect(css).toMatch(
-      /\.dg-activity-details-label\s*\{[\s\S]*?font-weight:\s*var\(--dg-type-field-title-weight\);/,
-    );
-    expect(css).toMatch(
-      /\.dg-activity-details-value\s*\{[\s\S]*?font-weight:\s*var\(--dg-type-body-weight\);/,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 480px\)\s*\{[\s\S]*?\.dg-activity-details-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/,
+      /\.dg-activity-details-modal \.dg-scroll-overflow-cue\s*\{\s*display:\s*none;/,
     );
   });
 });

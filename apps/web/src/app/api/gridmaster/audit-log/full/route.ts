@@ -7,6 +7,8 @@ import { authorizeAuditLogRead } from "@/lib/audit/authorize";
 import { fetchFilteredAuditRows } from "@/lib/audit/server-query";
 import { enrichAuditRows } from "@/lib/audit/enrich";
 import { withShiftChanges } from "@/lib/audit/shift-changes";
+import { fetchNoteTypeNames } from "@/lib/audit/note-names";
+import { withPublishDays } from "@/lib/audit/publish-days";
 import { fetchShiftChangeResolvers } from "@/app/api/shared/schedule";
 import { collectGroupedPage } from "@/lib/audit/grouped-page";
 import { groupActivityEntries } from "@/lib/audit/grouping";
@@ -95,9 +97,15 @@ export async function GET(req: NextRequest) {
           { offset: filters.offset ?? 0, limit: filters.limit ?? 50 },
         )
       : { rows: await fetchFilteredAuditRows(reader.serviceClient, filters), nextOffset: null };
-    const entries = await withShiftChanges(
-      await enrichAuditRows(reader.serviceClient, page.rows),
-      (orgId) => fetchShiftChangeResolvers(reader.serviceClient, orgId),
+    const loadResolvers = (orgId: string) => fetchShiftChangeResolvers(reader.serviceClient, orgId);
+    const entries = await withPublishDays(
+      reader.serviceClient,
+      await withShiftChanges(
+        await enrichAuditRows(reader.serviceClient, page.rows),
+        loadResolvers,
+        (orgId) => fetchNoteTypeNames(reader.serviceClient, orgId),
+      ),
+      loadResolvers,
     );
 
     if (group) {

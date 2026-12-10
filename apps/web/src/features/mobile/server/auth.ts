@@ -7,6 +7,12 @@ import {
   resolveVerifiedTotpFactorPresence,
 } from "@dubgrid/authz";
 import { API_ERRORS } from "@dubgrid/client-errors";
+import {
+  isMobileAppVersionBelow,
+  MOBILE_APP_VERSION_HEADER,
+  MOBILE_UPDATE_REQUIRED_CODE,
+} from "@dubgrid/contracts";
+import { serverEnv } from "@/lib/env.server";
 import type { Organization } from "@dubgrid/domain";
 import {
   fetchHiddenInternalUserIds,
@@ -114,6 +120,23 @@ async function resolveMobileRequestAuth(
       response: NextResponse.json(
         { error: "DubGrid is unavailable right now. Try again in a moment." },
         { status: 503 },
+      ),
+    };
+  }
+
+  if (
+    isMobileAppVersionBelow(
+      req.headers.get(MOBILE_APP_VERSION_HEADER),
+      serverEnv?.MOBILE_MIN_APP_VERSION,
+    )
+  ) {
+    return {
+      response: NextResponse.json(
+        {
+          error: "This version of the app is no longer supported. Update it to keep going.",
+          code: MOBILE_UPDATE_REQUIRED_CODE,
+        },
+        { status: 426 },
       ),
     };
   }

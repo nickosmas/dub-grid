@@ -165,9 +165,15 @@
   `auth.uid()` and `check_admin_permission('<permission>')` as
   `(SELECT ...)`, so Postgres runs them once per query rather than once per
   row (F-141, migration 151); a live-database test fails on a bare call
-- RLS is the real security boundary; JWT verification failures for
-  non-Gridmaster users must fall back to unverified decode rather than
-  block login (RLS still protects the data either way)
+- RLS guards every query made with the caller's own token. Route Handlers
+  mostly use the service-role client, which bypasses RLS, so there the
+  boundary is the route's own checks: `requireOrgPermissions` (or the
+  matching guard) first, then every tenant query through
+  `orgDb(serviceClient, orgId)`, which the `design/no-raw-tenant-query` and
+  `no-unscoped-tenant-write` lint rules enforce. JWT verification failures
+  for non-Gridmaster users in the request proxy must fall back to
+  unverified decode rather than block login: the proxy is a first filter,
+  and Route Handlers verify the token themselves
 - Scope every user-owned query by the authenticated user and the
   effective (sandbox-aware) `orgId` - never trust a client-supplied org id
 
