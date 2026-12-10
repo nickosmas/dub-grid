@@ -63,6 +63,10 @@ const NAME_COLUMN = "var(--dg-day-name-column)";
 const COLUMN_GAP = 16;
 const SIDE_PADDING = 20;
 const HOUR_ROW = 38;
+/** Today's hour row is taller: the now time sits under the hours, so it never covers one. */
+const HOUR_ROW_TODAY = 48;
+const HOUR_LABEL_CENTER_TODAY = 14;
+const NOW_LABEL_CENTER = 35;
 /** On a short screen the chart stays this tall and the page scrolls instead. */
 const MIN_CHART_HEIGHT = 450;
 /** The chart's bottom padding: with only this left to scroll, nothing is hidden. */
@@ -84,8 +88,6 @@ const PINNED_NAME_COLUMN: CSSProperties = {
   paddingRight: COLUMN_GAP,
   background: "var(--dg-color-surface)",
 };
-/** An hour label this close to now gives way to the now label, on either side. */
-const NOW_LABEL_CLEARANCE = 75;
 /** The now line and its label: a plain vibrant red, not the darker danger text. */
 const NOW_RED = "var(--dg-color-danger)";
 /** An absence all day spans midnight to midnight, not into the next morning. */
@@ -500,9 +502,8 @@ function DayTimelineChart({
   }
 
   const { axisEnd, nowMinute } = model;
-  const ticks = dayTimelineTicks(dateKey, axisEnd).filter(
-    (tick) => nowMinute == null || Math.abs(tick.minute - nowMinute) >= NOW_LABEL_CLEARANCE,
-  );
+  const ticks = dayTimelineTicks(dateKey, axisEnd);
+  const hourRow = nowMinute != null ? HOUR_ROW_TODAY : HOUR_ROW;
   const lastArea = model.areas.at(-1);
   const lastOf = (groupKey: string, rowKeys: string[]) =>
     folded.has(groupKey) ? groupKey : (rowKeys.at(-1) ?? groupKey);
@@ -594,7 +595,7 @@ function DayTimelineChart({
           >
             <div
               style={{
-                ...rowGrid(HOUR_ROW),
+                ...rowGrid(hourRow),
                 alignItems: "end",
                 position: "sticky",
                 top: 0,
@@ -610,7 +611,7 @@ function DayTimelineChart({
                     className="dg-tabular-nums"
                     style={{
                       position: "absolute",
-                      top: "50%",
+                      top: nowMinute != null ? HOUR_LABEL_CENTER_TODAY : "50%",
                       left: pct(tick.minute, axisEnd),
                       transform: tick.minute === 0 ? "translateY(-50%)" : "translate(-50%, -50%)",
                       fontSize: "var(--dg-fs-micro)",
@@ -628,7 +629,7 @@ function DayTimelineChart({
                       position: "absolute",
                       // From under the label through the hour row's border, to meet
                       // the line below it.
-                      top: "50%",
+                      top: NOW_LABEL_CENTER,
                       bottom: -1,
                       left: pct(nowMinute, axisEnd),
                       width: 2,
@@ -642,7 +643,7 @@ function DayTimelineChart({
                     className="dg-tabular-nums"
                     style={{
                       position: "absolute",
-                      top: "50%",
+                      top: NOW_LABEL_CENTER,
                       left: pct(nowMinute, axisEnd),
                       transform: "translate(-50%, -50%)",
                       width: "max-content",
@@ -847,7 +848,7 @@ function DayTimelineChart({
                 aria-hidden
                 style={{
                   position: "absolute",
-                  top: HOUR_ROW,
+                  top: hourRow,
                   bottom: 0,
                   left: TRACK_INSET,
                   right: SIDE_PADDING,
