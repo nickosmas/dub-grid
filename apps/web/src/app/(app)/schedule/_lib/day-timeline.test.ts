@@ -275,13 +275,13 @@ describe("buildDayTimeline", () => {
     expect(
       split.rows.map((row) => [
         row.bars[0].label,
-        row.bars[0].needed,
+        row.name,
         row.bars[0].draft,
         row.removable !== null,
       ]),
     ).toEqual([
-      ["Open Day shift", "1 needed", null, false],
-      ["Open Day shift · Not published", "2 needed", "new", true],
+      ["Open Day shift", "1 staff needed", null, false],
+      ["Open Day shift · Not published", "2 staff needed", "new", true],
     ]);
     expect(split.rows[1].removable).toEqual({
       focusAreaId: NURSING,
@@ -293,9 +293,9 @@ describe("buildDayTimeline", () => {
     const published = buildDayTimeline(
       input({}, { openShifts: [{ ...openShift, added: { unpublished: 0, removable: 1 } }] }),
     );
-    expect(
-      published.areas[0].rows.map((row) => [row.bars[0].needed, row.removable != null]),
-    ).toEqual([["3 needed", true]]);
+    expect(published.areas[0].rows.map((row) => [row.name, row.removable != null])).toEqual([
+      ["3 staff needed", true],
+    ]);
     expect(published.openShiftCount).toBe(3);
 
     // A shift named "... Shift" isn't called a shift twice.

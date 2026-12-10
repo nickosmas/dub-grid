@@ -264,18 +264,9 @@ function BarContent({ bar }: { bar: DayTimelineBar }) {
   return (
     <>
       {bar.fold ? <RequestCornerFold waitingOn={bar.fold} label={bar.title} /> : null}
-      <span
-        style={{
-          // A narrow open shift shortens its name before it loses how many it needs.
-          ...(bar.needed
-            ? { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }
-            : { flex: "none" }),
-          textDecoration: removed ? "line-through" : undefined,
-        }}
-      >
+      <span style={{ flex: "none", textDecoration: removed ? "line-through" : undefined }}>
         {bar.label}
       </span>
-      {bar.needed ? <span style={{ flex: "none", marginLeft: -2 }}>· {bar.needed}</span> : null}
       {bar.tags.map((tag, index) => (
         <Tag key={`${tag.kind}:${tag.text}:${index}`} tag={tag} removed={removed} />
       ))}
@@ -308,13 +299,6 @@ function Avatar({ look }: { look: PersonAvatarLook | null }) {
       {look ? look.initials : <User size={14} strokeWidth={2} />}
     </span>
   );
-}
-
-/** On a phone the bar starts off screen, so an open shift's count goes in its name. */
-function compactRowName(row: DayTimelineRow): string {
-  const count = Number.parseInt(row.bars[0]?.needed ?? "", 10);
-  if (!count) return row.name;
-  return count === 1 ? "1 open shift" : `${count} open shifts`;
 }
 
 function NameCell({
@@ -542,7 +526,7 @@ function DayTimelineChart({
           type="button"
           className="dg-btn dg-btn-ghost dg-btn-sm"
           style={{ color: "var(--dg-color-brand)", paddingInline: compact ? 0 : undefined }}
-          aria-label={`Claim, ${[row.bars[0]?.label ?? row.name, row.bars[0]?.needed].filter(Boolean).join(" · ")}`}
+          aria-label={`Claim, ${[row.bars[0]?.label, row.name].filter(Boolean).join(", ")}`}
           onClick={() => onClaimOpenShift(claimable)}
         >
           Claim
@@ -587,7 +571,7 @@ function DayTimelineChart({
   ].filter(Boolean);
   const callouts = [
     {
-      text: counted(model.openShiftCount, "open shift", "open shifts"),
+      text: counted(model.openShiftCount, "staff needed", "staff needed"),
       color: "var(--dg-color-status-warning-text)",
     },
     {
@@ -747,7 +731,7 @@ function DayTimelineChart({
                             )}
                           >
                             <NameCell
-                              name={compact ? compactRowName(row) : row.name}
+                              name={row.name}
                               isYou={row.isYou}
                               certification={row.certification}
                               avatar={row.personId ? avatarFor(row.personId) : null}

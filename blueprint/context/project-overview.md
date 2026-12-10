@@ -365,7 +365,7 @@ one it names.
   an unpublished change (New, Changed from, Removed). An Absent group lists
   who is off all day and why (an absence, or Away with the return date), each
   as a bar across the whole day; a regular day off isn't listed. The line
-  above the table counts open shifts, requests waiting and changes not
+  above the table counts staff needed, requests waiting and changes not
   published (owner, 2026-12-06). Design: board B4.
 - Day's table has no scroll bars of its own; the page scrolls, as with the
   week grid, and the hours pin under the toolbar. The red time sits on the
@@ -386,10 +386,11 @@ one it names.
   board B3.
 - Add open shift is the last row of each area, under its people. An open
   shift always says how many people it needs, 1 included, here and
-  everywhere else; its bar names its shift and the job picked, even a job
+  everywhere else. In Day its row is named for it ("2 staff needed"), as is
+  the line above the table; its bar names its shift and the job picked, even a job
   hidden on the grid, and its circle holds a person outline, never
   a plus that reads as a button (owner, 2026-12-10). Design: "Day view Add
-  open shift" canvas.
+  open shift" canvas, and "Day view staff needed".
 
 ### Work limits (item 60)
 

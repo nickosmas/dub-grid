@@ -203,8 +203,6 @@ export interface DayTimelineBar {
   /** On today, already over. */
   past: boolean;
   label: string;
-  /** "2 needed" on an open shift, kept whole when its label is cut short. */
-  needed?: string;
   title: string;
   hover: DayTimelineHover;
   tags: DayTimelineTag[];
@@ -673,7 +671,7 @@ function openShiftRow(
     },
     input,
   );
-  const needed = `${part.needed} needed`;
+  const needed = `${part.needed} staff needed`;
   const calledOff = openShift.calledOffBy ? `${openShift.calledOffBy} called off` : null;
   const notPublished = part.unpublished ? "Not published" : null;
   const bars = timed.map((segment) => {
@@ -697,7 +695,6 @@ function openShiftRow(
       clippedStart: false,
       past: isPast(segment.end, input.nowMinute),
       label,
-      needed,
       title: [openShiftTitle(segment.shiftName), jobName, range, needed, calledOff, notPublished]
         .filter(Boolean)
         .join(" · "),
@@ -727,7 +724,7 @@ function openShiftRow(
     key: `open:${openShift.id}${part.unpublished ? ":draft" : ""}`,
     kind: "open",
     personId: null,
-    name: "Open shift",
+    name: needed,
     certification: "",
     isYou: false,
     onDuty: false,
