@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DayTimelineOpenShift } from "./day-timeline";
 import {
   buildDayTimeline,
+  dayTimelineShownHours,
   dayTimelineTicks,
   nowLabelCoversDigits,
   type DayTimelineCell,
@@ -308,12 +309,64 @@ describe("buildDayTimeline", () => {
 });
 
 describe("dayTimelineTicks", () => {
-  it("marks every two hours and names the next day at its midnight", () => {
+  const labelAt = (axisEnd: number, minute: number) =>
+    dayTimelineTicks("2026-12-06", axisEnd).find((tick) => tick.minute === minute)?.label;
+
+  it("marks every hour and names the next day at its midnight and at 1 AM", () => {
     const ticks = dayTimelineTicks("2026-12-06", 1860);
     expect(ticks[0]).toEqual({ minute: 0, label: "12 AM" });
-    expect(ticks[4]).toEqual({ minute: 480, label: "8 AM" });
-    expect(ticks.find((tick) => tick.minute === 1440)?.label).toBe("Mon 12 AM");
-    expect(ticks.at(-1)?.minute).toBe(1800);
+    expect(ticks[8]).toEqual({ minute: 480, label: "8 AM" });
+    expect(labelAt(1860, 1440)).toBe("Mon 12 AM");
+    expect(labelAt(1860, 1500)).toBe("Mon 1 AM");
+    expect(labelAt(1860, 1560)).toBe("2 AM");
+    expect(ticks.at(-1)).toEqual({ minute: 1860, label: "7 AM" });
+  });
+
+  it("leaves the day off the midnight the axis ends on", () => {
+    expect(labelAt(1440, 1440)).toBe("12 AM");
+    expect(labelAt(1500, 1500)).toBe("Mon 1 AM");
+  });
+});
+
+describe("dayTimelineShownHours", () => {
+  const shown = (now: number | null, covered: number[] = [], axisEnd = 1440) => {
+    const hours = [];
+    for (let minute = 0; minute <= axisEnd; minute += 60)
+      hours.push({ minute, covered: covered.includes(minute) });
+    return [...dayTimelineShownHours(hours, now, axisEnd)].map((minute) => minute / 60);
+  };
+  const EVENS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+
+  it("shows the even hours on another day, or when the time covers none", () => {
+    expect(shown(null)).toEqual(EVENS);
+    expect(shown(765)).toEqual(EVENS);
+  });
+
+  it("goes odd after the time while it covers the next even hour", () => {
+    expect(shown(795, [780, 840])).toEqual([0, 2, 4, 6, 8, 10, 12, 15, 17, 19, 21, 23]);
+    expect(shown(1270, [1260, 1320])).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23]);
+  });
+
+  it("stays even when the hour behind the next even one is covered too", () => {
+    expect(shown(835, [840, 900])).toEqual([0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22]);
+  });
+
+  it("stays even when only an hour already past is covered", () => {
+    expect(shown(840, [840])).toEqual([0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22]);
+    expect(shown(860, [840, 900])).toEqual([0, 2, 4, 6, 8, 10, 12, 16, 18, 20, 22]);
+  });
+
+  it("goes odd from the start of the day", () => {
+    expect(shown(30, [0, 60, 120])).toEqual([3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]);
+  });
+
+  it("ends on midnight when no other hour is left after the time", () => {
+    expect(shown(1335, [1320, 1380])).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24]);
+    expect(shown(1400, [1380, 1440])).toEqual(EVENS);
+  });
+
+  it("carries odd hours past midnight", () => {
+    expect(shown(1265, [1260, 1320], 1860).slice(-4)).toEqual([23, 25, 27, 29]);
   });
 });
 
