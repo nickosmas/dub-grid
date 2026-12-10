@@ -34,7 +34,7 @@ export function absenceHeadline({
     !calledOff && readings.every(isLight) ? `Enjoy your ${what}!` : calledOff ? off : noShift;
 
   const headlines: Record<AbsenceReading, string> = {
-    none: noShift,
+    none: calledOff || isRun ? noShift : "You're free today",
     unknown: noShift,
     bereavement: "Take the time you need",
     leave: "You're on leave",

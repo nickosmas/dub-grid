@@ -34,3 +34,13 @@ calm page: what the day is, the next shift, and the week a scroll away.
 Unit tests for the name reading, headlines, states, sun and text contrast on
 every sky. Run in the iOS Simulator on Calm Haven in light and dark, morning,
 noon, sunset and night, with the next-shift tap and the week list.
+
+## Follow-up (2026-12-10): the days themselves
+
+- A past week on Home goes straight to its days; its card picked the same
+  weekday as today and called it Away. A week ahead with only absences does too.
+- Your own whole-day absence opens on a calm page (`AbsenceDayPage`) instead of
+  a near-empty Shift detail. A teammate's, and an open iPhone Duo, stay as they were.
+- An unscheduled day opens the same page (`FreeDayPage`), saying "You're free",
+  and keeps what the day offered. It says "No shift yet" for a week ahead with
+  nobody scheduled, since its schedule isn't out, and "You're away" while Away.

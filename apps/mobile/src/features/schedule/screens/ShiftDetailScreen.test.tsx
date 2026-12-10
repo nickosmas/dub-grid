@@ -33,7 +33,12 @@ vi.mock("expo-router", () => ({
     replace: routerReplace,
   },
   useLocalSearchParams,
+  useIsFocused: () => true,
+  Stack: { Screen: () => null },
 }));
+
+vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+vi.mock("../../calm-home/components/CalmBackdrop", () => ({ CalmBackdrop: () => null }));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
@@ -1758,7 +1763,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
   });
 
-  it("names the absence type in a compact pill under the Absence heading", () => {
+  it("shows your own absence as a calm day, with none of a shift's details", () => {
     useQuery.mockImplementation(() => ({
       data: {
         entries: [
@@ -1807,14 +1812,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Working with")).not.toBeInTheDocument();
     expect(screen.queryByText("Shift actions unavailable")).not.toBeInTheDocument();
     expect(screen.queryByText("Custom times unavailable")).not.toBeInTheDocument();
-    expect(screen.getByText("Absence")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-day")).toBeInTheDocument();
     expect(screen.getByText("Off Day")).toBeInTheDocument();
-    expect(screen.getByLabelText("Absence Off Day")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Shift new")).not.toBeInTheDocument();
-    // The pill names the absence type; "Absence" is the main heading above it,
-    // not the pill's own text.
-    expect(screen.getByLabelText("Absence Off Day")).toHaveTextContent("Off Day");
-    expect(screen.getByLabelText("Absence Off Day")).not.toHaveTextContent("Absence");
+    expect(screen.queryByText("Absence")).not.toBeInTheDocument();
+    expect(screen.queryByText("Away")).not.toBeInTheDocument();
+    expect(screen.getByTestId("shift-detail-published-footer")).toHaveTextContent("Mina Diaz");
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByText(/drop or swap/i)).not.toBeInTheDocument();
   });

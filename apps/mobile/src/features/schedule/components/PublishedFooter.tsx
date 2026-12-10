@@ -45,10 +45,13 @@ export function PublishedFooter({
   publishedAt,
   publishedByName,
   timeZone,
+  ruled = true,
 }: {
   publishedAt: string;
   publishedByName: string | null;
   timeZone?: string | null;
+  /** Off where it stands alone, with nothing above to part it from. */
+  ruled?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -59,7 +62,7 @@ export function PublishedFooter({
     <View
       accessible
       accessibilityLabel={`Published ${when}${publishedByName ? ` by ${publishedByName}` : ""}`}
-      style={styles.footer}
+      style={[styles.footer, ruled && styles.ruled]}
       testID="shift-detail-published-footer"
     >
       <View style={styles.icon}>
@@ -108,10 +111,12 @@ export function PublishedFooter({
 
 function createStyles(mobileColors: MobileColors) {
   return StyleSheet.create({
-    footer: {
+    ruled: {
       borderTopWidth: 1,
       borderTopColor: mobileColors.borderSubtle,
       paddingTop: mobileSpace.md,
+    },
+    footer: {
       flexDirection: "row",
       alignItems: "center",
       gap: mobileSpace.md,

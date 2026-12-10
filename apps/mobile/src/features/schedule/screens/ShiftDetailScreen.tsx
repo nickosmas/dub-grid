@@ -41,7 +41,9 @@ import {
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
 import { formatDayShiftSummary } from "../lib/dayShiftSummary";
-import { departedShiftLinesForEntry, requestResultLinesForEntry } from "../lib/requestResultLines";
+import { RequestResultDetailRows } from "../components/RequestResultDetailRows";
+import { AbsenceDayPage } from "../components/AbsenceDayPage";
+import { requestResultLinesForEntry } from "../lib/requestResultLines";
 import { RequestResultBanner } from "../components/RequestResultBanner";
 import { PublishedFooter } from "../components/PublishedFooter";
 import {
@@ -1484,6 +1486,26 @@ export default function ShiftDetailScreen({
       ) : null}
     </View>
   );
+  // Your own whole-day absence has none of a shift's details to show.
+  if (
+    !embedded &&
+    isOwnShift &&
+    shiftEntry &&
+    contentState.kind !== "loading" &&
+    contentState.kind !== "error" &&
+    getScheduleEntryAbsenceTypeId(shiftEntry) != null &&
+    !isDeletedScheduleHistory(shiftEntry)
+  ) {
+    return (
+      <AbsenceDayPage
+        entry={shiftEntry}
+        refreshing={manualRefresh.isRefreshing}
+        requests={requestsQuery.data?.requests ?? []}
+        timeZone={timeZone}
+        onRefresh={manualRefresh.refresh}
+      />
+    );
+  }
   return (
     <Screen
       bottomPaddingMode="stack"
@@ -1981,57 +2003,6 @@ function ScheduleNotesDetailRow({ entry }: { entry: MobileScheduleEntry }) {
  * How a shift came to its person through an approved request, under that
  * shift, and each shift the day lost through one, crossed out with how.
  */
-function RequestResultDetailRows({
-  entry,
-  timeZone,
-  showResults,
-}: {
-  entry: MobileScheduleEntry;
-  timeZone?: string;
-  /** A day of two shifts tells each result under its own shift instead. */
-  showResults: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const results =
-    showResults && !isDeletedScheduleHistory(entry)
-      ? requestResultLinesForEntry(entry, timeZone)
-      : [];
-  const departed = departedShiftLinesForEntry(entry, timeZone);
-  return (
-    <>
-      {results.map((line) => (
-        <RequestResultBanner key={line.key} result={line.lines} />
-      ))}
-      {departed.map((line) => {
-        const detail = [line.display.jobName, line.display.focusAreaName]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <View key={line.key} style={styles.departedShift} testID="shift-detail-departed-shift">
-            <View accessible accessibilityLabel={`${line.display.label}, no longer yours`}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftName}>
-                {line.display.label}
-              </Text>
-              {detail ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
-                  {detail}
-                </Text>
-              ) : null}
-              {line.display.timeLabel ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
-                  {line.display.timeLabel}
-                </Text>
-              ) : null}
-            </View>
-            <RequestResultBanner result={line.lines} testID="shift-detail-departed-result" />
-          </View>
-        );
-      })}
-    </>
-  );
-}
-
 function DetailInfoRow({
   iconName,
   label,

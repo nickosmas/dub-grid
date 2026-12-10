@@ -2,12 +2,54 @@ import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@
 import { compareBySoonestShift, isRequestNeedingYou } from "@dubgrid/domain";
 import {
   buildAvailableOpenShiftFeed,
+  buildUpcomingMeScheduleItems,
   getScheduleEntryAbsenceTypeId,
   hasShiftRequestStarted,
   isDeletedScheduleHistory,
   type AvailableShiftFeedItem,
+  type MeScheduleSegmentItem,
   type OpenShiftFeedVisibilityMode,
 } from "@dubgrid/schedule-core";
+import { getScheduleEntrySegmentChange } from "./scheduleScreenChips";
+
+/** What's yours that day, a removed shift left out. */
+export function homeDayItems(
+  entries: readonly MobileScheduleEntry[],
+  date: string,
+): MeScheduleSegmentItem[] {
+  return buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: date }).filter(
+    (item) =>
+      item.date === date &&
+      !isDeletedScheduleHistory(item.entry) &&
+      getScheduleEntrySegmentChange(item.entry, item.segment)?.kind !== "deleted",
+  );
+}
+
+/**
+ * Whether the one shift at the top of a week's page says anything the days
+ * under it don't. Another week's picks no day of its own once it's past, and
+ * has nothing but absences to lead with when it holds no shift ahead.
+ */
+export function showsWeekCard({
+  range,
+  todayDate,
+  featured,
+  hasItems,
+}: {
+  range: { startDate: string; endDate: string };
+  todayDate: string;
+  featured: MeScheduleSegmentItem | null;
+  /** Without any, the card is the week's empty state. */
+  hasItems: boolean;
+}): boolean {
+  if (!hasItems) return true;
+  if (range.endDate < todayDate) return false;
+  return (
+    range.startDate <= todayDate ||
+    featured == null ||
+    getScheduleEntryAbsenceTypeId(featured.entry) == null
+  );
+}
 
 /** Everyone working that day but the viewer, once each. */
 export function workingThatDay(

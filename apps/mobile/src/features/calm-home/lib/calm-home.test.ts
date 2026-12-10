@@ -169,7 +169,7 @@ describe("buildCalmHome", () => {
       next: { when: "Mon, Dec 21, 7:00 AM" },
     });
     expect(calm([shift("2026-12-08")])).toMatchObject({
-      headline: "No shift today",
+      headline: "You're free today",
       next: null,
       isWeekEmpty: false,
     });
@@ -177,7 +177,7 @@ describe("buildCalmHome", () => {
 
   it("doesn't count a removed shift", () => {
     const removed = { ...shift(TODAY), change: { kind: "deleted" } } as MobileScheduleEntry;
-    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("No shift today");
+    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You're free today");
   });
 });
 

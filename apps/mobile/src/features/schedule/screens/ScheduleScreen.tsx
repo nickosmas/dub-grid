@@ -83,6 +83,7 @@ import {
 } from "../lib/home-day";
 import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
 import { openMyShift } from "../lib/open-my-shift";
+import { showsWeekCard } from "../lib/home-day";
 import { openHomeDay } from "../lib/open-home-day";
 import {
   DuoHomeLayout,
@@ -1934,7 +1935,13 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         >
           <ScheduleChangesLine />
           {!isMeScheduleEmpty ? coverRequestsSection : null}
-          {homeSplit.split && hasScheduledWeekDay ? null : (
+          {(homeSplit.split && hasScheduledWeekDay) ||
+          !showsWeekCard({
+            range,
+            todayDate,
+            featured: meHeroState.item,
+            hasItems: hasScheduledWeekDay,
+          }) ? null : (
             <MeHeroCard
               currentDate={todayDate}
               currentTime={currentTimeValue}

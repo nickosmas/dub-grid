@@ -476,6 +476,10 @@ one it names.
   day that isn't a happy one. An absence keeps its real name after its type is
   archived. The sky follows the sun where the organization is, from its time
   zone; the app never asks for a location. The open iPhone Duo keeps its split.
+  Any day off in your week, past or ahead, opens on the same calm page: an
+  absence by its name and dates, an unscheduled day as "You're free" over
+  what that day offers. A past week has no shift card, only its days
+  (owner, 2026-12-10).
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
