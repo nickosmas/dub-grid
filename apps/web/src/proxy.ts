@@ -244,6 +244,8 @@ export async function proxy(req: NextRequest) {
   // server-side login, leaving the user stuck on the login page.
   const supabaseUrl = getSupabaseUrl();
   const supabaseConnectSrc = `${hostedSupabaseConnectSources(supabaseUrl)} ${localSupabaseConnectSources(supabaseUrl)}`;
+  // worker-src: the Supabase realtime client runs its heartbeat in a Worker
+  // it builds from a blob: URL (realtime: { worker: true } in lib/supabase.ts).
   const buildCsp = (scriptSrc: string) =>
     `
     default-src 'self';
@@ -251,6 +253,7 @@ export async function proxy(req: NextRequest) {
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data:;
     font-src 'self';
+    worker-src 'self' blob:;
     connect-src 'self' ${supabaseConnectSrc} https://*.ingest.sentry.io https://*.stripe.com https://*.posthog.com https://us.i.posthog.com https://eu.i.posthog.com ${mapsConnectSrc};
     frame-ancestors 'self';
     object-src 'none';

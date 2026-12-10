@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import * as Sentry from "@/lib/sentry";
+import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { broadcastInvalidation } from "@/lib/cache-broadcast";
 import { queryKeys } from "@/lib/query-keys";
 import { orgTopic, subscribeToTableChanges } from "@dubgrid/realtime-core";
@@ -37,8 +37,8 @@ export function useBillingRealtimeInvalidation(orgId: string | null) {
       ],
       {
         onReconnectAfterError: invalidateBilling,
-        onError: (error) => {
-          Sentry.captureException(error);
+        onError: (error, consecutiveErrorCount) => {
+          reportRealtimeError(error, consecutiveErrorCount, "billing");
         },
       },
     );
