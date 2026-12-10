@@ -217,7 +217,10 @@ describe.skipIf(!reachable)("migration 168: atomic settings saves", () => {
         )
       ).rows[0]!.n;
     const { rows: members } = await db.query<{ user_id: string }>(
-      `SELECT user_id FROM public.organization_memberships WHERE org_id = $1 LIMIT 1`,
+      // A Super Admin, so the refusal is about the shift and never the actor's rights.
+      `SELECT user_id FROM public.organization_memberships
+        WHERE org_id = $1 AND org_role = 'super_admin' AND archived_at IS NULL
+        ORDER BY user_id LIMIT 1`,
       [org_id],
     );
     const actor = members[0]!.user_id;
