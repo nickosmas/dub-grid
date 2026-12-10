@@ -28,6 +28,7 @@ const PUBLIC_OR_SYSTEM_ROUTE_ALLOWLIST: Record<string, string> = {
   "apps/web/src/app/api/cron/return-from-away/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/prune-notifications/route.ts":
     "System job authenticated by CRON_SECRET.",
+  "apps/web/src/app/api/cron/push-receipts/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts": "System job authenticated by CRON_SECRET.",

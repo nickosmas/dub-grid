@@ -1,12 +1,20 @@
 import {
   deliverMobilePushNotifications,
+  type ExpoPushOutcome,
   isAccountWidePushType,
   isPushEligibleNotificationType,
+  isRetryablePushStatus,
   type MobilePushPayload,
   type MobilePushPlatform,
   MobilePushDeliveryError,
 } from "@dubgrid/mobile-api-core";
-import { fetchActiveMobilePushTokenRows, upsertMobilePushTokenRow } from "@dubgrid/data-access";
+import {
+  disableMobilePushTokens,
+  fetchActiveMobilePushTokenRows,
+  recordMobilePushTickets,
+  upsertMobilePushTokenRow,
+} from "@dubgrid/data-access";
+import { withDeliveryRetries } from "@/lib/delivery-retry";
 import logger from "@/lib/logger";
 import { getServiceClient } from "@/lib/supabase-service";
 import { serverEnv } from "@/lib/env.server";
@@ -22,6 +30,26 @@ export async function upsertMobilePushToken(input: {
   await upsertMobilePushTokenRow(getServiceClient(), input);
 }
 
+export const EXPO_PUSH_SEND_URL = "https://exp.host/--/api/v2/push/send";
+
+export function expoHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (serverEnv?.EXPO_ACCESS_TOKEN) {
+    headers.Authorization = `Bearer ${serverEnv?.EXPO_ACCESS_TOKEN}`;
+  }
+  return headers;
+}
+
+async function postToExpo(messages: unknown[]) {
+  const response = await fetch(EXPO_PUSH_SEND_URL, {
+    method: "POST",
+    headers: expoHeaders(),
+    body: JSON.stringify(messages),
+  });
+  const body = (await response.json().catch(() => null)) as { data?: ExpoPushOutcome[] } | null;
+  return { ok: response.ok, status: response.status, tickets: body?.data ?? null };
+}
+
 export async function sendMobilePushNotifications(
   userId: string,
   orgId: string | null,
@@ -29,16 +57,9 @@ export async function sendMobilePushNotifications(
   options: { accountWide?: boolean } = {},
 ): Promise<void> {
   const serviceClient = getServiceClient();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (serverEnv?.EXPO_ACCESS_TOKEN) {
-    headers.Authorization = `Bearer ${serverEnv?.EXPO_ACCESS_TOKEN}`;
-  }
 
   try {
-    await deliverMobilePushNotifications(
+    const delivery = await deliverMobilePushNotifications(
       {
         userId,
         orgId,
@@ -51,20 +72,18 @@ export async function sendMobilePushNotifications(
             userId: targetUserId,
             orgId: targetOrgId,
           }),
-        sendMessages: async (messages) => {
-          const response = await fetch("https://exp.host/--/api/v2/push/send", {
-            method: "POST",
-            headers,
-            body: JSON.stringify(messages),
-          });
-
-          return {
-            ok: response.ok,
-            status: response.status,
-          };
-        },
+        sendMessages: (messages) =>
+          withDeliveryRetries(
+            () => postToExpo(messages),
+            ({ value, error }) =>
+              error !== undefined || (!!value && !value.ok && isRetryablePushStatus(value.status)),
+          ),
       },
     );
+    await Promise.all([
+      disableMobilePushTokens(serviceClient, delivery.unregisteredTokens),
+      recordMobilePushTickets(serviceClient, delivery.receipts),
+    ]);
   } catch (error) {
     if (error instanceof MobilePushDeliveryError) {
       logger.error({ status: error.status, userId, orgId }, error.message);

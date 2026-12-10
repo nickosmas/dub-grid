@@ -16,6 +16,7 @@ const state = {
   > | null,
   membership: true,
   employee: { status: "active", suspended_at: null } as Record<string, unknown> | null,
+  transientInsertFailures: 0,
 };
 const inAppInserts: unknown[] = [];
 
@@ -33,6 +34,10 @@ function resolve(table: string, ops: Op[]) {
   if (table === "employees") return { data: state.employee, error: null };
   if (table === "notifications" && has(ops, "insert")) {
     const row = ops.find(([name]) => name === "insert")?.[1] as { channel?: string };
+    if (row?.channel === "in_app" && state.transientInsertFailures > 0) {
+      state.transientInsertFailures -= 1;
+      return { data: null, error: { code: "", message: "fetch failed" } };
+    }
     if (row?.channel === "in_app") inAppInserts.push(row);
     return { data: { id: "notification-1" }, error: null };
   }
@@ -126,8 +131,34 @@ describe("sendNotification email", () => {
     state.membership = true;
     state.employee = { status: "active", suspended_at: null };
     inAppInserts.length = 0;
+    state.transientInsertFailures = 0;
     sendResendEmail.mockResolvedValue({ id: "email-1" });
     pushEligible.mockReturnValue(false);
+  });
+
+  it("retries an alert the database couldn't take, and pushes it with its id", async () => {
+    state.transientInsertFailures = 1;
+    pushEligible.mockReturnValue(true);
+
+    await sendNotification("user-1", "org-1", "schedule_published" as never, "Title", "Message");
+
+    expect(inAppInserts).toHaveLength(1);
+    expect(sendMobilePushNotifications).toHaveBeenCalledWith(
+      "user-1",
+      "org-1",
+      expect.objectContaining({
+        data: expect.objectContaining({ notificationId: "notification-1" }),
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("gives each email a key, so a retried send can't arrive twice", async () => {
+    await send("security_new_device");
+
+    expect(sendResendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
   });
 
   // Ten unrelated emails in an hour used to suppress a sign-in warning.
@@ -374,6 +405,7 @@ describe("sendNotification reaches only people who can sign in", () => {
     state.membership = true;
     state.employee = { status: "active", suspended_at: null };
     inAppInserts.length = 0;
+    state.transientInsertFailures = 0;
     sendResendEmail.mockResolvedValue({ id: "email-1" });
     pushEligible.mockReturnValue(true);
   });

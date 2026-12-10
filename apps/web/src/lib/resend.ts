@@ -1,4 +1,5 @@
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { withDeliveryRetries } from "@/lib/delivery-retry";
 
 type ResendRecipient = string | string[];
 
@@ -9,6 +10,11 @@ type SendResendEmailInput = {
   subject: string;
   html: string;
   replyTo?: ResendRecipient;
+  /**
+   * Lets a failed send be retried without a second email: Resend sends one
+   * email per key. Without a key the send is tried once.
+   */
+  idempotencyKey?: string;
 };
 
 type ResendApiResponse = {
@@ -22,6 +28,7 @@ export async function sendResendEmail({
   subject,
   html,
   replyTo,
+  idempotencyKey,
 }: SendResendEmailInput): Promise<ResendApiResponse> {
   if (!(await isFeatureEnabled("resend_email"))) {
     // Matches an existing CLIENT_FRIENDLY_ERROR_PATTERNS entry
@@ -30,20 +37,29 @@ export async function sendResendEmail({
     throw new Error("Email service not configured: sending is disabled by a platform kill switch");
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to,
-      subject,
-      html,
-      ...(replyTo ? { reply_to: replyTo } : {}),
-    }),
-  });
+  const send = () =>
+    fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: JSON.stringify({
+        from,
+        to,
+        subject,
+        html,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
+    });
+  const response = idempotencyKey
+    ? await withDeliveryRetries(
+        send,
+        ({ value, error }) =>
+          error !== undefined || (!!value && (value.status === 429 || value.status >= 500)),
+      )
+    : await send();
 
   if (!response.ok) {
     const body = await response.text();

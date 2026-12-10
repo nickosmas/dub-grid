@@ -23,6 +23,7 @@ const INDEPENDENTLY_AUTHENTICATED_ROUTES: Record<string, string> = {
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/prune-notifications/route.ts":
     "CRON_SECRET authenticates this system job.",
+  "apps/web/src/app/api/cron/push-receipts/route.ts": "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/purge-archived-organizations/route.ts":
     "CRON_SECRET authenticates this system job.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts":
