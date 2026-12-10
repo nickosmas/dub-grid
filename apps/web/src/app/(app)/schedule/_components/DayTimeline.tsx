@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -48,6 +49,7 @@ import {
   clockMinutes,
   dayTimelineNowText,
   dayTimelineTicks,
+  nowLabelCoversDigits,
   type DayTimelineBar,
   type DayTimelineAbsence,
   type DayTimelineCell,
@@ -105,6 +107,16 @@ interface DayTimelineChartProps {
   onAddOpenShifts?: (focusAreaId: number) => void;
   /** And take back an added one nobody fills. */
   onRemoveOpenShift?: (target: DayTimelineOpenShiftTarget) => void;
+}
+
+/** Hides the hours whose digits the now label covers; measured, since it turns on the width. */
+function hideCoveredHours(hours: HTMLElement) {
+  const now = hours.querySelector("[data-now-label]")?.getBoundingClientRect();
+  for (const hour of hours.querySelectorAll<HTMLElement>("[data-hour-label]")) {
+    const digits = hour.firstElementChild?.getBoundingClientRect();
+    const covered = now && digits && nowLabelCoversDigits(now, digits);
+    hour.style.visibility = covered ? "hidden" : "";
+  }
 }
 
 /** A person's avatar: their own color, and initials from their real name, never "You". */
@@ -445,6 +457,15 @@ function DayTimelineChart({
   onRemoveOpenShift,
 }: DayTimelineChartProps) {
   const hoursRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const hours = hoursRef.current;
+    if (!hours) return;
+    hideCoveredHours(hours);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => hideCoveredHours(hours));
+    observer.observe(hours);
+    return () => observer.disconnect();
+  });
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) =>
     setFolded((current) => {
@@ -552,6 +573,7 @@ function DayTimelineChart({
                   {ticks.map((tick) => (
                     <span
                       key={tick.minute}
+                      data-hour-label
                       className="dg-tabular-nums"
                       style={{
                         position: "absolute",
@@ -563,7 +585,8 @@ function DayTimelineChart({
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {tick.label}
+                      <span>{tick.label.slice(0, tick.label.lastIndexOf(" "))}</span>
+                      {tick.label.slice(tick.label.lastIndexOf(" "))}
                     </span>
                   ))}
                   {nowMinute != null ? (
@@ -584,11 +607,12 @@ function DayTimelineChart({
                   ) : null}
                   {nowMinute != null ? (
                     <span
+                      data-now-label
                       className="dg-tabular-nums"
                       style={{
                         position: "absolute",
                         top: "50%",
-                        // Over any hour it meets, and whole at either end of the day.
+                        // Over any hour it meets (hideCoveredHours), and whole at either end of the day.
                         left: `clamp(34px, ${pct(nowMinute, axisEnd)}, calc(100% - 14px))`,
                         transform: "translate(-50%, -50%)",
                         width: "max-content",

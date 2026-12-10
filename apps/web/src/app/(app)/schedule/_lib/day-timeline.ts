@@ -1003,3 +1003,11 @@ export function dayTimelineTicks(
 export function dayTimelineNowText(nowMinute: number): string {
   return clockText(nowMinute);
 }
+
+/** Whether the now label reaches an hour's digits, which hides that hour. Covering only its AM or PM doesn't. */
+export function nowLabelCoversDigits(
+  now: { left: number; right: number },
+  digits: { left: number; right: number },
+): boolean {
+  return now.left < digits.right && now.right > digits.left;
+}
