@@ -317,7 +317,8 @@ async function fetchAbsenceLabelMap(
   serviceClient: SupabaseClient,
   orgId: string,
 ): Promise<Map<number, MobileAbsenceDetails>> {
-  const rows = await fetchMobileAbsenceTypeRows(serviceClient, orgId);
+  // A day keeps the absence it was given after that type is archived.
+  const rows = await fetchMobileAbsenceTypeRows(serviceClient, orgId, { includeArchived: true });
 
   return new Map(
     rows.map((row) => [

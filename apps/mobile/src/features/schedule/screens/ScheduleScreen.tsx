@@ -40,6 +40,10 @@ import {
   HomeGlassHeader,
   HomeGlassWeek,
 } from "../../dashboard/components/HomeGlassHeader";
+import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
+import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
+import { useCalmScroll } from "../../calm-home/hooks/useCalmScroll";
+import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
@@ -78,6 +82,7 @@ import {
   type HomeNeedsInput,
 } from "../lib/home-day";
 import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
+import { openMyShift } from "../lib/open-my-shift";
 import { openHomeDay } from "../lib/open-home-day";
 import {
   DuoHomeLayout,
@@ -168,7 +173,11 @@ import {
   type JobChip,
 } from "../lib/scheduleScreenChips";
 
-import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
+import type {
+  MobileScheduleEntry,
+  MobileScheduleEntrySegment,
+  MobileShiftRequest,
+} from "@dubgrid/contracts";
 import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./scheduleScreenStyles";
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
@@ -482,6 +491,8 @@ function buildTeamScheduleShiftGroupsForView(
       rows: sortTeamScheduleShiftRows(group.rows),
     }));
 }
+
+const NO_REQUESTS: MobileShiftRequest[] = [];
 
 export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const mobileColors = useMobileColors();
@@ -1061,6 +1072,27 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     isLoading: scheduleQuery.isLoading || bootstrapQuery.isLoading || requestsQuery.isLoading,
     error: scheduleQuery.error ?? bootstrapQuery.error,
   });
+  // A day with no work in it is Home's calm page on a phone (item 66).
+  const calm = useCalmHome({
+    enabled:
+      !isTeamScope &&
+      !homeSplit.split &&
+      !isRangeSwitching &&
+      contentState.kind === "ready" &&
+      selectedDate === todayDate,
+    todayDate,
+    currentTime: currentTimeValue,
+    weekEntries: activeEntries,
+    requests: requestsQuery.data?.requests ?? NO_REQUESTS,
+  });
+  const calmSky = useCalmSky({
+    scene: calm?.scene ?? "hills",
+    now,
+    timeZone,
+    todayDate,
+    currentTime: currentTimeValue,
+  });
+  const calmScroll = useCalmScroll();
   const rawEmptyStateDateLabel = formatScheduleDayLabel(selectedDate, now, timeZone);
   const emptyStateDateLabel = /^(Today|Yesterday|Tomorrow),/.test(rawEmptyStateDateLabel)
     ? rawEmptyStateDateLabel.charAt(0).toLowerCase() + rawEmptyStateDateLabel.slice(1)
@@ -1763,6 +1795,77 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     <PageWash colors={buildHomeWash(isDark)} height={viewportHeight} />
   );
 
+  const coverRequestsSection = (
+    <ShiftCoverRequestsSection
+      linkedEmployeeId={linkedEmployee?.id ?? null}
+      pendingAction={pendingAction}
+      onRespond={(requestId, accept) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(requestId, {
+          action: "respond",
+          empId: linkedEmployee.id,
+          accept,
+        });
+      }}
+      requests={meRequestSections.coverRequests}
+      requestsError={requestsQuery.error}
+      todayDate={todayDate}
+    />
+  );
+  const openShiftsSection = (
+    <OpenShiftsSection
+      linkedEmployeeId={linkedEmployee?.id ?? null}
+      pendingAction={pendingAction}
+      now={now}
+      onClaim={(requestId) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(requestId, {
+          action: "claim",
+          claimerEmpId: linkedEmployee.id,
+        });
+      }}
+      onVolunteer={(openShift) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(openShift.id, {
+          action: "volunteer_open_shift",
+          empId: linkedEmployee.id,
+          shiftDate: openShift.date,
+          focusAreaId: openShift.focusAreaId,
+          state: openShift.state,
+        });
+      }}
+      onSeeAll={() => router.push("/(tabs)/requests")}
+      openShifts={meOpenShifts}
+      requests={meRequestSections.openShiftRequests}
+      requestsError={requestsQuery.error}
+      scheduleEntries={scheduleEntries}
+      timeZone={timeZone}
+      openShiftVisibility={openShiftVisibility}
+    />
+  );
+  const weekSection = (days: typeof weekDays) => (
+    <UpcomingShiftsSection
+      showPastChanges={showPastChanges}
+      pendingRequestDays={pendingDays}
+      items={meUpcomingItems}
+      onPressEntry={handleOpenShiftDetail}
+      onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
+      onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
+      highlightedDate={homeSplit.highlightedDate}
+      todayDate={todayDate}
+      weekDays={days}
+    />
+  );
+
   // The day under the strip, or, split, in the pane beside the month.
   const dayBody = (
     <>
@@ -1830,26 +1933,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ]}
         >
           <ScheduleChangesLine />
-          {!isMeScheduleEmpty ? (
-            <ShiftCoverRequestsSection
-              linkedEmployeeId={linkedEmployee?.id ?? null}
-              pendingAction={pendingAction}
-              onRespond={(requestId, accept) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(requestId, {
-                  action: "respond",
-                  empId: linkedEmployee.id,
-                  accept,
-                });
-              }}
-              requests={meRequestSections.coverRequests}
-              requestsError={requestsQuery.error}
-              todayDate={todayDate}
-            />
-          ) : null}
+          {!isMeScheduleEmpty ? coverRequestsSection : null}
           {homeSplit.split && hasScheduledWeekDay ? null : (
             <MeHeroCard
               currentDate={todayDate}
@@ -1896,56 +1980,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               />
             </View>
           ) : null}
-          {!isMeScheduleEmpty ? (
-            <OpenShiftsSection
-              linkedEmployeeId={linkedEmployee?.id ?? null}
-              pendingAction={pendingAction}
-              now={now}
-              onClaim={(requestId) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(requestId, {
-                  action: "claim",
-                  claimerEmpId: linkedEmployee.id,
-                });
-              }}
-              onVolunteer={(openShift) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(openShift.id, {
-                  action: "volunteer_open_shift",
-                  empId: linkedEmployee.id,
-                  shiftDate: openShift.date,
-                  focusAreaId: openShift.focusAreaId,
-                  state: openShift.state,
-                });
-              }}
-              onSeeAll={() => router.push("/(tabs)/requests")}
-              openShifts={meOpenShifts}
-              requests={meRequestSections.openShiftRequests}
-              requestsError={requestsQuery.error}
-              scheduleEntries={scheduleEntries}
-              timeZone={timeZone}
-              openShiftVisibility={openShiftVisibility}
-            />
-          ) : null}
-          {hasScheduledWeekDay ? (
-            <UpcomingShiftsSection
-              showPastChanges={showPastChanges}
-              pendingRequestDays={pendingDays}
-              items={meUpcomingItems}
-              onPressEntry={handleOpenShiftDetail}
-              onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
-              onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
-              highlightedDate={homeSplit.highlightedDate}
-              todayDate={todayDate}
-              weekDays={weekDays}
-            />
-          ) : null}
+          {!isMeScheduleEmpty ? openShiftsSection : null}
+          {hasScheduledWeekDay ? weekSection(weekDays) : null}
         </View>
       ) : shiftGroups.length === 0 ? (
         <EmptyStateCard
@@ -2073,12 +2109,50 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
+  const calmPage = calm ? (
+    <CalmHomePage
+      calm={calm}
+      chrome={{
+        firstName: homeFirstName,
+        hour: Number(currentTimeValue.slice(0, 2)),
+        todayDate,
+        unreadCount: unreadNotificationCount,
+        scrollViewRef,
+        isPastPicture: calmScroll.isPastPicture,
+        steps: sideColumn
+          ? null
+          : { onPreviousWeek: handlePreviousWeek, onNextWeek: handleNextWeek },
+      }}
+      notices={
+        <>
+          <ScheduleChangesLine />
+          {coverRequestsSection}
+        </>
+      }
+      openShifts={
+        meNeedsInput &&
+        homeNeeds(meNeedsInput, range.startDate, range.endDate).openShifts.length > 0
+          ? openShiftsSection
+          : null
+      }
+      range={range}
+      sky={calmSky}
+      week={weekSection}
+      weekDays={weekDays}
+      working={homeWeekWorking}
+      onOpenNext={(date) => linkedEmployee && openMyShift(linkedEmployee.id, date)}
+    />
+  ) : null;
+
   const listScreenBody = (
     <Screen
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
-        isSplit || homeSplit.split ? undefined : homeGlass ? (
+        isSplit || homeSplit.split ? undefined : calm ? (
+          // The picture scrolls with the page; under it is the page's own ground.
+          <View style={styles.calmGround} />
+        ) : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
         ) : (
           pageWash
@@ -2087,7 +2161,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeaderBackground={isSplit || homeSplit.split || homeGlass ? undefined : pageWash}
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
+      refreshTint={calm ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
+      onScroll={calm ? calmScroll.onScroll : undefined}
+      scrollEventThrottle={calm ? 100 : undefined}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
@@ -2098,16 +2175,20 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeader={homeSplit.split || homeGlass ? undefined : stickyHeader}
     >
       <View>
-        {glassHeader}
-        {duoWeekFigure}
-        {split ? null : dayBody}
+        {calmPage ?? (
+          <>
+            {glassHeader}
+            {duoWeekFigure}
+            {split ? null : dayBody}
+          </>
+        )}
         {confirmationModal}
       </View>
     </Screen>
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider height={viewportHeight}>{listScreenBody}</WashInkProvider>
+    <WashInkProvider height={calm ? 0 : viewportHeight}>{listScreenBody}</WashInkProvider>
   ) : (
     listScreenBody
   );

@@ -112,6 +112,10 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace["2xl"],
       paddingTop: 8,
     },
+    calmGround: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: mobileColors.background,
+    },
     // The staff Home's glass header, with the page's section gap below it.
     homeGlassHeader: {
       marginBottom: mobileSpacing.sectionGap,

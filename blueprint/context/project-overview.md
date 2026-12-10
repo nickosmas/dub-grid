@@ -98,6 +98,7 @@ in progress.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
 - **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
+- **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -464,6 +465,17 @@ one it names.
   for cross-platform apps rather than drawing each control per platform, and
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
+- On a day with no work, My schedule on a phone is one calm page (item 66,
+  owner, 2026-12-10): a large sentence, the next shift as a pill that opens
+  Shift detail, and a "Your week" pill to the list, which starts at today with
+  "Show full week". The wording and picture come from reading the absence's
+  _name_ and whether it was called off, is several days, or began mid-shift;
+  it is never asked in Settings. An unknown name says "No shift today", and
+  "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
+  day that isn't a happy one. An absence keeps its real name after its type is
+  archived. The sky follows the sun where the organization is, from its time
+  zone; the app never asks for a location. The open iPhone Duo keeps its split.
+  Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
