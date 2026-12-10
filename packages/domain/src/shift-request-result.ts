@@ -5,7 +5,11 @@ export interface ShiftRequestResultInput {
   otherEmployeeName: string | null;
   approvedAt: string;
   approvedByName: string | null;
+  approval?: ShiftRequestApproval | null;
 }
+
+/** An approval told apart from a named manager's. */
+export type ShiftRequestApproval = "automatic" | "you";
 
 /** What a request did to a shift; each kind has its own icon and color. */
 export type ShiftRequestResultKind = "open_shift" | "taken" | "swapped" | "given" | "called_off";
@@ -60,15 +64,25 @@ function requestResultTitle(result: ShiftRequestResultInput): string {
 }
 
 function approvedLineFor(
-  approvedAt: string,
-  approvedByName: string | null,
+  approved: {
+    approvedAt: string;
+    approvedByName: string | null;
+    approval?: ShiftRequestApproval | null;
+  },
   timeZone?: string | null,
 ): string {
-  const at = new Date(approvedAt);
+  const at = new Date(approved.approvedAt);
   const when = Number.isNaN(at.getTime()) ? null : approvedAtFormatter(timeZone).format(at);
-  const approver = approvedByName?.trim() || null;
-  if (approver) return when ? `Approved by ${approver}, ${when}` : `Approved by ${approver}`;
-  return when ? `Approved ${when}` : "Approved";
+  const lead =
+    approved.approval === "automatic"
+      ? "Approved automatically"
+      : approved.approval === "you"
+        ? "Approved by you"
+        : approved.approvedByName?.trim()
+          ? `Approved by ${approved.approvedByName.trim()}`
+          : "Approved";
+  if (!when) return lead;
+  return lead === "Approved" ? `Approved ${when}` : `${lead}, ${when}`;
 }
 
 /** The two quiet lines a shift carries for the request that gave it to its person. */
@@ -79,7 +93,7 @@ export function describeShiftRequestResult(
   return {
     kind: requestResultKind(result),
     title: requestResultTitle(result),
-    approvedLine: approvedLineFor(result.approvedAt, result.approvedByName, timeZone),
+    approvedLine: approvedLineFor(result, timeZone),
   };
 }
 
@@ -89,6 +103,7 @@ export interface DepartedShiftInput {
   otherEmployeeName: string | null;
   approvedAt: string;
   approvedByName: string | null;
+  approval?: ShiftRequestApproval | null;
 }
 
 /** The two quiet lines a given-away or called-off shift carries. */
@@ -102,6 +117,6 @@ export function describeDepartedShift(
   return {
     kind: departed.role,
     title,
-    approvedLine: approvedLineFor(departed.approvedAt, departed.approvedByName, timeZone),
+    approvedLine: approvedLineFor(departed, timeZone),
   };
 }

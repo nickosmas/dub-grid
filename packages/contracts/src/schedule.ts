@@ -204,6 +204,13 @@ export type ResolvedSchedulePresentationSegment = z.infer<
 export type ResolvedSchedulePresentation = z.infer<typeof resolvedSchedulePresentationSchema>;
 
 /**
+ * Who approved, told apart from a named manager: a party who can approve
+ * requests settled it on asking ("automatic"), or the viewer did ("you").
+ * Optional for payloads from before it existed.
+ */
+const shiftRequestApprovalSchema = z.enum(["automatic", "you"]).nullable().optional();
+
+/**
  * How a shift came to its person through an approved request: a pickup or a
  * swap, keyed by the shift's lasting key (item 65). The line it reads as is
  * `describeShiftRequestResult` in @dubgrid/domain.
@@ -217,6 +224,7 @@ export const shiftRequestResultSchema = z.object({
   otherEmployeeName: z.string().nullable(),
   approvedAt: z.string(),
   approvedByName: z.string().nullable(),
+  approval: shiftRequestApprovalSchema,
 });
 
 /**
@@ -233,6 +241,7 @@ export const departedShiftSchema = z.object({
   otherEmployeeName: z.string().nullable(),
   approvedAt: z.string(),
   approvedByName: z.string().nullable(),
+  approval: shiftRequestApprovalSchema,
   shift: z.object({
     shiftId: z.number().int().nullable(),
     jobId: z.number().int().nullable(),
