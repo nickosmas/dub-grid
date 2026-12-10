@@ -117,7 +117,17 @@ export interface DayTimelineInput {
       breakMinutes?: number | null;
     }
   >;
-  jobs: ReadonlyMap<number, { name: string; shown: boolean; durationMinutes: number | null }>;
+  jobs: ReadonlyMap<
+    number,
+    {
+      name: string;
+      /** Named on a person's bar; some jobs are hidden on the grid. */
+      shown: boolean;
+      /** A job someone can pick, so an open shift says it needs one; false for no job. */
+      pickable: boolean;
+      durationMinutes: number | null;
+    }
+  >;
   absenceNames: ReadonlyMap<number, string>;
   openShifts: DayTimelineOpenShift[];
   /** Minutes since the day's midnight when the day is today, else null. */
@@ -340,6 +350,12 @@ function scheduledTimes(
 function jobLabel(jobId: number, input: DayTimelineInput): string | null {
   const job = input.jobs.get(jobId);
   return job?.shown ? job.name : null;
+}
+
+/** An open shift always says which job it needs, even one hidden on the grid. */
+function openShiftJobName(jobId: number, input: DayTimelineInput): string | null {
+  const job = input.jobs.get(jobId);
+  return job?.pickable ? job.name : null;
 }
 
 /** The custom times an absence beside a shift didn't cut. */
@@ -656,9 +672,10 @@ function openShiftRow(
   const notPublished = part.unpublished ? "Not published" : null;
   const bars = timed.map((segment) => {
     const range = `${momentText(segment.start, input.dateKey)} - ${momentText(segment.end, input.dateKey)}`;
+    const jobName = openShiftJobName(segment.source.jobId, input);
     const label = [
       openShiftTitle(segment.shiftName),
-      segment.jobName,
+      jobName,
       segment.ownHours,
       needed,
       calledOff,
@@ -675,14 +692,7 @@ function openShiftRow(
       clippedStart: false,
       past: isPast(segment.end, input.nowMinute),
       label,
-      title: [
-        openShiftTitle(segment.shiftName),
-        segment.jobName,
-        range,
-        needed,
-        calledOff,
-        notPublished,
-      ]
+      title: [openShiftTitle(segment.shiftName), jobName, range, needed, calledOff, notPublished]
         .filter(Boolean)
         .join(" · "),
       hover: {
