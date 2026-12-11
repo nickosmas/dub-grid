@@ -371,6 +371,7 @@ interface LegacyScheduleGridProps {
   openShifts?: GridOpenShift[];
   /** Callback when a user clicks to claim an open shift */
   onClaimOpenShift?: (openShift: GridOpenShift) => void;
+  onAddOpenShift?: (focusAreaId: number, dateKey: string) => void;
   onCellFocus?: (cellId: GridCellId) => void;
   bulkDeleteMode?: boolean;
   bulkSelectedCellKeys?: Set<string>;
@@ -497,6 +498,7 @@ interface SectionBlockProps {
   resolvePublisherName?: (userId: string) => string | null;
   openShifts?: GridOpenShift[];
   onClaimOpenShift?: (openShift: GridOpenShift) => void;
+  onAddOpenShift?: (focusAreaId: number, dateKey: string) => void;
   bulkDeleteMode?: boolean;
   bulkSelectedCellKeys?: Set<string>;
   bulkSelectableCellKeys?: Set<string>;
@@ -947,6 +949,7 @@ const SectionBlock = memo(function SectionBlock({
   resolvePublisherName,
   openShifts,
   onClaimOpenShift,
+  onAddOpenShift,
   bulkDeleteMode = false,
   bulkSelectedCellKeys,
   bulkSelectableCellKeys,
@@ -1434,6 +1437,14 @@ const SectionBlock = memo(function SectionBlock({
       </div>
     );
   }
+
+  const hasOpenShifts = (openShifts?.length ?? 0) > 0;
+  const canAddOpenShiftOn = (dateKey: string) =>
+    Boolean(onAddOpenShift) && sectionId != null && !isPastDateKey(dateKey, todayKey);
+  // Where nobody is needed the row only offers adding one, so it doesn't warn.
+  const openShiftRowBg = hasOpenShifts
+    ? "var(--dg-color-warning-bg, #FFF8E1)"
+    : "var(--dg-color-surface)";
 
   const gridTemplate = `var(--dg-grid-name-col-current, var(--dg-grid-name-col)) repeat(${weekDates.length}, minmax(var(--dg-grid-col-min-current, var(--dg-grid-col-min)), 1fr))`;
   const splitAtIndex = weekDates.length > 7 ? 7 : undefined;
@@ -1980,12 +1991,13 @@ const SectionBlock = memo(function SectionBlock({
             }}
           >
             {/* Open shifts row */}
-            {openShifts && openShifts.length > 0 && (
+            {(hasOpenShifts ||
+              weekDates.some((date) => canAddOpenShiftOn(formatDateKey(date)))) && (
               <div
                 role="row"
                 style={{
                   ...rowGrid,
-                  background: "var(--dg-color-warning-bg, #FFF8E1)",
+                  backgroundColor: openShiftRowBg,
                   alignItems: "stretch",
                 }}
               >
@@ -1995,25 +2007,28 @@ const SectionBlock = memo(function SectionBlock({
                     position: "sticky",
                     left: 0,
                     zIndex: 10,
-                    background: "var(--dg-color-warning-bg, #FFF8E1)",
+                    backgroundColor: openShiftRowBg,
                     display: "flex",
                     alignItems: "center",
                     alignSelf: "stretch",
                     padding: "6px 10px",
                     fontWeight: 700,
                     fontSize: "var(--dg-fs-caption)",
-                    color: "var(--dg-color-warning-text, #92400E)",
+                    color: hasOpenShifts
+                      ? "var(--dg-color-warning-text, #92400E)"
+                      : "var(--dg-color-text-muted)",
                     gap: 6,
                     whiteSpace: "nowrap",
                     // A real border-bottom on this sticky cell gets clipped by
                     // Chromium at fractional browser zoom (90%, 110%, etc.) —
                     // match the day cells' background-image divider technique
                     // instead, which renders correctly at every zoom level.
-                    backgroundImage:
-                      "repeating-linear-gradient(to right, var(--dg-color-warning-border, #F59E0B) 0 6px, transparent 6px 10px)",
+                    backgroundImage: hasOpenShifts
+                      ? "repeating-linear-gradient(to right, var(--dg-color-warning-border, #F59E0B) 0 6px, transparent 6px 10px)"
+                      : "linear-gradient(to right, var(--dg-color-border-light), var(--dg-color-border-light))",
                     backgroundPosition: "0 100%",
                     backgroundRepeat: "no-repeat",
-                    backgroundSize: "100% 2px",
+                    backgroundSize: hasOpenShifts ? "100% 2px" : "100% 1px",
                     boxShadow: "1px 0 0 0 var(--dg-color-border-light)",
                   }}
                 >
@@ -2031,30 +2046,32 @@ const SectionBlock = memo(function SectionBlock({
                     <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
                   </svg>
                   Open Shifts
-                  <span
-                    style={{
-                      minWidth: 18,
-                      height: 18,
-                      borderRadius: 9,
-                      background: "var(--dg-color-warning)",
-                      color: "var(--dg-color-text-inverse)",
-                      fontSize: "var(--dg-fs-badge)",
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      padding: "0 5px",
-                      lineHeight: 1,
-                    }}
-                  >
-                    {openShifts.length}
-                  </span>
+                  {hasOpenShifts ? (
+                    <span
+                      style={{
+                        minWidth: 18,
+                        height: 18,
+                        borderRadius: 9,
+                        background: "var(--dg-color-warning)",
+                        color: "var(--dg-color-text-inverse)",
+                        fontSize: "var(--dg-fs-badge)",
+                        fontWeight: 700,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "0 5px",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {openShifts?.length}
+                    </span>
+                  ) : null}
                 </div>
                 {/* Date cells */}
                 {weekDates.map((date, index) => {
                   const dateKey = formatDateKey(date);
                   const isToday = dateKey === todayKey;
-                  const cellOpenShifts = openShifts.filter((os) => os.date === dateKey);
+                  const cellOpenShifts = openShifts?.filter((os) => os.date === dateKey) ?? [];
                   return (
                     <div
                       key={dateKey}
@@ -2064,9 +2081,13 @@ const SectionBlock = memo(function SectionBlock({
                       }
                       data-week-split-start={isSplitDayDivider(index) ? "true" : undefined}
                       data-today={isToday ? "true" : undefined}
-                      data-bottom-divider="warning"
+                      data-bottom-divider={hasOpenShifts ? "warning" : "light"}
                       style={{
                         position: "relative",
+                        background:
+                          !hasOpenShifts && isPastDateKey(dateKey, todayKey)
+                            ? "var(--dg-color-past-wash)"
+                            : undefined,
                         padding: "6px",
                         display: "flex",
                         flexWrap: "wrap",
@@ -2110,8 +2131,8 @@ const SectionBlock = memo(function SectionBlock({
                           ? `${needed} needed, claimed by ${os.claimedBy}, awaiting approval, ${actionHint}`
                           : os.calledOffBy
                             ? `${needed} needed, called off by ${os.calledOffBy}, ${actionHint}`
-                            : os.addedInDay
-                              ? `${needed} needed, ${os.addedInDay >= needed ? "added in Day" : `${os.addedInDay} added in Day`}, ${actionHint}`
+                            : os.addedCount
+                              ? `${needed} needed, ${os.addedCount >= needed ? "added by a scheduler" : `${os.addedCount} added by a scheduler`}, ${actionHint}`
                               : `${needed} needed, ${actionHint}`;
                         return (
                           <MaybeHint key={os.id} content={openShiftHint} side="top">
@@ -2217,6 +2238,17 @@ const SectionBlock = memo(function SectionBlock({
                           </MaybeHint>
                         );
                       })}
+                      {sectionId != null && canAddOpenShiftOn(dateKey) ? (
+                        <button
+                          type="button"
+                          className="dg-open-shift-add"
+                          aria-label={`Add open shift, ${sectionName}, ${date.toLocaleDateString(
+                            "en-US",
+                            { weekday: "long", month: "long", day: "numeric" },
+                          )}`}
+                          onClick={() => onAddOpenShift?.(sectionId, dateKey)}
+                        />
+                      ) : null}
                     </div>
                   );
                 })}
@@ -5335,6 +5367,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   resolvePublisherName,
   openShifts,
   onClaimOpenShift,
+  onAddOpenShift,
   bulkDeleteMode = false,
   bulkSelectedCellKeys,
   bulkSelectableCellKeys,
@@ -5823,6 +5856,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     resolvePublisherName={resolvePublisherName}
                     openShifts={sectionOpenShifts}
                     onClaimOpenShift={onClaimOpenShift}
+                    onAddOpenShift={onAddOpenShift}
                     bulkDeleteMode={bulkDeleteMode}
                     bulkSelectedCellKeys={bulkSelectedCellKeys}
                     bulkSelectableCellKeys={bulkSelectableCellKeys}
@@ -5910,6 +5944,12 @@ const ScheduleGrid = memo(function ScheduleGrid({
 
   const handleClaimOpenShift = useCallback(
     (openShift: GridOpenShift) => handlersRef.current.onClaimOpenShift?.(openShift),
+    [handlersRef],
+  );
+
+  const handleAddOpenShift = useCallback(
+    (focusAreaId: number, dateKey: string) =>
+      handlersRef.current.onAddOpenShift?.(focusAreaId, dateKey),
     [handlersRef],
   );
 
@@ -6072,6 +6112,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           resolvePublisherName={model.resolvePublisherName}
           openShifts={model.openShifts}
           onClaimOpenShift={handlers.onClaimOpenShift ? handleClaimOpenShift : undefined}
+          onAddOpenShift={handlers.onAddOpenShift ? handleAddOpenShift : undefined}
           bulkDeleteMode={bulkDeleteMode}
           bulkSelectedCellKeys={interactionState.bulkSelectedCellKeys}
           bulkSelectableCellKeys={interactionState.bulkSelectableCellKeys}
