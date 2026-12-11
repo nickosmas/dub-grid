@@ -1,5 +1,6 @@
 import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import {
+  dateFormatter,
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryDisplayFocusAreaName,
   getScheduleEntryFocusAreaId,
@@ -181,7 +182,7 @@ export function getSplitShiftBadgeLabel(count: number): string | null {
 
 /** A calendar's month title, "November" and "2026": the year always follows, lighter, as in Calendar. */
 export function getCalendarMonthTitleParts(monthStart: string): { month: string; year: string } {
-  const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(
+  const month = dateFormatter({ month: "long", timeZone: "UTC" }).format(
     new Date(`${monthStart}T00:00:00.000Z`),
   );
   return { month, year: monthStart.slice(0, 4) };

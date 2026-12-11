@@ -776,3 +776,18 @@ withTiming(1, timing("emphasized", 200)) }))` throws `timing is not a function
 - UI, navigation, or state changes: `npm --workspace @dubgrid/mobile run test`.
 - TypeScript or shared-package changes: `npm --workspace @dubgrid/mobile run type-check`.
 - Mobile API contract changes: `npm run test:mobile` + relevant web mobile API tests.
+- A change to navigation, a sheet, a gesture or an animation: record it and read
+  the frames, since one wrong frame is invisible in a still.
+  `xcrun simctl io <udid> recordVideo --codec=h264 x.mov`, stop it with Ctrl-C,
+  then tile the frames with
+  `ffmpeg -i x.mov -vf "scale=150:-1,tile=16x18" -fps_mode passthrough -frames:v 1 x.jpg`.
+  - Go in and come back every way out: the back button, the edge swipe, the
+    sheet's own close and its swipe down.
+  - Look for an old screen returning for a frame, a blank frame, a jump when the
+    finger lifts, and content that shifts after it arrives.
+  - Repeat in dark mode and with Reduce Motion on.
+  - A development build shows what happens but not how fast it is: never quote a
+    frame rate from one.
+- A render and a Reanimated or `Animated` value never reach the screen together.
+  Nothing may look right only when both land in the same frame: give content a
+  place that stays correct whichever comes first (`useSwipeTrack`).
