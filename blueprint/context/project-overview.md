@@ -596,7 +596,7 @@ one it names.
 
 - organization, area, shift, job and day, with the head count staff see and,
   only where a day's drafts schedule someone there, what it becomes once they
-  publish (item 64b, migrations 161 and 171)
+  publish (item 64b, migrations 161, 171 and 172)
 - an open shift added from Day raises that day's requirement to its count at
   once; the draft count keeps people staff can't see yet from showing them
   extra open shifts
@@ -721,7 +721,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `171`.
+  checksum-locked through `172`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.
