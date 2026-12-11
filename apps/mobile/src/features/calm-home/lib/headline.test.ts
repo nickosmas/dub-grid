@@ -19,7 +19,7 @@ describe("absenceHeadline", () => {
     ["Training", "You're in training today", null],
     ["CME", "No shift today", "CME"],
     ["Volunteer Day", "No shift today", "Volunteer Day"],
-    ["", "No shift today", null],
+    ["", "You're free today", null],
   ])("reads %s", (name, headline, line) => {
     expect(today(name)).toMatchObject({ headline, line });
   });

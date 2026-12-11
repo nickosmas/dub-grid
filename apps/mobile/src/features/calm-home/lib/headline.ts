@@ -34,7 +34,7 @@ export function absenceHeadline({
     !calledOff && readings.every(isLight) ? `Enjoy your ${what}!` : calledOff ? off : noShift;
 
   const headlines: Record<AbsenceReading, string> = {
-    none: noShift,
+    none: calledOff || isRun ? noShift : "You're free today",
     unknown: noShift,
     bereavement: "Take the time you need",
     leave: "You're on leave",
@@ -51,7 +51,8 @@ export function absenceHeadline({
   const headline = headlines[reading];
   const saysIt =
     (reading === "off" && headline.startsWith("Enjoy")) ||
-    normalizeAbsenceName(headline).includes(normalizeAbsenceName(name));
+    (normalizeAbsenceName(name) !== "" &&
+      normalizeAbsenceName(headline).includes(normalizeAbsenceName(name)));
   const shownName = saysIt ? null : name;
   const line = calledOff
     ? [shownName, "Your call-off was approved."].filter(Boolean).join(". ")

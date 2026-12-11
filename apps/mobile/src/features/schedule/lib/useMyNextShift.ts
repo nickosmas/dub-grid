@@ -16,7 +16,7 @@ import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { getCurrentTimeValue } from "./scheduleScreenHelpers";
 
 /**
- * Your own days from today on, past the days on screen (the longest range the
+ * Your own days from yesterday on (its shift may run past midnight), past the days on screen (the longest range the
  * API serves). Undefined until they load.
  */
 export function useMyDaysAhead({ enabled = true }: { enabled?: boolean } = {}):
@@ -26,8 +26,8 @@ export function useMyDaysAhead({ enabled = true }: { enabled?: boolean } = {}):
   const todayDate = getIsoDateInTimeZone(useRealtimeNow(), bootstrap?.currentOrg?.timezone);
   const range = useMemo(
     () => ({
-      startDate: todayDate,
-      endDate: addDaysToIsoDate(todayDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 1),
+      startDate: addDaysToIsoDate(todayDate, -1),
+      endDate: addDaysToIsoDate(todayDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 2),
     }),
     [todayDate],
   );

@@ -27,7 +27,14 @@ function openRequestPage(id: string) {
 }
 
 /** A heading in Home's pane: white while it sits over the blue at the top of the wash. */
-export function HomePaneSectionTitle({ children }: { children: string }) {
+export function HomePaneSectionTitle({
+  children,
+  color,
+}: {
+  children: string;
+  /** Where it sits on a picture rather than the page. */
+  color?: string;
+}) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   return (
@@ -35,7 +42,11 @@ export function HomePaneSectionTitle({ children }: { children: string }) {
       {(tone) => (
         <Text
           accessibilityRole="header"
-          style={[styles.sectionTitle, tone === "blue" && styles.sectionTitleOnBlue]}
+          style={[
+            styles.sectionTitle,
+            tone === "blue" && styles.sectionTitleOnBlue,
+            color ? { color } : null,
+          ]}
         >
           {children}
         </Text>
@@ -56,6 +67,7 @@ export function HomeNeedsSections({
   now,
   timeZone,
   todayDate,
+  titleColor,
 }: {
   needs: HomeNeeds;
   /** Only on a day off or a week with none of your shifts. */
@@ -64,6 +76,7 @@ export function HomeNeedsSections({
   now: Date;
   timeZone: string | null | undefined;
   todayDate: string;
+  titleColor?: string;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -97,7 +110,7 @@ export function HomeNeedsSections({
   const section = (title: string, items: ReactNode[]) =>
     items.length > 0 ? (
       <View key={title} style={styles.section}>
-        <HomePaneSectionTitle>{title}</HomePaneSectionTitle>
+        <HomePaneSectionTitle color={titleColor}>{title}</HomePaneSectionTitle>
         {group(items)}
       </View>
     ) : null;
