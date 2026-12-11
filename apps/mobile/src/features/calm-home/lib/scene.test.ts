@@ -5,7 +5,9 @@ import {
   contrast,
   deepenMarkup,
   deepenTop,
+  groundUnderOpenWeek,
   groundUnderWords,
+  OPEN_SHADE,
   pictureInk,
   sceneFor,
   seasonOf,
@@ -106,6 +108,26 @@ describe("the words over each picture", () => {
       expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it.each([...tops.values()])(
+    "keep the open week's words clear over $top at $time in the dark theme, the sky still showing",
+    ({ top, time }) => {
+      const dark = calmDark(true, time, top);
+      const drawn = deepenTop(top, dark);
+      const ink = pictureInk(drawn, dark);
+      const grounds = groundUnderOpenWeek(drawn);
+      for (const ground of grounds) {
+        expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
+      }
+      const foot = grounds[grounds.length - 1];
+      expect(contrast(foot, "#000000")).toBeGreaterThan(contrast(OPEN_SHADE.color, "#000000"));
+      if (time === "day" && typeof top !== "string") {
+        const [r, , b] = [1, 3, 5].map((at) => parseInt(foot.slice(at, at + 2), 16));
+        expect(b - r).toBeGreaterThan(20);
+      }
+    },
+  );
 
   it("turns light over a night sky and dark over a pale one", () => {
     expect(pictureInk(["#131F45", "#28396E", "#4A62A3"], null).isLight).toBe(true);
