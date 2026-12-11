@@ -382,11 +382,15 @@ one it names.
   into it, and nobody is alerted (owner, 2026-12-06). An unfilled one can be
   removed from Day or from its popup on the week grid, and goes at once, for
   staff too, with no publish (owner, 2026-12-10, migration 170); the popup
-  says whether an open shift was added in Day or comes from coverage
+  says whether an open shift was added by a scheduler or comes from coverage
   requirements, and Remove never touches a requirement's. Staff can claim
   an open shift from Day (owner, 2026-12-10). Managers reach Day from Home. Design: "Working today on web Home" canvas,
   board B3.
-- Add open shift is the last row of each area, under its people. An open
+- The week grid adds open shifts too: for anyone who can edit shifts, each
+  area's Open Shifts row always shows while a day on screen can take one, plain
+  until it holds an open shift, and selecting a day opens the same popup
+  (owner, 2026-12-10).
+- In Day, Add open shift is the last row of each area, under its people. An open
   shift always says how many people it needs, 1 included, here and
   everywhere else. In Day its row is named for it ("2 staff needed"), as is
   the line above the table; its bar names its shift and the job picked, even a job

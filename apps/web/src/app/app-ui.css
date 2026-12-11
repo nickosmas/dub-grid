@@ -3572,6 +3572,60 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
+/* The whole of a day's Open Shifts cell adds one; its open shifts sit on top. */
+.dg-grid-slot > .dg-open-shift-add {
+  position: static;
+  z-index: 0;
+  flex: 1 1 100%;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--dg-color-text-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+.dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
+  min-height: 14px;
+  font-size: 14px;
+}
+.dg-open-shift-add::before {
+  content: "+";
+  opacity: 0;
+}
+.dg-open-shift-add::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.dg-open-shift-add:hover::before,
+.dg-open-shift-add:focus-visible::before {
+  opacity: 1;
+}
+.dg-open-shift-add:hover::after {
+  background: color-mix(in srgb, var(--dg-color-text-primary) 5%, transparent);
+}
+.dg-open-shift-add:focus-visible {
+  outline: none;
+}
+.dg-open-shift-add:focus-visible::after {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+@media (hover: none) {
+  .dg-open-shift-add::before {
+    opacity: 1;
+  }
+  .dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
+    min-height: 22px;
+  }
+}
+@media print {
+  .dg-open-shift-add {
+    display: none;
+  }
+}
 .dg-shift-pill {
   transition:
     transform 150ms ease,

@@ -216,6 +216,8 @@ export interface ScheduleGridHandlers {
   onClearCell?: (cellId: GridCellId) => void;
   onToggleBulkDeleteCell?: (cellId: GridCellId) => void;
   onClaimOpenShift?: (openShift: GridOpenShift) => void;
+  /** Adds open shifts to an area's day; offered on days from today on. */
+  onAddOpenShift?: (focusAreaId: number, dateKey: string) => void;
 }
 
 export interface BuildScheduleGridModelInput {
