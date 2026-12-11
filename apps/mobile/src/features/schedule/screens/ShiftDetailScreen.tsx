@@ -1775,7 +1775,7 @@ export default function ShiftDetailScreen({
                 request={activeShiftRequests[0]}
               />
             ) : null}
-            {shiftEntry?.publishedAt ? (
+            {shiftEntry?.publishedAt && getScheduleEntryAbsenceTypeId(shiftEntry) == null ? (
               <PublishedFooter
                 publishedAt={shiftEntry.publishedAt}
                 publishedByName={shiftEntry.publishedByName}

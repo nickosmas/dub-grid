@@ -17,7 +17,6 @@ import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
 import { absenceDay, absenceRunDates } from "../../calm-home/lib/calm-day";
 import { departedShiftLinesForEntry } from "../lib/requestResultLines";
-import { PublishedFooter } from "./PublishedFooter";
 import { RequestResultDetailRows } from "./RequestResultDetailRows";
 
 const DAYS_EITHER_SIDE = Math.floor((MAX_MOBILE_SCHEDULE_RANGE_DAYS - 1) / 2);
@@ -73,23 +72,13 @@ export function AbsenceDayPage({
         calledOff,
       })}
       foot={() =>
-        hasDeparted || entry.publishedAt ? (
+        hasDeparted ? (
           <View style={[styles.card, { backgroundColor: mobileColors.surface }]}>
-            {hasDeparted ? (
-              <RequestResultDetailRows
-                entry={entry}
-                showResults={false}
-                timeZone={timeZone ?? undefined}
-              />
-            ) : null}
-            {entry.publishedAt ? (
-              <PublishedFooter
-                publishedAt={entry.publishedAt}
-                publishedByName={entry.publishedByName}
-                ruled={hasDeparted}
-                timeZone={timeZone}
-              />
-            ) : null}
+            <RequestResultDetailRows
+              entry={entry}
+              showResults={false}
+              timeZone={timeZone ?? undefined}
+            />
           </View>
         ) : null
       }

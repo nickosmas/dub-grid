@@ -1814,6 +1814,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Custom times unavailable")).not.toBeInTheDocument();
     expect(screen.getByTestId("calm-day")).toBeInTheDocument();
     expect(screen.getByText("Off Day")).toBeInTheDocument();
+    expect(screen.queryByText(/Published/)).not.toBeInTheDocument();
     expect(screen.queryByText("Absence")).not.toBeInTheDocument();
     expect(screen.queryByText("Away")).not.toBeInTheDocument();
     expect(screen.getByTestId("shift-detail-published-footer")).toHaveTextContent("Mina Diaz");

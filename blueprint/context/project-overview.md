@@ -294,8 +294,9 @@ one it names.
   detail ends with that line for everyone, staff included, beside a
   calendar with a green check: the last line of the app's shift card, and
   the very bottom of the web hover card and slide-over. A shift never
-  published has none (owner, 2026-12-09, replacing 2026-12-07's "no
-  Published footer" in the app). Settings > Display still hides what a
+  published has none, and neither does a whole-day absence in the app
+  (owner, 2026-12-10; the line itself 2026-12-09, replacing 2026-12-07's
+  "no Published footer" in the app). Settings > Display still hides what a
   shift was, and the publisher, from staff (the date and time still
   show); What changed then says only New, Changed or Removed (2026-12-08).
 - Cards, lists, the Month and the schedule carry no publish change tags; a
