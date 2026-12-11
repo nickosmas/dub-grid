@@ -52,7 +52,6 @@ describe("buildCalmHome", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
       line: null,
-      dates: null,
       scene: "sun",
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
       isWeekEmpty: false,
@@ -75,12 +74,15 @@ describe("buildCalmHome", () => {
     const off = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
     expect(calm(off.map((date) => absence(date, "Vacation")))).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: null,
-      dates: "Dec 10 - 13",
+      line: "Dec 10 - 13",
     });
     expect(calm(off.map((date) => absence(date, "PTO")))?.headline).toBe(
       "You're off through Sunday",
     );
+  });
+
+  it("shows no dates for one day of an absence before another begins", () => {
+    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBeNull();
   });
 
   it("claims no end for an absence that goes past what was read", () => {

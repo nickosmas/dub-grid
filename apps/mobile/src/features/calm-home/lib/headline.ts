@@ -4,8 +4,6 @@ import type { AbsenceReading } from "./absence-name";
 export type Headline = {
   headline: string;
   line: string | null;
-  /** The days it covers, "Dec 10 - 13", for a page that shows the week; null for one day. */
-  dates: string | null;
   reading: AbsenceReading;
 };
 
@@ -31,7 +29,7 @@ export function absenceHeadline({
   names: readonly string[];
   /** How the last of several days reads ("Sunday"); null for today alone. */
   until: string | null;
-  /** The days the first absence covers, "Dec 10 - 13"; null for today alone. */
+  /** The days the first absence covers, "Dec 10 - 13"; null when that is today alone. */
   dates: string | null;
   calledOff: boolean;
 }): Headline {
@@ -69,8 +67,8 @@ export function absenceHeadline({
   const shownName = saysIt ? null : name;
   const line = calledOff
     ? [shownName, "Your call-off was approved."].filter(Boolean).join(". ")
-    : shownName;
-  return { headline, line: line || null, dates: calledOff ? null : dates, reading };
+    : [shownName, dates].filter(Boolean).join(" · ");
+  return { headline, line: line || null, reading };
 }
 
 /** The headline once someone has left a shift early, for the absence that covers the rest. */
@@ -88,7 +86,6 @@ export function leftEarlyHeadline(name: string, from: string): Headline {
   return {
     headline: headlines[reading] ?? "You're done for today",
     line: `${name} from ${from}`,
-    dates: null,
     reading,
   };
 }
