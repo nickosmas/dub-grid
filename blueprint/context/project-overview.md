@@ -488,7 +488,10 @@ one it names.
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself
   deepens so a day still reads as day: deep blue overhead, sun and land lit
-  (owner, 2026-12-11). The open iPhone Duo keeps its split.
+  (owner, 2026-12-11); under the open week it darkens but never to black. A
+  manager's Team keeps the same sentence, sky and switch on a day off, the
+  team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
+  its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day as "You're free" over
   what that day offers. A past week has no shift card, only its days
