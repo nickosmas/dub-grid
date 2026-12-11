@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { calmPicture } from "../lib/picture";
-import { pictureInk, seasonOf, type CalmScene } from "../lib/scene";
+import { calmDim, pictureInk, seasonOf, type CalmScene } from "../lib/scene";
 import { dayOfYear, placeForTimeZone, sunAt, timeOfDay, utcOffsetHours } from "../lib/sun";
 import { useCalmDeal } from "./useCalmDeal";
 
@@ -34,7 +34,8 @@ export function useCalmSky({
   const season = seasonOf(todayDate);
   return useMemo(() => {
     const art = calmPicture(scene, season, time, deal);
-    return { isDark, scene, season, time, deal, art, ink: pictureInk(art.top, isDark) };
+    const dim = calmDim(isDark, time);
+    return { isDark, scene, season, time, deal, art, dim, ink: pictureInk(art.top, dim) };
   }, [deal, isDark, scene, season, time]);
 }
 

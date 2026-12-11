@@ -1,4 +1,4 @@
-import type { PictureKind, PictureSeason } from "../art/scenery";
+import type { PictureKind, PictureSeason, PictureTime } from "../art/scenery";
 import type { Headline } from "./headline";
 
 /** Which pictures a day deals from: what kind of day it is. */
@@ -60,17 +60,29 @@ export function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05);
 }
 
-/** Laid over the picture in the dark theme: heaviest at the top, where the words sit. */
-export const CALM_DIM = { color: "#0A0F1E", top: 0.7, bottom: 0.44 } as const;
+export type CalmDim = { color: string; top: number; bottom: number };
 
-export const dimAt = (at: number) => CALM_DIM.top + (CALM_DIM.bottom - CALM_DIM.top) * at;
+/**
+ * Laid over the picture in the dark theme, heaviest at the top where the
+ * words sit. By day it only takes the brightness down, in a deep blue, so
+ * the sky still reads as day; dawn and dusk keep their warmth; night was
+ * dark already and goes deeper. Null in the light theme.
+ */
+export function calmDim(isDark: boolean, time: PictureTime): CalmDim | null {
+  if (!isDark) return null;
+  if (time === "day") return { color: "#0B2348", top: 0.35, bottom: 0.25 };
+  if (time === "night") return { color: "#0A0F1E", top: 0.7, bottom: 0.44 };
+  return { color: "#2A1E3A", top: 0.3, bottom: 0.2 };
+}
+
+export const dimAt = (dim: CalmDim, at: number) => dim.top + (dim.bottom - dim.top) * at;
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */
 const SKY_STOPS = [0, 0.45, 0.72] as const;
 export const WORDS_END = 0.4;
 
 /** What the words sit on: a wall, or the sky from the top to where the words end. */
-export function groundUnderWords(top: readonly string[] | string, isDark: boolean): string[] {
+export function groundUnderWords(top: readonly string[] | string, dim: CalmDim | null): string[] {
   // Nine steps from the top to where the words end; under the open week the last holds to the foot.
   const stops = typeof top === "string" ? [top, top, top] : top;
   return Array.from({ length: 9 }, (_, step) => {
@@ -84,7 +96,7 @@ export function groundUnderWords(top: readonly string[] | string, isDark: boolea
             stops[next],
             (at - SKY_STOPS[next - 1]) / (SKY_STOPS[next] - SKY_STOPS[next - 1]),
           );
-    return isDark ? mixHex(color, CALM_DIM.color, dimAt(at)) : color;
+    return dim ? mixHex(color, dim.color, dimAt(dim, at)) : color;
   });
 }
 
@@ -97,8 +109,8 @@ export type CalmInk = { isLight: boolean; primary: string; secondary: string };
  * The words over a picture: whichever ink stands out more from everything
  * behind them, and the softest second line that still clears AA there.
  */
-export function pictureInk(top: readonly string[] | string, isDark: boolean): CalmInk {
-  const ground = groundUnderWords(top, isDark);
+export function pictureInk(top: readonly string[] | string, dim: CalmDim | null): CalmInk {
+  const ground = groundUnderWords(top, dim);
   const weakest = (ink: string) => Math.min(...ground.map((color) => contrast(ink, color)));
   const isLight = weakest(LIGHT_INK.primary) > weakest(DARK_INK.primary);
   const ink = isLight ? LIGHT_INK : DARK_INK;

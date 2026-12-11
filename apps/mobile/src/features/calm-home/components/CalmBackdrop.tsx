@@ -2,14 +2,7 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import type { CalmSky } from "../hooks/useCalmSky";
-import {
-  CALM_DIM,
-  SCENE_HEIGHT,
-  SCENE_WIDTH,
-  WORDS_END,
-  dimAt,
-  groundUnderWords,
-} from "../lib/scene";
+import { SCENE_HEIGHT, SCENE_WIDTH, WORDS_END, dimAt, groundUnderWords } from "../lib/scene";
 
 function Layer({
   id,
@@ -56,14 +49,16 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   sky: CalmSky;
   isPlain?: boolean;
 }) {
-  const { art, isDark } = sky;
-  const sky8 = groundUnderWords(art.top, false);
+  const { art, dim } = sky;
+  const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
-  const dims = (isPlain ? [0, WORDS_END, 1] : [0, 1]).map((at) => ({
-    at,
-    color: CALM_DIM.color,
-    opacity: dimAt(Math.min(at, isPlain ? WORDS_END : 1)),
-  }));
+  const dims = dim
+    ? (isPlain ? [0, WORDS_END, 1] : [0, 1]).map((at) => ({
+        at,
+        color: dim.color,
+        opacity: dimAt(dim, Math.min(at, isPlain ? WORDS_END : 1)),
+      }))
+    : [];
   return (
     <View
       accessibilityElementsHidden
@@ -76,7 +71,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       ) : (
         <SvgXml height="100%" preserveAspectRatio="xMidYMax slice" width="100%" xml={art.markup} />
       )}
-      {isDark ? <Layer id="calm-dim" stops={dims} /> : null}
+      {dim ? <Layer id="calm-dim" stops={dims} /> : null}
     </View>
   );
 });

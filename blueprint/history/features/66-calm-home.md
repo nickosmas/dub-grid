@@ -72,7 +72,9 @@ noon, sunset and night, with the next-shift tap and the week list.
 - The words read the colors behind them and take dark or light ink, whichever
   reads better; the smaller words take the first shade that still clears AA.
   In the dark theme the picture is dimmed and the words read over the dimmed
-  colors.
+  colors. A day still looks like day (owner, 2026-12-11): by day the dim only
+  takes the brightness down, in a deep blue, so the sky stays blue; dawn and
+  dusk keep their warmth under a lighter dim; only night goes deep.
 - Under the open week only the picture's sky stays, held from where the
   sentence ends, so the cards and hours never sit over a figure.
 - The drawings come from the "Calmer absences on the phone" canvas as one

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
-  CALM_DIM,
+  calmDim,
   contrast,
   groundUnderWords,
   pictureInk,
@@ -84,33 +84,39 @@ describe("the pictures", () => {
 });
 
 describe("the words over each picture", () => {
-  const tops = new Map<string, readonly string[] | string>();
+  const tops = new Map<string, { top: readonly string[] | string; time: PictureTime }>();
   for (const { kind, season, time } of EVERY) {
     const count = hand(kind, season, time).length;
     for (let deal = 0; deal < count * 2; deal += 1) {
       const { top } = picture(kind, season, time, deal);
-      tops.set(JSON.stringify(top), top);
+      tops.set(JSON.stringify([top, time]), { top, time });
     }
   }
 
-  it.each([...tops.values()].flatMap((top) => [false, true].map((isDark) => ({ top, isDark }))))(
-    "clear AA over $top, dark $isDark",
-    ({ top, isDark }) => {
-      const ink = pictureInk(top, isDark);
-      for (const ground of groundUnderWords(top, isDark)) {
-        expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
-      }
-    },
-  );
-
-  it("turns light over a night sky and dark over a pale one", () => {
-    expect(pictureInk(["#131F45", "#28396E", "#4A62A3"], false).isLight).toBe(true);
-    expect(pictureInk(["#C9DEFB", "#DDEBFC", "#F3F7FC"], false).isLight).toBe(false);
+  it.each(
+    [...tops.values()].flatMap((entry) => [false, true].map((isDark) => ({ ...entry, isDark }))),
+  )("clear AA over $top at $time, dark $isDark", ({ top, time, isDark }) => {
+    const dim = calmDim(isDark, time);
+    const ink = pictureInk(top, dim);
+    for (const ground of groundUnderWords(top, dim)) {
+      expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  it("is light over any picture in the dark theme, which dims it most at the top", () => {
-    expect(pictureInk("#FFFFFF", true).isLight).toBe(true);
-    expect(CALM_DIM.top).toBeGreaterThan(CALM_DIM.bottom);
+  it("turns light over a night sky and dark over a pale one", () => {
+    expect(pictureInk(["#131F45", "#28396E", "#4A62A3"], null).isLight).toBe(true);
+    expect(pictureInk(["#C9DEFB", "#DDEBFC", "#F3F7FC"], null).isLight).toBe(false);
+  });
+
+  it("keeps a day a day in the dark theme: dimmer, still blue, never as dark as night", () => {
+    const sky = ["#8EC5F0", "#B5DAF5", "#E3F1FA"];
+    const day = groundUnderWords(sky, calmDim(true, "day"))[0];
+    const night = groundUnderWords(sky, calmDim(true, "night"))[0];
+    const blue = (hex: string) => parseInt(hex.slice(5, 7), 16) - parseInt(hex.slice(1, 3), 16);
+    expect(contrast(day, "#000000")).toBeLessThan(contrast(sky[0], "#000000"));
+    expect(contrast(day, "#000000")).toBeGreaterThan(contrast(night, "#000000") * 1.8);
+    expect(blue(day)).toBeGreaterThan(40);
+    expect(calmDim(false, "day")).toBeNull();
   });
 });
