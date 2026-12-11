@@ -60,7 +60,7 @@ export function MyHomeSections({
   /** On a phone, a day with no work in it is the calm page instead. */
   calm?: Pick<
     ComponentProps<typeof CalmHomePage<string>>,
-    "calm" | "sky" | "chrome" | "onOpenNext"
+    "calm" | "sky" | "chrome" | "onOpenShift"
   > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
@@ -209,8 +209,7 @@ export function MyHomeSections({
         openShifts={
           data.openShifts.length + openShiftRequests.length > 0 ? openShiftsSection : null
         }
-        range={range}
-        week={weekSection}
+        week={hasScheduledDay ? weekSection : null}
         weekDays={weekDays}
         working={weekWorking}
       />
