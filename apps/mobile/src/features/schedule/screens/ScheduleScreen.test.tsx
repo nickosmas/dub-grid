@@ -757,6 +757,23 @@ describe("ScheduleScreen", () => {
     expect(screen.getByLabelText("Next shift, Saturday, 7:00 AM")).toBeInTheDocument();
   });
 
+  it("shows an empty state, not zero hours, for a week with nothing in it", () => {
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    openShifts = [];
+    shiftRequests = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText("Next shift, Saturday, 7:00 AM"));
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+
+    meScheduleEntries = [];
+    fireEvent.click(screen.getByLabelText("Next week"));
+    rerender(<HomeScheduleScreen />);
+
+    expect(screen.getByTestId("me-empty-schedule-state")).toBeInTheDocument();
+    expect(screen.getByText("Nothing scheduled for you yet")).toBeInTheDocument();
+    expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
+  });
+
   it("shows the calm page with no week when the week holds nothing but a removed shift", () => {
     meScheduleEntries = [
       createScheduleEntry({

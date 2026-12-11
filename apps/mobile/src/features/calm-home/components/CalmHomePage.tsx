@@ -31,7 +31,7 @@ import {
 import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/HomeGlassHeader";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
-import { MeHeroCard } from "../../schedule/components/MyScheduleSections";
+import { MeHeroCard, MeWeekEmpty } from "../../schedule/components/MyScheduleSections";
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
@@ -182,7 +182,13 @@ export function CalmHomePage<Value extends string>({
               <HomeGlassWeek {...chrome.week} />
             </WashInkFixed>
             <WeekRows isLoading={chrome.week.loading ?? false}>
-              {week?.(weekDays.filter((day) => day.date !== shift?.item.date))}
+              {week ? (
+                week(weekDays.filter((day) => day.date !== shift?.item.date))
+              ) : (
+                <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
+                  <MeWeekEmpty currentDate={todayDate} tinted weekDays={weekDays} />
+                </WashInkFixed>
+              )}
             </WeekRows>
           </View>
           {chrome.week.loading ? null : (
