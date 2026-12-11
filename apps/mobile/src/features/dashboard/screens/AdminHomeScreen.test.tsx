@@ -20,6 +20,11 @@ const routerPush = vi.fn();
 vi.mock("expo-router", () => ({
   router: { push: routerPush },
   useIsFocused: () => true,
+  useNavigation: () => ({
+    isFocused: () => true,
+    getParent: () => undefined,
+    addListener: () => () => {},
+  }),
   // The split's bar, which holds only the alerts bell in the side column.
   Stack: Object.assign(() => null, {
     Screen: () => null,

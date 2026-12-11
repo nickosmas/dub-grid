@@ -481,6 +481,7 @@ export function createReactNativeModule(
       getEnforcing: () => new Proxy({}, { get: () => () => undefined }),
     },
     InputAccessoryView,
+    BackHandler: { addEventListener: () => ({ remove: () => {} }) },
     Keyboard: {
       dismiss: keyboardDismissMock,
       addListener: (name: string, handler: (event: unknown) => void) => {
