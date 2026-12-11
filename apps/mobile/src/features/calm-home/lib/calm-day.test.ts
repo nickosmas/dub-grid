@@ -40,16 +40,18 @@ describe("absenceDay", () => {
     expect(absenceDay({ name: "Vacation", dates: "Dec 2 - 4", calledOff: false })).toEqual({
       headline: "Vacation",
       line: "Dec 2 - 4",
-      scene: "sea",
+      scene: "vacation",
     });
-    expect(absenceDay({ name: "Bereavement", dates: null, calledOff: false }).scene).toBe("lake");
+    expect(absenceDay({ name: "Bereavement", dates: null, calledOff: false }).scene).toBe(
+      "bereave",
+    );
   });
 
   it("stays quiet after a call-off", () => {
     expect(absenceDay({ name: "Vacation", dates: null, calledOff: true })).toEqual({
       headline: "Vacation",
       line: "Your call-off was approved.",
-      scene: "hills",
+      scene: "other",
     });
   });
 });

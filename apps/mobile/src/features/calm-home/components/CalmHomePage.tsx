@@ -68,20 +68,8 @@ export function calmInkHeight(sky: CalmSky): number {
 }
 
 /** The calm Home's picture, still behind the page as it scrolls, and just land and sky under the open week. */
-export function CalmHomeGround({
-  calm,
-  sky,
-  isOpen,
-}: {
-  calm: CalmHome;
-  sky: CalmSky;
-  isOpen: boolean;
-}) {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <CalmBackdrop isDark={sky.isDark} isPlain={isOpen} scene={calm.scene} sun={sky.sun} />
-    </View>
-  );
+export function CalmHomeGround({ sky, isOpen }: { sky: CalmSky; isOpen: boolean }) {
+  return <CalmBackdrop isPlain={isOpen} sky={sky} />;
 }
 
 /**

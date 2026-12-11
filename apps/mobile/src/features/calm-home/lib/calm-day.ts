@@ -56,7 +56,10 @@ export function absenceDay({
   return {
     headline: name,
     line: calledOff ? "Your call-off was approved." : dates,
-    scene: sceneFor({ headline: isHappy ? "Enjoy" : "", reading }),
+    scene: sceneFor({
+      headline: isHappy ? "Enjoy" : !calledOff && reading === "plain" ? "You're off" : "",
+      reading,
+    }),
   };
 }
 
@@ -77,20 +80,20 @@ export function freeDay({
     return {
       headline: "You're away",
       line: away.returnDate ? `Back ${formatCompactScheduleDate(away.returnDate)}` : null,
-      scene: "peaks",
+      scene: "leave",
     };
   }
   if (!isPublished && date >= todayDate) {
     return {
       headline: "No shift yet",
       line: "Your shifts show here once they're published.",
-      scene: "hills",
+      scene: "other",
     };
   }
   return {
     headline:
       date < todayDate ? "You were free" : date === todayDate ? "You're free today" : "You're free",
     line: null,
-    scene: "hills",
+    scene: "off",
   };
 }
