@@ -29,8 +29,6 @@ const STARS = [
   [236, 26],
   [290, 52],
   [352, 30],
-  [262, 132],
-  [300, 148],
   [44, 490],
   [112, 540],
   [176, 478],
@@ -157,15 +155,17 @@ type SceneProps = {
   isNight: boolean;
   /** A dark theme or a night sky, where pale things dim. */
   isDim: boolean;
+  /** Land and sky alone, where a page's text lies over the rest. */
+  isPlain: boolean;
 };
 
-function SunInSky({ scene, palette, sun, isDark }: SceneProps & { scene: CalmScene }) {
-  if (sun.elevation <= -6) return null;
+function SunInSky({ scene, palette, sun, isDark, isPlain }: SceneProps & { scene: CalmScene }) {
+  if (isPlain || sun.elevation <= -6) return null;
   return <SunDisc {...sunPosition(scene, sun)} color={palette.sun} isDark={isDark} />;
 }
 
-function NightSky({ palette, isNight }: SceneProps) {
-  return isNight ? (
+function NightSky({ palette, isNight, isPlain }: SceneProps) {
+  return isNight && !isPlain ? (
     <>
       <Stars />
       <Moon color={palette.sun} x={318} y={528} />
@@ -236,14 +236,14 @@ function Mist(props: SceneProps) {
 
 /** Drawn mirrored, so the island stands on the right; the sun's place is mirrored to match. */
 function Sea(props: SceneProps) {
-  const { palette, sun, isNight, isDim } = props;
+  const { palette, sun, isNight, isDim, isPlain } = props;
   const time = timeOfDay(sun);
   const sunX = sunPosition("sea", sun).x;
   const isLow = time === "dawn" || time === "evening";
-  const glints = isNight || (isLow && sun.elevation > -1 && sunX > 120);
+  const glints = !isPlain && (isNight || (isLow && sun.elevation > -1 && sunX > 120));
   return (
     <G transform="translate(390 0) scale(-1 1)">
-      {isNight ? (
+      {isNight && !isPlain ? (
         <>
           <Stars />
           <Moon color={palette.sun} x={306} y={520} />
@@ -273,11 +273,13 @@ function Sea(props: SceneProps) {
           ))
         : null}
       <Path d="M0 620C18 598 52 584 84 600C104 608 118 614 132 620Z" fill={palette.hill[2]} />
-      <G transform="translate(190 642)">
-        <Path d="M0-52V-6H-28Z" fill={isDim ? "#AEBBDC" : "#FFFFFF"} />
-        <Path d="M4-42V-6H24Z" fill={isDim ? "#8C9CC8" : "#EEF3FC"} />
-        <Path d="M-32-3H30L22 10H-22Z" fill={isDim ? "#6C7DB2" : "#6F8FCC"} />
-      </G>
+      {isPlain ? null : (
+        <G transform="translate(190 642)">
+          <Path d="M0-52V-6H-28Z" fill={isDim ? "#AEBBDC" : "#FFFFFF"} />
+          <Path d="M4-42V-6H24Z" fill={isDim ? "#8C9CC8" : "#EEF3FC"} />
+          <Path d="M-32-3H30L22 10H-22Z" fill={isDim ? "#6C7DB2" : "#6F8FCC"} />
+        </G>
+      )}
       <Path
         d="M0 694C50 682 90 682 140 694S240 706 290 694S360 684 390 692V844H0Z"
         fill={palette.sea[1]}
@@ -343,9 +345,9 @@ function drawScene(scene: CalmScene, props: SceneProps): ReactNode {
     case "sea":
       return <Sea {...props} />;
     case "balloons":
-      return <Balloons {...props} />;
+      return props.isPlain ? <Hills palette={props.palette} /> : <Balloons {...props} />;
     case "clouds":
-      return <Clouds {...props} />;
+      return props.isPlain ? <Hills palette={props.palette} /> : <Clouds {...props} />;
     case "mist":
       return <Mist {...props} />;
     case "lake":
@@ -374,10 +376,12 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   scene,
   sun,
   isDark,
+  isPlain = false,
 }: {
   scene: CalmScene;
   sun: Sun;
   isDark: boolean;
+  isPlain?: boolean;
 }) {
   const time = timeOfDay(sun);
   const isNight = time === "night";
@@ -409,7 +413,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
         </RadialGradient>
       </Defs>
       <Rect fill="url(#sky)" height={SCENE_HEIGHT} width={SCENE_WIDTH} />
-      {drawScene(scene, { palette, sun, isDark, isNight, isDim: isDark || isNight })}
+      {drawScene(scene, { palette, sun, isDark, isNight, isDim: isDark || isNight, isPlain })}
     </Svg>
   );
 });

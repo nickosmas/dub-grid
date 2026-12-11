@@ -2065,7 +2065,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       calm={calm}
       chrome={{
         firstName: homeFirstName,
-        hour: Number(currentTimeValue.slice(0, 2)),
         todayDate,
         unreadCount: unreadNotificationCount,
         isOpen: isCalmOpen,
@@ -2112,7 +2111,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround calm={calm} sky={calmSky} />
+          <CalmHomeGround calm={calm} isOpen={isCalmOpen} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
         ) : (

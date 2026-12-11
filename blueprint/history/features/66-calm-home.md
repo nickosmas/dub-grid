@@ -53,3 +53,6 @@ noon, sunset and night, with the next-shift tap and the week list.
 - The sentence and the card hold while the arrows change the week. The down
   arrow, the Home tab or Android's Back returns to the sentence alone.
 - With no next shift the pill reads "Your week", or "Open shifts" in an empty week.
+- The sentence takes the greeting's place and ends with the person's name:
+  "Enjoy your vacation, Nico!" While the week is open the picture is land and
+  sky alone, so nothing runs through its text.

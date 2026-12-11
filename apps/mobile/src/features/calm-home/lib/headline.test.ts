@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceHeadline, leftEarlyHeadline } from "./headline";
+import { addressHeadline, absenceHeadline, leftEarlyHeadline } from "./headline";
 
 const today = (name: string, calledOff = false) =>
   absenceHeadline({ names: [name], until: null, dates: null, calledOff });
@@ -79,5 +79,17 @@ describe("leftEarlyHeadline", () => {
     expect(leftEarlyHeadline("Personal", "11:00 AM").headline).toBe("You're done for today");
     expect(leftEarlyHeadline("Blue Day", "11:00 AM").headline).toBe("No more shifts today");
     expect(leftEarlyHeadline("Funeral", "11:00 AM").headline).toBe("Take the time you need");
+  });
+});
+
+describe("addressHeadline", () => {
+  it("ends with the name, keeping the headline's own mark", () => {
+    expect(addressHeadline("Enjoy your vacation!", "Nico")).toBe("Enjoy your vacation, Nico!");
+    expect(addressHeadline("You're free today", "Nico")).toBe("You're free today, Nico");
+  });
+
+  it("stands alone with no name", () => {
+    expect(addressHeadline("You're free today", null)).toBe("You're free today");
+    expect(addressHeadline("Enjoy your vacation!", " ")).toBe("Enjoy your vacation!");
   });
 });

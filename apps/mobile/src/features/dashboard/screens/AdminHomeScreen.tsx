@@ -343,7 +343,6 @@ export function AdminHomeScreen() {
   );
   const calmChrome = {
     firstName,
-    hour,
     todayDate,
     unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,
     viewSwitch: {
@@ -537,7 +536,11 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? <CalmHomeGround calm={calm} sky={calmSky} /> : glassWash
+        inSplit ? undefined : calm ? (
+          <CalmHomeGround calm={calm} isOpen={isCalmOpen} sky={calmSky} />
+        ) : (
+          glassWash
+        )
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}

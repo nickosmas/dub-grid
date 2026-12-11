@@ -29,19 +29,18 @@ import {
   mobileTextWeighted,
 } from "../../../shared/theme/tokens";
 import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/HomeGlassHeader";
-import { formatHomeDateLine, getHomeGreeting } from "../../dashboard/lib/home-glass-header";
+import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
 import { MeHeroCard } from "../../schedule/components/MyScheduleSections";
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
+import { addressHeadline } from "../lib/headline";
 import { CALM_PILL } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 
 type CalmHeaderProps = {
   firstName: string | null;
-  /** The hour of the day in the organization's time zone, for the greeting. */
-  hour: number;
   todayDate: string;
   unreadCount: number;
 };
@@ -68,11 +67,19 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
-/** The calm Home's picture, still behind the page as it scrolls. */
-export function CalmHomeGround({ calm, sky }: { calm: CalmHome; sky: CalmSky }) {
+/** The calm Home's picture, still behind the page as it scrolls, and just land and sky under the open week. */
+export function CalmHomeGround({
+  calm,
+  sky,
+  isOpen,
+}: {
+  calm: CalmHome;
+  sky: CalmSky;
+  isOpen: boolean;
+}) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <CalmBackdrop isDark={sky.isDark} scene={calm.scene} sun={sky.sun} />
+      <CalmBackdrop isDark={sky.isDark} isPlain={isOpen} scene={calm.scene} sun={sky.sun} />
     </View>
   );
 }
@@ -144,31 +151,8 @@ export function CalmHomePage<Value extends string>({
 
   return (
     <View style={[styles.front, { minHeight }]}>
-      <CalmHeader chrome={chrome} sky={sky} />
+      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
       {notices ? <View style={styles.notices}>{notices}</View> : null}
-      <View style={[styles.message, !chrome.viewSwitch && styles.messageHigh]}>
-        <View style={styles.messageCopy}>
-          <Text
-            accessibilityRole="header"
-            allowFontScaling={false}
-            style={[styles.headline, { color: sky.ink.primary }]}
-          >
-            {calm.headline}
-          </Text>
-          {calm.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
-          ) : null}
-        </View>
-        {isOpen ? (
-          <ChromeIconButton
-            accessibilityLabel="Hide your week"
-            onPress={() => onOpenChange(false)}
-            onTint={sky.ink.isLight}
-          >
-            <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
-          </ChromeIconButton>
-        ) : null}
-      </View>
       {isOpen ? (
         <Animated.View
           entering={FadeInDown.duration(d(mobileMotion.duration.base))}
@@ -228,16 +212,18 @@ function WeekRows({ isLoading, children }: { isLoading: boolean; children: React
   );
 }
 
-/** Today and the greeting with the bell, then My schedule | Team when there is one. */
+/** Today and its one sentence with the bell, and once open the way back, then My schedule | Team when there is one. */
 function CalmHeader<Value extends string>({
+  calm,
   chrome,
   sky,
 }: {
+  calm: CalmHome;
   chrome: CalmPageChrome<Value>;
   sky: CalmSky;
 }) {
   const focused = useIsFocused();
-  const { firstName, hour, todayDate, unreadCount, viewSwitch } = chrome;
+  const { firstName, todayDate, unreadCount, viewSwitch, isOpen, onOpenChange } = chrome;
   return (
     <View style={styles.header}>
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
@@ -249,13 +235,15 @@ function CalmHeader<Value extends string>({
           <Text
             accessibilityRole="header"
             allowFontScaling={false}
-            style={[styles.greeting, { color: sky.ink.primary }]}
+            style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {getHomeGreeting(hour)}
-            {firstName ? `\n${firstName}` : null}
+            {addressHeadline(calm.headline, firstName)}
           </Text>
+          {calm.line ? (
+            <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
+          ) : null}
         </View>
-        <View style={styles.bell}>
+        <View style={styles.buttons}>
           <ChromeIconButton
             accessibilityLabel="Open alerts"
             badge={
@@ -273,6 +261,15 @@ function CalmHeader<Value extends string>({
           >
             <Ionicons color={sky.ink.primary} name="notifications" size={19} />
           </ChromeIconButton>
+          {isOpen ? (
+            <ChromeIconButton
+              accessibilityLabel="Hide your week"
+              onPress={() => onOpenChange(false)}
+              onTint={sky.ink.isLight}
+            >
+              <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
+            </ChromeIconButton>
+          ) : null}
         </View>
       </View>
       {viewSwitch ? (
@@ -391,8 +388,8 @@ const styles = StyleSheet.create({
     gap: mobileSpace.xs,
   },
   eyebrow: mobileHomeGlass.type.eyebrow,
-  greeting: mobileHomeGlass.type.greeting,
-  bell: {
+  buttons: {
+    gap: mobileSpace.md,
     marginTop: mobileSpace.lg,
   },
   badge: {
@@ -403,15 +400,6 @@ const styles = StyleSheet.create({
   notices: {
     gap: mobileSpace.lg,
     marginTop: mobileSpace.lg,
-  },
-  message: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: mobileSpace.md,
-    marginTop: mobileSpace["4xl"],
-  },
-  messageHigh: {
-    marginTop: mobileSpace["5xl"],
   },
   headline: mobileHomeGlass.type.headline,
   line: {

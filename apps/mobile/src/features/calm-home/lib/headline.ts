@@ -5,6 +5,13 @@ export type Headline = { headline: string; line: string | null; reading: Absence
 
 const isLight = (reading: AbsenceReading) => isHappyReading(reading) || reading === "plain";
 
+/** Says a headline to someone: "Enjoy your vacation, Nico!" */
+export function addressHeadline(headline: string, firstName: string | null): string {
+  const name = firstName?.trim();
+  if (!name) return headline;
+  return headline.endsWith("!") ? `${headline.slice(0, -1)}, ${name}!` : `${headline}, ${name}`;
+}
+
 const IN_SERVICE = /training|orientation|inservice|in service/;
 
 /** The headline for an absence that keeps someone off all day, or for several days. */

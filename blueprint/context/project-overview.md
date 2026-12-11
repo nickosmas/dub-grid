@@ -472,7 +472,8 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence, and at the foot a
+  owner, 2026-12-10): a large sentence ending in their name in
+  the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
   "Next shift" pill. The pill opens that shift's card under the sentence, then
   the week's hours, arrows and days, over the same picture; a down arrow or
   the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
