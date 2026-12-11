@@ -30,3 +30,6 @@ export function hand(
   season: PictureSeason,
   time: PictureTime,
 ): readonly DealtPlace[];
+
+/** The cloud deck a rainy or snowy sky draws across itself, by the hour: the lower and the higher layer. */
+export const WET_DECK: Readonly<Record<PictureTime, readonly [string, string]>>;

@@ -485,8 +485,10 @@ one it names.
   and at the hour where the organization is, from its time zone (never snow
   in summer); the app never asks for a location. Each time Home opens it
   deals the next place, never on a timer, and the words take a dark or light
-  ink that reads over that picture (owner, 2026-12-11). The open iPhone Duo
-  keeps its split.
+  ink that reads over that picture (owner, 2026-12-11). In the dark theme the
+  words and every control are the dark theme's own, and the sky itself
+  deepens so a day still reads as day: deep blue overhead, sun and land lit
+  (owner, 2026-12-11). The open iPhone Duo keeps its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day as "You're free" over
   what that day offers. A past week has no shift card, only its days

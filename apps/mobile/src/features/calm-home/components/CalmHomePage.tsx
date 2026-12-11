@@ -192,7 +192,9 @@ export function CalmHomePage<Value extends string>({
             <WeekSteps {...chrome.week.steps} color={sky.ink.primary} onTint={sky.ink.isLight} />
           ) : null}
           {whoIsWorking}
-          {pill ? <CalmPill {...pill} onPress={() => onOpenChange(true)} /> : null}
+          {pill ? (
+            <CalmPill {...pill} isDark={sky.isDark} onPress={() => onOpenChange(true)} />
+          ) : null}
         </View>
       )}
     </View>
@@ -310,29 +312,36 @@ function WeekSteps({
 function CalmPill({
   label,
   detail,
+  isDark,
   onPress,
 }: {
   label: string;
   detail?: string;
+  isDark: boolean;
   onPress: () => void;
 }) {
+  const tone = CALM_PILL[isDark ? "dark" : "light"];
   return (
     <Pressable
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [pillStyles.pill, pressed && pillStyles.pillPressed]}
+      style={({ pressed }) => [
+        pillStyles.pill,
+        { backgroundColor: tone.fill, borderColor: tone.edge },
+        pressed && pillStyles.pillPressed,
+      ]}
     >
-      <Text fit="compact" style={pillStyles.label}>
+      <Text fit="compact" style={[pillStyles.label, { color: tone.primary }]}>
         {label}
       </Text>
       {detail ? (
-        <Text fit="compact" style={pillStyles.detail}>
+        <Text fit="compact" style={[pillStyles.detail, { color: tone.secondary }]}>
           {detail}
         </Text>
       ) : null}
       <View style={pillStyles.space} />
-      <Ionicons color={CALM_PILL.secondary} name="chevron-up" size={18} />
+      <Ionicons color={tone.secondary} name="chevron-up" size={18} />
     </Pressable>
   );
 }
@@ -351,7 +360,7 @@ const pillStyles = StyleSheet.create({
     minHeight: 48,
     gap: mobileSpace.sm,
     borderRadius: mobileRadii.pill,
-    backgroundColor: CALM_PILL.fill,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: mobileSpace.xl,
     paddingRight: mobileSpace.lg,
   },
@@ -360,12 +369,10 @@ const pillStyles = StyleSheet.create({
   },
   label: {
     ...mobileTextWeighted("body", "semibold"),
-    color: CALM_PILL.primary,
   },
   detail: {
     ...mobileText.body,
     flexShrink: 1,
-    color: CALM_PILL.secondary,
   },
   space: {
     flex: 1,

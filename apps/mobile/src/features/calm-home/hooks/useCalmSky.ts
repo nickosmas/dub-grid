@@ -1,7 +1,14 @@
 import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { calmPicture } from "../lib/picture";
-import { calmDim, pictureInk, seasonOf, type CalmScene } from "../lib/scene";
+import {
+  calmDark,
+  deepenMarkup,
+  deepenTop,
+  pictureInk,
+  seasonOf,
+  type CalmScene,
+} from "../lib/scene";
 import { dayOfYear, placeForTimeZone, sunAt, timeOfDay, utcOffsetHours } from "../lib/sun";
 import { useCalmDeal } from "./useCalmDeal";
 
@@ -33,9 +40,14 @@ export function useCalmSky({
   }, [currentTime, minute, timeZone, todayDate]);
   const season = seasonOf(todayDate);
   return useMemo(() => {
-    const art = calmPicture(scene, season, time, deal);
-    const dim = calmDim(isDark, time);
-    return { isDark, scene, season, time, deal, art, dim, ink: pictureInk(art.top, dim) };
+    const drawn = calmPicture(scene, season, time, deal);
+    const dark = calmDark(isDark, time, drawn.top);
+    const art = {
+      ...drawn,
+      markup: deepenMarkup(drawn.markup, drawn.top, dark),
+      top: deepenTop(drawn.top, dark),
+    };
+    return { isDark, scene, season, time, deal, art, dark, ink: pictureInk(art.top, dark) };
   }, [deal, isDark, scene, season, time]);
 }
 
