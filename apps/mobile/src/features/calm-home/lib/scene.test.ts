@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
+import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
-  calmDim,
+  calmDark,
   contrast,
+  deepenMarkup,
+  deepenTop,
   groundUnderWords,
   pictureInk,
   sceneFor,
@@ -96,9 +98,10 @@ describe("the words over each picture", () => {
   it.each(
     [...tops.values()].flatMap((entry) => [false, true].map((isDark) => ({ ...entry, isDark }))),
   )("clear AA over $top at $time, dark $isDark", ({ top, time, isDark }) => {
-    const dim = calmDim(isDark, time);
-    const ink = pictureInk(top, dim);
-    for (const ground of groundUnderWords(top, dim)) {
+    const dark = calmDark(isDark, time, top);
+    const drawn = deepenTop(top, dark);
+    const ink = pictureInk(drawn, dark);
+    for (const ground of groundUnderWords(drawn, dark)) {
       expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
     }
@@ -109,14 +112,52 @@ describe("the words over each picture", () => {
     expect(pictureInk(["#C9DEFB", "#DDEBFC", "#F3F7FC"], null).isLight).toBe(false);
   });
 
-  it("keeps a day a day in the dark theme: dimmer, still blue, never as dark as night", () => {
+  it("writes light in the dark theme, as every dark page does", () => {
+    const sky = ["#C9DEFB", "#DDEBFC", "#F3F7FC"];
+    const dark = calmDark(true, "day", sky);
+    expect(pictureInk(deepenTop(sky, dark), dark).isLight).toBe(true);
+    expect(calmDark(false, "day", sky)).toBeNull();
+  });
+
+  it("keeps a day a day in the dark theme: a deep blue sky, paler at the horizon, never night", () => {
     const sky = ["#8EC5F0", "#B5DAF5", "#E3F1FA"];
-    const day = groundUnderWords(sky, calmDim(true, "day"))[0];
-    const night = groundUnderWords(sky, calmDim(true, "night"))[0];
+    const day = deepenTop(sky, calmDark(true, "day", sky));
+    const nightSky = ["#131F45", "#28396E", "#4A62A3"];
+    const night = deepenTop(nightSky, calmDark(true, "night", nightSky));
     const blue = (hex: string) => parseInt(hex.slice(5, 7), 16) - parseInt(hex.slice(1, 3), 16);
-    expect(contrast(day, "#000000")).toBeLessThan(contrast(sky[0], "#000000"));
-    expect(contrast(day, "#000000")).toBeGreaterThan(contrast(night, "#000000") * 1.8);
-    expect(blue(day)).toBeGreaterThan(40);
-    expect(calmDim(false, "day")).toBeNull();
+    expect(blue(day[0])).toBeGreaterThan(100);
+    expect(contrast(day[0], "#000000")).toBeGreaterThan(contrast(night[0], "#000000") * 1.8);
+    expect(contrast(day[2], "#000000")).toBeGreaterThan(contrast(day[0], "#000000"));
+  });
+
+  it("deepens only the sky, never a figure drawn in the same color", () => {
+    const top = ["#D2DEEF", "#E3EAF5", "#F4F6FB"];
+    const markup =
+      '<linearGradient><stop stop-color="#D2DEEF"/><stop stop-color="#E3EAF5"/><stop stop-color="#F4F6FB"/></linearGradient><path fill="#F4F6FB"/><stop stop-color="#D2DEEF"/>';
+    const dark = calmDark(true, "day", top);
+    const deep = deepenTop(top, dark);
+    const drawn = deepenMarkup(markup, top, dark);
+    for (const color of deep) expect(drawn).toContain(`stop-color="${color}"`);
+    expect(drawn).toContain('<path fill="#F4F6FB"/><stop stop-color="#D2DEEF"/>');
+    expect(
+      deepenMarkup(
+        '<rect fill="#FBEFD9"/><rect fill="#FBEFD9"/>',
+        "#FBEFD9",
+        calmDark(true, "day", "#FBEFD9"),
+      ),
+    ).toMatch(/^<rect fill="#(?!FBEFD9)[0-9a-f]{6}"\/><rect fill="#FBEFD9"\/>$/);
+    expect(deepenMarkup(markup, top, null)).toBe(markup);
+  });
+
+  it("deepens a wet sky's cloud deck with the sky, so a long sentence never meets a pale band", () => {
+    const top = ["#C3CBDB", "#D3D9E4", "#E4E8EF"];
+    const deck = `<circle fill="${WET_DECK.day[0]}"/><circle fill="${WET_DECK.day[1]}"/>`;
+    const dark = calmDark(true, "day", top);
+    const drawn = deepenMarkup(deck, top, dark);
+    for (const color of WET_DECK.day) expect(drawn).not.toContain(color);
+    for (const fill of drawn.match(/#[0-9a-f]{6}/g) ?? []) {
+      expect(contrast("#EEF2FC", fill)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(deepenMarkup(deck, top, null)).toBe(deck);
   });
 });

@@ -1,4 +1,4 @@
-import type { PictureKind, PictureSeason, PictureTime } from "../art/scenery";
+import { WET_DECK, type PictureKind, type PictureSeason, type PictureTime } from "../art/scenery";
 import type { Headline } from "./headline";
 
 /** Which pictures a day deals from: what kind of day it is. */
@@ -60,29 +60,84 @@ export function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05);
 }
 
-export type CalmDim = { color: string; top: number; bottom: number };
-
 /**
- * Laid over the picture in the dark theme, heaviest at the top where the
- * words sit. By day it only takes the brightness down, in a deep blue, so
- * the sky still reads as day; dawn and dusk keep their warmth; night was
- * dark already and goes deeper. Null in the light theme.
+ * How the dark theme turns a picture down: its sky deepens toward `deep`,
+ * most overhead and least at the horizon, so a day keeps a blue sky and a lit
+ * sun and land, and only night is navy. A wall deepens like a room with the
+ * lights low. Null in the light theme.
  */
-export function calmDim(isDark: boolean, time: PictureTime): CalmDim | null {
+export type CalmDark = { deep: string; sky: readonly [number, number, number] };
+
+export function calmDark(
+  isDark: boolean,
+  time: PictureTime,
+  top: readonly string[] | string,
+): CalmDark | null {
   if (!isDark) return null;
-  if (time === "day") return { color: "#0B2348", top: 0.35, bottom: 0.25 };
-  if (time === "night") return { color: "#0A0F1E", top: 0.7, bottom: 0.44 };
-  return { color: "#2A1E3A", top: 0.3, bottom: 0.2 };
+  if (typeof top === "string") return { deep: "#2A1F1A", sky: [0.72, 0.72, 0.72] };
+  if (time === "day") return { deep: "#1A3F9C", sky: [0.86, 0.72, 0.5] };
+  if (time === "night") return { deep: "#0A0F1E", sky: [0.6, 0.5, 0.4] };
+  return { deep: "#2B2363", sky: [0.82, 0.66, 0.44] };
 }
 
-export const dimAt = (dim: CalmDim, at: number) => dim.top + (dim.bottom - dim.top) * at;
+/** Black over the whole picture in the dark theme, so the land sits with the dark pages. */
+export const DARK_DIM = 0.15;
+/** `deep` over the top, under the words, gone by `SHADE_END`. */
+export const DARK_SHADE = 0.25;
+export const SHADE_END = 0.45;
+
+/** The sky's colors once the dark theme has deepened them. */
+export function deepenTop<Top extends readonly string[] | string>(
+  top: Top,
+  dark: CalmDark | null,
+): Top {
+  if (!dark) return top;
+  if (typeof top === "string") return mixHex(top, dark.deep, dark.sky[0]) as Top;
+  return top.map((color, at) =>
+    mixHex(color, dark.deep, dark.sky[at] ?? dark.sky[2]),
+  ) as unknown as Top;
+}
+
+/** How far down the sky a wet day's cloud deck hangs, under the words. */
+const DECK_AT = 0.31;
+
+/**
+ * The picture with its sky, or its wall, drawn in the deepened colors. A wet
+ * sky's cloud deck is part of the sky and deepens as much as the sky at its height.
+ */
+export function deepenMarkup(
+  markup: string,
+  top: readonly string[] | string,
+  dark: CalmDark | null,
+): string {
+  if (!dark) return markup;
+  const deep = deepenTop(top, dark);
+  // The sky is drawn first, so the first match is the sky and never a figure in front of it.
+  if (typeof top === "string") return markup.replace(`fill="${top}"`, `fill="${deep as string}"`);
+  const sky = top.reduce(
+    (drawn, color, at) => drawn.replace(`stop-color="${color}"`, `stop-color="${deep[at]}"`),
+    markup,
+  );
+  const deckBy = dark.sky[0] + ((dark.sky[1] - dark.sky[0]) * DECK_AT) / SKY_STOPS[1];
+  // No figure is drawn in a deck's colors, so every match is the deck.
+  return Object.values(WET_DECK)
+    .flat()
+    .reduce(
+      (drawn, color) =>
+        drawn.split(`fill="${color}"`).join(`fill="${mixHex(color, dark.deep, deckBy)}"`),
+      sky,
+    );
+}
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */
 const SKY_STOPS = [0, 0.45, 0.72] as const;
 export const WORDS_END = 0.4;
 
-/** What the words sit on: a wall, or the sky from the top to where the words end. */
-export function groundUnderWords(top: readonly string[] | string, dim: CalmDim | null): string[] {
+/**
+ * What the words sit on: a wall, or the sky from the top to where the words
+ * end. `top` is the sky as drawn, already deepened in the dark theme.
+ */
+export function groundUnderWords(top: readonly string[] | string, dark: CalmDark | null): string[] {
   // Nine steps from the top to where the words end; under the open week the last holds to the foot.
   const stops = typeof top === "string" ? [top, top, top] : top;
   return Array.from({ length: 9 }, (_, step) => {
@@ -96,7 +151,9 @@ export function groundUnderWords(top: readonly string[] | string, dim: CalmDim |
             stops[next],
             (at - SKY_STOPS[next - 1]) / (SKY_STOPS[next] - SKY_STOPS[next - 1]),
           );
-    return dim ? mixHex(color, dim.color, dimAt(dim, at)) : color;
+    if (!dark) return color;
+    const dimmed = mixHex(color, "#000000", DARK_DIM);
+    return mixHex(dimmed, dark.deep, Math.max(0, DARK_SHADE * (1 - at / SHADE_END)));
   });
 }
 
@@ -106,13 +163,14 @@ const LIGHT_INK = { primary: "#EEF2FC", secondary: ["#C3CEE8", "#D3DCEF", "#E2E8
 export type CalmInk = { isLight: boolean; primary: string; secondary: string };
 
 /**
- * The words over a picture: whichever ink stands out more from everything
- * behind them, and the softest second line that still clears AA there.
+ * The words over a picture: in the dark theme always light, as on every dark
+ * page; in the light theme whichever ink stands out more from everything
+ * behind them. The second line is the softest that still clears AA there.
  */
-export function pictureInk(top: readonly string[] | string, dim: CalmDim | null): CalmInk {
-  const ground = groundUnderWords(top, dim);
+export function pictureInk(top: readonly string[] | string, dark: CalmDark | null): CalmInk {
+  const ground = groundUnderWords(top, dark);
   const weakest = (ink: string) => Math.min(...ground.map((color) => contrast(ink, color)));
-  const isLight = weakest(LIGHT_INK.primary) > weakest(DARK_INK.primary);
+  const isLight = dark != null || weakest(LIGHT_INK.primary) > weakest(DARK_INK.primary);
   const ink = isLight ? LIGHT_INK : DARK_INK;
   return {
     isLight,
@@ -121,11 +179,20 @@ export function pictureInk(top: readonly string[] | string, dim: CalmDim | null)
   };
 }
 
-/** Text and glyphs on the white pills, whatever the sky. */
+/** The pill at the foot: white in the light theme, the dark theme's own glass in the dark. */
 export const CALM_PILL = {
-  fill: "rgba(255, 255, 255, 0.94)",
-  primary: "#18213A",
-  secondary: "#4A5674",
+  light: {
+    fill: "rgba(255, 255, 255, 0.94)",
+    edge: "rgba(255, 255, 255, 0)",
+    primary: "#18213A",
+    secondary: "#4A5674",
+  },
+  dark: {
+    fill: "rgba(28, 28, 31, 0.92)",
+    edge: "rgba(255, 255, 255, 0.12)",
+    primary: "#F1F1F3",
+    secondary: "#A1A1AA",
+  },
 } as const;
 
 export const SCENE_WIDTH = 390;

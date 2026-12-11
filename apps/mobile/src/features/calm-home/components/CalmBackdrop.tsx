@@ -2,7 +2,15 @@ import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import type { CalmSky } from "../hooks/useCalmSky";
-import { SCENE_HEIGHT, SCENE_WIDTH, WORDS_END, dimAt, groundUnderWords } from "../lib/scene";
+import {
+  DARK_DIM,
+  DARK_SHADE,
+  SCENE_HEIGHT,
+  SCENE_WIDTH,
+  SHADE_END,
+  WORDS_END,
+  groundUnderWords,
+} from "../lib/scene";
 
 function Layer({
   id,
@@ -39,8 +47,9 @@ function Layer({
 /**
  * The picture behind the calm Home: the kind of day, the season and the hour
  * pick it, and each open deals the next. Under the open week, whose words run
- * down the whole page, only its sky stays, held from where the sentence ends.
- * Decorative.
+ * down the whole page, only its sky stays, held from where the sentence ends;
+ * in the dark theme it settles to black under the cards, as the dark Home's
+ * blue does. Decorative.
  */
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
@@ -49,16 +58,9 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   sky: CalmSky;
   isPlain?: boolean;
 }) {
-  const { art, dim } = sky;
+  const { art, dark } = sky;
   const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
-  const dims = dim
-    ? (isPlain ? [0, WORDS_END, 1] : [0, 1]).map((at) => ({
-        at,
-        color: dim.color,
-        opacity: dimAt(dim, Math.min(at, isPlain ? WORDS_END : 1)),
-      }))
-    : [];
   return (
     <View
       accessibilityElementsHidden
@@ -71,7 +73,34 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       ) : (
         <SvgXml height="100%" preserveAspectRatio="xMidYMax slice" width="100%" xml={art.markup} />
       )}
-      {dim ? <Layer id="calm-dim" stops={dims} /> : null}
+      {dark ? (
+        <>
+          <Layer
+            id="calm-dim"
+            stops={[
+              { at: 0, color: "#000000", opacity: DARK_DIM },
+              { at: 1, color: "#000000", opacity: DARK_DIM },
+            ]}
+          />
+          <Layer
+            id="calm-shade"
+            stops={[
+              { at: 0, color: dark.deep, opacity: DARK_SHADE },
+              { at: SHADE_END, color: dark.deep, opacity: 0 },
+            ]}
+          />
+          {isPlain ? (
+            <Layer
+              id="calm-night"
+              stops={[
+                { at: 0.3, color: "#08090D", opacity: 0 },
+                { at: 0.56, color: "#08090D", opacity: 0.92 },
+                { at: 0.8, color: "#000000", opacity: 1 },
+              ]}
+            />
+          ) : null}
+        </>
+      ) : null}
     </View>
   );
 });
