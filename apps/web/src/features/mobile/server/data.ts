@@ -317,7 +317,8 @@ async function fetchAbsenceLabelMap(
   serviceClient: SupabaseClient,
   orgId: string,
 ): Promise<Map<number, MobileAbsenceDetails>> {
-  const rows = await fetchMobileAbsenceTypeRows(serviceClient, orgId);
+  // A day keeps the absence it was given after that type is archived.
+  const rows = await fetchMobileAbsenceTypeRows(serviceClient, orgId, { includeArchived: true });
 
   return new Map(
     rows.map((row) => [
@@ -1463,7 +1464,7 @@ type MobileOpenShiftInput = {
 
 /**
  * Added open shifts in a span (item 64b), as the caller's coverage counts
- * them: the draft's count with drafts, otherwise what was published.
+ * them: against the draft schedule with drafts, otherwise the published one.
  */
 async function fetchCoverageDatedNeeds(
   serviceClient: SupabaseClient,

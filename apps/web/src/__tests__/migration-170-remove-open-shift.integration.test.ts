@@ -39,6 +39,14 @@ const reachable = await probeDb();
 
 const MIGRATION = readFileSync(migrationPath("170_remove_open_shift_now.sql"), "utf8");
 
+// A database that already has 171 adds open shifts live; 170 was written for
+// 161's drafts, so it starts from those.
+const DAY_NEEDS = readFileSync(migrationPath("161_day_staffing_needs.sql"), "utf8");
+const REWIND = `
+  DROP FUNCTION IF EXISTS public.add_open_shifts(UUID, BIGINT, DATE, BIGINT, BIGINT, INTEGER, INTEGER, INTEGER);
+  ${DAY_NEEDS.slice(DAY_NEEDS.indexOf("-- Adds p_count"), DAY_NEEDS.indexOf("-- Realtime, as 140"))}
+`;
+
 // Publish writes every schedule table.
 const LOCKED_TABLES = [
   "public.schedule_cells",
@@ -204,6 +212,7 @@ describe.skipIf(!reachable)("170 removing an open shift", () => {
 
   beforeEach(async () => {
     await beginWithLocks(db, LOCKED_TABLES);
+    await db.query(REWIND);
     await db.query(MIGRATION);
     // Far enough ahead that no seeded or other suite's draft shares the period.
     day = await orgDay(910);

@@ -41,26 +41,6 @@ async function fetchOrgTimeZone(serviceClient: SupabaseClient, orgId: string) {
   return (data?.timezone as string | null | undefined) ?? null;
 }
 
-/** Whether an added open shift from today on waits to be published (item 64b). */
-async function hasUnpublishedOpenShifts(
-  serviceClient: SupabaseClient,
-  orgId: string,
-  today: string,
-): Promise<boolean> {
-  const { data, error } = await serviceClient
-    .from("day_staffing_needs")
-    .select("needed, draft_needed")
-    .eq("org_id", orgId)
-    .gte("date", today)
-    .lte("date", addDaysToIsoDate(today, DRAFT_DAYS_AHEAD))
-    .not("draft_needed", "is", null);
-  if (error) throw error;
-  return (data ?? []).some(
-    (row: { needed: number | null; draft_needed: number }) =>
-      row.draft_needed !== (row.needed ?? 0),
-  );
-}
-
 /**
  * The count beside Dashboard (item 63c): requests to approve, unpublished
  * changes and today's or tomorrow's short shifts for a manager, swaps waiting
@@ -116,11 +96,7 @@ export async function loadNeedsYouCount(
           startDate: today,
           endDate: addDaysToIsoDate(today, DRAFT_DAYS_AHEAD),
           hiddenUserIds,
-        }).then(async (rows) =>
-          (summarizeDashboardDraftComparisons(rows, true)?.total ?? 0) > 0
-            ? true
-            : hasUnpublishedOpenShifts(serviceClient, orgId, today),
-        )
+        }).then((rows) => (summarizeDashboardDraftComparisons(rows, true)?.total ?? 0) > 0)
       : Promise.resolve(false),
     fetchMobileCoverageSummary(serviceClient, {
       orgId,

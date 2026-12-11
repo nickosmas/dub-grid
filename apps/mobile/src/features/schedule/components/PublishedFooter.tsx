@@ -1,3 +1,4 @@
+import { dateFormatter } from "@dubgrid/schedule-core";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
@@ -24,12 +25,12 @@ export function formatPublishedFooterTime(value: string, timeZone?: string | nul
   // Two formats joined here: Hermes writes "Dec 9 at 9:33 AM" for the
   // combined format, and its formatToParts leaves out the time.
   const zone = timeZone ?? "UTC";
-  const day = new Intl.DateTimeFormat("en-US", {
+  const day = dateFormatter({
     month: "short",
     day: "numeric",
     timeZone: zone,
   }).format(date);
-  const time = new Intl.DateTimeFormat("en-US", {
+  const time = dateFormatter({
     hour: "numeric",
     minute: "2-digit",
     timeZone: zone,

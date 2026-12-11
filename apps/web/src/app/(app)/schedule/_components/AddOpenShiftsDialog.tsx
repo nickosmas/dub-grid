@@ -24,12 +24,15 @@ export default function AddOpenShiftsDialog({
   areaName,
   dateLabel,
   options,
+  staffSee,
   onAdd,
   onClose,
 }: {
   areaName: string;
   dateLabel: string;
   options: AddOpenShiftOption[];
+  /** When staff see one: as it's added, once its period is published, or not at all. */
+  staffSee: "now" | "whenPublished" | "never";
   onAdd: (shiftId: number, jobId: number, count: number) => Promise<void>;
   onClose: () => void;
 }) {
@@ -187,11 +190,13 @@ export default function AddOpenShiftsDialog({
             </div>
           </div>
 
-          <p style={{ margin: 0, fontSize: 13, color: "var(--dg-color-text-secondary)" }}>
-            {count === 1
-              ? "It joins the draft. Staff see it once the schedule is published."
-              : "They join the draft. Staff see them once the schedule is published."}
-          </p>
+          {staffSee === "never" ? null : (
+            <p style={{ margin: 0, fontSize: 13, color: "var(--dg-color-text-secondary)" }}>
+              {staffSee === "now"
+                ? `Staff who can work ${count === 1 ? "it" : "them"} see ${count === 1 ? "it" : "them"} right away.`
+                : `Staff see ${count === 1 ? "it" : "them"} once this period is published.`}
+            </p>
+          )}
         </div>
       )}
     </Modal>

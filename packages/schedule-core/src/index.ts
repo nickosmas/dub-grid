@@ -42,6 +42,7 @@ export * from "./work-limits";
 export * from "./request-work-limits";
 export * from "./person-words";
 export * from "./pay-period";
+export * from "./date-formatter";
 export * from "./dates";
 export * from "./schedule-notes";
 import {

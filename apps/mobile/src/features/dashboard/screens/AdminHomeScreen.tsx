@@ -32,9 +32,14 @@ import {
 } from "../../schedule/components/DuoHomeLayout";
 import { HomeMonthGrid } from "../../schedule/components/HomeMonthGrid";
 import { getCalendarMonthTitleParts } from "../../schedule/lib/schedule";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
+import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
+import { useCalmScroll } from "../../calm-home/hooks/useCalmScroll";
+import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
+import { openMyShift } from "../../schedule/lib/open-my-shift";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
@@ -122,6 +127,7 @@ export function AdminHomeScreen() {
       }).item?.entry ?? null
     );
   }, [view, mine.entries, range.startDate, selectedDate, todayDate, now, timeZone]);
+  const mobileColors = useMobileColors();
   const homeSplit = useHomeSplit({
     enabled: view === "mine",
     range,
@@ -239,6 +245,29 @@ export function AdminHomeScreen() {
         ? mine.isResolved && !mine.isSwitchingWeek
         : dashboardQuery.data !== undefined && !dashboardQuery.isPlaceholderData,
   });
+  // A day with no work in it is My schedule's calm page on a phone (item 66).
+  const currentTime = getCurrentTimeValue(now, timeZone);
+  const calm = useCalmHome({
+    enabled:
+      view === "mine" &&
+      !inSplit &&
+      !homeSplit.split &&
+      !isSwitchingWeek &&
+      contentState.kind === "ready" &&
+      selectedDate === todayDate,
+    todayDate,
+    currentTime,
+    weekEntries: mine.entries,
+    requests: mine.requests,
+  });
+  const calmSky = useCalmSky({
+    scene: calm?.scene ?? "hills",
+    now,
+    timeZone,
+    todayDate,
+    currentTime,
+  });
+  const calmScroll = useCalmScroll();
   // The web build keeps the login page's aurora in the period's coverage
   // colour behind everything; on device the page is the plain grouped gray.
   const { height: windowHeight } = useWindowDimensions();
@@ -275,7 +304,7 @@ export function AdminHomeScreen() {
   // scrolling with the page (owner, 2026-11-30).
   const firstName =
     bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
-  const hour = Number(getCurrentTimeValue(now, timeZone).slice(0, 2));
+  const hour = Number(currentTime.slice(0, 2));
   // While the week switches the figure is the new week's dates alone: the
   // old week's hours or coverage would read as this week's.
   const weekFigure = {
@@ -311,6 +340,25 @@ export function AdminHomeScreen() {
       onToday={() => stepToDate(null)}
     />
   );
+  const calmChrome = {
+    firstName,
+    hour,
+    todayDate,
+    unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,
+    viewSwitch: {
+      options: HOME_VIEW_OPTIONS,
+      value: view,
+      onChange: (next: string) => chooseView(next as HomeView),
+    },
+    scrollViewRef,
+    isPastPicture: calmScroll.isPastPicture,
+    steps: sideColumn
+      ? null
+      : {
+          onNextWeek: () => stepToDate(addDaysToIsoDate(selectedDate, 7)),
+          onPreviousWeek: () => stepToDate(addDaysToIsoDate(selectedDate, -7)),
+        },
+  };
   const duoGreeting = (
     <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
   );
@@ -460,6 +508,17 @@ export function AdminHomeScreen() {
                 selectedDate={selectedDate}
                 split={homeSplit.split ? homeSplit : undefined}
                 weekWorking={mineWeekWorking}
+                calm={
+                  calm
+                    ? {
+                        calm,
+                        sky: calmSky,
+                        chrome: calmChrome,
+                        onOpenNext: (date) =>
+                          mine.linkedEmployeeId && openMyShift(mine.linkedEmployeeId, date),
+                      }
+                    : null
+                }
               />
             ),
           },
@@ -471,12 +530,22 @@ export function AdminHomeScreen() {
     <Screen
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
-      pageBackground={inSplit ? undefined : glassWash}
+      pageBackground={
+        inSplit ? undefined : calm ? (
+          // The picture scrolls with the page; under it is the page's own ground.
+          <View style={[styles.calmGround, { backgroundColor: mobileColors.background }]} />
+        ) : (
+          glassWash
+        )
+      }
       refreshing={manualRefresh.isRefreshing}
+      refreshTint={calm ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
+      onScroll={calm ? calmScroll.onScroll : undefined}
+      scrollEventThrottle={calm ? 100 : undefined}
     >
       <View style={styles.cards}>
-        {inSplit ? (duoGlass ? duoFigure : null) : glassHeader}
+        {inSplit ? (duoGlass ? duoFigure : null) : calm ? null : glassHeader}
         {sections.map((section, index) => (
           <AnimatedListItem index={index} key={`${view}-${section.key}`}>
             {section.node}
@@ -536,7 +605,7 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <WashInkProvider height={windowHeight}>
+        <WashInkProvider height={calm ? 0 : windowHeight}>
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
       </>
@@ -616,6 +685,7 @@ export function AdminHomeScreen() {
 
 const styles = StyleSheet.create({
   // The page's own section rhythm: each card is a titled group.
+  calmGround: StyleSheet.absoluteFill,
   cards: {
     gap: mobileSpacing.sectionGap,
   },

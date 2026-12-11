@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { Pressable } from "../../../shared/components/Pressable";
 import { Text } from "../../../shared/components/Text";
@@ -13,22 +13,14 @@ export type MonthDayCellDay = {
   isCurrentMonth?: boolean;
 };
 
-// Shared by the week strip's single row and the full month grid so the
-// highlight is always the same circle, in the same place, at the same size.
-export function MonthDayCell({
-  day,
-  dateLabel,
-  isScheduled = false,
-  onPress,
-  accessible = true,
-  minHeight,
-}: {
+type MonthDayCellProps = {
   day: MonthDayCellDay;
   /** Human-readable date, e.g. "Today, Apr 16" — see the label below. */
   dateLabel: string;
   /** The person works a shift that day, marked with a dot under the date. */
   isScheduled?: boolean;
-  onPress: () => void;
+  /** Given the cell's date, so one stable handler serves every cell. */
+  onPress: (date: string) => void;
   // The week-swipe strip always keeps the previous/next week mounted
   // off-screen (clipped horizontally) so a swipe can start instantly. Those
   // copies duplicate a week that's already accessible in the full month
@@ -36,7 +28,18 @@ export function MonthDayCell({
   accessible?: boolean;
   /** Split, each week's height, so the month fills the list pane as in Calendar. */
   minHeight?: number;
-}) {
+};
+
+// Shared by the week strip's single row and the full month grid so the
+// highlight is always the same circle, in the same place, at the same size.
+export const MonthDayCell = memo(function MonthDayCell({
+  day,
+  dateLabel,
+  isScheduled = false,
+  onPress,
+  accessible = true,
+  minHeight,
+}: MonthDayCellProps) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
@@ -51,7 +54,7 @@ export function MonthDayCell({
       accessibilityRole={accessible ? "button" : undefined}
       accessibilityState={accessible ? { selected: day.isSelected } : undefined}
       android_ripple={{ color: mobileColors.rippleNeutral, borderless: true }}
-      onPress={onPress}
+      onPress={() => onPress(day.date)}
       style={[styles.monthCalendarDaySlot, minHeight != null && { minHeight }]}
     >
       <View
@@ -84,5 +87,22 @@ export function MonthDayCell({
         />
       ) : null}
     </Pressable>
+  );
+}, isSameCell);
+
+// A month holds up to 140 cells and the screen rebuilds every `day` object, so
+// a day is compared by what it draws.
+function isSameCell(previous: MonthDayCellProps, next: MonthDayCellProps): boolean {
+  return (
+    previous.day.date === next.day.date &&
+    previous.day.dayLabel === next.day.dayLabel &&
+    previous.day.isToday === next.day.isToday &&
+    previous.day.isSelected === next.day.isSelected &&
+    previous.day.isCurrentMonth === next.day.isCurrentMonth &&
+    previous.dateLabel === next.dateLabel &&
+    previous.isScheduled === next.isScheduled &&
+    previous.onPress === next.onPress &&
+    previous.accessible === next.accessible &&
+    previous.minHeight === next.minHeight
   );
 }

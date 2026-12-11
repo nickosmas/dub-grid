@@ -96,8 +96,9 @@ in progress.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
 - **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
-- **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts to the draft.
+- **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
+- **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
 
 Each item's parts, what each part shipped and its migration live in
 `blueprint/build-plan.md` (the checklist) and `blueprint/history/` (the
@@ -374,8 +375,9 @@ one it names.
   apart, until an even one fits; with no hour left after it, 12 AM marks the
   end (owner, 2026-12-09). Design: "Day view hour markers" canvas.
 - Day is read only, except that schedulers add open shifts (shift, job, how
-  many up to 10) to the draft, published with the period (item 64b). An
-  added open shift means the day needs that many more in the area: it shows
+  many up to 10). It goes live on save, with nothing to publish (owner,
+  2026-12-10, migration 171, replacing "to the draft, published with the
+  period"). An added open shift means the day needs that many more in the area: it shows
   as an open shift wherever coverage gaps do, closes as anyone is scheduled
   into it, and nobody is alerted (owner, 2026-12-06). An unfilled one can be
   removed from Day or from its popup on the week grid, and goes at once, for
@@ -464,6 +466,17 @@ one it names.
   for cross-platform apps rather than drawing each control per platform, and
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
+- On a day with no work, My schedule on a phone is one calm page (item 66,
+  owner, 2026-12-10): a large sentence, the next shift as a pill that opens
+  Shift detail, and a "Your week" pill to the list, which starts at today with
+  "Show full week". The wording and picture come from reading the absence's
+  _name_ and whether it was called off, is several days, or began mid-shift;
+  it is never asked in Settings. An unknown name says "No shift today", and
+  "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
+  day that isn't a happy one. An absence keeps its real name after its type is
+  archived. The sky follows the sun where the organization is, from its time
+  zone; the app never asks for a location. The open iPhone Duo keeps its split.
+  Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
@@ -577,11 +590,12 @@ one it names.
 
 ### Day staffing need
 
-- organization, area, shift, job and day, with a published head count and an
-  editor's draft count (item 64b, migration 161)
-- an open shift added from Day raises that day's requirement to its count;
-  it publishes with the period, discard drops it, and staff read only the
-  published count
+- organization, area, shift, job and day, with the head count staff see and,
+  only where a day's drafts schedule someone there, what it becomes once they
+  publish (item 64b, migrations 161, 171 and 172)
+- an open shift added from Day raises that day's requirement to its count at
+  once; the draft count keeps people staff can't see yet from showing them
+  extra open shifts
 
 ### Schedule change record
 
@@ -703,7 +717,7 @@ Main mobile surfaces:
   build targets the Next.js web app.
 - **Database:** Supabase-hosted Postgres with an immutable ordered migration
   stream. Migrations `001` through `004` are frozen. The repository is
-  checksum-locked through `170`.
+  checksum-locked through `172`.
 - **Production boundary:** migration `142` was recorded as applied to production
   on 2026-11-14. Read the live ledger with `npm run db:migrations:inspect`
   (read-only) before any release rather than relying on this line.

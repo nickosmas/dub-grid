@@ -29,6 +29,7 @@ import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
@@ -40,6 +41,10 @@ import {
   HomeGlassHeader,
   HomeGlassWeek,
 } from "../../dashboard/components/HomeGlassHeader";
+import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
+import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
+import { useCalmScroll } from "../../calm-home/hooks/useCalmScroll";
+import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
@@ -78,6 +83,7 @@ import {
   type HomeNeedsInput,
 } from "../lib/home-day";
 import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
+import { openMyShift } from "../lib/open-my-shift";
 import { openHomeDay } from "../lib/open-home-day";
 import {
   DuoHomeLayout,
@@ -153,9 +159,10 @@ import {
   getHeroTiming,
   getSwipeEventX,
   getSwipeEventTimestamp,
-  clampWeekSwipeDelta,
   isCommittedWeekSwipe,
 } from "../lib/scheduleScreenHelpers";
+import { getCalendarRelease } from "../lib/calendar-release";
+import { useSwipeTrack } from "../lib/useSwipeTrack";
 import { AbsenceMark } from "../components/AbsenceMark";
 import {
   buildAbsenceChip,
@@ -168,7 +175,11 @@ import {
   type JobChip,
 } from "../lib/scheduleScreenChips";
 
-import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
+import type {
+  MobileScheduleEntry,
+  MobileScheduleEntrySegment,
+  MobileShiftRequest,
+} from "@dubgrid/contracts";
 import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./scheduleScreenStyles";
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
@@ -186,6 +197,10 @@ const MONTH_EXPAND_TIMING = {
   duration: 240,
   easing: Easing.out(Easing.cubic),
 };
+/** A let-go month carries the finger's speed to its end, and never past it. */
+const MONTH_RELEASE_SPRING = { ...mobileMotion.spring.gentle, overshootClamping: true };
+/** How long the month takes to settle, and so when it is cheap to render more of it. */
+const MONTH_SETTLE_MS = 450;
 /** After the split's fade and the hinge module's 0.35s cover over the resize. */
 const MONTH_OPEN_DELAY_MS = 400;
 /** Slower when the Duo opens, so the strip is seen stretching into the month. */
@@ -193,18 +208,6 @@ const MONTH_OPEN_TIMING = {
   duration: 420,
   easing: Easing.inOut(Easing.cubic),
 };
-/**
- * Week/month swipe springs, named so the two feels are legible and so the
- * schedule shares the app's motion vocabulary.
- *
- * These stay on the legacy `Animated` API rather than Reanimated: they already
- * run with `useNativeDriver: true`, so the transform is on the UI thread either
- * way, and the gesture is driven by raw touch handlers whose behaviour is
- * covered by tests.
- */
-const SWIPE_CANCEL_SPRING = mobileMotion.spring.gentle;
-const SWIPE_SETTLE_SPRING = mobileMotion.spring.snappy;
-
 type ScheduleScope = "mine" | "team";
 type TeamScheduleShiftRow = {
   alternateShiftTitles: string[];
@@ -483,6 +486,8 @@ function buildTeamScheduleShiftGroupsForView(
     }));
 }
 
+const NO_REQUESTS: MobileShiftRequest[] = [];
+
 export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -537,12 +542,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const swipeStartXRef = useRef<number | null>(null);
   const swipeStartTimestampRef = useRef<number | null>(null);
   const selectedDateRef = useRef<string | null>(null);
-  const weekStripTranslateX = useRef(new Animated.Value(0)).current;
-  const weekTransitionRef = useRef<Animated.CompositeAnimation | null>(null);
   const monthSwipeStartXRef = useRef<number | null>(null);
   const monthSwipeStartTimestampRef = useRef<number | null>(null);
-  const monthSwipeTranslateX = useRef(new Animated.Value(0)).current;
-  const monthTransitionRef = useRef<Animated.CompositeAnimation | null>(null);
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
   const openShiftVisibility = bootstrapQuery.data?.currentOrg.openShiftVisibility;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
@@ -723,17 +724,22 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   const previousMonthAnchor = addMonthsToIsoDate(visibleCalendarMonth, -1);
   const nextMonthAnchor = addMonthsToIsoDate(visibleCalendarMonth, 1);
-  // Only reachable via month-swipe, which only exists once expanded — skip
-  // the (non-trivial: ~35-42 Intl.DateTimeFormat calls each) computation
-  // otherwise.
+  // Only reachable via month-swipe, which only exists once expanded, and their
+  // 84 cells come and go once the month has settled: mounting them while it
+  // moves drops its frames.
+  const [hasSideMonths, setHasSideMonths] = useState(false);
+  useEffect(() => {
+    const settled = setTimeout(() => setHasSideMonths(isCalendarOpen), MONTH_SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [isCalendarOpen]);
   const previousMonthWeeks = useMemo(
     () =>
-      isCalendarOpen ? buildScheduleMonthDays(previousMonthAnchor, selectedDate, timeZone) : [],
-    [isCalendarOpen, previousMonthAnchor, selectedDate, timeZone],
+      hasSideMonths ? buildScheduleMonthDays(previousMonthAnchor, selectedDate, timeZone) : [],
+    [hasSideMonths, previousMonthAnchor, selectedDate, timeZone],
   );
   const nextMonthWeeks = useMemo(
-    () => (isCalendarOpen ? buildScheduleMonthDays(nextMonthAnchor, selectedDate, timeZone) : []),
-    [isCalendarOpen, nextMonthAnchor, selectedDate, timeZone],
+    () => (hasSideMonths ? buildScheduleMonthDays(nextMonthAnchor, selectedDate, timeZone) : []),
+    [hasSideMonths, nextMonthAnchor, selectedDate, timeZone],
   );
   const anchorWeekIndex = getScheduleMonthWeekIndexForDate(visibleCalendarMonth, selectedDate);
   // A dot marks each day the person works, from their own schedule in fixed
@@ -759,6 +765,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // Split, the month fills the list pane and the chosen day sits beside it
   // (held tall, under it), as Calendar lays them out; folding closed brings back the week strip.
   const isSplit = split !== null;
+  const swipeWidth = weekStripWidth || WEEK_SWIPE_FALLBACK_WIDTH;
+  const weekTrack = useSwipeTrack(swipeWidth, isTeamScope && !isSplit);
+  const monthTrack = useSwipeTrack(swipeWidth, isTeamScope && !isSplit);
   // On an iPhone Duo, open or closed, the bell stands in the side column.
   const sideColumn = useHasSideColumn();
   // Where the month's dates start in the window, so its weeks can share the
@@ -803,8 +812,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // The dates themselves just slide (no opacity/crossfade): the anchor
   // (selected) week starts exactly where the collapsed row sits and moves
   // south into its true row as the rest of the month is revealed.
+  // The closed strip is drawn on its own, over the month: picked out of the
+  // month's rows, it showed the old week for a frame each time the week changed,
+  // because the offset below reaches the screen after the rows it is for.
   const calendarDatesStackAnimatedStyle = useAnimatedStyle(
     () => ({
+      opacity: !isSplit && calendarExpandProgress.value === 0 ? 0 : 1,
       transform: [
         {
           translateY: interpolate(
@@ -815,8 +828,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         },
       ],
     }),
-    [anchorRowOffsetInStack],
+    [anchorRowOffsetInStack, isSplit],
   );
+  const weekStripAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: calendarExpandProgress.value === 0 ? 1 : 0,
+  }));
   const selectedDayTeamEntries = useMemo(
     () => (isTeamScope ? filterScheduleEntriesByDate(scheduleEntries, selectedDate) : []),
     [isTeamScope, scheduleEntries, selectedDate],
@@ -1061,6 +1077,27 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     isLoading: scheduleQuery.isLoading || bootstrapQuery.isLoading || requestsQuery.isLoading,
     error: scheduleQuery.error ?? bootstrapQuery.error,
   });
+  // A day with no work in it is Home's calm page on a phone (item 66).
+  const calm = useCalmHome({
+    enabled:
+      !isTeamScope &&
+      !homeSplit.split &&
+      !isRangeSwitching &&
+      contentState.kind === "ready" &&
+      selectedDate === todayDate,
+    todayDate,
+    currentTime: currentTimeValue,
+    weekEntries: activeEntries,
+    requests: requestsQuery.data?.requests ?? NO_REQUESTS,
+  });
+  const calmSky = useCalmSky({
+    scene: calm?.scene ?? "hills",
+    now,
+    timeZone,
+    todayDate,
+    currentTime: currentTimeValue,
+  });
+  const calmScroll = useCalmScroll();
   const rawEmptyStateDateLabel = formatScheduleDayLabel(selectedDate, now, timeZone);
   const emptyStateDateLabel = /^(Today|Yesterday|Tomorrow),/.test(rawEmptyStateDateLabel)
     ? rawEmptyStateDateLabel.charAt(0).toLowerCase() + rawEmptyStateDateLabel.slice(1)
@@ -1167,6 +1204,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     setCalendarMonthAnchor(null);
     if (!split) closeCalendarExpansion();
   }
+  // One handler for every calendar cell, so a cell only renders when its own
+  // day changes.
+  const handleSelectDateRef = useRef(handleSelectDate);
+  handleSelectDateRef.current = handleSelectDate;
+  const selectDate = useCallback((date: string) => handleSelectDateRef.current(date), []);
 
   function handleOpenShiftDetail(entry: MobileScheduleEntry) {
     if (homeSplit.split) {
@@ -1191,49 +1233,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     });
   }
 
-  function getWeekSwipeWidth() {
-    return weekStripWidth || WEEK_SWIPE_FALLBACK_WIDTH;
-  }
-
-  function resetWeekSwipe() {
-    weekTransitionRef.current?.stop();
-    const resetAnimation = Animated.spring(weekStripTranslateX, {
-      toValue: 0,
-      ...SWIPE_CANCEL_SPRING,
-      useNativeDriver: true,
-    });
-
-    weekTransitionRef.current = resetAnimation;
-    resetAnimation.start(() => {
-      weekTransitionRef.current = null;
-    });
-  }
-
-  function completeWeekSwipe(direction: -1 | 1, deltaX: number) {
+  function completeWeekSwipe(direction: -1 | 1) {
     const nextDate = addDaysToIsoDate(getCommittedSelectedDate(), direction * 7);
-    const completeOffset = getWeekSwipeWidth();
-    const releaseOffset = clampWeekSwipeDelta(deltaX, completeOffset);
-    const rebasedOffset = direction * completeOffset + releaseOffset;
-
     closeCalendarExpansion();
-    weekTransitionRef.current?.stop();
-    weekStripTranslateX.setValue(rebasedOffset);
+    weekTrack.turn(direction);
     commitSelectedDate(nextDate);
-
-    const settleAnimation = Animated.spring(weekStripTranslateX, {
-      toValue: 0,
-      ...SWIPE_SETTLE_SPRING,
-      useNativeDriver: true,
-    });
-
-    weekTransitionRef.current = settleAnimation;
-    settleAnimation.start(({ finished }) => {
-      if (!finished) {
-        return;
-      }
-
-      weekTransitionRef.current = null;
-    });
   }
 
   function handleWeekSwipeEnd(releaseX: number, releaseTimestamp: number | null) {
@@ -1245,7 +1249,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     const startTimestamp = swipeStartTimestampRef.current;
     swipeStartXRef.current = null;
     swipeStartTimestampRef.current = null;
-    const swipeWidth = getWeekSwipeWidth();
     const elapsedMs =
       releaseTimestamp != null && startTimestamp != null ? releaseTimestamp - startTimestamp : null;
 
@@ -1256,11 +1259,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      resetWeekSwipe();
+      weekTrack.reset();
       return;
     }
 
-    completeWeekSwipe(deltaX < 0 ? 1 : -1, deltaX);
+    completeWeekSwipe(deltaX < 0 ? 1 : -1);
   }
 
   function handleWeekSwipeStart(event: GestureResponderEvent) {
@@ -1268,7 +1271,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    weekTransitionRef.current?.stop();
+    weekTrack.stop();
     swipeStartXRef.current = getSwipeEventX(event);
     swipeStartTimestampRef.current = getSwipeEventTimestamp(event);
   }
@@ -1283,9 +1286,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    weekStripTranslateX.setValue(
-      clampWeekSwipeDelta(moveX - swipeStartXRef.current, getWeekSwipeWidth()),
-    );
+    weekTrack.drag(moveX - swipeStartXRef.current);
   }
 
   function handleWeekSwipeRelease(event: GestureResponderEvent) {
@@ -1302,25 +1303,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   function handleWeekSwipeCancel() {
     swipeStartXRef.current = null;
     swipeStartTimestampRef.current = null;
-    resetWeekSwipe();
-  }
-
-  function getMonthSwipeWidth() {
-    return weekStripWidth || WEEK_SWIPE_FALLBACK_WIDTH;
-  }
-
-  function resetMonthSwipe() {
-    monthTransitionRef.current?.stop();
-    const resetAnimation = Animated.spring(monthSwipeTranslateX, {
-      toValue: 0,
-      ...SWIPE_CANCEL_SPRING,
-      useNativeDriver: true,
-    });
-
-    monthTransitionRef.current = resetAnimation;
-    resetAnimation.start(() => {
-      monthTransitionRef.current = null;
-    });
+    weekTrack.reset();
   }
 
   /** Split, the arrows move to the 1st of the next or previous month (today in this one). */
@@ -1331,13 +1314,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     commitSelectedDate(isTargetCurrentMonth ? todayDate : nextMonthStartDate);
   }
 
-  function completeMonthSwipe(direction: -1 | 1, deltaX: number) {
-    const completeOffset = getMonthSwipeWidth();
-    const releaseOffset = clampWeekSwipeDelta(deltaX, completeOffset);
-    const rebasedOffset = direction * completeOffset + releaseOffset;
-
-    monthTransitionRef.current?.stop();
-    monthSwipeTranslateX.setValue(rebasedOffset);
+  function completeMonthSwipe(direction: -1 | 1) {
+    monthTrack.turn(direction);
     // visibleCalendarMonth is always the 1st of its month, so this lands
     // exactly on the 1st of the month being swiped to. Selecting it (not
     // just browsing, as the chevrons do) keeps selectedDate inside the
@@ -1346,21 +1324,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     const isTargetCurrentMonth = nextMonthStartDate === getScheduleMonthStartDate(todayDate);
     setCalendarMonthAnchor(nextMonthStartDate);
     commitSelectedDate(isTargetCurrentMonth ? todayDate : nextMonthStartDate);
-
-    const settleAnimation = Animated.spring(monthSwipeTranslateX, {
-      toValue: 0,
-      ...SWIPE_SETTLE_SPRING,
-      useNativeDriver: true,
-    });
-
-    monthTransitionRef.current = settleAnimation;
-    settleAnimation.start(({ finished }) => {
-      if (!finished) {
-        return;
-      }
-
-      monthTransitionRef.current = null;
-    });
   }
 
   function handleMonthSwipeEnd(releaseX: number, releaseTimestamp: number | null) {
@@ -1372,7 +1335,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     const startTimestamp = monthSwipeStartTimestampRef.current;
     monthSwipeStartXRef.current = null;
     monthSwipeStartTimestampRef.current = null;
-    const swipeWidth = getMonthSwipeWidth();
     const elapsedMs =
       releaseTimestamp != null && startTimestamp != null ? releaseTimestamp - startTimestamp : null;
 
@@ -1383,11 +1345,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      resetMonthSwipe();
+      monthTrack.reset();
       return;
     }
 
-    completeMonthSwipe(deltaX < 0 ? 1 : -1, deltaX);
+    completeMonthSwipe(deltaX < 0 ? 1 : -1);
   }
 
   function handleMonthSwipeStart(event: GestureResponderEvent) {
@@ -1395,7 +1357,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    monthTransitionRef.current?.stop();
+    monthTrack.stop();
     monthSwipeStartXRef.current = getSwipeEventX(event);
     monthSwipeStartTimestampRef.current = getSwipeEventTimestamp(event);
   }
@@ -1410,9 +1372,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    monthSwipeTranslateX.setValue(
-      clampWeekSwipeDelta(moveX - monthSwipeStartXRef.current, getMonthSwipeWidth()),
-    );
+    monthTrack.drag(moveX - monthSwipeStartXRef.current);
   }
 
   function handleMonthSwipeRelease(event: GestureResponderEvent) {
@@ -1429,7 +1389,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   function handleMonthSwipeCancel() {
     monthSwipeStartXRef.current = null;
     monthSwipeStartTimestampRef.current = null;
-    resetMonthSwipe();
+    monthTrack.reset();
   }
 
   function handlePreviousWeek() {
@@ -1500,13 +1460,16 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     })
     .onEnd((event) => {
       "worklet";
-      const shouldOpen =
-        event.velocityY > 600
-          ? true
-          : event.velocityY < -600
-            ? false
-            : calendarExpandProgress.value > 0.5;
-      calendarExpandProgress.value = withTiming(shouldOpen ? 1 : 0, MONTH_EXPAND_TIMING);
+      const release = getCalendarRelease(
+        calendarExpandProgress.value,
+        event.velocityY,
+        calendarDragRange,
+      );
+      const { shouldOpen } = release;
+      calendarExpandProgress.value = withSpring(shouldOpen ? 1 : 0, {
+        ...MONTH_RELEASE_SPRING,
+        velocity: release.velocity,
+      });
       runOnJS(handleCalendarDragEnd)(shouldOpen);
     });
   // A tap on the handle opens or closes the month too, as a drag would.
@@ -1533,62 +1496,61 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     />
   ) : undefined;
 
+  function renderWeekStrip() {
+    return (
+      <View
+        accessibilityLabel="Schedule week strip"
+        onLayout={(event) => {
+          setWeekStripRowHeight(event.nativeEvent.layout.height);
+        }}
+        onTouchCancel={handleWeekSwipeCancel}
+        onTouchEnd={handleWeekSwipeRelease}
+        onTouchMove={handleWeekSwipeMove}
+        onTouchStart={handleWeekSwipeStart}
+        pointerEvents={isCalendarOpen ? "none" : "auto"}
+        style={styles.weekSwipeRowClip}
+      >
+        <Animated.View
+          style={[
+            styles.weekStripTrack,
+            // Sized in percentages of the strip, not a measured width: a
+            // measurement trails a resize by a frame, and that frame drew
+            // the old week's dates bunched against a wider strip.
+            styles.weekStripTrackSized,
+            weekTrack.trackLayout,
+            weekTrack.trackMotion,
+          ]}
+        >
+          {weekStripRows.map((row, rowIndex) => (
+            <View
+              key={weekTrack.page + rowIndex}
+              style={[styles.monthCalendarWeek, styles.swipeTrackColumn]}
+            >
+              {row.days.map((day) => (
+                <MonthDayCell
+                  minHeight={splitRowHeight}
+                  key={day.date}
+                  day={{
+                    ...day,
+                    // The strip shows every day at full prominence, whichever
+                    // month it belongs to.
+                    isCurrentMonth: true,
+                  }}
+                  accessible={row.key === "current" && !isCalendarOpen}
+                  dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
+                  isScheduled={scheduledDates.has(day.date)}
+                  onPress={selectDate}
+                />
+              ))}
+            </View>
+          ))}
+        </Animated.View>
+      </View>
+    );
+  }
+
   function renderMonthWeeks(weeks: MobileScheduleMonthDay[][], isCenterMonth: boolean) {
     return weeks.map((week, weekIndex) => {
-      if (isCenterMonth && weekIndex === anchorWeekIndex) {
-        return (
-          <View
-            key="anchor-week"
-            accessibilityLabel="Schedule week strip"
-            onLayout={(event) => {
-              setWeekStripRowHeight(event.nativeEvent.layout.height);
-            }}
-            onTouchCancel={handleWeekSwipeCancel}
-            onTouchEnd={handleWeekSwipeRelease}
-            onTouchMove={handleWeekSwipeMove}
-            onTouchStart={handleWeekSwipeStart}
-            style={styles.weekSwipeRowClip}
-          >
-            <Animated.View
-              style={[
-                styles.weekStripTrack,
-                // Sized in percentages of the strip, not a measured width: a
-                // measurement trails a resize by a frame, and that frame drew
-                // the old week's dates bunched against a wider strip.
-                styles.weekStripTrackSized,
-                { transform: [{ translateX: weekStripTranslateX }] },
-              ]}
-            >
-              {weekStripRows.map((row) => (
-                <View key={row.key} style={[styles.monthCalendarWeek, styles.swipeTrackColumn]}>
-                  {row.days.map((day) => (
-                    <MonthDayCell
-                      minHeight={splitRowHeight}
-                      key={day.date}
-                      day={{
-                        ...day,
-                        // buildScheduleWeekDays doesn't compute this, so it's
-                        // always undefined here — derive it so leading/
-                        // trailing days gray out in month view. In week view
-                        // every date should read at full prominence, so
-                        // month membership is ignored while collapsed.
-                        isCurrentMonth:
-                          !isCalendarOpen ||
-                          getScheduleMonthStartDate(day.date) === visibleCalendarMonth,
-                      }}
-                      accessible={row.key === "current"}
-                      dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
-                      isScheduled={scheduledDates.has(day.date)}
-                      onPress={() => handleSelectDate(day.date)}
-                    />
-                  ))}
-                </View>
-              ))}
-            </Animated.View>
-          </View>
-        );
-      }
-
       return (
         <View key={week[0]?.date ?? "week"} style={styles.monthCalendarWeek}>
           {week.map((day) => (
@@ -1596,10 +1558,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               minHeight={splitRowHeight}
               key={day.date}
               day={day}
-              accessible={isCenterMonth}
+              // The anchor week answers as the strip while the month is closed.
+              accessible={isCenterMonth && (isCalendarOpen || weekIndex !== anchorWeekIndex)}
               dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
               isScheduled={scheduledDates.has(day.date)}
-              onPress={() => handleSelectDate(day.date)}
+              onPress={selectDate}
             />
           ))}
         </View>
@@ -1699,7 +1662,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                         dateLabel={formatScheduleDayLabel(day.date, now, timeZone)}
                         isScheduled={scheduledDates.has(day.date)}
                         minHeight={splitRowHeight}
-                        onPress={() => handleSelectDate(day.date)}
+                        onPress={selectDate}
                       />
                     ))}
                   </View>
@@ -1710,21 +1673,36 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                 style={[
                   styles.monthSwipeTrack,
                   styles.monthSwipeTrackSized,
-                  { transform: [{ translateX: monthSwipeTranslateX }] },
+                  monthTrack.trackLayout,
+                  monthTrack.trackMotion,
                 ]}
               >
-                <View style={[styles.monthGridColumn, styles.swipeTrackColumn]}>
+                <View
+                  key={monthTrack.page - 1}
+                  style={[styles.monthGridColumn, styles.swipeTrackColumn]}
+                >
                   {renderMonthWeeks(previousMonthWeeks, false)}
                 </View>
-                <View style={[styles.monthGridColumn, styles.swipeTrackColumn]}>
+                <View
+                  key={monthTrack.page}
+                  style={[styles.monthGridColumn, styles.swipeTrackColumn]}
+                >
                   {renderMonthWeeks(monthWeeks, true)}
                 </View>
-                <View style={[styles.monthGridColumn, styles.swipeTrackColumn]}>
+                <View
+                  key={monthTrack.page + 1}
+                  style={[styles.monthGridColumn, styles.swipeTrackColumn]}
+                >
                   {renderMonthWeeks(nextMonthWeeks, false)}
                 </View>
               </Animated.View>
             )}
           </Reanimated.View>
+          {isSplit ? null : (
+            <Reanimated.View style={[styles.monthCalendarWeeks, weekStripAnimatedStyle]}>
+              {renderWeekStrip()}
+            </Reanimated.View>
+          )}
         </Reanimated.View>
 
         {isSplit ? null : (
@@ -1761,6 +1739,77 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // coverage (owner, 2026-11-04); the Schedule tab is a plain page (2026-11-21).
   const pageWash = isTeamScope ? undefined : (
     <PageWash colors={buildHomeWash(isDark)} height={viewportHeight} />
+  );
+
+  const coverRequestsSection = (
+    <ShiftCoverRequestsSection
+      linkedEmployeeId={linkedEmployee?.id ?? null}
+      pendingAction={pendingAction}
+      onRespond={(requestId, accept) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(requestId, {
+          action: "respond",
+          empId: linkedEmployee.id,
+          accept,
+        });
+      }}
+      requests={meRequestSections.coverRequests}
+      requestsError={requestsQuery.error}
+      todayDate={todayDate}
+    />
+  );
+  const openShiftsSection = (
+    <OpenShiftsSection
+      linkedEmployeeId={linkedEmployee?.id ?? null}
+      pendingAction={pendingAction}
+      now={now}
+      onClaim={(requestId) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(requestId, {
+          action: "claim",
+          claimerEmpId: linkedEmployee.id,
+        });
+      }}
+      onVolunteer={(openShift) => {
+        if (!linkedEmployee?.id) {
+          return;
+        }
+
+        runRequestAction(openShift.id, {
+          action: "volunteer_open_shift",
+          empId: linkedEmployee.id,
+          shiftDate: openShift.date,
+          focusAreaId: openShift.focusAreaId,
+          state: openShift.state,
+        });
+      }}
+      onSeeAll={() => router.push("/(tabs)/requests")}
+      openShifts={meOpenShifts}
+      requests={meRequestSections.openShiftRequests}
+      requestsError={requestsQuery.error}
+      scheduleEntries={scheduleEntries}
+      timeZone={timeZone}
+      openShiftVisibility={openShiftVisibility}
+    />
+  );
+  const weekSection = (days: typeof weekDays) => (
+    <UpcomingShiftsSection
+      showPastChanges={showPastChanges}
+      pendingRequestDays={pendingDays}
+      items={meUpcomingItems}
+      onPressEntry={handleOpenShiftDetail}
+      onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
+      onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
+      highlightedDate={homeSplit.highlightedDate}
+      todayDate={todayDate}
+      weekDays={days}
+    />
   );
 
   // The day under the strip, or, split, in the pane beside the month.
@@ -1830,26 +1879,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ]}
         >
           <ScheduleChangesLine />
-          {!isMeScheduleEmpty ? (
-            <ShiftCoverRequestsSection
-              linkedEmployeeId={linkedEmployee?.id ?? null}
-              pendingAction={pendingAction}
-              onRespond={(requestId, accept) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(requestId, {
-                  action: "respond",
-                  empId: linkedEmployee.id,
-                  accept,
-                });
-              }}
-              requests={meRequestSections.coverRequests}
-              requestsError={requestsQuery.error}
-              todayDate={todayDate}
-            />
-          ) : null}
+          {!isMeScheduleEmpty ? coverRequestsSection : null}
           {homeSplit.split && hasScheduledWeekDay ? null : (
             <MeHeroCard
               currentDate={todayDate}
@@ -1896,56 +1926,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               />
             </View>
           ) : null}
-          {!isMeScheduleEmpty ? (
-            <OpenShiftsSection
-              linkedEmployeeId={linkedEmployee?.id ?? null}
-              pendingAction={pendingAction}
-              now={now}
-              onClaim={(requestId) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(requestId, {
-                  action: "claim",
-                  claimerEmpId: linkedEmployee.id,
-                });
-              }}
-              onVolunteer={(openShift) => {
-                if (!linkedEmployee?.id) {
-                  return;
-                }
-
-                runRequestAction(openShift.id, {
-                  action: "volunteer_open_shift",
-                  empId: linkedEmployee.id,
-                  shiftDate: openShift.date,
-                  focusAreaId: openShift.focusAreaId,
-                  state: openShift.state,
-                });
-              }}
-              onSeeAll={() => router.push("/(tabs)/requests")}
-              openShifts={meOpenShifts}
-              requests={meRequestSections.openShiftRequests}
-              requestsError={requestsQuery.error}
-              scheduleEntries={scheduleEntries}
-              timeZone={timeZone}
-              openShiftVisibility={openShiftVisibility}
-            />
-          ) : null}
-          {hasScheduledWeekDay ? (
-            <UpcomingShiftsSection
-              showPastChanges={showPastChanges}
-              pendingRequestDays={pendingDays}
-              items={meUpcomingItems}
-              onPressEntry={handleOpenShiftDetail}
-              onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
-              onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
-              highlightedDate={homeSplit.highlightedDate}
-              todayDate={todayDate}
-              weekDays={weekDays}
-            />
-          ) : null}
+          {!isMeScheduleEmpty ? openShiftsSection : null}
+          {hasScheduledWeekDay ? weekSection(weekDays) : null}
         </View>
       ) : shiftGroups.length === 0 ? (
         <EmptyStateCard
@@ -2073,12 +2055,50 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
+  const calmPage = calm ? (
+    <CalmHomePage
+      calm={calm}
+      chrome={{
+        firstName: homeFirstName,
+        hour: Number(currentTimeValue.slice(0, 2)),
+        todayDate,
+        unreadCount: unreadNotificationCount,
+        scrollViewRef,
+        isPastPicture: calmScroll.isPastPicture,
+        steps: sideColumn
+          ? null
+          : { onPreviousWeek: handlePreviousWeek, onNextWeek: handleNextWeek },
+      }}
+      notices={
+        <>
+          <ScheduleChangesLine />
+          {coverRequestsSection}
+        </>
+      }
+      openShifts={
+        meNeedsInput &&
+        homeNeeds(meNeedsInput, range.startDate, range.endDate).openShifts.length > 0
+          ? openShiftsSection
+          : null
+      }
+      range={range}
+      sky={calmSky}
+      week={weekSection}
+      weekDays={weekDays}
+      working={homeWeekWorking}
+      onOpenNext={(date) => linkedEmployee && openMyShift(linkedEmployee.id, date)}
+    />
+  ) : null;
+
   const listScreenBody = (
     <Screen
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
-        isSplit || homeSplit.split ? undefined : homeGlass ? (
+        isSplit || homeSplit.split ? undefined : calm ? (
+          // The picture scrolls with the page; under it is the page's own ground.
+          <View style={styles.calmGround} />
+        ) : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
         ) : (
           pageWash
@@ -2087,7 +2107,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeaderBackground={isSplit || homeSplit.split || homeGlass ? undefined : pageWash}
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
+      refreshTint={calm ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
+      onScroll={calm ? calmScroll.onScroll : undefined}
+      scrollEventThrottle={calm ? 100 : undefined}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
@@ -2098,16 +2121,20 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeader={homeSplit.split || homeGlass ? undefined : stickyHeader}
     >
       <View>
-        {glassHeader}
-        {duoWeekFigure}
-        {split ? null : dayBody}
+        {calmPage ?? (
+          <>
+            {glassHeader}
+            {duoWeekFigure}
+            {split ? null : dayBody}
+          </>
+        )}
         {confirmationModal}
       </View>
     </Screen>
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider height={viewportHeight}>{listScreenBody}</WashInkProvider>
+    <WashInkProvider height={calm ? 0 : viewportHeight}>{listScreenBody}</WashInkProvider>
   ) : (
     listScreenBody
   );
