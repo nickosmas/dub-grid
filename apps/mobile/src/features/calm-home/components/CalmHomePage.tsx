@@ -224,6 +224,7 @@ function CalmHeader<Value extends string>({
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, isOpen, onOpenChange } = chrome;
+  const line = [calm.line, isOpen ? calm.dates : null].filter(Boolean).join(" · ");
   return (
     <View style={styles.header}>
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
@@ -239,9 +240,7 @@ function CalmHeader<Value extends string>({
           >
             {addressHeadline(calm.headline, firstName)}
           </Text>
-          {calm.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
-          ) : null}
+          {line ? <Text style={[styles.line, { color: sky.ink.secondary }]}>{line}</Text> : null}
         </View>
         <View style={styles.buttons}>
           <ChromeIconButton

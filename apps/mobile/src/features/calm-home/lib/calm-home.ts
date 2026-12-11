@@ -20,6 +20,8 @@ import { sceneFor } from "./scene";
 export type CalmHome = {
   headline: string;
   line: string | null;
+  /** The days an absence covers, said once the week shows. */
+  dates?: string | null;
   scene: CalmScene;
   /** The pill at the foot of the page, which opens that shift over the week. */
   next: { label: string; when: string; date: string } | null;
@@ -255,13 +257,17 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
 
 const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;
 
-function calm(said: Headline, currentTime: string): Pick<CalmHome, "headline" | "line" | "scene"> {
+function calm(
+  said: Headline,
+  currentTime: string,
+): Pick<CalmHome, "headline" | "line" | "dates" | "scene"> {
   const isEvening = Number(currentTime.slice(0, 2)) >= EVENING_HOUR || isNight(currentTime);
   // Court and classes are daytime things, so "tonight" never fits them.
   const isDaytime = said.reading === "jury" || said.reading === "training";
   return {
     headline: isEvening && !isDaytime ? said.headline.replace(/today$/, "tonight") : said.headline,
     line: said.line,
+    dates: said.dates,
     scene: sceneFor(said),
   };
 }
