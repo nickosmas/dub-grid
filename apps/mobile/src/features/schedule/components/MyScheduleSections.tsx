@@ -699,6 +699,46 @@ export function getSegmentScheduleNotes(
   return scheduleNotesForSegment(entry.indicators, segments, Math.max(index, 0));
 }
 
+/** What My schedule says of a week with no shift of yours to show. */
+export function MeWeekEmpty({
+  currentDate,
+  hasWeekItems = false,
+  weekDays,
+  tinted = false,
+}: {
+  currentDate: string;
+  hasWeekItems?: boolean;
+  weekDays?: readonly MobileScheduleWeekDay[];
+  /** On a colored ground, such as Home's blue wash. */
+  tinted?: boolean;
+}) {
+  // Late in a week that had shifts, "nothing scheduled this week" sat over
+  // a list of them; what is true is that nothing more is coming.
+  const empty = getMeWeekEmptyCopy({
+    weekDates: weekDays?.map((day) => day.date) ?? [],
+    today: currentDate,
+    hasWeekItems,
+  });
+  return (
+    <View testID="me-empty-schedule-state">
+      <EmptyStateCard
+        scene={empty.scene}
+        sceneTinted={tinted}
+        sceneWeek={
+          weekDays && weekDays.length === 7
+            ? {
+                letters: weekDays.map((day) => day.weekdayLabel.charAt(0)),
+                todayIndex: empty.todayIndex,
+              }
+            : undefined
+        }
+        title={empty.title}
+        body={empty.body}
+      />
+    </View>
+  );
+}
+
 // Every context row on the hero (focus area, time, notes) leads with one
 // icon, all one size so the rows' text starts in one column.
 const HERO_ROW_ICON_SIZE = 20;
@@ -755,31 +795,13 @@ export function MeHeroCard({
   const rowIconColor = surface ? mobileColors.textSecondary : mobileOnAccent.secondary;
 
   if (!featuredItem) {
-    // Late in a week that had shifts, "nothing scheduled this week" sat over
-    // a list of them; what is true is that nothing more is coming.
-    const weekDates = weekDays?.map((day) => day.date) ?? [];
-    const empty = getMeWeekEmptyCopy({
-      weekDates,
-      today: currentDate,
-      hasWeekItems: !!hasWeekItems,
-    });
     return (
-      <View style={styles.meSectionBlock} testID="me-empty-schedule-state">
-        <EmptyStateCard
-          scene={empty.scene}
-          sceneTinted={surface}
-          sceneWeek={
-            weekDays && weekDays.length === 7
-              ? {
-                  letters: weekDays.map((day) => day.weekdayLabel.charAt(0)),
-                  todayIndex: empty.todayIndex,
-                }
-              : undefined
-          }
-          title={empty.title}
-          body={empty.body}
-        />
-      </View>
+      <MeWeekEmpty
+        currentDate={currentDate}
+        hasWeekItems={hasWeekItems}
+        tinted={surface}
+        weekDays={weekDays}
+      />
     );
   }
   // The hero stands for the whole day, halves included, so it lists every note.
