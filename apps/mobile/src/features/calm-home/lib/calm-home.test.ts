@@ -52,7 +52,7 @@ describe("buildCalmHome", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
       line: null,
-      scene: "sun",
+      scene: "off",
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
       isWeekEmpty: false,
     });
@@ -124,7 +124,7 @@ describe("buildCalmHome", () => {
     expect(calm([absence(TODAY, "Vacation")], { requests: [calloff] })).toMatchObject({
       headline: "You're off today",
       line: "Vacation. Your call-off was approved.",
-      scene: "hills",
+      scene: "other",
     });
     expect(calm([], { requests: [calloff] })).toMatchObject({
       headline: "No shift today",
@@ -213,7 +213,7 @@ describe("buildCalmHome", () => {
     expect(calm([], { away: { returnDate: "2027-01-05" } })).toMatchObject({
       headline: "You're away",
       line: "Back Tue, Jan 5",
-      scene: "peaks",
+      scene: "leave",
     });
     expect(calm([], { away: { returnDate: null } })?.line).toBeNull();
   });

@@ -194,7 +194,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     return {
       headline: `You start at ${nonBreaking(formatScheduleTimeValue(missing.time))}`,
       line: `${missing.name} until then`,
-      scene: "hills",
+      scene: "other",
       next: {
         label: "Your shift",
         when: formatShiftWhen({ date, time: missing.time }, todayDate),
@@ -226,7 +226,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     return {
       headline: "You're away",
       line: returnDate ? `Back ${formatCompactScheduleDate(returnDate)}` : null,
-      scene: "peaks",
+      scene: "leave",
       next,
       isWeekEmpty,
     };
@@ -245,7 +245,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     return {
       headline: "No shifts this week",
       line: next ? null : "Your shifts show here once they're published.",
-      scene: "hills",
+      scene: "other",
       next,
       isWeekEmpty,
     };

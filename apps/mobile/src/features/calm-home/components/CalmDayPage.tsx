@@ -65,11 +65,7 @@ export function CalmDayPage({
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
       <Screen
         bottomPaddingMode={bottomPaddingMode}
-        pageBackground={
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <CalmBackdrop isDark={sky.isDark} scene={day.scene} sun={sky.sun} />
-          </View>
-        }
+        pageBackground={<CalmBackdrop sky={sky} />}
         refreshing={refreshing}
         refreshTint={sky.ink.primary}
         onRefresh={onRefresh}

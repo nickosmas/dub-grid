@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
-import { sceneInk, scenePalette, type CalmScene } from "../lib/scene";
+import { calmPicture } from "../lib/picture";
+import { pictureInk, seasonOf, type CalmScene } from "../lib/scene";
 import { dayOfYear, placeForTimeZone, sunAt, timeOfDay, utcOffsetHours } from "../lib/sun";
+import { useCalmDeal } from "./useCalmDeal";
 
-/** The sun over the organization right now, and the colors a scene takes from it. */
+/** The picture behind the calm Home right now, and the ink its words take from it. */
 export function useCalmSky({
   scene,
   now,
@@ -18,22 +20,22 @@ export function useCalmSky({
   currentTime: string;
 }) {
   const isDark = useIsDarkMode();
+  const deal = useCalmDeal();
   // The minute, not the moment: the picture is redrawn as the clock moves on.
   const minute = Math.floor(now.getTime() / 60_000);
-  return useMemo(() => {
+  const time = useMemo(() => {
     const [hours, minutes] = currentTime.split(":").map(Number);
     const hour = hours + minutes / 60;
     const utcOffset = utcOffsetHours(new Date(minute * 60_000), todayDate, hour);
-    const sun = sunAt(placeForTimeZone(timeZone, utcOffset), dayOfYear(todayDate), hour, utcOffset);
-    const time = timeOfDay(sun);
-    return {
-      sun,
-      isDark,
-      isDim: isDark || time === "night",
-      palette: scenePalette(scene, time, isDark),
-      ink: sceneInk(time, isDark),
-    };
-  }, [currentTime, isDark, minute, scene, timeZone, todayDate]);
+    return timeOfDay(
+      sunAt(placeForTimeZone(timeZone, utcOffset), dayOfYear(todayDate), hour, utcOffset),
+    );
+  }, [currentTime, minute, timeZone, todayDate]);
+  const season = seasonOf(todayDate);
+  return useMemo(() => {
+    const art = calmPicture(scene, season, time, deal);
+    return { isDark, scene, season, time, deal, art, ink: pictureInk(art.top, isDark) };
+  }, [deal, isDark, scene, season, time]);
 }
 
 export type CalmSky = ReturnType<typeof useCalmSky>;

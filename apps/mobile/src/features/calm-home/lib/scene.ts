@@ -1,100 +1,39 @@
+import type { PictureKind, PictureSeason } from "../art/scenery";
 import type { Headline } from "./headline";
-import type { Sun, TimeOfDay } from "./sun";
 
-export type CalmScene = "hills" | "sun" | "sea" | "balloons" | "clouds" | "mist" | "lake" | "peaks";
+/** Which pictures a day deals from: what kind of day it is. */
+export type CalmScene = PictureKind;
 
-/** Sun, sea and balloons only beside a headline that says Enjoy. */
+/**
+ * Playful pictures only beside a happy headline; a day that isn't one, a
+ * call-off among them, gets the quiet everyday set.
+ */
 export function sceneFor({ headline, reading }: Pick<Headline, "headline" | "reading">): CalmScene {
   if (headline.startsWith("Enjoy")) {
-    return reading === "vacation" ? "sea" : reading === "holiday" ? "balloons" : "sun";
+    return reading === "vacation" ? "vacation" : reading === "holiday" ? "holiday" : "off";
   }
   switch (reading) {
-    case "sick":
-      return "mist";
-    case "bereavement":
-      return "lake";
-    case "leave":
-      return "peaks";
     case "plain":
-      return "clouds";
+      return headline.startsWith("You're off") ? "pto" : "other";
+    case "sick":
+      return "sick";
+    case "bereavement":
+      return "bereave";
+    case "leave":
+      return "leave";
     default:
-      return "hills";
+      return "other";
   }
 }
 
-export type ScenePalette = {
-  /** The sky from the top down; the words sit on it. */
-  sky: readonly [string, string, string];
-  hill: readonly [string, string, string];
-  sea: readonly [string, string];
-  sun: string;
-  lit: string;
-};
-
-const LIGHT: Record<TimeOfDay, ScenePalette> = {
-  dawn: {
-    sky: ["#CBD6F3", "#EBDDEB", "#FCEBDD"],
-    hill: ["#CDCBE8", "#B5B8DF", "#9BA6D5"],
-    sun: "#F4B66E",
-    lit: "#FFF6EA",
-    sea: ["#C9CCEA", "#AEB7E0"],
-  },
-  day: {
-    sky: ["#CFDFFA", "#E4EDFC", "#F4F6FB"],
-    hill: ["#C6D6F1", "#AFC6EA", "#9AB6E1"],
-    sun: "#F6C667",
-    lit: "#FFFFFF",
-    sea: ["#B4D3EE", "#93BBE3"],
-  },
-  evening: {
-    sky: ["#B7C4E8", "#E9D5E2", "#FBDDBE"],
-    hill: ["#C0B8DC", "#A2A2D0", "#858FC2"],
-    sun: "#EE9A5E",
-    lit: "#FFEBD6",
-    sea: ["#B5AFDA", "#9098CB"],
-  },
-  night: {
-    sky: ["#16234A", "#2B3F73", "#5069A8"],
-    hill: ["#364B84", "#2A3B6C", "#1F2D57"],
-    sun: "#E6ECFA",
-    lit: "#6075AC",
-    sea: ["#304A86", "#253A6E"],
-  },
-};
-
-const DARK: Record<TimeOfDay, ScenePalette> = {
-  dawn: {
-    sky: ["#171B36", "#262140", "#392C42"],
-    hill: ["#2C2A4B", "#24233F", "#1C1D35"],
-    sun: "#E3BE97",
-    lit: "#564A66",
-    sea: ["#2B2E55", "#222646"],
-  },
-  day: {
-    sky: ["#17233F", "#141E36", "#12192C"],
-    hill: ["#1F2D50", "#1A2543", "#151E37"],
-    sun: "#F0C878",
-    lit: "#34466F",
-    sea: ["#1C3358", "#172947"],
-  },
-  evening: {
-    sky: ["#16193A", "#2B2143", "#432B3B"],
-    hill: ["#2E2749", "#25213E", "#1C1A32"],
-    sun: "#E5A873",
-    lit: "#5B4560",
-    sea: ["#2B2A50", "#222242"],
-  },
-  night: {
-    sky: ["#0A0F1E", "#111A30", "#1F2B4D"],
-    hill: ["#18213E", "#131A32", "#0E1428"],
-    sun: "#C9D3EA",
-    lit: "#2A3861",
-    sea: ["#152444", "#111D38"],
-  },
-};
-
-/** How far a quiet scene's colors turn gray. */
-const QUIET: Partial<Record<CalmScene, number>> = { mist: 0.3, lake: 0.4 };
+/** The season by the calendar, in the northern hemisphere, where every organization is. */
+export function seasonOf(isoDate: string): PictureSeason {
+  const month = Number(isoDate.slice(5, 7));
+  if (month >= 3 && month <= 5) return "spring";
+  if (month >= 6 && month <= 8) return "summer";
+  if (month >= 9 && month <= 11) return "fall";
+  return "winter";
+}
 
 /** A color part of the way to another, both "#RRGGBB". */
 export function mixHex(from: string, to: string, by: number): string {
@@ -108,31 +47,65 @@ export function mixHex(from: string, to: string, by: number): string {
     .join("")}`;
 }
 
-export function scenePalette(scene: CalmScene, time: TimeOfDay, isDark: boolean): ScenePalette {
-  const base = (isDark ? DARK : LIGHT)[time];
-  const quiet = QUIET[scene];
-  if (!quiet) return base;
-  const isDim = isDark || time === "night";
-  const gray = isDark ? "#191E2B" : time === "night" ? "#2A3145" : "#D3D7DF";
-  const ground = (hex: string) => mixHex(hex, gray, quiet);
-  const sky = (hex: string) => mixHex(hex, isDim ? gray : "#E6E8ED", quiet * 0.8);
-  return {
-    ...base,
-    sky: [sky(base.sky[0]), sky(base.sky[1]), sky(base.sky[2])],
-    hill: [ground(base.hill[0]), ground(base.hill[1]), ground(base.hill[2])],
-    sea: [ground(base.sea[0]), ground(base.sea[1])],
+function luminance(hex: string): number {
+  const linear = (at: number) => {
+    const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
 }
 
-/** The words over a scene: light over a dark sky, dark over a pale one. */
-export function sceneInk(time: TimeOfDay, isDark: boolean) {
-  if (isDark) return { isLight: true, primary: "#EEF2FC", secondary: "#B4C0DD" };
-  if (time === "night") return { isLight: true, primary: "#EEF2FC", secondary: "#C3CEE8" };
-  // The evening sky is the deepest pale one, so its second line is a step darker.
+export function contrast(a: string, b: string): number {
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+/** Laid over the picture in the dark theme: heaviest at the top, where the words sit. */
+export const CALM_DIM = { color: "#0A0F1E", top: 0.7, bottom: 0.44 } as const;
+
+export const dimAt = (at: number) => CALM_DIM.top + (CALM_DIM.bottom - CALM_DIM.top) * at;
+
+/** Where a sky's colors change, from the top down; the words never go past two fifths. */
+const SKY_STOPS = [0, 0.45, 0.72] as const;
+export const WORDS_END = 0.4;
+
+/** What the words sit on: a wall, or the sky from the top to where the words end. */
+export function groundUnderWords(top: readonly string[] | string, isDark: boolean): string[] {
+  // Nine steps from the top to where the words end; under the open week the last holds to the foot.
+  const stops = typeof top === "string" ? [top, top, top] : top;
+  return Array.from({ length: 9 }, (_, step) => {
+    const at = (WORDS_END * step) / 8;
+    const next = SKY_STOPS.findIndex((stop) => stop >= at);
+    const color =
+      next <= 0
+        ? stops[0]
+        : mixHex(
+            stops[next - 1],
+            stops[next],
+            (at - SKY_STOPS[next - 1]) / (SKY_STOPS[next] - SKY_STOPS[next - 1]),
+          );
+    return isDark ? mixHex(color, CALM_DIM.color, dimAt(at)) : color;
+  });
+}
+
+const DARK_INK = { primary: "#18213A", secondary: ["#4A5674", "#3D4966", "#2C3752"] } as const;
+const LIGHT_INK = { primary: "#EEF2FC", secondary: ["#C3CEE8", "#D3DCEF", "#E2E8F6"] } as const;
+
+export type CalmInk = { isLight: boolean; primary: string; secondary: string };
+
+/**
+ * The words over a picture: whichever ink stands out more from everything
+ * behind them, and the softest second line that still clears AA there.
+ */
+export function pictureInk(top: readonly string[] | string, isDark: boolean): CalmInk {
+  const ground = groundUnderWords(top, isDark);
+  const weakest = (ink: string) => Math.min(...ground.map((color) => contrast(ink, color)));
+  const isLight = weakest(LIGHT_INK.primary) > weakest(DARK_INK.primary);
+  const ink = isLight ? LIGHT_INK : DARK_INK;
   return {
-    isLight: false,
-    primary: "#18213A",
-    secondary: time === "evening" ? "#3D4966" : "#4A5674",
+    isLight,
+    primary: ink.primary,
+    secondary: ink.secondary.find((color) => weakest(color) >= 4.5) ?? ink.primary,
   };
 }
 
@@ -145,29 +118,3 @@ export const CALM_PILL = {
 
 export const SCENE_WIDTH = 390;
 export const SCENE_HEIGHT = 844;
-
-const SUN_TOP = 72;
-
-/**
- * Where the sun stands in a scene 390 by 844. It rises on the right, in the
- * east, and sets on the left; it keeps low through the early morning and
- * reaches the top at noon, higher in summer. The sea is drawn mirrored, so
- * the sun's place in it is too.
- */
-export function sunPosition(scene: CalmScene, sun: Sun): { x: number; y: number; radius: number } {
-  const x = scene === "sea" ? 46 + 298 * sun.bearing : 344 - 298 * sun.bearing;
-  const horizon = scene === "sea" ? 620 : 612 + x * 0.1;
-  const fromNoon = Math.hypot(2 * sun.dayProgress - 1, 0.1);
-  const climb = Math.max(0, 1 - (fromNoon - 0.1) / (Math.hypot(1, 0.1) - 0.1)) ** 1.6;
-  const y =
-    sun.elevation > 0
-      ? Math.max(SUN_TOP, horizon - (440 + 1.9 * sun.noonElevation) * climb)
-      : horizon - 5 * sun.elevation;
-  const radius = 28 + 7 * Math.max(0, 1 - Math.abs(sun.elevation) / 15);
-  return { x: Math.round(x), y: Math.round(y), radius: Math.round(radius) };
-}
-
-/** How solid the sun is: whole in the open sky, softer where it climbs behind the words. */
-export function sunOpacity(y: number, isDark: boolean): number {
-  return Math.min(1, Math.max(isDark ? 0.24 : 0.55, (y - 340) / 100));
-}
