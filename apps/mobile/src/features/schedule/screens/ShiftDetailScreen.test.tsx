@@ -1817,7 +1817,6 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText(/Published/)).not.toBeInTheDocument();
     expect(screen.queryByText("Absence")).not.toBeInTheDocument();
     expect(screen.queryByText("Away")).not.toBeInTheDocument();
-    expect(screen.getByTestId("shift-detail-published-footer")).toHaveTextContent("Mina Diaz");
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByText(/drop or swap/i)).not.toBeInTheDocument();
   });

@@ -15,7 +15,7 @@ import {
   SCENE_WIDTH,
   mixHex,
   scenePalette,
-  sunCrispness,
+  sunOpacity,
   sunPosition,
   type CalmScene,
   type ScenePalette,
@@ -68,7 +68,6 @@ function Moon({ x, y, color }: { x: number; y: number; color: string }) {
   );
 }
 
-/** Low, a crisp disc. High, a soft glare, so nothing hard-edged sits behind the words. */
 function SunDisc({
   x,
   y,
@@ -82,24 +81,11 @@ function SunDisc({
   color: string;
   isDark: boolean;
 }) {
-  const crisp = sunCrispness(y);
   return (
-    <>
-      <Circle
-        cx={x}
-        cy={y}
-        fill="url(#glare)"
-        opacity={(1 - crisp) * (isDark ? 0.34 : 1)}
-        r={170}
-      />
-      {crisp > 0 ? (
-        <G opacity={crisp}>
-          <Circle cx={x} cy={y} fill={color} opacity={isDark ? 0.1 : 0.22} r={radius * 2.1} />
-          <Circle cx={x} cy={y} fill={color} opacity={isDark ? 0.16 : 0.35} r={radius * 1.5} />
-          <Circle cx={x} cy={y} fill={color} r={radius} />
-        </G>
-      ) : null}
-    </>
+    <G opacity={sunOpacity(y, isDark)}>
+      <Circle cx={x} cy={y} fill="url(#glow)" opacity={isDark ? 0.4 : 1} r={radius * 3.4} />
+      <Circle cx={x} cy={y} fill={color} r={radius} />
+    </G>
   );
 }
 
@@ -423,12 +409,10 @@ export const CalmBackdrop = memo(function CalmBackdrop({
           <Stop offset="0.5" stopColor={palette.lit} stopOpacity={0.5} />
           <Stop offset="1" stopColor={palette.lit} stopOpacity={0} />
         </RadialGradient>
-        <RadialGradient id="glare">
-          <Stop offset="0" stopColor="#FFFDF4" />
-          <Stop offset="0.17" stopColor="#FFF6D6" stopOpacity={0.98} />
-          <Stop offset="0.3" stopColor="#FFEFBF" stopOpacity={0.62} />
-          <Stop offset="0.6" stopColor="#FFEFC4" stopOpacity={0.24} />
-          <Stop offset="1" stopColor="#FFEFC4" stopOpacity={0} />
+        <RadialGradient id="glow">
+          <Stop offset="0.25" stopColor={palette.sun} stopOpacity={0.5} />
+          <Stop offset="0.55" stopColor={palette.sun} stopOpacity={0.18} />
+          <Stop offset="1" stopColor={palette.sun} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Rect fill="url(#sky)" height={SCENE_HEIGHT} width={SCENE_WIDTH} />
