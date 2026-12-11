@@ -44,3 +44,12 @@ noon, sunset and night, with the next-shift tap and the week list.
 - An unscheduled day opens the same page (`FreeDayPage`), saying "You're free",
   and keeps what the day offered. It says "No shift yet" for a week ahead with
   nobody scheduled, since its schedule isn't out, and "You're away" while Away.
+
+## Follow-up (2026-12-10): the next shift opens the week
+
+- The "Your week" pill and "Show full week" are gone. One pill at the foot,
+  "Next shift", opens the next shift's card under the sentence, then the week's
+  hours, arrows and days, all over the picture, which now stays still.
+- The sentence and the card hold while the arrows change the week. The down
+  arrow, the Home tab or Android's Back returns to the sentence alone.
+- With no next shift the pill reads "Your week", or "Open shifts" in an empty week.

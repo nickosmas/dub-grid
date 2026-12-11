@@ -21,7 +21,7 @@ export type CalmHome = {
   headline: string;
   line: string | null;
   scene: CalmScene;
-  /** The pill under the headline, which opens that shift. */
+  /** The pill at the foot of the page, which opens that shift over the week. */
   next: { label: string; when: string; date: string } | null;
   /** Nothing scheduled all week, so there is no week to list. */
   isWeekEmpty: boolean;

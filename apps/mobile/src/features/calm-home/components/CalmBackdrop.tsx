@@ -369,13 +369,6 @@ function drawScene(scene: CalmScene, props: SceneProps): ReactNode {
   }
 }
 
-/** The color the scene ends on at its foot. */
-export function sceneFootColor(scene: CalmScene, palette: ScenePalette, isDim: boolean): string {
-  if (scene === "sea") return nearWave(palette, isDim);
-  if (scene === "lake") return mixHex(palette.sky[2], palette.hill[1], 0.62);
-  return palette.hill[2];
-}
-
 /** The picture behind the calm Home: the absence picks the scene, the sun the sky. Decorative. */
 export const CalmBackdrop = memo(function CalmBackdrop({
   scene,

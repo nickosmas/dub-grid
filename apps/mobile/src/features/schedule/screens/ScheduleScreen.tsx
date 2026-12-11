@@ -41,9 +41,13 @@ import {
   HomeGlassHeader,
   HomeGlassWeek,
 } from "../../dashboard/components/HomeGlassHeader";
-import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
+import {
+  CalmHomeGround,
+  CalmHomePage,
+  calmInkHeight,
+} from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
-import { useCalmScroll } from "../../calm-home/hooks/useCalmScroll";
+import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
@@ -176,11 +180,7 @@ import {
   type JobChip,
 } from "../lib/scheduleScreenChips";
 
-import type {
-  MobileScheduleEntry,
-  MobileScheduleEntrySegment,
-  MobileShiftRequest,
-} from "@dubgrid/contracts";
+import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import { MONTH_GRID_ROW_GAP, WEEK_STRIP_ROW_HEIGHT, createStyles } from "./scheduleScreenStyles";
 import { MonthDayCell } from "../components/MonthDayCell";
 import { MonthTitle } from "../components/MonthTitle";
@@ -486,8 +486,6 @@ function buildTeamScheduleShiftGroupsForView(
       rows: sortTeamScheduleShiftRows(group.rows),
     }));
 }
-
-const NO_REQUESTS: MobileShiftRequest[] = [];
 
 export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const mobileColors = useMobileColors();
@@ -1079,17 +1077,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     error: scheduleQuery.error ?? bootstrapQuery.error,
   });
   // A day with no work in it is Home's calm page on a phone (item 66).
+  const [isCalmOpen, setCalmOpen] = useCalmOpen(() => commitSelectedDate(null));
   const calm = useCalmHome({
     enabled:
       !isTeamScope &&
       !homeSplit.split &&
-      !isRangeSwitching &&
       contentState.kind === "ready" &&
-      selectedDate === todayDate,
+      (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
     todayDate,
     currentTime: currentTimeValue,
-    weekEntries: activeEntries,
-    requests: requestsQuery.data?.requests ?? NO_REQUESTS,
   });
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "hills",
@@ -1098,7 +1094,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     todayDate,
     currentTime: currentTimeValue,
   });
-  const calmScroll = useCalmScroll();
   const rawEmptyStateDateLabel = formatScheduleDayLabel(selectedDate, now, timeZone);
   const emptyStateDateLabel = /^(Today|Yesterday|Tomorrow),/.test(rawEmptyStateDateLabel)
     ? rawEmptyStateDateLabel.charAt(0).toLowerCase() + rawEmptyStateDateLabel.slice(1)
@@ -1112,7 +1107,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ? `${activeTeamFocusAreaTab.label} shifts show here once they're published.`
       : "Shifts show here once they're published.";
 
-  useScrollToTopOnChange(scrollViewRef, `${range.startDate}:${selectedDate}`);
+  useScrollToTopOnChange(
+    scrollViewRef,
+    calm && isCalmOpen ? "calm-open" : `${range.startDate}:${selectedDate}`,
+  );
 
   // The weeks take their full height before the month opens, so it opens in
   // one movement rather than opening and then growing.
@@ -2070,11 +2068,23 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         hour: Number(currentTimeValue.slice(0, 2)),
         todayDate,
         unreadCount: unreadNotificationCount,
-        scrollViewRef,
-        isPastPicture: calmScroll.isPastPicture,
-        steps: sideColumn
-          ? null
-          : { onPreviousWeek: handlePreviousWeek, onNextWeek: handleNextWeek },
+        isOpen: isCalmOpen,
+        onOpenChange: setCalmOpen,
+        week: {
+          hours: isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0),
+          loading: isRangeSwitching,
+          range,
+          shiftCount: countScheduledShifts(activeEntries),
+          timeZone,
+          todayDate,
+          steps: sideColumn
+            ? undefined
+            : {
+                onPreviousWeek: handlePreviousWeek,
+                onNextWeek: handleNextWeek,
+                onToday: handleGoToToday,
+              },
+        },
       }}
       notices={
         <>
@@ -2088,12 +2098,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ? openShiftsSection
           : null
       }
-      range={range}
       sky={calmSky}
-      week={weekSection}
+      week={hasScheduledWeekDay ? weekSection : null}
       weekDays={weekDays}
       working={homeWeekWorking}
-      onOpenNext={(date) => linkedEmployee && openMyShift(linkedEmployee.id, date)}
+      onOpenShift={(date) => linkedEmployee && openMyShift(linkedEmployee.id, date)}
     />
   ) : null;
 
@@ -2103,8 +2112,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          // The picture scrolls with the page; under it is the page's own ground.
-          <View style={styles.calmGround} />
+          <CalmHomeGround calm={calm} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
         ) : (
@@ -2116,8 +2124,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
-      onScroll={calm ? calmScroll.onScroll : undefined}
-      scrollEventThrottle={calm ? 100 : undefined}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
@@ -2141,7 +2147,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider height={calm ? 0 : viewportHeight}>{listScreenBody}</WashInkProvider>
+    <WashInkProvider height={calm ? calmInkHeight(calmSky) : viewportHeight}>
+      {listScreenBody}
+    </WashInkProvider>
   ) : (
     listScreenBody
   );

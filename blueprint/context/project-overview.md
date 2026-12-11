@@ -472,9 +472,10 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence, the next shift as a pill that opens
-  Shift detail, and a "Your week" pill to the list, which starts at today with
-  "Show full week". The wording and picture come from reading the absence's
+  owner, 2026-12-10): a large sentence, and at the foot a
+  "Next shift" pill. The pill opens that shift's card under the sentence, then
+  the week's hours, arrows and days, over the same picture; a down arrow or
+  the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a

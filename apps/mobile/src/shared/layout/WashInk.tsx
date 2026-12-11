@@ -21,6 +21,8 @@ type WashInkValue = {
   height: number;
   /** How far down the wash, as a fraction, the blue gives way to light. */
   turn: number;
+  /** One tone throughout, on a ground that isn't the wash. */
+  fixed?: WashTone;
 };
 
 const WashInkContext = createContext<WashInkValue | null>(null);
@@ -98,6 +100,13 @@ export function WashInkOff({ children }: { children: ReactNode }) {
   return <WashInkContext.Provider value={null}>{children}</WashInkContext.Provider>;
 }
 
+/** One tone for everything inside, on a picture that keeps its colors as the page scrolls. */
+export function WashInkFixed({ tone, children }: { tone: WashTone; children: ReactNode }) {
+  const tick = useSharedValue(0);
+  const value = useMemo(() => ({ tick, height: 0, turn: 1, fixed: tone }), [tick, tone]);
+  return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
+}
+
 /** The counter a scroll view under the wash bumps as it scrolls, or null off the wash. */
 export function useWashInkTick(): SharedValue<number> | null {
   return useContext(WashInkContext)?.tick ?? null;
@@ -134,7 +143,7 @@ export function useWashInk(initial: WashTone) {
 
   return {
     ref,
-    tone: wash == null ? null : tone,
+    tone: wash == null ? null : (wash.fixed ?? tone),
     onLayout: () => {
       if (tick) tick.value += 1;
     },

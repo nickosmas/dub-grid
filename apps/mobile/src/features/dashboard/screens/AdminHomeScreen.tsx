@@ -36,8 +36,9 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
+import { CalmHomeGround, calmInkHeight } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
-import { useCalmScroll } from "../../calm-home/hooks/useCalmScroll";
+import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { openMyShift } from "../../schedule/lib/open-my-shift";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
@@ -199,7 +200,6 @@ export function AdminHomeScreen() {
   const sideColumn = useHasSideColumn();
   const foldEntering = useFoldEntering(splitLayout !== null);
   const scrollViewRef = useRef<ScreenScrollHandle | null>(null);
-  useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
   const chooseView = (next: HomeView) => {
     lastHomeView = next;
     setChosenView(next);
@@ -247,19 +247,21 @@ export function AdminHomeScreen() {
   });
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
+  const [isCalmOpen, setCalmOpen] = useCalmOpen(() => setSelectedDateOverride(null));
   const calm = useCalmHome({
     enabled:
       view === "mine" &&
       !inSplit &&
       !homeSplit.split &&
-      !isSwitchingWeek &&
       contentState.kind === "ready" &&
-      selectedDate === todayDate,
+      (isCalmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
     todayDate,
     currentTime,
-    weekEntries: mine.entries,
-    requests: mine.requests,
   });
+  useScrollToTopOnChange(
+    scrollViewRef,
+    calm && isCalmOpen ? "calm-open" : `${view}:${range.startDate}`,
+  );
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "hills",
     now,
@@ -267,7 +269,6 @@ export function AdminHomeScreen() {
     todayDate,
     currentTime,
   });
-  const calmScroll = useCalmScroll();
   // The web build keeps the login page's aurora in the period's coverage
   // colour behind everything; on device the page is the plain grouped gray.
   const { height: windowHeight } = useWindowDimensions();
@@ -350,14 +351,18 @@ export function AdminHomeScreen() {
       value: view,
       onChange: (next: string) => chooseView(next as HomeView),
     },
-    scrollViewRef,
-    isPastPicture: calmScroll.isPastPicture,
-    steps: sideColumn
-      ? null
-      : {
-          onNextWeek: () => stepToDate(addDaysToIsoDate(selectedDate, 7)),
-          onPreviousWeek: () => stepToDate(addDaysToIsoDate(selectedDate, -7)),
-        },
+    isOpen: isCalmOpen,
+    onOpenChange: setCalmOpen,
+    week: {
+      ...weekFigure,
+      steps: sideColumn
+        ? undefined
+        : {
+            onNextWeek: () => stepToDate(addDaysToIsoDate(selectedDate, 7)),
+            onPreviousWeek: () => stepToDate(addDaysToIsoDate(selectedDate, -7)),
+            onToday: () => stepToDate(null),
+          },
+    },
   };
   const duoGreeting = (
     <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
@@ -493,37 +498,38 @@ export function AdminHomeScreen() {
       ),
     },
   ];
-  const sections: Array<{ key: string; node: ReactNode }> = isSwitchingWeek
-    ? showSwitchSkeleton
-      ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
-      : []
-    : view === "mine"
-      ? [
-          {
-            key: "mine",
-            node: (
-              <MyHomeSections
-                data={mine}
-                range={range}
-                selectedDate={selectedDate}
-                split={homeSplit.split ? homeSplit : undefined}
-                weekWorking={mineWeekWorking}
-                calm={
-                  calm
-                    ? {
-                        calm,
-                        sky: calmSky,
-                        chrome: calmChrome,
-                        onOpenNext: (date) =>
-                          mine.linkedEmployeeId && openMyShift(mine.linkedEmployeeId, date),
-                      }
-                    : null
-                }
-              />
-            ),
-          },
-        ]
-      : teamSections;
+  const sections: Array<{ key: string; node: ReactNode }> =
+    isSwitchingWeek && !calm
+      ? showSwitchSkeleton
+        ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
+        : []
+      : view === "mine"
+        ? [
+            {
+              key: "mine",
+              node: (
+                <MyHomeSections
+                  data={mine}
+                  range={range}
+                  selectedDate={selectedDate}
+                  split={homeSplit.split ? homeSplit : undefined}
+                  weekWorking={mineWeekWorking}
+                  calm={
+                    calm
+                      ? {
+                          calm,
+                          sky: calmSky,
+                          chrome: calmChrome,
+                          onOpenShift: (date) =>
+                            mine.linkedEmployeeId && openMyShift(mine.linkedEmployeeId, date),
+                        }
+                      : null
+                  }
+                />
+              ),
+            },
+          ]
+        : teamSections;
 
   // Split, the wash runs once behind both panes.
   const page = (
@@ -531,18 +537,11 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? (
-          // The picture scrolls with the page; under it is the page's own ground.
-          <View style={[styles.calmGround, { backgroundColor: mobileColors.background }]} />
-        ) : (
-          glassWash
-        )
+        inSplit ? undefined : calm ? <CalmHomeGround calm={calm} sky={calmSky} /> : glassWash
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
-      onScroll={calm ? calmScroll.onScroll : undefined}
-      scrollEventThrottle={calm ? 100 : undefined}
     >
       <View style={styles.cards}>
         {inSplit ? (duoGlass ? duoFigure : null) : calm ? null : glassHeader}
@@ -605,7 +604,7 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <WashInkProvider height={calm ? 0 : windowHeight}>
+        <WashInkProvider height={calm ? calmInkHeight(calmSky) : windowHeight}>
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
       </>
@@ -685,7 +684,6 @@ export function AdminHomeScreen() {
 
 const styles = StyleSheet.create({
   // The page's own section rhythm: each card is a titled group.
-  calmGround: StyleSheet.absoluteFill,
   cards: {
     gap: mobileSpacing.sectionGap,
   },
