@@ -35,6 +35,7 @@ import {
 import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
 import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
+import { showsWeekCard } from "../../schedule/lib/home-day";
 import { openHomeDay } from "../../schedule/lib/open-home-day";
 
 /**
@@ -222,7 +223,13 @@ export function MyHomeSections({
       {coverRequestsSection}
       {/* Open, the week beside the day stands in for the card, unless it's a
           week with no shifts at all: then the empty state, not seven bare days. */}
-      {split && hasScheduledDay ? null : (
+      {(split && hasScheduledDay) ||
+      !showsWeekCard({
+        range,
+        todayDate,
+        featured: hero.item,
+        hasItems: hasScheduledDay,
+      }) ? null : (
         <MeHeroCard
           currentDate={todayDate}
           currentTime={currentTime}

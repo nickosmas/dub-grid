@@ -17,7 +17,7 @@ const NAMES: Partial<Record<AbsenceReading, string>> = {
   jury: "Jury Duty|Jury|Civic/Jury Duty",
   training: "Training|Education / Training|Orientation|In-Service|CME|Conference",
   unknown:
-    "Volunteer Day|Suspended|No Call No Show|Admin Leave|Holiday Pay|Holiday Worked|Vacation Relief|Vacation Denied|Off Site Meeting|On Call|X|V|S|Blue Day|Vocation Day|Court|Off Cycle|Kick Off|Not Off|Vacation Cancelled|Sabbath Service|Working Holiday|Rest of shift covered",
+    "Volunteer Day|Suspended|No Call No Show|Admin Leave|Holiday Pay|Holiday Worked|Vacation Relief|Vacation Denied|Off Site Meeting|On Call|X|V|S|Blue Day|Vocation Day|Court|Off Cycle|Kick Off|Not Off|Vacation Cancelled|Sabbath Service|Working Holiday|Rest of shift covered|病假|病假 Off|Отпуск",
 };
 const CASES = Object.entries(NAMES).flatMap(([reading, names]) =>
   names.split("|").map((name) => [name, reading] as const),

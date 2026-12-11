@@ -134,6 +134,9 @@ const PHRASES = GROUPS.flatMap(([reading, names]) =>
   names.map((name) => ({ reading, words: name.split(" ").map(repairWord) })),
 ).sort((a, b) => b.words.length - a.words.length);
 
+/** Letters `normalizeAbsenceName` drops: a script the list doesn't hold. */
+const OTHER_SCRIPT = /[\u0370-\u1dbf\u3040-\ud7ff\uf900-\ufaff]/;
+
 const ALTERNATIVES = /[/|,+]|\bor\b/i;
 
 /**
@@ -143,7 +146,7 @@ const ALTERNATIVES = /[/|,+]|\bor\b/i;
  */
 export function readAbsenceName(name: string): AbsenceReading {
   const words = normalizeAbsenceName(name).split(" ").filter(Boolean).map(repairWord);
-  if (words.length === 0) return "none";
+  if (words.length === 0) return OTHER_SCRIPT.test(name) ? "unknown" : "none";
 
   const used = words.map(() => false);
   const found = new Set<NamedReading>();
@@ -162,7 +165,8 @@ export function readAbsenceName(name: string): AbsenceReading {
   if (ALTERNATIVES.test(name) && found.size > 1) return found.has("unknown") ? "unknown" : "plain";
   const reading = GROUPS.find(([group]) => found.has(group))![0];
   const isLight = isHappyReading(reading) || reading === "plain";
-  const hasUnknownWord = words.some((word, i) => !used[i] && !FILLER.has(word));
+  const hasUnknownWord =
+    OTHER_SCRIPT.test(name) || words.some((word, i) => !used[i] && !FILLER.has(word));
   return isLight && hasUnknownWord ? "unknown" : reading;
 }
 

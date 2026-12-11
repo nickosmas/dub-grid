@@ -7,7 +7,6 @@ import {
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryEndTime,
   getScheduleEntryStartTime,
-  isDeletedScheduleHistory,
   type MeScheduleSegmentItem,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
@@ -19,6 +18,7 @@ import { Text } from "../../../shared/components/Text";
 import {
   workingThatWeek,
   hasHomeNeeds,
+  homeDayItems,
   homeNeeds,
   workingThatDay,
   type HomeNeeds,
@@ -36,7 +36,6 @@ import {
 } from "../../../shared/theme/tokens";
 import {
   getMeHeroShiftmates,
-  getScheduleEntrySegmentChange,
   getScheduleItemShiftName,
   getScheduleItemTypeChip,
 } from "../lib/scheduleScreenChips";
@@ -87,16 +86,7 @@ export function HomeDayPane({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const nextShift = useMyNextShift();
 
-  const items = useMemo(
-    () =>
-      buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: date }).filter(
-        (item) =>
-          item.date === date &&
-          !isDeletedScheduleHistory(item.entry) &&
-          getScheduleEntrySegmentChange(item.entry, item.segment)?.kind !== "deleted",
-      ),
-    [entries, date],
-  );
+  const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
   const viewerId = needs?.viewerId ?? entries[0]?.employeeId ?? null;
   const dayNeeds = useMemo(() => (needs ? homeNeeds(needs, date, date) : NO_NEEDS), [needs, date]);
   const offDayPeople = useMemo(

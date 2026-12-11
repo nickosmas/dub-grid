@@ -4,6 +4,7 @@ import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   formatCompactScheduleDate,
   getIsoDateInTimeZone,
+  getScheduleEntryAbsenceTypeId,
   getScheduleRangeForDate,
 } from "@dubgrid/schedule-core";
 import { Screen } from "../../../shared/components/Screen";
@@ -13,7 +14,9 @@ import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useMyHomeSections } from "../../dashboard/hooks/useMyHomeSections";
 import { HomeDayPane } from "../components/HomeDayPane";
-import type { HomeNeedsInput } from "../lib/home-day";
+import { AbsenceDayPage } from "../components/AbsenceDayPage";
+import { FreeDayPage } from "../components/FreeDayPage";
+import { homeDayItems, type HomeNeedsInput } from "../lib/home-day";
 import { requestHomePick } from "../lib/home-pick";
 import { pendingRequestDays } from "../lib/pending-request-days";
 import { getCurrentTimeValue } from "../lib/scheduleScreenHelpers";
@@ -68,6 +71,27 @@ export function HomeDayScreen() {
         source: "mine",
       },
     });
+
+  if (needs && !split) {
+    const items = homeDayItems(mine.entries, date);
+    const entry = items[0]?.entry;
+    if (!entry) {
+      return (
+        <FreeDayPage
+          date={date}
+          needs={needs}
+          teamEntries={mine.teamEntries}
+          todayDate={todayDate}
+          weekEntries={mine.entries}
+        />
+      );
+    }
+    if (getScheduleEntryAbsenceTypeId(entry) != null) {
+      return (
+        <AbsenceDayPage inTabs entry={entry} requests={mine.requests} timeZone={mine.timeZone} />
+      );
+    }
+  }
 
   return (
     <>

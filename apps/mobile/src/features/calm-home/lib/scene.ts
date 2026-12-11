@@ -35,21 +35,21 @@ const LIGHT: Record<TimeOfDay, ScenePalette> = {
   dawn: {
     sky: ["#CBD6F3", "#EBDDEB", "#FCEBDD"],
     hill: ["#CDCBE8", "#B5B8DF", "#9BA6D5"],
-    sun: "#FFE3B8",
+    sun: "#F4B66E",
     lit: "#FFF6EA",
     sea: ["#C9CCEA", "#AEB7E0"],
   },
   day: {
     sky: ["#CFDFFA", "#E4EDFC", "#F4F6FB"],
     hill: ["#C6D6F1", "#AFC6EA", "#9AB6E1"],
-    sun: "#FFEDB8",
+    sun: "#F6C667",
     lit: "#FFFFFF",
     sea: ["#B4D3EE", "#93BBE3"],
   },
   evening: {
     sky: ["#B7C4E8", "#E9D5E2", "#FBDDBE"],
     hill: ["#C0B8DC", "#A2A2D0", "#858FC2"],
-    sun: "#FFC98C",
+    sun: "#EE9A5E",
     lit: "#FFEBD6",
     sea: ["#B5AFDA", "#9098CB"],
   },
@@ -73,7 +73,7 @@ const DARK: Record<TimeOfDay, ScenePalette> = {
   day: {
     sky: ["#17233F", "#141E36", "#12192C"],
     hill: ["#1F2D50", "#1A2543", "#151E37"],
-    sun: "#E9DDBB",
+    sun: "#F0C878",
     lit: "#34466F",
     sea: ["#1C3358", "#172947"],
   },
@@ -167,7 +167,7 @@ export function sunPosition(scene: CalmScene, sun: Sun): { x: number; y: number;
   return { x: Math.round(x), y: Math.round(y), radius: Math.round(radius) };
 }
 
-/** How crisp the sun's edge is: a disc near the horizon, a soft glare behind the words. */
-export function sunCrispness(y: number): number {
-  return Math.min(1, Math.max(0, (y - 440) / 90));
+/** How solid the sun is: whole in the open sky, softer where it climbs behind the words. */
+export function sunOpacity(y: number, isDark: boolean): number {
+  return Math.min(1, Math.max(isDark ? 0.24 : 0.55, (y - 340) / 100));
 }

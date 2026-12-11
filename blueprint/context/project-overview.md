@@ -294,8 +294,9 @@ one it names.
   detail ends with that line for everyone, staff included, beside a
   calendar with a green check: the last line of the app's shift card, and
   the very bottom of the web hover card and slide-over. A shift never
-  published has none (owner, 2026-12-09, replacing 2026-12-07's "no
-  Published footer" in the app). Settings > Display still hides what a
+  published has none, and neither does a whole-day absence in the app
+  (owner, 2026-12-10; the line itself 2026-12-09, replacing 2026-12-07's
+  "no Published footer" in the app). Settings > Display still hides what a
   shift was, and the publisher, from staff (the date and time still
   show); What changed then says only New, Changed or Removed (2026-12-08).
 - Cards, lists, the Month and the schedule carry no publish change tags; a
@@ -480,6 +481,10 @@ one it names.
   day that isn't a happy one. An absence keeps its real name after its type is
   archived. The sky follows the sun where the organization is, from its time
   zone; the app never asks for a location. The open iPhone Duo keeps its split.
+  Any day off in your week, past or ahead, opens on the same calm page: an
+  absence by its name and dates, an unscheduled day as "You're free" over
+  what that day offers. A past week has no shift card, only its days
+  (owner, 2026-12-10).
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).

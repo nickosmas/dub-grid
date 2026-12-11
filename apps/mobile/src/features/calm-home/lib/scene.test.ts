@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { mixHex, sceneFor, sceneInk, scenePalette, sunPosition, type CalmScene } from "./scene";
+import {
+  mixHex,
+  sceneFor,
+  sceneInk,
+  scenePalette,
+  sunOpacity,
+  sunPosition,
+  type CalmScene,
+} from "./scene";
 import { dayOfYear, placeForTimeZone, sunAt, type TimeOfDay } from "./sun";
 
 const TIMES: TimeOfDay[] = ["dawn", "day", "evening", "night"];
@@ -54,6 +62,14 @@ function contrast(a: string, b: string): number {
 }
 
 describe("the words over each sky", () => {
+  it.each([false, true])("clear AA over a midday sun behind them, dark %s", (isDark) => {
+    const { sky, sun } = scenePalette("sun", "day", isDark);
+    const ink = sceneInk("day", isDark);
+    const ground = mixHex(sky[0], sun, sunOpacity(120, isDark));
+    expect(contrast(ink.primary, ground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(ink.secondary, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(
     SCENES.flatMap((scene) =>
       TIMES.flatMap((time) => [false, true].map((isDark) => ({ scene, time, isDark }))),
