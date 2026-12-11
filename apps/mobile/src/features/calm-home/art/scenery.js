@@ -3074,6 +3074,13 @@ const moonAt = (x, mx, my) => {
           ))
   );
 };
+// The cloud deck across a wet sky, low then high, by the hour.
+const WET_DECK = {
+  dawn: ["#BCC3D6", "#CFD3E0"],
+  day: ["#B4C0D3", "#C8D2E0"],
+  evening: ["#BFB2CB", "#D2C4D3"],
+  night: ["#4C5C90", "#5D6EA4"],
+};
 heavens = function (x, id) {
   const wetSky = x.wet === "rain" || x.wet === "snow",
     r = rand(x.seed + 401),
@@ -3082,20 +3089,7 @@ heavens = function (x, id) {
   x.sk = sk;
   let s = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[0]}"/><stop offset=".45" stop-color="${sk[1]}"/><stop offset=".72" stop-color="${sk[2]}"/></linearGradient><rect width="390" height="844" fill="url(#${id})"/>`;
   if (wetSky) {
-    const a = x.night
-        ? "#4C5C90"
-        : x.time === "evening"
-          ? "#BFB2CB"
-          : x.time === "dawn"
-            ? "#BCC3D6"
-            : "#B4C0D3",
-      b = x.night
-        ? "#5D6EA4"
-        : x.time === "evening"
-          ? "#D2C4D3"
-          : x.time === "dawn"
-            ? "#CFD3E0"
-            : "#C8D2E0";
+    const [a, b] = WET_DECK[x.night ? "night" : x.time];
     return (
       s +
       deckOf(x, 262, b, 0.9) +
@@ -4795,4 +4789,4 @@ const wallOf = (x, type) =>
     : x.time === "evening"
       ? mix(WALL[type], "#B98FA8", 0.22)
       : WALL[type];
-export { picture, hand };
+export { picture, hand, WET_DECK };

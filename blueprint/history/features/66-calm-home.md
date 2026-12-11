@@ -69,14 +69,22 @@ noon, sunset and night, with the next-shift tap and the week list.
   returning from the background) it deals the next place, so every place shows
   once before any repeats. The count is kept on the phone. Nothing changes on
   a timer.
-- The words read the colors behind them and take dark or light ink, whichever
-  reads better; the smaller words take the first shade that still clears AA.
-  In the dark theme the picture is dimmed and the words read over the dimmed
-  colors. A day still looks like day (owner, 2026-12-11): by day the dim only
-  takes the brightness down, in a deep blue, so the sky stays blue; dawn and
-  dusk keep their warmth under a lighter dim; only night goes deep.
+- In the light theme the words read the colors behind them and take dark or
+  light ink, whichever reads better; the smaller words take the first shade
+  that still clears AA.
+- The dark theme is the reader's choice of interface, so it decides the
+  controls, never the picture (owner, 2026-12-11): the words are light, and the
+  buttons, the Next shift pill, the switch and the cards are the dark theme's
+  own, as on every dark page. A day still looks like day because the sky
+  itself deepens, not a film over the picture: by day to a deep blue, most
+  overhead and least at the horizon, with the sun and the land left lit under
+  a light dim; dawn and dusk toward violet; a wall like a room with the lights
+  low; night stays navy. A wet day's cloud deck deepens with its sky, so a long
+  sentence never meets a pale band. Design: "Day in the dark theme" on the
+  canvas.
 - Under the open week only the picture's sky stays, held from where the
-  sentence ends, so the cards and hours never sit over a figure.
+  sentence ends, so the cards and hours never sit over a figure; in the dark
+  theme it settles to black under the cards, as the dark Home's blue does.
 - The drawings come from the "Calmer absences on the phone" canvas as one
   module, `calm-home/art/scenery.js`, so the canvas and the app draw the same
   pictures. `lib/picture`, `lib/deal` and `hooks/useCalmDeal` pick and deal
