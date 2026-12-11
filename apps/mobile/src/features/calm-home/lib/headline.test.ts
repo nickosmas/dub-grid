@@ -3,7 +3,7 @@ import { addressHeadline, absenceHeadline, leftEarlyHeadline } from "./headline"
 
 const today = (name: string, calledOff = false) =>
   absenceHeadline({ names: [name], until: null, dates: null, calledOff });
-const run = (names: string[], dates = "Dec 10 - 13") =>
+const run = (names: string[], dates: string | null = "Dec 10 - 13") =>
   absenceHeadline({ names, until: "Sunday", dates, calledOff: false });
 
 describe("absenceHeadline", () => {
@@ -27,26 +27,22 @@ describe("absenceHeadline", () => {
   it("speaks for several days", () => {
     expect(run(["Off", "Off"])).toMatchObject({
       headline: "Enjoy your days off!",
-      line: null,
-      dates: "Dec 10 - 13",
+      line: "Dec 10 - 13",
     });
     expect(run(["PTO", "PTO"])).toMatchObject({
       headline: "You're off through Sunday",
-      line: "PTO",
-      dates: "Dec 10 - 13",
+      line: "PTO · Dec 10 - 13",
     });
-    expect(run(["Vacation", "Off"], "Dec 10")).toMatchObject({
+    expect(run(["Vacation", "Off"], null)).toMatchObject({
       headline: "Enjoy your vacation!",
       line: null,
-      dates: "Dec 10",
     });
   });
 
   it("stays quiet when any day isn't a happy one", () => {
-    expect(run(["Off", "Bereavement"], "Dec 10")).toMatchObject({
+    expect(run(["Off", "Bereavement"], null)).toMatchObject({
       headline: "No shifts through Sunday",
       line: "Off",
-      dates: "Dec 10",
     });
   });
 
@@ -78,7 +74,6 @@ describe("leftEarlyHeadline", () => {
     expect(leftEarlyHeadline("Sick", "11:00 AM")).toEqual({
       headline: "Take care today",
       line: "Sick from 11:00 AM",
-      dates: null,
       reading: "sick",
     });
     expect(leftEarlyHeadline("Personal", "11:00 AM").headline).toBe("You're done for today");

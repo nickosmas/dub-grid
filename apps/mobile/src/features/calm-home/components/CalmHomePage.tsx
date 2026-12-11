@@ -151,7 +151,13 @@ export function CalmHomePage<Value extends string>({
 
   return (
     <View style={[styles.front, { minHeight }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+      <CalmHeader
+        calm={calm}
+        chrome={chrome}
+        // With no pill to open the week, the switch is the only way to Team.
+        hasViewSwitch={isOpen || !pill}
+        sky={sky}
+      />
       {notices ? <View style={styles.notices}>{notices}</View> : null}
       {isOpen ? (
         <Animated.View
@@ -212,19 +218,20 @@ function WeekRows({ isLoading, children }: { isLoading: boolean; children: React
   );
 }
 
-/** Today and its one sentence with the bell, and once open the way back, then My schedule | Team when there is one. */
+/** Today and its one sentence with the bell, and once open the way back, then My schedule | Team. */
 function CalmHeader<Value extends string>({
   calm,
   chrome,
+  hasViewSwitch,
   sky,
 }: {
   calm: CalmHome;
   chrome: CalmPageChrome<Value>;
+  hasViewSwitch: boolean;
   sky: CalmSky;
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, isOpen, onOpenChange } = chrome;
-  const line = [calm.line, isOpen ? calm.dates : null].filter(Boolean).join(" · ");
   return (
     <View style={styles.header}>
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
@@ -240,7 +247,9 @@ function CalmHeader<Value extends string>({
           >
             {addressHeadline(calm.headline, firstName)}
           </Text>
-          {line ? <Text style={[styles.line, { color: sky.ink.secondary }]}>{line}</Text> : null}
+          {calm.line ? (
+            <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
+          ) : null}
         </View>
         <View style={styles.buttons}>
           <ChromeIconButton
@@ -271,7 +280,7 @@ function CalmHeader<Value extends string>({
           ) : null}
         </View>
       </View>
-      {viewSwitch ? (
+      {viewSwitch && hasViewSwitch ? (
         <SegmentedControl
           accessibilityLabel="Home view"
           fixedLabels
