@@ -505,7 +505,10 @@ export function AdminHomeScreen() {
       : view === "mine"
         ? [
             {
-              key: "mine",
+              // The calm page draws its own top, where every other page sits
+              // under the header: a new key, so neither slides into the other's
+              // place and stops there.
+              key: calm ? "calm" : "mine",
               node: (
                 <MyHomeSections
                   data={mine}

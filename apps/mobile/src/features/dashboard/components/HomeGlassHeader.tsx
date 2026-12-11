@@ -91,8 +91,9 @@ export function HomeGlassGreeting({
 /**
  * The week by where it lies, its big figure and the caption under it: your
  * hours, or with `coverage` instead of `hours` the team's coverage with its
- * open gaps; a week with nothing to measure shows its dates. The phone puts
- * the arrows beside the figure; the iPhone Duo keeps them in the side column.
+ * open gaps; a week with no shifts, or nothing to measure, shows its dates. The
+ * phone puts the arrows beside the figure; the iPhone Duo keeps them in the
+ * side column.
  */
 export function HomeGlassWeek({
   range,
@@ -105,10 +106,12 @@ export function HomeGlassWeek({
   steps,
 }: WeekProps & { steps?: StepProps }) {
   const heading = getWeekHeading(range, todayDate);
-  const coveragePercent = hours == null ? (coverage?.percent ?? null) : null;
+  // With no shifts the week has no hours to show, only its dates.
+  const shownHours = shiftCount > 0 || hours !== 0 ? hours : null;
+  const coveragePercent = shownHours == null ? (coverage?.percent ?? null) : null;
   const figure =
-    hours != null
-      ? { ...splitHoursFigure(hours), label: `${hours} hours scheduled` }
+    shownHours != null
+      ? { ...splitHoursFigure(shownHours), label: `${shownHours} hours scheduled` }
       : coveragePercent != null
         ? {
             whole: String(coveragePercent),
@@ -117,7 +120,7 @@ export function HomeGlassWeek({
           }
         : null;
   const caption =
-    hours != null
+    shownHours != null
       ? formatHomeWeekCaption(shiftCount, heading.dates)
       : coveragePercent != null && coverage
         ? formatHomeCoverageCaption(coverage.openGaps, heading.dates)
