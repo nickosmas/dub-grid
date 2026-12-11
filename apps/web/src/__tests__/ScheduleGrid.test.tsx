@@ -330,6 +330,7 @@ interface RenderGridOptions {
   onClearCell?: NonNullable<ScheduleGridHandlers["onClearCell"]>;
   onToggleBulkDeleteCell?: NonNullable<ScheduleGridHandlers["onToggleBulkDeleteCell"]>;
   onClaimOpenShift?: NonNullable<ScheduleGridHandlers["onClaimOpenShift"]>;
+  onAddOpenShift?: NonNullable<ScheduleGridHandlers["onAddOpenShift"]>;
 }
 
 /** The rowgroup that holds a section's staff rows (the other holds the date row). */
@@ -471,6 +472,7 @@ function renderGrid(options: RenderGridOptions = {}) {
     onClearCell: options.onClearCell,
     onToggleBulkDeleteCell: options.onToggleBulkDeleteCell,
     onClaimOpenShift: options.onClaimOpenShift,
+    onAddOpenShift: options.onAddOpenShift,
   };
 
   return render(
@@ -5479,6 +5481,34 @@ describe("ScheduleGrid", () => {
     });
 
     expect(screen.getByRole("button", { name: "1 needed, click to assign" })).toBeInTheDocument();
+  });
+
+  it("adds an open shift from a day in the Open Shifts row, from today on", () => {
+    observedWidth = 1600;
+    const onAddOpenShift = vi.fn();
+
+    const { unmount } = renderGrid({ todayKey: "2024-01-09", onAddOpenShift });
+    const north = screen.getByLabelText("North schedule grid");
+    expect(within(north).getByText("Open Shifts")).toBeInTheDocument();
+    const days = within(north)
+      .getAllByRole("button", { name: /^Add open shift, North, / })
+      .map((button) => button.getAttribute("aria-label"));
+    // Two weeks from Sunday the 7th, less the two days already past.
+    expect(days).toHaveLength(12);
+    expect(days[0]).toBe("Add open shift, North, Tuesday, January 9");
+    fireEvent.click(
+      within(north).getByRole("button", { name: "Add open shift, North, Thursday, January 11" }),
+    );
+    expect(onAddOpenShift).toHaveBeenCalledWith(1, "2024-01-11");
+    unmount();
+
+    // A finished week, or someone who can't edit shifts, has nothing to add.
+    const finished = renderGrid({ todayKey: "2024-01-21", onAddOpenShift });
+    expect(screen.queryByText("Open Shifts")).toBeNull();
+    finished.unmount();
+    renderGrid({ todayKey: "2024-01-09" });
+    expect(screen.queryByText("Open Shifts")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add open shift/ })).toBeNull();
   });
 
   it("colors covered category totals green and short staffing red", () => {
