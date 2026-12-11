@@ -263,7 +263,7 @@ export function AdminHomeScreen() {
     calm && isCalmOpen ? "calm-open" : `${view}:${range.startDate}`,
   );
   const calmSky = useCalmSky({
-    scene: calm?.scene ?? "hills",
+    scene: calm?.scene ?? "other",
     now,
     timeZone,
     todayDate,
@@ -540,7 +540,7 @@ export function AdminHomeScreen() {
       scrollViewRef={scrollViewRef}
       pageBackground={
         inSplit ? undefined : calm ? (
-          <CalmHomeGround calm={calm} isOpen={isCalmOpen} sky={calmSky} />
+          <CalmHomeGround isOpen={isCalmOpen} sky={calmSky} />
         ) : (
           glassWash
         )

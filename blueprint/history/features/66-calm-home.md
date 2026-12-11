@@ -58,3 +58,26 @@ noon, sunset and night, with the next-shift tap and the week list.
   sky alone, so nothing runs through its text.
 - My schedule | Team shows only once the week is open (owner), or
   when there is no pill to open it.
+
+## Follow-up (2026-12-11): a new picture each time
+
+- The sky alone gives way to places: a beach, a harbor, a farm, a park and
+  more, each kind of day with its own set. The season comes from the date
+  where the organization is, so summer never shows snow and winter never
+  shows blossom; the hour still comes from the sun.
+- Each time Home opens (first open, coming back to the tab, or the app
+  returning from the background) it deals the next place, so every place shows
+  once before any repeats. The count is kept on the phone. Nothing changes on
+  a timer.
+- The words read the colors behind them and take dark or light ink, whichever
+  reads better; the smaller words take the first shade that still clears AA.
+  In the dark theme the picture is dimmed and the words read over the dimmed
+  colors. A day still looks like day (owner, 2026-12-11): by day the dim only
+  takes the brightness down, in a deep blue, so the sky stays blue; dawn and
+  dusk keep their warmth under a lighter dim; only night goes deep.
+- Under the open week only the picture's sky stays, held from where the
+  sentence ends, so the cards and hours never sit over a figure.
+- The drawings come from the "Calmer absences on the phone" canvas as one
+  module, `calm-home/art/scenery.js`, so the canvas and the app draw the same
+  pictures. `lib/picture`, `lib/deal` and `hooks/useCalmDeal` pick and deal
+  them; `scene` holds the ink.

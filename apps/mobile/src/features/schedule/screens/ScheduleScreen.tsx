@@ -1088,7 +1088,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     currentTime: currentTimeValue,
   });
   const calmSky = useCalmSky({
-    scene: calm?.scene ?? "hills",
+    scene: calm?.scene ?? "other",
     now,
     timeZone,
     todayDate,
@@ -2111,7 +2111,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround calm={calm} isOpen={isCalmOpen} sky={calmSky} />
+          <CalmHomeGround isOpen={isCalmOpen} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash height={viewportHeight} />
         ) : (

@@ -1,0 +1,32 @@
+export type PictureKind =
+  "vacation" | "off" | "holiday" | "pto" | "sick" | "leave" | "bereave" | "other";
+export type PictureSeason = "spring" | "summer" | "fall" | "winter";
+export type PictureTime = "dawn" | "day" | "evening" | "night";
+
+export type DrawnPicture = {
+  /** SVG markup for a 390 by 844 picture, without the outer `<svg>`. */
+  svg: string;
+  /** What lies behind the words at the top: a sky's three stops, or a wall. */
+  top: readonly string[] | string;
+  name: string;
+  /** How many pictures this kind of day deals at this season and hour. */
+  of: number;
+};
+
+export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
+
+/** The `deal`-th picture of a kind of day; `bare` leaves out what is going on, keeping the place. */
+export function picture(
+  kind: PictureKind,
+  season: PictureSeason,
+  time: PictureTime,
+  deal: number,
+  bare?: boolean,
+): DrawnPicture;
+
+/** The order pictures are dealt in for a kind of day, a season and an hour. */
+export function hand(
+  kind: PictureKind,
+  season: PictureSeason,
+  time: PictureTime,
+): readonly DealtPlace[];

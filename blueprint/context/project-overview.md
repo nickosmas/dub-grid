@@ -481,8 +481,12 @@ one it names.
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
   day that isn't a happy one. An absence keeps its real name after its type is
-  archived. The sky follows the sun where the organization is, from its time
-  zone; the app never asks for a location. The open iPhone Duo keeps its split.
+  archived. The picture is a place that suits the kind of day, in the season
+  and at the hour where the organization is, from its time zone (never snow
+  in summer); the app never asks for a location. Each time Home opens it
+  deals the next place, never on a timer, and the words take a dark or light
+  ink that reads over that picture (owner, 2026-12-11). The open iPhone Duo
+  keeps its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day as "You're free" over
   what that day offers. A past week has no shift card, only its days
