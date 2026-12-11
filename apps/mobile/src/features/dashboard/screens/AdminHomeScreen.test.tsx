@@ -43,6 +43,9 @@ vi.mock("../hooks/useAdminDashboard", () => ({
   useAdminDashboard,
 }));
 
+// The calm page has its own tests; these are for a day with work in it.
+vi.mock("../../calm-home/hooks/useCalmHome", () => ({ useCalmHome: () => null }));
+
 vi.mock("../hooks/useMyHomeSections", () => ({
   useMyHomeSections,
 }));
