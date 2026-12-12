@@ -766,13 +766,23 @@ const discoBall = (x: number, y: number, r: number, ball: string, line: string, 
         })
         .join(""),
   );
-/** The New Year's ball high on its pole. */
-const ballOnPole = (ball: string, facet: string, pole: string) =>
-  `<rect x="-3" y="20" width="6" height="96" fill="${pole}"/><path d="M-14 124L-8 112H8L14 124Z" fill="${pole}"/>` +
-  `<circle r="26" fill="${ball}"/>` +
+/** An alarm clock a minute before midnight, on its two feet. */
+const alarmClock = (body: string, face: string, hands: string) =>
+  `<path d="M-20 24L-28 38M20 24L28 38" stroke="${body}" stroke-width="6" stroke-linecap="round"/>` +
+  `<path d="M-36-22C-40-40-22-48-14-38Z" fill="${body}"/><path d="M36-22C40-40 22-48 14-38Z" fill="${body}"/>` +
+  `<rect x="-2.5" y="-46" width="5" height="12" fill="${body}"/><circle cy="-48" r="4.5" fill="${body}"/>` +
+  `<circle r="34" fill="${body}"/>` +
+  on(body, `<circle r="27" fill="${face}"/>`) +
   on(
-    ball,
-    `<path d="M-26 0H26M-22-13H22M-22 13H22M-13-22L13 22M13-22L-13 22M0-26V26M-24 7L-7 24M24 7L7 24M-24-7L-7-24M24-7L7-24" stroke="${facet}" stroke-width="1.2"/>`,
+    face,
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+      .map((i) => {
+        const a = (i * Math.PI) / 6;
+        const r1 = i % 3 === 0 ? 18 : 21;
+        return `<path d="M${n(Math.sin(a) * r1)} ${n(-Math.cos(a) * r1)}L${n(Math.sin(a) * 24)} ${n(-Math.cos(a) * 24)}" stroke="${hands}" stroke-width="${i % 3 === 0 ? 2.4 : 1.4}" stroke-linecap="round"/>`;
+      })
+      .join("") +
+      `<path d="M0 0V-14" stroke="${hands}" stroke-width="3.6" stroke-linecap="round"/><path d="M0 0L-2.4-21" stroke="${hands}" stroke-width="2.4" stroke-linecap="round"/><circle r="3" fill="${hands}"/>`,
   );
 /** A champagne bottle popping its cork, foam arcing out. */
 const poppingBottle = (glass: string, foil: string, label: string, cork: string, foam: string) =>
@@ -1253,17 +1263,19 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
       .join(""),
   new_years_eve: (night) =>
     (night
-      ? firework(262, 184, 26, GOLD, CREAM) + firework(378, 222, 18, "#FFB4C4", CREAM, 14)
+      ? firework(262, 184, 26, GOLD, CREAM) + firework(370, 190, 16, "#FFB4C4", CREAM, 14)
       : confetti([
-          [258, 180, 20, GOLD],
-          [380, 190, -30, "#FFB4C4"],
-          [250, 250, 40, CREAM],
-          [384, 262, 0, "#9FE3C8"],
+          [256, 184, 20, GOLD],
+          [372, 176, -30, "#FFB4C4"],
+          [244, 238, 40, CREAM],
+          [384, 214, 0, "#9FE3C8"],
         ])) +
-    ground(318, 330, 30) +
-    at(318, 204, 1.05, ballOnPole(GOLD, "#B07A10", CREAM)) +
-    star4(286, 176, 5, CREAM) +
-    star4(350, 236, 4, CREAM),
+    ground(300, 328, 34) +
+    at(300, 290, 1, alarmClock("#D89A1A", CREAM, "#2A1F5C")) +
+    ground(362, 330, 22) +
+    at(348, 307, 0.9, flute(CREAM, "#F0B030")) +
+    at(374, 307, 0.9, flute(CREAM, "#F0B030")) +
+    star4(361, 258, 5, CREAM),
   holidays: () =>
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +
