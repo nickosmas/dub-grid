@@ -14,6 +14,11 @@ const LABELS = {
   later: [{ text: "Up next" }, { text: "Coming up" }, { text: "Next on your schedule" }],
 } satisfies Record<string, readonly Label[]>;
 
+/** Every label the next-shift pill can take, whichever is dealt. */
+export const NEXT_SHIFT_LABELS: readonly string[] = [
+  ...new Set(Object.values(LABELS).flatMap((pool) => pool.map((label) => label.text))),
+];
+
 const DAY_MS = 86_400_000;
 
 /** Whole days from `fromDate` to `toDate`, both "YYYY-MM-DD". */
