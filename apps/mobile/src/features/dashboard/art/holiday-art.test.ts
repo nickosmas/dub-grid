@@ -10,7 +10,7 @@ import {
   seasonOf,
 } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
-import { calmHolidayArt, homeHolidayArt } from "./holiday-art";
+import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
 
 // Every shape stands out from what lies behind it, in both themes: the owner's
 // "every element visible" (2026-12-11), held well above the 1.1 / 1.2 floor
@@ -104,13 +104,20 @@ const HOME_ARTS: [HolidayArt, HolidayLook][] = [
 
 describe("Home's holiday drawings", () => {
   it("draws every holiday its own picture", () => {
-    const drawings = HOME_ARTS.map(([art]) => homeHolidayArt(art));
+    const drawings = HOME_ARTS.flatMap(([art]) =>
+      Array.from({ length: homeHolidayArtCount(art) }, (_, pick) =>
+        homeHolidayArt(art, false, pick),
+      ),
+    );
     expect(new Set(drawings).size).toBe(drawings.length);
+    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(2);
   });
 
   it("shows fireworks only at night", () => {
     for (const [art] of HOME_ARTS) {
-      expect(homeHolidayArt(art) ?? "", art).not.toContain("data-firework");
+      for (const pick of [0, 1]) {
+        expect(homeHolidayArt(art, false, pick) ?? "", art).not.toContain("data-firework");
+      }
     }
     for (const art of ["independence_day", "new_years_eve"] as const) {
       expect(homeHolidayArt(art, true), art).toContain("data-firework");
@@ -118,23 +125,28 @@ describe("Home's holiday drawings", () => {
   });
 
   it.each(
-    HOME_ARTS.flatMap(([art, look]) => [false, true].map((night) => [art, look, night] as const)),
-  )("%s stands out on its colors, light and dark (%s, night %s)", (art, look, night) => {
-    const shapes = shapesOf(homeHolidayArt(art, night) ?? "");
-    expect(shapes.length).toBeGreaterThan(3);
-    for (const isDark of [false, true]) {
-      const wash = homeWash(look, isDark);
-      // The drawing spans y 140 to 336 of the 844 frame, the same share of the wash.
-      const grounds = [140, 200, 260, 336].map((y) =>
-        colorAt(wash.colors, wash.locations, y / 844),
-      );
-      const low = worst(shapes, grounds);
-      expect(
-        low.ratio,
-        `${isDark ? "dark" : "light"}: ${low.label} on ${low.ground}`,
-      ).toBeGreaterThanOrEqual(BAR);
-    }
-  });
+    HOME_ARTS.flatMap(([art, look]) =>
+      [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),
+    ),
+  )(
+    "%s stands out on its colors, light and dark (%s, night %s, drawing %s)",
+    (art, look, night, pick) => {
+      const shapes = shapesOf(homeHolidayArt(art, night, pick) ?? "");
+      expect(shapes.length).toBeGreaterThan(3);
+      for (const isDark of [false, true]) {
+        const wash = homeWash(look, isDark);
+        // The drawing spans y 140 to 336 of the 844 frame, the same share of the wash.
+        const grounds = [140, 200, 260, 336].map((y) =>
+          colorAt(wash.colors, wash.locations, y / 844),
+        );
+        const low = worst(shapes, grounds);
+        expect(
+          low.ratio,
+          `${isDark ? "dark" : "light"}: ${low.label} on ${low.ground}`,
+        ).toBeGreaterThanOrEqual(BAR);
+      }
+    },
+  );
 });
 
 const KINDS: PictureKind[] = ["holiday", "vacation", "off"];

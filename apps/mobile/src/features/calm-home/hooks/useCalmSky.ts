@@ -19,12 +19,15 @@ export function useCalmSky({
   timeZone,
   todayDate,
   currentTime,
+  holiday = false,
 }: {
   scene: CalmScene;
   now: Date;
   timeZone: string | null | undefined;
   todayDate: string;
   currentTime: string;
+  /** A holiday's touch will fill the sky, so the picture leaves out what is going on in it. */
+  holiday?: boolean;
 }) {
   const isDark = useIsDarkMode();
   const deal = useCalmDeal();
@@ -40,7 +43,11 @@ export function useCalmSky({
   }, [currentTime, minute, timeZone, todayDate]);
   const season = seasonOf(todayDate);
   return useMemo(() => {
-    const drawn = calmPicture(scene, season, time, deal);
+    const whole = calmPicture(scene, season, time, deal);
+    const drawn =
+      holiday && typeof whole.top !== "string"
+        ? calmPicture(scene, season, time, deal, true)
+        : whole;
     const dark = calmDark(isDark, time, drawn.top);
     const art = {
       ...drawn,
@@ -48,7 +55,7 @@ export function useCalmSky({
       top: deepenTop(drawn.top, dark),
     };
     return { isDark, scene, season, time, deal, art, dark, ink: pictureInk(art.top, dark) };
-  }, [deal, isDark, scene, season, time]);
+  }, [deal, holiday, isDark, scene, season, time]);
 }
 
 export type CalmSky = ReturnType<typeof useCalmSky>;

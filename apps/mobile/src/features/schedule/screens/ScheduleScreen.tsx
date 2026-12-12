@@ -1095,6 +1095,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   });
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
     now,
     timeZone,
     todayDate,
@@ -2124,6 +2125,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             art={homeGreeting.art}
             look={homeGreeting.look}
             night={homeGreeting.night}
+            pick={homeGreeting.drawing}
           />
         ) : (
           pageWash
@@ -2241,6 +2243,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                   art={homeGreeting.art}
                   look={homeGreeting.look}
                   night={homeGreeting.night}
+                  pick={homeGreeting.drawing}
                 />
               )
             }

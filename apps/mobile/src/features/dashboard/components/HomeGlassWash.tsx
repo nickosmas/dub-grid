@@ -21,17 +21,20 @@ export function HomeGlassWash({
   look,
   art,
   night = false,
+  pick = 0,
 }: {
   height: number;
   look?: HolidayLook | null;
   art?: HolidayArt | null;
   /** The sun is down where the organization is. */
   night?: boolean;
+  /** Which of the day's drawings this visit shows. */
+  pick?: number;
 }) {
   const wash = homeWash(look, useIsDarkMode());
   const { width } = useWindowDimensions();
   if (height <= 0) return null;
-  const drawing = art && width <= ART_MAX_WIDTH ? homeHolidayArt(art, night) : null;
+  const drawing = art && width <= ART_MAX_WIDTH ? homeHolidayArt(art, night, pick) : null;
 
   return (
     <View

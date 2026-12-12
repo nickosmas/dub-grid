@@ -273,6 +273,7 @@ export function AdminHomeScreen() {
   );
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
     now,
     timeZone,
     todayDate,
@@ -398,6 +399,7 @@ export function AdminHomeScreen() {
       art={homeGreeting.art}
       look={homeGreeting.look}
       night={homeGreeting.night}
+      pick={homeGreeting.drawing}
     />
   );
 

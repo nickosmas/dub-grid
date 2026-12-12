@@ -282,28 +282,37 @@ one it names.
   the Gregorian computus, equinoxes and solstices to the minute), never a
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
-  dark, with a drawing of its own beside the type, never under it (Christmas
-  Eve stockings on a garland, and after dark Santa's sleigh across the moon,
-  Rudolph leading; Christmas a trimmed tree with gifts; Valentine's two
-  lovebirds perched on a branch with heart balloons, and a heart an arrow
-  runs through; Thanksgiving a turkey; Halloween pumpkins and a spider, and
-  after dark a ghost and bats under the moon; St. Patrick's a leprechaun's
-  hat and a pot of gold; Easter a bunny among eggs; summer a sun in
-  sunglasses, a moon with fireflies after dark; the Fourth a waving Stars and
-  Stripes, with fireworks after dark; winter a snowman; New Year's a clock at
-  midnight). Each look reads the caption under the hours at least as well as
-  the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
-  its card's colors.
+  dark, with a drawing of its own beside the type, never under it, and each
+  day has two drawings, one dealt per visit to Home (Christmas Eve milk and
+  cookies or a gingerbread man, and after dark Santa's sleigh across the
+  moon, Rudolph leading, or a candle; Christmas a trimmed tree with gifts or
+  a wreath; Valentine's two lovebirds perched on a branch with heart
+  balloons and a heart an arrow runs through, or a love letter; Thanksgiving
+  a turkey or a pie; Halloween pumpkins and a spider or a candy pail, and
+  after dark a ghost or a witch's hat under the moon; St. Patrick's a
+  leprechaun's hat and a pot of gold or a four-leaf clover and horseshoe;
+  Easter a bunny among eggs or a basket and a chick; summer a sun in
+  sunglasses or an ice cream; the Fourth a Stars and Stripes on a porch
+  bracket or a top hat, with fireworks after dark; winter a snowman or
+  cocoa; New Year's a clock at midnight or a popper). Each look reads the
+  caption under the hours at least as well as the blue
+  (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps its
+  card's colors.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
   fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
-  is down, and nothing shows a rainbow.
+  is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
+  rests on the ground with a shadow, hangs from the edge of the frame, or
+  flies (owner, 2026-12-12).
 - The calm page says the holiday on a happy or free day ("Enjoy a merry
   little Christmas, Nico!") with a touch of its own in the picture's open
-  sky (bunting on the Fourth and fireworks after dark, lights with holly and
-  a bauble on Christmas, stockings on Christmas Eve and Santa's sleigh after
-  dark, a leaf garland and geese on Thanksgiving, bunting on Halloween and a
-  witch among bats after dark, lovebirds on Valentine's), never over a
-  room's wall, wishes care through it on a sick day ("Take care this
+  sky, things that fly or drift rather than strings (jets trailing red,
+  white and blue on the Fourth and fireworks after dark, hot-air balloons
+  on Labor Day, cardinals and snow on Christmas, snowfall on Christmas Eve
+  and Santa's sleigh after dark, blowing leaves and geese on Thanksgiving,
+  crows on Halloween and a witch among bats after dark, drifting shamrocks,
+  Easter balloons, lovebirds on Valentine's). On those days the picture
+  leaves out its own plane or walk so the two never collide. It never sits
+  over a room's wall, wishes care through it on a sick day ("Take care this
   Christmas"), and stays as it was for grief, a call-off and every other
   reading.
 - A greeting, and the calm sentence, never take more than two lines: past

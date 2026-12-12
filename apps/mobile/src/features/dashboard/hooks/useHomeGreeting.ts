@@ -13,7 +13,8 @@ import {
  * zone. The everyday greeting is drawn once per visit to Home, so it holds
  * still while the page is open and the greeting and its colors always agree.
  * `night` is whether the sun is down where the organization is, which a
- * holiday's drawing follows (fireworks only after dark).
+ * holiday's drawing follows (fireworks only after dark), and `drawing` picks
+ * which of a day's drawings Home shows this visit.
  */
 export function useHomeGreeting({
   todayDate,
@@ -23,14 +24,16 @@ export function useHomeGreeting({
   todayDate: string;
   hour: number;
   timeZone: string | null | undefined;
-}): HomeGreeting & { night: boolean } {
+}): HomeGreeting & { night: boolean; drawing: number } {
   const [draw] = useState(Math.random);
+  const [drawing] = useState(() => Math.floor(Math.random() * 1000));
   return useMemo(() => {
     const utcOffset = utcOffsetHours(new Date(), todayDate, hour);
     const sun = sunAt(placeForTimeZone(timeZone, utcOffset), dayOfYear(todayDate), hour, utcOffset);
     return {
       ...pickHomeGreeting({ isoDate: todayDate, hour, timeZone, random: () => draw }),
       night: timeOfDay(sun) === "night",
+      drawing,
     };
-  }, [draw, hour, timeZone, todayDate]);
+  }, [draw, drawing, hour, timeZone, todayDate]);
 }
