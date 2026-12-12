@@ -667,21 +667,46 @@ const partyHat = (f: string, dot: string, pom: string) =>
   `<circle cx="0" cy="-30" r="5" fill="${pom}"/>`;
 const noisemaker = (f: string, curl: string) =>
   `<path d="M-20-3L10-6V6L-20 3Z" fill="${f}"/><path d="M10-8L18-12V12L10 8Z" fill="${f}"/><path d="M-20 0C-30 0-32 10-24 12C-18 13-18 6-22 6" stroke="${curl}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-const snowGlobe = (glass: string, base: string, tree: string, flake: string, trunk = "#7A5236") =>
-  `<circle cx="0" cy="-6" r="26" fill="${glass}"/><path d="M-22 16H22L18 30H-18Z" fill="${base}"/>` +
+const snowGlobe = (
+  glass: string,
+  snow: string,
+  tree: string,
+  lights: string[],
+  collar: string,
+  base: string,
+  plaque: string,
+) =>
+  `<circle cy="-8" r="30" fill="${glass}"/>` +
   on(
     glass,
-    `<path d="M0-22L12 4H-12Z" fill="${tree}"/><rect x="-2" y="4" width="4" height="5" fill="${trunk}"/>` +
+    `<path d="M27.5 4C14-2-14-2-27.5 4A30 30 0 0 0 27.5 4Z" fill="${snow}"/>` +
+      `<rect x="-2" y="4" width="4" height="5" fill="#7A5236"/><path d="M0-30L9-17H5L13-6H7L15 5H-15L-7-6H-13L-5-17H-9Z" fill="${tree}"/>` +
+      star5(0, -32, 4.5, snow) +
+      `<path class="glow" d="M-21-25A24 24 0 0 1-6-34" stroke="${snow}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>` +
       [
-        [-14, -14],
-        [14, -18],
-        [-16, 6],
-        [16, 2],
-        [4, -28],
+        [-19, -14],
+        [17, -22],
+        [-14, -30],
+        [21, -6],
+        [-22, -2],
       ]
-        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${flake}"/>`)
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="${snow}"/>`)
         .join(""),
-  );
+  ) +
+  on(
+    tree,
+    [
+      [-3, -18, 0],
+      [4, -10, 1],
+      [-6, -2, 1],
+      [7, 2, 0],
+      [0, -4, 0],
+    ]
+      .map(([x, y, i]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${lights[i]}"/>`)
+      .join(""),
+  ) +
+  `<path d="M-20 17H20C21 19 22 22 22 25H-22C-22 22-21 19-20 17Z" fill="${collar}"/><path d="M-22 25H22C24 30 27 35 28 40H-28C-27 35-24 30-22 25Z" fill="${base}"/>` +
+  on(base, `<rect x="-10" y="29" width="20" height="7" rx="3.5" fill="${plaque}"/>`);
 const milkAndCookies = (glass: string, milk: string, plate: string, cookie: string, chip: string) =>
   `<ellipse cx="-6" cy="22" rx="34" ry="7" fill="${plate}"/>` +
   [
@@ -1091,8 +1116,13 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
     ground(318, 330, 36) +
     at(318, 278, 1.3, poppingBottle("#A8E0B8", "#B07A10", "#2F6A4A", "#E8C9A8", CREAM), 8),
   holidays: () =>
-    ground(314, 290, 44) +
-    at(314, 254, 1.5, snowGlobe("#8FB8E8", "#E8C9A8", "#1F6A3A", "#FFFFFF")) +
+    ground(316, 318, 46) +
+    at(
+      316,
+      266,
+      1.3,
+      snowGlobe("#8FB8E8", "#FFFFFF", "#1F6A3A", ["#E8404A", GOLD], GOLD, "#E8C9A8", "#B07A10"),
+    ) +
     at(254, 188, 0.36, snowflake(CREAM)) +
     at(376, 180, 0.3, snowflake(CREAM)),
 };
