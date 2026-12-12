@@ -745,13 +745,15 @@ const deskCalendar = (page: string, band: string, ink: string) =>
   ) +
   on(
     band,
-    `<rect x="-18" y="-44" width="6" height="12" rx="3" fill="${ink}"/><rect x="12" y="-44" width="6" height="12" rx="3" fill="${ink}"/>`,
+    `<rect x="-18" y="-44" width="6" height="12" rx="3" fill="${ink}"/><rect x="12" y="-44" width="6" height="12" rx="3" fill="${ink}"/>` +
+      `<path d="M-7-33V-27.5C-7-25.5-10.5-25.5-10.5-27.5M-4.5-25L-1.5-33L1.5-25M-3.4-28H0.4M4.5-25V-33L10-25V-33" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   );
-const flyingPage = (page: string, band: string) =>
+const flyingPage = (page: string, band: string, ink: string) =>
   `<rect x="-20" y="-22" width="40" height="44" rx="4" fill="${page}"/>` +
   on(
     page,
-    `<path d="M-20-18C-20-20.2-18.2-22-16-22H16C18.2-22 20-20.2 20-18V-11H-20Z" fill="${band}"/><path d="M-10 2H10M-10 10H4" stroke="${band}" stroke-width="2.4" stroke-linecap="round"/>`,
+    `<path d="M-20-18C-20-20.2-18.2-22-16-22H16C18.2-22 20-20.2 20-18V-11H-20Z" fill="${band}"/>` +
+      `<path d="M-12-3C-11-7-3-7-3-2.5C-3 1-7 1.5-8 1.5C-7 1.5-2.5 2-2.5 6.5C-2.5 11-11 11.5-12.5 7M3-3L8-6.5V12" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   );
 /** A disco ball hung from the top of the frame, throwing light. */
 const discoBall = (x: number, y: number, r: number, ball: string, line: string, tiles: string[]) =>
@@ -759,18 +761,20 @@ const discoBall = (x: number, y: number, r: number, ball: string, line: string, 
   [-150, -110, -70, -30, 20, 60, 110, 160]
     .map((a) => {
       const t = (a * Math.PI) / 180;
-      return `<path class="glow" d="M${x} ${y}L${n(x + Math.cos(t - 0.05) * r * 2.6)} ${n(y + Math.sin(t - 0.05) * r * 2.6)}L${n(x + Math.cos(t + 0.05) * r * 2.6)} ${n(y + Math.sin(t + 0.05) * r * 2.6)}Z" fill="${ball}" opacity="0.18"/>`;
+      return `<path class="glow" d="M${x} ${y}L${n(x + Math.cos(t - 0.09) * r * 2.3)} ${n(y + Math.sin(t - 0.09) * r * 2.3)}L${n(x + Math.cos(t + 0.09) * r * 2.3)} ${n(y + Math.sin(t + 0.09) * r * 2.3)}Z" fill="${ball}" opacity="0.1"/>`;
     })
     .join("") +
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${ball}"/>` +
+  `<rect x="${n(x - 5)}" y="${n(y - r - 5)}" width="10" height="7" rx="2" fill="${ball}"/>` +
   on(
     ball,
-    [-0.66, -0.33, 0, 0.33, 0.66]
-      .map(
-        (k) =>
-          `<ellipse cx="${x}" cy="${n(y + k * r)}" rx="${n(r * Math.sqrt(1 - k * k))}" ry="${n(r * 0.12)}" fill="none" stroke="${line}" stroke-width="1.2"/>`,
-      )
-      .join("") +
+    `<path d="M${n(x + r * 0.2)} ${n(y + r * 0.98)}A${r} ${r} 0 0 0 ${n(x + r * 0.98)} ${n(y + r * 0.2)}A${n(r * 1.1)} ${n(r * 1.1)} 0 0 1 ${n(x + r * 0.2)} ${n(y + r * 0.98)}Z" fill="#B8BDD6"/>` +
+      [-0.66, -0.33, 0, 0.33, 0.66]
+        .map(
+          (k) =>
+            `<ellipse cx="${x}" cy="${n(y + k * r)}" rx="${n(r * Math.sqrt(1 - k * k))}" ry="${n(r * 0.12)}" fill="none" stroke="${line}" stroke-width="1.2"/>`,
+        )
+        .join("") +
       [0.3, 0.65]
         .map(
           (k) =>
@@ -816,10 +820,24 @@ const poppingBottle = (glass: string, foil: string, label: string, cork: string,
     glass,
     `<path d="M-5-38H5V-24C5-20 7-18 8-16H-8C-7-18-5-20-5-24Z" fill="${foil}"/><rect x="-9" y="4" width="18" height="16" rx="2" fill="${label}"/>`,
   ) +
+  on(label, star5(0, 12, 4.5, GOLD)) +
   `<rect x="-5" y="-66" width="10" height="12" rx="3" fill="${cork}"/>` +
   `<path d="M-10-70L-16-78M10-70L16-78M0-72V-82" stroke="${foam}" stroke-width="2.4" stroke-linecap="round"/>` +
-  `<path d="M-3-40C-12-54-26-58-34-50M3-40C12-56 26-60 34-52" stroke="${foam}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
-  `<circle cx="-30" cy="-40" r="2.6" fill="${foam}"/><circle cx="-22" cy="-62" r="2" fill="${foam}"/><circle cx="28" cy="-38" r="2.4" fill="${foam}"/><circle cx="22" cy="-64" r="1.8" fill="${foam}"/>`;
+  `<path d="M-5-38C-9-42-8-48-3-48C-2-52 4-52 4-47C9-47 9-41 5-38Z" fill="${foam}"/>` +
+  [
+    [-8, -54, 3.2],
+    [-15, -58, 2.6],
+    [-22, -54, 2.2],
+    [-27, -46, 1.8],
+    [8, -55, 3],
+    [15, -60, 2.6],
+    [22, -56, 2.2],
+    [27, -48, 1.8],
+    [-31, -37, 1.4],
+    [31, -39, 1.4],
+  ]
+    .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${foam}"/>`)
+    .join("");
 /** A Celtic harp. */
 const harp = (frame: string, strings: string) => {
   const lines = [-12, -5, 2, 9, 16]
@@ -1132,8 +1150,8 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
   new_years_day: () =>
     ground(320, 328, 52) +
     at(320, 280, 1.3, deskCalendar(CREAM, "#FF8A94", "#3A2C8C"), 4) +
-    `<path d="M282 214C268 204 262 190 266 176M290 226C276 222 268 212 266 200" stroke="${CREAM}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5"/>` +
-    at(262, 166, 0.95, flyingPage("#D6CCFF", "#C8305E"), -28) +
+    `<path d="M282 200C290 210 298 216 306 218M276 210C282 220 290 226 298 228M290 190C298 198 306 202 314 202" stroke="${CREAM}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>` +
+    at(262, 172, 1, flyingPage(CREAM, "#FF8A94", "#3A2C8C"), -24) +
     confetti([
       [372, 180, 20, GOLD],
       [384, 236, -30, "#9FE3C8"],
