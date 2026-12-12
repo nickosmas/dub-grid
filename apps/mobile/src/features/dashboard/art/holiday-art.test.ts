@@ -110,7 +110,9 @@ describe("Home's holiday drawings", () => {
       ),
     );
     expect(new Set(drawings).size).toBe(drawings.length);
-    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(2);
+    // The New Year's days keep one drawing each (owner, 2026-12-12).
+    const ONE = new Set<HolidayArt>(["new_years_day", "new_years_eve"]);
+    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(ONE.has(art) ? 1 : 2);
   });
 
   it("shows fireworks only at night", () => {
