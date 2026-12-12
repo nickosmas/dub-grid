@@ -3323,7 +3323,7 @@ Object.assign(TERR, {
     n: "the sea cliffs",
     h: ["sea"],
     s: "pufw",
-    w: [262, 626, 0.85],
+    w: [200, 626, 0.85],
     a: [220, 400, 0.9],
     draw: (x, w, g, a) =>
       a +
@@ -3454,7 +3454,7 @@ Object.assign(TERR, {
     n: "a little island",
     h: ["sea"],
     s: "pufw",
-    w: [318, 622, 0.75],
+    w: [262, 622, 0.75],
     a: [190, 390, 0.9],
     draw: (x, w, g, a) =>
       a +
@@ -4536,9 +4536,7 @@ const ROOMS = {
         E(330, 654, 22, 5, c.trunk) +
         E(216, 670, 150, 18, mix(chair, "#FFFFFF", 0.55)) +
         at(222, 652, 1.25, T.armchair(o, chair)) +
-        (v % 2
-          ? at(216, 598, 0.72, T.cat(o, cats(o)))
-          : at(218, 594, 0.55, `<g transform="rotate(-8)">${T.book(o)}</g>`))
+        (v % 2 ? at(216, 598, 0.72, T.cat(o, cats(o))) : at(218, 590, 0.55, T.book(o)))
       );
     },
   },
