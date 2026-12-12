@@ -993,20 +993,25 @@ const campfire = (wood: string, flame: string, core: string) =>
 
 /** A second drawing for each day, so Home deals one or the other as it opens. */
 const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
-  new_years_day: () =>
-    ground(300, 320, 40) +
-    at(300, 284, 1.55, partyHat("#FF8A94", CREAM, GOLD), -6) +
-    at(300, 284, 1.55, `<path d="M-14.6 13H14.6L16 18H-16Z" fill="${GOLD}"/>`, -6) +
-    ground(362, 322, 22) +
-    at(360, 312, 1.1, noisemaker(GOLD, "#9FE3C8"), -12) +
-    star4(254, 236, 6, GOLD) +
-    star4(380, 232, 5, CREAM) +
-    confetti([
-      [262, 184, 20, "#FFB4C4"],
-      [356, 176, -30, GOLD],
-      [384, 262, 40, "#9FE3C8"],
-      [244, 290, -15, CREAM],
-    ]),
+  new_years_day: (night) =>
+    (night
+      ? firework(256, 178, 24, GOLD, CREAM) + firework(356, 168, 18, "#FFB4C4", CREAM, 14)
+      : star4(256, 196, 6, GOLD) +
+        star4(382, 180, 5, CREAM) +
+        confetti([
+          [250, 252, 20, "#FFB4C4"],
+          [256, 312, -30, GOLD],
+        ])) +
+    (
+      [
+        [300, 262, 1.25, "#D89A1A"],
+        [344, 236, 1.35, "#949AAC"],
+        [364, 280, 1.1, "#F07890"],
+        [322, 302, 1, "#5FC8A0"],
+      ] as const
+    )
+      .map(([x, y, sc, f]) => at(x, y, sc, balloon(f, CREAM)))
+      .join(""),
   valentines_day: () =>
     at(314, 252, 1.6, envelope(CREAM, "#E8608A", "#D8305E"), -8) +
     at(258, 186, 0.55, heart("#FFC2D6")) +
