@@ -50,8 +50,9 @@ type StepProps = {
 };
 
 /**
- * Today's date over the greeting, on Home's blue. `oneLine` puts the name on
- * the greeting's line, as the open iPhone Duo's header does. Never more than
+ * Today's date over the greeting, on Home's blue. The name shares the
+ * greeting's line when both fit, and otherwise takes its own; `oneLine` keeps
+ * it there always, as the open iPhone Duo's header does. Never more than
  * its lines: a long name shrinks the greeting and name together. The status bar
  * sits on the blue too, so its text is white while Home shows; the root
  * layout's own style comes back when another tab is in front.
@@ -78,8 +79,9 @@ export function HomeGlassGreeting({
             allowFontScaling={false}
             maxLines={oneLine ? 1 : 2}
             style={[styles.greeting, ink.primary(tone)]}
+            wrapAs={firstName && !oneLine ? `${greeting}\n${firstName}` : undefined}
           >
-            {firstName ? `${greeting}${oneLine ? " " : "\n"}${firstName}` : greeting}
+            {firstName ? `${greeting} ${firstName}` : greeting}
           </FitLines>
         </>
       )}

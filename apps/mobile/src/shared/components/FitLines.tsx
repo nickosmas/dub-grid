@@ -33,11 +33,26 @@ export function nextLinesScale(
   return Math.max(MIN_FIT_SCALE, Math.floor(next * 100) / 100);
 }
 
+/**
+ * The text to lay out after `text` took `lineCount` lines at full size: text
+ * that fits on one line keeps it; otherwise `wrapAs`, when given, chooses
+ * where the lines break.
+ */
+export function textForLines(lineCount: number, text: string, wrapAs?: string): string {
+  return lineCount > 1 && wrapAs != null ? wrapAs : text;
+}
+
 type FitLinesProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
   children: string;
   style?: StyleProp<TextStyle>;
   /** The most lines it may take; past these the font shrinks, by measurement. */
   maxLines: number;
+  /**
+   * The same words broken where they should break, shown only when `children`
+   * won't fit on one line (a name on its own line rather than wherever the
+   * words happen to wrap).
+   */
+  wrapAs?: string;
 };
 
 /**
@@ -53,7 +68,11 @@ export function FitLines(props: FitLinesProps) {
   }, []);
   return (
     <View onLayout={onLayout} style={styles.slot}>
-      <FittedLines key={`${props.children}|${slotWidth ?? ""}`} slotWidth={slotWidth} {...props} />
+      <FittedLines
+        key={`${props.children}|${props.wrapAs ?? ""}|${slotWidth ?? ""}`}
+        slotWidth={slotWidth}
+        {...props}
+      />
     </View>
   );
 }
@@ -63,16 +82,25 @@ function FittedLines({
   style,
   maxLines,
   slotWidth,
+  wrapAs,
   ...props
 }: FitLinesProps & { slotWidth: number | null }) {
+  const [text, setText] = useState(children);
   const [scale, setScale] = useState(1);
   const onTextLayout = useCallback(
     (event: TextLayoutEvent) => {
       const widths = event.nativeEvent.lines.map((line) => line.width);
+      if (text === children) {
+        const next = textForLines(widths.length, children, wrapAs);
+        if (next !== text) {
+          setText(next);
+          return;
+        }
+      }
       const next = nextLinesScale(widths, slotWidth, maxLines, scale);
       if (next != null) setScale(next);
     },
-    [maxLines, scale, slotWidth],
+    [children, maxLines, scale, slotWidth, text, wrapAs],
   );
 
   const fontSize = readFontSize(style);
@@ -94,7 +122,7 @@ function FittedLines({
       onTextLayout={onTextLayout}
       style={[style, scaled]}
     >
-      {children}
+      {text}
     </Text>
   );
 }
