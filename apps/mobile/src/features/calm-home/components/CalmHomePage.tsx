@@ -22,6 +22,7 @@ import { WashInkFixed } from "../../../shared/layout/WashInk";
 import { riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileHomeGlass,
   mobileMotion,
@@ -38,6 +39,7 @@ import { MeHeroCard, MeWeekEmpty } from "../../schedule/components/MyScheduleSec
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
+import { dealLine } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords } from "../lib/pill-words";
 import { CALM_PILL } from "../lib/scene";
@@ -174,7 +176,8 @@ export function CalmHomePage<Value extends string>({
             <WeekRows isLoading={chrome.week.loading ?? false}>
               {week ? (
                 week(weekDays.filter((day) => day.date !== shift?.item.date))
-              ) : (
+              ) : calm.isWeekEmpty ? null : (
+                // The sentence already says an empty week is free.
                 <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
                   <MeWeekEmpty currentDate={todayDate} tinted weekDays={weekDays} />
                 </WashInkFixed>
@@ -190,7 +193,9 @@ export function CalmHomePage<Value extends string>({
         </Animated.View>
       ) : (
         <View style={styles.foot}>
-          {calm.isWeekEmpty && !calm.next && chrome.week.steps ? (
+          {calm.isWeek ? (
+            <CalmWeekCard week={chrome.week} />
+          ) : calm.isWeekEmpty && !calm.next && chrome.week.steps ? (
             <WeekSteps {...chrome.week.steps} color={sky.ink.primary} onTint={sky.ink.isLight} />
           ) : null}
           {whoIsWorking}
@@ -290,7 +295,7 @@ function CalmHeader<Value extends string>({
             maxLines={2}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {addressHeadline(calm.headline, firstName)}
+            {addressHeadline(dealLine(calm.headlines ?? [calm.headline], sky.deal), firstName)}
           </FitLines>
           {calm.line ? (
             <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
@@ -358,6 +363,22 @@ function WeekSteps({
   );
 }
 
+/**
+ * Another week's sentence names that week here, with the arrows on to the
+ * next, on a card like the pill's so it reads over any land.
+ */
+function CalmWeekCard({ week }: { week: WeekFigure }) {
+  const colors = useMobileColors();
+  const isDark = useIsDarkMode();
+  return (
+    <View style={[pillStyles.weekCard, { backgroundColor: colors.surface }]}>
+      <WashInkFixed tone={isDark ? "blue" : "light"}>
+        <HomeGlassWeek {...week} />
+      </WashInkFixed>
+    </View>
+  );
+}
+
 function CalmPill({
   label,
   detail,
@@ -412,6 +433,13 @@ const pillStyles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: mobileSpace.xl,
     paddingRight: mobileSpace.lg,
+  },
+  weekCard: {
+    borderRadius: mobileRadii.card,
+    borderCurve: "continuous",
+    paddingHorizontal: mobileSpace.lg,
+    paddingTop: mobileSpace.md,
+    paddingBottom: mobileSpace.sm,
   },
   pillPressed: {
     opacity: 0.8,

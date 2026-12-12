@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import {
+  absenceDetail,
+  absenceKind,
+  aheadOn,
+  calmLines,
+  dealLine,
+  isLongWeekend,
+  timeFrame,
+  type AbsenceKind,
+  type Span,
+  type TimeFrame,
+} from "./absence-words";
+
+const TODAY = "2026-12-12"; // a Saturday
+
+describe("absenceKind", () => {
+  it.each<[string, AbsenceKind]>([
+    ["Off", "off"],
+    ["OFF", "off"],
+    ["Day off", "off"],
+    ["Regular Day Off", "off"],
+    ["RDO", "off"],
+    ["Vacation", "vacation"],
+    ["Thanksgiving", "holiday"],
+    ["PTO", "timeoff"],
+    ["Personal", "timeoff"],
+    ["Sick", "sick"],
+    ["Bereavement", "bereavement"],
+    ["FMLA", "leave"],
+    ["Jury Duty", "jury"],
+    ["In-Service Training", "training"],
+    ["CME", "neutral"],
+    ["Blue Day", "neutral"],
+    ["Vacation Denied", "neutral"],
+    ["", "free"],
+  ])("reads %s as %s", (name, kind) => {
+    expect(absenceKind([name], false)).toBe(kind);
+  });
+
+  it("keeps a call-off from being cheered, but not from being a sick day", () => {
+    expect(absenceKind(["Vacation"], true)).toBe("neutral");
+    expect(absenceKind([""], true)).toBe("neutral");
+    expect(absenceKind(["Sick"], true)).toBe("sick");
+  });
+
+  it("is light only when every name beside it is", () => {
+    expect(absenceKind(["Off", "Vacation"], false)).toBe("off");
+    expect(absenceKind(["Off", "Bereavement"], false)).toBe("neutral");
+  });
+});
+
+describe("timeFrame", () => {
+  it("looks back, is in the moment, or looks ahead; a span holding today is the moment", () => {
+    expect(timeFrame({ startDate: "2026-12-11", endDate: "2026-12-11" }, TODAY)).toBe("past");
+    expect(timeFrame({ startDate: TODAY, endDate: TODAY }, TODAY)).toBe("present");
+    expect(timeFrame({ startDate: "2026-12-06", endDate: TODAY }, TODAY)).toBe("present");
+    expect(timeFrame({ startDate: "2026-12-13", endDate: "2026-12-19" }, TODAY)).toBe("future");
+  });
+});
+
+const KINDS: AbsenceKind[] = [
+  "free",
+  "off",
+  "vacation",
+  "holiday",
+  "timeoff",
+  "sick",
+  "bereavement",
+  "leave",
+  "jury",
+  "training",
+  "neutral",
+];
+const FRAMES: TimeFrame[] = ["past", "present", "future"];
+const SPANS: Span[] = [
+  { unit: "day" },
+  { unit: "run", until: "Sunday" },
+  { unit: "week", when: "next week", days: 3 },
+];
+const AHEAD = { on: "Friday", daysUntil: 6, starts: true, longWeekend: true };
+
+const linesFor = (kind: AbsenceKind, frame: TimeFrame, span: Span) =>
+  calmLines({ kind, frame, span, ahead: frame === "future" ? AHEAD : null });
+
+describe("calmLines", () => {
+  it("gives every kind several lines in each frame, and its own voice in each", () => {
+    for (const kind of ["off", "vacation", "timeoff", "sick"] as const) {
+      const said = FRAMES.map((frame) => linesFor(kind, frame, { unit: "day" }));
+      for (const lines of said) expect(lines.length).toBeGreaterThan(1);
+      expect(new Set(said.map((lines) => lines[0])).size).toBe(3);
+    }
+  });
+
+  it("looks back warmly", () => {
+    expect(linesFor("off", "past", { unit: "day" })).toContain("You had the day to yourself");
+    expect(linesFor("off", "past", { unit: "day" })).toContain("Hope the rest did you good");
+  });
+
+  it("looks ahead, counting the days and spotting a long weekend", () => {
+    expect(linesFor("vacation", "future", { unit: "day" })).toEqual([
+      "Vacation starts Friday",
+      "Coming up: a long weekend",
+      "6 days until your vacation",
+    ]);
+    expect(linesFor("sick", "future", { unit: "day" })[0]).toBe("Time set aside on Friday");
+  });
+
+  it("never says back or an em dash, and is glad only about happy time off", () => {
+    for (const kind of KINDS) {
+      for (const frame of FRAMES) {
+        for (const span of SPANS) {
+          for (const line of linesFor(kind, frame, span)) {
+            expect(line).not.toMatch(/\bback\b|—/i);
+            expect(line.endsWith("!")).toBe(line.startsWith("Enjoy"));
+            if (line.startsWith("Enjoy")) {
+              expect(["off", "vacation", "holiday"]).toContain(kind);
+              expect(frame).not.toBe("past");
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("lets a holiday to come take over a happy or free time, and care for a sick one", () => {
+    const holiday = { enjoy: "Enjoy a merry little Christmas!", gentle: "this Christmas" };
+    const day: Span = { unit: "day" };
+    expect(calmLines({ kind: "vacation", frame: "present", span: day, holiday })).toEqual([
+      holiday.enjoy,
+    ]);
+    expect(calmLines({ kind: "free", frame: "future", span: day, holiday })).toEqual([
+      holiday.enjoy,
+    ]);
+    expect(calmLines({ kind: "sick", frame: "present", span: day, holiday })).toEqual([
+      "Take care this Christmas",
+    ]);
+    expect(calmLines({ kind: "vacation", frame: "past", span: day, holiday })[0]).toBe(
+      "Hope your vacation was a good one",
+    );
+  });
+});
+
+describe("dealLine", () => {
+  it("reaches every line, however far the deal moves between visits", () => {
+    const lines = ["a", "b", "c"];
+    for (const step of [1, 2, 3]) {
+      const dealt = new Set(Array.from({ length: 12 }, (_, at) => dealLine(lines, at * step)));
+      expect(dealt).toEqual(new Set(lines));
+    }
+    const two = new Set(Array.from({ length: 12 }, (_, at) => dealLine(["a", "b"], at * 2)));
+    expect(two).toEqual(new Set(["a", "b"]));
+  });
+});
+
+describe("absenceDetail", () => {
+  it("names the absence as the organization spells it, unless every sentence says it", () => {
+    expect(
+      absenceDetail({
+        names: [{ name: "Off", dates: "Oct 26 - 27" }],
+        sentences: ["You had the day to yourself", "Hope the rest did you good"],
+        calledOff: false,
+      }),
+    ).toBe("Off · Oct 26 - 27");
+    expect(
+      absenceDetail({
+        names: [{ name: "Vacation", dates: "Dec 14 - 18" }],
+        sentences: ["Enjoy your vacation!", "You'll be on vacation next week"],
+        calledOff: false,
+      }),
+    ).toBe("Dec 14 - 18");
+  });
+
+  it("says a call-off, and nothing at all when there's nothing to add", () => {
+    expect(
+      absenceDetail({
+        names: [{ name: "Sick", dates: null }],
+        sentences: ["Take care"],
+        calledOff: true,
+      }),
+    ).toBe("Sick · Called off");
+    expect(absenceDetail({ names: [], sentences: ["You're free today"], calledOff: false })).toBe(
+      null,
+    );
+  });
+});
+
+describe("aheadOn", () => {
+  it("says tomorrow, the weekday within a week, else the date", () => {
+    expect(aheadOn("2026-12-13", TODAY)).toBe("tomorrow");
+    expect(aheadOn("2026-12-18", TODAY)).toBe("Friday");
+    expect(aheadOn("2026-12-21", TODAY)).toBe("Dec 21");
+  });
+});
+
+describe("isLongWeekend", () => {
+  it("is a Friday or a Monday off, or both, and nothing longer", () => {
+    expect(isLongWeekend(["2026-12-18"])).toBe(true);
+    expect(isLongWeekend(["2026-12-21"])).toBe(true);
+    expect(isLongWeekend(["2026-12-16"])).toBe(false);
+    expect(isLongWeekend(["2026-12-17", "2026-12-18"])).toBe(false);
+  });
+});

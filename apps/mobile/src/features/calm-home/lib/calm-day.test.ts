@@ -1,6 +1,6 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import { absenceDay, absenceRunDates, freeDay } from "./calm-day";
+import { absenceDay, absenceRun, freeDay } from "./calm-day";
 
 const absence = (date: string, name: string) =>
   ({
@@ -13,14 +13,15 @@ const absence = (date: string, name: string) =>
 const READ = { startDate: "2026-11-18", endDate: "2026-12-18" };
 const TODAY = "2026-12-10";
 const runOf = (entries: MobileScheduleEntry[], date: string, read = READ) =>
-  absenceRunDates(entries, date, read, TODAY);
+  absenceRun(entries, date, read);
 
-describe("absenceRunDates", () => {
+describe("absenceRun", () => {
   const vacation = ["02", "03", "04"].map((day) => absence(`2026-12-${day}`, "Vacation"));
 
   it("names the whole run from any day in it", () => {
-    expect(runOf(vacation, "2026-12-03")).toBe("Dec 2 - 4");
-    expect(runOf(vacation, "2026-12-04")).toBe("Dec 2 - 4");
+    const run = { first: "2026-12-02", last: "2026-12-04" };
+    expect(runOf(vacation, "2026-12-03")).toEqual(run);
+    expect(runOf(vacation, "2026-12-04")).toEqual(run);
   });
 
   it("says nothing for one day, and stops at another absence", () => {
@@ -36,21 +37,51 @@ describe("absenceRunDates", () => {
 });
 
 describe("absenceDay", () => {
-  it("leads with the absence's own name over its picture", () => {
-    expect(absenceDay({ name: "Vacation", dates: "Dec 2 - 4", calledOff: false })).toEqual({
-      headline: "Vacation",
-      line: "Dec 2 - 4",
-      scene: "vacation",
+  const day = (name: string, date: string, more: Partial<Parameters<typeof absenceDay>[0]> = {}) =>
+    absenceDay({ name, date, todayDate: TODAY, run: null, calledOff: false, ...more });
+
+  it("never leads with the raw name, which reads quietly under the sentence", () => {
+    // The owner's Oct 26: a day off, opened from Your week weeks later.
+    expect(day("Off", "2026-10-26", { run: { first: "2026-10-26", last: "2026-10-27" } })).toEqual({
+      headline: "You had the day to yourself",
+      headlines: [
+        "You had the day to yourself",
+        "Hope the rest did you good",
+        "That day was all yours",
+      ],
+      line: "Off · Oct 26 - 27",
+      scene: "off",
     });
-    expect(absenceDay({ name: "Bereavement", dates: null, calledOff: false }).scene).toBe(
-      "bereave",
-    );
   });
 
-  it("stays quiet after a call-off", () => {
-    expect(absenceDay({ name: "Vacation", dates: null, calledOff: true })).toEqual({
-      headline: "Vacation",
-      line: "Your call-off was approved.",
+  it("speaks in the moment today, and looks ahead to a day to come", () => {
+    expect(day("Vacation", TODAY).headline).toBe("Enjoy your vacation!");
+    expect(day("Vacation", "2026-12-14").headlines).toEqual([
+      "Vacation starts Monday",
+      "Coming up: a long weekend",
+      "4 days until your vacation",
+    ]);
+    expect(
+      day("Vacation", "2026-12-15", { run: { first: "2026-12-14", last: "2026-12-16" } }).headlines,
+    ).toEqual(["Day 2 of your vacation", "You'll be on vacation on Tuesday"]);
+    expect(day("Sick", "2026-12-11").headline).toBe("Time set aside tomorrow");
+  });
+
+  it("stays gentle for sick and bereavement days, whenever they fall", () => {
+    for (const date of ["2026-12-01", TODAY, "2026-12-14"]) {
+      for (const name of ["Sick", "Bereavement"]) {
+        for (const headline of day(name, date).headlines) {
+          expect(headline).not.toMatch(/Enjoy|!/);
+        }
+      }
+    }
+    expect(day("Bereavement", "2026-12-01").scene).toBe("bereave");
+  });
+
+  it("stays quiet after a call-off, and says so under it", () => {
+    expect(day("Vacation", "2026-12-01", { calledOff: true })).toMatchObject({
+      headline: "No shift that day",
+      line: "Vacation · Called off",
       scene: "other",
     });
   });
@@ -63,7 +94,7 @@ describe("freeDay", () => {
   it("says you're free, whichever side of today", () => {
     expect(free("2026-12-09")).toBe("You were free");
     expect(free(TODAY)).toBe("You're free today");
-    expect(free("2026-12-12")).toBe("You're free");
+    expect(free("2026-12-12")).toBe("You're free on Saturday");
   });
 
   it("doesn't call a day free before its schedule is out", () => {
@@ -74,7 +105,7 @@ describe("freeDay", () => {
   it("says you're away until you're back", () => {
     const away = { returnDate: "2026-12-14" };
     expect(free("2026-12-12", { away })).toBe("You're away");
-    expect(free("2026-12-14", { away })).toBe("You're free");
+    expect(free("2026-12-14", { away })).toBe("You're free on Monday");
     expect(free("2026-12-09", { away })).toBe("You were free");
   });
 });

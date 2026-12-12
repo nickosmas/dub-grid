@@ -275,6 +275,11 @@ function nextShiftPill(detail = ".+"): RegExp {
   return new RegExp(`^(${NEXT_SHIFT_LABELS.join("|")}), ${detail}$`);
 }
 
+// The sentence is dealt each time Home opens; any of these says the week is free.
+const FREE_TODAY = /^(You're free today|Today is all yours|Nothing on your schedule today), /;
+const FREE_THIS_WEEK =
+  /^(You're free this week|This week is all yours|Nothing on your schedule this week)/;
+
 describe("ScheduleScreen", () => {
   let mutationSpy: any;
   let invalidateQueriesSpy: any;
@@ -724,7 +729,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText(/^No shifts this week/)).toBeInTheDocument();
+    expect(screen.getByText(FREE_THIS_WEEK)).toBeInTheDocument();
     expect(screen.getByText("Your shifts show here once they're published.")).toBeInTheDocument();
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
@@ -739,13 +744,13 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText(/^You're free today, /)).toBeInTheDocument();
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Your week")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
 
-    expect(screen.getByText(/^You're free today, /)).toBeInTheDocument();
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.getByLabelText("8 hours scheduled")).toBeInTheDocument();
     // The card shows Saturday, so the list leaves it out.
@@ -754,7 +759,7 @@ describe("ScheduleScreen", () => {
 
     // Another week changes the list alone.
     fireEvent.click(screen.getByLabelText("Next week"));
-    expect(screen.getByText(/^You're free today, /)).toBeInTheDocument();
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.getByText("NEXT WEEK")).toBeInTheDocument();
 
@@ -763,7 +768,27 @@ describe("ScheduleScreen", () => {
     expect(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
   });
 
-  it("shows an empty state, not zero hours, for a week with nothing in it", () => {
+  it("shows another week with none of your work in it as a calm page about that week", () => {
+    openShifts = [];
+    shiftRequests = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.getByText("On duty")).toBeInTheDocument();
+
+    meScheduleEntries = [];
+    fireEvent.click(screen.getAllByLabelText("Previous week")[0]!);
+    rerender(<HomeScheduleScreen />);
+
+    expect(
+      screen.getByText(
+        /^(You were free last week|You had last week to yourself|Nothing was on your schedule last week)/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("LAST WEEK")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Previous week")).toBeInTheDocument();
+  });
+
+  it("says an empty week is free, with no empty card and no zero hours", () => {
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     openShifts = [];
     shiftRequests = [];
@@ -775,8 +800,12 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByLabelText("Next week"));
     rerender(<HomeScheduleScreen />);
 
-    expect(screen.getByTestId("me-empty-schedule-state")).toBeInTheDocument();
-    expect(screen.getByText("Nothing scheduled for you yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^(You're free next week|Next week is all yours|Nothing on your schedule next week)/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
   });
 
@@ -803,7 +832,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText(/^No shifts this week/)).toBeInTheDocument();
+    expect(screen.getByText(FREE_THIS_WEEK)).toBeInTheDocument();
     expect(screen.queryByText("Your week")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Previous shift:/)).toBeNull();
@@ -1715,7 +1744,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
     fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
-    expect(screen.getByText(/^You're free today, /)).toBeInTheDocument();
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).toBeNull();
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
