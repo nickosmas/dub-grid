@@ -38,6 +38,9 @@ export function useFitLines<T extends HTMLElement>(
         scale = Math.max(MIN_FIT_SCALE, scale - STEP);
         element.style.setProperty("--fit-scale", String(scale));
       }
+      // Shrinking that still can't hold the lines only makes the text small,
+      // as at a high browser zoom on a phone: keep it full size and let it wrap.
+      if (lines(scale) > maxLines) element.style.setProperty("--fit-scale", "1");
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;
