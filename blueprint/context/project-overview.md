@@ -283,7 +283,7 @@ one it names.
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
   dark, with a drawing of its own beside the type, never under it, and each
-  day has two drawings, one dealt per visit to Home (Christmas Eve a
+  day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
   fireplace with stockings on the mantel or Santa's sack of gifts, and after
   dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
   with lit windows; Christmas a trimmed tree with gifts or a wreath;
@@ -295,10 +295,10 @@ one it names.
   and a chick; summer a sun in sunglasses or an ice cream, and after dark
   the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
-  toolbox or a grill; winter a snowman or cocoa; New Year's Day a desk
-  calendar on the 1st, last year's page flying off, or a disco ball; New
-  Year's Eve the midnight ball on its pole or a champagne bottle popping its
-  cork). Each look reads the caption under the hours at least as well as
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day only a desk
+  calendar on the 1st, last year's page flying off, with fireworks after
+  dark; New Year's Eve only an alarm clock a minute before midnight wearing a
+  party hat, a party popper bursting beside it by day, with no champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
@@ -314,8 +314,8 @@ one it names.
   after dark, blowing leaves and geese on Thanksgiving,
   crows on Halloween and a witch among bats after dark, shamrock kites on
   St. Patrick's, Easter balloons, lovebirds on Valentine's, a plane towing a
-  banner of stars on New Year's Day and a shooting star after dark, gold and
-  silver balloons on New Year's Eve and fireworks after dark, the Christmas
+  HAPPY NEW YEAR banner on New Year's Day and fireworks after dark, the same
+  banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
   leaves out its own plane or walk so the two never collide. It never sits
   over a room's wall, wishes care through it on a sick day ("Take care this
