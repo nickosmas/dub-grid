@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from "react-native";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
+import type { HolidayLook } from "@dubgrid/domain";
 import { getScheduleMonthStartDate } from "@dubgrid/schedule-core";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { DropdownPicker } from "../../../shared/components/DropdownPicker";
@@ -115,6 +116,7 @@ export function addMonthsToIso(monthStart: string, months: number): string {
  */
 export function DuoHomeLayout({
   background,
+  look = null,
   title,
   greeting,
   titleYear,
@@ -127,6 +129,8 @@ export function DuoHomeLayout({
   children,
 }: {
   background?: ReactNode;
+  /** The holiday look `background` wears, which moves where its ink turns. */
+  look?: HolidayLook | null;
   title?: string;
   /** Home's blue top: the date and greeting in the title's place. */
   greeting?: ReactNode;
@@ -168,7 +172,7 @@ export function DuoHomeLayout({
 
   return (
     // The wash runs the window's height, so text on it follows where it sits.
-    <WashInkProvider height={background == null ? 0 : windowHeight}>
+    <WashInkProvider height={background == null ? 0 : windowHeight} look={look}>
       <View style={[styles.page, background == null && styles.plainPage]}>
         {background ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>

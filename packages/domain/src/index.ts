@@ -35,6 +35,7 @@ export * from "./schedule-corrections";
 export * from "./conflict-copy";
 export * from "./terminology-copy";
 export * from "./shift-names";
+export * from "./holidays";
 export * from "./home-header";
 export * from "./alert-groups";
 export * from "./needs-you";

@@ -30,7 +30,9 @@ export function useCalmHome({
   currentTime: string;
 }): CalmHome | null {
   const accessToken = useAccessToken();
-  const linkedEmployee = useBootstrap(accessToken).data?.linkedEmployee ?? null;
+  const bootstrap = useBootstrap(accessToken).data;
+  const linkedEmployee = bootstrap?.linkedEmployee ?? null;
+  const timeZone = bootstrap?.currentOrg.timezone ?? null;
   const aheadEntries = useMyDaysAhead({ enabled });
   const away = useMyAway({ enabled });
   const week = useMemo(() => getScheduleRangeForDate(todayDate), [todayDate]);
@@ -61,6 +63,17 @@ export function useCalmHome({
         : todayDate,
       requests,
       away,
+      timeZone,
     });
-  }, [aheadEntries, away, currentTime, enabled, linkedEmployee, requests, todayDate, weekEntries]);
+  }, [
+    aheadEntries,
+    away,
+    currentTime,
+    enabled,
+    linkedEmployee,
+    requests,
+    timeZone,
+    todayDate,
+    weekEntries,
+  ]);
 }

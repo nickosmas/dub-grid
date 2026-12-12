@@ -46,7 +46,7 @@ import {
   capitalizeFirst,
   DEFAULT_ORGANIZATION_LABELS,
   formatHomeDateLine,
-  getHomeGreeting,
+  pickHomeGreeting,
   singularLabelNoun,
   splitHoursFigure,
 } from "@dubgrid/domain";
@@ -242,6 +242,19 @@ export default function UserDashboard(props: DashboardContentProps) {
   // Managers keep a past day's edits and removals; staff see none (owner, #806).
   const showPastChanges = team != null;
   const nowMinutes = hhmmToMinutes(getCurrentTimeValueInTimeZone(now, timeZone));
+  // Drawn once per visit, as on the phone, so the greeting holds still.
+  const [greetingDraw] = useState(Math.random);
+  const greetingHour = Math.floor(nowMinutes / 60);
+  const homeGreeting = useMemo(
+    () =>
+      pickHomeGreeting({
+        isoDate: todayKey,
+        hour: greetingHour,
+        timeZone,
+        random: () => greetingDraw,
+      }).greeting,
+    [greetingDraw, greetingHour, timeZone, todayKey],
+  );
   const periodStartKey = periodDates[0] ? formatDateKey(periodDates[0]) : "";
   const periodEndKey = periodDates[periodDates.length - 1]
     ? formatDateKey(periodDates[periodDates.length - 1])
@@ -1145,7 +1158,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   const sideCard = (
     <HomeSideCard
       dateLine={formatHomeDateLine(todayKey, "long")}
-      greeting={getHomeGreeting(Math.floor(nowMinutes / 60))}
+      greeting={homeGreeting}
       name={greetingName}
       periodLabel={describeHomePeriod(
         viewMode,

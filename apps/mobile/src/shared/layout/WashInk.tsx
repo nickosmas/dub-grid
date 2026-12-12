@@ -8,8 +8,9 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
+import type { HolidayLook } from "@dubgrid/domain";
 import { useIsDarkMode } from "../providers/ThemeModeProvider";
-import { mobileHomeGlass } from "../theme/tokens";
+import { homeWash } from "../theme/home-wash";
 
 /** What a piece of text sits on: Home's blue, or the light the wash fades into. */
 export type WashTone = "blue" | "light";
@@ -67,27 +68,36 @@ export function washTurn(
   return 1;
 }
 
-const LIGHT_TURN = washTurn(
-  mobileHomeGlass.light.gradient,
-  mobileHomeGlass.light.gradientLocations,
-);
+function lightTurn(look: HolidayLook | null | undefined): number {
+  const wash = homeWash(look, false);
+  return washTurn(wash.colors, wash.locations);
+}
 
 /**
  * Wraps a page drawn on Home's blue wash (`HomeGlassWash`), fixed from the top
  * of the window down `height` points. Text under it that asks `useWashInk`
  * turns white over the blue and dark over the light as the page scrolls. In
- * dark mode the wash stays dark all the way down, so nothing changes.
+ * dark mode the wash stays dark all the way down, so nothing changes. `look`
+ * is the holiday's, when the wash wears one.
  */
-export function WashInkProvider({ height, children }: { height: number; children: ReactNode }) {
+export function WashInkProvider({
+  height,
+  look,
+  children,
+}: {
+  height: number;
+  look?: HolidayLook | null;
+  children: ReactNode;
+}) {
   const isDark = useIsDarkMode();
   const tick = useSharedValue(0);
   // A new window size (rotation, the Duo folding) moves everything on the wash.
   useEffect(() => {
     tick.value += 1;
-  }, [height, isDark, tick]);
+  }, [height, isDark, look, tick]);
   const value = useMemo(
-    () => (isDark || height <= 0 ? null : { tick, height, turn: LIGHT_TURN }),
-    [isDark, height, tick],
+    () => (isDark || height <= 0 ? null : { tick, height, turn: lightTurn(look) }),
+    [isDark, height, look, tick],
   );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }

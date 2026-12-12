@@ -1,3 +1,4 @@
+import type { Holiday } from "@dubgrid/domain";
 import { isHappyReading, normalizeAbsenceName, readAbsenceName } from "./absence-name";
 import type { AbsenceReading } from "./absence-name";
 
@@ -24,6 +25,7 @@ export function absenceHeadline({
   until,
   dates,
   calledOff,
+  holiday = null,
 }: {
   /** Each day's absence, today first; "" for a day with nothing scheduled. */
   names: readonly string[];
@@ -32,6 +34,8 @@ export function absenceHeadline({
   /** The days the first absence covers, "Dec 10 - 13"; null when that is today alone. */
   dates: string | null;
   calledOff: boolean;
+  /** The day today is worth a word for, which a happy or sick day says. */
+  holiday?: Pick<Holiday, "enjoy" | "gentle"> | null;
 }): Headline {
   const name = names[0] ?? "";
   const reading = readAbsenceName(name);
@@ -59,7 +63,7 @@ export function absenceHeadline({
     holiday: enjoy("holiday"),
     off: enjoy(isRun ? "days off" : "day off"),
   };
-  const headline = headlines[reading];
+  const headline = onHoliday(headlines[reading], reading, holiday);
   const saysIt =
     (reading === "off" && headline.startsWith("Enjoy")) ||
     (normalizeAbsenceName(name) !== "" &&
@@ -69,6 +73,21 @@ export function absenceHeadline({
     ? [shownName, "Your call-off was approved."].filter(Boolean).join(". ")
     : [shownName, dates].filter(Boolean).join(" · ");
   return { headline, line: line || null, reading };
+}
+
+/**
+ * A happy day, or a free one, says the holiday instead ("Enjoy Christmas!"),
+ * and a sick day wishes care through it; every other day stays as it reads.
+ */
+function onHoliday(
+  headline: string,
+  reading: AbsenceReading,
+  holiday: Pick<Holiday, "enjoy" | "gentle"> | null,
+): string {
+  if (!holiday) return headline;
+  if (headline.startsWith("Enjoy") || headline === "You're free today") return holiday.enjoy;
+  if (reading === "sick" && holiday.gentle) return `Take care ${holiday.gentle}`;
+  return headline;
 }
 
 /** The headline once someone has left a shift early, for the absence that covers the rest. */

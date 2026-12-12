@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { HolidayAccent } from "@dubgrid/domain";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import type { MobileScheduleWeekDay } from "@dubgrid/schedule-core";
 import { router, useIsFocused } from "expo-router";
@@ -39,6 +40,7 @@ import type { CalmHome } from "../lib/calm-home";
 import { addressHeadline } from "../lib/headline";
 import { CALM_PILL } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
+import { FitLines } from "../../../shared/components/FitLines";
 
 type CalmHeaderProps = {
   firstName: string | null;
@@ -69,8 +71,17 @@ export function calmInkHeight(sky: CalmSky): number {
 }
 
 /** The calm Home's picture, still behind the page as it scrolls, and just land and sky under the open week. */
-export function CalmHomeGround({ sky, isOpen }: { sky: CalmSky; isOpen: boolean }) {
-  return <CalmBackdrop isPlain={isOpen} sky={sky} />;
+export function CalmHomeGround({
+  sky,
+  isOpen,
+  accent = null,
+}: {
+  sky: CalmSky;
+  isOpen: boolean;
+  /** The holiday's touch, beside a sentence that enjoys it. */
+  accent?: HolidayAccent | null;
+}) {
+  return <CalmBackdrop accent={accent} isPlain={isOpen} sky={sky} />;
 }
 
 /**
@@ -277,13 +288,14 @@ function CalmHeader<Value extends string>({
           <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
             {formatHomeDateLine(todayDate)}
           </Text>
-          <Text
+          <FitLines
             accessibilityRole="header"
             allowFontScaling={false}
+            maxLines={2}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
             {addressHeadline(calm.headline, firstName)}
-          </Text>
+          </FitLines>
           {calm.line ? (
             <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
           ) : null}

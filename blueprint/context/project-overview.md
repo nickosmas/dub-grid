@@ -257,6 +257,36 @@ one it names.
   shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
   Design: M2 on the canvas.
 
+### Greetings and holidays on Home (owner, 2026-12-11)
+
+- Home's greeting varies, on the phone and the web: by the hour ("Good
+  morning," or "Morning," early, "Good afternoon," or "Hello," after noon,
+  "Good evening," or "Evening," then "Hello," late at night), plus "Happy
+  Friday," and the weekend's day, drawn once per visit to Home. No emoji, no
+  exclamation, nothing presumptuous. Dates and hours are the organization's.
+- A day worth a word always wins: New Year's Day, Lunar New Year, Valentine's
+  Day, Leap Day, St. Patrick's Day, the first days of the seasons (in the
+  organization's time zone), Easter, Juneteenth, the Fourth, Labor Day,
+  Diwali, Halloween, Thanksgiving, Hanukkah's eight days, Christmas Eve and
+  Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"); Dec 20 to
+  30 adds "Happy holidays," to the draw. Two on one day draw between them.
+  Somber or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and
+  Father's Day) are left out. One calendar in `@dubgrid/domain` serves both
+  apps; Lunar New Year, Diwali and Hanukkah come from a table that ends in
+  2035 (Hanukkah 2031) and must be extended before then.
+- On those days the phone's Home top wears the holiday's colors, light and
+  dark, with a drawing beside the type, never under it; each look reads the
+  caption under the hours at least as well as the blue (`home-wash.test.ts`).
+  Ordinary days keep the blue. The web keeps its card's colors.
+- The calm page says the holiday on a happy or free day ("Enjoy Christmas,
+  Nico!") with a touch on its picture (fireworks, lanterns, lights, diyas),
+  wishes care through it on a sick day ("Take care this Christmas"), and
+  stays as it was for grief, a call-off and every other reading.
+- A greeting, and the calm sentence, never take more than two lines: past
+  that every line shrinks together by measurement (`FitLines` on the phone,
+  `useFitLines` on the web), never `adjustsFontSizeToFit`. Design: "Holidays
+  on Home" canvas.
+
 ### Alerts (item 63)
 
 - The alerts page lists only what happened: newest first, grouped Today,

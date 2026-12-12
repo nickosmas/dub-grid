@@ -4,6 +4,7 @@ import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
+import { FitLines } from "../../../shared/components/FitLines";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
@@ -15,7 +16,6 @@ import {
   formatHomeCoverageCaption,
   formatHomeDateLine,
   formatHomeWeekCaption,
-  getHomeGreeting,
   splitHoursFigure,
 } from "../lib/home-glass-header";
 
@@ -27,8 +27,8 @@ export type HomeViewSwitch<Value extends string> = {
 
 type GreetingProps = {
   todayDate: string;
-  /** The hour of the day in the organization's time zone, for the greeting. */
-  hour: number;
+  /** The greeting's first line, from `useHomeGreeting`: "Good morning,". */
+  greeting: string;
   firstName: string | null;
 };
 
@@ -51,13 +51,14 @@ type StepProps = {
 
 /**
  * Today's date over the greeting, on Home's blue. `oneLine` puts the name on
- * the greeting's line, as the open iPhone Duo's header does. The status bar
+ * the greeting's line, as the open iPhone Duo's header does. Never more than
+ * its lines: a long name shrinks the greeting and name together. The status bar
  * sits on the blue too, so its text is white while Home shows; the root
  * layout's own style comes back when another tab is in front.
  */
 export function HomeGlassGreeting({
   todayDate,
-  hour,
+  greeting,
   firstName,
   oneLine = false,
 }: GreetingProps & { oneLine?: boolean }) {
@@ -71,17 +72,15 @@ export function HomeGlassGreeting({
           <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
             {formatHomeDateLine(todayDate)}
           </Text>
-          {/* Its designed size at any text size, but free to take two lines:
-              `fit` would also hold it to one. */}
-          <Text
+          {/* Its designed size at any text size; `fit` would hold it to one line. */}
+          <FitLines
             accessibilityRole="header"
             allowFontScaling={false}
-            numberOfLines={oneLine ? 1 : undefined}
+            maxLines={oneLine ? 1 : 2}
             style={[styles.greeting, ink.primary(tone)]}
           >
-            {getHomeGreeting(hour)}
-            {firstName ? `${oneLine ? " " : "\n"}${firstName}` : null}
-          </Text>
+            {firstName ? `${greeting}${oneLine ? " " : "\n"}${firstName}` : greeting}
+          </FitLines>
         </>
       )}
     </WashInk>
@@ -264,7 +263,7 @@ export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
  */
 export function HomeGlassHeader<Value extends string>({
   todayDate,
-  hour,
+  greeting,
   firstName,
   unreadCount,
   onPreviousWeek,
@@ -284,7 +283,7 @@ export function HomeGlassHeader<Value extends string>({
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
-        <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
+        <HomeGlassGreeting firstName={firstName} greeting={greeting} todayDate={todayDate} />
         <HomeGlassBell unreadCount={unreadCount} />
       </View>
 

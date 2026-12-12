@@ -1,6 +1,8 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
+import type { HolidayAccent } from "@dubgrid/domain";
+import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
 import {
   DARK_DIM,
@@ -54,9 +56,12 @@ function Layer({
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
   isPlain = false,
+  accent = null,
 }: {
   sky: CalmSky;
   isPlain?: boolean;
+  /** A holiday's touch on the picture: fireworks, lanterns, lights. */
+  accent?: HolidayAccent | null;
 }) {
   const { art, dark } = sky;
   const sky8 = groundUnderWords(art.top, null);
@@ -73,6 +78,15 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       ) : (
         <SvgXml height="100%" preserveAspectRatio="xMidYMax slice" width="100%" xml={art.markup} />
       )}
+      {accent && !isPlain ? (
+        <SvgXml
+          height="100%"
+          preserveAspectRatio="xMidYMax slice"
+          style={StyleSheet.absoluteFill}
+          width="100%"
+          xml={calmHolidayArt(accent)}
+        />
+      ) : null}
       {dark ? (
         <>
           <Layer

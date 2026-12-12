@@ -1,0 +1,55 @@
+import { useLayoutEffect, useRef } from "react";
+
+/** How far the text may shrink before it stops and wraps a third line. */
+export const MIN_FIT_SCALE = 0.5;
+const STEP = 0.04;
+
+/**
+ * The scale that keeps text of `naturalLines` lines at scale 1 within
+ * `maxLines`: a first guess by how far over it runs, never below the floor.
+ */
+export function firstFitScale(naturalLines: number, maxLines: number): number {
+  if (naturalLines <= maxLines) return 1;
+  return Math.max(MIN_FIT_SCALE, Math.floor((maxLines / naturalLines) * 100) / 100);
+}
+
+/**
+ * Holds an element's text to `maxLines`, shrinking every line together by
+ * measurement as the phone's `FitLines` does. The element sizes its font and
+ * line height from `--fit-scale`; `lineHeight` is its line height at scale 1.
+ * Re-measures when `text` or the element's width changes.
+ */
+export function useFitLines<T extends HTMLElement>(
+  text: string,
+  maxLines: number,
+  lineHeight: number,
+) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const lines = (scale: number) =>
+      Math.round(element.getBoundingClientRect().height / (lineHeight * scale));
+    const fit = () => {
+      element.style.setProperty("--fit-scale", "1");
+      let scale = firstFitScale(lines(1), maxLines);
+      element.style.setProperty("--fit-scale", String(scale));
+      while (scale > MIN_FIT_SCALE && lines(scale) > maxLines) {
+        scale = Math.max(MIN_FIT_SCALE, scale - STEP);
+        element.style.setProperty("--fit-scale", String(scale));
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    let width = element.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const next = element.getBoundingClientRect().width;
+      if (Math.abs(next - width) < 0.5) return;
+      width = next;
+      fit();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text, maxLines, lineHeight]);
+  return ref;
+}
