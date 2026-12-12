@@ -723,6 +723,19 @@ const flyingPage = (page: string, band: string, ink: string) =>
     `<path d="M-20-18C-20-20.2-18.2-22-16-22H16C18.2-22 20-20.2 20-18V-11H-20Z" fill="${band}"/>` +
       `<path d="M-12-3C-11-7-3-7-3-2.5C-3 1-7 1.5-8 1.5C-7 1.5-2.5 2-2.5 6.5C-2.5 11-11 11.5-12.5 7M3-3L8-6.5V12" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   );
+/** A party hat with dots and a pompom, its base at y 18. */
+const partyHat = (f: string, dot: string, pom: string) =>
+  `<path d="M-16 18L0-28L16 18Z" fill="${f}"/>` +
+  on(
+    f,
+    `<circle cx="-4" cy="6" r="2.6" fill="${dot}"/><circle cx="5" cy="-6" r="2.4" fill="${dot}"/><circle cx="-1" cy="-16" r="2" fill="${dot}"/><circle cx="8" cy="12" r="2.6" fill="${dot}"/>`,
+  ) +
+  `<circle cx="0" cy="-30" r="5" fill="${pom}"/>`;
+/** A party popper, mouth up, striped. */
+const partyPopper = (f: string, band: string, mouth: string) =>
+  `<path d="M-3 18H3L13-14H-13Z" fill="${f}"/>` +
+  on(f, `<path d="M-9.3-2H9.3L7.4 4H-7.4ZM-5.6 10H5.6L4.3 14H-4.3Z" fill="${band}"/>`) +
+  `<ellipse cy="-14" rx="13" ry="3.4" fill="${mouth}"/>`;
 /** An alarm clock a minute before midnight, on its two feet. */
 const alarmClock = (body: string, face: string, hands: string) =>
   `<path d="M-20 24L-28 38M20 24L28 38" stroke="${body}" stroke-width="6" stroke-linecap="round"/>` +
@@ -1201,8 +1214,22 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
           [244, 238, 40, CREAM],
           [384, 214, 0, "#9FE3C8"],
         ])) +
+    (night
+      ? ""
+      : `<path d="M252 296C244 282 256 272 248 258C242 248 250 238 246 226M262 294C266 278 278 276 276 260C274 248 284 242 284 230" stroke="#FFB4C4" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
+        `<path d="M256 292C252 274 262 266 262 250C262 240 268 232 266 220" stroke="${GOLD}" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
+        confetti([
+          [240, 244, 30, "#9FE3C8"],
+          [272, 212, -20, GOLD],
+          [292, 246, 0, CREAM],
+          [236, 272, -40, "#FFB4C4"],
+        ])) +
     ground(318, 330, 40) +
-    at(318, 288, 1.2, alarmClock("#D89A1A", CREAM, "#2A1F5C")),
+    at(318, 288, 1.2, alarmClock("#D89A1A", CREAM, "#2A1F5C")) +
+    at(324, 212, 0.62, partyHat("#FF8A94", CREAM, GOLD), 14) +
+    (night
+      ? ""
+      : ground(256, 330, 14) + at(256, 312, 0.8, partyPopper("#9FE3C8", "#2A1F5C", CREAM), -8)),
   holidays: () =>
     ground(310, 318, 62) +
     at(318, 292, 1.35, gift("#FFD0D6", "#C8323A", GOLD)) +

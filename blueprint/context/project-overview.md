@@ -297,8 +297,8 @@ one it names.
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
   toolbox or a grill; winter a snowman or cocoa; New Year's Day only a desk
   calendar on the 1st, last year's page flying off, with fireworks after
-  dark; New Year's Eve only an alarm clock a minute before midnight, with no
-  champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
+  dark; New Year's Eve only an alarm clock a minute before midnight wearing a
+  party hat, a party popper bursting beside it by day, with no champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
   its card's colors.
 - Drawings follow the hour where the organization is (owner, 2026-12-12):
