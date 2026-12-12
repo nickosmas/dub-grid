@@ -5,6 +5,7 @@ import {
   holidaysOn,
   isHolidaySeason,
   pickHomeGreeting,
+  seasonMoment,
   seasonStart,
 } from "./holidays";
 
@@ -47,6 +48,64 @@ describe("holidaysOn", () => {
     expect(seasonStart(2026, "fall", "America/Chicago")).toBe("2026-09-22");
     expect(seasonStart(2026, "winter", "America/New_York")).toBe("2026-12-21");
     expect(ids("2026-12-21", "America/New_York")).toEqual(["winter"]);
+  });
+
+  it("times each season within minutes of the published moment", () => {
+    const published: [number, "spring" | "summer" | "fall" | "winter", string][] = [
+      [2024, "spring", "2024-03-20T03:06Z"],
+      [2024, "winter", "2024-12-21T09:20Z"],
+      [2025, "summer", "2025-06-21T02:42Z"],
+      [2025, "fall", "2025-09-22T18:19Z"],
+      [2026, "spring", "2026-03-20T14:46Z"],
+      [2026, "summer", "2026-06-21T08:24Z"],
+      [2026, "fall", "2026-09-23T00:05Z"],
+      [2026, "winter", "2026-12-21T20:50Z"],
+      [2027, "winter", "2027-12-22T02:42Z"],
+      [2028, "summer", "2028-06-20T20:02Z"],
+    ];
+    for (const [year, season, moment] of published) {
+      const minutesOff =
+        Math.abs(seasonMoment(year, season).getTime() - Date.parse(moment)) / 60_000;
+      expect(minutesOff, `${season} ${year}`).toBeLessThan(3);
+    }
+    // The day itself follows the organization: winter 2027 starts on the 21st in New York.
+    expect(seasonStart(2027, "winter", "America/New_York")).toBe("2027-12-21");
+    expect(seasonStart(2027, "winter", "UTC")).toBe("2027-12-22");
+  });
+
+  it("works out Easter for any year", () => {
+    const published = {
+      2025: "2025-04-20",
+      2028: "2028-04-16",
+      2029: "2029-04-01",
+      2030: "2030-04-21",
+      2033: "2033-04-17",
+      2035: "2035-03-25",
+      2038: "2038-04-25",
+      2049: "2049-04-18",
+    };
+    for (const [year, date] of Object.entries(published)) {
+      expect(easterSunday(Number(year))).toBe(date);
+    }
+  });
+
+  it("never runs out, since every day comes from a rule", () => {
+    expect(ids("2061-11-24")).toEqual(["thanksgiving"]);
+    expect(ids("2061-09-05")).toEqual(["labor_day"]);
+    expect(ids("2100-02-29")).toEqual([]); // not a leap year
+    expect(ids("2096-02-29")).toEqual(["leap_day"]);
+    for (let year = 2025; year < 2125; year += 1) {
+      const thanksgiving = [22, 23, 24, 25, 26, 27, 28].filter((d) =>
+        ids(`${year}-11-${d}`).includes("thanksgiving"),
+      );
+      const laborDay = [1, 2, 3, 4, 5, 6, 7].filter((d) =>
+        ids(`${year}-09-0${d}`).includes("labor_day"),
+      );
+      expect(thanksgiving.length, `${year}`).toBe(1);
+      expect(new Date(Date.UTC(year, 10, thanksgiving[0])).getUTCDay()).toBe(4);
+      expect(laborDay.length, `${year}`).toBe(1);
+      expect(new Date(Date.UTC(year, 8, laborDay[0])).getUTCDay()).toBe(1);
+    }
   });
 
   it("says Cheers to the year New Year's Eve brings", () => {
@@ -117,7 +176,14 @@ describe("pickHomeGreeting", () => {
     expect(pickHomeGreeting({ isoDate: "2026-12-25", hour: 9, random: last })).toMatchObject({
       greeting: "Merry Christmas,",
       look: "christmas",
+      art: "christmas",
     });
+  });
+
+  it("gives Christmas Eve and New Year's Eve drawings of their own", () => {
+    expect(pickHomeGreeting({ isoDate: "2026-12-24", hour: 9 }).art).toBe("christmas_eve");
+    expect(pickHomeGreeting({ isoDate: "2026-12-31", hour: 9 }).art).toBe("new_years_eve");
+    expect(pickHomeGreeting({ isoDate: "2027-01-01", hour: 9 }).art).toBe("new_years_day");
   });
 
   it("draws an everyday greeting with no look on an ordinary day", () => {
@@ -125,6 +191,7 @@ describe("pickHomeGreeting", () => {
       greeting: "Good morning,",
       holiday: null,
       look: null,
+      art: null,
     });
     expect(pickHomeGreeting({ isoDate: "2026-12-02", hour: 6, random: last }).greeting).toBe(
       "Morning,",
@@ -139,5 +206,6 @@ describe("pickHomeGreeting", () => {
 
   it("keeps today's blue on a named day that has no look", () => {
     expect(pickHomeGreeting({ isoDate: "2028-02-29", hour: 10 }).look).toBeNull();
+    expect(pickHomeGreeting({ isoDate: "2028-02-29", hour: 10 }).art).toBeNull();
   });
 });

@@ -14,11 +14,13 @@ export type HolidayLook =
   | "holidays"
   | "christmas";
 
-/** What the calm page adds to its picture on a happy day off. */
-export type HolidayAccent = "fireworks" | "fireworksGold" | "garland";
+/** A named day: New Year's Day through New Year's Eve. */
+export type HolidayId = keyof typeof DAYS;
 
-export type Holiday = {
-  id: string;
+/** Which drawing a day gets: its own, or the holidays' through late December. */
+export type HolidayArt = HolidayId | "holidays";
+
+type Spec = {
   /** The greeting's first line: "Merry Christmas,". */
   greeting: string;
   /** The calm page's sentence on a happy day off: "Enjoy Christmas!". */
@@ -26,125 +28,108 @@ export type Holiday = {
   /** What a sick day says it in: "this Christmas"; null where that reads oddly. */
   gentle: string | null;
   look: HolidayLook | null;
-  accent: HolidayAccent | null;
 };
 
-type Spec = Omit<Holiday, "id">;
+export type Holiday = Spec & { id: HolidayId };
 
-const DAYS: Record<string, Spec> = {
+const DAYS = {
   new_years_day: {
     greeting: "Happy New Year,",
     enjoy: "Enjoy New Year's Day!",
     gentle: "this New Year's Day",
     look: "newyear",
-    accent: "fireworksGold",
   },
   valentines_day: {
     greeting: "Happy Valentine's Day,",
     enjoy: "Enjoy Valentine's Day!",
     gentle: null,
     look: "valentine",
-    accent: null,
   },
   leap_day: {
     greeting: "Happy Leap Day,",
     enjoy: "Enjoy your extra day!",
     gentle: null,
     look: null,
-    accent: null,
   },
   st_patricks_day: {
     greeting: "Happy St. Patrick's Day,",
     enjoy: "Enjoy St. Patrick's Day!",
     gentle: null,
     look: "stpatrick",
-    accent: null,
   },
   spring: {
     greeting: "Happy spring,",
     enjoy: "Enjoy the first day of spring!",
     gentle: null,
     look: "spring",
-    accent: null,
   },
   easter: {
     greeting: "Happy Easter,",
     enjoy: "Enjoy Easter!",
     gentle: "this Easter",
     look: "spring",
-    accent: null,
   },
   summer: {
     greeting: "Happy summer,",
     enjoy: "Enjoy the first day of summer!",
     gentle: null,
     look: "summer",
-    accent: null,
   },
   independence_day: {
     greeting: "Happy Fourth,",
     enjoy: "Enjoy the Fourth!",
     gentle: null,
     look: "fourth",
-    accent: "fireworks",
   },
   labor_day: {
     greeting: "Happy Labor Day,",
     enjoy: "Enjoy Labor Day!",
     gentle: null,
     look: "labor",
-    accent: null,
   },
   fall: {
     greeting: "Happy fall,",
     enjoy: "Enjoy the first day of fall!",
     gentle: null,
     look: "fall",
-    accent: null,
   },
   halloween: {
     greeting: "Happy Halloween,",
     enjoy: "Enjoy Halloween!",
     gentle: null,
     look: "halloween",
-    accent: null,
   },
   thanksgiving: {
     greeting: "Happy Thanksgiving,",
     enjoy: "Enjoy Thanksgiving!",
     gentle: "this Thanksgiving",
     look: "thanksgiving",
-    accent: null,
   },
   winter: {
     greeting: "Happy winter,",
     enjoy: "Enjoy the first day of winter!",
     gentle: null,
     look: "winter",
-    accent: null,
   },
   christmas_eve: {
     greeting: "Merry Christmas,",
     enjoy: "Enjoy Christmas Eve!",
     gentle: "this Christmas Eve",
     look: "christmas",
-    accent: "garland",
   },
   christmas: {
     greeting: "Merry Christmas,",
     enjoy: "Enjoy Christmas!",
     gentle: "this Christmas",
     look: "christmas",
-    accent: "garland",
   },
   new_years_eve: {
     greeting: "",
     enjoy: "Enjoy New Year's Eve!",
     gentle: "this New Year's Eve",
     look: "newyear",
-    accent: "fireworksGold",
   },
-};
+} satisfies Record<string, Spec>;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (year: number, month: number, day: number) => `${year}-${pad(month)}-${pad(day)}`;
@@ -174,25 +159,71 @@ export function easterSunday(year: number): string {
   return iso(year, month, day);
 }
 
-// Meeus, Astronomical Algorithms, table 27.A: the mean equinoxes and solstices
-// of 2000 to 3000, as Julian days. Within about twenty minutes of the true
-// moment, which only matters when it falls at midnight.
+// Meeus, Astronomical Algorithms, chapter 27: the mean equinoxes and solstices
+// of 2000 to 3000 (table 27.A) corrected by the 24 periodic terms of table
+// 27.C, then from Terrestrial to Universal Time. Within a minute of the true
+// moment, so the day is right in every time zone unless it falls at midnight.
 const SEASON_TERMS = {
   spring: [2451623.80984, 365242.37404, 0.05169, -0.00411, -0.00057],
   summer: [2451716.56767, 365241.62603, 0.00325, 0.00888, -0.0003],
   fall: [2451810.21715, 365242.01767, -0.11575, 0.00337, 0.00078],
   winter: [2451900.05952, 365242.74049, -0.06223, -0.00823, 0.00032],
 } as const;
+type Season = keyof typeof SEASON_TERMS;
+
+// [A, B, C] of table 27.C: A cos(B + C T), degrees.
+const PERIODIC: readonly (readonly [number, number, number])[] = [
+  [485, 324.96, 1934.136],
+  [203, 337.23, 32964.467],
+  [199, 342.08, 20.186],
+  [182, 27.85, 445267.112],
+  [156, 73.14, 45036.886],
+  [136, 171.52, 22518.443],
+  [77, 222.54, 65928.934],
+  [74, 296.72, 3034.906],
+  [70, 243.58, 9037.513],
+  [58, 119.81, 33718.147],
+  [52, 297.17, 150.678],
+  [50, 21.02, 2281.226],
+  [45, 247.54, 29929.562],
+  [44, 325.15, 31555.956],
+  [29, 60.93, 4443.417],
+  [18, 155.12, 67555.328],
+  [17, 288.79, 4562.452],
+  [16, 198.04, 62894.029],
+  [14, 199.76, 31436.921],
+  [12, 95.39, 14577.848],
+  [12, 287.11, 31931.756],
+  [12, 320.81, 34777.259],
+  [9, 227.73, 1222.114],
+  [8, 15.45, 16859.074],
+];
+const RAD = Math.PI / 180;
+
+/** Terrestrial minus Universal Time in seconds (Espenak and Meeus, 2005 to 2150). */
+function deltaTSeconds(year: number): number {
+  if (year < 2050) {
+    const t = year - 2000;
+    return 62.92 + 0.32217 * t + 0.005589 * t * t;
+  }
+  return -20 + 32 * ((year - 1820) / 100) ** 2 - 0.5628 * (2150 - year);
+}
+
+/** The moment a season starts. */
+export function seasonMoment(year: number, season: Season): Date {
+  const y = (year - 2000) / 1000;
+  const mean = SEASON_TERMS[season].reduce((sum, term, power) => sum + term * y ** power, 0);
+  const t = (mean - 2451545) / 36525;
+  const w = (35999.373 * t - 2.47) * RAD;
+  const dLambda = 1 + 0.0334 * Math.cos(w) + 0.0007 * Math.cos(2 * w);
+  const s = PERIODIC.reduce((sum, [a, b, c]) => sum + a * Math.cos((b + c * t) * RAD), 0);
+  const terrestrial = mean + (0.00001 * s) / dLambda;
+  return new Date((terrestrial - 2440587.5) * 86_400_000 - deltaTSeconds(year) * 1000);
+}
 
 /** The day a season starts on, in a time zone. */
-export function seasonStart(
-  year: number,
-  season: keyof typeof SEASON_TERMS,
-  timeZone: string,
-): string {
-  const y = (year - 2000) / 1000;
-  const julianDay = SEASON_TERMS[season].reduce((sum, term, power) => sum + term * y ** power, 0);
-  return isoDateIn(new Date((julianDay - 2440587.5) * 86_400_000), timeZone);
+export function seasonStart(year: number, season: Season, timeZone: string): string {
+  return isoDateIn(seasonMoment(year, season), timeZone);
 }
 
 function isoDateIn(moment: Date, timeZone: string): string {
@@ -206,41 +237,76 @@ function isoDateIn(moment: Date, timeZone: string): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** Where a day falls in a year; null when it has none that year (Leap Day). */
+type Rule = (year: number, timeZone: string) => string | null;
+
+const fixed =
+  (month: number, day: number): Rule =>
+  (year) => {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCMonth() === month - 1 ? iso(year, month, day) : null;
+  };
+const nth =
+  (month: number, weekday: number, n: number): Rule =>
+  (year) =>
+    nthWeekday(year, month, weekday, n);
+const seasonRule =
+  (season: Season): Rule =>
+  (year, zone) =>
+    seasonStart(year, season, zone);
+
+const RULES: Record<keyof typeof DAYS, Rule> = {
+  new_years_day: fixed(1, 1),
+  valentines_day: fixed(2, 14),
+  leap_day: fixed(2, 29),
+  st_patricks_day: fixed(3, 17),
+  spring: seasonRule("spring"),
+  easter: (year) => easterSunday(year),
+  summer: seasonRule("summer"),
+  independence_day: fixed(7, 4),
+  labor_day: nth(9, 1, 1),
+  fall: seasonRule("fall"),
+  halloween: fixed(10, 31),
+  thanksgiving: nth(11, 4, 4),
+  winter: seasonRule("winter"),
+  christmas_eve: fixed(12, 24),
+  christmas: fixed(12, 25),
+  new_years_eve: fixed(12, 31),
+};
+
 const DEFAULT_ZONE = "America/New_York";
+const yearCache = new Map<string, Map<string, string[]>>();
+
+/** Every named day of a year, by date: each rule runs once per year and zone. */
+function calendarOf(year: number, zone: string): Map<string, string[]> {
+  const key = `${year}|${zone}`;
+  let byDate = yearCache.get(key);
+  if (!byDate) {
+    byDate = new Map();
+    for (const [id, rule] of Object.entries(RULES)) {
+      const date = rule(year, zone);
+      if (date) byDate.set(date, [...(byDate.get(date) ?? []), id]);
+    }
+    yearCache.set(key, byDate);
+  }
+  return byDate;
+}
 
 /**
  * The days worth a word on a date, in the organization's time zone (which
- * only moves the first days of the seasons). Most dates have none.
+ * only moves the first days of the seasons). Each comes from a rule, so the
+ * calendar never runs out.
  */
 export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[] {
   const zone = timeZone || DEFAULT_ZONE;
   const year = Number(isoDate.slice(0, 4));
-  const monthDay = isoDate.slice(5);
-  const ids: string[] = [];
-  const fixed: Record<string, string> = {
-    "01-01": "new_years_day",
-    "02-14": "valentines_day",
-    "02-29": "leap_day",
-    "03-17": "st_patricks_day",
-    "07-04": "independence_day",
-    "10-31": "halloween",
-    "12-24": "christmas_eve",
-    "12-25": "christmas",
-    "12-31": "new_years_eve",
-  };
-  if (fixed[monthDay]) ids.push(fixed[monthDay]);
-  if (easterSunday(year) === isoDate) ids.push("easter");
-  if (nthWeekday(year, 9, 1, 1) === isoDate) ids.push("labor_day");
-  if (nthWeekday(year, 11, 4, 4) === isoDate) ids.push("thanksgiving");
-  for (const season of ["spring", "summer", "fall", "winter"] as const) {
-    if (seasonStart(year, season, zone) === isoDate) ids.push(season);
-  }
-  return ids.map((id) => {
-    const spec = DAYS[id];
+  return (calendarOf(year, zone).get(isoDate) ?? []).map((id) => {
+    const holidayId = id as HolidayId;
+    const spec: Spec = DAYS[holidayId];
     // New Year's Eve looks ahead to the year it brings.
-    return id === "new_years_eve"
-      ? { id, ...spec, greeting: `Cheers to ${year + 1},` }
-      : { id, ...spec };
+    return holidayId === "new_years_eve"
+      ? { id: holidayId, ...spec, greeting: `Cheers to ${year + 1},` }
+      : { id: holidayId, ...spec };
   });
 }
 
@@ -283,8 +349,10 @@ export type HomeGreeting = {
   greeting: string;
   /** The day the greeting names; null on an everyday one. */
   holiday: Holiday | null;
-  /** Home's colors and drawing: the day's, or the holidays' through late December. */
+  /** Home's colors: the day's, or the holidays' through late December. */
   look: HolidayLook | null;
+  /** Home's drawing, likewise; Leap Day has none. */
+  art: HolidayArt | null;
 };
 
 /**
@@ -306,10 +374,18 @@ export function pickHomeGreeting({
   const draw = <T>(items: readonly T[]): T =>
     items[Math.min(items.length - 1, Math.floor(random() * items.length))];
   const named = holidaysOn(isoDate, timeZone);
-  const seasonLook: HolidayLook | null = isHolidaySeason(isoDate) ? "holidays" : null;
+  const season = isHolidaySeason(isoDate);
+  const seasonLook: HolidayLook | null = season ? "holidays" : null;
+  const seasonArt: HolidayArt | null = season ? "holidays" : null;
   if (named.length > 0) {
     const holiday = draw(named);
-    return { greeting: holiday.greeting, holiday, look: holiday.look ?? seasonLook };
+    const art = holiday.look ? holiday.id : seasonArt;
+    return { greeting: holiday.greeting, holiday, look: holiday.look ?? seasonLook, art };
   }
-  return { greeting: draw(everydayGreetings(isoDate, hour)), holiday: null, look: seasonLook };
+  return {
+    greeting: draw(everydayGreetings(isoDate, hour)),
+    holiday: null,
+    look: seasonLook,
+    art: seasonArt,
+  };
 }

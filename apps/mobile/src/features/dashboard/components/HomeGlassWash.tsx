@@ -1,7 +1,7 @@
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SvgXml } from "react-native-svg";
-import type { HolidayLook } from "@dubgrid/domain";
+import type { HolidayArt, HolidayLook } from "@dubgrid/domain";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
 import { homeHolidayArt } from "../art/holiday-art";
@@ -16,10 +16,19 @@ const ART_MAX_WIDTH = 500;
  * iPhone Duo as `DuoHomeLayout`'s background behind both panes. On a day
  * worth a word it takes the holiday's colors, and on a phone its drawing.
  */
-export function HomeGlassWash({ height, look }: { height: number; look?: HolidayLook | null }) {
+export function HomeGlassWash({
+  height,
+  look,
+  art,
+}: {
+  height: number;
+  look?: HolidayLook | null;
+  art?: HolidayArt | null;
+}) {
   const wash = homeWash(look, useIsDarkMode());
   const { width } = useWindowDimensions();
   if (height <= 0) return null;
+  const drawing = art && width <= ART_MAX_WIDTH ? homeHolidayArt(art) : null;
 
   return (
     <View
@@ -34,13 +43,8 @@ export function HomeGlassWash({ height, look }: { height: number; look?: Holiday
         start={{ x: 0.5, y: 0 }}
         style={StyleSheet.absoluteFill}
       />
-      {look && width <= ART_MAX_WIDTH ? (
-        <SvgXml
-          height={(width * 844) / 390}
-          style={styles.art}
-          width={width}
-          xml={homeHolidayArt(look)}
-        />
+      {drawing ? (
+        <SvgXml height={(width * 844) / 390} style={styles.art} width={width} xml={drawing} />
       ) : null}
     </View>
   );

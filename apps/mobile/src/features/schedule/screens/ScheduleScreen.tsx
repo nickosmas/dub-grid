@@ -2119,7 +2119,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         isSplit || homeSplit.split ? undefined : calm ? (
           <CalmHomeGround accent={calm.accent} isOpen={isCalmOpen} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+          <HomeGlassWash height={viewportHeight} art={homeGreeting.art} look={homeGreeting.look} />
         ) : (
           pageWash
         )
@@ -2231,7 +2231,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <DuoHomeLayout
             background={
               homeMonthView ? undefined : (
-                <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
+                <HomeGlassWash
+                  height={viewportHeight}
+                  art={homeGreeting.art}
+                  look={homeGreeting.look}
+                />
               )
             }
             look={homeGreeting.look}

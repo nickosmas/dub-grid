@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
-import type { HolidayAccent } from "@dubgrid/domain";
+import type { HolidayId } from "@dubgrid/domain";
 import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
 import {
@@ -60,10 +60,13 @@ export const CalmBackdrop = memo(function CalmBackdrop({
 }: {
   sky: CalmSky;
   isPlain?: boolean;
-  /** A holiday's touch on the picture: fireworks or Christmas lights. */
-  accent?: HolidayAccent | null;
+  /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
+  accent?: HolidayId | null;
 }) {
   const { art, dark } = sky;
+  // A room's wall has no sky for fireworks or a sleigh.
+  const holidayArt =
+    accent && !isPlain && typeof art.top !== "string" ? calmHolidayArt(accent) : null;
   const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
   return (
@@ -78,13 +81,13 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       ) : (
         <SvgXml height="100%" preserveAspectRatio="xMidYMax slice" width="100%" xml={art.markup} />
       )}
-      {accent && !isPlain ? (
+      {holidayArt ? (
         <SvgXml
           height="100%"
           preserveAspectRatio="xMidYMax slice"
           style={StyleSheet.absoluteFill}
           width="100%"
-          xml={calmHolidayArt(accent)}
+          xml={holidayArt}
         />
       ) : null}
       {dark ? (

@@ -130,7 +130,7 @@ export function deepenMarkup(
 }
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */
-const SKY_STOPS = [0, 0.45, 0.72] as const;
+export const SKY_STOPS = [0, 0.45, 0.72] as const;
 export const WORDS_END = 0.4;
 
 /**

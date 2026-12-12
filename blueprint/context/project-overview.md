@@ -272,18 +272,27 @@ one it names.
   zone); Dec 20 to 30 adds "Happy holidays," to the draw. Holidays of one
   faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
   or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
-  Day) are left out. One calendar in `@dubgrid/domain` serves both apps.
+  Day) are left out. One calendar in `@dubgrid/domain` serves both apps,
+  worked out from rules for any year (fixed dates, nth weekdays, Easter by
+  the Gregorian computus, equinoxes and solstices to the minute), never a
+  list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
-  dark, with a drawing beside the type, never under it; each look reads the
-  caption under the hours at least as well as the blue (`home-wash.test.ts`).
-  Ordinary days keep the blue. The web keeps its card's colors.
+  dark, with a drawing of its own beside the type, never under it (Christmas
+  Eve a sleigh across the moon, Christmas a tree under lights); each look
+  reads the caption under the hours at least as well as the blue
+  (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps its
+  card's colors.
 - The calm page says the holiday on a happy or free day ("Enjoy Christmas,
-  Nico!") with a touch on its picture (fireworks, Christmas lights),
+  Nico!") with a touch of its own in the picture's open sky (fireworks on
+  the Fourth, lights on Christmas, geese on Thanksgiving), never over a
+  room's wall,
   wishes care through it on a sick day ("Take care this Christmas"), and
   stays as it was for grief, a call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
-  `useFitLines` on the web), never `adjustsFontSizeToFit`. Design: "Holidays
+  `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
+  every drawing stands out from what lies behind it, on every sky at every
+  hour in both themes (`holiday-art.test.ts`). Design: "Holidays
   on Home" canvas.
 
 ### Alerts (item 63)

@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { holidaysOn, type Holiday, type HolidayAccent } from "@dubgrid/domain";
+import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -27,7 +27,7 @@ export type CalmHome = {
   /** Nothing scheduled all week, so there is no week to list. */
   isWeekEmpty: boolean;
   /** The holiday's touch on the picture, beside a sentence that enjoys it. */
-  accent?: HolidayAccent | null;
+  accent?: HolidayId | null;
 };
 
 export type CalmHomeInput = {
@@ -260,7 +260,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   }
   const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
   const said = dayHeadline(byDate, input, calledOff, holiday);
-  const accent = holiday && said.headline === holiday.enjoy ? holiday.accent : undefined;
+  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
   return { ...calm(said, currentTime), next, isWeekEmpty, accent };
 }
 

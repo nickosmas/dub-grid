@@ -266,13 +266,13 @@ describe("formatShiftWhen", () => {
         headline: "Enjoy Christmas!",
         line: "Vacation",
         scene: "vacation",
-        accent: "garland",
+        accent: "christmas",
       });
       expect(calm([shift("2026-12-11")])?.headline).toBe("Enjoy Christmas!");
       await on("2027-07-04");
       expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toMatchObject({
         headline: "Enjoy the Fourth!",
-        accent: "fireworks",
+        accent: "independence_day",
       });
     });
 

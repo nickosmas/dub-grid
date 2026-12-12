@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { HolidayAccent } from "@dubgrid/domain";
+import type { HolidayId } from "@dubgrid/domain";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import type { MobileScheduleWeekDay } from "@dubgrid/schedule-core";
 import { router, useIsFocused } from "expo-router";
@@ -79,7 +79,7 @@ export function CalmHomeGround({
   sky: CalmSky;
   isOpen: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
-  accent?: HolidayAccent | null;
+  accent?: HolidayId | null;
 }) {
   return <CalmBackdrop accent={accent} isPlain={isOpen} sky={sky} />;
 }

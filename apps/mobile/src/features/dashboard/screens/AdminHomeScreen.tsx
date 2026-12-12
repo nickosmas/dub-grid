@@ -392,7 +392,9 @@ export function AdminHomeScreen() {
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
 
-  const glassWash = <HomeGlassWash height={windowHeight} look={homeGreeting.look} />;
+  const glassWash = (
+    <HomeGlassWash height={windowHeight} art={homeGreeting.art} look={homeGreeting.look} />
+  );
 
   if (contentState.kind === "loading") {
     return (
