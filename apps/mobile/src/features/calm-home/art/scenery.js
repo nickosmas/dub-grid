@@ -155,6 +155,7 @@ const setting = (time, seed) => {
   return {
     time,
     night: time === "night",
+    lit: time === "evening" || time === "night",
     seed,
     r,
     c,
@@ -257,7 +258,7 @@ const T = {
   lighthouse: (x) =>
     P("M-13 0L-8-76H8L13 0Z", x.c.white) +
     P("M-11.4-22L-10-44H10L11.4-22Z", x.c.coral) +
-    R(-9, -92, 18, 16, 2, x.night ? x.glow : x.c.gold) +
+    R(-9, -92, 18, 16, 2, x.lit ? x.glow : x.c.gold) +
     P("M-12-92L0-104L12-92Z", x.c.coral) +
     R(-13, -78, 26, 4, 2, x.c.ink),
   tent: (x) =>
@@ -681,7 +682,7 @@ const T = {
     R(-26, -30, 46, 26, 5, x.c.cream) +
     R(24, -30, 46, 26, 5, x.c.teal) +
     [-68, -52, -18, -2, 32, 48]
-      .map((q) => R(q, -24, 10, 9, 2, x.night ? x.glow : x.c.seaL))
+      .map((q) => R(q, -24, 10, 9, 2, x.lit ? x.glow : x.c.seaL))
       .join("") +
     [-64, -42, -14, 8, 36, 58].map((q) => O(q, -2, 5, x.c.ink)).join(""),
 };
@@ -721,12 +722,12 @@ const snow = (x, n = 34) => {
     O(r() * 390, 200 + r() * 420, 1.4 + r() * 2, x.night ? "#E6ECFA" : "#FFFFFF", 0.9),
   ).join("");
 };
-const rain = (x, n = 30) => {
+const rain = (x, n = 30, low = 633) => {
   const r = rand(x.seed + 9);
   let d = "";
   for (let i = 0; i < n; i++) {
     const a = r() * 390,
-      b = 390 + r() * 230;
+      b = 390 + r() * (low - 403);
     d += `M${f1(a)} ${f1(b)}l-3 13`;
   }
   return L(d, x.night ? "#8FA6DC" : x.c.slate, 2, 0.55);
@@ -875,6 +876,7 @@ function world(season, time, seed, wet, flipped) {
     (flipped ? -1 : 1);
   x.skin = SKIN[Math.floor(x.r() * 5)];
   x.ice = season === "winter";
+  x.frozen = x.ice;
   x.coat = [x.c.coral, x.c.teal, x.c.gold, x.c.plum][Math.floor(x.r() * 4)];
   x.water = x.ice ? x.k(x.night ? "#B9CBE6" : "#DCEAF6") : x.c.sea;
   x.waterL = x.ice ? x.k("#E9F2FA") : x.c.seaL;
@@ -923,7 +925,7 @@ let heavens = function (x, id) {
 };
 // the sun or moon on the water, straight below it
 const glint = (x, y0, y1) => {
-  if (x.wet === "rain" || x.wet === "snow" || x.ice) return "";
+  if (x.wet === "rain" || x.wet === "snow" || x.frozen || x.sunHidden) return "";
   let s = "";
   for (let i = 0, y = y0; y < y1; i++, y += 15)
     s += E(
@@ -945,10 +947,10 @@ const shade = (x, px, py, w) =>
     "#16224C",
     x.night ? 0.22 : 0.13,
   );
-const snowfall = (x, n = 44) => {
+const snowfall = (x, n = 44, low = 690) => {
   const r = rand(x.seed + 5);
   return Array.from({ length: n }, () =>
-    O(r() * 390, 360 + r() * 330, 1.3 + r() * 1.9, x.night ? "#E6ECFA" : "#FFFFFF", 0.95),
+    O(r() * 390, 360 + r() * (low - 360), 1.3 + r() * 1.9, x.night ? "#E6ECFA" : "#FFFFFF", 0.95),
   ).join("");
 };
 const leavesFalling = (x) => {
@@ -1033,22 +1035,32 @@ const man = (x, o = {}) => {
 };
 // ---- more things
 Object.assign(T, {
+  // By day a contrail fades out behind it; at night only its lights show.
   plane2: (x) =>
-    L("M-250 34L-46 6", x.cloud, 3, 0.55) +
+    (x.night
+      ? ""
+      : `<linearGradient id="c${x.hid}" gradientUnits="userSpaceOnUse" x1="-46" y1="4" x2="-200" y2="12"><stop offset="0" stop-color="${x.cloud}" stop-opacity=".7"/><stop offset="1" stop-color="${x.cloud}" stop-opacity="0"/></linearGradient>` +
+        L("M-200 12L-46 4", `url(#c${x.hid})`, 3)) +
     P("M-44 2C-30-8 20-12 36-10C46-9 46-2 36 0C20 3-30 8-44 2Z", x.c.white) +
     P("M-6-2L-26 22L-16 22L12-1Z", x.c.slateL) +
     P("M-40 0L-52-16L-44-17L-28-3Z", x.c.coral) +
-    [0, 8, 16, 24].map((q) => O(q - 4, -6, 1.3, x.c.slateD)).join(""),
+    [0, 8, 16, 24].map((q) => O(q - 4, -6, 1.3, x.night ? x.glow : x.c.slateD)).join("") +
+    (x.night
+      ? O(-21, 21, 5, "#FF6B6B", 0.25) +
+        O(-21, 21, 2, "#FF8A8A") +
+        O(-49, -15, 4, "#FFFFFF", 0.3) +
+        O(-49, -15, 1.6, "#FFFFFF")
+      : ""),
   barn: (x) =>
     R(-38, -44, 76, 44, 2, x.c.berry) +
     P("M-44-42L-30-64L0-80L30-64L44-42Z", x.ice ? x.c.snow : x.c.ink) +
     R(-13, -28, 26, 28, 1, x.c.cream) +
     L("M-13-28L13 0M13-28L-13 0", x.c.berry, 2.4) +
-    R(-7, -58, 14, 11, 2, x.night ? x.glow : x.c.cream),
+    R(-7, -58, 14, 11, 2, x.lit ? x.glow : x.c.cream),
   van: (x) =>
     R(-58, -46, 112, 40, 11, x.c.teal) +
     P("M-58-28H54V-35C54-42 49-46 43-46H-47C-54-46-58-42-58-35Z", x.c.cream) +
-    [-46, -22, 2].map((q) => R(q, -41, 19, 12, 3, x.night ? x.glow : x.c.seaL)).join("") +
+    [-46, -22, 2].map((q) => R(q, -41, 19, 12, 3, x.lit ? x.glow : x.c.seaL)).join("") +
     P("M28-41H41C46-41 48-38 49-29H28Z", x.c.seaL) +
     O(-34, -6, 10, x.c.ink) +
     O(32, -6, 10, x.c.ink) +
@@ -1344,7 +1356,7 @@ const TERR = {
       P("M400 520C330 520 290 548 262 590L250 660H400Z", x.c.leaf) +
       P("M400 548C340 552 300 580 268 640L400 660Z", x.c.leafD) +
       at(328, 536, 1.5, T.lighthouse(x)) +
-      (x.time !== "day" ? P("M318 408L140 372V444Z", "#FFE9A8", 0.28) : "") +
+      (x.lit ? beam(x, 318, 408) : "") +
       P(wave(600, 4, 4, 0), x.water) +
       w +
       P(wave(620, 5, 4, 1), x.water) +
@@ -2373,7 +2385,7 @@ const SUBJ = {
     d: (x) =>
       at(124, 430, 1.15, T.balloon(x, x.c.coral, x.c.gold), "bob") +
       at(250, 382, 0.7, T.balloon(x, x.c.teal, x.c.cream), "bob2") +
-      at(316, 470, 0.45, T.balloon(x, x.c.plum, x.c.rose), "bob"),
+      at(318, 440, 0.45, T.balloon(x, x.c.plum, x.c.rose), "bob"),
   },
   plane: {
     n: "a plane",
@@ -2381,7 +2393,7 @@ const SUBJ = {
     on: ["sky", "desert", "sand", "sea"],
     s: "pufw",
     t: "dyen",
-    d: (x) => at(210, 400, 1, `<g transform="rotate(-8)">${T.plane2(x)}</g>`, "bob"),
+    d: (x, px, py) => at(px, py, 1, `<g transform="rotate(-4)">${T.plane2(x)}</g>`, "bob"),
   },
   birdhouse: {
     n: "a birdhouse",
@@ -3046,18 +3058,25 @@ const SKIES = {
   evening: [SKY.evening, ["#A8B3E5", "#E2BCDA", "#F8C2AC"], ["#BCC6E8", "#F0D8CC", "#FADCA4"]],
   night: [SKY.night, ["#171D48", "#30346E", "#5B5A9C"], ["#0F223E", "#1E4166", "#3D6A92"]],
 };
-const deckOf = (x, y, col, o) => {
+// A glow that fades to nothing at its rim, so it melts into the sky.
+const halo = (id, cx, cy, r, col, o) =>
+  `<radialGradient id="${id}"><stop offset=".3" stop-color="${col}" stop-opacity="${o}"/><stop offset=".6" stop-color="${col}" stop-opacity="${f1(o * 40) / 100}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>` +
+  `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="url(#${id})"/>`;
+// An overcast deck: broad soft masses, no scalloped edge.
+const deckOf = (x, id, y, col, o) => {
   const r = rand(x.seed + 61);
   let s = "";
-  for (let i = 0; i < 9; i++) s += O(-10 + i * 52 + r() * 14, y + r() * 16, 32 + r() * 16, col);
-  for (let i = 0; i < 8; i++) s += O(14 + i * 52 + r() * 10, y + 24 + r() * 10, 24 + r() * 10, col);
-  return `<g opacity="${o}">${s}</g>`;
+  for (let i = 0; i < 4; i++)
+    s +=
+      `<radialGradient id="${id}${i}"><stop offset="0" stop-color="${col}" stop-opacity="${o}"/><stop offset=".55" stop-color="${col}" stop-opacity="${f1(o * 60) / 100}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>` +
+      E(-40 + i * 140 + r() * 40, y + r() * 30, 150 + r() * 40, 54 + r() * 14, `url(#${id}${i})`);
+  return s;
 };
 const moonAt = (x, mx, my) => {
   const k = x.seed % 3,
     sky = x.sk[1];
   return (
-    O(mx, my, 50, x.sun, 0.07) +
+    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, 0.22) +
     (k === 0
       ? at(mx, my, 1, P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun))
       : k === 1
@@ -3087,42 +3106,43 @@ heavens = function (x, id) {
     pick = Math.floor(r() * 3),
     sk = wetSky ? grey[x.time] : x.time === "day" ? DAYSKY[x.season] : SKIES[x.time][pick];
   x.sk = sk;
+  x.hid = id;
   let s = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[0]}"/><stop offset=".45" stop-color="${sk[1]}"/><stop offset=".72" stop-color="${sk[2]}"/></linearGradient><rect width="390" height="844" fill="url(#${id})"/>`;
   if (wetSky) {
     const [a, b] = WET_DECK[x.night ? "night" : x.time];
     return (
       s +
-      deckOf(x, 262, b, 0.9) +
+      deckOf(x, "d" + id, 250, b, 0.7) +
       `<g class="drift">` +
-      deckOf({ seed: x.seed + 9 }, 294, a, 0.75) +
+      deckOf({ seed: x.seed + 9 }, "e" + id, 300, a, 0.55) +
       "</g>"
     );
   }
   const [mx, my, mr] = x.sunPos;
   if (x.night) {
     const q = rand(x.seed + 77);
+    // Stars keep clear of the moon's glow, which would wash them out.
     for (let i = 0; i < 30; i++) {
       const a = q() * 390,
         b = i % 3 ? 232 + q() * 280 : 14 + q() * 40;
-      if (Math.hypot(a - mx, b - my) > 58)
+      if (Math.hypot(a - mx, b - my) > 70)
         s += O(a, b, q() < 0.3 ? 1.6 : 1, "#E6ECFA", f1(0.35 + q() * 0.5));
     }
-    if (x.season === "winter" && x.wet === "clear" && x.seed % 2 === 0)
-      s += `<linearGradient id="a${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FE0C0" stop-opacity="0"/><stop offset=".7" stop-color="#7FE0C0" stop-opacity=".5"/><stop offset="1" stop-color="#9FB8F0" stop-opacity="0"/></linearGradient><g class="glow"><path d="M-10 420C60 360 120 470 200 400C280 330 320 430 400 370V250C320 310 280 220 200 280C120 340 60 240-10 300Z" fill="url(#a${id})"/></g>`;
-    else s += moonAt(x, mx, my);
-  } else
-    s += O(mx, my, mr * 2.6, x.sun, 0.12) + O(mx, my, mr * 1.7, x.sun, 0.16) + O(mx, my, mr, x.sun);
+    s += moonAt(x, mx, my);
+  } else s += halo("s" + id, mx, my, mr * 2.8, x.sun, 0.36) + O(mx, my, mr, x.sun);
   if (x.wet === "clouds") {
-    const n = 2 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++)
-      s += cloud(
-        x,
-        -20 + r() * 330,
-        262 + r() * 170,
-        0.45 + r() * 0.55,
-        0.85,
-        i % 2 ? "drift2" : "drift",
-      );
+    const n = 2 + Math.floor(r() * 3),
+      clear = [...(x.keep || []), ...(x.night ? [[mx - 36, my - 36, mx + 36, my + 36]] : [])];
+    for (let i = 0; i < n; i++) {
+      const cx = -20 + r() * 330,
+        cy = 262 + r() * 170,
+        k = 0.45 + r() * 0.55;
+      // A cloud spans 130 by 50 at full size, from its corner.
+      const box = [cx, cy, cx + 130 * k, cy + 50 * k];
+      if (clear.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))
+        continue;
+      s += cloud(x, cx, cy, k, 0.85, i % 2 ? "drift2" : "drift");
+    }
   }
   return s;
 };
@@ -3141,7 +3161,7 @@ Object.assign(T, {
       : "") +
     R(-13, -28, 26, 28, 1, x.c.cream) +
     L("M-13-28L13 0M13-28L-13 0", x.c.berry, 2.4) +
-    R(-7, -56, 14, 11, 2, x.night ? x.glow : x.c.cream),
+    R(-7, -56, 14, 11, 2, x.lit ? x.glow : x.c.cream),
   robin: (x) =>
     L("M-3-4V0M4-4V0", x.c.trunk, 2) +
     P("M-14-8L-34 0L-16-16Z", x.k("#7D6A62")) +
@@ -3390,7 +3410,8 @@ Object.assign(TERR, {
           p += q + 3;
         }
       };
-      wall(x.c.slateL, 90, 190, 590, false);
+      // Low enough that birds and balloons fly over the towers, never behind them.
+      wall(x.c.slateL, 70, 138, 590, false);
       wall(x.c.slate, 40, 120, 594, true);
       return (
         a +
@@ -3826,12 +3847,16 @@ Object.assign(TERR, {
       g,
   },
 });
+// The lamp's beam, brightest at the lamp and gone well before it reaches anything in the sky.
+const beam = (x, lx, ly) =>
+  `<linearGradient id="b${x.hid}" gradientUnits="userSpaceOnUse" x1="${lx}" y1="${ly}" x2="${lx - 96}" y2="${ly}"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".5"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></linearGradient>` +
+  P(`M${lx} ${ly - 3}L${lx - 96} ${ly - 20}V${ly + 22}L${lx} ${ly + 3}Z`, `url(#b${x.hid})`);
 TERR.harbor.draw = (x, w, g, a) =>
   a +
   P(ridge(x.r, 522, 7, 3), x.c.slateL) +
   P(wave(546, 3, 5, 0), x.c.seaL) +
   glint(x, 552, 600) +
-  (x.time === "evening" || x.time === "night" ? P("M318 404L120 366V450Z", "#FFE9A8", 0.26) : "") +
+  (x.lit ? beam(x, 318, 404) : "") +
   P("M400 512C350 510 300 530 272 570L240 660H400Z", x.c.slate) +
   P("M400 506C352 504 304 524 276 560C310 552 350 560 400 548Z", x.c.leaf) +
   at(332, 524, 1.5, T.lighthouse(x)) +
@@ -4130,7 +4155,7 @@ Object.assign(SUBJ, {
         [120, 392, 1.3],
         [168, 372, 1],
         [230, 404, 0.8],
-        [92, 428, 0.8],
+        [186, 430, 0.8],
       ]
         .map((q, i) => `<g class="${i % 2 ? "bob" : "bob2"}">` + gull(x, q[0], q[1], q[2]) + "</g>")
         .join(""),
@@ -4260,6 +4285,18 @@ SUBJ.sheep.d = (x, px, py) =>
     )
     .join("");
 SUBJ.fireflies.on = "*";
+// Not over the mountain lake, whose peaks would hide the bursts.
+SUBJ.fireworks.in = [
+  "meadow",
+  "marina",
+  "city",
+  "roofs",
+  "harbor",
+  "hills",
+  "garden",
+  "village",
+  "cabin",
+];
 delete SUBJ.birdhouse;
 const held2 = (x, fn) =>
   L("M40 668V500M350 668V500", x.c.trunk, 6) +
@@ -4736,12 +4773,17 @@ picture = function (type, season, time, v, bare) {
   const q = TERR[o.t],
     u = SUBJ[o.j],
     flipped = seed % 2 === 1 && o.t !== "fields",
-    wet = weatherFor(type, season, u, v, seed),
+    wet = weatherAt(o.t, weatherFor(type, season, u, v, seed)),
     x = world(season, time, seed, wet, flipped);
+  atSea(x, q);
+  x.hid = id;
+  const put = u.k === "-" ? null : q[u.k];
+  if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
+  x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
   let s = heavens(x, id);
-  const put = u.k === "-" ? null : q[u.k],
-    dr = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
-  const over = o.j === "fireflies";
+  const dr = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
+  // Fireflies and balloons are near, in front of the land rather than behind it.
+  const over = o.j === "fireflies" || o.j === "balloons";
   let land = q.draw(
     x,
     u.k === "w" ? dr : "",
@@ -4751,8 +4793,8 @@ picture = function (type, season, time, v, bare) {
   if (over) land += dr;
   s += flipped ? flip(land) : land;
   if (wet === "mist") s += mistOver(x, id);
-  if (wet === "rain") s += rain(x, 34);
-  if (wet === "snow") s += snowfall(x);
+  if (wet === "rain") s += rain(x, 34, q.roof);
+  if (wet === "snow") s += snowfall(x, 44, q.roof);
   if (
     season === "fall" &&
     wet !== "rain" &&
@@ -4768,6 +4810,105 @@ SUBJ.heron.on = ["fresh", "falls"];
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
+// ---- the weather suits the place
+const WARM = new Set(["desert", "dunes", "beach", "palms", "shells"]);
+const weatherAt = (t, wet) => {
+  // Above the clouds the sky is always clear; nothing falls on a warm place but rain.
+  if (t === "clouds") return wet === "clouds" ? "clouds" : "clear";
+  if (WARM.has(t) && wet === "snow") return "clouds";
+  return wet;
+};
+// The sea never freezes: it keeps its color and the sun's path across it.
+const atSea = (x, q) => {
+  if (!x.ice || !q.h.includes("sea")) return;
+  x.frozen = false;
+  x.water = x.c.sea;
+  x.waterL = x.c.seaL;
+  x.waterD = x.c.seaD;
+};
+TERR.porch.roof = 632;
+// The top of what stands on the horizon, as points left to right before mirroring: behind
+// it the sun or moon is hidden, and the water shows no path of its light.
+const skyline = (pts) => (lx) => {
+  const i = pts.findIndex((p) => p[0] >= lx);
+  if (i <= 0) return i === 0 ? pts[0][1] : 999;
+  const [a, b] = [pts[i - 1], pts[i]];
+  return a[1] + ((b[1] - a[1]) * (lx - a[0])) / (b[0] - a[0]);
+};
+TERR.lake.hides = skyline([
+  [-20, 548],
+  [66, 440],
+  [150, 530],
+  [262, 428],
+  [410, 548],
+]);
+TERR.cliffs.hides = skyline([
+  [-10, 470],
+  [124, 474],
+  [130, 536],
+  [322, 536],
+  [326, 504],
+  [356, 504],
+  [360, 536],
+  [400, 536],
+]);
+TERR.harbor.hides = skyline([
+  [-10, 999],
+  [284, 999],
+  [292, 520],
+  [312, 506],
+  [314, 372],
+  [350, 372],
+  [352, 508],
+  [400, 506],
+]);
+TERR.harbor.sky = (x) => (x.lit ? [222, 376, 318, 436] : null);
+// Where each thing in the sky is, before a picture is mirrored: the sun and moon keep clear of it.
+SUBJ.plane.sky = (px, py) => [px - 200, py - 24, px + 50, py + 26];
+SUBJ.birds.sky = () => [104, 386, 202, 446];
+SUBJ.geese.sky = () => [100, 356, 252, 440];
+SUBJ.gulls.sky = () => [76, 358, 250, 442];
+SUBJ.balloons.sky = () => [
+  [76, 380, 172, 512],
+  [218, 350, 282, 432],
+  [296, 418, 340, 472],
+];
+SUBJ.fireworks.sky = () => [
+  [48, 338, 172, 462],
+  [210, 378, 314, 482],
+  [154, 310, 234, 390],
+];
+SUBJ.kite.sky = (px) => [px + 68, 366, px + 152, 496];
+// Moves the sun or moon sideways until its disc and a margin clear every box.
+const clearSky = (x, boxes, flipped) => {
+  const keep = boxes
+    .filter(Boolean)
+    .flatMap((b) => (Array.isArray(b[0]) ? b : [b]))
+    .map((b) => (flipped ? [390 - b[2], b[1], 390 - b[0], b[3]] : b));
+  x.keep = keep;
+  if (!keep.length) return;
+  const [mx, my, mr] = x.sunPos,
+    disc = x.night ? 23 : mr,
+    room = disc + 14,
+    gap = (cx, cy) =>
+      Math.min(
+        ...keep.map((b) =>
+          Math.hypot(Math.max(b[0] - cx, 0, cx - b[2]), Math.max(b[1] - cy, 0, cy - b[3])),
+        ),
+      );
+  if (gap(mx, my) >= room) return;
+  // Only sideways, nearest first: higher up, the sun would sit under the words.
+  const spots = Array.from({ length: 25 }, (_, i) => [
+    disc + 8 + ((374 - 2 * disc) * i) / 24,
+    my,
+  ]).sort((a, b) => Math.abs(a[0] - mx) - Math.abs(b[0] - mx));
+  const best =
+    spots.find(([cx, cy]) => gap(cx, cy) >= room) ??
+    spots.reduce((a, b) => (gap(...b) > gap(...a) ? b : a));
+  if ((best[0] - 195) * (mx - 195) < 0) x.sh = -x.sh;
+  x.sunPos = [best[0], best[1], mr];
+  x.sx = flipped ? 390 - best[0] : best[0];
+};
 // one place and one thing, chosen by hand
 const place = (t, j, season, time, seed) => {
   const q = TERR[t],
