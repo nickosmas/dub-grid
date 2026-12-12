@@ -727,9 +727,10 @@ withTiming(1, timing("emphasized", 200)) }))` throws `timing is not a function
 - **Transformed `Pressable`s and the synchronous path.** Fabric's touch
   system doesn't see transforms applied synchronously, so a `Pressable` whose
   own transform animates can fire `onPressIn` and drop `onPress` (Reanimated
-  issue 10121). Our press scale (`Button`, `Chip`, the header buttons) was
-  checked by tapping each on a Release build; a new transformed pressable
-  needs the same check, or the scale on a child view.
+  issue 10121). Our press scale comes from one hook, `usePressAnimation`
+  (`Button`, `Chip`, the header buttons, the appearance options), and a
+  scaled `Button` was checked to fire `onPress` on a Release build. A new
+  transformed pressable uses that hook, or puts its scale on a child view.
 - **Entrances come from `shared/motion/entrance.ts`.** `riseIn` is a short
   8pt rise on the standard ease-out for content arriving; `fadeIn` is for
   content replacing content. Reanimated's own `FadeInDown` drops 25pt on an
