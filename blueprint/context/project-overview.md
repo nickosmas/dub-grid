@@ -296,7 +296,7 @@ one it names.
   the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
   toolbox or a grill; winter a snowman or cocoa; New Year's Day a desk
-  calendar on the 1st, last year's page flying off, or a disco ball; New
+  calendar on the 1st, last year's page flying off, or a party hat and horn; New
   Year's Eve an alarm clock a minute before midnight beside two flutes of
   champagne, or a champagne bottle popping its cork; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
