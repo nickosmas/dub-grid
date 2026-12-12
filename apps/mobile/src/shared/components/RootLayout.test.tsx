@@ -182,6 +182,7 @@ vi.mock("expo-router", async () => {
 });
 
 vi.mock("../navigation/top-level-stack", () => ({
+  AUTH_BOUNDARY_STACK_OPTIONS: { headerShown: false, animation: "fade" },
   createCommonStackOptions: () => ({
     headerBackButtonDisplayMode: "minimal",
   }),

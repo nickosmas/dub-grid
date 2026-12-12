@@ -715,6 +715,27 @@ withTiming(1, timing("emphasized", 200)) }))` throws `timing is not a function
 - **iOS scales on press; Android does not.** Material's ripple _is_ the state
   layer, and scaling on top of it reads as a rendering bug. `usePressAnimation`
   already handles this — don't add a scale on Android.
+- **Animate `opacity` and `transform`, not layout.** `package.json` turns on
+  Reanimated's `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` and
+  `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS`, so those props reach the screen
+  every frame, straight from the UI thread. Without them Reanimated skipped
+  its frame whenever React was committing, which is exactly while a page
+  fills in, and every entrance stuttered. `width`, `height`, `top` and the
+  like still relayout and stall the same way: lay a view out at its final size
+  and animate a transform instead (`AnimatedMeterFill` scales from its left
+  edge). Changing either flag needs `pod install` and a native rebuild.
+- **Transformed `Pressable`s and the synchronous path.** Fabric's touch
+  system doesn't see transforms applied synchronously, so a `Pressable` whose
+  own transform animates can fire `onPressIn` and drop `onPress` (Reanimated
+  issue 10121). Our press scale comes from one hook, `usePressAnimation`
+  (`Button`, `Chip`, the header buttons, the appearance options), and a
+  scaled `Button` was checked to fire `onPress` on a Release build. A new
+  transformed pressable uses that hook, or puts its scale on a child view.
+- **Entrances come from `shared/motion/entrance.ts`.** `riseIn` is a short
+  8pt rise on the standard ease-out for content arriving; `fadeIn` is for
+  content replacing content. Reanimated's own `FadeInDown` drops 25pt on an
+  ease-in-out and reads as content falling into place. No layout transition
+  or `exiting` on list rows: they slid every row when one above it grew.
 - **There is no SVG or blur dependency, deliberately.** `react-native-svg` is a
   native module whose `src/utils/fetchData.ts` imports `buffer` without
   declaring it, so Metro fails to resolve it; `expo-blur` is iOS-only anyway
