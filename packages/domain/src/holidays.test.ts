@@ -18,7 +18,6 @@ describe("holidaysOn", () => {
     expect(ids("2027-02-14")).toEqual(["valentines_day"]);
     expect(ids("2028-02-29")).toEqual(["leap_day"]);
     expect(ids("2027-03-17")).toEqual(["st_patricks_day"]);
-    expect(ids("2027-06-19")).toEqual(["juneteenth"]);
     expect(ids("2027-07-04")).toEqual(["independence_day"]);
     expect(ids("2027-10-31")).toEqual(["halloween"]);
     expect(ids("2026-12-24")).toEqual(["christmas_eve"]);
@@ -34,21 +33,12 @@ describe("holidaysOn", () => {
     expect(ids("2027-03-28")).toEqual(["easter"]);
   });
 
-  it("reads the moon calendars", () => {
-    expect(ids("2027-02-06")).toEqual(["lunar_new_year"]);
-    expect(ids("2026-11-08")).toEqual(["diwali"]);
-    expect(ids("2027-10-29")).toEqual(["diwali"]);
-  });
-
-  it("keeps Hanukkah for its eight days, across the new year too", () => {
-    expect(ids("2026-12-04")).toEqual([]);
-    expect(ids("2026-12-05")).toEqual(["hanukkah"]);
-    expect(ids("2026-12-11")).toEqual(["hanukkah"]);
-    expect(ids("2026-12-12")).toEqual(["hanukkah"]);
-    expect(ids("2026-12-13")).toEqual([]);
-    expect(ids("2027-12-25")).toEqual(["christmas", "hanukkah"]);
-    expect(ids("2028-01-01")).toEqual(["new_years_day", "hanukkah"]);
-    expect(ids("2028-01-02")).toEqual([]);
+  it("names only the holidays most Americans celebrate", () => {
+    expect(ids("2027-06-19")).toEqual([]); // Juneteenth
+    expect(ids("2027-02-06")).toEqual([]); // Lunar New Year
+    expect(ids("2026-11-08")).toEqual([]); // Diwali
+    expect(ids("2026-12-05")).toEqual([]); // Hanukkah
+    expect(ids("2027-05-09")).toEqual([]); // Mother's Day
   });
 
   it("finds the first day of each season in the organization's time zone", () => {
@@ -64,7 +54,7 @@ describe("holidaysOn", () => {
   });
 
   it("leaves ordinary days alone, and somber ones unnamed", () => {
-    expect(ids("2026-12-11", "America/New_York")).toEqual(["hanukkah"]);
+    expect(ids("2026-12-11", "America/New_York")).toEqual([]);
     expect(ids("2027-05-31")).toEqual([]); // Memorial Day
     expect(ids("2027-11-11")).toEqual([]); // Veterans Day
     expect(ids("2027-08-10")).toEqual([]);
@@ -128,13 +118,6 @@ describe("pickHomeGreeting", () => {
       greeting: "Merry Christmas,",
       look: "christmas",
     });
-  });
-
-  it("draws between two named days and keeps the look with its greeting", () => {
-    const a = pickHomeGreeting({ isoDate: "2027-12-25", hour: 9, random: first });
-    const b = pickHomeGreeting({ isoDate: "2027-12-25", hour: 9, random: last });
-    expect([a.greeting, b.greeting]).toEqual(["Merry Christmas,", "Happy Hanukkah,"]);
-    expect([a.look, b.look]).toEqual(["christmas", "hanukkah"]);
   });
 
   it("draws an everyday greeting with no look on an ordinary day", () => {

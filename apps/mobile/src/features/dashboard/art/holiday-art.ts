@@ -24,10 +24,6 @@ const shamrock = (x: number, y: number, s: number, f: string, o = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}">${[0, 120, 240].map((r) => `<g transform="rotate(${r})"><path d="M0 0C-4-6-14-8-14-16C-14-22-6-24 0-18C6-24 14-22 14-16C14-8 4-6 0 0Z" fill="${f}"/></g>`).join("")}<path d="M0 2Q4 14 10 22" stroke="${f}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`;
 const blossom = (x: number, y: number, s: number, f: string, c: string, o = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}">${[0, 72, 144, 216, 288].map((r) => `<ellipse transform="rotate(${r}) translate(0 -9)" rx="6.5" ry="9" fill="${f}"/>`).join("")}<circle r="4" fill="${c}"/></g>`;
-const lantern = (x: number, y: number, s: number, o = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><path d="M0-60V-22" stroke="#F6C453" stroke-width="1.6"/><rect x="-9" y="-24" width="18" height="6" rx="2" fill="#F6C453"/><ellipse cy="0" rx="24" ry="20" fill="#E8402F"/><path d="M-12-18Q-18 0-12 18M0-20V20M12-18Q18 0 12 18" stroke="#F6C453" stroke-width="1.4" fill="none" opacity=".8"/><rect x="-9" y="18" width="18" height="6" rx="2" fill="#F6C453"/><path d="M-3 24V40M0 24V42M3 24V40" stroke="#F6C453" stroke-width="1.4"/></g>`;
-const diya = (x: number, y: number, s: number, o = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}"><circle cy="-14" r="16" fill="#FFD58A" opacity=".22"/><path d="M0-26C5-18 6-12 0-6C-6-12-5-18 0-26Z" fill="#FFC94A"/><path d="M0-20C2-16 2-12 0-9C-2-12-2-16 0-20Z" fill="#FFF3C4"/><path d="M-22-4H22C20 8 10 14 0 14C-10 14-20 8-22-4Z" fill="#E08A2E"/><path d="M-22-4H22" stroke="#F6C453" stroke-width="2"/></g>`;
 const bat = (x: number, y: number, s: number, f: string, o = 1) =>
   `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0C-3-4-6-4-8-2C-10-6-15-8-20-6C-17-4-16-1-16 2C-13 0-10 1-8 3C-6 1-3 1 0 4C3 1 6 1 8 3C10 1 13 0 16 2C16-1 17-4 20-6C15-8 10-6 8-2C6-4 3-4 0 0Z" fill="${f}" opacity="${o}"/>`;
 
@@ -42,8 +38,6 @@ const HOME_ART = {
     burst(258, 290, 22, "#F06A78", 0.85, 10) +
     star4(362, 296, 5, "#FFFFFF", 0.8) +
     star4(246, 196, 4, "#F06A78", 0.8),
-  lanterns: () =>
-    lantern(296, 226, 1, 0.95) + lantern(352, 266, 0.72, 0.9) + lantern(252, 290, 0.55, 0.85),
   hearts: () =>
     heart(316, 204, 2.2, "#FFFFFF", 0.32) +
     heart(262, 268, 1.3, "#FFC2D6", 0.8) +
@@ -79,22 +73,6 @@ const HOME_ART = {
     bat(260, 250, 1.1, "#1E0B33", 0.85) +
     bat(286, 298, 0.8, "#1E0B33", 0.8) +
     bat(360, 292, 0.6, "#1E0B33", 0.75),
-  diyas: () =>
-    diya(318, 270, 1.4, 0.95) +
-    diya(258, 300, 0.9, 0.9) +
-    diya(362, 306, 0.8, 0.9) +
-    star4(290, 198, 5, "#FFE3A3", 0.85) +
-    star4(350, 214, 4, "#FFE3A3", 0.7),
-  menorah: () => {
-    const xs = [250, 266, 282, 298, 318, 338, 354, 370, 386].map((x) => x - 6);
-    return `<g opacity=".95"><path d="M244 300Q312 330 380 300" stroke="#E9C46A" stroke-width="3" fill="none"/><path d="M312 312V326M296 330H328" stroke="#E9C46A" stroke-width="3" stroke-linecap="round"/>${xs
-      .map((x, i) => {
-        const tall = i === 4;
-        const top = tall ? 240 : 256;
-        return `<rect x="${x - 2}" y="${top}" width="4" height="${300 - top}" rx="2" fill="#F4F1E8"/><path d="M${x} ${top - 14}C${x + 4} ${top - 8} ${x + 4} ${top - 4} ${x} ${top - 1}C${x - 4} ${top - 4} ${x - 4} ${top - 8} ${x} ${top - 14}Z" fill="#FFC94A"/>`;
-      })
-      .join("")}</g>`;
-  },
   twinkle: () => {
     const pts = [
       [0, 18],
@@ -156,8 +134,6 @@ const CALM_ART: Record<HolidayAccent, () => string> = {
     burst(262, 330, 42, "#FFD36E", 0.9) +
     burst(118, 410, 30, "#FFFFFF", 0.85, 10) +
     burst(338, 420, 20, "#FFB4C4", 0.85, 10),
-  lanterns: () =>
-    lantern(300, 440, 1.1, 0.95) + lantern(220, 480, 0.8, 0.9) + lantern(350, 510, 0.6, 0.85),
   garland: () => {
     const cols = [
       "#E8404A",
@@ -188,24 +164,19 @@ const CALM_ART: Record<HolidayAccent, () => string> = {
         .join("")
     );
   },
-  diyas: () => diya(96, 628, 1.2, 0.95) + diya(196, 646, 0.9, 0.95) + diya(296, 634, 1.1, 0.95),
 };
 
 const HOME_ART_FOR: Record<HolidayLook, keyof typeof HOME_ART> = {
   newyear: "fireworksGold",
-  lunar: "lanterns",
   valentine: "hearts",
   stpatrick: "shamrocks",
   spring: "blossoms",
   summer: "sun",
-  juneteenth: "stars",
   fourth: "fireworks",
   labor: "stars",
   fall: "leaves",
   halloween: "moonBats",
-  diwali: "diyas",
   thanksgiving: "leaves",
-  hanukkah: "menorah",
   winter: "stars",
   holidays: "twinkle",
   christmas: "garland",

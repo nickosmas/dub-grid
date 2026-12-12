@@ -1,25 +1,21 @@
 /** Home's own colors and drawing for a day worth a word. */
 export type HolidayLook =
   | "newyear"
-  | "lunar"
   | "valentine"
   | "stpatrick"
   | "spring"
   | "summer"
-  | "juneteenth"
   | "fourth"
   | "labor"
   | "fall"
   | "halloween"
-  | "diwali"
   | "thanksgiving"
-  | "hanukkah"
   | "winter"
   | "holidays"
   | "christmas";
 
 /** What the calm page adds to its picture on a happy day off. */
-export type HolidayAccent = "fireworks" | "fireworksGold" | "lanterns" | "garland" | "diyas";
+export type HolidayAccent = "fireworks" | "fireworksGold" | "garland";
 
 export type Holiday = {
   id: string;
@@ -42,13 +38,6 @@ const DAYS: Record<string, Spec> = {
     gentle: "this New Year's Day",
     look: "newyear",
     accent: "fireworksGold",
-  },
-  lunar_new_year: {
-    greeting: "Happy Lunar New Year,",
-    enjoy: "Enjoy the Lunar New Year!",
-    gentle: "this Lunar New Year",
-    look: "lunar",
-    accent: "lanterns",
   },
   valentines_day: {
     greeting: "Happy Valentine's Day,",
@@ -85,13 +74,6 @@ const DAYS: Record<string, Spec> = {
     look: "spring",
     accent: null,
   },
-  juneteenth: {
-    greeting: "Happy Juneteenth,",
-    enjoy: "Enjoy Juneteenth!",
-    gentle: null,
-    look: "juneteenth",
-    accent: null,
-  },
   summer: {
     greeting: "Happy summer,",
     enjoy: "Enjoy the first day of summer!",
@@ -120,13 +102,6 @@ const DAYS: Record<string, Spec> = {
     look: "fall",
     accent: null,
   },
-  diwali: {
-    greeting: "Happy Diwali,",
-    enjoy: "Enjoy Diwali!",
-    gentle: "this Diwali",
-    look: "diwali",
-    accent: "diyas",
-  },
   halloween: {
     greeting: "Happy Halloween,",
     enjoy: "Enjoy Halloween!",
@@ -139,13 +114,6 @@ const DAYS: Record<string, Spec> = {
     enjoy: "Enjoy Thanksgiving!",
     gentle: "this Thanksgiving",
     look: "thanksgiving",
-    accent: null,
-  },
-  hanukkah: {
-    greeting: "Happy Hanukkah,",
-    enjoy: "Enjoy Hanukkah!",
-    gentle: "this Hanukkah",
-    look: "hanukkah",
     accent: null,
   },
   winter: {
@@ -178,54 +146,8 @@ const DAYS: Record<string, Spec> = {
   },
 };
 
-// Moon calendars have no formula worth trusting here; past these years the
-// day simply goes unmarked. Hanukkah is its first full day (first candle the
-// evening before), and lasts eight.
-const LUNAR_NEW_YEAR: Record<number, string> = {
-  2025: "01-29",
-  2026: "02-17",
-  2027: "02-06",
-  2028: "01-26",
-  2029: "02-13",
-  2030: "02-03",
-  2031: "01-23",
-  2032: "02-11",
-  2033: "01-31",
-  2034: "02-19",
-  2035: "02-08",
-};
-const DIWALI: Record<number, string> = {
-  2025: "10-20",
-  2026: "11-08",
-  2027: "10-29",
-  2028: "10-17",
-  2029: "11-05",
-  2030: "10-26",
-  2031: "11-14",
-  2032: "11-02",
-  2033: "10-22",
-  2034: "11-10",
-  2035: "10-30",
-};
-const HANUKKAH: Record<number, string> = {
-  2025: "12-15",
-  2026: "12-05",
-  2027: "12-25",
-  2028: "12-13",
-  2029: "12-02",
-  2030: "12-21",
-  2031: "12-10",
-};
-const HANUKKAH_DAYS = 8;
-
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (year: number, month: number, day: number) => `${year}-${pad(month)}-${pad(day)}`;
-
-function addDays(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d + days));
-  return iso(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
-}
 
 /** The `nth` `weekday` (0 is Sunday) of a month. */
 function nthWeekday(year: number, month: number, weekday: number, nth: number): string {
@@ -288,8 +210,7 @@ const DEFAULT_ZONE = "America/New_York";
 
 /**
  * The days worth a word on a date, in the organization's time zone (which
- * only moves the first days of the seasons). Most dates have none; Hanukkah
- * can share a day with Christmas or New Year's.
+ * only moves the first days of the seasons). Most dates have none.
  */
 export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[] {
   const zone = timeZone || DEFAULT_ZONE;
@@ -301,7 +222,6 @@ export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[]
     "02-14": "valentines_day",
     "02-29": "leap_day",
     "03-17": "st_patricks_day",
-    "06-19": "juneteenth",
     "07-04": "independence_day",
     "10-31": "halloween",
     "12-24": "christmas_eve",
@@ -309,19 +229,11 @@ export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[]
     "12-31": "new_years_eve",
   };
   if (fixed[monthDay]) ids.push(fixed[monthDay]);
-  if (LUNAR_NEW_YEAR[year] === monthDay) ids.push("lunar_new_year");
-  if (DIWALI[year] === monthDay) ids.push("diwali");
   if (easterSunday(year) === isoDate) ids.push("easter");
   if (nthWeekday(year, 9, 1, 1) === isoDate) ids.push("labor_day");
   if (nthWeekday(year, 11, 4, 4) === isoDate) ids.push("thanksgiving");
   for (const season of ["spring", "summer", "fall", "winter"] as const) {
     if (seasonStart(year, season, zone) === isoDate) ids.push(season);
-  }
-  for (const startYear of [year - 1, year]) {
-    const start = HANUKKAH[startYear];
-    if (!start) continue;
-    const first = `${startYear}-${start}`;
-    if (isoDate >= first && isoDate < addDays(first, HANUKKAH_DAYS)) ids.push("hanukkah");
   }
   return ids.map((id) => {
     const spec = DAYS[id];

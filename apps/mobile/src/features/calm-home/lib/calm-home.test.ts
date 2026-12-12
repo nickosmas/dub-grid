@@ -3,7 +3,7 @@ import { holidaysOn } from "@dubgrid/domain";
 import { describe, expect, it, vi } from "vitest";
 import { buildCalmHome, formatShiftWhen, type CalmHomeInput } from "./calm-home";
 
-// Dec 10, 2026 falls in Hanukkah; each holiday test asks for its own day.
+// Each holiday test asks for its own day, so TODAY stays an ordinary one.
 vi.mock("@dubgrid/domain", async (actual) => ({
   ...(await actual<typeof import("@dubgrid/domain")>()),
   holidaysOn: vi.fn(() => []),

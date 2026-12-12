@@ -60,7 +60,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
 }: {
   sky: CalmSky;
   isPlain?: boolean;
-  /** A holiday's touch on the picture: fireworks, lanterns, lights. */
+  /** A holiday's touch on the picture: fireworks or Christmas lights. */
   accent?: HolidayAccent | null;
 }) {
   const { art, dark } = sky;

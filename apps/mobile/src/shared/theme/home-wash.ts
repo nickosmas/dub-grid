@@ -11,10 +11,6 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
     light: ["#3A2C8C", "#5644B0", "#B8AEE4", "#ECE8F8"],
     dark: ["#2A1F6E", "#1E1650", "#100C2A"],
   },
-  lunar: {
-    light: ["#A8122C", "#C8323A", "#F0ADA4", "#FBE7E2"],
-    dark: ["#7A0E22", "#560B19", "#28070D"],
-  },
   valentine: {
     light: ["#B5214F", "#D04677", "#F3B5CA", "#FBE6EE"],
     dark: ["#7C1C42", "#591431", "#2A0A17"],
@@ -30,10 +26,6 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
   summer: {
     light: ["#B24A0C", "#D06A1C", "#F6C68D", "#FCEBD5"],
     dark: ["#7A330A", "#5A2608", "#2A1206"],
-  },
-  juneteenth: {
-    light: ["#8E2424", "#B0402C", "#F2C38E", "#FCEBD5"],
-    dark: ["#661A1A", "#4A1414", "#240A0A"],
   },
   fourth: {
     light: ["#1C2A6E", "#33408F", "#E6A4AC", "#F8E6E8"],
@@ -51,17 +43,9 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
     light: ["#4A1C76", "#6E2A86", "#F0A35E", "#FCE6D2"],
     dark: ["#35145A", "#280F44", "#150822"],
   },
-  diwali: {
-    light: ["#761C58", "#983462", "#F4C07A", "#FDEFD8"],
-    dark: ["#54143F", "#3E0F2F", "#1F0818"],
-  },
   thanksgiving: {
     light: ["#873610", "#AA501C", "#EFC08E", "#FBEBDA"],
     dark: ["#5E250B", "#461C08", "#220E05"],
-  },
-  hanukkah: {
-    light: ["#22409A", "#3E5BB4", "#C9D3EE", "#EEF1FA"],
-    dark: ["#18307A", "#12245C", "#0A1430"],
   },
   winter: {
     light: ["#134E5E", "#22687A", "#A9D2DC", "#E6F2F5"],

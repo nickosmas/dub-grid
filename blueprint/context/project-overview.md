@@ -264,22 +264,21 @@ one it names.
   "Good evening," or "Evening," then "Hello," late at night), plus "Happy
   Friday," and the weekend's day, drawn once per visit to Home. No emoji, no
   exclamation, nothing presumptuous. Dates and hours are the organization's.
-- A day worth a word always wins: New Year's Day, Lunar New Year, Valentine's
-  Day, Leap Day, St. Patrick's Day, the first days of the seasons (in the
-  organization's time zone), Easter, Juneteenth, the Fourth, Labor Day,
-  Diwali, Halloween, Thanksgiving, Hanukkah's eight days, Christmas Eve and
-  Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"); Dec 20 to
-  30 adds "Happy holidays," to the draw. Two on one day draw between them.
-  Somber or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and
-  Father's Day) are left out. One calendar in `@dubgrid/domain` serves both
-  apps; Lunar New Year, Diwali and Hanukkah come from a table that ends in
-  2035 (Hanukkah 2031) and must be extended before then.
+- A day worth a word always wins, and only holidays most Americans celebrate
+  count (owner, 2026-12-11): New Year's Day, Valentine's Day, St. Patrick's
+  Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
+  and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
+  Leap Day and the first days of the seasons (in the organization's time
+  zone); Dec 20 to 30 adds "Happy holidays," to the draw. Holidays of one
+  faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
+  or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
+  Day) are left out. One calendar in `@dubgrid/domain` serves both apps.
 - On those days the phone's Home top wears the holiday's colors, light and
   dark, with a drawing beside the type, never under it; each look reads the
   caption under the hours at least as well as the blue (`home-wash.test.ts`).
   Ordinary days keep the blue. The web keeps its card's colors.
 - The calm page says the holiday on a happy or free day ("Enjoy Christmas,
-  Nico!") with a touch on its picture (fireworks, lanterns, lights, diyas),
+  Nico!") with a touch on its picture (fireworks, Christmas lights),
   wishes care through it on a sick day ("Take care this Christmas"), and
   stays as it was for grief, a call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
