@@ -36,7 +36,11 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
-import { CalmHomeGround, calmInkHeight } from "../../calm-home/components/CalmHomePage";
+import {
+  CalmHomeGround,
+  CalmTeamPage,
+  calmInkHeight,
+} from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
@@ -248,19 +252,23 @@ export function AdminHomeScreen() {
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
   const [isCalmOpen, setCalmOpen] = useCalmOpen(() => setSelectedDateOverride(null));
+  // Team keeps the calm page's sentence, sky and switch, open, on a day with no
+  // work in it (owner, 2026-12-11).
+  const isCalmTeam = hasOwnView && view === "team";
+  const calmOpen = isCalmOpen || isCalmTeam;
   const calm = useCalmHome({
     enabled:
-      view === "mine" &&
+      (view === "mine" || isCalmTeam) &&
       !inSplit &&
       !homeSplit.split &&
       contentState.kind === "ready" &&
-      (isCalmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
+      (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
     todayDate,
     currentTime,
   });
   useScrollToTopOnChange(
     scrollViewRef,
-    calm && isCalmOpen ? "calm-open" : `${view}:${range.startDate}`,
+    calm && calmOpen ? `calm-open:${view}` : `${view}:${range.startDate}`,
   );
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
@@ -348,10 +356,16 @@ export function AdminHomeScreen() {
     viewSwitch: {
       options: HOME_VIEW_OPTIONS,
       value: view,
-      onChange: (next: string) => chooseView(next as HomeView),
+      onChange: (next: string) => {
+        chooseView(next as HomeView);
+        setCalmOpen(true);
+      },
     },
-    isOpen: isCalmOpen,
-    onOpenChange: setCalmOpen,
+    isOpen: calmOpen,
+    onOpenChange: (next: boolean) => {
+      if (!next) chooseView("mine");
+      setCalmOpen(next);
+    },
     week: {
       ...weekFigure,
       steps: sideColumn
@@ -531,7 +545,20 @@ export function AdminHomeScreen() {
               ),
             },
           ]
-        : teamSections;
+        : calm
+          ? [
+              {
+                key: "calm",
+                node: (
+                  <CalmTeamPage calm={calm} chrome={calmChrome} sky={calmSky}>
+                    {teamSections.map((section) => (
+                      <View key={section.key}>{section.node}</View>
+                    ))}
+                  </CalmTeamPage>
+                ),
+              },
+            ]
+          : teamSections;
 
   // Split, the wash runs once behind both panes.
   const page = (
@@ -539,11 +566,7 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? (
-          <CalmHomeGround isOpen={isCalmOpen} sky={calmSky} />
-        ) : (
-          glassWash
-        )
+        inSplit ? undefined : calm ? <CalmHomeGround isOpen={calmOpen} sky={calmSky} /> : glassWash
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}
@@ -552,7 +575,9 @@ export function AdminHomeScreen() {
       <View style={styles.cards}>
         {inSplit ? (duoGlass ? duoFigure : null) : calm ? null : glassHeader}
         {sections.map((section, index) => (
-          <AnimatedListItem index={index} key={`${view}-${section.key}`}>
+          // Both calm pages share one key, so switching view keeps the header
+          // still and only what is under the switch comes in.
+          <AnimatedListItem index={index} key={calm ? section.key : `${view}-${section.key}`}>
             {section.node}
           </AnimatedListItem>
         ))}

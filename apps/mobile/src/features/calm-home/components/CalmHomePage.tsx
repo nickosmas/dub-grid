@@ -25,6 +25,7 @@ import {
   mobileMotion,
   mobileRadii,
   mobileSpace,
+  mobileSpacing,
   mobileText,
   mobileTextWeighted,
 } from "../../../shared/theme/tokens";
@@ -103,19 +104,10 @@ export function CalmHomePage<Value extends string>({
   working: readonly MobileScheduleEntry[];
   onOpenShift: (date: string) => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const windowInsets = useWindowInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const visibleBottom = useScreenVisibleBottom();
+  const minHeight = useCalmPageHeight();
   const { d } = useMotionPreference();
   const { isOpen, onOpenChange, todayDate } = chrome;
   const shift = useCalmShift(calm.next?.date ?? null, todayDate);
-
-  // As `Screen` pads a page that draws its own top.
-  const topInset = Math.max(insets.top, 8) + getSideColumnTopOffset(windowInsets);
-  const footInset = insets.bottom + mobileSpace["2xl"];
-  const spare = Math.max(getScreenBottomPadding("tabbed", insets.bottom) - footInset, 0);
-  const minHeight = (visibleBottom ?? windowHeight - footInset) - topInset - spare;
 
   const pill = calm.next
     ? { label: calm.next.label, detail: calm.next.when }
@@ -199,6 +191,55 @@ export function CalmHomePage<Value extends string>({
       )}
     </View>
   );
+}
+
+/**
+ * Team on a calm day: the same sentence, sky and switch as My schedule, with
+ * the team's week under the switch (owner, 2026-12-11). Always open; the down
+ * arrow goes back to the calm page.
+ */
+export function CalmTeamPage<Value extends string>({
+  calm,
+  sky,
+  chrome,
+  children,
+}: {
+  calm: CalmHome;
+  sky: CalmSky;
+  chrome: CalmPageChrome<Value>;
+  /** The team's cards for the week on screen. */
+  children: ReactNode;
+}) {
+  const minHeight = useCalmPageHeight();
+  const { d } = useMotionPreference();
+  return (
+    <View style={[styles.front, { minHeight }]}>
+      <CalmHeader calm={calm} chrome={chrome} hasViewSwitch sky={sky} />
+      <Animated.View
+        entering={FadeInDown.duration(d(mobileMotion.duration.base))}
+        style={styles.open}
+      >
+        <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
+          <HomeGlassWeek {...chrome.week} />
+        </WashInkFixed>
+        <WeekRows isLoading={chrome.week.loading ?? false}>
+          <View style={styles.cards}>{children}</View>
+        </WeekRows>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** The height that puts the closed page's foot just above the tab bar, as `Screen` pads a page that draws its own top. */
+function useCalmPageHeight(): number {
+  const insets = useSafeAreaInsets();
+  const windowInsets = useWindowInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const visibleBottom = useScreenVisibleBottom();
+  const topInset = Math.max(insets.top, 8) + getSideColumnTopOffset(windowInsets);
+  const footInset = insets.bottom + mobileSpace["2xl"];
+  const spare = Math.max(getScreenBottomPadding("tabbed", insets.bottom) - footInset, 0);
+  return (visibleBottom ?? windowHeight - footInset) - topInset - spare;
 }
 
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */
@@ -425,6 +466,9 @@ const styles = StyleSheet.create({
   },
   week: {
     gap: mobileSpace.lg,
+  },
+  cards: {
+    gap: mobileSpacing.sectionGap,
   },
   foot: {
     flexGrow: 1,

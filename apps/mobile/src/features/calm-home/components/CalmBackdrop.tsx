@@ -5,6 +5,7 @@ import type { CalmSky } from "../hooks/useCalmSky";
 import {
   DARK_DIM,
   DARK_SHADE,
+  OPEN_SHADE,
   SCENE_HEIGHT,
   SCENE_WIDTH,
   SHADE_END,
@@ -48,8 +49,7 @@ function Layer({
  * The picture behind the calm Home: the kind of day, the season and the hour
  * pick it, and each open deals the next. Under the open week, whose words run
  * down the whole page, only its sky stays, held from where the sentence ends;
- * in the dark theme it settles to black under the cards, as the dark Home's
- * blue does. Decorative.
+ * in the dark theme it darkens under the cards, never to black. Decorative.
  */
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
@@ -92,11 +92,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
           {isPlain ? (
             <Layer
               id="calm-night"
-              stops={[
-                { at: 0.3, color: "#08090D", opacity: 0 },
-                { at: 0.56, color: "#08090D", opacity: 0.92 },
-                { at: 0.8, color: "#000000", opacity: 1 },
-              ]}
+              stops={OPEN_SHADE.stops.map((stop) => ({ ...stop, color: OPEN_SHADE.color }))}
             />
           ) : null}
         </>

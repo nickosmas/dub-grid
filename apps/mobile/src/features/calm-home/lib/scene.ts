@@ -157,6 +157,26 @@ export function groundUnderWords(top: readonly string[] | string, dark: CalmDark
   });
 }
 
+/**
+ * Under the open week in the dark theme the sky darkens toward the foot, as
+ * every dark page does, but never to black: the day still shows behind the
+ * cards (owner, 2026-12-11).
+ */
+export const OPEN_SHADE = {
+  color: "#08090D",
+  stops: [
+    { at: 0.3, opacity: 0 },
+    { at: 0.56, opacity: 0.5 },
+    { at: 1, opacity: 0.62 },
+  ],
+} as const;
+
+/** In the dark theme, what the open week's words sit on below the sentence, at each step of its shade. */
+export function groundUnderOpenWeek(top: readonly string[] | string): string[] {
+  const held = mixHex(groundUnderWords(top, null)[8], "#000000", DARK_DIM);
+  return OPEN_SHADE.stops.map((stop) => mixHex(held, OPEN_SHADE.color, stop.opacity));
+}
+
 const DARK_INK = { primary: "#18213A", secondary: ["#4A5674", "#3D4966", "#2C3752"] } as const;
 const LIGHT_INK = { primary: "#EEF2FC", secondary: ["#C3CEE8", "#D3DCEF", "#E2E8F6"] } as const;
 

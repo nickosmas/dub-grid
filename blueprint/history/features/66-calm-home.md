@@ -84,7 +84,14 @@ noon, sunset and night, with the next-shift tap and the week list.
   canvas.
 - Under the open week only the picture's sky stays, held from where the
   sentence ends, so the cards and hours never sit over a figure; in the dark
-  theme it settles to black under the cards, as the dark Home's blue does.
+  theme it darkens under the cards, to about half by the middle and under two
+  thirds at the foot, so the day still shows behind them and never turns black
+  (owner, 2026-12-11).
+- Team keeps the calm page for a manager on a day off (owner, 2026-12-11): the
+  same sentence, sky, bell and My schedule | Team switch stay put, and the
+  team's week sits under the switch as the open week does, on the same held
+  sky with the picture's ink. The down arrow goes back to the closed page on
+  My schedule. Design: "Team on a day off" on the canvas.
 - The drawings come from the "Calmer absences on the phone" canvas as one
   module, `calm-home/art/scenery.js`, so the canvas and the app draw the same
   pictures. `lib/picture`, `lib/deal` and `hooks/useCalmDeal` pick and deal
