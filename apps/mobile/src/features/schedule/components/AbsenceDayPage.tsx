@@ -1,5 +1,6 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
 import { MAX_MOBILE_SCHEDULE_RANGE_DAYS } from "@dubgrid/contracts";
+import { holidaysOn } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   getIsoDateInTimeZone,
@@ -15,7 +16,7 @@ import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileRadii, mobileSpace } from "../../../shared/theme/tokens";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
-import { absenceDay, absenceRunDates } from "../../calm-home/lib/calm-day";
+import { absenceDay, absenceRun } from "../../calm-home/lib/calm-day";
 import { departedShiftLinesForEntry } from "../lib/requestResultLines";
 import { RequestResultDetailRows } from "./RequestResultDetailRows";
 
@@ -68,8 +69,11 @@ export function AbsenceDayPage({
       date={date}
       day={absenceDay({
         name: getScheduleEntryTitle(entry),
-        dates: entries ? absenceRunDates(entries, date, around, todayDate) : null,
+        date,
+        todayDate,
+        run: entries ? absenceRun(entries, date, around) : null,
         calledOff,
+        holiday: date >= todayDate ? (holidaysOn(date, timeZone)[0] ?? null) : null,
       })}
       foot={() =>
         hasDeparted ? (

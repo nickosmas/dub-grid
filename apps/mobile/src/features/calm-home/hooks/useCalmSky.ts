@@ -20,6 +20,7 @@ export function useCalmSky({
   todayDate,
   currentTime,
   holiday = false,
+  seasonDate,
 }: {
   scene: CalmScene;
   now: Date;
@@ -28,6 +29,8 @@ export function useCalmSky({
   currentTime: string;
   /** A holiday's touch will fill the sky, so the picture leaves out what is going on in it. */
   holiday?: boolean;
+  /** The day whose season the picture shows, when the page is about another day than today. */
+  seasonDate?: string;
 }) {
   const isDark = useIsDarkMode();
   const deal = useCalmDeal();
@@ -41,7 +44,7 @@ export function useCalmSky({
       sunAt(placeForTimeZone(timeZone, utcOffset), dayOfYear(todayDate), hour, utcOffset),
     );
   }, [currentTime, minute, timeZone, todayDate]);
-  const season = seasonOf(todayDate);
+  const season = seasonOf(seasonDate ?? todayDate);
   return useMemo(() => {
     const whole = calmPicture(scene, season, time, deal);
     const drawn =

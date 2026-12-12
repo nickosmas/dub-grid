@@ -58,8 +58,10 @@ describe("buildCalmHome", () => {
   it("says a day off and the next shift", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
-      line: null,
+      headlines: ["Enjoy your day off!", "Today is all yours", "A day just for you"],
+      line: "Off",
       scene: "off",
+      accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
       isWeekEmpty: false,
     });
@@ -129,13 +131,13 @@ describe("buildCalmHome", () => {
       requesterShiftDate: TODAY,
     } as MobileShiftRequest;
     expect(calm([absence(TODAY, "Vacation")], { requests: [calloff] })).toMatchObject({
-      headline: "You're off today",
-      line: "Vacation. Your call-off was approved.",
+      headline: "No shift today",
+      line: "Vacation · Called off",
       scene: "other",
     });
     expect(calm([], { requests: [calloff] })).toMatchObject({
       headline: "No shift today",
-      line: "Your call-off was approved.",
+      line: "Called off",
     });
   });
 
@@ -227,7 +229,7 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "No shifts this week",
+      headline: "You're free this week",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
     });

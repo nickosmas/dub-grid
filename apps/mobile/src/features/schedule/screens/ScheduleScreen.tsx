@@ -1079,14 +1079,17 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   });
   // A day with no work in it is Home's calm page on a phone (item 66).
   const [isCalmOpen, setCalmOpen] = useCalmOpen(() => commitSelectedDate(null));
+  // Any other week with none of your work in it is calm too.
+  const isPhoneHome = !isTeamScope && !homeSplit.split && contentState.kind === "ready";
+  const calmShownWeek = useMemo(
+    () => (isPhoneHome ? { range, entries: activeEntries, loading: isRangeSwitching } : null),
+    [activeEntries, isPhoneHome, isRangeSwitching, range],
+  );
   const calm = useCalmHome({
-    enabled:
-      !isTeamScope &&
-      !homeSplit.split &&
-      contentState.kind === "ready" &&
-      (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
+    enabled: isPhoneHome && (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
     todayDate,
     currentTime: currentTimeValue,
+    shownWeek: calmShownWeek,
   });
   const homeGreeting = useHomeGreeting({
     todayDate,
@@ -1096,6 +1099,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
     holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,

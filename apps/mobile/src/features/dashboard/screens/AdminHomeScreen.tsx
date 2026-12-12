@@ -262,15 +262,36 @@ export function AdminHomeScreen() {
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
   const calmOpen = isCalmOpen || isCalmTeam;
+  const isPhoneCalm =
+    (view === "mine" || isCalmTeam) &&
+    !inSplit &&
+    !homeSplit.split &&
+    contentState.kind === "ready";
+  // Any other week with none of your work in it is calm too, on Team as well.
+  const calmShownWeek = useMemo(
+    () =>
+      isPhoneCalm && mine.isOn
+        ? {
+            range,
+            entries: mine.entries,
+            loading: isSwitchingWeek || mine.isSwitchingWeek || !mine.isResolved,
+          }
+        : null,
+    [
+      isPhoneCalm,
+      isSwitchingWeek,
+      mine.entries,
+      mine.isOn,
+      mine.isResolved,
+      mine.isSwitchingWeek,
+      range,
+    ],
+  );
   const calm = useCalmHome({
-    enabled:
-      (view === "mine" || isCalmTeam) &&
-      !inSplit &&
-      !homeSplit.split &&
-      contentState.kind === "ready" &&
-      (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
+    enabled: isPhoneCalm && (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
     todayDate,
     currentTime,
+    shownWeek: calmShownWeek,
   });
   useScrollToTopOnChange(
     scrollViewRef,
@@ -279,6 +300,7 @@ export function AdminHomeScreen() {
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
     holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,
