@@ -94,6 +94,15 @@ describe("the pictures", () => {
     }
   });
 
+  it("puts each thing where it can be: a heron in shallows, a leaf pile under trees", () => {
+    for (const { kind, season, time } of EVERY) {
+      for (const dealt of hand(kind, season, time)) {
+        if (dealt.j === "heron") expect(["pond", "falls"]).toContain(dealt.t);
+        if (dealt.j === "leaves") expect(["garden", "orchard", "city"]).toContain(dealt.t);
+      }
+    }
+  });
+
   it("melts every glow into the sky: no hard-edged band, a halo that fades to nothing", () => {
     for (const { kind, season, time } of EVERY) {
       const count = hand(kind, season, time).length;

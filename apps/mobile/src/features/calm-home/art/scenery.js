@@ -1833,9 +1833,9 @@ const SUBJ = {
         1.4,
         at(-84, 0, 1.25, T.tree(x, 0)) +
           at(84, 0, 1.25, T.tree(x, 2)) +
-          P("M-80-30C-40 8 40 8 80-30C44 2 40 10 0 10C-40 10-44 2-80-30Z", x.c.coral) +
-          L("M-82-30C-40 6 40 6 82-30", x.c.cream, 3) +
-          E(-28, -4, 15, 6, x.c.cream),
+          P("M-80-27C-40-9 40-9 80-27C44-14 40-7 0-7C-40-7-44-14-80-27Z", x.c.coral) +
+          L("M-82-27C-40-11 40-11 82-27", x.c.cream, 3) +
+          E(-28, -16, 15, 6, x.c.cream),
       ),
   },
   swing: {
@@ -2125,7 +2125,15 @@ const SUBJ = {
     on: ["sea"],
     s: "pw",
     t: "dyen",
-    d: (x, px, py, s) => at(px + 10, py + 16, s * 1.2, T.whale(x), "bob"),
+    d: (x, px, py, s) =>
+      at(px + 10, py + 16, s * 1.2, T.whale(x), "bob") +
+      at(
+        px + 10,
+        py + 16,
+        s * 1.2,
+        P("M-90-4C-70-16-50-2-26-10S16-18 40-10S82-2 104-6C90 10-70 12-90-4Z", x.water) +
+          L("M-80-8C-62-14-46-4-26-10S16-16 40-10S80-4 96-7", x.c.white, 1.6, 0.5),
+      ),
   },
   rowboat: {
     n: "a rowboat at the dock",
@@ -4245,7 +4253,7 @@ for (const [j, l] of Object.entries({
   hammock: ["meadow", "hills", "garden"],
   swing: ["meadow", "hills"],
   sapling: ["meadow", "hills", "garden", "river"],
-  leaves: ["garden", "orchard", "hills", "meadow", "city"],
+  leaves: ["garden", "orchard", "city"],
   cart: ["city", "village", "garden", "meadow", "beach"],
   hikers: ["hills", "woods", "river", "desert", "meadow"],
   fireflies: [
@@ -4807,6 +4815,8 @@ picture = function (type, season, time, v, bare) {
 };
 TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
+// a heron wades at the edge; the mountain lake is deep from its near shore
+SUBJ.heron.in = ["pond", "falls"];
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
