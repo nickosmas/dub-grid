@@ -601,7 +601,13 @@ function HomeBand(props: HomeSideCardProps) {
             }}
           >
             {props.greeting}
-            {props.name ? ` ${props.name}` : ""}
+            {props.name ? (
+              <>
+                {" "}
+                <br data-fit-break="" />
+                {props.name}
+              </>
+            ) : null}
           </h1>
         </div>
         <div style={{ display: "flex", flexShrink: 0, gap: 6 }}>
@@ -852,8 +858,9 @@ function HomeFloatingCard(props: HomeSideCardProps) {
         ref={greetingRef}
         style={{
           // Narrow screens get the phone header's size, so the greeting never
-          // pushes the page wider than the window. Never past two lines: a
-          // long greeting or name shrinks both together.
+          // pushes the page wider than the window. One line when it fits, the
+          // name on its own line when not, never past two: a long greeting or
+          // name shrinks both together.
           fontSize: `calc(${props.stacked ? 24 : 32}px * var(--fit-scale, 1))`,
           fontWeight: 600,
           letterSpacing: "-0.01em",
@@ -864,7 +871,8 @@ function HomeFloatingCard(props: HomeSideCardProps) {
         {props.greeting}
         {props.name ? (
           <>
-            <br />
+            {" "}
+            <br data-fit-break="" />
             {props.name}
           </>
         ) : null}
