@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextLinesScale } from "./FitLines";
+import { nextLinesScale, textForLines } from "./FitLines";
 import { MIN_FIT_SCALE } from "./FitText";
 
 describe("nextLinesScale", () => {
@@ -25,5 +25,21 @@ describe("nextLinesScale", () => {
 
   it("steps when the slot isn't known yet", () => {
     expect(nextLinesScale([200, 200, 200], null, 2, 1)).toBe(0.97);
+  });
+});
+
+describe("textForLines", () => {
+  it("keeps a greeting that fits on one line on one line", () => {
+    expect(textForLines(1, "Hello, Nico", "Hello,\nNico")).toBe("Hello, Nico");
+  });
+
+  it("puts the name on its own line once the words take two lines", () => {
+    expect(textForLines(2, "Happy first day of fall, Nico", "Happy first day of fall,\nNico")).toBe(
+      "Happy first day of fall,\nNico",
+    );
+  });
+
+  it("lets text with no break of its own wrap where it will", () => {
+    expect(textForLines(3, "Hello, Nico")).toBe("Hello, Nico");
   });
 });
