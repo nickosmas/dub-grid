@@ -1305,24 +1305,33 @@ const GLYPHS: Record<string, [number, string]> = {
   R: [6, "M0 10V0H3.5C6.5 0 6.5 5.4 3.5 5.4H0M3 5.4L6 10"],
 };
 const newYearBanner = (y: number, banner: string, ink: string) => {
-  let x = 104;
-  const letters = [..."HAPPY NEW YEAR"]
-    .map((c) => {
-      if (c === " ") {
-        x += 5;
-        return "";
-      }
-      const [w, d] = GLYPHS[c];
-      const g = `<path d="${d}" transform="translate(${x} ${y - 5})" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-      x += w + 3;
-      return g;
+  const words = "HAPPY NEW YEAR".split(" ");
+  const gap = 3;
+  const space = 8;
+  const wide = (w: string) =>
+    [...w].reduce((sum, c) => sum + GLYPHS[c][0], 0) + gap * (w.length - 1);
+  const width = words.reduce((sum, w) => sum + wide(w), 0) + space * (words.length - 1);
+  // The cloth runs from its notch (x 92 on average) to x 230; the words sit in its middle.
+  let x = (92 + 230) / 2 - width / 2;
+  const letters = words
+    .map((w) => {
+      const drawn = [...w]
+        .map((c) => {
+          const [cw, d] = GLYPHS[c];
+          const g = `<path d="${d}" transform="translate(${x} ${y - 5})" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+          x += cw + gap;
+          return g;
+        })
+        .join("");
+      x += space - gap;
+      return drawn;
     })
     .join("");
   return (
-    `<path d="M222 ${y}H254" stroke="${INK}" stroke-width="1.2"/>` +
-    `<path d="M86 ${y - 12}H222V${y + 12}H86L98 ${y}Z" fill="${banner}" stroke="${INK}" stroke-width="1.2"/>` +
+    `<path d="M230 ${y}H258" stroke="${INK}" stroke-width="1.2"/>` +
+    `<path d="M80 ${y - 12}H230V${y + 12}H80L92 ${y}Z" fill="${banner}" stroke="${INK}" stroke-width="1.2"/>` +
     on(banner, letters) +
-    at(270, y - 1, 1, jet("#5A6478"))
+    at(276, y - 1, 1, jet("#5A6478"))
   );
 };
 const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
