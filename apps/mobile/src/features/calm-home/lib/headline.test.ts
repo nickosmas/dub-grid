@@ -8,7 +8,7 @@ const run = (names: string[], dates: string | null = "Dec 10 - 13") =>
 
 describe("absenceHeadline", () => {
   it.each([
-    ["Off", "Enjoy your day off!", null],
+    ["Off", "Enjoy your day off!", "Off"],
     ["Vacation", "Enjoy your vacation!", null],
     ["Thanksgiving", "Enjoy your holiday!", "Thanksgiving"],
     ["Paid Time Off", "You're off today", "Paid Time Off"],
@@ -16,7 +16,7 @@ describe("absenceHeadline", () => {
     ["Bereavement", "Take the time you need", "Bereavement"],
     ["FMLA", "You're on leave", "FMLA"],
     ["Jury Duty", "You have jury duty today", null],
-    ["Training", "You're in training today", null],
+    ["Training", "You're in training today", "Training"],
     ["CME", "No shift today", "CME"],
     ["Volunteer Day", "No shift today", "Volunteer Day"],
     ["", "You're free today", null],
@@ -27,7 +27,8 @@ describe("absenceHeadline", () => {
   it("speaks for several days", () => {
     expect(run(["Off", "Off"])).toMatchObject({
       headline: "Enjoy your days off!",
-      line: "Dec 10 - 13",
+      headlines: ["Enjoy your days off!", "All yours through Sunday", "You're off through Sunday"],
+      line: "Off · Dec 10 - 13",
     });
     expect(run(["PTO", "PTO"])).toMatchObject({
       headline: "You're off through Sunday",
@@ -48,23 +49,24 @@ describe("absenceHeadline", () => {
 
   it("never says Enjoy about a shift someone called off", () => {
     expect(today("Vacation", true)).toMatchObject({
-      headline: "You're off today",
-      line: "Vacation. Your call-off was approved.",
+      headline: "No shift today",
+      line: "Vacation · Called off",
     });
     expect(today("Sick", true)).toMatchObject({
       headline: "Take care today",
-      line: "Sick. Your call-off was approved.",
+      line: "Sick · Called off",
     });
     expect(today("", true)).toMatchObject({
       headline: "No shift today",
-      line: "Your call-off was approved.",
+      line: "Called off",
     });
   });
 
   it("uses an exclamation mark only for Enjoy", () => {
     for (const name of ["Off", "Vacation", "Holiday", "PTO", "Sick", "FMLA", "X", ""]) {
-      const { headline } = today(name);
-      expect(headline.endsWith("!")).toBe(headline.startsWith("Enjoy"));
+      for (const headline of today(name).headlines ?? []) {
+        expect(headline.endsWith("!")).toBe(headline.startsWith("Enjoy"));
+      }
     }
   });
 });

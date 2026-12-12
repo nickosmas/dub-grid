@@ -2,15 +2,24 @@ import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
+  formatScheduleSpan,
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryTitle,
   getScheduleRangeForDate,
   isDeletedScheduleHistory,
 } from "@dubgrid/schedule-core";
-import { isHappyReading, normalizeAbsenceName, readAbsenceName } from "./absence-name";
-import type { AbsenceReading } from "./absence-name";
+import { readAbsenceName } from "./absence-name";
+import {
+  absenceDetail,
+  absenceKind,
+  aheadOf,
+  calmLines,
+  isHappyKind,
+  kindScene,
+  type TimeFrame,
+} from "./absence-words";
 import type { Headline } from "./headline";
-import { sceneFor, type CalmScene } from "./scene";
+import type { CalmScene } from "./scene";
 
 /** A week with none of your work in it: nothing at all, or only absences. */
 export type CalmWeekKind =
@@ -19,6 +28,8 @@ export type CalmWeekKind =
       kind: "absent";
       /** Each absence's name, the one on the most days first. */
       names: string[];
+      /** The days each name covers, in order. */
+      datesByName: Record<string, string[]>;
       calledOff: boolean;
     };
 
@@ -33,16 +44,17 @@ export function classifyCalmWeek(entries: readonly MobileScheduleEntry[]): CalmW
   const shown = entries.filter((entry) => !isDeletedScheduleHistory(entry));
   if (shown.some((entry) => getScheduleEntryAbsenceTypeId(entry) == null)) return null;
   if (shown.length === 0) return { kind: "free" };
-  const days = new Map<string, number>();
+  const datesByName: Record<string, string[]> = {};
   for (const entry of [...shown].sort((a, b) => a.date.localeCompare(b.date))) {
-    const name = getScheduleEntryTitle(entry);
-    days.set(name, (days.get(name) ?? 0) + 1);
+    (datesByName[getScheduleEntryTitle(entry)] ??= []).push(entry.date);
   }
-  const names = [...days.keys()].sort((a, b) => days.get(b)! - days.get(a)!);
+  const names = Object.keys(datesByName).sort(
+    (a, b) => datesByName[b]!.length - datesByName[a]!.length,
+  );
   const calledOff = shown.some((entry) =>
     (entry.departedShifts ?? []).some((shift) => shift.role === "called_off"),
   );
-  return { kind: "absent", names, calledOff };
+  return { kind: "absent", names, datesByName, calledOff };
 }
 
 export function weekTense(range: { startDate: string; endDate: string }, todayDate: string) {
@@ -57,9 +69,6 @@ function whichWeek(startDate: string, todayDate: string): string {
   if (startDate === addDaysToIsoDate(thisWeek, -7)) return "last week";
   return "that week";
 }
-
-const IN_SERVICE = /training|orientation|inservice|in service/;
-const isLight = (reading: AbsenceReading) => isHappyReading(reading) || reading === "plain";
 
 // Days that give way to a bigger one in the same week: Christmas over the
 // first day of winter, and over its own eve.
@@ -90,9 +99,25 @@ export function weekHoliday(
   return holidays.find((holiday) => !LESSER.has(holiday.id)) ?? holidays[0] ?? null;
 }
 
+const FRAMES: Record<WeekTense, TimeFrame> = { past: "past", current: "present", ahead: "future" };
+
+/** "Thursday" for one day, "Dec 14 - 18" for several. */
+function datesOf(dates: readonly string[], todayDate: string): string {
+  const first = dates[0]!;
+  const last = dates[dates.length - 1]!;
+  if (first === last) {
+    return new Date(`${first}T00:00:00Z`).toLocaleDateString("en-US", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
+  }
+  return formatScheduleSpan(first, last, todayDate);
+}
+
 /**
- * The calm sentence for a week with none of your work in it, in the tense the
- * week is in. Only a week still to come says "Enjoy", and only when every
+ * The calm sentences for a week with none of your work in it, in the voice of
+ * its time frame, plainest first, and the quiet line naming each absence and
+ * its days. Only a week still to come is glad about it, and only when every
  * absence in it is a happy one.
  */
 export function calmWeekHeadline({
@@ -107,63 +132,43 @@ export function calmWeekHeadline({
   startDate: string;
   todayDate: string;
   holiday?: Pick<Holiday, "enjoy" | "gentle"> | null;
-}): Headline & { scene: CalmScene } {
+}): Headline & { headlines: readonly string[]; scene: CalmScene } {
   const when = whichWeek(startDate, todayDate);
-  const past = tense === "past";
+  const frame = FRAMES[tense];
   if (week.kind === "free") {
-    const headline =
-      !past && holiday ? holiday.enjoy : past ? `You were free ${when}` : `You're free ${when}`;
-    return { headline, line: null, reading: "none", scene: "other" };
+    const headlines = calmLines({
+      kind: "free",
+      frame,
+      span: { unit: "week", when, days: 0 },
+      holiday,
+    });
+    return { headline: headlines[0]!, headlines, line: null, reading: "none", scene: "other" };
   }
-  const { names, calledOff } = week;
-  const name = names[0]!;
-  const reading = readAbsenceName(name);
-  const readings = names.map(readAbsenceName);
-  const light = !calledOff && readings.every(isLight);
-  const noShifts = `No shifts ${when}`;
-  const inService = IN_SERVICE.test(normalizeAbsenceName(name));
-
-  const ahead: Record<AbsenceReading, string> = {
-    none: noShifts,
-    unknown: noShifts,
-    bereavement: "Take the time you need",
-    leave: `You're on leave ${when}`,
-    sick: holiday?.gentle ? `Take care ${holiday.gentle}` : "Take care",
-    jury: `You have jury duty ${when}`,
-    training: inService ? `You're in training ${when}` : noShifts,
-    plain: light ? `You're off ${when}` : noShifts,
-    vacation: light ? (holiday?.enjoy ?? "Enjoy your vacation!") : noShifts,
-    holiday: light ? (holiday?.enjoy ?? "Enjoy your holiday!") : noShifts,
-    off: light ? (holiday?.enjoy ?? "Enjoy your days off!") : noShifts,
-  };
-  const before: Record<AbsenceReading, string> = {
-    none: noShifts,
-    unknown: noShifts,
-    bereavement: "You took the time you needed",
-    leave: `You were on leave ${when}`,
-    sick: `You were out sick ${when}`,
-    jury: `You had jury duty ${when}`,
-    training: inService ? `You were in training ${when}` : noShifts,
-    plain: light ? `You were off ${when}` : noShifts,
-    vacation: light ? `You were on vacation ${when}` : noShifts,
-    holiday: light ? `You were off for the holiday ${when}` : noShifts,
-    off: light ? `You had ${when} off` : noShifts,
-  };
-  const headline = calledOff ? noShifts : (past ? before : ahead)[reading];
-  // The picture is the week's kind of time off, whichever tense it's told in.
-  const scene = sceneFor({
-    headline: light && isHappyReading(reading) ? "Enjoy" : ahead[reading],
-    reading,
+  const { names, datesByName, calledOff } = week;
+  const kind = absenceKind(names, calledOff);
+  const allDates = names.flatMap((name) => datesByName[name] ?? []);
+  const headlines = calmLines({
+    kind,
+    frame,
+    span: { unit: "week", when, days: allDates.length },
+    ahead: aheadOf(
+      allDates,
+      todayDate,
+      !allDates.includes(startDate),
+      isHappyKind(kind) || kind === "timeoff",
+    ),
+    holiday,
   });
-  const said = normalizeAbsenceName(headline);
-  const unsaid = names.filter((each) => {
-    const normal = normalizeAbsenceName(each);
-    // "Enjoy your days off!" says a day off absence by any of its names.
-    const saysOff = each === name && reading === "off" && headline.startsWith("Enjoy");
-    return !saysOff && normal !== "" && !said.includes(normal);
+  const line = absenceDetail({
+    names: names.map((name) => ({ name, dates: datesOf(datesByName[name] ?? [], todayDate) })),
+    sentences: headlines,
+    calledOff,
   });
-  const line = [unsaid.join(", "), calledOff && !past ? "Your call-off was approved." : null]
-    .filter(Boolean)
-    .join(". ");
-  return { headline, line: line || null, reading, scene };
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line,
+    reading: readAbsenceName(names[0]!),
+    scene: kindScene(kind),
+  };
 }

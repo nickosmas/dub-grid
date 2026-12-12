@@ -1,4 +1,5 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
+import { holidaysOn } from "@dubgrid/domain";
 import { useMemo } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
@@ -29,6 +30,7 @@ export function FreeDayPage({
     todayDate,
     isPublished: weekEntries.length + teamEntries.length > 0,
     away,
+    holiday: date >= todayDate ? (holidaysOn(date, needs.timeZone)[0] ?? null) : null,
   });
   return (
     <CalmDayPage

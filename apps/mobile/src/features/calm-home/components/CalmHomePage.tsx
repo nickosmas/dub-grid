@@ -39,6 +39,7 @@ import { MeHeroCard, MeWeekEmpty } from "../../schedule/components/MyScheduleSec
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
+import { dealLine } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords } from "../lib/pill-words";
 import { CALM_PILL } from "../lib/scene";
@@ -175,7 +176,8 @@ export function CalmHomePage<Value extends string>({
             <WeekRows isLoading={chrome.week.loading ?? false}>
               {week ? (
                 week(weekDays.filter((day) => day.date !== shift?.item.date))
-              ) : (
+              ) : calm.isWeekEmpty ? null : (
+                // The sentence already says an empty week is free.
                 <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
                   <MeWeekEmpty currentDate={todayDate} tinted weekDays={weekDays} />
                 </WashInkFixed>
@@ -293,7 +295,7 @@ function CalmHeader<Value extends string>({
             maxLines={2}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {addressHeadline(calm.headline, firstName)}
+            {addressHeadline(dealLine(calm.headlines ?? [calm.headline], sky.deal), firstName)}
           </FitLines>
           {calm.line ? (
             <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>

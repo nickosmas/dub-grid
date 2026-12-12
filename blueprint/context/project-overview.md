@@ -578,6 +578,20 @@ one it names.
   vacation!", "You were on vacation that week", in the past tense once it
   has passed and with "Enjoy" only for a happy week ahead; the week's dates
   and arrows sit on a card at the foot (owner, 2026-12-12).
+  The calm page never leads with an absence's raw name (owner, 2026-12-12).
+  It reads the name for the kind of time off (a regular day off, vacation,
+  PTO or personal, a holiday, sick, bereavement, leave, jury duty,
+  training) and says something warm in that time frame's own voice, one
+  line dealt per visit like the picture: looking back ("You had the day to
+  yourself", "Hope the rest did you good"), in the moment ("Enjoy your
+  vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
+  your time off", "Coming up: a long weekend"). A week holding today is the
+  moment. Sick, bereavement and call-offs are never cheered, even ahead
+  ("Time set aside on Thursday"), and an unknown name stays neutral. Under
+  the sentence a quiet line names the absence as the organization spells
+  it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out
+  only what every sentence already says. The day page and a calm week show
+  the season of the day they're about, never today's.
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).

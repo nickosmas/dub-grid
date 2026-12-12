@@ -300,6 +300,7 @@ export function AdminHomeScreen() {
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
     holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,

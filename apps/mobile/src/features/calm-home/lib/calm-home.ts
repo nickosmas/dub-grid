@@ -22,7 +22,10 @@ import { sceneFor } from "./scene";
 
 /** Home on a phone for a day with no work in it. */
 export type CalmHome = {
+  /** The plainest of `headlines`. */
   headline: string;
+  /** Every sentence that may be dealt, one each time Home opens, like the picture. */
+  headlines?: readonly string[];
   line: string | null;
   scene: CalmScene;
   /** The pill at the foot of the page, which opens that shift over the week. */
@@ -33,6 +36,8 @@ export type CalmHome = {
   isWeek?: boolean;
   /** The holiday's touch on the picture, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
+  /** The day whose season the picture shows, when it isn't today's. */
+  seasonDate?: string;
 };
 
 export type CalmHomeInput = {
@@ -277,7 +282,7 @@ function freeWeek(
   todayDate: string,
   next: Next,
   timeZone: string | null | undefined,
-): Pick<CalmHome, "headline" | "line" | "scene"> {
+): Pick<CalmHome, "headline" | "headlines" | "line" | "scene"> {
   const tense = weekTense(week, todayDate);
   const said = calmWeekHeadline({
     week: { kind: "free" },
@@ -290,6 +295,7 @@ function freeWeek(
   const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
   return {
     headline: said.headline,
+    headlines: said.headlines,
     line: mayBeUnpublished ? "Your shifts show here once they're published." : null,
     scene: said.scene,
   };
@@ -327,8 +333,16 @@ export function buildCalmWeek(input: CalmWeekInput): CalmHome | null {
     ? { label: NEXT_SHIFT_LABEL, when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
     : null;
   const isWeekEmpty = kind.kind === "free";
+  // The picture is that week's season: a week in October never shows snow.
+  const seasonDate = addDaysToIsoDate(week.startDate, 3);
   if (isWeekEmpty) {
-    return { ...freeWeek(week, todayDate, next, timeZone), next, isWeekEmpty, isWeek: true };
+    return {
+      ...freeWeek(week, todayDate, next, timeZone),
+      next,
+      isWeekEmpty,
+      isWeek: true,
+      seasonDate,
+    };
   }
   const said = calmWeekHeadline({
     week: kind,
@@ -339,22 +353,30 @@ export function buildCalmWeek(input: CalmWeekInput): CalmHome | null {
   });
   return {
     headline: said.headline,
+    headlines: said.headlines,
     line: said.line,
     scene: said.scene,
     next,
     isWeekEmpty,
     isWeek: true,
+    seasonDate,
   };
 }
 
 const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;
 
-function calm(said: Headline, currentTime: string): Pick<CalmHome, "headline" | "line" | "scene"> {
+function calm(
+  said: Headline,
+  currentTime: string,
+): Pick<CalmHome, "headline" | "headlines" | "line" | "scene"> {
   const isEvening = Number(currentTime.slice(0, 2)) >= EVENING_HOUR || isNight(currentTime);
   // Court and classes are daytime things, so "tonight" never fits them.
   const isDaytime = said.reading === "jury" || said.reading === "training";
+  const atHour = (headline: string) =>
+    isEvening && !isDaytime ? headline.replace(/today$/, "tonight") : headline;
   return {
-    headline: isEvening && !isDaytime ? said.headline.replace(/today$/, "tonight") : said.headline,
+    headline: atHour(said.headline),
+    headlines: said.headlines?.map(atHour),
     line: said.line,
     scene: sceneFor(said),
   };

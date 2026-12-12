@@ -10,6 +10,8 @@ vi.mock("@dubgrid/domain", async (actual) => ({
 }));
 
 const TODAY = "2026-12-12"; // a Saturday, in the week Dec 6 - 12
+const addDays = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const LAST_WEEK = { startDate: "2026-11-29", endDate: "2026-12-05" };
 const LONG_AGO = { startDate: "2026-11-01", endDate: "2026-11-07" };
 const NEXT_WEEK = { startDate: "2026-12-13", endDate: "2026-12-19" };
@@ -82,7 +84,7 @@ describe("classifyCalmWeek", () => {
         ...days("2026-11-02", 3, "Vacation"),
         absence("2026-11-07", "Day Off"),
       ]),
-    ).toEqual({ kind: "absent", names: ["Vacation", "Day Off"], calledOff: false });
+    ).toMatchObject({ kind: "absent", names: ["Vacation", "Day Off"], calledOff: false });
   });
 
   it("notices a call-off", () => {
@@ -102,22 +104,31 @@ describe("weekTense", () => {
 });
 
 describe("calmWeekHeadline", () => {
+  /** Each name on its own run of days from the week's Monday, in order. */
+  const absent = (names: string[], startDate: string, calledOff = false) => {
+    const datesByName: Record<string, string[]> = {};
+    let day = 1;
+    for (const name of names) {
+      datesByName[name] = [addDays(startDate, day), addDays(startDate, day + 1)];
+      day += 2;
+    }
+    return { kind: "absent" as const, names, datesByName, calledOff };
+  };
   const say = (
     names: string[],
     tense: "past" | "ahead",
     startDate = tense === "past" ? LONG_AGO.startDate : LATER.startDate,
-  ) =>
-    calmWeekHeadline({
-      week: { kind: "absent", names, calledOff: false },
-      tense,
-      startDate,
-      todayDate: TODAY,
-    });
+  ) => calmWeekHeadline({ week: absent(names, startDate), tense, startDate, todayDate: TODAY });
 
-  it("tells a past week in the past tense, never with Enjoy", () => {
+  it("looks back on a past week, never with Enjoy", () => {
     expect(say(["Vacation"], "past")).toMatchObject({
       headline: "You were on vacation that week",
-      line: null,
+      headlines: [
+        "You were on vacation that week",
+        "Hope your vacation was a good one",
+        "Hope the time away did you good",
+      ],
+      line: "Vacation · Nov 2 - 3",
       scene: "vacation",
     });
     expect(say(["Sick"], "past").headline).toBe("You were out sick that week");
@@ -129,39 +140,60 @@ describe("calmWeekHeadline", () => {
     expect(say(["FMLA"], "past").headline).toBe("You were on leave that week");
   });
 
-  it("enjoys a happy week ahead, and only a happy one", () => {
-    expect(say(["Vacation"], "ahead").headline).toBe("Enjoy your vacation!");
+  it("looks ahead to a happy week, counting the days, and only a happy one", () => {
+    expect(say(["Vacation"], "ahead").headlines).toEqual([
+      "Enjoy your vacation!",
+      "Vacation starts Dec\u00a021",
+      "9 days until your vacation",
+      "You'll be on vacation that week",
+    ]);
     expect(say(["Day Off"], "ahead").headline).toBe("Enjoy your days off!");
-    expect(say(["Sick"], "ahead").headline).toBe("Take care");
+    expect(say(["Sick"], "ahead").headlines).toEqual(["Take care", "Time set aside that week"]);
     expect(say(["Vacation", "Sick"], "ahead")).toMatchObject({
       headline: "No shifts that week",
-      line: "Vacation, Sick",
+      line: "Vacation · Dec 21 - 22, Sick · Dec 23 - 24",
     });
     expect(say(["Suspension"], "ahead", NEXT_WEEK.startDate).headline).toBe("No shifts next week");
   });
 
-  it("names the other absences the sentence leaves out", () => {
+  it("calls a Friday or Monday off a long weekend", () => {
+    const friday = {
+      kind: "absent" as const,
+      names: ["Day Off"],
+      datesByName: { "Day Off": ["2026-12-18"] },
+      calledOff: false,
+    };
+    expect(
+      calmWeekHeadline({
+        week: friday,
+        tense: "ahead",
+        startDate: NEXT_WEEK.startDate,
+        todayDate: TODAY,
+      }).headlines,
+    ).toContain("Coming up: a long weekend");
+  });
+
+  it("names each absence and its days under the sentence, never repeating it", () => {
     expect(say(["Vacation", "Day Off"], "ahead")).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: "Day Off",
+      line: "Dec 21 - 22, Day Off · Dec 23 - 24",
     });
-    expect(say(["Day Off", "Vacation"], "ahead")).toMatchObject({
-      headline: "Enjoy your days off!",
-      line: "Vacation",
-    });
+    expect(say(["Day Off", "Vacation"], "ahead").line).toBe(
+      "Day Off · Dec 21 - 22, Vacation · Dec 23 - 24",
+    );
   });
 
   it("keeps a call-off quiet", () => {
     expect(
       calmWeekHeadline({
-        week: { kind: "absent", names: ["Vacation"], calledOff: true },
+        week: absent(["Vacation"], NEXT_WEEK.startDate, true),
         tense: "ahead",
         startDate: NEXT_WEEK.startDate,
         todayDate: TODAY,
       }),
     ).toMatchObject({
       headline: "No shifts next week",
-      line: "Vacation. Your call-off was approved.",
+      line: "Vacation · Dec 14 - 15 · Called off",
     });
   });
 
@@ -176,23 +208,19 @@ describe("calmWeekHeadline", () => {
         holiday: christmas,
       }).headline;
     expect(ahead({ kind: "free" })).toBe("Enjoy a merry little Christmas!");
-    expect(ahead({ kind: "absent", names: ["Vacation"], calledOff: false })).toBe(
-      "Enjoy a merry little Christmas!",
-    );
-    expect(ahead({ kind: "absent", names: ["Sick"], calledOff: false })).toBe(
-      "Take care this Christmas",
-    );
-    expect(ahead({ kind: "absent", names: ["Jury Duty"], calledOff: false })).toBe(
-      "You have jury duty that week",
-    );
+    expect(ahead(absent(["Vacation"], LATER.startDate))).toBe("Enjoy a merry little Christmas!");
+    expect(ahead(absent(["Sick"], LATER.startDate))).toBe("Take care this Christmas");
+    expect(ahead(absent(["Jury Duty"], LATER.startDate))).toBe("You have jury duty that week");
   });
 
-  it("never says back or an em dash", () => {
+  it("never says back, an em dash, or a cheer for a hard week", () => {
     const names = ["Vacation", "Sick", "Bereavement", "FMLA", "PTO", "Jury Duty", "Training"];
     for (const tense of ["past", "ahead"] as const) {
       for (const name of names) {
-        const { headline } = say([name], tense);
-        expect(headline).not.toMatch(/\bback\b|—/i);
+        for (const headline of say([name], tense).headlines) {
+          expect(headline).not.toMatch(/\bback\b|—/i);
+          if (name === "Sick" || name === "Bereavement") expect(headline).not.toMatch(/Enjoy|!/);
+        }
       }
     }
   });
@@ -230,11 +258,17 @@ describe("buildCalmWeek", () => {
   it("is the owner's past empty week: free, in the past tense", () => {
     expect(week(LONG_AGO, [], [shift("2026-12-14")])).toEqual({
       headline: "You were free that week",
+      headlines: [
+        "You were free that week",
+        "You had that week to yourself",
+        "Nothing was on your schedule that week",
+      ],
       line: null,
       scene: "other",
       next: { label: "Next shift", when: "Monday, 7:00 AM", date: "2026-12-14" },
       isWeekEmpty: true,
       isWeek: true,
+      seasonDate: "2026-11-04",
     });
   });
 

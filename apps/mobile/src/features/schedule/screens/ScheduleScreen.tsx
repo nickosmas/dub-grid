@@ -1099,6 +1099,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
     holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,
