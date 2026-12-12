@@ -41,6 +41,7 @@ import {
 } from "../src/shared/providers/ThemeModeProvider";
 import { ToastProvider } from "../src/shared/providers/ToastProvider";
 import {
+  AUTH_BOUNDARY_STACK_OPTIONS,
   createCommonStackOptions,
   createDetailStackOptions,
 } from "../src/shared/navigation/top-level-stack";
@@ -122,7 +123,7 @@ function RootLayoutContent({
                                   <Stack.Screen name="index" options={{ headerShown: false }} />
                                   <Stack.Screen
                                     name="(auth)/login"
-                                    options={{ headerShown: false }}
+                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
                                   />
                                   <Stack.Screen
                                     name="(auth)/forgot-password"
@@ -136,7 +137,10 @@ function RootLayoutContent({
                                     name="(auth)/onboarding"
                                     options={{ headerShown: false, animation: "fade" }}
                                   />
-                                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                                  <Stack.Screen
+                                    name="(tabs)"
+                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
+                                  />
                                   {/* Registered here rather than behind a nested
                                   stack of their own: as the root of that stack
                                   the list drew no back control, so leaving it
