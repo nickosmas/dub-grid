@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { FoldFade, useFoldEntering } from "../../../shared/layout/FoldFade";
@@ -234,6 +234,11 @@ export function AdminHomeScreen() {
   // shown, from a pull or a realtime nudge, is not a switch.
   const isSwitchingWeek = view === "mine" ? mine.isSwitchingWeek : dashboardQuery.isPlaceholderData;
   const showSwitchSkeleton = useSkeletonGate(isSwitchingWeek);
+  // The page's first content rises in; another week or view then fades in place.
+  const [hasRevealed, setHasRevealed] = useState(false);
+  useEffect(() => {
+    if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
+  }, [contentState.kind, isSwitchingWeek]);
   // The weeks either side are fetched once this one lands, every read the
   // view draws, so the stepper finds the whole week in cache.
   usePrefetchAdjacentHomeWeeks({
@@ -577,7 +582,11 @@ export function AdminHomeScreen() {
         {sections.map((section, index) => (
           // Both calm pages share one key, so switching view keeps the header
           // still and only what is under the switch comes in.
-          <AnimatedListItem index={index} key={calm ? section.key : `${view}-${section.key}`}>
+          <AnimatedListItem
+            entrance={hasRevealed ? "fade" : "rise"}
+            index={index}
+            key={calm ? section.key : `${view}-${section.key}`}
+          >
             {section.node}
           </AnimatedListItem>
         ))}
