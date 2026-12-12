@@ -76,7 +76,7 @@ export function absenceHeadline({
 }
 
 /**
- * A happy day, or a free one, says the holiday instead ("Enjoy Christmas!"),
+ * A happy day, or a free one, says the holiday instead ("Enjoy a merry little Christmas!"),
  * and a sick day wishes care through it; every other day stays as it reads.
  */
 function onHoliday(

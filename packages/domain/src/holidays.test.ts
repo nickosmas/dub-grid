@@ -109,7 +109,26 @@ describe("holidaysOn", () => {
   });
 
   it("says Cheers to the year New Year's Eve brings", () => {
-    expect(holidaysOn("2026-12-31")[0]?.greeting).toBe("Cheers to 2027,");
+    const [eve] = holidaysOn("2026-12-31");
+    expect(eve?.greeting).toBe("Cheers to 2027,");
+    expect(eve?.greetings).toContain("Ringing in 2027,");
+    expect(eve?.enjoy).toBe("Enjoy ringing in 2027!");
+    expect(holidaysOn("2027-01-01")[0]?.greetings).toContain("Welcome to 2027,");
+  });
+
+  it("spells out each day in greetings that stay short and calm", () => {
+    for (let day = 0; day < 366 * 4; day += 1) {
+      const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10);
+      for (const holiday of holidaysOn(date)) {
+        expect(holiday.greetings.length, holiday.id).toBeGreaterThan(1);
+        for (const greeting of holiday.greetings) {
+          expect(greeting, holiday.id).toMatch(/^[^!{}]{4,32},$/);
+        }
+        // The calm page's happy line: it alone ends in "!", and always enjoys.
+        expect(holiday.enjoy, holiday.id).toMatch(/^Enjoy [^!{}]+!$/);
+      }
+    }
+    expect(holidaysOn("2027-09-23")[0]?.greeting).toBe("Happy first day of fall,");
   });
 
   it("leaves ordinary days alone, and somber ones unnamed", () => {
@@ -173,8 +192,13 @@ describe("everydayGreetings", () => {
 
 describe("pickHomeGreeting", () => {
   it("lets a named day win", () => {
-    expect(pickHomeGreeting({ isoDate: "2026-12-25", hour: 9, random: last })).toMatchObject({
+    expect(pickHomeGreeting({ isoDate: "2026-12-25", hour: 9, random: first })).toMatchObject({
       greeting: "Merry Christmas,",
+      look: "christmas",
+      art: "christmas",
+    });
+    expect(pickHomeGreeting({ isoDate: "2026-12-25", hour: 9, random: last })).toMatchObject({
+      greeting: "Wishing you a merry Christmas,",
       look: "christmas",
       art: "christmas",
     });

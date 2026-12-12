@@ -269,7 +269,12 @@ one it names.
   Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
   and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
   Leap Day and the first days of the seasons (in the organization's time
-  zone); Dec 20 to 30 adds "Happy holidays," to the draw. Holidays of one
+  zone); Dec 20 to 30 adds "Happy holidays," and "Season's greetings," to
+  the draw. Each day spells itself out in a few human, playful greetings,
+  one drawn per visit ("Happy first day of fall," or "Sweater weather is
+  here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
+  its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
+  "Enjoy ringing in 2027!") (owner, 2026-12-11). Holidays of one
   faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
   or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
   Day) are left out. One calendar in `@dubgrid/domain` serves both apps,
@@ -281,12 +286,14 @@ one it names.
   Eve Santa's sleigh across the moon, Rudolph leading; Christmas a trimmed
   tree with gifts; Valentine's two lovebirds and a heart an arrow runs
   through; Thanksgiving a turkey; Halloween a ghost, a spider and a
-  jack-o'-lantern under the moon); each look
+  jack-o'-lantern under the moon; St. Patrick's a rainbow to a pot of gold;
+  Easter a bunny among eggs; summer a sun in sunglasses; the Fourth a flag
+  under fireworks; winter a snowman; New Year's a clock at midnight); each look
   reads the caption under the hours at least as well as the blue
   (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps its
   card's colors.
-- The calm page says the holiday on a happy or free day ("Enjoy Christmas,
-  Nico!") with a touch of its own in the picture's open sky (fireworks on
+- The calm page says the holiday on a happy or free day ("Enjoy a merry
+  little Christmas, Nico!") with a touch of its own in the picture's open sky (fireworks on
   the Fourth, lights with holly and a bauble on Christmas, a leaf garland
   and geese on Thanksgiving, a witch on her broom among bats on Halloween,
   lovebirds on Valentine's), never over a

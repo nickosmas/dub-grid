@@ -263,15 +263,15 @@ describe("formatShiftWhen", () => {
     it("enjoys the holiday on a happy or free day, with its touch on the picture", async () => {
       await on("2026-12-25");
       expect(calm([absence(TODAY, "Vacation"), shift("2026-12-11")])).toMatchObject({
-        headline: "Enjoy Christmas!",
+        headline: "Enjoy a merry little Christmas!",
         line: "Vacation",
         scene: "vacation",
         accent: "christmas",
       });
-      expect(calm([shift("2026-12-11")])?.headline).toBe("Enjoy Christmas!");
+      expect(calm([shift("2026-12-11")])?.headline).toBe("Enjoy a merry little Christmas!");
       await on("2027-07-04");
       expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toMatchObject({
-        headline: "Enjoy the Fourth!",
+        headline: "Enjoy the Fourth of July!",
         accent: "independence_day",
       });
     });

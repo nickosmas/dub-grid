@@ -21,111 +21,118 @@ export type HolidayId = keyof typeof DAYS;
 export type HolidayArt = HolidayId | "holidays";
 
 type Spec = {
-  /** The greeting's first line: "Merry Christmas,". */
-  greeting: string;
-  /** The calm page's sentence on a happy day off: "Enjoy Christmas!". */
+  /**
+   * The greeting's first line, one drawn per visit: "Merry Christmas,". The
+   * first is the plain one. `{year}` is the year, `{next}` the one after.
+   */
+  greetings: readonly string[];
+  /** The calm page's sentence on a happy day off, always "Enjoy ...!": "Enjoy a merry little Christmas!". */
   enjoy: string;
   /** What a sick day says it in: "this Christmas"; null where that reads oddly. */
   gentle: string | null;
   look: HolidayLook | null;
 };
 
-export type Holiday = Spec & { id: HolidayId };
+export type Holiday = Spec & {
+  id: HolidayId;
+  /** The plain greeting: the first of `greetings`. */
+  greeting: string;
+};
 
 const DAYS = {
   new_years_day: {
-    greeting: "Happy New Year,",
-    enjoy: "Enjoy New Year's Day!",
+    greetings: ["Happy New Year,", "Here's to a fresh start,", "Welcome to {year},"],
+    enjoy: "Enjoy a fresh start to {year}!",
     gentle: "this New Year's Day",
     look: "newyear",
   },
   valentines_day: {
-    greeting: "Happy Valentine's Day,",
-    enjoy: "Enjoy Valentine's Day!",
+    greetings: ["Happy Valentine's Day,", "Sending love your way,", "Love is in the air,"],
+    enjoy: "Enjoy a day full of love!",
     gentle: null,
     look: "valentine",
   },
   leap_day: {
-    greeting: "Happy Leap Day,",
-    enjoy: "Enjoy your extra day!",
+    greetings: ["Happy Leap Day,", "It's a bonus day,"],
+    enjoy: "Enjoy your bonus day!",
     gentle: null,
     look: null,
   },
   st_patricks_day: {
-    greeting: "Happy St. Patrick's Day,",
-    enjoy: "Enjoy St. Patrick's Day!",
+    greetings: ["Happy St. Patrick's Day,", "Luck of the Irish to you,"],
+    enjoy: "Enjoy the luck of the Irish!",
     gentle: null,
     look: "stpatrick",
   },
   spring: {
-    greeting: "Happy spring,",
+    greetings: ["Happy first day of spring,", "Spring is here,"],
     enjoy: "Enjoy the first day of spring!",
     gentle: null,
     look: "spring",
   },
   easter: {
-    greeting: "Happy Easter,",
-    enjoy: "Enjoy Easter!",
+    greetings: ["Happy Easter,", "Hoppy Easter,"],
+    enjoy: "Enjoy a hoppy Easter!",
     gentle: "this Easter",
     look: "spring",
   },
   summer: {
-    greeting: "Happy summer,",
-    enjoy: "Enjoy the first day of summer!",
+    greetings: ["Happy first day of summer,", "Summer is here,"],
+    enjoy: "Enjoy the longest day of the year!",
     gentle: null,
     look: "summer",
   },
   independence_day: {
-    greeting: "Happy Fourth,",
-    enjoy: "Enjoy the Fourth!",
+    greetings: ["Happy Fourth of July,", "Happy Independence Day,"],
+    enjoy: "Enjoy the Fourth of July!",
     gentle: null,
     look: "fourth",
   },
   labor_day: {
-    greeting: "Happy Labor Day,",
-    enjoy: "Enjoy Labor Day!",
+    greetings: ["Happy Labor Day,", "Thanks for all you do,"],
+    enjoy: "Enjoy a well-earned Labor Day!",
     gentle: null,
     look: "labor",
   },
   fall: {
-    greeting: "Happy fall,",
+    greetings: ["Happy first day of fall,", "Sweater weather is here,"],
     enjoy: "Enjoy the first day of fall!",
     gentle: null,
     look: "fall",
   },
   halloween: {
-    greeting: "Happy Halloween,",
-    enjoy: "Enjoy Halloween!",
+    greetings: ["Happy Halloween,", "Trick or treat,", "Have a spooky one,"],
+    enjoy: "Enjoy a spooky Halloween!",
     gentle: null,
     look: "halloween",
   },
   thanksgiving: {
-    greeting: "Happy Thanksgiving,",
-    enjoy: "Enjoy Thanksgiving!",
+    greetings: ["Happy Thanksgiving,", "Grateful for you,", "Happy Turkey Day,"],
+    enjoy: "Enjoy a cozy Thanksgiving!",
     gentle: "this Thanksgiving",
     look: "thanksgiving",
   },
   winter: {
-    greeting: "Happy winter,",
+    greetings: ["Happy first day of winter,", "Stay warm and cozy,"],
     enjoy: "Enjoy the first day of winter!",
     gentle: null,
     look: "winter",
   },
   christmas_eve: {
-    greeting: "Merry Christmas,",
-    enjoy: "Enjoy Christmas Eve!",
+    greetings: ["Merry Christmas Eve,", "Santa's on his way,"],
+    enjoy: "Enjoy a magical Christmas Eve!",
     gentle: "this Christmas Eve",
     look: "christmas",
   },
   christmas: {
-    greeting: "Merry Christmas,",
-    enjoy: "Enjoy Christmas!",
+    greetings: ["Merry Christmas,", "Wishing you a merry Christmas,"],
+    enjoy: "Enjoy a merry little Christmas!",
     gentle: "this Christmas",
     look: "christmas",
   },
   new_years_eve: {
-    greeting: "",
-    enjoy: "Enjoy New Year's Eve!",
+    greetings: ["Cheers to {next},", "Ringing in {next},", "Here's to {next},"],
+    enjoy: "Enjoy ringing in {next}!",
     gentle: "this New Year's Eve",
     look: "newyear",
   },
@@ -303,10 +310,10 @@ export function holidaysOn(isoDate: string, timeZone?: string | null): Holiday[]
   return (calendarOf(year, zone).get(isoDate) ?? []).map((id) => {
     const holidayId = id as HolidayId;
     const spec: Spec = DAYS[holidayId];
-    // New Year's Eve looks ahead to the year it brings.
-    return holidayId === "new_years_eve"
-      ? { id: holidayId, ...spec, greeting: `Cheers to ${year + 1},` }
-      : { id: holidayId, ...spec };
+    const fill = (text: string) =>
+      text.replace("{year}", String(year)).replace("{next}", String(year + 1));
+    const greetings = spec.greetings.map(fill);
+    return { id: holidayId, ...spec, greetings, greeting: greetings[0], enjoy: fill(spec.enjoy) };
   });
 }
 
@@ -341,7 +348,7 @@ export function everydayGreetings(isoDate: string, hour: number): string[] {
   return [
     ...byHour,
     ...(weekday ? [weekday] : []),
-    ...(isHolidaySeason(isoDate) ? ["Happy holidays,"] : []),
+    ...(isHolidaySeason(isoDate) ? ["Happy holidays,", "Season's greetings,"] : []),
   ];
 }
 
@@ -380,7 +387,7 @@ export function pickHomeGreeting({
   if (named.length > 0) {
     const holiday = draw(named);
     const art = holiday.look ? holiday.id : seasonArt;
-    return { greeting: holiday.greeting, holiday, look: holiday.look ?? seasonLook, art };
+    return { greeting: draw(holiday.greetings), holiday, look: holiday.look ?? seasonLook, art };
   }
   return {
     greeting: draw(everydayGreetings(isoDate, hour)),
