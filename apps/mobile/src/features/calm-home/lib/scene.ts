@@ -119,14 +119,17 @@ export function deepenMarkup(
     markup,
   );
   const deckBy = dark.sky[0] + ((dark.sky[1] - dark.sky[0]) * DECK_AT) / SKY_STOPS[1];
-  // No figure is drawn in a deck's colors, so every match is the deck.
+  // No figure is drawn in a deck's colors, so every match is the deck, filled or fading.
   return Object.values(WET_DECK)
     .flat()
-    .reduce(
-      (drawn, color) =>
-        drawn.split(`fill="${color}"`).join(`fill="${mixHex(color, dark.deep, deckBy)}"`),
-      sky,
-    );
+    .reduce((drawn, color) => {
+      const deep = mixHex(color, dark.deep, deckBy);
+      return drawn
+        .split(`fill="${color}"`)
+        .join(`fill="${deep}"`)
+        .split(`stop-color="${color}"`)
+        .join(`stop-color="${deep}"`);
+    }, sky);
 }
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */

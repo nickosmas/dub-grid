@@ -6,7 +6,7 @@ import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
@@ -19,6 +19,7 @@ import {
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { WashInkFixed } from "../../../shared/layout/WashInk";
+import { riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
@@ -151,10 +152,7 @@ export function CalmHomePage<Value extends string>({
       />
       {notices ? <View style={styles.notices}>{notices}</View> : null}
       {isOpen ? (
-        <Animated.View
-          entering={FadeInDown.duration(d(mobileMotion.duration.base))}
-          style={styles.open}
-        >
+        <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
           {shift ? (
             <MeHeroCard
               currentDate={todayDate}
@@ -226,10 +224,7 @@ export function CalmTeamPage<Value extends string>({
   return (
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} hasViewSwitch sky={sky} />
-      <Animated.View
-        entering={FadeInDown.duration(d(mobileMotion.duration.base))}
-        style={styles.open}
-      >
+      <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
         <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
           <HomeGlassWeek {...chrome.week} />
         </WashInkFixed>
