@@ -78,6 +78,34 @@ describe("the pictures", () => {
     }
   });
 
+  it("gives the weather the place can have: no overcast above the clouds, no snow on a warm place", () => {
+    const overcast = Object.values(WET_DECK).flat();
+    for (const { kind, season, time } of EVERY) {
+      const count = hand(kind, season, time).length;
+      for (let deal = 0; deal < count; deal += 1) {
+        const { name, svg } = picture(kind, season, time, deal);
+        const warmInWinter =
+          season === "winter" &&
+          /^(The desert|The dunes|The beach|Palm trees|The water's edge)/.test(name);
+        if (name.startsWith("The clouds") || warmInWinter) {
+          for (const color of overcast) expect(svg, name).not.toContain(color);
+        }
+      }
+    }
+  });
+
+  it("melts every glow into the sky: no hard-edged band, a halo that fades to nothing", () => {
+    for (const { kind, season, time } of EVERY) {
+      const count = hand(kind, season, time).length;
+      for (let deal = 0; deal < count; deal += 1) {
+        const { svg } = picture(kind, season, time, deal);
+        expect(svg).not.toContain("#7FE0C0");
+        if (svg.includes("radialGradient"))
+          expect(svg).toMatch(/stop-opacity="0"\/><\/radialGradient>/);
+      }
+    }
+  });
+
   it.each(EVERY)("shows every place once before any twice: $kind, $season, $time", (day) => {
     const places = hand(day.kind, day.season, day.time).flatMap((dealt) =>
       dealt.t ? [dealt.t] : [],
@@ -173,7 +201,7 @@ describe("the words over each picture", () => {
 
   it("deepens a wet sky's cloud deck with the sky, so a long sentence never meets a pale band", () => {
     const top = ["#C3CBDB", "#D3D9E4", "#E4E8EF"];
-    const deck = `<circle fill="${WET_DECK.day[0]}"/><circle fill="${WET_DECK.day[1]}"/>`;
+    const deck = `<circle fill="${WET_DECK.day[0]}"/><circle fill="${WET_DECK.day[1]}"/><stop stop-color="${WET_DECK.day[1]}"/>`;
     const dark = calmDark(true, "day", top);
     const drawn = deepenMarkup(deck, top, dark);
     for (const color of WET_DECK.day) expect(drawn).not.toContain(color);
