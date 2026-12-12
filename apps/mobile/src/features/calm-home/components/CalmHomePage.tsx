@@ -38,6 +38,7 @@ import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
 import { addressHeadline } from "../lib/headline";
+import { calmPillWords } from "../lib/pill-words";
 import { CALM_PILL } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 
@@ -110,8 +111,8 @@ export function CalmHomePage<Value extends string>({
   const { isOpen, onOpenChange, todayDate } = chrome;
   const shift = useCalmShift(calm.next?.date ?? null, todayDate);
 
-  const pill = calm.next
-    ? { label: calm.next.label, detail: calm.next.when }
+  const pill: { label: string; detail?: string | null } | null = calm.next
+    ? calmPillWords(calm.next, todayDate, sky.deal)
     : !calm.isWeekEmpty
       ? { label: "Your week" }
       : openShifts != null
@@ -352,7 +353,7 @@ function CalmPill({
   onPress,
 }: {
   label: string;
-  detail?: string;
+  detail?: string | null;
   isDark: boolean;
   onPress: () => void;
 }) {

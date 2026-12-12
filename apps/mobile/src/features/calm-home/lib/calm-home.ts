@@ -13,6 +13,7 @@ import {
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
 import { absenceHeadline, leftEarlyHeadline, type Headline } from "./headline";
+import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
 import { sceneFor } from "./scene";
 
@@ -212,7 +213,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     currentTime,
   );
   const next = nextStart
-    ? { label: "Next shift", when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
+    ? { label: NEXT_SHIFT_LABEL, when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
     : null;
   const isWeekEmpty = !input.weekEntries.some((entry) => !isDeletedScheduleHistory(entry));
 
