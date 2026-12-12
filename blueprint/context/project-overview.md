@@ -572,6 +572,12 @@ one it names.
   absence by its name and dates, an unscheduled day as "You're free" over
   what that day offers. A past week has no shift card, only its days
   (owner, 2026-12-10).
+  A week on Home with none of your shifts, nothing scheduled or only
+  absences, past, current or ahead, is the same calm page about that week:
+  "You're free next week", "You were free last week", "Enjoy your
+  vacation!", "You were on vacation that week", in the past tense once it
+  has passed and with "Enjoy" only for a happy week ahead; the week's dates
+  and arrows sit on a card at the foot (owner, 2026-12-12).
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).

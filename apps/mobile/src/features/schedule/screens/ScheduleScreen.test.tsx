@@ -724,7 +724,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText(/^No shifts this week/)).toBeInTheDocument();
+    expect(screen.getByText(/^You're free this week/)).toBeInTheDocument();
     expect(screen.getByText("Your shifts show here once they're published.")).toBeInTheDocument();
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
@@ -761,6 +761,22 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByLabelText("Hide your week"));
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
     expect(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
+  });
+
+  it("shows another week with none of your work in it as a calm page about that week", () => {
+    openShifts = [];
+    shiftRequests = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.getByText("On duty")).toBeInTheDocument();
+
+    meScheduleEntries = [];
+    fireEvent.click(screen.getAllByLabelText("Previous week")[0]!);
+    rerender(<HomeScheduleScreen />);
+
+    expect(screen.getByText(/^You were free last week/)).toBeInTheDocument();
+    expect(screen.getByText("LAST WEEK")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Previous week")).toBeInTheDocument();
   });
 
   it("shows an empty state, not zero hours, for a week with nothing in it", () => {
@@ -803,7 +819,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText(/^No shifts this week/)).toBeInTheDocument();
+    expect(screen.getByText(/^You're free this week/)).toBeInTheDocument();
     expect(screen.queryByText("Your week")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Previous shift:/)).toBeNull();

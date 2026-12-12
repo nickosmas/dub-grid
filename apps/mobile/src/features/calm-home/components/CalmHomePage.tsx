@@ -22,6 +22,7 @@ import { WashInkFixed } from "../../../shared/layout/WashInk";
 import { riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileHomeGlass,
   mobileMotion,
@@ -190,7 +191,9 @@ export function CalmHomePage<Value extends string>({
         </Animated.View>
       ) : (
         <View style={styles.foot}>
-          {calm.isWeekEmpty && !calm.next && chrome.week.steps ? (
+          {calm.isWeek ? (
+            <CalmWeekCard week={chrome.week} />
+          ) : calm.isWeekEmpty && !calm.next && chrome.week.steps ? (
             <WeekSteps {...chrome.week.steps} color={sky.ink.primary} onTint={sky.ink.isLight} />
           ) : null}
           {whoIsWorking}
@@ -358,6 +361,22 @@ function WeekSteps({
   );
 }
 
+/**
+ * Another week's sentence names that week here, with the arrows on to the
+ * next, on a card like the pill's so it reads over any land.
+ */
+function CalmWeekCard({ week }: { week: WeekFigure }) {
+  const colors = useMobileColors();
+  const isDark = useIsDarkMode();
+  return (
+    <View style={[pillStyles.weekCard, { backgroundColor: colors.surface }]}>
+      <WashInkFixed tone={isDark ? "blue" : "light"}>
+        <HomeGlassWeek {...week} />
+      </WashInkFixed>
+    </View>
+  );
+}
+
 function CalmPill({
   label,
   detail,
@@ -412,6 +431,13 @@ const pillStyles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: mobileSpace.xl,
     paddingRight: mobileSpace.lg,
+  },
+  weekCard: {
+    borderRadius: mobileRadii.card,
+    borderCurve: "continuous",
+    paddingHorizontal: mobileSpace.lg,
+    paddingTop: mobileSpace.md,
+    paddingBottom: mobileSpace.sm,
   },
   pillPressed: {
     opacity: 0.8,
