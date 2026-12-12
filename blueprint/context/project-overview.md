@@ -278,13 +278,18 @@ one it names.
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
   dark, with a drawing of its own beside the type, never under it (Christmas
-  Eve a sleigh across the moon, Christmas a tree under lights); each look
+  Eve Santa's sleigh across the moon, Rudolph leading; Christmas a trimmed
+  tree with gifts; Valentine's two lovebirds and a heart an arrow runs
+  through; Thanksgiving a turkey; Halloween a ghost, a spider and a
+  jack-o'-lantern under the moon); each look
   reads the caption under the hours at least as well as the blue
   (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps its
   card's colors.
 - The calm page says the holiday on a happy or free day ("Enjoy Christmas,
   Nico!") with a touch of its own in the picture's open sky (fireworks on
-  the Fourth, lights on Christmas, geese on Thanksgiving), never over a
+  the Fourth, lights with holly and a bauble on Christmas, a leaf garland
+  and geese on Thanksgiving, a witch on her broom among bats on Halloween,
+  lovebirds on Valentine's), never over a
   room's wall,
   wishes care through it on a sick day ("Take care this Christmas"), and
   stays as it was for grief, a call-off and every other reading.

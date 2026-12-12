@@ -140,24 +140,28 @@ const tree = (green: string, trunk: string, starColor: string, balls: string[]) 
   star5(0, -48, 9, starColor) +
   on(
     green,
-    [
-      [-7, -18],
-      [9, 2],
-      [-12, 22],
-      [6, 28],
-      [18, 30],
-      [-3, 8],
-    ]
-      .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${balls[i % balls.length]}"/>`)
-      .join(""),
+    `<path d="M-11-14Q2-6 13-16M-18 12Q0 22 19 10" stroke="${balls[0]}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+      [
+        [-7, -18],
+        [9, 2],
+        [-12, 22],
+        [6, 28],
+        [18, 30],
+        [-3, 8],
+      ]
+        .map(
+          ([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${balls[i % balls.length]}"/>`,
+        )
+        .join(""),
   );
 const reindeer = (f: string) =>
   `<path d="M0 0C6-2 12-2 16 0L19-6L21-6L19 1C17 4 12 5 8 5L6 12H4L4 5L-2 5L-4 12H-6L-4 4C-6 2-6 1 0 0Z" fill="${f}"/><path d="M19-6L16-12M19-6L23-11" stroke="${f}" stroke-width="1.6" stroke-linecap="round"/>`;
-/** Santa's sleigh and three reindeer flying left to right, about 120 wide. */
-const sleigh = (f: string) =>
-  `<path d="M0 0H26C30 0 32-4 32-8L36-8C36 2 32 8 24 8H2C-2 8-4 6-4 2Z" fill="${f}"/><path d="M4-1V-10H22V-1Z" fill="${f}"/><circle cx="10" cy="-14" r="4.5" fill="${f}"/>` +
-  `<path d="M-6 12H34" stroke="${f}" stroke-width="2" stroke-linecap="round"/><path d="M-4-2L-40-6M-40-6L-64-6M-64-6L-88-6" stroke="${f}" stroke-width="1.2"/>` +
-  [-30, -54, -78].map((x) => at(x, -4, 1, reindeer(f))).join("");
+/** Santa's sleigh led by three reindeer, Rudolph in front, flying right, about 126 wide. */
+const sleigh = (f: string, nose: string) =>
+  `<path d="M0 0H26C30 0 32-4 32-8L36-8C36 2 32 8 24 8H2C-2 8-4 6-4 2Z" fill="${f}"/><path d="M4-1V-10H22V-1Z" fill="${f}"/><circle cx="10" cy="-14" r="4.5" fill="${f}"/><path d="M16-1C14-14 30-18 31-4Z" fill="${f}"/>` +
+  `<path d="M-6 12H34" stroke="${f}" stroke-width="2" stroke-linecap="round"/><path d="M33-5L100-3" stroke="${f}" stroke-width="1.2"/>` +
+  [52, 78, 104].map((x) => at(x, -4, 1, reindeer(f))).join("") +
+  `<circle cx="125.4" cy="-7" r="2.4" fill="${nose}"/>`;
 const curve = (x0: number, x1: number, y: number, sag: number) => {
   const point = (t: number) => [x0 + (x1 - x0) * t, y + sag * 4 * t * (1 - t)] as const;
   return { point, path: `M${x0} ${y}Q${n((x0 + x1) / 2)} ${n(y + sag * 2)} ${x1} ${y}` };
@@ -217,6 +221,121 @@ const streamer = (x: number, y: number, f: string) =>
   `<path d="M${x} ${y}C${x + 14} ${y + 8} ${x - 8} ${y + 20} ${x + 6} ${y + 30}S${x - 4} ${y + 50} ${x + 10} ${y + 60}" stroke="${f}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
 const butterfly = (wing: string, body: string) =>
   `<path d="M0 0C-6-12-20-14-18-2C-16 6-6 4 0 0C-4 8-14 16-6 18C0 18 0 8 0 0ZM0 0C6-12 20-14 18-2C16 6 6 4 0 0C4 8 14 16 6 18C0 18 0 8 0 0Z" fill="${wing}" stroke="${body}" stroke-width="1.2"/><path d="M0-7V9" stroke="${body}" stroke-width="2.4" stroke-linecap="round"/>`;
+/** A lovebird perched facing right; `mirror` turns it to face left. */
+const lovebird = (x: number, y: number, s: number, c: Bird, mirror = false) =>
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${mirror ? -s : s} ${s})">` +
+  `<path d="M-26 8L-16 2C-16-6-8-12 0-12C2-18 8-22 14-20C20-18 22-12 20-6C18 4 12 12 0 13C-8 14-14 12-18 8Z" fill="${c.body}"${edged(c.edge, 1.4)}/>` +
+  `<path d="M20-13L28-9.5L20-6Z" fill="${c.beak}"${edged(c.edge, 1)}/>` +
+  (c.flying
+    ? `<path d="M-8-9C-14-26-4-34 8-30C8-22 4-14 0-9Z" fill="${c.wing}"${edged(c.edge, 1.4)}/>` +
+      on(c.body, `<circle cx="14" cy="-13" r="1.9" fill="${c.eye}"/>`)
+    : on(
+        c.body,
+        `<path d="M-14 0C-8-8 4-6 8 1C2 7-8 8-14 0Z" fill="${c.wing}"/><circle cx="14" cy="-13" r="1.9" fill="${c.eye}"/>`,
+      )) +
+  `</g>`;
+type Bird = {
+  body: string;
+  wing: string;
+  beak: string;
+  eye: string;
+  edge?: string;
+  flying?: boolean;
+};
+/** Two lovebirds beak to beak around x, with a small heart over them. */
+const lovebirds = (x: number, y: number, s: number, c: Bird, heartColor: string, edge?: string) =>
+  lovebird(x - 29 * s, y, s, c) +
+  lovebird(x + 29 * s, y, s, c, true) +
+  at(x, y - 44 * s, 0.42 * s, heart(heartColor, edge));
+/** A heart run through by an arrow: the shaft passes behind it, through its middle. */
+const piercedHeart = (x: number, y: number, s: number, f: string, shaft: string, edge?: string) => {
+  const angle = -28;
+  const arrow = (from: number, to: number) => {
+    const a = (angle * Math.PI) / 180;
+    return [
+      x + Math.cos(a) * from * s,
+      y + Math.sin(a) * from * s,
+      x + Math.cos(a) * to * s,
+      y + Math.sin(a) * to * s,
+    ];
+  };
+  const [x0, y0, x1, y1] = arrow(-46, 46);
+  return (
+    `<path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}" stroke="${shaft}" stroke-width="${n(2.6 * s)}" stroke-linecap="round"/>` +
+    `<g transform="translate(${n(x0)} ${n(y0)}) rotate(${angle}) scale(${s})"><path d="M0 0L-6-7H-14L-8 0L-14 7H-6Z" fill="${shaft}"/><path d="M8 0L2-7H-6L0 0L-6 7H2Z" fill="${shaft}"/></g>` +
+    at(x, y - 12 * s, s, heart(f, edge)) +
+    `<g transform="translate(${n(x1)} ${n(y1)}) rotate(${angle}) scale(${s})"><path d="M10 0L-2-6V6Z" fill="${shaft}"/></g>`
+  );
+};
+const holly = (leaf: string, berry: string) =>
+  [-1, 1]
+    .map(
+      (side) =>
+        `<path transform="scale(${side} 1) rotate(-14)" d="M2 0Q6-6 10-3Q12-9 16-5Q20-9 22-3Q28-3 29 1Q23 4 22 7Q20 11 16 7Q12 11 10 5Q6 7 2 0Z" fill="${leaf}"/>`,
+    )
+    .join("") +
+  `<circle cx="-3.6" cy="3" r="3.6" fill="${berry}"/><circle cx="3.6" cy="3" r="3.6" fill="${berry}"/><circle cx="0" cy="-2.6" r="3.6" fill="${berry}"/>`;
+const bauble = (f: string, cap: string, shine: string) =>
+  `<circle r="10" fill="${f}"/><rect x="-3.5" y="-13.5" width="7" height="4.5" rx="1" fill="${cap}"/>` +
+  on(
+    f,
+    `<path d="M-6.5-2.5Q-5.5-7-1.5-7.5" stroke="${shine}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  );
+/** A turkey facing out, its tail fanned behind it. */
+const turkey = (outer: string[], inner: string[], body: string, head: string, edge: string) =>
+  [-75, -50, -25, 0, 25, 50, 75]
+    .map(
+      (r, i) =>
+        `<g transform="rotate(${r})"><ellipse cx="0" cy="-26" rx="8.5" ry="20" fill="${outer[i % outer.length]}"/>` +
+        on(
+          outer[i % outer.length],
+          `<ellipse cx="0" cy="-20" rx="5" ry="12" fill="${inner[i % inner.length]}"/>`,
+        ) +
+        `</g>`,
+    )
+    .join("") +
+  `<ellipse cx="0" cy="8" rx="15" ry="16" fill="${body}"${edged(edge, 1.4)}/>` +
+  on(
+    body,
+    `<circle cx="0" cy="-10" r="8.5" fill="${head}"/>` +
+      on(
+        head,
+        `<circle cx="-3.2" cy="-12" r="1.7" fill="#2A1A0E"/><circle cx="3.2" cy="-12" r="1.7" fill="#2A1A0E"/><path d="M-3-8.6H3L0-4Z" fill="#D9701A"/><path d="M1.6-6.4C4-6 4.4-2 2.4 0C1-1.6 0.6-4 1.6-6.4Z" fill="#C8303A"/>`,
+      ),
+  ) +
+  `<path d="M-5 23V29M-5 29L-9 32M-5 29L-1 32M5 23V29M5 29L1 32M5 29L9 32" stroke="${edge}" stroke-width="2" stroke-linecap="round"/>`;
+const ghost = (f: string, face: string) =>
+  `<path d="M-18 20V-6C-18-18-10-26 0-26C10-26 18-18 18-6V20L12 14L6 20L0 14L-6 20L-12 14Z" fill="${f}"/>` +
+  on(
+    f,
+    `<ellipse cx="-6.5" cy="-8" rx="2.8" ry="4" fill="${face}"/><ellipse cx="6.5" cy="-8" rx="2.8" ry="4" fill="${face}"/><ellipse cx="0" cy="3" rx="3.2" ry="4.4" fill="${face}"/>`,
+  );
+const spider = (x: number, top: number, y: number, f: string) =>
+  `<path d="M${x} ${top}V${y - 6}" stroke="${f}" stroke-width="1.3"/>` +
+  `<path d="M${x - 4} ${y - 2}L${x - 11} ${y - 7}M${x - 4} ${y + 1}L${x - 12} ${y}M${x - 4} ${y + 3}L${x - 10} ${y + 8}M${x + 4} ${y - 2}L${x + 11} ${y - 7}M${x + 4} ${y + 1}L${x + 12} ${y}M${x + 4} ${y + 3}L${x + 10} ${y + 8}" stroke="${f}" stroke-width="1.8" stroke-linecap="round"/>` +
+  `<circle cx="${x}" cy="${y + 1}" r="5.4" fill="${f}"/><circle cx="${x}" cy="${y - 5}" r="3.4" fill="${f}"/>`;
+/** A silhouette edged as one shape: its parts over a halo of the edge. */
+const silhouette = (parts: string[], f: string, edge: string) =>
+  either(
+    parts
+      .map(
+        (d) =>
+          `<path d="${d}" fill="${edge}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>`,
+      )
+      .join("") + parts.map((d) => `<path d="${d}" fill="${f}"/>`).join(""),
+  );
+/** A witch on her broom, flying right. */
+const WITCH = [
+  "M-34 7L30-3L30-0.6L-34 9.4Z",
+  "M-33 8L-50-1L-53 8L-50 17Z",
+  "M0 5L6-18L14-18L19 3Z",
+  "M7-18C-6-16-16-8-26-1L-4 4Z",
+  "M5.5-22A4.5 4.5 0 1 0 14.5-22A4.5 4.5 0 1 0 5.5-22Z",
+  "M13.6-23L18.4-21L13.6-19.6Z",
+  "M0-25L21-27.6L21-25.4L0-22.8Z",
+  "M5-25L11-38L18-41L14-35.6L16-26Z",
+  "M14 2L22 10L27 9L25 12.6L18 11.6L11 4Z",
+];
 const goose = (x: number, y: number, f: string) =>
   `<path d="M${n(x - 10)} ${n(y + 3)}Q${n(x - 5)} ${n(y - 4)} ${x} ${y}Q${n(x + 5)} ${n(y - 4)} ${n(x + 10)} ${n(y + 3)}" stroke="${f}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -244,11 +363,17 @@ const HOME_ART: Record<HolidayArt, () => string> = {
       [292, 182, 0, CREAM],
     ]),
   valentines_day: () =>
-    at(318, 214, 1.7, heart("#FFC2D6")) +
-    at(266, 282, 0.95, heart(CREAM), -12) +
-    at(358, 290, 0.8, heart("#FFD6E4"), 14) +
-    `<path d="M256 252L376 190" stroke="${GOLD}" stroke-width="3.2" stroke-linecap="round"/><path d="M380 188L364 186L372 200Z" fill="${GOLD}"/>` +
-    `<path d="M256 252L262 242M256 252L267 256M263 248L269 238M263 248L274 252" stroke="${GOLD}" stroke-width="2.6" stroke-linecap="round"/>`,
+    piercedHeart(310, 196, 1.4, "#FFC2D6", GOLD) +
+    `<path d="M234 324Q300 306 386 318" stroke="#F0D2AE" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    lovebirds(
+      312,
+      300,
+      1,
+      { body: CREAM, wing: "#E8608A", beak: GOLD, eye: "#3A1426" },
+      "#FFD6E4",
+    ) +
+    star4(372, 252, 4.4, CREAM) +
+    star4(248, 260, 3.6, CREAM),
   st_patricks_day: () =>
     at(318, 214, 1.55, shamrock("#C8F0D4")) +
     at(262, 284, 0.9, shamrock("#8EE0A8"), -16) +
@@ -291,16 +416,30 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     at(360, 292, 0.85, maple("#FFC8A0", "#8E3414"), 50) +
     at(298, 314, 0.6, oak("#F2D07A", "#946414"), -20),
   halloween: () =>
-    fullMoon(332, 206, 32, "#FFE6B0", "#C8964E") +
-    at(260, 230, 1.15, bat("#FFE6B0")) +
-    at(374, 262, 0.7, bat("#FFE6B0"), 10) +
-    at(300, 292, 1.05, jackOLantern("#FF9A3C", "#9FD87A", "#4A2008")),
+    fullMoon(344, 192, 26, "#FFE6B0", "#C8964E") +
+    at(290, 172, 0.8, bat("#FFE6B0"), -10) +
+    at(370, 244, 0.6, bat("#FFE6B0"), 12) +
+    spider(244, 140, 196, "#FFE6B0") +
+    at(268, 266, 1, ghost(CREAM, "#2A1440"), -8) +
+    glow(334, 300, 34, "#FFB84A", 0.3) +
+    at(334, 300, 1.05, jackOLantern("#FF9A3C", "#9FD87A", "#4A2008")),
   thanksgiving: () =>
-    at(254, 266, 1.15, wheat("#F2C86B"), -18) +
-    at(270, 264, 1.15, wheat("#FFE0A0"), 6) +
-    at(334, 276, 1.45, pumpkin("#FF9A3C", "#B8561A", "#9FD87A")) +
-    at(372, 208, 0.75, oak("#F2B06A", "#8A4A16"), 30) +
-    at(308, 194, 0.62, maple("#FFC36B", "#9A4A16"), -20),
+    at(
+      312,
+      252,
+      1.25,
+      turkey(
+        [GOLD, "#FFB86B", CREAM, "#FF9F7A"],
+        ["#C8452A", "#8A4A1E", "#D9701A", "#7A3A16"],
+        "#6A3416",
+        "#F2D2A8",
+        CREAM,
+      ),
+    ) +
+    at(246, 296, 0.95, wheat("#FFE0A0"), -10) +
+    at(372, 308, 0.62, pumpkin("#FF9A3C", "#B8561A", "#9FD87A")) +
+    at(250, 178, 0.6, maple("#FFC36B", "#9A4A16"), -20) +
+    at(376, 186, 0.55, oak("#F2B06A", "#8A4A16"), 30),
   winter: () =>
     at(318, 214, 1.6, snowflake(CREAM)) +
     at(262, 276, 0.9, snowflake("#CDEBFF")) +
@@ -308,15 +447,22 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     star4(268, 194, 4.4, CREAM),
   christmas_eve: () =>
     fullMoon(320, 224, 48, "#FFF3D6", "#D2B880") +
-    on("#FFF3D6", at(338, 232, 0.66, sleigh("#1E2A4A"))) +
+    on("#FFF3D6", at(281, 232, 0.66, sleigh("#1E2A4A", "#D8303A"))) +
     star5(256, 172, 7, GOLD) +
     star4(374, 296, 4.4, CREAM) +
     star4(250, 300, 3.6, CREAM),
   christmas: () =>
-    lights(228, 392, 150, 14, ["#FFD0D6", GOLD, "#E0FFEA", "#D6E6FF"], CREAM, 7) +
-    at(318, 272, 1.35, tree("#8EE0A8", "#E8C9A8", GOLD, ["#C8323A", "#1F5FBF", "#B07E1E"])) +
-    star4(254, 292, 4.4, CREAM) +
-    star4(374, 300, 4.4, CREAM),
+    at(318, 250, 1.3, tree("#8EE0A8", "#E8C9A8", GOLD, ["#C8323A", "#1F5FBF", "#B07E1E"])) +
+    at(266, 318, 0.62, gift("#FFD0D6", "#C8323A", GOLD)) +
+    at(370, 320, 0.55, gift("#D6E6FF", "#1F5FBF", CREAM), 6) +
+    [
+      [250, 176, 0.32],
+      [380, 196, 0.26],
+      [244, 236, 0.22],
+      [386, 262, 0.3],
+    ]
+      .map(([x, y, s]) => at(x, y, s, snowflake(CREAM)))
+      .join(""),
   new_years_eve: () =>
     burst(266, 194, 26, GOLD) +
     burst(366, 206, 18, CREAM, 12) +
@@ -395,19 +541,13 @@ const CALM_ART: Record<HolidayId, () => string> = {
       [330, 458, 30, "#D8303A"],
     ]),
   valentines_day: () =>
-    (
-      [
-        [292, 390, 1.15, "#D8305E"],
-        [334, 408, 0.85, "#E8608A"],
-        [250, 418, 0.72, "#B8204A"],
-      ] as const
-    )
-      .map(
-        ([x, y, s, f]) =>
-          `<path d="M${x} ${n(y + 28 * s)}Q${x + 6} ${n(y + 46)} ${x - 2} ${n(y + 64)}" stroke="${INK}" stroke-width="1.2" fill="none"/>` +
-          at(x, y, s, heart(f, PALE)),
-      )
-      .join(""),
+    lovebirds(
+      264,
+      424,
+      1.2,
+      { body: "#E8406E", wing: "#B8204A", beak: "#F2A23A", eye: "#2A0A17", flying: true },
+      "#D8305E",
+    ) + at(96, 404, 0.7, heart("#E8608A"), -14),
   st_patricks_day: () =>
     pennants(
       0,
@@ -481,32 +621,42 @@ const CALM_ART: Record<HolidayId, () => string> = {
       .map(([x, y, r, f]) => at(x, y, 0.8, maple(f, "#4A200A"), r))
       .join(""),
   halloween: () =>
+    at(118, 412, 1.25, silhouette(WITCH, "#1A0A2E", "#F2A25A"), -8) +
     (
       [
-        [250, 384, 1.1],
-        [304, 404, 0.8],
-        [350, 380, 0.65],
-        [120, 412, 0.7],
+        [262, 384, 1],
+        [312, 410, 0.75],
+        [354, 380, 0.62],
       ] as const
     )
       .map(([x, y, s]) => at(x, y, s, bat("#1A0A2E", "#F2A25A")))
       .join(""),
-  thanksgiving: () =>
-    (
-      [
-        [150, 386],
-        [126, 374],
-        [102, 362],
-        [78, 350],
-        [126, 398],
-        [102, 410],
-        [78, 422],
-      ] as const
-    )
-      .map(([x, y]) => goose(x, y, INK))
-      .join("") +
-    at(220, 440, 0.75, oak("#C8702A", "#4A200A"), -30) +
-    at(330, 456, 0.6, maple("#D8941A", "#4A200A"), 30),
+  thanksgiving: () => {
+    const { point, path } = curve(0, 390, 350, 22);
+    const colors = ["#C8452A", "#D8941A", "#B8602A", "#9A3A1E", "#E08A2E"];
+    return (
+      cordPath(path, CORD) +
+      Array.from({ length: 9 }, (_, i) => {
+        const [x, y] = point((i + 0.5) / 9);
+        const f = colors[i % colors.length];
+        return i % 2
+          ? at(x, y + 14, 0.62, oak(f, "#4A200A"), 180 + (i % 3) * 8 - 8)
+          : at(x, y + 16, 0.6, maple(f, "#4A200A"), 180 + (i % 3) * 10 - 10);
+      }).join("") +
+      (
+        [
+          [250, 434],
+          [233, 425],
+          [216, 416],
+          [199, 407],
+          [233, 443],
+          [216, 452],
+        ] as const
+      )
+        .map(([x, y]) => goose(x, y, INK))
+        .join("")
+    );
+  },
   winter: () =>
     (
       [
@@ -520,10 +670,25 @@ const CALM_ART: Record<HolidayId, () => string> = {
       .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
       .join(""),
   christmas_eve: () =>
-    at(170, 384, 1, sleigh("#1E2A4A"), -8) +
+    at(112, 400, 1, sleigh("#1E2A4A", "#E8303A"), -8) +
     star5(300, 370, 8, "#F2C14A", "#6A4A0A") +
     star5(46, 440, 5, "#F2C14A", "#6A4A0A"),
-  christmas: () => lights(0, 390, 350, 40, ["#E8404A", "#E9A93A", "#2F9A5E", "#4F86D9"], CORD, 11),
+  christmas: () =>
+    lights(0, 195, 348, 20, ["#E8404A", "#E9A93A", "#2F9A5E", "#4F86D9"], CORD, 6) +
+    lights(195, 390, 348, 20, ["#4F86D9", "#E8404A", "#E9A93A", "#2F9A5E"], CORD, 6) +
+    `<path d="M195 356V384" stroke="${INK}" stroke-width="1.2"/>` +
+    at(195, 398, 1.1, bauble("#C8303A", "#C8A040", "#FFFFFF")) +
+    at(195, 350, 0.9, holly("#1F7A3E", "#D8303A")) +
+    (
+      [
+        [70, 420, 0.4],
+        [300, 432, 0.5],
+        [140, 456, 0.32],
+        [352, 404, 0.3],
+      ] as const
+    )
+      .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
+      .join(""),
   new_years_eve: () =>
     burst(262, 392, 42, "#D8941A") +
     burst(118, 428, 28, "#9C6AD8", 12) +
