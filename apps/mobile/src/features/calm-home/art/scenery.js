@@ -1209,7 +1209,7 @@ Object.assign(T, {
     L("M-34 0H30Q40 0 40-10", x.c.trunk, 3.4) +
     R(-32, -12, 62, 6, 3, x.c.coral) +
     L("M-20-7V0M18-7V0", x.c.trunk, 3) +
-    at(-2, -10, 1, man(x, { sit: 1, arms: [[22, -18]] })),
+    at(-2, 5, 1, man(x, { legs: L("M0-19H24", x.c.ink, 5), arms: [[22, -18]] })),
   frog: (x) =>
     E(0, 2, 36, 7, x.c.pine) +
     E(0, -10, 19, 12, x.k("#86BF7D")) +
@@ -1831,11 +1831,13 @@ const SUBJ = {
         195,
         py,
         1.4,
-        at(-84, 0, 1.25, T.tree(x, 0)) +
-          at(84, 0, 1.25, T.tree(x, 2)) +
-          P("M-80-30C-40 8 40 8 80-30C44 2 40 10 0 10C-40 10-44 2-80-30Z", x.c.coral) +
-          L("M-82-30C-40 6 40 6 82-30", x.c.cream, 3) +
-          E(-28, -4, 15, 6, x.c.cream),
+        R(-88.5, -48, 9, 48, 3, x.c.trunk) +
+          R(79.5, -48, 9, 48, 3, x.c.trunk) +
+          at(-84, -44, 1.25, T.tree(x, 0)) +
+          at(84, -44, 1.25, T.tree(x, 2)) +
+          P("M-80-42C-40-22 40-22 80-42C44-28 40-20 0-20C-40-20-44-28-80-42Z", x.c.coral) +
+          L("M-82-42C-40-24 40-24 82-42", x.c.cream, 3) +
+          E(-28, -30, 15, 6, x.c.cream),
       ),
   },
   swing: {
@@ -1914,7 +1916,7 @@ const SUBJ = {
       at(px, py, 1.15, T.bench(x)) +
       at(
         px - 14,
-        py - 18,
+        py - 8,
         1.05,
         man(x, { sit: 1, arms: [[13, -26]] }) + P("M8-34L20-38V-26L8-22Z", x.c.cream),
       ),
@@ -2155,11 +2157,11 @@ const SUBJ = {
     d: (x, px, py, s) =>
       L("M360 644V674M292 644V668", x.c.trunk, 6) +
       R(274, 632, 130, 10, 3, x.c.brown) +
-      at(304, 632, 1, `<g transform="scale(-1 1)">${man(x, { sit: 1, arms: [[14, -28]] })}</g>`) +
-      L(`M292 604L238 570`, x.c.trunk, 2.4) +
-      L(`M238 570Q232 610 228 646`, x.c.ink, 1, 0.7) +
-      E(228, 648, 10, 2, x.c.white, 0.7) +
-      O(228, 646, 2.8, x.c.coral),
+      at(287, 647, 1, `<g transform="scale(-1 1)">${man(x, { sit: 1, arms: [[14, -28]] })}</g>`) +
+      L(`M275 619L221 585`, x.c.trunk, 2.4) +
+      L(`M221 585Q215 620 211 646`, x.c.ink, 1, 0.7) +
+      E(211, 648, 10, 2, x.c.white, 0.7) +
+      O(211, 646, 2.8, x.c.coral),
   },
   ducks: {
     n: "ducks",
@@ -4245,7 +4247,7 @@ for (const [j, l] of Object.entries({
   hammock: ["meadow", "hills", "garden"],
   swing: ["meadow", "hills"],
   sapling: ["meadow", "hills", "garden", "river"],
-  leaves: ["garden", "orchard", "hills", "meadow", "city"],
+  leaves: ["garden", "orchard", "city"],
   cart: ["city", "village", "garden", "meadow", "beach"],
   hikers: ["hills", "woods", "river", "desert", "meadow"],
   fireflies: [
@@ -4807,6 +4809,8 @@ picture = function (type, season, time, v, bare) {
 };
 TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
+// a heron wades at the edge; the mountain lake is deep from its near shore
+SUBJ.heron.in = ["pond", "falls"];
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];

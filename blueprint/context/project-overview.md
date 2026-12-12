@@ -545,7 +545,12 @@ one it names.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
   owner, 2026-12-10): a large sentence ending in their name in
   the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
-  "Next shift" pill. The pill opens that shift's card under the sentence, then
+  one-line pill naming the next shift's day and time. Its label is dealt like
+  the picture, the next each time Home opens, from a set for how far off the
+  shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
+  up", "Up next", "Next on your schedule". No label says "back" (owner,
+  2026-12-11). "See you tomorrow" leaves only the time; arriving late it reads
+  "Your shift" (owner, 2026-12-11, option A, one line). The pill opens that shift's card under the sentence, then
   the week's hours, arrows and days, over the same picture; a down arrow or
   the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
