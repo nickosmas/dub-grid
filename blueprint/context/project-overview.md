@@ -314,7 +314,7 @@ one it names.
   after dark, blowing leaves and geese on Thanksgiving,
   crows on Halloween and a witch among bats after dark, shamrock kites on
   St. Patrick's, Easter balloons, lovebirds on Valentine's, a plane towing a
-  banner of stars on New Year's Day and a shooting star after dark, confetti
+  banner of stars on New Year's Day and fireworks after dark, confetti
   drifting on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
   leaves out its own plane or walk so the two never collide. It never sits

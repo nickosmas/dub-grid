@@ -1269,10 +1269,9 @@ function edgedForAnySky(svg: string): string {
 const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
   new_years_day: (night) =>
     night
-      ? `<path d="M110 362L232 410" stroke="#FFF6E0" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/><path d="M160 382L232 410" stroke="#FFF6E0" stroke-width="2.4" stroke-linecap="round"/>` +
-        star5(236, 412, 9, "#FFF6E0", INK) +
-        star4(320, 380, 4, "#F2C14A") +
-        star4(70, 440, 3.4, "#F2C14A")
+      ? firework(96, 396, 38, "#FFC24A", "#FFF6E0") +
+        firework(216, 398, 26, "#7FE0C0", "#FFFFFF", 16) +
+        firework(150, 452, 16, "#FF9AB4", "#FFF6E0", 14)
       : `<path d="M222 391H254" stroke="${INK}" stroke-width="1.2"/>` +
         `<path d="M86 380H222V402H86L98 391Z" fill="#F2C14A" stroke="${INK}" stroke-width="1.2"/>` +
         [112, 140, 168, 196]
