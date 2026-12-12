@@ -1,10 +1,3 @@
-/** The greeting's first line for the hour of the day (0 to 23), in the organization's time zone. */
-export function getHomeGreeting(hour: number): string {
-  if (hour < 12) return "Good morning,";
-  if (hour < 18) return "Good afternoon,";
-  return "Good evening,";
-}
-
 /** Today above the greeting: "Monday, Nov 30", or "Monday, November 30" with the long month. */
 export function formatHomeDateLine(isoDate: string, month: "short" | "long" = "short"): string {
   const [year, monthNumber, day] = isoDate.split("-").map(Number);

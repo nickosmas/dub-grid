@@ -50,6 +50,7 @@ import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
+import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
 import { PageWash } from "../../../shared/components/PageWash";
@@ -1087,8 +1088,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     todayDate,
     currentTime: currentTimeValue,
   });
+  const homeGreeting = useHomeGreeting({
+    todayDate,
+    hour: Number(currentTimeValue.slice(0, 2)),
+    timeZone,
+  });
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
     now,
     timeZone,
     todayDate,
@@ -2029,7 +2036,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           bootstrapQuery.data?.linkedEmployee?.firstName ||
           null
         }
-        hour={Number(getCurrentTimeValue(now, timeZone).slice(0, 2))}
+        greeting={homeGreeting.greeting}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
@@ -2111,9 +2118,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround isOpen={isCalmOpen} sky={calmSky} />
+          <CalmHomeGround accent={calm.accent} isOpen={isCalmOpen} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash height={viewportHeight} />
+          <HomeGlassWash
+            height={viewportHeight}
+            art={homeGreeting.art}
+            look={homeGreeting.look}
+            night={homeGreeting.night}
+            pick={homeGreeting.drawing}
+          />
         ) : (
           pageWash
         )
@@ -2146,7 +2159,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider height={calm ? calmInkHeight(calmSky) : viewportHeight}>
+    <WashInkProvider
+      height={calm ? calmInkHeight(calmSky) : viewportHeight}
+      look={calm || !homeGlass ? null : homeGreeting.look}
+    >
       {listScreenBody}
     </WashInkProvider>
   ) : (
@@ -2220,12 +2236,23 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         {sideColumnBar}
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
-            background={homeMonthView ? undefined : <HomeGlassWash height={viewportHeight} />}
+            background={
+              homeMonthView ? undefined : (
+                <HomeGlassWash
+                  height={viewportHeight}
+                  art={homeGreeting.art}
+                  look={homeGreeting.look}
+                  night={homeGreeting.night}
+                  pick={homeGreeting.drawing}
+                />
+              )
+            }
+            look={homeGreeting.look}
             greeting={
               homeMonthView ? undefined : (
                 <HomeGlassGreeting
                   firstName={homeFirstName}
-                  hour={Number(currentTimeValue.slice(0, 2))}
+                  greeting={homeGreeting.greeting}
                   oneLine
                   todayDate={todayDate}
                 />
