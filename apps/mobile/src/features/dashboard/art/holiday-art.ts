@@ -41,14 +41,40 @@ const star5 = (x: number, y: number, r: number, f: string, edge?: string) => {
   });
   return `<path d="M${pts.join("L")}Z" fill="${f}"${edged(edge, 1.2)}/>`;
 };
-const burst = (x: number, y: number, r: number, f: string, rays = 14) =>
-  glow(x, y, r * 0.55, f, 0.18) +
-  Array.from({ length: rays }, (_, i) => {
-    const a = (i / rays) * Math.PI * 2;
+/**
+ * A firework as it bursts: streaks thrown out from the middle, bending under
+ * their own weight, each ending in a spark, with an inner ring and the trail
+ * it rose on. Drawn only after dark.
+ */
+const firework = (x: number, y: number, r: number, streak: string, spark: string, rays = 18) => {
+  const streaks = Array.from({ length: rays }, (_, i) => {
+    const a = (i / rays) * Math.PI * 2 + (i % 2 ? 0.09 : 0);
     const c = Math.cos(a);
-    const s = Math.sin(a);
-    return `<path d="M${n(x + c * r * 0.3)} ${n(y + s * r * 0.3)}L${n(x + c * r)} ${n(y + s * r)}" stroke="${f}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${n(x + c * r * 1.14)}" cy="${n(y + s * r * 1.14)}" r="2" fill="${f}"/>`;
+    const sn = Math.sin(a);
+    const len = r * (i % 3 === 0 ? 1 : 0.86);
+    const droop = r * 0.16;
+    const ex = x + c * len;
+    const ey = y + sn * len + droop;
+    return (
+      `<path d="M${n(x + c * r * 0.18)} ${n(y + sn * r * 0.18)}Q${n(x + c * len * 0.62)} ${n(y + sn * len * 0.62)} ${n(ex)} ${n(ey)}" stroke="${streak}" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="${n(ex)}" cy="${n(ey)}" r="2.1" fill="${spark}"/>` +
+      `<circle cx="${n(ex + c * r * 0.06)}" cy="${n(ey + r * 0.13)}" r="1.1" fill="${streak}"/>`
+    );
   }).join("");
+  const ring = Array.from({ length: Math.round(rays / 2) }, (_, i) => {
+    const a = (i / Math.round(rays / 2)) * Math.PI * 2 + 0.2;
+    return `<circle cx="${n(x + Math.cos(a) * r * 0.42)}" cy="${n(y + Math.sin(a) * r * 0.42 + r * 0.04)}" r="1.4" fill="${spark}"/>`;
+  }).join("");
+  return (
+    `<g data-firework="1" data-either="1">` +
+    glow(x, y, r * 0.7, streak, 0.16) +
+    `<path d="M${n(x - r * 0.12)} ${n(y + r * 2)}Q${n(x - r * 0.02)} ${n(y + r * 1.1)} ${n(x)} ${n(y + r * 0.3)}" stroke="${streak}" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-dasharray="2 4"/>` +
+    streaks +
+    ring +
+    `<circle cx="${n(x)}" cy="${n(y)}" r="2.6" fill="${spark}"/>` +
+    `</g>`
+  );
+};
 
 const heart = (f: string, edge?: string) =>
   `<path d="M0 7C-4-3-17-3-17 8C-17 16-7 22 0 28C7 22 17 16 17 8C17-3 4-3 0 7Z" fill="${f}"${edged(edge, 1.4)}/>`;
@@ -112,6 +138,10 @@ const pumpkin = (body: string, rib: string, stem: string) =>
     `<path d="M-6-15Q-10 0-6 15M6-15Q10 0 6 15" stroke="${rib}" stroke-width="1.8" fill="none"/>`,
   ) +
   `<path d="M0-17C0-22 2-25 5-27" stroke="${stem}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+const stocking = (sock: string, cuff: string, edge?: string, heel = cuff) =>
+  `<path d="M-8-12H8V6C8 10 11 12 15 14C22 17 20 28 11 28H-1C-8 28-11 22-8 16Z" fill="${sock}"${edged(edge, 1.6)}/>` +
+  on(sock, `<path d="M8 18C13 18 16 22 16 26L12 28C12 24 10 21 7 21Z" fill="${heel}"/>`) +
+  `<rect x="-11" y="-20" width="22" height="9" rx="3" fill="${cuff}"/>`;
 const jackOLantern = (body: string, stem: string, face: string) =>
   `<ellipse cx="-11" cy="0" rx="13" ry="17" fill="${body}"/><ellipse cx="11" cy="0" rx="13" ry="17" fill="${body}"/><ellipse cx="0" cy="0" rx="13" ry="18" fill="${body}"/>` +
   on(
@@ -221,7 +251,6 @@ const streamer = (x: number, y: number, f: string) =>
   `<path d="M${x} ${y}C${x + 14} ${y + 8} ${x - 8} ${y + 20} ${x + 6} ${y + 30}S${x - 4} ${y + 50} ${x + 10} ${y + 60}" stroke="${f}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
 const butterfly = (wing: string, body: string) =>
   `<path d="M0 0C-6-12-20-14-18-2C-16 6-6 4 0 0C-4 8-14 16-6 18C0 18 0 8 0 0ZM0 0C6-12 20-14 18-2C16 6 6 4 0 0C4 8 14 16 6 18C0 18 0 8 0 0Z" fill="${wing}" stroke="${body}" stroke-width="1.2"/><path d="M0-7V9" stroke="${body}" stroke-width="2.4" stroke-linecap="round"/>`;
-/** A lovebird perched facing right; `mirror` turns it to face left. */
 /** A lovebird perched facing right, its feet at y 17; `mirror` turns it to face left. */
 const lovebird = (x: number, y: number, s: number, c: Bird, mirror = false) =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${mirror ? -s : s} ${s})">` +
@@ -364,20 +393,19 @@ const WITCH = [
   "M5-25L11-38L18-41L14-35.6L16-26Z",
   "M14 2L22 10L27 9L25 12.6L18 11.6L11 4Z",
 ];
-/** A rainbow's bands, outside in, arcing over (x, y). */
-const rainbow = (x: number, y: number, r: number, bands: string[], width: number) =>
-  bands
-    .map((c, i) => {
-      const radius = r - i * width;
-      return `<path d="M${n(x - radius)} ${y}A${n(radius)} ${n(radius)} 0 0 1 ${n(x + radius)} ${y}" stroke="${c}" stroke-width="${width}" fill="none"/>`;
-    })
-    .join("");
+const leprechaunHat = (felt: string, band: string, buckle: string) =>
+  `<ellipse cx="0" cy="14" rx="30" ry="6" fill="${felt}"/><path d="M-18 13L-15-20C-6-23 6-23 15-20L18 13Z" fill="${felt}"/>` +
+  on(felt, `<rect x="-17" y="2" width="34" height="8" fill="${band}"/>`) +
+  on(
+    band,
+    `<rect x="-5" y="1" width="10" height="10" rx="1.4" fill="none" stroke="${buckle}" stroke-width="2.4"/>`,
+  );
+const coin = (x: number, y: number, gold: string, edge: string) =>
+  `<circle cx="${x}" cy="${y}" r="5" fill="${gold}"${edged(edge, 1.2)}/>`;
 const potOfGold = (pot: string, gold: string, edge: string) =>
   `<path d="M-10-12C-6-20 6-20 10-12Z" fill="${gold}"/><circle cx="-8" cy="-14" r="4" fill="${gold}"/><circle cx="7" cy="-15" r="4" fill="${gold}"/><circle cx="0" cy="-18" r="4" fill="${gold}"/>` +
   `<path d="M-15-10H15L13 8C12 14 7 17 0 17C-7 17-12 14-13 8Z" fill="${pot}"${edged(edge, 1.4)}/>` +
   `<rect x="-17" y="-13" width="34" height="5" rx="2.5" fill="${pot}"${edged(edge, 1.4)}/>`;
-const cloudPuff = (f: string) =>
-  `<path d="M-20 8C-26 8-26-2-18-2C-18-10-6-12-2-6C2-12 14-10 14-2C22-4 24 8 16 8Z" fill="${f}"/>`;
 const bunny = (f: string, inner: string, eye: string) =>
   `<ellipse transform="rotate(-12 -6 -30)" cx="-6" cy="-30" rx="5" ry="14" fill="${f}"/><ellipse transform="rotate(12 6 -30)" cx="6" cy="-30" rx="5" ry="14" fill="${f}"/>` +
   `<ellipse cx="0" cy="14" rx="16" ry="17" fill="${f}"/><circle cx="0" cy="-10" r="12" fill="${f}"/><circle cx="15" cy="22" r="5" fill="${f}"/>` +
@@ -395,29 +423,47 @@ const beachBall = (base: string, a: string, b: string) =>
     base,
     `<path d="M0-14C-8-8-8 8 0 14C-14 12-16-10 0-14Z" fill="${a}"/><path d="M0-14C8-8 8 8 0 14C14 12 16-10 0-14Z" fill="${b}"/>`,
   );
-const flag = (white: string, red: string, blue: string, star: string, pole: string) =>
-  `<path d="M0 0V64" stroke="${pole}" stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="-2" r="2.6" fill="${pole}"/>` +
-  `<path d="M2 2C14-2 26 6 44 2V30C26 34 14 26 2 30Z" fill="${white}"/>` +
-  on(
-    white,
-    [6, 14, 22]
-      .map(
-        (y) =>
-          `<path d="M2 ${y}C14 ${y - 4} 26 ${y + 4} 44 ${y}V${y + 4}C26 ${y + 8} 14 ${y} 2 ${y + 4}Z" fill="${red}"/>`,
-      )
-      .join("") + `<path d="M2 2C8 0 14 1 20 3V17C14 15 8 14 2 16Z" fill="${blue}"/>`,
-  ) +
-  on(
-    blue,
-    [
-      [6, 6],
-      [12, 7],
-      [9, 11],
-      [16, 11],
-    ]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${star}"/>`)
-      .join(""),
+/**
+ * The Stars and Stripes on a pole, waving from it: thirteen stripes, red at
+ * top and bottom, and the blue canton over the top seven, with its stars.
+ */
+const flag = (white: string, red: string, blue: string, star: string, pole: string) => {
+  const W = 60;
+  const H = 32;
+  const stripe = H / 13;
+  const wave = (x: number) => 2.8 * Math.sin((x / W) * Math.PI * 2.2 - 0.5) * (0.35 + x / W);
+  const band = (v0: number, v1: number, x0: number, x1: number) => {
+    const xs = Array.from({ length: Math.ceil((x1 - x0) / 3) + 1 }, (_, i) =>
+      Math.min(x1, x0 + i * 3),
+    );
+    const top = xs.map((x) => `${n(x)} ${n(v0 + wave(x))}`);
+    const bottom = [...xs].reverse().map((x) => `${n(x)} ${n(v1 + wave(x))}`);
+    return `M${top.join("L")}L${bottom.join("L")}Z`;
+  };
+  const canton = W * 0.4;
+  const stars = [];
+  for (let row = 0; row < 5; row += 1) {
+    for (let col = 0; col < 6 - (row % 2); col += 1) {
+      const x = 2 + 2.2 + col * 3.6 + (row % 2) * 1.8;
+      stars.push(
+        `<circle cx="${n(x)}" cy="${n(2.3 + row * 3.4 + wave(x))}" r="0.8" fill="${star}"/>`,
+      );
+    }
+  }
+  return (
+    `<path d="M0-2V92" stroke="${pole}" stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="-5" r="3.2" fill="${pole}"/>` +
+    `<path d="${band(0, H, 2, 2 + W)}" fill="${white}"/>` +
+    on(
+      white,
+      Array.from(
+        { length: 7 },
+        (_, k) =>
+          `<path d="${band(2 * k * stripe, (2 * k + 1) * stripe, 2, 2 + W)}" fill="${red}"/>`,
+      ).join("") + `<path d="${band(0, 7 * stripe, 2, 2 + canton)}" fill="${blue}"/>`,
+    ) +
+    on(blue, stars.join(""))
   );
+};
 const snowman = (
   snow: string,
   scarf: string,
@@ -448,7 +494,7 @@ const CREAM = "#FFF6E0";
 const GOLD = "#FFD36E";
 
 /** Home: the drawing beside the greeting, over the holiday's own colors. */
-const HOME_ART: Record<HolidayArt, () => string> = {
+const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
   new_years_day: () =>
     streamer(246, 148, "#FFB4C4") +
     streamer(372, 144, GOLD) +
@@ -487,11 +533,13 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     star4(252, 178, 4.4, CREAM) +
     star4(378, 252, 3.6, CREAM),
   st_patricks_day: () =>
-    rainbow(312, 318, 64, ["#FFB4B4", "#FFD9A0", "#FFF3A6", "#C8F0D4", "#B8D8FF", "#D8C4FF"], 5) +
-    at(250, 318, 0.85, cloudPuff(CREAM)) +
-    at(368, 316, 0.9, potOfGold("#2E2A26", GOLD, CREAM)) +
-    at(272, 190, 1.05, shamrock("#C8F0D4"), -10) +
-    at(348, 180, 0.6, shamrock(CREAM), 14),
+    at(292, 204, 1.25, leprechaunHat("#C8F0D4", "#1F5A34", GOLD), -10) +
+    at(350, 296, 1.05, potOfGold("#2E2A26", GOLD, CREAM)) +
+    coin(320, 316, GOLD, "#2E2A26") +
+    coin(308, 324, GOLD, "#2E2A26") +
+    coin(324, 327, GOLD, "#2E2A26") +
+    at(250, 270, 0.85, shamrock(CREAM), -16) +
+    at(372, 186, 0.7, shamrock("#C8F0D4"), 14),
   spring: () =>
     `<path d="M388 166C350 186 318 196 280 226C262 240 250 262 244 292" stroke="#E8C9A8" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M318 196C324 214 320 230 310 244" stroke="#E8C9A8" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
     at(346, 184, 1.25, blossom("#FFD3E6", "#C9861E")) +
@@ -505,23 +553,40 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     at(326, 300, 0.8, egg("#BFE7FF", "#7A52C0", "#D0558E"), -12) +
     at(374, 296, 0.55, tulip("#FFD6E8", "#C8F5D6")) +
     at(236, 316, 0.42, tulip(GOLD, "#C8F5D6")),
-  summer: () =>
-    glow(318, 226, 52, GOLD, 0.2) +
-    `<circle cx="318" cy="226" r="32" fill="${GOLD}"/>` +
-    Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * Math.PI * 2;
-      const r = i % 2 ? 52 : 58;
-      return `<path d="M${n(318 + Math.cos(a) * 42)} ${n(226 + Math.sin(a) * 42)}L${n(318 + Math.cos(a) * r)} ${n(226 + Math.sin(a) * r)}" stroke="${GOLD}" stroke-width="3.4" stroke-linecap="round"/>`;
-    }).join("") +
-    on(GOLD, at(318, 226, 1, shades("#5A3208"))) +
-    at(254, 306, 1, beachBall(CREAM, "#FF8A6A", "#6EC6F0"), -20),
-  independence_day: () =>
-    burst(330, 200, 30, CREAM) +
-    burst(260, 190, 18, "#FF8A94", 12) +
-    burst(364, 280, 18, "#A8CBFF", 12) +
-    at(250, 266, 1.05, flag(CREAM, "#E8404A", "#3A5FCB", "#FFFFFF", "#E8C9A8")) +
-    star5(306, 268, 6, "#FF8A94") +
-    star5(318, 304, 5, CREAM),
+  summer: (night) =>
+    night
+      ? fullMoon(318, 214, 28, "#FFF3D6", "#D2B880") +
+        star4(258, 176, 5, CREAM) +
+        star4(376, 288, 4, CREAM) +
+        [
+          [262, 262],
+          [290, 296],
+          [354, 276],
+          [372, 236],
+        ]
+          .map(
+            ([x, y]) =>
+              glow(x, y, 7, GOLD, 0.35) + `<circle cx="${x}" cy="${y}" r="2.4" fill="${GOLD}"/>`,
+          )
+          .join("")
+      : glow(318, 226, 52, GOLD, 0.2) +
+        `<circle cx="318" cy="226" r="32" fill="${GOLD}"/>` +
+        Array.from({ length: 12 }, (_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          const r = i % 2 ? 52 : 58;
+          return `<path d="M${n(318 + Math.cos(a) * 42)} ${n(226 + Math.sin(a) * 42)}L${n(318 + Math.cos(a) * r)} ${n(226 + Math.sin(a) * r)}" stroke="${GOLD}" stroke-width="3.4" stroke-linecap="round"/>`;
+        }).join("") +
+        on(GOLD, at(318, 226, 1, shades("#5A3208"))) +
+        at(254, 306, 1, beachBall(CREAM, "#FF8A6A", "#6EC6F0"), -20),
+  independence_day: (night) =>
+    night
+      ? firework(326, 196, 34, "#FF8A94", CREAM) +
+        firework(370, 262, 18, "#A8CBFF", CREAM, 14) +
+        at(246, 234, 0.95, flag(CREAM, "#E8404A", "#3A5FCB", "#FFFFFF", "#E8C9A8"))
+      : at(268, 186, 1.4, flag(CREAM, "#E8404A", "#3A5FCB", "#FFFFFF", "#E8C9A8")) +
+        star5(256, 314, 6, "#FF8A94") +
+        star5(372, 300, 5, CREAM) +
+        star5(366, 172, 5, "#A8CBFF"),
   labor_day: () =>
     pennants(230, 392, 150, 22, ["#FFC8CE", CREAM, "#D6E6FF", "#FFC8CE", CREAM, "#D6E6FF"], CREAM) +
     `<g transform="translate(318 262) rotate(-40)"><rect x="-4" y="-34" width="8" height="58" rx="3" fill="#F0D2AE"/><rect x="-16" y="-46" width="32" height="14" rx="3" fill="${CREAM}"/></g>` +
@@ -531,12 +596,15 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     at(264, 272, 1.0, maple("#FFD37A", "#A05A16"), -30) +
     at(360, 292, 0.85, maple("#FFC8A0", "#8E3414"), 50) +
     at(298, 314, 0.6, oak("#F2D07A", "#946414"), -20),
-  halloween: () =>
-    fullMoon(344, 192, 26, "#FFE6B0", "#C8964E") +
-    at(290, 172, 0.8, bat("#FFE6B0"), -10) +
-    at(370, 244, 0.6, bat("#FFE6B0"), 12) +
+  halloween: (night) =>
+    (night
+      ? fullMoon(344, 192, 26, "#FFE6B0", "#C8964E") +
+        at(290, 172, 0.8, bat("#FFE6B0"), -10) +
+        at(370, 244, 0.6, bat("#FFE6B0"), 12) +
+        at(268, 266, 1, ghost(CREAM, "#2A1440"), -8)
+      : at(276, 292, 0.9, pumpkin("#FFB86B", "#C8641E", "#9FD87A"), -6) +
+        at(372, 286, 0.7, pumpkin("#FFD39A", "#C8841E", "#9FD87A"), 8)) +
     spider(244, 140, 196, "#FFE6B0") +
-    at(268, 266, 1, ghost(CREAM, "#2A1440"), -8) +
     glow(334, 300, 34, "#FFB84A", 0.3) +
     at(334, 300, 1.05, jackOLantern("#FF9A3C", "#9FD87A", "#4A2008")),
   thanksgiving: () =>
@@ -562,12 +630,17 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     at(252, 194, 0.6, snowflake("#CDEBFF")) +
     at(370, 296, 0.6, snowflake(CREAM)) +
     star4(380, 248, 4, CREAM),
-  christmas_eve: () =>
-    fullMoon(320, 224, 48, "#FFF3D6", "#D2B880") +
-    on("#FFF3D6", at(281, 232, 0.66, sleigh("#1E2A4A", "#D8303A"))) +
-    star5(256, 172, 7, GOLD) +
-    star4(374, 296, 4.4, CREAM) +
-    star4(250, 300, 3.6, CREAM),
+  christmas_eve: (night) =>
+    night
+      ? fullMoon(320, 224, 48, "#FFF3D6", "#D2B880") +
+        on("#FFF3D6", at(281, 232, 0.66, sleigh("#1E2A4A", "#D8303A"))) +
+        star5(256, 172, 7, GOLD) +
+        star4(374, 296, 4.4, CREAM) +
+        star4(250, 300, 3.6, CREAM)
+      : `<path d="M232 190Q310 222 388 190" stroke="#8EE0A8" stroke-width="6" fill="none" stroke-linecap="round"/>` +
+        at(272, 236, 1.5, stocking("#E8404A", CREAM, CREAM), -4) +
+        at(342, 240, 1.35, stocking("#C8F0D4", CREAM, undefined, "#2F8A4E"), 5) +
+        star5(256, 312, 6, GOLD),
   christmas: () =>
     at(318, 250, 1.3, tree("#8EE0A8", "#E8C9A8", GOLD, ["#C8323A", "#1F5FBF", "#B07E1E"])) +
     at(266, 318, 0.62, gift("#FFD0D6", "#C8323A", GOLD)) +
@@ -580,9 +653,10 @@ const HOME_ART: Record<HolidayArt, () => string> = {
     ]
       .map(([x, y, s]) => at(x, y, s, snowflake(CREAM)))
       .join(""),
-  new_years_eve: () =>
-    burst(266, 194, 26, GOLD) +
-    burst(366, 206, 18, CREAM, 12) +
+  new_years_eve: (night) =>
+    (night
+      ? firework(266, 190, 28, GOLD, CREAM) + firework(366, 204, 18, "#FFB4C4", CREAM, 14)
+      : streamer(244, 150, GOLD) + streamer(370, 152, "#FFB4C4") + star4(270, 210, 6, GOLD)) +
     at(300, 288, 1.25, flute(CREAM, "#E8B23A"), -14) +
     at(334, 288, 1.25, flute(CREAM, "#E8B23A"), 14) +
     `<circle cx="316" cy="238" r="2.8" fill="${CREAM}"/><circle cx="322" cy="226" r="2.2" fill="${CREAM}"/><circle cx="312" cy="216" r="1.8" fill="${CREAM}"/>` +
@@ -644,7 +718,7 @@ function edgedForAnySky(svg: string): string {
   });
 }
 
-const CALM_ART: Record<HolidayId, () => string> = {
+const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
   new_years_day: () =>
     confetti([
       [60, 372, 20, "#D8303A"],
@@ -716,10 +790,20 @@ const CALM_ART: Record<HolidayId, () => string> = {
     )
       .map(([x, y, s, f]) => at(x, y, s, butterfly(f, INK)))
       .join(""),
-  independence_day: () =>
-    burst(272, 392, 40, "#D8303A") +
-    burst(120, 422, 30, "#2F5FC0", 12) +
-    burst(340, 448, 20, "#D8303A", 12),
+  independence_day: (night) =>
+    night
+      ? firework(272, 388, 40, "#FF6B76", "#FFF6E0") +
+        firework(116, 416, 30, "#8FB8FF", "#FFFFFF", 16) +
+        firework(344, 446, 20, "#FF6B76", "#FFF6E0", 14)
+      : pennants(
+          0,
+          390,
+          372,
+          30,
+          ["#D8303A", PALE, "#2F5FC0", "#D8303A", PALE, "#2F5FC0", "#D8303A"],
+          CORD,
+          (i) => (i % 3 === 2 ? star5(0, 0, 12, PALE) : ""),
+        ),
   labor_day: () =>
     pennants(
       0,
@@ -742,17 +826,26 @@ const CALM_ART: Record<HolidayId, () => string> = {
     )
       .map(([x, y, r, f]) => at(x, y, 0.8, maple(f, "#4A200A"), r))
       .join(""),
-  halloween: () =>
-    at(118, 412, 1.25, silhouette(WITCH, "#1A0A2E", "#F2A25A"), -8) +
-    (
-      [
-        [262, 384, 1],
-        [312, 410, 0.75],
-        [354, 380, 0.62],
-      ] as const
-    )
-      .map(([x, y, s]) => at(x, y, s, bat("#1A0A2E", "#F2A25A")))
-      .join(""),
+  halloween: (night) =>
+    night
+      ? at(118, 412, 1.25, silhouette(WITCH, "#1A0A2E", "#F2A25A"), -8) +
+        (
+          [
+            [262, 384, 1],
+            [312, 410, 0.75],
+            [354, 380, 0.62],
+          ] as const
+        )
+          .map(([x, y, s]) => at(x, y, s, bat("#1A0A2E", "#F2A25A")))
+          .join("")
+      : pennants(
+          0,
+          390,
+          356,
+          28,
+          ["#E8741A", "#2A1A3A", "#E8741A", "#2A1A3A", "#E8741A", "#2A1A3A", "#E8741A"],
+          CORD,
+        ),
   thanksgiving: () => {
     const { point, path } = curve(0, 390, 350, 22);
     const colors = ["#C8452A", "#D8941A", "#B8602A", "#9A3A1E", "#E08A2E"];
@@ -791,10 +884,25 @@ const CALM_ART: Record<HolidayId, () => string> = {
     )
       .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
       .join(""),
-  christmas_eve: () =>
-    at(112, 400, 1, sleigh("#1E2A4A", "#E8303A"), -8) +
-    star5(300, 370, 8, "#F2C14A", "#6A4A0A") +
-    star5(46, 440, 5, "#F2C14A", "#6A4A0A"),
+  christmas_eve: (night) => {
+    if (night) {
+      return (
+        at(112, 400, 1, sleigh("#1E2A4A", "#E8303A"), -8) +
+        star5(300, 370, 8, "#F2C14A", "#6A4A0A") +
+        star5(46, 440, 5, "#F2C14A", "#6A4A0A")
+      );
+    }
+    const { point, path } = curve(0, 390, 350, 20);
+    return (
+      cordPath(path, CORD) +
+      [0.14, 0.32, 0.5, 0.68, 0.86]
+        .map((t, i) => {
+          const [x, y] = point(t);
+          return at(x, y + 22, 0.9, stocking(i % 2 ? "#2F8A4E" : "#D8303A", PALE), i % 2 ? 4 : -4);
+        })
+        .join("")
+    );
+  },
   christmas: () =>
     lights(0, 195, 348, 20, ["#E8404A", "#E9A93A", "#2F9A5E", "#4F86D9"], CORD, 6) +
     lights(195, 390, 348, 20, ["#4F86D9", "#E8404A", "#E9A93A", "#2F9A5E"], CORD, 6) +
@@ -811,10 +919,14 @@ const CALM_ART: Record<HolidayId, () => string> = {
     )
       .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
       .join(""),
-  new_years_eve: () =>
-    burst(262, 392, 42, "#D8941A") +
-    burst(118, 428, 28, "#9C6AD8", 12) +
-    burst(338, 448, 20, "#D8941A", 12) +
+  new_years_eve: (night) =>
+    (night
+      ? firework(262, 388, 42, "#FFC24A", "#FFF6E0") +
+        firework(116, 422, 28, "#C9A2FF", "#FFFFFF", 16) +
+        firework(340, 446, 20, "#FFC24A", "#FFF6E0", 14)
+      : streamer(40, 352, "#D88A1A") +
+        streamer(170, 356, "#9C6AD8") +
+        streamer(320, 350, "#D88A1A")) +
     star4(196, 372, 6, "#F2C14A") +
     star4(56, 380, 5, "#F2C14A") +
     star4(214, 452, 4.4, "#F2C14A"),
@@ -824,14 +936,17 @@ const CALM_ART: Record<HolidayId, () => string> = {
 const frame = (inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">${inner}</svg>`;
 
-/** Home's drawing for a day, as a whole `<svg>`; null where a day has none. */
-export function homeHolidayArt(art: HolidayArt): string | null {
-  const inner = HOME_ART[art]();
+/**
+ * Home's drawing for a day, as a whole `<svg>`; null where a day has none.
+ * Fireworks show only at `night`.
+ */
+export function homeHolidayArt(art: HolidayArt, night = false): string | null {
+  const inner = HOME_ART[art](night);
   return inner ? frame(inner) : null;
 }
 
 /** A holiday's touch on the calm picture's open sky; null where it has none. */
-export function calmHolidayArt(holiday: HolidayId): string | null {
-  const inner = CALM_ART[holiday]();
+export function calmHolidayArt(holiday: HolidayId, night = false): string | null {
+  const inner = CALM_ART[holiday](night);
   return inner ? frame(edgedForAnySky(inner)) : null;
 }

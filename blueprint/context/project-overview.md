@@ -283,23 +283,29 @@ one it names.
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
   dark, with a drawing of its own beside the type, never under it (Christmas
-  Eve Santa's sleigh across the moon, Rudolph leading; Christmas a trimmed
-  tree with gifts; Valentine's two lovebirds and a heart an arrow runs
-  through; Thanksgiving a turkey; Halloween a ghost, a spider and a
-  jack-o'-lantern under the moon; St. Patrick's a rainbow to a pot of gold;
-  Easter a bunny among eggs; summer a sun in sunglasses; the Fourth a flag
-  under fireworks; winter a snowman; New Year's a clock at midnight); each look
-  reads the caption under the hours at least as well as the blue
-  (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps its
-  card's colors.
+  Eve stockings on a garland, and after dark Santa's sleigh across the moon,
+  Rudolph leading; Christmas a trimmed tree with gifts; Valentine's two
+  lovebirds perched on a branch with heart balloons, and a heart an arrow
+  runs through; Thanksgiving a turkey; Halloween pumpkins and a spider, and
+  after dark a ghost and bats under the moon; St. Patrick's a leprechaun's
+  hat and a pot of gold; Easter a bunny among eggs; summer a sun in
+  sunglasses, a moon with fireflies after dark; the Fourth a waving Stars and
+  Stripes, with fireworks after dark; winter a snowman; New Year's a clock at
+  midnight). Each look reads the caption under the hours at least as well as
+  the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
+  its card's colors.
+- Drawings follow the hour where the organization is (owner, 2026-12-12):
+  fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
+  is down, and nothing shows a rainbow.
 - The calm page says the holiday on a happy or free day ("Enjoy a merry
-  little Christmas, Nico!") with a touch of its own in the picture's open sky (fireworks on
-  the Fourth, lights with holly and a bauble on Christmas, a leaf garland
-  and geese on Thanksgiving, a witch on her broom among bats on Halloween,
-  lovebirds on Valentine's), never over a
-  room's wall,
-  wishes care through it on a sick day ("Take care this Christmas"), and
-  stays as it was for grief, a call-off and every other reading.
+  little Christmas, Nico!") with a touch of its own in the picture's open
+  sky (bunting on the Fourth and fireworks after dark, lights with holly and
+  a bauble on Christmas, stockings on Christmas Eve and Santa's sleigh after
+  dark, a leaf garland and geese on Thanksgiving, bunting on Halloween and a
+  witch among bats after dark, lovebirds on Valentine's), never over a
+  room's wall, wishes care through it on a sick day ("Take care this
+  Christmas"), and stays as it was for grief, a call-off and every other
+  reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
   `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of

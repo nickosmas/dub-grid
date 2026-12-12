@@ -108,8 +108,19 @@ describe("Home's holiday drawings", () => {
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
-  it.each(HOME_ARTS)("%s stands out on its colors, light and dark", (art, look) => {
-    const shapes = shapesOf(homeHolidayArt(art) ?? "");
+  it("shows fireworks only at night", () => {
+    for (const [art] of HOME_ARTS) {
+      expect(homeHolidayArt(art) ?? "", art).not.toContain("data-firework");
+    }
+    for (const art of ["independence_day", "new_years_eve"] as const) {
+      expect(homeHolidayArt(art, true), art).toContain("data-firework");
+    }
+  });
+
+  it.each(
+    HOME_ARTS.flatMap(([art, look]) => [false, true].map((night) => [art, look, night] as const)),
+  )("%s stands out on its colors, light and dark (%s, night %s)", (art, look, night) => {
+    const shapes = shapesOf(homeHolidayArt(art, night) ?? "");
     expect(shapes.length).toBeGreaterThan(3);
     for (const isDark of [false, true]) {
       const wash = homeWash(look, isDark);
@@ -130,11 +141,11 @@ const KINDS: PictureKind[] = ["holiday", "vacation", "off"];
 const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
 
 /** Every sky a happy day off can show on a date, light and deepened for dark. */
-function skiesOn(date: string): string[] {
+function skiesOn(date: string, times: readonly PictureTime[] = TIMES): string[] {
   const season = seasonOf(date);
   const skies = new Set<string>();
   for (const kind of KINDS) {
-    for (const time of TIMES) {
+    for (const time of times) {
       const { of } = picture(kind, season, time, 0);
       for (let deal = 0; deal < of; deal += 1) {
         const { top } = picture(kind, season, time, deal);
@@ -163,5 +174,20 @@ describe("the calm page's holiday touches", () => {
     const shapes = shapesOf(calmHolidayArt(id) ?? "");
     const low = worst(shapes, skiesOn(date));
     expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
+  });
+
+  it.each(CALM_DAYS)("%s at night stands out on every night sky", (id, { date }) => {
+    const shapes = shapesOf(calmHolidayArt(id, true) ?? "");
+    const low = worst(shapes, skiesOn(date, ["night"]));
+    expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
+  });
+
+  it("keeps fireworks, the sleigh and the witch for night", () => {
+    for (const [id] of CALM_DAYS) {
+      expect(calmHolidayArt(id) ?? "", id).not.toContain("data-firework");
+    }
+    for (const id of ["independence_day", "new_years_eve"] as const) {
+      expect(calmHolidayArt(id, true), id).toContain("data-firework");
+    }
   });
 });

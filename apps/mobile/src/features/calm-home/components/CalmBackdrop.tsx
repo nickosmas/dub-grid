@@ -63,10 +63,12 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
 }) {
-  const { art, dark } = sky;
-  // A room's wall has no sky for fireworks or a sleigh.
+  const { art, dark, time } = sky;
+  // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
   const holidayArt =
-    accent && !isPlain && typeof art.top !== "string" ? calmHolidayArt(accent) : null;
+    accent && !isPlain && typeof art.top !== "string"
+      ? calmHolidayArt(accent, time === "night")
+      : null;
   const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
   return (
