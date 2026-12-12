@@ -994,20 +994,18 @@ const campfire = (wood: string, flame: string, core: string) =>
 /** A second drawing for each day, so Home deals one or the other as it opens. */
 const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
   new_years_day: () =>
-    discoBall(318, 226, 40, "#E4E7F2", "#7A80A8", [
-      "#E8406E",
-      "#2F9A6E",
-      "#D88A1A",
-      "#7A52C0",
-      "#3A6AD0",
-    ]) +
-    star4(254, 300, 7, GOLD) +
-    star4(380, 300, 5, CREAM) +
-    star4(260, 178, 4, "#9FE3C8") +
+    ground(300, 320, 40) +
+    at(300, 284, 1.55, partyHat("#FF8A94", CREAM, GOLD), -6) +
+    at(300, 284, 1.55, `<path d="M-14.6 13H14.6L16 18H-16Z" fill="${GOLD}"/>`, -6) +
+    ground(362, 322, 22) +
+    at(360, 312, 1.1, noisemaker(GOLD, "#9FE3C8"), -12) +
+    star4(254, 236, 6, GOLD) +
+    star4(380, 232, 5, CREAM) +
     confetti([
-      [282, 310, 20, "#FFB4C4"],
-      [352, 316, -30, GOLD],
-      [318, 326, 40, "#9FE3C8"],
+      [262, 184, 20, "#FFB4C4"],
+      [356, 176, -30, GOLD],
+      [384, 262, 40, "#9FE3C8"],
+      [244, 290, -15, CREAM],
     ]),
   valentines_day: () =>
     at(314, 252, 1.6, envelope(CREAM, "#E8608A", "#D8305E"), -8) +
