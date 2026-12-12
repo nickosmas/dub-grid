@@ -222,49 +222,77 @@ const streamer = (x: number, y: number, f: string) =>
 const butterfly = (wing: string, body: string) =>
   `<path d="M0 0C-6-12-20-14-18-2C-16 6-6 4 0 0C-4 8-14 16-6 18C0 18 0 8 0 0ZM0 0C6-12 20-14 18-2C16 6 6 4 0 0C4 8 14 16 6 18C0 18 0 8 0 0Z" fill="${wing}" stroke="${body}" stroke-width="1.2"/><path d="M0-7V9" stroke="${body}" stroke-width="2.4" stroke-linecap="round"/>`;
 /** A lovebird perched facing right; `mirror` turns it to face left. */
+/** A lovebird perched facing right, its feet at y 17; `mirror` turns it to face left. */
 const lovebird = (x: number, y: number, s: number, c: Bird, mirror = false) =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${mirror ? -s : s} ${s})">` +
+  `<path d="M-1 11V17M5 10V17" stroke="${c.feet}" stroke-width="1.8" stroke-linecap="round"/>` +
   `<path d="M-26 8L-16 2C-16-6-8-12 0-12C2-18 8-22 14-20C20-18 22-12 20-6C18 4 12 12 0 13C-8 14-14 12-18 8Z" fill="${c.body}"${edged(c.edge, 1.4)}/>` +
   `<path d="M20-13L28-9.5L20-6Z" fill="${c.beak}"${edged(c.edge, 1)}/>` +
-  (c.flying
-    ? `<path d="M-8-9C-14-26-4-34 8-30C8-22 4-14 0-9Z" fill="${c.wing}"${edged(c.edge, 1.4)}/>` +
-      on(c.body, `<circle cx="14" cy="-13" r="1.9" fill="${c.eye}"/>`)
-    : on(
-        c.body,
-        `<path d="M-14 0C-8-8 4-6 8 1C2 7-8 8-14 0Z" fill="${c.wing}"/><circle cx="14" cy="-13" r="1.9" fill="${c.eye}"/>`,
-      )) +
+  on(
+    c.body,
+    `<path d="M-14 0C-8-8 4-6 8 1C2 7-8 8-14 0Z" fill="${c.wing}"/><circle cx="14" cy="-13" r="1.9" fill="${c.eye}"/>`,
+  ) +
   `</g>`;
-type Bird = {
-  body: string;
-  wing: string;
-  beak: string;
-  eye: string;
-  edge?: string;
-  flying?: boolean;
-};
-/** Two lovebirds beak to beak around x, with a small heart over them. */
-const lovebirds = (x: number, y: number, s: number, c: Bird, heartColor: string, edge?: string) =>
-  lovebird(x - 29 * s, y, s, c) +
-  lovebird(x + 29 * s, y, s, c, true) +
-  at(x, y - 44 * s, 0.42 * s, heart(heartColor, edge));
-/** A heart run through by an arrow: the shaft passes behind it, through its middle. */
-const piercedHeart = (x: number, y: number, s: number, f: string, shaft: string, edge?: string) => {
-  const angle = -28;
-  const arrow = (from: number, to: number) => {
-    const a = (angle * Math.PI) / 180;
-    return [
-      x + Math.cos(a) * from * s,
-      y + Math.sin(a) * from * s,
-      x + Math.cos(a) * to * s,
-      y + Math.sin(a) * to * s,
-    ];
+type Bird = { body: string; wing: string; beak: string; eye: string; feet: string; edge?: string };
+/**
+ * Two lovebirds perched on a branch at y, facing each other a little apart,
+ * each holding the string of a heart balloon in its beak.
+ */
+const lovebirds = (
+  x: number,
+  y: number,
+  s: number,
+  c: Bird,
+  balloons: readonly [string, string],
+  cord: string,
+) => {
+  const birdY = y - 17 * s;
+  const tipY = birdY - 9.5 * s;
+  const balloon = (tipX: number, bx: number, by: number, color: string) => {
+    const hs = 0.5 * s;
+    const bottom = by + 28 * hs;
+    return (
+      `<path d="M${n(tipX)} ${n(tipY)}Q${n((tipX + bx) / 2 + (bx < tipX ? 8 : -8) * s)} ${n((tipY + bottom) / 2)} ${n(bx)} ${n(bottom + 3 * s)}" stroke="${cord}" stroke-width="1.2" fill="none"/>` +
+      at(bx, by, hs, heart(color, c.edge)) +
+      `<path d="M${n(bx - 2.4 * s)} ${n(bottom + 3.4 * s)}L${n(bx)} ${n(bottom - 0.6 * s)}L${n(bx + 2.4 * s)} ${n(bottom + 3.4 * s)}Z" fill="${color}"/>`
+    );
   };
-  const [x0, y0, x1, y1] = arrow(-46, 46);
   return (
-    `<path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}" stroke="${shaft}" stroke-width="${n(2.6 * s)}" stroke-linecap="round"/>` +
-    `<g transform="translate(${n(x0)} ${n(y0)}) rotate(${angle}) scale(${s})"><path d="M0 0L-6-7H-14L-8 0L-14 7H-6Z" fill="${shaft}"/><path d="M8 0L2-7H-6L0 0L-6 7H2Z" fill="${shaft}"/></g>` +
-    at(x, y - 12 * s, s, heart(f, edge)) +
-    `<g transform="translate(${n(x1)} ${n(y1)}) rotate(${angle}) scale(${s})"><path d="M10 0L-2-6V6Z" fill="${shaft}"/></g>`
+    balloon(x - 9 * s, x - 26 * s, birdY - 74 * s, balloons[0]) +
+    balloon(x + 9 * s, x + 22 * s, birdY - 84 * s, balloons[1]) +
+    lovebird(x - 37 * s, birdY, s, c) +
+    lovebird(x + 37 * s, birdY, s, c, true)
+  );
+};
+/** A branch across from (x0, y) to (x1, y), with leaves along it. */
+const branch = (x0: number, x1: number, y: number, wood: string, leaf: string) =>
+  `<path d="M${x0} ${y + 4}Q${n((x0 + x1) / 2)} ${y - 3} ${x1} ${y + 2}" stroke="${wood}" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+  [0.12, 0.3, 0.72, 0.9]
+    .map((t, i) => {
+      const lx = x0 + (x1 - x0) * t;
+      return `<ellipse cx="${n(lx)}" cy="${n(y + (i % 2 ? 7 : -6))}" rx="7" ry="3.6" transform="rotate(${i % 2 ? 24 : -24} ${n(lx)} ${n(y + (i % 2 ? 7 : -6))})" fill="${leaf}"/>`;
+    })
+    .join("");
+/**
+ * A heart run through by an arrow, as on a valentine: the shaft crosses the
+ * front of the heart from its tail to the middle, then runs behind it, and
+ * the head comes out the far side.
+ */
+const piercedHeart = (x: number, y: number, s: number, f: string, shaft: string, rim: string) => {
+  const angle = -28;
+  const a = (angle * Math.PI) / 180;
+  const pt = (d: number) => [n(x + Math.cos(a) * d * s), n(y + Math.sin(a) * d * s)] as const;
+  const [x0, y0] = pt(-48);
+  const [x1, y1] = pt(48);
+  const [xm, ym] = pt(2);
+  const line = (fx: number, fy: number, tx: number, ty: number, color: string, width: number) =>
+    `<path d="M${fx} ${fy}L${tx} ${ty}" stroke="${color}" stroke-width="${n(width * s)}" stroke-linecap="round"/>`;
+  return (
+    line(xm, ym, x1, y1, shaft, 2.6) +
+    `<g transform="translate(${x1} ${y1}) rotate(${angle}) scale(${s})"><path d="M10 0L-2-6V6Z" fill="${shaft}"/></g>` +
+    at(x, y - 12 * s, s, heart(f)) +
+    either(line(x0, y0, xm, ym, rim, 5.2) + line(x0, y0, xm, ym, shaft, 2.6)) +
+    `<g transform="translate(${x0} ${y0}) rotate(${angle}) scale(${s})"><path d="M0 0L-6-7H-14L-8 0L-14 7H-6Z" fill="${shaft}"/><path d="M8 0L2-7H-6L0 0L-6 7H2Z" fill="${shaft}"/></g>`
   );
 };
 const holly = (leaf: string, berry: string) =>
@@ -446,17 +474,18 @@ const HOME_ART: Record<HolidayArt, () => string> = {
       [292, 182, 0, CREAM],
     ]),
   valentines_day: () =>
-    piercedHeart(310, 196, 1.4, "#FFC2D6", GOLD) +
-    `<path d="M234 324Q300 306 386 318" stroke="#F0D2AE" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    piercedHeart(334, 188, 1.1, "#FFC2D6", GOLD, "#9A1E48") +
+    branch(232, 386, 322, "#F0D2AE", "#C8F0D4") +
     lovebirds(
-      312,
       300,
-      1,
-      { body: CREAM, wing: "#E8608A", beak: GOLD, eye: "#3A1426" },
-      "#FFD6E4",
+      320,
+      0.95,
+      { body: CREAM, wing: "#E8608A", beak: GOLD, eye: "#3A1426", feet: GOLD },
+      ["#FFD6E4", GOLD],
+      CREAM,
     ) +
-    star4(372, 252, 4.4, CREAM) +
-    star4(248, 260, 3.6, CREAM),
+    star4(252, 178, 4.4, CREAM) +
+    star4(378, 252, 3.6, CREAM),
   st_patricks_day: () =>
     rainbow(312, 318, 64, ["#FFB4B4", "#FFD9A0", "#FFF3A6", "#C8F0D4", "#B8D8FF", "#D8C4FF"], 5) +
     at(250, 318, 0.85, cloudPuff(CREAM)) +
@@ -632,13 +661,15 @@ const CALM_ART: Record<HolidayId, () => string> = {
     streamer(30, 352, "#9C6AD8") +
     streamer(286, 356, "#2F66C8"),
   valentines_day: () =>
+    branch(196, 392, 452, "#7A5236", "#4E8A3E") +
     lovebirds(
-      264,
-      424,
-      1.2,
-      { body: "#E8406E", wing: "#B8204A", beak: "#F2A23A", eye: "#2A0A17", flying: true },
-      "#D8305E",
-    ) + at(96, 404, 0.7, heart("#E8608A"), -14),
+      296,
+      450,
+      1.1,
+      { body: "#E8406E", wing: "#B8204A", beak: "#F2A23A", eye: "#2A0A17", feet: "#8A4A16" },
+      ["#D8305E", "#F06A96"],
+      INK,
+    ),
   st_patricks_day: () =>
     pennants(
       0,
