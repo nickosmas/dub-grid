@@ -1266,18 +1266,45 @@ function edgedForAnySky(svg: string): string {
   });
 }
 
+/** A plane towing a banner that reads HAPPY NEW YEAR, its letters drawn as strokes. */
+const GLYPHS: Record<string, [number, string]> = {
+  H: [6, "M0 0V10M6 0V10M0 5H6"],
+  A: [6, "M0 10L3 0L6 10M1.2 6.5H4.8"],
+  P: [6, "M0 10V0H3.5C6.5 0 6.5 5.4 3.5 5.4H0"],
+  Y: [6, "M0 0L3 5L6 0M3 5V10"],
+  N: [6, "M0 10V0L6 10V0"],
+  E: [5.5, "M5.5 0H0V10H5.5M0 5H4.5"],
+  W: [8, "M0 0L2 10L4 3L6 10L8 0"],
+  R: [6, "M0 10V0H3.5C6.5 0 6.5 5.4 3.5 5.4H0M3 5.4L6 10"],
+};
+const newYearBanner = (y: number, banner: string, ink: string) => {
+  let x = 104;
+  const letters = [..."HAPPY NEW YEAR"]
+    .map((c) => {
+      if (c === " ") {
+        x += 5;
+        return "";
+      }
+      const [w, d] = GLYPHS[c];
+      const g = `<path d="${d}" transform="translate(${x} ${y - 5})" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      x += w + 3;
+      return g;
+    })
+    .join("");
+  return (
+    `<path d="M222 ${y}H254" stroke="${INK}" stroke-width="1.2"/>` +
+    `<path d="M86 ${y - 12}H222V${y + 12}H86L98 ${y}Z" fill="${banner}" stroke="${INK}" stroke-width="1.2"/>` +
+    on(banner, letters) +
+    at(270, y - 1, 1, jet("#5A6478"))
+  );
+};
 const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
   new_years_day: (night) =>
     night
       ? firework(96, 396, 38, "#FFC24A", "#FFF6E0") +
         firework(216, 398, 26, "#7FE0C0", "#FFFFFF", 16) +
         firework(150, 452, 16, "#FF9AB4", "#FFF6E0", 14)
-      : `<path d="M222 391H254" stroke="${INK}" stroke-width="1.2"/>` +
-        `<path d="M86 380H222V402H86L98 391Z" fill="#F2C14A" stroke="${INK}" stroke-width="1.2"/>` +
-        [112, 140, 168, 196]
-          .map((x, i) => star5(x, 391, 6, ["#D8303A", "#2F66C8", "#FFFFFF", "#228A52"][i], INK))
-          .join("") +
-        at(270, 390, 1, jet("#5A6478")) +
+      : newYearBanner(391, "#F2C14A", "#2A1F5C") +
         confetti([
           [300, 430, 20, "#D8303A"],
           [330, 450, -30, "#2F66C8"],
@@ -1477,16 +1504,19 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       ? firework(262, 388, 42, "#FFC24A", "#FFF6E0") +
         firework(116, 422, 28, "#C9A2FF", "#FFFFFF", 16) +
         firework(340, 446, 20, "#FFC24A", "#FFF6E0", 14)
-      : (
+      : newYearBanner(372, "#F2C14A", "#2A1F5C") +
+        (
           [
-            [60, 388, 20, "#F2C14A"],
-            [92, 414, -30, "#E8406E"],
-            [124, 380, 50, "#FFFFFF"],
-            [78, 444, 10, "#4A8AE8"],
-            [292, 392, -20, "#FFFFFF"],
-            [324, 372, 35, "#F2C14A"],
-            [346, 412, -45, "#E8406E"],
-            [314, 438, 15, "#4A8AE8"],
+            [60, 420, 20, "#F2C14A"],
+            [92, 446, -30, "#E8406E"],
+            [130, 430, 50, "#FFFFFF"],
+            [76, 470, 10, "#4A8AE8"],
+            [164, 452, -60, "#F2C14A"],
+            [296, 424, -20, "#FFFFFF"],
+            [326, 408, 35, "#F2C14A"],
+            [348, 444, -45, "#E8406E"],
+            [312, 462, 15, "#4A8AE8"],
+            [212, 470, 30, "#E8406E"],
           ] as const
         )
           .map(
