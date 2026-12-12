@@ -19,6 +19,18 @@ export function createStackTransitionOptions(): NativeStackNavigationOptions {
   };
 }
 
+/**
+ * Signing in and out cross the app's one boundary that isn't a step deeper:
+ * the app replaces the sign-in screen, or the sign-in screen replaces the app.
+ * A push slid the whole app across with its tab bar, so both sides fade,
+ * as onboarding does.
+ */
+export const AUTH_BOUNDARY_STACK_OPTIONS = {
+  headerShown: false,
+  animation: "fade",
+  animationDuration: mobileMotion.duration.slow,
+} as const satisfies NativeStackNavigationOptions;
+
 export function createCommonStackOptions(mobileColors: MobileColors): NativeStackNavigationOptions {
   return {
     headerBackVisible: true,
