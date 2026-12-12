@@ -257,6 +257,77 @@ one it names.
   shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
   Design: M2 on the canvas.
 
+### Greetings and holidays on Home (owner, 2026-12-11)
+
+- Home's greeting varies, on the phone and the web: by the hour ("Good
+  morning," or "Morning," early, "Good afternoon," or "Hello," after noon,
+  "Good evening," or "Evening," then "Hello," late at night), plus "Happy
+  Friday," and the weekend's day, drawn once per visit to Home. No emoji, no
+  exclamation, nothing presumptuous. Dates and hours are the organization's.
+- A day worth a word always wins, and only holidays most Americans celebrate
+  count (owner, 2026-12-11): New Year's Day, Valentine's Day, St. Patrick's
+  Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
+  and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
+  Leap Day and the first days of the seasons (in the organization's time
+  zone); Dec 20 to 30 adds "Happy holidays," and "Season's greetings," to
+  the draw. Each day spells itself out in a few human, playful greetings,
+  one drawn per visit ("Happy first day of fall," or "Sweater weather is
+  here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
+  its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
+  "Enjoy ringing in 2027!") (owner, 2026-12-11). Holidays of one
+  faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
+  or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
+  Day) are left out. One calendar in `@dubgrid/domain` serves both apps,
+  worked out from rules for any year (fixed dates, nth weekdays, Easter by
+  the Gregorian computus, equinoxes and solstices to the minute), never a
+  list of dates that runs out (owner, 2026-12-11).
+- On those days the phone's Home top wears the holiday's colors, light and
+  dark, with a drawing of its own beside the type, never under it, and each
+  day has two drawings, one dealt per visit to Home (Christmas Eve a
+  fireplace with stockings on the mantel or Santa's sack of gifts, and after
+  dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
+  with lit windows; Christmas a trimmed tree with gifts or a wreath;
+  Valentine's two lovebirds perched on a branch with heart balloons and a
+  heart an arrow runs through, or a love letter; Thanksgiving a turkey or a
+  pie; Halloween pumpkins and a spider or a candy pail, and after dark a
+  ghost or a witch's hat under the moon; St. Patrick's a Celtic harp or a
+  leprechaun holding up a gold coin; Easter a bunny among eggs or a basket
+  and a chick; summer a sun in sunglasses or an ice cream, and after dark
+  the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
+  or a top hat, with fireworks after dark; Labor Day a hard hat on a
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day a desk
+  calendar on the 1st, last year's page flying off, or a disco ball; New
+  Year's Eve the midnight ball on its pole or a champagne bottle popping its
+  cork). Each look reads the caption under the hours at least as well as
+  the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
+  its card's colors.
+- Drawings follow the hour where the organization is (owner, 2026-12-12):
+  fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
+  is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
+  rests on the ground with a shadow, hangs from the edge of the frame, or
+  flies (owner, 2026-12-12).
+- The calm page says the holiday on a happy or free day ("Enjoy a merry
+  little Christmas, Nico!") with a touch of its own in the picture's open
+  sky, things that fly or drift rather than strings (jets trailing red,
+  white and blue on the Fourth and fireworks after dark, hot-air balloons
+  on Labor Day, cardinals and snow on Christmas, Santa's sleigh on Christmas Eve
+  after dark, blowing leaves and geese on Thanksgiving,
+  crows on Halloween and a witch among bats after dark, shamrock kites on
+  St. Patrick's, Easter balloons, lovebirds on Valentine's, a plane towing a
+  banner of stars on New Year's Day and a shooting star after dark, gold and
+  silver balloons on New Year's Eve and fireworks after dark, the Christmas
+  star on Christmas Eve). On those days the picture
+  leaves out its own plane or walk so the two never collide. It never sits
+  over a room's wall, wishes care through it on a sick day ("Take care this
+  Christmas"), and stays as it was for grief, a call-off and every other
+  reading.
+- A greeting, and the calm sentence, never take more than two lines: past
+  that every line shrinks together by measurement (`FitLines` on the phone,
+  `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
+  every drawing stands out from what lies behind it, on every sky at every
+  hour in both themes (`holiday-art.test.ts`). Design: "Holidays
+  on Home" canvas.
+
 ### Alerts (item 63)
 
 - The alerts page lists only what happened: newest first, grouped Today,

@@ -1,4 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
+import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -26,6 +27,8 @@ export type CalmHome = {
   next: { label: string; when: string; date: string } | null;
   /** Nothing scheduled all week, so there is no week to list. */
   isWeekEmpty: boolean;
+  /** The holiday's touch on the picture, beside a sentence that enjoys it. */
+  accent?: HolidayId | null;
 };
 
 export type CalmHomeInput = {
@@ -42,6 +45,8 @@ export type CalmHomeInput = {
   requests: readonly MobileShiftRequest[];
   /** Set while the viewer is Away, with their return date when it's known. */
   away: { returnDate: string | null } | null;
+  /** The organization's, for the days the seasons turn. */
+  timeZone?: string | null;
 };
 
 const UNTIMED = "99:99";
@@ -88,6 +93,7 @@ function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
   { todayDate, aheadEndDate }: CalmHomeInput,
   calledOff: boolean,
+  holiday: Holiday | null,
 ): Headline {
   const names: string[] = [];
   for (let date = todayDate; ; date = addDaysToIsoDate(date, 1)) {
@@ -104,6 +110,7 @@ function dayHeadline(
       until: null,
       dates: null,
       calledOff,
+      holiday,
     });
   }
   const other = names.findIndex((name) => name !== names[0]);
@@ -118,6 +125,7 @@ function dayHeadline(
         ? null
         : formatScheduleSpan(todayDate, addDaysToIsoDate(todayDate, ownDays - 1), todayDate),
     calledOff,
+    holiday,
   });
 }
 
@@ -251,7 +259,10 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
       isWeekEmpty,
     };
   }
-  return { ...calm(dayHeadline(byDate, input, calledOff), currentTime), next, isWeekEmpty };
+  const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+  const said = dayHeadline(byDate, input, calledOff, holiday);
+  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+  return { ...calm(said, currentTime), next, isWeekEmpty, accent };
 }
 
 const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;

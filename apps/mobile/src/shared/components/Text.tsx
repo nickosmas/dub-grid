@@ -61,7 +61,10 @@ export function resolveTextMultiplier(
 }
 
 /** The numeric `key` a nested style array resolves to, last one wins, like the renderer. */
-function readStyleNumber(style: unknown, key: "fontSize" | "lineHeight"): number | undefined {
+function readStyleNumber(
+  style: unknown,
+  key: "fontSize" | "lineHeight" | "letterSpacing",
+): number | undefined {
   if (!style) return undefined;
   if (Array.isArray(style)) {
     return style.reduce<number | undefined>(
@@ -80,6 +83,10 @@ export function readFontSize(style: unknown): number | undefined {
 
 export function readLineHeight(style: unknown): number | undefined {
   return readStyleNumber(style, "lineHeight");
+}
+
+export function readLetterSpacing(style: unknown): number | undefined {
+  return readStyleNumber(style, "letterSpacing");
 }
 
 /**

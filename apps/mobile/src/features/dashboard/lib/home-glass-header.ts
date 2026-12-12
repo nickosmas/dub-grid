@@ -6,7 +6,7 @@ import {
 } from "@dubgrid/domain";
 import { getScheduleEntryAbsenceTypeId, isDeletedScheduleHistory } from "@dubgrid/schedule-core";
 
-export { getHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
+export { pickHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
 
 // The phone's header sets these lines as uppercase eyebrows; the wording is shared with web.
 

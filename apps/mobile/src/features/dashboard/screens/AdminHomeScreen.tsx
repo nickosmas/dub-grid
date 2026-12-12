@@ -52,6 +52,7 @@ import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DashboardHeroCard } from "../components/DashboardHeroCard";
 import { HomeGlassGreeting, HomeGlassHeader, HomeGlassWeek } from "../components/HomeGlassHeader";
 import { HomeGlassWash } from "../components/HomeGlassWash";
+import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
 import { ActionQueueCard } from "../components/ActionQueueCard";
 import { MyHomeSections } from "../components/MyHomeSections";
@@ -277,6 +278,7 @@ export function AdminHomeScreen() {
   );
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
     now,
     timeZone,
     todayDate,
@@ -318,7 +320,11 @@ export function AdminHomeScreen() {
   // scrolling with the page (owner, 2026-11-30).
   const firstName =
     bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
-  const hour = Number(currentTime.slice(0, 2));
+  const homeGreeting = useHomeGreeting({
+    todayDate,
+    hour: Number(currentTime.slice(0, 2)),
+    timeZone,
+  });
   // While the week switches the figure is the new week's dates alone: the
   // old week's hours or coverage would read as this week's.
   const weekFigure = {
@@ -343,7 +349,7 @@ export function AdminHomeScreen() {
     <HomeGlassHeader
       {...weekFigure}
       firstName={firstName}
-      hour={hour}
+      greeting={homeGreeting.greeting}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
@@ -383,15 +389,28 @@ export function AdminHomeScreen() {
     },
   };
   const duoGreeting = (
-    <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
+    <HomeGlassGreeting
+      firstName={firstName}
+      greeting={homeGreeting.greeting}
+      oneLine
+      todayDate={todayDate}
+    />
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
 
-  const glassWash = <HomeGlassWash height={windowHeight} />;
+  const glassWash = (
+    <HomeGlassWash
+      height={windowHeight}
+      art={homeGreeting.art}
+      look={homeGreeting.look}
+      night={homeGreeting.night}
+      pick={homeGreeting.drawing}
+    />
+  );
 
   if (contentState.kind === "loading") {
     return (
-      <WashInkProvider height={inSplit ? 0 : windowHeight}>
+      <WashInkProvider height={inSplit ? 0 : windowHeight} look={homeGreeting.look}>
         <Screen
           bottomPaddingMode="tabbed"
           pageBackground={!inSplit || duoGlass ? glassWash : undefined}
@@ -571,7 +590,11 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? <CalmHomeGround isOpen={calmOpen} sky={calmSky} /> : glassWash
+        inSplit ? undefined : calm ? (
+          <CalmHomeGround accent={calm.accent} isOpen={calmOpen} sky={calmSky} />
+        ) : (
+          glassWash
+        )
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}
@@ -644,7 +667,10 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <WashInkProvider height={calm ? calmInkHeight(calmSky) : windowHeight}>
+        <WashInkProvider
+          height={calm ? calmInkHeight(calmSky) : windowHeight}
+          look={calm ? null : homeGreeting.look}
+        >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
       </>
@@ -661,6 +687,7 @@ export function AdminHomeScreen() {
       <FoldFade entering={foldEntering}>
         <DuoHomeLayout
           background={monthView ? undefined : glassWash}
+          look={homeGreeting.look}
           greeting={duoGlass ? duoGreeting : undefined}
           loading={isSwitchingWeek}
           meta={duoMeta}

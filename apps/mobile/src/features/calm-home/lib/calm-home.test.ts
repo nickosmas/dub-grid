@@ -1,6 +1,13 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { describe, expect, it } from "vitest";
+import { holidaysOn } from "@dubgrid/domain";
+import { describe, expect, it, vi } from "vitest";
 import { buildCalmHome, formatShiftWhen, type CalmHomeInput } from "./calm-home";
+
+// Each holiday test asks for its own day, so TODAY stays an ordinary one.
+vi.mock("@dubgrid/domain", async (actual) => ({
+  ...(await actual<typeof import("@dubgrid/domain")>()),
+  holidaysOn: vi.fn(() => []),
+}));
 
 const TODAY = "2026-12-10"; // a Thursday
 
@@ -244,5 +251,57 @@ describe("buildCalmHome", () => {
 describe("formatShiftWhen", () => {
   it("leaves out a time the shift doesn't have", () => {
     expect(formatShiftWhen({ date: "2026-12-14", time: "99:99" }, TODAY)).toBe("Monday");
+  });
+
+  describe("on a holiday", () => {
+    const on = async (isoDate: string) => {
+      const { holidaysOn: real } =
+        await vi.importActual<typeof import("@dubgrid/domain")>("@dubgrid/domain");
+      vi.mocked(holidaysOn).mockReturnValue(real(isoDate));
+    };
+
+    it("enjoys the holiday on a happy or free day, with its touch on the picture", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Vacation"), shift("2026-12-11")])).toMatchObject({
+        headline: "Enjoy a merry little Christmas!",
+        line: "Vacation",
+        scene: "vacation",
+        accent: "christmas",
+      });
+      expect(calm([shift("2026-12-11")])?.headline).toBe("Enjoy a merry little Christmas!");
+      await on("2027-07-04");
+      expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toMatchObject({
+        headline: "Enjoy the Fourth of July!",
+        accent: "independence_day",
+      });
+    });
+
+    it("wishes care through it on a sick day, where that reads well", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])).toMatchObject({
+        headline: "Take care this Christmas",
+        scene: "sick",
+      });
+      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.accent).toBeUndefined();
+      await on("2027-07-04");
+      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.headline).toBe("Take care today");
+    });
+
+    it("stays quiet for grief and a call-off", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Bereavement"), shift("2026-12-11")])?.headline).toBe(
+        "Take the time you need",
+      );
+      const calloff = {
+        type: "calloff",
+        status: "approved",
+        requesterEmpId: "me",
+        requesterShiftDate: TODAY,
+      } as unknown as MobileShiftRequest;
+      expect(
+        calm([absence(TODAY, "Vacation"), shift("2026-12-11")], { requests: [calloff] })?.headline,
+      ).not.toMatch(/Christmas|Enjoy/);
+      vi.mocked(holidaysOn).mockReturnValue([]);
+    });
   });
 });

@@ -1,0 +1,205 @@
+import { holidaysOn, type HolidayArt, type HolidayId, type HolidayLook } from "@dubgrid/domain";
+import { describe, expect, it } from "vitest";
+import { picture, type PictureKind, type PictureTime } from "../../calm-home/art/scenery";
+import {
+  SKY_STOPS,
+  calmDark,
+  contrast,
+  deepenTop,
+  mixHex,
+  seasonOf,
+} from "../../calm-home/lib/scene";
+import { homeWash } from "../../../shared/theme/home-wash";
+import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
+
+// Every shape stands out from what lies behind it, in both themes: the owner's
+// "every element visible" (2026-12-11), held well above the 1.1 / 1.2 floor
+// for fills, since a drawing's details are small.
+const BAR = 1.5;
+
+type Paint = { color: string; opacity: number; on: string | null; label: string };
+type Shape = { paints: Paint[]; label: string };
+
+const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
+/** The painted shapes of a drawing, grouping `data-either` sets into one. */
+function shapesOf(svg: string): Shape[] {
+  const shapes: Shape[] = [];
+  const stack: { opacity: number; on: string | null; either: Shape | null }[] = [
+    { opacity: 1, on: null, either: null },
+  ];
+  for (const [tag, close, name, , selfClose] of svg.matchAll(/<(\/?)(\w+)([^>]*?)(\/?)>/g)) {
+    if (close) {
+      if (name === "g") {
+        const group = stack.pop();
+        if (group?.either && group.either !== stack[stack.length - 1].either) {
+          shapes.push(group.either);
+        }
+      }
+      continue;
+    }
+    const parent = stack[stack.length - 1];
+    const opacity = parent.opacity * Number(attr(tag, "opacity") ?? 1);
+    if (name === "g") {
+      const on = attr(tag, "data-on") ?? parent.on;
+      const either = attr(tag, "data-either")
+        ? (parent.either ?? { paints: [], label: tag })
+        : parent.either;
+      stack.push({ opacity, on, either });
+      if (selfClose) stack.pop();
+      continue;
+    }
+    if (!["path", "circle", "ellipse", "rect"].includes(name)) continue;
+    if (attr(tag, "class") === "glow") continue;
+    const paints = ["fill", "stroke"]
+      .map((key) => attr(tag, key))
+      .filter((color): color is string => !!color && color.startsWith("#"))
+      .map((color) => ({ color, opacity, on: parent.on, label: tag }));
+    if (paints.length === 0) continue;
+    if (parent.either) parent.either.paints.push(...paints);
+    else shapes.push({ paints, label: tag });
+  }
+  return shapes;
+}
+
+/** The worst a shape reads over each of its possible grounds. */
+function worst(shapes: Shape[], grounds: string[]) {
+  let low = { ratio: Infinity, label: "", ground: "" };
+  for (const shape of shapes) {
+    for (const ground of grounds) {
+      const best = Math.max(
+        ...shape.paints.map((paint) => {
+          const behind = paint.on ?? ground;
+          return contrast(mixHex(behind, paint.color, paint.opacity), behind);
+        }),
+      );
+      if (best < low.ratio) low = { ratio: best, label: shape.label, ground };
+    }
+  }
+  return low;
+}
+
+/** A gradient's color at a fraction of its height. */
+function colorAt(colors: readonly string[], locations: readonly number[], at: number): string {
+  for (let i = 1; i < locations.length; i += 1) {
+    if (at <= locations[i]) {
+      const span = locations[i] - locations[i - 1];
+      return mixHex(colors[i - 1], colors[i], span ? (at - locations[i - 1]) / span : 0);
+    }
+  }
+  return colors[colors.length - 1];
+}
+
+// Each named day once, with its look and the date it last fell on.
+const DAYS = new Map<HolidayId, { look: HolidayLook | null; date: string }>();
+for (let day = 0; day < 366 * 2; day += 1) {
+  const date = new Date(Date.UTC(2027, 0, 1 + day)).toISOString().slice(0, 10);
+  for (const holiday of holidaysOn(date)) DAYS.set(holiday.id, { look: holiday.look, date });
+}
+
+const HOME_ARTS: [HolidayArt, HolidayLook][] = [
+  ...[...DAYS].flatMap(([id, { look }]): [HolidayArt, HolidayLook][] => (look ? [[id, look]] : [])),
+  ["holidays", "holidays"],
+];
+
+describe("Home's holiday drawings", () => {
+  it("draws every holiday its own picture", () => {
+    const drawings = HOME_ARTS.flatMap(([art]) =>
+      Array.from({ length: homeHolidayArtCount(art) }, (_, pick) =>
+        homeHolidayArt(art, false, pick),
+      ),
+    );
+    expect(new Set(drawings).size).toBe(drawings.length);
+    for (const [art] of HOME_ARTS) expect(homeHolidayArtCount(art), art).toBe(2);
+  });
+
+  it("shows fireworks only at night", () => {
+    for (const [art] of HOME_ARTS) {
+      for (const pick of [0, 1]) {
+        expect(homeHolidayArt(art, false, pick) ?? "", art).not.toContain("data-firework");
+      }
+    }
+    for (const art of ["independence_day", "new_years_eve"] as const) {
+      expect(homeHolidayArt(art, true), art).toContain("data-firework");
+    }
+  });
+
+  it.each(
+    HOME_ARTS.flatMap(([art, look]) =>
+      [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),
+    ),
+  )(
+    "%s stands out on its colors, light and dark (%s, night %s, drawing %s)",
+    (art, look, night, pick) => {
+      const shapes = shapesOf(homeHolidayArt(art, night, pick) ?? "");
+      expect(shapes.length).toBeGreaterThan(3);
+      for (const isDark of [false, true]) {
+        const wash = homeWash(look, isDark);
+        // The drawing spans y 140 to 336 of the 844 frame, the same share of the wash.
+        const grounds = [140, 200, 260, 336].map((y) =>
+          colorAt(wash.colors, wash.locations, y / 844),
+        );
+        const low = worst(shapes, grounds);
+        expect(
+          low.ratio,
+          `${isDark ? "dark" : "light"}: ${low.label} on ${low.ground}`,
+        ).toBeGreaterThanOrEqual(BAR);
+      }
+    },
+  );
+});
+
+const KINDS: PictureKind[] = ["holiday", "vacation", "off"];
+const TIMES: PictureTime[] = ["dawn", "day", "evening", "night"];
+
+/** Every sky a happy day off can show on a date, light and deepened for dark. */
+function skiesOn(date: string, times: readonly PictureTime[] = TIMES): string[] {
+  const season = seasonOf(date);
+  const skies = new Set<string>();
+  for (const kind of KINDS) {
+    for (const time of times) {
+      const { of } = picture(kind, season, time, 0);
+      for (let deal = 0; deal < of; deal += 1) {
+        const { top } = picture(kind, season, time, deal);
+        if (typeof top === "string") continue;
+        for (const isDark of [false, true]) {
+          const sky = deepenTop(top, calmDark(isDark, time, top));
+          // The drawings keep to y 340 to 470: just under the sentence, above the land.
+          for (const y of [340, 380, 420, 470]) skies.add(colorAt(sky, SKY_STOPS, y / 844));
+        }
+      }
+    }
+  }
+  return [...skies];
+}
+
+const CALM_DAYS = [...DAYS].filter(([id]) => calmHolidayArt(id));
+
+describe("the calm page's holiday touches", () => {
+  it("gives every holiday its own touch", () => {
+    const drawings = CALM_DAYS.map(([id]) => calmHolidayArt(id));
+    expect(new Set(drawings).size).toBe(drawings.length);
+    expect(CALM_DAYS.map(([id]) => id)).not.toContain("leap_day");
+  });
+
+  it.each(CALM_DAYS)("%s stands out on every sky, at every hour", (id, { date }) => {
+    const shapes = shapesOf(calmHolidayArt(id) ?? "");
+    const low = worst(shapes, skiesOn(date));
+    expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
+  });
+
+  it.each(CALM_DAYS)("%s at night stands out on every night sky", (id, { date }) => {
+    const shapes = shapesOf(calmHolidayArt(id, true) ?? "");
+    const low = worst(shapes, skiesOn(date, ["night"]));
+    expect(low.ratio, `${low.label} on ${low.ground}`).toBeGreaterThanOrEqual(BAR);
+  });
+
+  it("keeps fireworks, the sleigh and the witch for night", () => {
+    for (const [id] of CALM_DAYS) {
+      expect(calmHolidayArt(id) ?? "", id).not.toContain("data-firework");
+    }
+    for (const id of ["independence_day", "new_years_eve"] as const) {
+      expect(calmHolidayArt(id, true), id).toContain("data-firework");
+    }
+  });
+});
