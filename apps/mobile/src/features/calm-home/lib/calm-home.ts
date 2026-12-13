@@ -42,6 +42,15 @@ export type CalmHome = {
   seasonDate?: string;
 };
 
+/**
+ * Whether the page has anything to open under its sentence: a next shift, a
+ * week to list or open shifts. Without one it stays closed over its picture,
+ * even after stepping there from a week that was open.
+ */
+export function calmOpens(calm: Pick<CalmHome, "next" | "isWeekEmpty">, hasOpenShifts: boolean) {
+  return calm.next != null || !calm.isWeekEmpty || hasOpenShifts;
+}
+
 export type CalmHomeInput = {
   /** "YYYY-MM-DD" and "HH:MM" in the organization's time zone. */
   todayDate: string;
