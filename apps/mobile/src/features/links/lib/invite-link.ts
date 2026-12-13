@@ -1,6 +1,7 @@
 import { lookupInvitation } from "../../../shared/lib/api";
 import { getMobileEnvConfig } from "../../../shared/lib/env";
-import { saveInvitedFirstName, saveLastOrg } from "../../../shared/lib/session";
+import { saveLastOrg } from "../../../shared/lib/session";
+import { rememberInvitedFirstName } from "../../onboarding/lib/invited-first-name";
 
 /**
  * Remembers what a live invite says before the person has an account: its
@@ -14,7 +15,7 @@ export async function rememberInvite(token: string): Promise<void> {
     if (invite.orgSlug) {
       await saveLastOrg({ slug: invite.orgSlug, name: invite.orgName });
     }
-    await saveInvitedFirstName(invite.firstName ?? null);
+    await rememberInvitedFirstName(invite.firstName);
   } catch {
     // Nothing to remember.
   }

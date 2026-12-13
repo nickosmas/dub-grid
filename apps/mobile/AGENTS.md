@@ -99,8 +99,10 @@ passwords saved in Safari or Chrome.
 - `app/+native-intent.tsx` maps an incoming link with `parseIncomingLink`
   (`src/features/links/lib/incoming-link.ts`). An invite goes to `/invite`, which
   saves the invite's organization through `saveLastOrg` (so sign-in opens on it)
-  and the invitee's first name (`saveInvitedFirstName`, cleared once a session
-  exists), then opens the invite page in the in-app browser, since only the web
+  and the invitee's first name, which the tour reads synchronously through
+  `getInvitedFirstName()` (`src/features/onboarding/lib/invited-first-name.ts`:
+  set by the link, primed from SecureStore by `warmStartup`, forgotten once a
+  session exists), then opens the invite page in the in-app browser, since only the web
   creates the account. Never hand that URL to `Linking.openURL`: the OS gives it
   straight back to the app.
 - A DubGrid page the app doesn't have opens in the in-app browser; any other
