@@ -12,11 +12,13 @@ import {
   freezeOnboardingPhase,
 } from "@/features/onboarding/client";
 import AuthTransitionScreen from "@/components/AuthTransitionScreen";
+import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { useSignInSettleDeadline } from "@/components/RouteGuards";
 import { useAuthTransitionPending, consumeAuthTransition } from "@/lib/auth-transition";
 import { queryKeys } from "@/lib/query-keys";
 import { resolveOnboardingDecision } from "./onboarding-decision";
 import { isPublicRoute } from "./public-routes";
+import { hasSavedOnboardingStep } from "./useOnboardingState";
 
 function isBillingRecoveryRoute(pathname: string, section: string | null): boolean {
   return pathname === "/settings" && section === "org-billing";
@@ -53,6 +55,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
   if (isPublicRoute(pathname)) return <>{children}</>;
 
   const sessionSettled = !authLoading && Boolean(user) && !perms.isLoading;
+  const signedOut = !authLoading && !user;
 
   // The gate only *decides* for an authenticated member of an org; everyone
   // else (still loading, signed out, gridmaster, no org, impersonating) passes
@@ -72,7 +75,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
       <OnboardingCheckWithSection
         gated={gated}
         sessionSettled={sessionSettled}
-        signedOut={!authLoading && !user}
+        signedOut={signedOut}
         userId={user?.id ?? ""}
         orgId={perms.orgId ?? ""}
         role={perms.role}
@@ -149,6 +152,12 @@ function OnboardingCheck({
 }) {
   const queryClient = useQueryClient();
   const authTransitionPending = useAuthTransitionPending();
+  // Signed in, or about to be, with permissions still resolving. Nothing the
+  // gate passes through in this window is a decision: the token already
+  // carries the org id, and showing the app off it latched the app for that
+  // org, so a reload mid-wizard dropped the person into the app until their
+  // next sign-in.
+  const sessionPending = !sessionSettled && !signedOut;
   const {
     org,
     setupStatus,
@@ -158,7 +167,10 @@ function OnboardingCheck({
     entryGate,
   } = useOrganizationData({
     includeAssignmentDefinitionCompatibility: false,
-    enabled: gated,
+    // Started while the session settles too, since the page that used to
+    // start it is behind the splash now; the request stays parallel with the
+    // permissions one.
+    enabled: gated || (sessionPending && Boolean(orgId)),
   });
   const retryOrganizationBootstrap = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: queryKeys.org.bootstrap() });
@@ -207,7 +219,15 @@ function OnboardingCheck({
   // Not an authenticated org member: render the app untouched. The component
   // still mounts (that is the point — the subtree below keeps its position),
   // it just decides nothing and asks for nothing.
-  const decision = gated ? resolvedDecision : ({ kind: "app", settled: true } as const);
+  const decision = gated ? resolvedDecision : ({ kind: "app", settled: !sessionPending } as const);
+
+  // A wizard this browser was part-way through for this org. Its page holds
+  // the splash until the gate decides, so a reload lands back on the saved
+  // step instead of flashing the page underneath it first.
+  const resumingWizard =
+    Boolean(userId && orgId) &&
+    !onboardingComplete &&
+    (getOnboardingPhase(userId, orgId) !== null || hasSavedOnboardingStep(userId, orgId));
 
   // A sign-in's session can still be settling when its first page commits:
   // the browser syncs its auth client alongside the page load. Hold the splash
@@ -215,11 +235,16 @@ function OnboardingCheck({
   // arrives back to /login as ProtectedRoute would.
   const awaitingSession = authTransitionPending && !sessionSettled;
   useSignInSettleDeadline(awaitingSession && signedOut);
+  const undecided = decision.kind === "app" && !decision.settled;
   const holdingSplash =
-    awaitingSession || (authTransitionPending && decision.kind === "app" && !decision.settled);
+    awaitingSession ||
+    (authTransitionPending && undecided) ||
+    (gated && resumingWizard && undecided);
+  const holdingReloadSplash = !holdingSplash && sessionPending;
 
   // Only a render that actually shows the app counts as having shown it.
-  const settledAppRender = decision.kind === "app" && decision.settled && !holdingSplash;
+  const settledAppRender =
+    decision.kind === "app" && decision.settled && !holdingSplash && !holdingReloadSplash;
   useEffect(() => {
     if (settledAppRender) appShownForOrgRef.current = orgId;
   }, [orgId, settledAppRender]);
@@ -252,8 +277,13 @@ function OnboardingCheck({
   // is never remounted between phases (its logo restarted on every hop) and
   // its label only moves forward.
   if (holdingSplash) {
-    return <AuthTransitionScreen phase={sessionSettled ? "workspace" : "signing-in"} />;
+    return authTransitionPending ? (
+      <AuthTransitionScreen phase={sessionSettled ? "workspace" : "signing-in"} />
+    ) : (
+      <BrandLoadingScreen animation="breathe" />
+    );
   }
+  if (holdingReloadSplash) return <BrandLoadingScreen animation="breathe" />;
 
   switch (decision.kind) {
     case "bootstrap-recovery":

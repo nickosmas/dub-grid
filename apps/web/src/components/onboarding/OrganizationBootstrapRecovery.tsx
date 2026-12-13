@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import AuthTransitionScreen from "@/components/AuthTransitionScreen";
+import OnboardingHoldingCard from "./OnboardingHoldingCard";
 import { settleWithRequestTimeout } from "@/lib/fetch-with-timeout";
 
 interface OrganizationBootstrapRecoveryProps {
@@ -68,12 +68,16 @@ export default function OrganizationBootstrapRecovery({
   }, [automaticallyRetry, retry]);
 
   return (
-    <AuthTransitionScreen
-      phase="workspace"
-      offline={!online}
-      onRetry={retry}
-      retrying={retrying}
-      showActionsImmediately
+    <OnboardingHoldingCard
+      heading="Getting things ready"
+      message={
+        online
+          ? "This usually takes a few seconds. If it doesn\u2019t, try again."
+          : "You\u2019re offline. We\u2019ll continue when you\u2019re connected again."
+      }
+      actionLabel="Try again"
+      onAction={retry}
+      actionLoading={retrying}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   clearBlockingOverlays,
+  finishOrientationIfShown,
   loginAsQaAccount,
   loginAsQaSuperAdmin,
   QA_CALM_HAVEN_ORIGIN,
@@ -89,7 +90,7 @@ test.describe("authentication release qualification", () => {
     const inactiveBanner = page.getByText("You're away.", { exact: true });
     // Away keeps the app as it is, so someone who never finished the
     // orientation gets it now, like anyone else.
-    const orientation = page.getByRole("button", { name: "Continue", exact: true });
+    const orientation = page.getByRole("button", { name: "Go to Dashboard" });
     await Promise.race([
       termsHeading.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
       inactiveBanner.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
@@ -111,11 +112,10 @@ test.describe("authentication release qualification", () => {
       const essentialOnly = page.getByRole("button", { name: "Essential only" });
       if (await essentialOnly.isVisible()) await essentialOnly.click();
       await orientation.click();
-      await page.getByRole("button", { name: "Go to Dashboard" }).click();
     }
 
     await expect(inactiveBanner).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: "Skip setup" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Go to Dashboard" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
     expect(failures).toEqual([]);
@@ -127,7 +127,7 @@ test.describe("authentication release qualification", () => {
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/dashboard`);
 
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole("button", { name: "Skip setup" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Go to Dashboard" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
     expect(failures).toEqual([]);
   });
@@ -210,17 +210,7 @@ test.describe("authentication release qualification", () => {
         await page.getByRole("button", { name: "Accept & Continue" }).click();
       }
 
-      const skipSetupButton = page.getByRole("button", { name: "Skip setup" });
-      await Promise.race([
-        skipSetupButton.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
-        dashboardLink.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
-      ]);
-      if (await skipSetupButton.isVisible()) {
-        await clearBlockingOverlays(page);
-        await skipSetupButton.click();
-        await page.getByRole("button", { name: "Skip", exact: true }).click();
-        await page.waitForLoadState("load");
-      }
+      await finishOrientationIfShown(page, dashboardLink);
       await clearBlockingOverlays(page);
 
       await expect(page).toHaveURL(/calmhaven\.localhost:\d+\/(?:dashboard|schedule)/);
