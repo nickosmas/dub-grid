@@ -67,7 +67,7 @@ describe("HomePhonePreview", () => {
       /^(Hello|Good morning|Good afternoon|Good evening)$/,
     );
     expect(screen.getByLabelText("34 hours scheduled")).toBeInTheDocument();
-    expect(screen.getByText(/^4 SHIFTS · /)).toBeInTheDocument();
+    expect(screen.getByText(/^4 shifts · /)).toBeInTheDocument();
   });
 
   // Before sign-in the phone doesn't know who is holding it: a sample name

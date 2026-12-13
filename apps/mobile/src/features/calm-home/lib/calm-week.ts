@@ -159,8 +159,13 @@ export function calmWeekHeadline({
     ),
     holiday,
   });
+  // An absence that fills the week needs no dates: the week's own range says them.
+  const fillsWeek = (dates: readonly string[]) => dates.length >= 7;
   const lines = absenceDetails({
-    names: names.map((name) => ({ name, dates: datesOf(datesByName[name] ?? [], todayDate) })),
+    names: names.map((name) => {
+      const dates = datesByName[name] ?? [];
+      return { name, dates: fillsWeek(dates) ? null : datesOf(dates, todayDate) };
+    }),
     sentences: headlines,
     calledOff,
   });
