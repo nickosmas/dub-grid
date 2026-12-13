@@ -106,6 +106,18 @@ describe("calmLines", () => {
     expect(linesFor("neutral", "present", { unit: "day" }).length).toBeGreaterThan(1);
   });
 
+  it("jokes about light time off, never about sickness, grief, leave or a day it can't read", () => {
+    const JOKE = /couch|snooze|plot twist|soup|sunscreen|leftovers|agenda|leveled|nap|order in/i;
+    expect(linesFor("off", "present", { unit: "day" }).some((line) => JOKE.test(line))).toBe(true);
+    for (const kind of ["sick", "bereavement", "leave", "neutral"] as const) {
+      for (const frame of FRAMES) {
+        for (const span of SPANS) {
+          for (const line of linesFor(kind, frame, span)) expect(line).not.toMatch(JOKE);
+        }
+      }
+    }
+  });
+
   it("looks back warmly", () => {
     expect(linesFor("off", "past", { unit: "day" })).toContain("You had the day to yourself");
     expect(linesFor("off", "past", { unit: "day" })).toContain("Hope the rest did you good");
@@ -119,8 +131,10 @@ describe("calmLines", () => {
       "Your vacation begins on Friday",
       "Vacation countdown: 6 days",
       "Vacation is on the horizon",
+      "Time to find your sunglasses",
+      "Start practicing your out-of-office",
     ]);
-    expect(linesFor("sick", "future", { unit: "day" })[0]).toBe("Time set aside on Friday");
+    expect(linesFor("sick", "future", { unit: "day" })[0]).toBe("You're out on Friday");
   });
 
   it("never says back or an em dash, and is glad only about happy time off", () => {
@@ -140,18 +154,22 @@ describe("calmLines", () => {
     }
   });
 
-  it("lets a holiday to come take over a happy or free time, and care for a sick one", () => {
+  it("lets a holiday to come take over a happy time or a free today, never a sick one", () => {
     const holiday = { enjoy: "Enjoy a merry little Christmas!", gentle: "this Christmas" };
     const day: Span = { unit: "day" };
     expect(calmLines({ kind: "vacation", frame: "present", span: day, holiday })).toEqual([
       holiday.enjoy,
     ]);
-    expect(calmLines({ kind: "free", frame: "future", span: day, holiday })).toEqual([
+    expect(calmLines({ kind: "free", frame: "present", span: day, holiday })).toEqual([
       holiday.enjoy,
     ]);
-    expect(calmLines({ kind: "sick", frame: "present", span: day, holiday })).toEqual([
-      "Take care this Christmas",
-    ]);
+    // A day ahead with nothing scheduled yet may still fill.
+    expect(calmLines({ kind: "free", frame: "future", span: day, holiday })[0]).toBe(
+      "Nothing scheduled that day yet",
+    );
+    expect(calmLines({ kind: "sick", frame: "present", span: day, holiday })[0]).toBe(
+      "You're out today",
+    );
     expect(calmLines({ kind: "vacation", frame: "past", span: day, holiday })[0]).toBe(
       "Hope your vacation was a good one",
     );

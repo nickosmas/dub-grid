@@ -12,8 +12,8 @@ describe("absenceHeadline", () => {
     ["Vacation", "Enjoy your vacation!", null],
     ["Thanksgiving", "Enjoy your holiday!", "Thanksgiving"],
     ["Paid Time Off", "You're off today", "Paid Time Off"],
-    ["Sick", "Take care today", "Sick"],
-    ["Bereavement", "Take the time you need", "Bereavement"],
+    ["Sick", "You're out today", "Sick"],
+    ["Bereavement", "You're off today", "Bereavement"],
     ["FMLA", "You're on leave", "FMLA"],
     ["Jury Duty", "You have jury duty today", null],
     ["Training", "You're in training today", null],
@@ -53,7 +53,7 @@ describe("absenceHeadline", () => {
       line: "Vacation · Called off",
     });
     expect(today("Sick", true)).toMatchObject({
-      headline: "Take care today",
+      headline: "You're out today",
       line: "Sick · Called off",
     });
     expect(today("", true)).toMatchObject({
@@ -74,20 +74,20 @@ describe("absenceHeadline", () => {
 describe("leftEarlyHeadline", () => {
   it("names the absence and when it started", () => {
     expect(leftEarlyHeadline("Sick", "11:00 AM")).toEqual({
-      headline: "Take care today",
+      headline: "No more shifts today",
       line: "Sick from 11:00 AM",
       reading: "sick",
     });
     expect(leftEarlyHeadline("Personal", "11:00 AM").headline).toBe("You're done for today");
     expect(leftEarlyHeadline("Blue Day", "11:00 AM").headline).toBe("No more shifts today");
-    expect(leftEarlyHeadline("Funeral", "11:00 AM").headline).toBe("Take the time you need");
+    expect(leftEarlyHeadline("Funeral", "11:00 AM").headline).toBe("No more shifts today");
   });
 });
 
 describe("addressHeadline", () => {
-  it("ends with the name, keeping the headline's own mark", () => {
+  it("names someone only in a wish", () => {
     expect(addressHeadline("Enjoy your vacation!", "Nico")).toBe("Enjoy your vacation, Nico!");
-    expect(addressHeadline("You're free today", "Nico")).toBe("You're free today, Nico");
+    expect(addressHeadline("That week is all yours", "Nico")).toBe("That week is all yours");
   });
 
   it("stands alone with no name", () => {

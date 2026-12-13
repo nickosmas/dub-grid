@@ -158,7 +158,7 @@ describe("buildCalmHome", () => {
     it("goes calm once they leave early, with no more shifts that day", () => {
       expect(calm([leftEarly], { currentTime: "10:30" })).toBeNull();
       expect(calm([leftEarly, shift("2026-12-12")], { currentTime: "11:00" })).toMatchObject({
-        headline: "Take care today",
+        headline: "No more shifts today",
         line: "Sick from 11:00 AM",
         next: { when: "Saturday, 7:00 AM" },
       });
@@ -183,7 +183,7 @@ describe("buildCalmHome", () => {
       const lastNight = { ...tonight, date: "2026-12-09" };
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "01:00" })).toBeNull();
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "02:30" })).toMatchObject({
-        headline: "Take care tonight",
+        headline: "No more shifts tonight",
         line: "Sick from 2:00 AM",
       });
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "09:00" })?.headline).toBe(
@@ -211,7 +211,7 @@ describe("buildCalmHome", () => {
         endTime: "00:00",
       });
       expect(calm([evening], { currentTime: "19:00" })).toBeNull();
-      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("Take care tonight");
+      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("No more shifts tonight");
     });
 
     it("stays the usual Home when it has no times", () => {
@@ -230,7 +230,7 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "You have the whole week free",
+      headline: "No shifts yet",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
     });
@@ -279,21 +279,19 @@ describe("formatShiftWhen", () => {
       });
     });
 
-    it("wishes care through it on a sick day, where that reads well", async () => {
+    it("says a sick day plainly, holiday or not", async () => {
       await on("2026-12-25");
       expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])).toMatchObject({
-        headline: "Take care this Christmas",
+        headline: "You're out today",
         scene: "sick",
       });
       expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.accent).toBeUndefined();
-      await on("2027-07-04");
-      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.headline).toBe("Take care today");
     });
 
     it("stays quiet for grief and a call-off", async () => {
       await on("2026-12-25");
       expect(calm([absence(TODAY, "Bereavement"), shift("2026-12-11")])?.headline).toBe(
-        "Take the time you need",
+        "You're off today",
       );
       const calloff = {
         type: "calloff",

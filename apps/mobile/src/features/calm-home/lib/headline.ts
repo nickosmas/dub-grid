@@ -15,11 +15,14 @@ export type Headline = {
   reading: AbsenceReading;
 };
 
-/** Says a headline to someone: "Enjoy your vacation, Nico!" */
+/**
+ * Says a wish to someone: "Enjoy your vacation, Nico!". Only a wish takes the
+ * name; on a plain statement every visit it reads stilted.
+ */
 export function addressHeadline(headline: string, firstName: string | null): string {
   const name = firstName?.trim();
-  if (!name) return headline;
-  return headline.endsWith("!") ? `${headline.slice(0, -1)}, ${name}!` : `${headline}, ${name}`;
+  if (!name || !headline.endsWith("!")) return headline;
+  return `${headline.slice(0, -1)}, ${name}!`;
 }
 
 /** Today's headline for an absence that keeps someone off all day, or for several days. */
@@ -66,9 +69,9 @@ export function absenceHeadline({
 export function leftEarlyHeadline(name: string, from: string): Headline {
   const reading = readAbsenceName(name);
   const headlines: Partial<Record<AbsenceReading, string>> = {
-    bereavement: "Take the time you need",
+    bereavement: "No more shifts today",
     leave: "You're on leave",
-    sick: "Take care today",
+    sick: "No more shifts today",
     jury: "You have jury duty today",
     training: "You're in training today",
     unknown: "No more shifts today",

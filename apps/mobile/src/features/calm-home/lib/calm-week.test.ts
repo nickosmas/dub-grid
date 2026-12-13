@@ -131,8 +131,8 @@ describe("calmWeekHeadline", () => {
       lines: expect.arrayContaining(["Nov 2 - 3", "Vacation · Nov 2 - 3"]),
       scene: "vacation",
     });
-    expect(say(["Sick"], "past").headline).toBe("You were out sick that week");
-    expect(say(["Bereavement"], "past").headline).toBe("You took the time you needed");
+    expect(say(["Sick"], "past").headline).toBe("You were out that week");
+    expect(say(["Bereavement"], "past").headline).toBe("You were off that week");
     expect(say(["Day Off"], "past", LAST_WEEK.startDate)).toMatchObject({
       headline: "You had last week off",
       scene: "off",
@@ -149,12 +149,14 @@ describe("calmWeekHeadline", () => {
       "Vacation countdown: 9 days",
       "You'll be on vacation that week",
       "Vacation is on the horizon",
+      "Time to find your sunglasses",
+      "Start practicing your out-of-office",
     ]);
     expect(say(["Day Off"], "ahead").headline).toBe("Enjoy your days off!");
     expect(say(["Sick"], "ahead").headlines).toEqual([
-      "Take care",
-      "Time set aside that week",
-      "Time set aside for your health",
+      "You're out that week",
+      "No shifts that week",
+      "You're off that week",
     ]);
     expect(say(["Vacation", "Sick"], "ahead")).toMatchObject({
       headline: "No shifts that week",
@@ -214,9 +216,9 @@ describe("calmWeekHeadline", () => {
         todayDate: TODAY,
         holiday: christmas,
       }).headline;
-    expect(ahead({ kind: "free" })).toBe("Enjoy a merry little Christmas!");
+    expect(ahead({ kind: "free" })).toBe("Nothing scheduled that week yet");
     expect(ahead(absent(["Vacation"], LATER.startDate))).toBe("Enjoy a merry little Christmas!");
-    expect(ahead(absent(["Sick"], LATER.startDate))).toBe("Take care this Christmas");
+    expect(ahead(absent(["Sick"], LATER.startDate))).toBe("You're out that week");
     expect(ahead(absent(["Jury Duty"], LATER.startDate))).toBe("You have jury duty that week");
   });
 
@@ -280,13 +282,17 @@ describe("buildCalmWeek", () => {
     });
   });
 
-  it("says a free week ahead may not be published, unless a later shift shows it is", () => {
+  it("promises nothing of an empty week ahead until a later shift shows it is published", () => {
     expect(week(NEXT_WEEK, [])).toMatchObject({
-      headline: "You have next week free",
+      headline: "No shifts yet",
+      headlines: expect.arrayContaining(["Your schedule is still cooking"]),
       line: "Your shifts show here once they're published.",
       next: null,
     });
-    expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({ line: null });
+    expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({
+      headline: "Nothing scheduled next week yet",
+      line: null,
+    });
   });
 
   it("speaks of a week away on one absence by its name", () => {

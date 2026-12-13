@@ -177,7 +177,7 @@ export function CalmHomePage<Value extends string>({
               {week ? (
                 week(weekDays.filter((day) => day.date !== shift?.item.date))
               ) : calm.isWeekEmpty ? null : (
-                // The sentence already says an empty week is free.
+                // The sentence already says the week holds nothing.
                 <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
                   <MeWeekEmpty currentDate={todayDate} tinted weekDays={weekDays} />
                 </WashInkFixed>
