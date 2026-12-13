@@ -62,8 +62,13 @@ export function HomeGlassGreeting({
   greeting,
   firstName,
   oneLine = false,
-}: GreetingProps & { oneLine?: boolean }) {
-  const focused = useIsFocused();
+  ownsStatusBar = true,
+}: GreetingProps & {
+  oneLine?: boolean;
+  /** Off where Home is only drawn, as in the tour, whose status bar sits on light. */
+  ownsStatusBar?: boolean;
+}) {
+  const focused = useIsFocused() && ownsStatusBar;
   const ink = useLightInk();
   return (
     <WashInk initial="blue" style={styles.greetingCopy}>
@@ -273,6 +278,7 @@ export function HomeGlassHeader<Value extends string>({
   onToday,
   viewSwitch,
   sideColumn = false,
+  ownsStatusBar = true,
   ...week
 }: GreetingProps &
   WeekProps &
@@ -281,11 +287,17 @@ export function HomeGlassHeader<Value extends string>({
     viewSwitch?: HomeViewSwitch<Value>;
     /** On an iPhone Duo the arrows and Today stand in the side column instead. */
     sideColumn?: boolean;
+    ownsStatusBar?: boolean;
   }) {
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
-        <HomeGlassGreeting firstName={firstName} greeting={greeting} todayDate={todayDate} />
+        <HomeGlassGreeting
+          firstName={firstName}
+          greeting={greeting}
+          ownsStatusBar={ownsStatusBar}
+          todayDate={todayDate}
+        />
         <HomeGlassBell unreadCount={unreadCount} />
       </View>
 

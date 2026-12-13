@@ -7,6 +7,10 @@ import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import {
+  announceShiftRequestSent,
+  sentRequestFromAction,
+} from "../../notifications/lib/request-sent-signal";
+import {
   getMobileRequestActionFeedback,
   getMobileRequestActionSuccessToast,
   type MobileRequestActionFeedback,
@@ -86,6 +90,12 @@ export function useShiftRequestActionFlow({
         tone: "success",
         ...getMobileRequestActionSuccessToast(variables.body, data, variables.requestType),
       });
+      const sent = sentRequestFromAction(
+        variables.body,
+        data,
+        requests?.find((request) => request.id === variables.requestId)?.requesterShiftDate,
+      );
+      if (sent) announceShiftRequestSent(sent);
     },
   });
 
