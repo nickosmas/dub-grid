@@ -493,8 +493,8 @@ const T = {
       L("M22-8C40-14 40-32 34-38", k, 8) +
       P("M-18 0C-20-30-8-44 4-44C18-44 26-22 24 0Z", k) +
       L("M-12-22V-3M0-22V-3", mix(k, "#5A3A2A", 0.22), 6.5) +
-      E(-13, -2, 6.5, 3.4, mix(k, "#5A3A2A", 0.22)) +
-      E(-1, -2, 6.5, 3.4, mix(k, "#5A3A2A", 0.22)) +
+      R(-18, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
+      R(-6, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
       O(-4, -54, 19, k) +
       E(-20, -52, 7, 15, x.c.trunk) +
       E(13, -52, 7, 15, x.c.trunk) +
@@ -3527,7 +3527,7 @@ Object.assign(TERR, {
     n: "a footbridge",
     h: ["bridge"],
     s: "pufw",
-    g: [195, 616, 0.95],
+    g: [195, 622, 0.95],
     a: [200, 390, 0.9],
     draw: (x, w, g, a) =>
       a +
@@ -3543,13 +3543,13 @@ Object.assign(TERR, {
         "M176 598C196 606 170 620 162 640C150 680 100 760 90 860H310C296 760 240 690 228 640C222 616 226 604 206 598Z",
         x.water,
       ) +
-      L("M92 648Q195 586 298 648", x.c.brown, 13) +
+      L("M92 640Q195 612 298 640", x.c.brown, 11) +
       g +
-      L("M96 626Q195 560 294 626", x.c.trunk, 4.4) +
+      L("M96 610Q195 582 294 610", x.c.trunk, 4.4) +
       [104, 128, 158, 195, 232, 262, 286]
         .map((q) => {
           const t = (q - 92) / 206,
-            y = 648 - 124 * t * (1 - t);
+            y = 640 - 56 * t * (1 - t);
           return L(`M${q} ${f1(y)}V${f1(y - 30)}`, x.c.trunk, 4);
         })
         .join("") +
@@ -4844,10 +4844,10 @@ TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
 // a heron wades at the edge; the mountain lake is deep from its near shore
 SUBJ.heron.in = ["pond", "falls"];
-// The top of the footbridge's arched deck at a point across it.
+// Where feet rest on the footbridge's gently arched deck, at a point across it.
 TERR.bridge.floor = (X) => {
   const t = (X - 92) / 206;
-  return 643 - 124 * t * (1 - t);
+  return 636 - 56 * t * (1 - t);
 };
 // Each thing is out at the hours it would be: people and their outings by day and into the
 // evening, grazing flocks home by night, and the creatures that come out at night.
