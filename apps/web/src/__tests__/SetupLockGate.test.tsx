@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OnboardingGate from "@/components/onboarding/OnboardingGate";
 import AppShell from "@/components/AppShell";
 import { fetchOrganizationBilling } from "@/features/billing/client";
+import { getOnboardingPhase } from "@/features/onboarding/client";
 import {
   consumeAuthTransition,
   isAuthTransitionPending,
@@ -714,20 +715,74 @@ describe("OnboardingGate subtree stability", () => {
       </QueryClientProvider>
     );
 
+    // The splash holds while permissions load (a reload mid-wizard must not
+    // be decided off the token alone), so the page is not mounted yet.
     mockPermissions.isLoading = true;
     const result = render(tree());
-    await screen.findByText("Protected app");
-    expect(mounts).toBe(1);
+    expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+    expect(mounts).toBe(0);
 
-    // Permissions resolve: the gate goes from passing through to deciding.
-    // It used to swap `{children}` for a wrapper at that moment, which
-    // unmounted and remounted the whole page subtree — dropping the last
-    // observer of the org-bootstrap query, cancelling its in-flight request
-    // and refetching it (build plan item 26).
+    // Permissions resolve: the gate goes from holding to deciding. It used to
+    // swap `{children}` for a wrapper at that moment, which unmounted and
+    // remounted the whole page subtree, dropping the last observer of the
+    // org-bootstrap query, cancelling its in-flight request and refetching it
+    // (build plan item 26). The page now mounts once and stays mounted.
     mockPermissions.isLoading = false;
     result.rerender(tree());
     await screen.findByText("Protected app");
+    result.rerender(tree());
+    await screen.findByText("Protected app");
     expect(mounts).toBe(1);
+  });
+});
+
+describe("OnboardingGate plain reload", () => {
+  afterEach(() => {
+    vi.mocked(getOnboardingPhase).mockReturnValue(null);
+  });
+
+  it("brings a reload mid-wizard back to the wizard, not the app", async () => {
+    // The token's org id is known while permissions are still loading, which
+    // is exactly when the gate used to render the app as settled and latch it.
+    mockPermissions.isLoading = true;
+    const { rerenderGate } = renderGate();
+
+    mockPermissions.isLoading = false;
+    rerenderGate();
+
+    expect(await screen.findByText("Onboarding wizard")).toBeInTheDocument();
+    expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+  });
+
+  it("holds the reload splash, not the page, while the session settles", () => {
+    mockPermissions.isLoading = true;
+
+    renderGate();
+
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+  });
+
+  it("keeps the splash until a wizard in progress here is decided", async () => {
+    vi.mocked(getOnboardingPhase).mockReturnValue("config");
+    mockOrganizationData.loading = true;
+    const { rerenderGate } = renderGate();
+
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.queryByText("Protected app")).not.toBeInTheDocument();
+
+    mockOrganizationData.loading = false;
+    rerenderGate();
+
+    expect(await screen.findByText("Onboarding wizard")).toBeInTheDocument();
+  });
+
+  it("lets an ordinary reload show the page's own loading state once the session settles", () => {
+    mockOrganizationData.loading = true;
+
+    renderGate();
+
+    expect(screen.getByText("Protected app")).toBeInTheDocument();
   });
 });
 

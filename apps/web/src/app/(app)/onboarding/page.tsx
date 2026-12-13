@@ -1,42 +1,34 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { useAuth } from "@/components/AuthProvider";
-import { Button } from "@/components/Button";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DubGridLogo } from "@/components/Logo";
-import { fetchAccountIdentity } from "@/features/account/client";
-import { ButtonLoading } from "@/components/ButtonSpinner";
+import { useAuth } from "@/components/AuthProvider";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
+import OnboardingHoldingCard from "@/components/onboarding/OnboardingHoldingCard";
+import { fetchAccountIdentity } from "@/features/account/client";
+
+const POLL_INTERVAL_MS = 15_000;
+// About five minutes: someone still waiting after that has Check again.
+const MAX_POLLS = 20;
 
 export default function OnboardingPage() {
-  const { user, signOut, isLoading: isAuthLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [checking, setChecking] = useState(false);
+  const { user, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
+  const [checking, setChecking] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (isAuthLoading) return;
-
-    if (user) {
-      setLoading(false);
-    } else {
-      router.replace("/login");
-    }
+    if (!isAuthLoading && !user) router.replace("/login");
   }, [user, isAuthLoading, router]);
 
-  // Auto-poll for org assignment every 15s, capped at ~5 minutes
-  const pollCountRef = useRef(0);
-  const [pollTimedOut, setPollTimedOut] = useState(false);
+  // An invitation accepted elsewhere lands here without a reload.
   useEffect(() => {
     if (!user) return;
-    pollCountRef.current = 0;
+    let polls = 0;
     pollRef.current = setInterval(async () => {
-      pollCountRef.current += 1;
-      if (pollCountRef.current > 20) {
+      polls += 1;
+      if (polls > MAX_POLLS) {
         if (pollRef.current) clearInterval(pollRef.current);
-        setPollTimedOut(true);
         return;
       }
       setChecking(true);
@@ -48,145 +40,33 @@ export default function OnboardingPage() {
           return;
         }
       } catch {
-        // silently retry next interval
+        // The next interval tries again.
       } finally {
         setChecking(false);
       }
-    }, 15000);
+    }, POLL_INTERVAL_MS);
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [user]);
 
-  if (isAuthLoading || loading) {
-    return <BrandLoadingScreen animation="breathe" />;
-  }
+  if (isAuthLoading || !user) return <BrandLoadingScreen animation="breathe" />;
 
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "calc(100dvh - var(--dg-app-shell-header-height))",
-        padding: "24px",
-        fontFamily: "var(--font-sans)",
-        background:
-          "linear-gradient(to bottom, var(--dg-color-bg) 0%, var(--dg-color-brand-bg) 100%)",
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "480px",
-          padding: "48px 40px",
-          background: "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(16px)",
-          borderRadius: "24px",
-          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.1)",
-          textAlign: "center",
-          border: "1px solid rgba(255, 255, 255, 0.5)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "32px" }}>
-          <div
-            style={{
-              padding: "16px",
-              background: "var(--dg-color-brand)",
-              borderRadius: "20px",
-              boxShadow: "0 8px 16px rgba(37, 99, 235, 0.25)",
-            }}
-          >
-            <DubGridLogo size={40} tone="onBrand" />
-          </div>
-        </div>
-
-        <h1
-          style={{
-            fontSize: "var(--dg-fs-page-title)",
-            fontWeight: "var(--dg-type-page-title-weight)",
-            marginBottom: "16px",
-            color: "var(--dg-color-text-primary)",
-            letterSpacing: "-0.03em",
-          }}
-        >
-          You're not in an organization yet
-        </h1>
-
-        <p
-          style={{
-            fontSize: "16px",
-            color: "var(--dg-color-text-muted)",
-            lineHeight: 1.6,
-            marginBottom: "40px",
-          }}
-        >
-          Ask your administrator to invite you, then check again.
-        </p>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <Button
-            onClick={() => window.location.reload()}
-            style={{
-              width: "100%",
-              padding: "14px",
-              background: "var(--dg-color-brand)",
-              color: "var(--dg-color-text-inverse)",
-              border: "none",
-              borderRadius: "var(--dg-radius-xl)",
-              fontSize: "16px",
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "transform 150ms ease, box-shadow 150ms ease",
-              boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)",
-            }}
-          >
-            <ButtonLoading loading={checking}>I've been invited, refresh</ButtonLoading>
-          </Button>
-
-          {pollTimedOut && (
-            <p style={{ fontSize: "14px", color: "var(--dg-color-warning-text)", margin: 0 }}>
-              Still not added.
-            </p>
-          )}
-
-          <Button
-            onClick={signOut}
-            style={{
-              width: "100%",
-              padding: "14px",
-              background: "var(--dg-color-bg-secondary)",
-              color: "var(--dg-color-text-muted)",
-              border: "none",
-              borderRadius: "var(--dg-radius-xl)",
-              fontSize: "15px",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "background 150ms ease",
-            }}
-          >
-            Sign Out
-          </Button>
-        </div>
-
-        <div
-          style={{
-            marginTop: "40px",
-            paddingTop: "24px",
-            borderTop: "1px solid var(--dg-color-bg-secondary)",
-          }}
-        >
-          <p style={{ fontSize: "14px", color: "var(--dg-color-text-subtle)" }}>
-            Setting up a new facility? <br />
-            <a
-              href="mailto:support@dubgrid.com"
-              style={{ color: "var(--dg-color-link)", fontWeight: 600, textDecoration: "none" }}
-            >
-              Contact us
-            </a>
-          </p>
-        </div>
-      </div>
-    </div>
+    <OnboardingHoldingCard
+      heading="You’re not in an organization yet"
+      message={
+        <>
+          Ask your administrator to invite you, then check again. Setting up a new facility?{" "}
+          <a href="mailto:support@dubgrid.com" className="dg-auth-sentence-link">
+            Contact us
+          </a>
+          .
+        </>
+      }
+      actionLabel="Check again"
+      onAction={() => window.location.reload()}
+      actionLoading={checking}
+    />
   );
 }

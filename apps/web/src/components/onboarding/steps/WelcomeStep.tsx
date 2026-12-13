@@ -2,225 +2,55 @@
 
 import { DubGridStackedLockup } from "@/components/Logo";
 import { Button } from "@/components/Button";
-import { useOrganizationData, useOrgClaims } from "@/hooks";
 import { DashboardIcon, ScheduleIcon, PeopleIcon, ShieldIcon } from "@/components/icons/NavIcons";
+import OnboardingCard, { type OnboardingCardItem } from "./OnboardingCard";
+import { useOnboardingOrgName } from "./useFinishOnboarding";
 
-interface WelcomeStepProps {
-  role: string;
-  onNext: () => void;
-  isOrgSetup?: boolean;
-}
+const SETUP_FEATURES: OnboardingCardItem[] = [
+  {
+    icon: <DashboardIcon size={20} />,
+    title: "Dashboard and insights",
+    desc: "Coverage and staffing for the current period",
+  },
+  { icon: <ScheduleIcon size={20} />, title: "Scheduling", desc: "Build and publish schedules" },
+  {
+    icon: <PeopleIcon size={20} />,
+    title: "Staff management",
+    desc: "Your staff and their details",
+  },
+  {
+    icon: <ShieldIcon size={20} />,
+    title: "Full control",
+    desc: "Set up your organization and choose what each Admin can do",
+  },
+];
 
-const featureCards: Record<string, { icon: React.ReactNode; title: string; desc: string }[]> = {
-  super_admin: [
-    {
-      icon: <DashboardIcon size={20} />,
-      title: "Dashboard & Insights",
-      desc: "Coverage and staffing for the current period",
-    },
-    {
-      icon: <ScheduleIcon size={20} />,
-      title: "Scheduling",
-      desc: "Build and publish schedules",
-    },
-    {
-      icon: <PeopleIcon size={20} />,
-      title: "Staff Management",
-      desc: "Your staff and their details",
-    },
-    {
-      icon: <ShieldIcon size={20} />,
-      title: "Full Control",
-      desc: "Set up your organization and choose what each Admin can do",
-    },
-  ],
-  admin: [
-    {
-      icon: <ScheduleIcon size={20} />,
-      title: "Schedule Management",
-      desc: "View and edit schedules based on your assigned permissions",
-    },
-    {
-      icon: <PeopleIcon size={20} />,
-      title: "Team Overview",
-      desc: "Your team and their details",
-    },
-    {
-      icon: <DashboardIcon size={20} />,
-      title: "Dashboard",
-      desc: "Coverage gaps and shift totals",
-    },
-  ],
-  user: [
-    {
-      icon: <ScheduleIcon size={20} />,
-      title: "Your Schedule",
-      desc: "Your upcoming shifts and requests",
-    },
-    {
-      icon: <PeopleIcon size={20} />,
-      title: "Your Team",
-      desc: "See who you're working with and facility staffing",
-    },
-  ],
-};
-
-export default function WelcomeStep({ role, onNext, isOrgSetup }: WelcomeStepProps) {
-  const { org } = useOrganizationData();
-  const { orgName: claimOrgName } = useOrgClaims();
-  // Prefer the JWT claim so the org name paints on first render (no bootstrap
-  // fetch). Falls back to the fetched org for tokens minted before the claim.
-  const orgName = claimOrgName ?? org?.name;
-
-  const isSuperAdmin = role === "super_admin";
-  const isSaOrientation = isSuperAdmin && (isOrgSetup ?? false);
-  const features = featureCards[role] ?? featureCards.user;
-
-  const heading = isSaOrientation
-    ? `Welcome to ${orgName ?? "DubGrid"}!`
-    : isSuperAdmin
-      ? "Welcome to DubGrid!"
-      : `Welcome to ${orgName ?? "DubGrid"}!`;
-
-  const subtext = isSaOrientation
-    ? "You\u2019ve been added as a super admin. Let\u2019s take a quick look at what you can do."
-    : isSuperAdmin
-      ? "Let\u2019s set up your organization. It takes a few minutes."
-      : role === "admin"
-        ? "You\u2019ve been added as an administrator. Here\u2019s what you\u2019ll have access to."
-        : "You\u2019re all set up and ready to go. Here\u2019s what you\u2019ll find here.";
+/** The first page of first setup: what is about to happen, and how long it takes. */
+export default function WelcomeStep({ onNext }: { onNext: () => void }) {
+  const orgName = useOnboardingOrgName();
 
   return (
-    <div
-      style={{
-        width: "100%",
-        maxWidth: 560,
-        margin: "0 auto",
-        textAlign: "center",
-      }}
-    >
-      {/* Logo */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 32,
-        }}
-      >
+    <div className="dg-onb-hero">
+      <div className="dg-onb-hero-logo">
         <DubGridStackedLockup />
       </div>
-
-      {/* Heading */}
-      <h1
-        style={{
-          fontSize: 28,
-          fontWeight: "var(--dg-type-page-title-weight)",
-          color: "var(--dg-color-text-primary)",
-          margin: "0 0 12px",
-          letterSpacing: "-0.03em",
-        }}
-      >
-        {heading}
-      </h1>
-      <p
-        style={{
-          fontSize: 16,
-          color: "var(--dg-color-text-muted)",
-          lineHeight: 1.6,
-          margin: "0 0 36px",
-          maxWidth: 420,
-          marginLeft: "auto",
-          marginRight: "auto",
-        }}
-      >
-        {subtext}
+      <h1 className="dg-onb-hero-title">Let’s set up {orgName ?? "your organization"}</h1>
+      <p className="dg-onb-hero-lede">
+        Four short steps, about five minutes. You can change any of it later in Settings.
       </p>
 
-      {/* Feature cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: features.length <= 2 ? "1fr" : "1fr 1fr",
-          gap: 12,
-          marginBottom: 36,
-          textAlign: "left",
-        }}
-      >
-        {features.map((f) => (
-          <div
-            key={f.title}
-            style={{
-              padding: "16px 18px",
-              background: "var(--dg-color-surface)",
-              borderRadius: "var(--dg-radius-md)",
-              border: "1px solid var(--dg-color-border)",
-              display: "flex",
-              gap: 14,
-              alignItems: "flex-start",
-            }}
-          >
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: "var(--dg-radius-sm)",
-                background: "var(--dg-color-brand-bg, #eff6ff)",
-                color: "var(--dg-color-brand)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              {f.icon}
-            </div>
-            <div>
-              <div
-                style={{
-                  fontSize: 14,
-                  fontWeight: 700,
-                  color: "var(--dg-color-text-primary)",
-                  marginBottom: 2,
-                }}
-              >
-                {f.title}
-              </div>
-              <div
-                style={{
-                  fontSize: 13,
-                  color: "var(--dg-color-text-muted)",
-                  lineHeight: 1.4,
-                }}
-              >
-                {f.desc}
-              </div>
-            </div>
-          </div>
+      <div className="dg-onb-cards">
+        {SETUP_FEATURES.map((feature) => (
+          <OnboardingCard key={feature.title} {...feature} />
         ))}
       </div>
 
-      {/* CTA */}
       <Button
         onClick={onNext}
         type="button"
-        style={{
-          width: "100%",
-          maxWidth: 320,
-          padding: "14px 24px",
-          borderRadius: "var(--dg-radius-xl)",
-          border: "none",
-          background: "var(--dg-color-brand)",
-          color: "var(--dg-color-text-inverse)",
-          fontSize: 16,
-          fontWeight: 700,
-          cursor: "pointer",
-          transition: "transform 150ms ease, box-shadow 150ms ease",
-          boxShadow: "0 4px 16px rgba(37, 99, 235, 0.25)",
-        }}
+        className="dg-btn dg-btn-primary dg-btn-lg dg-onb-hero-action"
       >
-        {isSuperAdmin && !isOrgSetup ? "Let\u2019s Get Started" : "Continue"}
+        Start setup
       </Button>
     </div>
   );
