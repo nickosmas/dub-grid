@@ -123,12 +123,12 @@ describe("calmWeekHeadline", () => {
   it("looks back on a past week, never with Enjoy", () => {
     expect(say(["Vacation"], "past")).toMatchObject({
       headline: "You were on vacation that week",
-      headlines: [
-        "You were on vacation that week",
+      headlines: expect.arrayContaining([
         "Hope your vacation was a good one",
         "Hope the time away did you good",
-      ],
-      line: "Vacation · Nov 2 - 3",
+      ]),
+      line: "Nov 2 - 3",
+      lines: expect.arrayContaining(["Nov 2 - 3", "Vacation · Nov 2 - 3"]),
       scene: "vacation",
     });
     expect(say(["Sick"], "past").headline).toBe("You were out sick that week");
@@ -144,11 +144,18 @@ describe("calmWeekHeadline", () => {
     expect(say(["Vacation"], "ahead").headlines).toEqual([
       "Enjoy your vacation!",
       "Vacation starts Dec\u00a021",
+      "Your vacation begins on Dec\u00a021",
       "9 days until your vacation",
+      "Vacation countdown: 9 days",
       "You'll be on vacation that week",
+      "Vacation is on the horizon",
     ]);
     expect(say(["Day Off"], "ahead").headline).toBe("Enjoy your days off!");
-    expect(say(["Sick"], "ahead").headlines).toEqual(["Take care", "Time set aside that week"]);
+    expect(say(["Sick"], "ahead").headlines).toEqual([
+      "Take care",
+      "Time set aside that week",
+      "Time set aside for your health",
+    ]);
     expect(say(["Vacation", "Sick"], "ahead")).toMatchObject({
       headline: "No shifts that week",
       line: "Vacation · Dec 21 - 22, Sick · Dec 23 - 24",
@@ -257,12 +264,13 @@ describe("weekHoliday", () => {
 describe("buildCalmWeek", () => {
   it("is the owner's past empty week: free, in the past tense", () => {
     expect(week(LONG_AGO, [], [shift("2026-12-14")])).toEqual({
-      headline: "You were free that week",
-      headlines: [
-        "You were free that week",
+      headline: "You had that week free",
+      headlines: expect.arrayContaining([
+        "You had that week free",
         "You had that week to yourself",
         "Nothing was on your schedule that week",
-      ],
+        "Hope the free time did you good",
+      ]),
       line: null,
       scene: "other",
       next: { label: "Next shift", when: "Monday, 7:00 AM", date: "2026-12-14" },
@@ -274,7 +282,7 @@ describe("buildCalmWeek", () => {
 
   it("says a free week ahead may not be published, unless a later shift shows it is", () => {
     expect(week(NEXT_WEEK, [])).toMatchObject({
-      headline: "You're free next week",
+      headline: "You have next week free",
       line: "Your shifts show here once they're published.",
       next: null,
     });

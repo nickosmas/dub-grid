@@ -1,14 +1,17 @@
 import type { Holiday } from "@dubgrid/domain";
 import { readAbsenceName } from "./absence-name";
 import type { AbsenceReading } from "./absence-name";
-import { absenceDetail, absenceKind, calmLines } from "./absence-words";
+import { absenceDetails, absenceKind, calmLines } from "./absence-words";
 
 export type Headline = {
   /** The plainest of `headlines`. */
   headline: string;
   /** Every sentence that may be dealt, one each time the page opens. */
   headlines?: readonly string[];
+  /** The plainest headline's quiet line. */
   line: string | null;
+  /** The quiet line under each of `headlines`, which says what that sentence doesn't. */
+  lines?: ReadonlyArray<string | null>;
   reading: AbsenceReading;
 };
 
@@ -45,12 +48,18 @@ export function absenceHeadline({
     span: until ? { unit: "run", until } : { unit: "day" },
     holiday,
   });
-  const line = absenceDetail({
+  const lines = absenceDetails({
     names: name ? [{ name, dates }] : [],
     sentences: headlines,
     calledOff,
   });
-  return { headline: headlines[0]!, headlines, line, reading: readAbsenceName(name) };
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line: lines[0] ?? null,
+    lines,
+    reading: readAbsenceName(name),
+  };
 }
 
 /** The headline once someone has left a shift early, for the absence that covers the rest. */
