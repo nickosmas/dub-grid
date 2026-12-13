@@ -1,6 +1,10 @@
 import { resolveJobChipTone } from "@dubgrid/design-tokens";
 import { useFoldEntering } from "../../../shared/layout/FoldFade";
 import {
+  announceShiftRequestSent,
+  sentRequestFromAction,
+} from "../../notifications/lib/request-sent-signal";
+import {
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeAwaitingRecipient,
@@ -565,7 +569,14 @@ export default function RequestsScreen({
     },
     announceOnSuccess: (data, variables) =>
       getMobileRequestActionSuccessToast(variables.body, data, variables.requestType).title ?? null,
-    onSuccess: async () => {
+    onSuccess: async (data, variables) => {
+      const sent = sentRequestFromAction(
+        variables.body,
+        data,
+        requestsQuery.data?.requests.find((request) => request.id === variables.requestId)
+          ?.requesterShiftDate,
+      );
+      if (sent) announceShiftRequestSent(sent);
       // The user's own availability view is derived from schedule cells the
       // server rewrites on approval, so it has to come from the server.
       if (linkedEmployeeId && !canViewAllRequests) {
