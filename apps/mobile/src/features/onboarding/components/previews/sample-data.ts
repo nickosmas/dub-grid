@@ -1,5 +1,11 @@
 import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { addDaysToIsoDate, getIsoDateInTimeZone } from "../../../schedule/lib/schedule";
+import {
+  addDaysToIsoDate,
+  buildScheduleWeekDays,
+  buildUpcomingMeScheduleItems,
+  getIsoDateInTimeZone,
+  getScheduleRangeForDate,
+} from "../../../schedule/lib/schedule";
 
 /**
  * What the tour's previews show. The tour runs before sign-in, so there is
@@ -177,4 +183,44 @@ export function buildPreviewSwapRequest(today: string): MobileShiftRequest {
     targetState: WORKED_DAY_SHIFT,
     targetPresentation: buildDayShiftPresentation(1, "Sheltered Care"),
   });
+}
+
+/** Days of the week after its first, in the order the sample fills them. */
+const HOME_WEEK_PATTERN = [1, 2, 4, 5, 3, 6, 0];
+const HOME_WEEK_SHIFTS = 4;
+
+/**
+ * Four Day Shifts in this week (34 hours), today's among them, so the Home
+ * preview reads as a real week with its shift on duty.
+ */
+export function buildPreviewHomeWeek(today: string) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const range = getScheduleRangeForDate(today);
+  const todayOffset = HOME_WEEK_PATTERN.find(
+    (offset) => addDaysToIsoDate(range.startDate, offset) === today,
+  );
+  const offsets = [
+    ...(todayOffset == null ? [] : [todayOffset]),
+    ...HOME_WEEK_PATTERN.filter((offset) => offset !== todayOffset),
+  ]
+    .slice(0, HOME_WEEK_SHIFTS)
+    .sort((a, b) => a - b);
+  const entries = offsets.map((offset) =>
+    buildPreviewScheduleEntry(
+      PREVIEW_EMPLOYEE_ID,
+      "You",
+      addDaysToIsoDate(range.startDate, offset),
+    ),
+  );
+  const items = buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: today });
+  const featuredItem = items.find((item) => item.date === today) ?? null;
+
+  return {
+    range,
+    entries,
+    items,
+    featuredItem,
+    weekDays: buildScheduleWeekDays(range, today, timeZone),
+    hours: HOME_WEEK_SHIFTS * 8.5,
+  };
 }

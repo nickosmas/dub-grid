@@ -27,6 +27,7 @@ vi.mock("expo-router", () => ({
     push: vi.fn(),
   },
   useLocalSearchParams: vi.fn(() => ({})),
+  useIsFocused: () => true,
 }));
 
 vi.mock("../../../../shared/components/Screen", async () =>
@@ -47,57 +48,55 @@ vi.mock("../../../../shared/providers/ToastProvider", () => ({
   }),
 }));
 
-let UpcomingShiftPreview: (typeof import("./UpcomingShiftPreview"))["UpcomingShiftPreview"];
+let HomePhonePreview: (typeof import("./HomePhonePreview"))["HomePhonePreview"];
+let TeamPreview: (typeof import("./TeamPreview"))["TeamPreview"];
 let CoverShiftsPreview: (typeof import("./CoverShiftsPreview"))["CoverShiftsPreview"];
-let formatScheduleDayLabel: (typeof import("../../../schedule/lib/schedule"))["formatScheduleDayLabel"];
-let getPreviewToday: (typeof import("./sample-data"))["getPreviewToday"];
 
 beforeAll(async () => {
-  ({ UpcomingShiftPreview } = await import("./UpcomingShiftPreview"));
+  ({ HomePhonePreview } = await import("./HomePhonePreview"));
+  ({ TeamPreview } = await import("./TeamPreview"));
   ({ CoverShiftsPreview } = await import("./CoverShiftsPreview"));
-  ({ formatScheduleDayLabel } = await import("../../../schedule/lib/schedule"));
-  ({ getPreviewToday } = await import("./sample-data"));
-});
+}, 60_000);
 
-describe("UpcomingShiftPreview", () => {
-  it("shows the sample shift on duty today", () => {
-    render(<UpcomingShiftPreview />);
+describe("HomePhonePreview", () => {
+  it("draws Home's top live: the greeting, this week's hours and its caption", () => {
+    render(<HomePhonePreview />);
+
+    expect(screen.getByText("9:41")).toBeInTheDocument();
+    expect(screen.getByRole("header", { hidden: true })).toHaveTextContent(
+      /^(Hello|Good morning|Good afternoon|Good evening)$/,
+    );
+    expect(screen.getByLabelText("34 hours scheduled")).toBeInTheDocument();
+    expect(screen.getByText(/^4 SHIFTS · /)).toBeInTheDocument();
+  });
+
+  // Before sign-in the phone doesn't know who is holding it: a sample name
+  // would greet a stranger by someone else's name.
+  it("names nobody before sign-in", () => {
+    render(<HomePhonePreview />);
+
+    expect(screen.getByRole("header", { hidden: true }).textContent).not.toMatch(/,/);
+  });
+
+  it("shows today's shift on duty over the week's list", () => {
+    render(<HomePhonePreview />);
 
     expect(screen.getByText("On duty")).toBeInTheDocument();
-    expect(screen.getByText("Day Shift")).toBeInTheDocument();
-    expect(screen.getByText("Sheltered Care")).toBeInTheDocument();
-    expect(screen.getByText("7:00 AM - 3:30 PM")).toBeInTheDocument();
-  });
-
-  // Frozen at 9:41 rather than the real clock, so the tour never opens on a
-  // hero that says "Starting in 9h" with no progress bar.
-  it("keeps the shift mid-way whatever the hour", () => {
-    render(<UpcomingShiftPreview />);
-
     expect(screen.getByText("5h 49m left")).toBeInTheDocument();
+    expect(screen.getByLabelText("Your week")).toBeInTheDocument();
   });
+});
 
-  // The card itself, not the page around it: no simulated status bar,
-  // bezel or island, and none of Home's header (the date and week range).
-  it("draws neither device chrome nor the page header", () => {
-    render(<UpcomingShiftPreview />);
+describe("TeamPreview", () => {
+  it("lists who works with you, with their shift and hours", () => {
+    render(<TeamPreview />);
 
-    const today = getPreviewToday();
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(screen.queryByText("9:41")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(formatScheduleDayLabel(today, new Date(), timeZone)),
-    ).not.toBeInTheDocument();
-  });
-
-  it("stacks three shiftmates and counts the rest", () => {
-    render(<UpcomingShiftPreview />);
-
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByText("Working with you")).toBeInTheDocument();
+    expect(screen.getByText(/ · Sheltered Care$/)).toBeInTheDocument();
+    expect(screen.getByText("Chloe Park")).toBeInTheDocument();
     expect(screen.getByText("CP")).toBeInTheDocument();
-    expect(screen.getByText("EH")).toBeInTheDocument();
-    expect(screen.getByText("QM")).toBeInTheDocument();
-    expect(screen.getByText("+1")).toBeInTheDocument();
+    expect(screen.getAllByText("Day Shift · 7:00 AM - 3:30 PM")).toHaveLength(3);
+    expect(screen.getByText("Evening Shift · 3:30 PM - 11:00 PM")).toBeInTheDocument();
   });
 });
 

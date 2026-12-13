@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:63bd8d2fa980831c1647844ed8b37f8d055bb60d145f6997fac1688fc5ef050a"
+      "evidenceFingerprint": "sha256:562fe704f94a2b8d08d989fe73840eab225b3a6e5987940f422e03189b6691d0"
     },
     {
       "id": "quickstart",
@@ -310,7 +310,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2da26fdc70aa79364123d50681a19143f7cc1bec8ddf8623a105fa8d123acfc5"
+      "evidenceFingerprint": "sha256:f1a819fb343b6edb1b64104fe9c8beeef4cc0dbc95dc7acb9c1871a0d4f77b1c"
     },
     {
       "id": "schedule-grid",
@@ -390,7 +390,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:910b4a30ed3f2d376e9b98de2501fba30074972e35b26478790e8edba45d23a7"
+      "evidenceFingerprint": "sha256:8c04509f5b531a7381d7b9984cf3ce71633af73081bc19db5aa2415429e9ed82"
     },
     {
       "id": "draft-publish",
@@ -626,7 +626,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:19dd5b284c0c694b770784057e6d6e0d4beb846934d18c27c4e4fd11e1984a59"
+      "evidenceFingerprint": "sha256:4c3a7daade1c07d60d6ac1c86abff79e17d3d6e5ba1f0eb43387c7f5007fde57"
     },
     {
       "id": "dashboard",
@@ -1297,7 +1297,8 @@
             "apps/mobile/src/features/auth/screens/NetworkConnectionRecoveryScreen.tsx",
             "apps/mobile/src/features/auth/components/TwoFactorReenrollGate.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/mobile/src/features/onboarding/components/NotificationReasons.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsReaskSheet.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.tsx",
             "apps/mobile/src/features/consent/components/TermsGate.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.tsx",
@@ -1320,6 +1321,7 @@
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
             "apps/mobile/src/features/auth/screens/LoginScreen.test.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.test.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.test.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.test.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.test.tsx",
             "apps/mobile/src/features/profile/screens/ProfileScreen.test.tsx"
@@ -1332,7 +1334,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cff33dd2582428589e25d2059ff3fa0d1a094726872a8d1b17fc9a18957e6c24"
+      "evidenceFingerprint": "sha256:4c4db0f056636102c63940c0f472bd8e03b2010d02bc1f2c07f347fdfa48dae5"
     },
     {
       "id": "alerts",
@@ -2114,7 +2116,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:09a68fb8df1922b4db004c572845d2e262e8936ea58d63d5d21bc4b452fec1ff"
+      "evidenceFingerprint": "sha256:e962383ecb89e168bf1c5e54988077aa568c66188eb37d1d6db83683e91420a2"
     },
     {
       "id": "integrations-exports",
