@@ -114,11 +114,11 @@ function past({ kind, span }: WordsInput): Lines {
     const When = capitalize(when);
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You were free ${when}`,
+        `You had ${when} free`,
         `You had ${when} to yourself`,
         `Nothing was on your schedule ${when}`,
         `${When} was all yours`,
-        `You had nowhere to be ${when}`,
+        "Hope the free time did you good",
         "Hope you made the most of it",
       ],
       off: [
@@ -186,11 +186,11 @@ function past({ kind, span }: WordsInput): Lines {
   }
   const lines: Record<AbsenceKind, Lines> = {
     free: [
-      "You were free",
+      "You had a whole day free",
       "You had the day free",
       "Nothing was on your schedule",
       "That day was yours to fill",
-      "You had nowhere to be that day",
+      "Hope the free day did you good",
       "A free day, all yours",
     ],
     off: [
@@ -261,7 +261,7 @@ function present({ kind, span }: WordsInput): Lines {
     const When = capitalize(when);
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You're free ${when}`,
+        "You have the whole week free",
         `${When} is all yours`,
         `Nothing on your schedule ${when}`,
         `${When} is wide open`,
@@ -298,7 +298,7 @@ function present({ kind, span }: WordsInput): Lines {
     const lines: Record<AbsenceKind, Lines> = {
       free: [
         `No shifts ${through}`,
-        `You're free ${through}`,
+        `Your days are free ${through}`,
         `Nothing on your schedule ${through}`,
       ],
       off: [
@@ -336,12 +336,12 @@ function present({ kind, span }: WordsInput): Lines {
   }
   const lines: Record<AbsenceKind, Lines> = {
     free: [
-      "You're free today",
+      "You have the whole day free",
       "Today is all yours",
       "Nothing on your schedule today",
       "Today is wide open",
       "Your day, your way",
-      "Nowhere you need to be today",
+      "Your time is your own today",
     ],
     off: [
       "Enjoy your day off!",
@@ -397,7 +397,7 @@ function future({ kind, span, ahead }: WordsInput): Lines {
     const dayOff = plural(days, "day");
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You're free ${when}`,
+        `You have ${when} free`,
         `${When} is all yours`,
         `Nothing on your schedule ${when}`,
         `${When} is wide open`,
@@ -446,11 +446,11 @@ function future({ kind, span, ahead }: WordsInput): Lines {
   const day = on ? onDay(on) : "that day";
   const lines: Record<AbsenceKind, Lines> = {
     free: [
-      `You're free ${day}`,
+      `You have the day free ${day}`,
       on && `${capitalize(on)} is all yours`,
-      `Nothing on your schedule ${day}`,
+      `Your schedule is clear ${day}`,
       on && `${capitalize(on)} is wide open`,
-      `Nowhere you need to be ${day}`,
+      `Your time is your own ${day}`,
     ],
     off: [
       `A day to yourself ${day}`,

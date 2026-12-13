@@ -264,12 +264,12 @@ describe("weekHoliday", () => {
 describe("buildCalmWeek", () => {
   it("is the owner's past empty week: free, in the past tense", () => {
     expect(week(LONG_AGO, [], [shift("2026-12-14")])).toEqual({
-      headline: "You were free that week",
+      headline: "You had that week free",
       headlines: expect.arrayContaining([
-        "You were free that week",
+        "You had that week free",
         "You had that week to yourself",
         "Nothing was on your schedule that week",
-        "You had nowhere to be that week",
+        "Hope the free time did you good",
       ]),
       line: null,
       scene: "other",
@@ -282,7 +282,7 @@ describe("buildCalmWeek", () => {
 
   it("says a free week ahead may not be published, unless a later shift shows it is", () => {
     expect(week(NEXT_WEEK, [])).toMatchObject({
-      headline: "You're free next week",
+      headline: "You have next week free",
       line: "Your shifts show here once they're published.",
       next: null,
     });

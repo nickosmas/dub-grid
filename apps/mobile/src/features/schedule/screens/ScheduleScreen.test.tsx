@@ -277,9 +277,9 @@ function nextShiftPill(detail = ".+"): RegExp {
 
 // The sentence is dealt each time Home opens; any of these says the week is free.
 const FREE_TODAY =
-  /^(You're free today|Today is all yours|Nothing on your schedule today|Today is wide open|Your day, your way|Nowhere you need to be today), /;
+  /^(You have the whole day free|Today is all yours|Nothing on your schedule today|Today is wide open|Your day, your way|Your time is your own today), /;
 const FREE_THIS_WEEK =
-  /^(You're free this week|This week is all yours|Nothing on your schedule this week|This week is wide open|A whole week to yourself|Your week, your way)/;
+  /^(You have the whole week free|This week is all yours|Nothing on your schedule this week|This week is wide open|A whole week to yourself|Your week, your way)/;
 
 describe("ScheduleScreen", () => {
   let mutationSpy: any;
@@ -781,7 +781,7 @@ describe("ScheduleScreen", () => {
 
     expect(
       screen.getByText(
-        /^(You were free last week|You had last week to yourself|Nothing was on your schedule last week)/,
+        /^(You had last week free|You had last week to yourself|Nothing was on your schedule last week)/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("LAST WEEK")).toBeInTheDocument();
@@ -803,7 +803,7 @@ describe("ScheduleScreen", () => {
 
     expect(
       screen.getByText(
-        /^(You're free next week|Next week is all yours|Nothing on your schedule next week)/,
+        /^(You have next week free|Next week is all yours|Nothing on your schedule next week)/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
