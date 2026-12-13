@@ -39,7 +39,7 @@ import { MeHeroCard, MeWeekEmpty } from "../../schedule/components/MyScheduleSec
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { dealLine } from "../lib/absence-words";
+import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords } from "../lib/pill-words";
 import { CALM_PILL } from "../lib/scene";
@@ -281,6 +281,7 @@ function CalmHeader<Value extends string>({
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, isOpen, onOpenChange } = chrome;
+  const dealt = dealSaid(calm, sky.deal);
   return (
     <View style={styles.header}>
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
@@ -295,10 +296,10 @@ function CalmHeader<Value extends string>({
             maxLines={2}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {addressHeadline(dealLine(calm.headlines ?? [calm.headline], sky.deal), firstName)}
+            {addressHeadline(dealt.headline, firstName)}
           </FitLines>
-          {calm.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{calm.line}</Text>
+          {dealt.line ? (
+            <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
           ) : null}
         </View>
         <View style={styles.buttons}>

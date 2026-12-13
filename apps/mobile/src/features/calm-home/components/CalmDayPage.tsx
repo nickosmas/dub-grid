@@ -14,7 +14,7 @@ import { getCurrentTimeValue } from "../../schedule/lib/scheduleScreenHelpers";
 import { useCalmSky } from "../hooks/useCalmSky";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
-import { dealLine } from "../lib/absence-words";
+import { dealSaid } from "../lib/absence-words";
 import type { CalmDay } from "../lib/calm-day";
 import { addressHeadline } from "../lib/headline";
 import { CalmBackdrop } from "./CalmBackdrop";
@@ -58,6 +58,7 @@ export function CalmDayPage({
     todayDate: getIsoDateInTimeZone(now, timeZone),
     currentTime: getCurrentTimeValue(now, timeZone),
   });
+  const dealt = dealSaid(day, sky.deal);
   return (
     <>
       <Stack.Screen
@@ -85,10 +86,10 @@ export function CalmDayPage({
             allowFontScaling={false}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {addressHeadline(dealLine(day.headlines, sky.deal), firstName)}
+            {addressHeadline(dealt.headline, firstName)}
           </Text>
-          {day.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{day.line}</Text>
+          {dealt.line ? (
+            <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
           ) : null}
           <View style={styles.foot}>{foot(sky.ink.primary)}</View>
         </View>

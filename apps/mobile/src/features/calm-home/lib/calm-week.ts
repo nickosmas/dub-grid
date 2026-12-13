@@ -10,7 +10,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { readAbsenceName } from "./absence-name";
 import {
-  absenceDetail,
+  absenceDetails,
   absenceKind,
   aheadOf,
   calmLines,
@@ -159,7 +159,7 @@ export function calmWeekHeadline({
     ),
     holiday,
   });
-  const line = absenceDetail({
+  const lines = absenceDetails({
     names: names.map((name) => ({ name, dates: datesOf(datesByName[name] ?? [], todayDate) })),
     sentences: headlines,
     calledOff,
@@ -167,7 +167,8 @@ export function calmWeekHeadline({
   return {
     headline: headlines[0]!,
     headlines,
-    line,
+    line: lines[0] ?? null,
+    lines,
     reading: readAbsenceName(names[0]!),
     scene: kindScene(kind),
   };

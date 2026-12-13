@@ -58,8 +58,9 @@ describe("buildCalmHome", () => {
   it("says a day off and the next shift", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
-      headlines: ["Enjoy your day off!", "Today is all yours", "A day just for you"],
-      line: "Off",
+      headlines: expect.arrayContaining(["Today is all yours", "A day just for you"]),
+      line: null,
+      lines: expect.arrayContaining([null, "Off"]),
       scene: "off",
       accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
@@ -229,7 +230,7 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "You're free this week",
+      headline: "You have the whole week free",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
     });
@@ -238,7 +239,7 @@ describe("buildCalmHome", () => {
       next: { when: "Mon, Dec 21, 7:00 AM" },
     });
     expect(calm([shift("2026-12-08")])).toMatchObject({
-      headline: "You're free today",
+      headline: "You have the whole day free",
       next: null,
       isWeekEmpty: false,
     });
@@ -246,7 +247,7 @@ describe("buildCalmHome", () => {
 
   it("doesn't count a removed shift", () => {
     const removed = { ...shift(TODAY), change: { kind: "deleted" } } as MobileScheduleEntry;
-    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You're free today");
+    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You have the whole day free");
   });
 });
 
