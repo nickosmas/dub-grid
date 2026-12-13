@@ -35,9 +35,7 @@ const SPAN_LABEL_MIN_WIDTH = 72;
 
 // Week's header: the date line, its gap and the one-line greeting.
 const GREETING_HEIGHT =
-  (mobileHomeGlass.type.eyebrow.lineHeight ?? 16) +
-  mobileSpace.xs +
-  (mobileHomeGlass.type.greeting.lineHeight ?? 36);
+  mobileHomeGlass.type.date.lineHeight + (mobileHomeGlass.type.greeting.lineHeight ?? 36);
 
 const SPAN_OPTIONS = [
   { value: "week", label: "Week" },
