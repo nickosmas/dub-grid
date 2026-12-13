@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { announceShiftRequestSent } from "../../notifications/lib/request-sent-signal";
 import {
   hasPendingRequestOn,
   isRequestShift,
@@ -473,6 +474,13 @@ export default function ShiftDetailScreen({
     // its own native window, and a toast lands in the root window behind it
     // where nobody sees it. The error renders in the sheet's footer instead.
     onSuccess: async (data, variables) => {
+      if (!data.autoApproved) {
+        announceShiftRequestSent({
+          kind: variables.type,
+          date: variables.requesterShiftDate,
+          targeted: variables.targetEmpId != null,
+        });
+      }
       pushToast({
         tone: "success",
         ...describeShiftRequestSubmitted(
