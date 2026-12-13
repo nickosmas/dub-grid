@@ -1073,25 +1073,38 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // screen. Same shape as AdminHomeScreen's `managementOnly ||`.
   const requestsResolved =
     !canLoadRequests || requestsQuery.data !== undefined || Boolean(requestsQuery.error);
-  const contentState = useMobileContentState({
-    hasData: Boolean(activeData) && Boolean(bootstrapQuery.data) && requestsResolved,
-    isLoading: scheduleQuery.isLoading || bootstrapQuery.isLoading || requestsQuery.isLoading,
-    error: scheduleQuery.error ?? bootstrapQuery.error,
-  });
-  // A day with no work in it is Home's calm page on a phone (item 66).
+  // A day with no work in it is Home's calm page on a phone (item 66), and so
+  // is any other week with none of your work in it. Whether it shows is
+  // decided before the first paint: until it is, Home is still loading.
   const [isCalmOpen, setCalmOpen] = useCalmOpen(() => commitSelectedDate(null));
-  // Any other week with none of your work in it is calm too.
-  const isPhoneHome = !isTeamScope && !homeSplit.split && contentState.kind === "ready";
+  const canBeCalm = !isTeamScope && !homeSplit.split;
   const calmShownWeek = useMemo(
-    () => (isPhoneHome ? { range, entries: activeEntries, loading: isRangeSwitching } : null),
-    [activeEntries, isPhoneHome, isRangeSwitching, range],
+    () =>
+      canBeCalm
+        ? { range, entries: activeEntries, loading: isRangeSwitching || !activeData }
+        : null,
+    [activeData, activeEntries, canBeCalm, isRangeSwitching, range],
   );
-  const calm = useCalmHome({
-    enabled: isPhoneHome && (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
+  const calmDecision = useCalmHome({
+    enabled: canBeCalm && (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
     todayDate,
     currentTime: currentTimeValue,
     shownWeek: calmShownWeek,
   });
+  const contentState = useMobileContentState({
+    hasData:
+      Boolean(activeData) &&
+      Boolean(bootstrapQuery.data) &&
+      requestsResolved &&
+      !calmDecision.deciding,
+    isLoading:
+      scheduleQuery.isLoading ||
+      bootstrapQuery.isLoading ||
+      requestsQuery.isLoading ||
+      (calmDecision.deciding && !scheduleQuery.error && !bootstrapQuery.error),
+    error: scheduleQuery.error ?? bootstrapQuery.error,
+  });
+  const calm = canBeCalm && contentState.kind === "ready" ? calmDecision.calm : null;
   const homeGreeting = useHomeGreeting({
     todayDate,
     hour: Number(currentTimeValue.slice(0, 2)),
