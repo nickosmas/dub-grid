@@ -178,7 +178,7 @@ describe("LoginScreen", () => {
   });
 
   it("auto-skips to the credentials stage when the remembered organization resolves", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockResolvedValue({
       organization: {
         id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
@@ -215,8 +215,35 @@ describe("LoginScreen", () => {
     });
   });
 
+  it("names the organization an invite remembered, since nobody has signed in yet", async () => {
+    loadLastOrg.mockResolvedValue({ slug: "calmhaven", name: "Calm Haven", signedIn: false });
+    lookupOrganization.mockResolvedValue({
+      organization: {
+        id: "6f1c2d1e-1b7a-4c55-9d2e-3a4b5c6d7e8f",
+        name: "Calm Haven",
+        slug: "calmhaven",
+      },
+    });
+
+    render(<LoginScreen />);
+
+    expect(await screen.findByPlaceholderText("Email")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to Calm Haven")).toBeInTheDocument();
+    expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
+    // The refreshed name keeps the invite's not-yet-signed-in mark.
+    await waitFor(() => {
+      expect(saveLastOrg).toHaveBeenCalledWith(
+        expect.objectContaining({ slug: "calmhaven", signedIn: false }),
+      );
+    });
+  });
+
   it("keeps the remembered organization ready for an actionable retry when lookup fails", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: "DubGrid Health" });
+    loadLastOrg.mockResolvedValue({
+      slug: "dubgrid-health",
+      name: "DubGrid Health",
+      signedIn: true,
+    });
     lookupOrganization.mockRejectedValue(new Error("Network request failed"));
 
     render(<LoginScreen />);
@@ -234,7 +261,7 @@ describe("LoginScreen", () => {
   // the lookup is still in flight flashes it, then replaces it with the name.
   // The credential form itself shows at once; only signing in waits.
   it("lets Sign in go while the remembered organization is still confirming", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     let rejectLookup: (reason: unknown) => void = () => {};
     lookupOrganization.mockReturnValue(
       new Promise((_resolve, reject) => {
@@ -268,7 +295,7 @@ describe("LoginScreen", () => {
   });
 
   it("does not let a stale remembered organization bypass lookup", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockRejectedValue(new Error("Network request failed"));
 
     render(<LoginScreen />);
@@ -374,7 +401,7 @@ describe("LoginScreen", () => {
   // of a sheet the user must answer first.
   it("holds back the remembered-organization skip while consent is undecided", async () => {
     isConsentDecisionPending = true;
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
 
     render(<LoginScreen />);
 
@@ -388,7 +415,7 @@ describe("LoginScreen", () => {
 
   it("skips ahead as soon as the consent decision lands", async () => {
     isConsentDecisionPending = true;
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockResolvedValue({
       organization: {
         id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",

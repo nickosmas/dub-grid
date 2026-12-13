@@ -181,7 +181,7 @@ export default function LoginScreen() {
       setOrgSlug(storedOrg.slug);
       setOrgName(storedOrg.name);
       setIsResolvingOrgName(!storedOrg.name);
-      setOpenedFromRememberedOrg(true);
+      setOpenedFromRememberedOrg(storedOrg.signedIn);
       setStage("credentials");
       setCheckingRememberedOrg(false);
       try {
@@ -189,7 +189,7 @@ export default function LoginScreen() {
         if (!isCurrentLookup()) return;
         setOrgName(result.organization.name);
         setOrgSlug(result.organization.slug);
-        await saveLastOrg(result.organization);
+        await saveLastOrg({ ...result.organization, signedIn: storedOrg.signedIn });
       } catch (organizationError) {
         if (!isCurrentLookup()) return;
         const nextError = getInlineErrorMessageOrToast(pushToast, {
