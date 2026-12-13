@@ -77,6 +77,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
+      testID={isPlain ? "calm-sky" : "calm-picture"}
     >
       {isPlain ? (
         <Layer id="calm-sky" stops={[...steps, { at: 1, color: sky8[sky8.length - 1] }]} />
