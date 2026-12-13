@@ -102,7 +102,7 @@ describe("freeDay", () => {
   it("says you're free, whichever side of today", () => {
     expect(free("2026-12-09")).toBe("You had a whole day free");
     expect(free(TODAY)).toBe("You have the whole day free");
-    expect(free("2026-12-12")).toBe("You have the day free on Saturday");
+    expect(free("2026-12-12")).toBe("Nothing scheduled on Saturday yet");
   });
 
   it("doesn't call a day free before its schedule is out", () => {
@@ -113,7 +113,7 @@ describe("freeDay", () => {
   it("says you're away until you're back", () => {
     const away = { returnDate: "2026-12-14" };
     expect(free("2026-12-12", { away })).toBe("You're away");
-    expect(free("2026-12-14", { away })).toBe("You have the day free on Monday");
+    expect(free("2026-12-14", { away })).toBe("Nothing scheduled on Monday yet");
     expect(free("2026-12-09", { away })).toBe("You had a whole day free");
   });
 });

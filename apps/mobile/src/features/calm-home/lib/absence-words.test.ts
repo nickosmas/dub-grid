@@ -154,15 +154,19 @@ describe("calmLines", () => {
     }
   });
 
-  it("lets a holiday to come take over a happy or free time, never a sick one", () => {
+  it("lets a holiday to come take over a happy time or a free today, never a sick one", () => {
     const holiday = { enjoy: "Enjoy a merry little Christmas!", gentle: "this Christmas" };
     const day: Span = { unit: "day" };
     expect(calmLines({ kind: "vacation", frame: "present", span: day, holiday })).toEqual([
       holiday.enjoy,
     ]);
-    expect(calmLines({ kind: "free", frame: "future", span: day, holiday })).toEqual([
+    expect(calmLines({ kind: "free", frame: "present", span: day, holiday })).toEqual([
       holiday.enjoy,
     ]);
+    // A day ahead with nothing scheduled yet may still fill.
+    expect(calmLines({ kind: "free", frame: "future", span: day, holiday })[0]).toBe(
+      "Nothing scheduled that day yet",
+    );
     expect(calmLines({ kind: "sick", frame: "present", span: day, holiday })[0]).toBe(
       "You're out today",
     );

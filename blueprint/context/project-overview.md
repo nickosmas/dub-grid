@@ -306,7 +306,7 @@ one it names.
   is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
-- The calm page says the holiday on a happy or free day ("Enjoy a merry
+- The calm page says the holiday on a happy day or a free today ("Enjoy a merry
   little Christmas, Nico!") with a touch of its own in the picture's open
   sky, things that fly or drift rather than strings (jets trailing red,
   white and blue on the Fourth and fireworks after dark, hot-air balloons
@@ -570,12 +570,14 @@ one it names.
   team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
-  absence by its name and dates, an unscheduled day as free ("You have the day free on Saturday") over
+  absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
+  scheduled yet, never promised free ("Nothing scheduled on Saturday
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
   what that day offers. A past week has no shift card, only its days
   (owner, 2026-12-10).
   A week on Home with none of your shifts, nothing scheduled or only
   absences, past, current or ahead, is the same calm page about that week:
-  "You have next week free", "You had last week free", "Enjoy your
+  "Nothing scheduled next week yet", "You had last week free", "Enjoy your
   vacation!", "You were on vacation that week", in the past tense once it
   has passed and with "Enjoy" only for a happy week ahead; the week's dates
   and arrows sit on a card at the foot (owner, 2026-12-12). An empty week

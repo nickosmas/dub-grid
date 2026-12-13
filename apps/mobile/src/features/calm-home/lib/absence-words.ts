@@ -261,14 +261,11 @@ function present({ kind, span }: WordsInput): Lines {
     const When = capitalize(when);
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        "You have the whole week free",
-        `${When} is all yours`,
-        `Nothing on your schedule ${when}`,
-        `${When} is wide open`,
-        "A whole week to yourself",
-        "Your week, your way",
-        "Your schedule took the week off too",
-        `Plot twist: no shifts ${when}`,
+        `No shifts ${when} so far`,
+        `Nothing on your schedule ${when} yet`,
+        `Your schedule is clear ${when}, for now`,
+        "Nothing on the books yet",
+        `Plot twist: no shifts ${when}, so far`,
       ],
       off: [
         "Enjoy your days off!",
@@ -325,11 +322,10 @@ function present({ kind, span }: WordsInput): Lines {
     const through = `through ${span.until}`;
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `No shifts ${through}`,
-        `Your days are free ${through}`,
-        `Nothing on your schedule ${through}`,
-        "Your schedule took a few days off too",
-        `Plot twist: no shifts ${through}`,
+        `No shifts ${through} so far`,
+        `Nothing on your schedule ${through} yet`,
+        "Nothing on the books yet",
+        `Your schedule is clear ${through}, for now`,
       ],
       off: [
         "Enjoy your days off!",
@@ -462,13 +458,11 @@ function future({ kind, span, ahead }: WordsInput): Lines {
     const dayOff = plural(days, "day");
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You have ${when} free`,
-        `${When} is all yours`,
-        `Nothing on your schedule ${when}`,
-        `${When} is wide open`,
-        "A whole week to yourself",
-        "Pencil in some fun",
-        `Your schedule is blissfully blank ${when}`,
+        `Nothing scheduled ${when} yet`,
+        `No shifts ${when} so far`,
+        `Your schedule is clear ${when}, for now`,
+        "Nothing on the books yet",
+        `${When} is a blank page, for now`,
       ],
       off: [
         `Enjoy your ${dayOff} off!`,
@@ -529,13 +523,11 @@ function future({ kind, span, ahead }: WordsInput): Lines {
   const day = on ? onDay(on) : "that day";
   const lines: Record<AbsenceKind, Lines> = {
     free: [
-      `You have the day free ${day}`,
-      on && `${capitalize(on)} is all yours`,
-      `Your schedule is clear ${day}`,
-      on && `${capitalize(on)} is wide open`,
-      `Your time is your own ${day}`,
-      "Pencil in some fun",
-      `Your schedule is blissfully blank ${day}`,
+      `Nothing scheduled ${day} yet`,
+      `No shift ${day} so far`,
+      `Your schedule is clear ${day}, for now`,
+      "Nothing on the books yet",
+      on && `${capitalize(on)} is a blank page, for now`,
     ],
     off: [
       `A day to yourself ${day}`,
@@ -614,7 +606,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
 export function calmLines(input: WordsInput): string[] {
   const { kind, frame, holiday } = input;
   if (holiday && frame !== "past") {
-    if (isHappyKind(kind) || kind === "free") return [holiday.enjoy];
+    // An unscheduled day ahead may still fill, so only today's free day is wished one.
+    if (isHappyKind(kind) || (kind === "free" && frame === "present")) return [holiday.enjoy];
   }
   const lines =
     frame === "past" ? past(input) : frame === "present" ? present(input) : future(input);

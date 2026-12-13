@@ -216,7 +216,7 @@ describe("calmWeekHeadline", () => {
         todayDate: TODAY,
         holiday: christmas,
       }).headline;
-    expect(ahead({ kind: "free" })).toBe("Enjoy a merry little Christmas!");
+    expect(ahead({ kind: "free" })).toBe("Nothing scheduled that week yet");
     expect(ahead(absent(["Vacation"], LATER.startDate))).toBe("Enjoy a merry little Christmas!");
     expect(ahead(absent(["Sick"], LATER.startDate))).toBe("You're out that week");
     expect(ahead(absent(["Jury Duty"], LATER.startDate))).toBe("You have jury duty that week");
@@ -290,7 +290,7 @@ describe("buildCalmWeek", () => {
       next: null,
     });
     expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({
-      headline: "You have next week free",
+      headline: "Nothing scheduled next week yet",
       line: null,
     });
   });
