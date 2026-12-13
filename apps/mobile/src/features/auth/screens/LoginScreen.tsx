@@ -178,8 +178,7 @@ export default function LoginScreen() {
         if (!isCurrentLookup()) return;
         const nextError = getInlineErrorMessageOrToast(pushToast, {
           error: organizationError,
-          fallbackMessage:
-            "We couldn't find that organization. Check the organization ID and try again.",
+          fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
           preferInlineNetworkError: true,
         });
         setError(nextError);
@@ -327,8 +326,7 @@ export default function LoginScreen() {
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: organizationError,
-        fallbackMessage:
-          "We couldn't find that organization. Check the organization ID and try again.",
+        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
         preferInlineNetworkError: true,
       });
       setError(nextError);
@@ -468,7 +466,7 @@ export default function LoginScreen() {
     setOrgName(null);
   }
 
-  // "Continue to" names the organization in full. Its ID is a last resort for
+  // "Continue to" names the organization in full. Its domain is a last resort for
   // when no name is coming, and must never flash ahead of a name that is still
   // on its way, so the line stays blank while we're still finding out.
   // `styles.subtitle` reserves its height so nothing shifts.
@@ -570,7 +568,7 @@ export default function LoginScreen() {
               Sign in
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Enter your organization ID.
+              Enter your organization's domain.
             </Text>
           </View>
 
@@ -600,7 +598,12 @@ export default function LoginScreen() {
             {error ? <InlineError message={error} /> : null}
             {showOrgHelp ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperText}>
-                Your organization ID is the short name your organization uses in DubGrid, such as{" "}
+                Your domain is the first part of the web address your organization uses for DubGrid.
+                If you sign in on the web at{" "}
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
+                  yourorg.dubgrid.com
+                </Text>
+                , enter{" "}
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
                   yourorg
                 </Text>
@@ -622,7 +625,7 @@ export default function LoginScreen() {
             >
               <Button
                 expanded={showOrgHelp}
-                label="Can't find your organization ID?"
+                label="Need help with your domain?"
                 onPress={() => setShowOrgHelp((current) => !current)}
                 tone="link"
               />

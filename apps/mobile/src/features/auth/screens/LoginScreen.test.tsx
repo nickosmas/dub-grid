@@ -149,9 +149,23 @@ describe("LoginScreen", () => {
     await renderLogin();
 
     const primaryAction = screen.getByRole("button", { name: "Continue" });
-    const helpLink = screen.getByRole("button", { name: "Can't find your organization ID?" });
+    const helpLink = screen.getByRole("button", { name: "Need help with your domain?" });
 
     expect(primaryAction.compareDocumentPosition(helpLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  // The app reads as its own thing: the field has no web suffix, and the web
+  // address comes up only as the way to find the domain.
+  it("explains the domain through the web address only when asked", async () => {
+    await renderLogin();
+
+    expect(screen.getByText("Enter your organization's domain.")).toBeInTheDocument();
+    expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
+    expect(screen.getByText(/the first part of the web address/)).toHaveTextContent(
+      "If you sign in on the web at yourorg.dubgrid.com, enter yourorg.",
+    );
   });
 
   it("opens the terms and the privacy policy from the line under the buttons", async () => {
@@ -257,7 +271,7 @@ describe("LoginScreen", () => {
     ).toBeInTheDocument();
   });
 
-  // The organization ID is a last resort for when no name is coming. Showing it while
+  // The domain is a last resort for when no name is coming. Showing it while
   // the lookup is still in flight flashes it, then replaces it with the name.
   // The credential form itself shows at once; only signing in waits.
   it("lets Sign in go while the remembered organization is still confirming", async () => {
@@ -1208,7 +1222,7 @@ describe("LoginScreen", () => {
 
   it("shows an organization lookup error before the credential form", async () => {
     lookupOrganization.mockRejectedValue(
-      new Error("We couldn't find that organization. Check the organization ID and try again."),
+      new Error("We couldn't find that organization. Check the domain and try again."),
     );
 
     await renderLogin();
@@ -1220,7 +1234,7 @@ describe("LoginScreen", () => {
 
     expect(
       await screen.findByText(
-        "We couldn't find that organization. Check the organization ID and try again.",
+        "We couldn't find that organization. Check the domain and try again.",
       ),
     ).toBeInTheDocument();
     expect(routerReplace).not.toHaveBeenCalled();

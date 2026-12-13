@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
     if (!organization) {
       return json(
-        { error: "We couldn't find that organization. Check the organization ID and try again." },
+        { error: "We couldn't find that organization. Check the domain and try again." },
         { status: 404 },
       );
     }

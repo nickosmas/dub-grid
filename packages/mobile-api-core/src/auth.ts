@@ -147,7 +147,7 @@ async function requireMobileOrganization(
     if (!organization) {
       throw new MobileApiRequestError(
         404,
-        "We couldn't find that organization. Check the organization ID and try again.",
+        "We couldn't find that organization. Check the domain and try again.",
       );
     }
 
