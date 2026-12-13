@@ -72,7 +72,7 @@ describe("absenceDay", () => {
       "Still on vacation on Tuesday",
       "Still in vacation mode on Tuesday",
     ]);
-    expect(day("Sick", "2026-12-11").headline).toBe("Time set aside tomorrow");
+    expect(day("Sick", "2026-12-11").headline).toBe("You're out tomorrow");
   });
 
   it("stays gentle for sick and bereavement days, whenever they fall", () => {

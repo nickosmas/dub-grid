@@ -318,9 +318,8 @@ one it names.
   banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
   leaves out its own plane or walk so the two never collide. It never sits
-  over a room's wall, wishes care through it on a sick day ("Take care this
-  Christmas"), and stays as it was for grief, a call-off and every other
-  reading.
+  over a room's wall, and stays as it was for a sick day, grief, a
+  call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
   `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
@@ -595,10 +594,12 @@ one it names.
   little humor ("The couch has been notified", "Snooze button privileges
   unlocked", "Plot twist: no shifts today", "Order in the court", "Brain
   gains in progress"), and an unpublished week says its schedule is
-  "still cooking"; grief, leave and an unknown name never joke, and a
-  sick day stays cozy at most ("Soup, blankets, repeat") (owner,
-  2026-12-12). A week holding today is the moment. Sick, bereavement and call-offs are never cheered, even ahead
-  ("Time set aside on Thursday"), and an unknown name stays neutral. Under
+  "still cooking"; sickness, grief, leave and an unknown name never joke
+  (owner, 2026-12-12). A week holding today is the moment. Sick and
+  bereavement days are said briefly and plainly, never naming the
+  sickness or the loss and never counseling: "You're out today", "You
+  were off that week", "No shift on Thursday" (owner, 2026-12-12).
+  Call-offs are never cheered, and an unknown name stays neutral. Under
   the sentence a quiet line names the absence as the organization spells
   it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out
   only a name the sentence above it already says. The day page and a calm week show

@@ -69,9 +69,9 @@ export function absenceHeadline({
 export function leftEarlyHeadline(name: string, from: string): Headline {
   const reading = readAbsenceName(name);
   const headlines: Partial<Record<AbsenceReading, string>> = {
-    bereavement: "Take the time you need",
+    bereavement: "No more shifts today",
     leave: "You're on leave",
-    sick: "Take care today",
+    sick: "No more shifts today",
     jury: "You have jury duty today",
     training: "You're in training today",
     unknown: "No more shifts today",

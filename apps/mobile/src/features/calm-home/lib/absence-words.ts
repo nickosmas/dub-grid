@@ -158,20 +158,8 @@ function past({ kind, span }: WordsInput): Lines {
         "Hope you made the most of it",
         `${When} was yours`,
       ],
-      sick: [
-        `You were out sick ${when}`,
-        "Hope you're feeling better",
-        "Hope you're on the mend",
-        `You took time to get well ${when}`,
-        "Hope the rest helped",
-        "Hope the soup did its job",
-      ],
-      bereavement: [
-        "You took the time you needed",
-        "That time was set aside for you",
-        "That time was yours to take",
-        "Be gentle with yourself",
-      ],
+      sick: [`You were out ${when}`, `No shifts ${when}`, `You took ${when} off`],
+      bereavement: [`You were off ${when}`, `No shifts ${when}`, `You were away ${when}`],
       leave: [
         `You were on leave ${when}`,
         `You were away on leave ${when}`,
@@ -244,20 +232,8 @@ function past({ kind, span }: WordsInput): Lines {
       "That day was yours",
       "Hope you got some real rest",
     ],
-    sick: [
-      "You were out sick",
-      "Hope you're feeling better",
-      "You took time to get well",
-      "Hope you're on the mend",
-      "Hope the rest helped",
-      "Hope the soup did its job",
-    ],
-    bereavement: [
-      "You took the time you needed",
-      "That time was set aside for you",
-      "That time was yours to take",
-      "Be gentle with yourself",
-    ],
+    sick: ["You were out", "You were out that day", "No shift that day"],
+    bereavement: ["You were off", "You were off that day", "No shift that day"],
     leave: ["You were on leave", "You were away on leave", "You had time away"],
     jury: [
       "You had jury duty",
@@ -325,15 +301,9 @@ function present({ kind, span }: WordsInput): Lines {
         "Snooze button privileges unlocked",
         "Your alarm clock is on a break too",
       ],
-      sick: [
-        "Take care",
-        `Rest up ${when}`,
-        "Go easy on yourself",
-        "Rest is the only task",
-        "Soup, blankets, repeat",
-      ],
-      bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
-      leave: [`You're on leave ${when}`, "Your shifts can wait", "Take the time you need"],
+      sick: [`You're out ${when}`, `No shifts ${when}`, "Take it easy"],
+      bereavement: [`You're off ${when}`, `No shifts ${when}`, `You're away ${when}`],
+      leave: [`You're on leave ${when}`, "Your shifts can wait", `You're away ${when}`],
       jury: [
         `You have jury duty ${when}`,
         "Serving on a jury",
@@ -391,15 +361,8 @@ function present({ kind, span }: WordsInput): Lines {
         "Time to recharge",
         "Snooze button privileges unlocked",
       ],
-      sick: [
-        "Take care",
-        `Rest up ${through}`,
-        "Go easy on yourself",
-        "Rest is the only task",
-        "Feel better soon",
-        "Soup, blankets, repeat",
-      ],
-      bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
+      sick: [`You're out ${through}`, `No shifts ${through}`, "Take it easy"],
+      bereavement: [`You're off ${through}`, `No shifts ${through}`, `You're away ${through}`],
       leave: ["You're on leave", `You're on leave ${through}`, "Your shifts can wait"],
       jury: [
         "You have jury duty",
@@ -463,16 +426,8 @@ function present({ kind, span }: WordsInput): Lines {
       "Snooze button privileges unlocked",
       "Today's agenda: whatever you like",
     ],
-    sick: [
-      "Take care today",
-      "Rest up today",
-      "Go easy on yourself today",
-      "Rest is the only task today",
-      "Feel better soon",
-      "Soup, blankets, repeat",
-      "Tea, blankets and a good nap",
-    ],
-    bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
+    sick: ["You're out today", "No shift today", "Take it easy today"],
+    bereavement: ["You're off today", "No shift today", "You're away today"],
     leave: ["You're on leave", "You're away on leave", "Your shifts can wait"],
     jury: [
       "You have jury duty today",
@@ -552,8 +507,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
         `Something to look forward to ${when}`,
         "Start planning your nap schedule",
       ],
-      sick: ["Take care", `Time set aside ${when}`, "Time set aside for your health"],
-      bereavement: ["Take the time you need", `Time set aside ${when}`, "Be gentle with yourself"],
+      sick: [`You're out ${when}`, `No shifts ${when}`, `You're off ${when}`],
+      bereavement: [`You're off ${when}`, `No shifts ${when}`, `You're away ${when}`],
       leave: [`You're on leave ${when}`, starts && `Your leave starts ${on}`, `Time away ${when}`],
       jury: [
         `You have jury duty ${when}`,
@@ -628,8 +583,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
           "Start planning your nap schedule",
         ]
       : [dayOf("time off"), `You're off ${day}`, `Still off ${day}`],
-    sick: [`Time set aside ${day}`, "Time set aside for your health", `Rest is the plan ${day}`],
-    bereavement: [`Time set aside ${day}`, "Take the time you need", "Be gentle with yourself"],
+    sick: [`You're out ${day}`, `No shift ${day}`, `You're off ${day}`],
+    bereavement: [`You're off ${day}`, `No shift ${day}`, `You're away ${day}`],
     leave: starts
       ? [`Your leave starts ${on}`, `You'll be on leave ${day}`, `Time away starts ${on}`]
       : [dayOf("leave"), `You'll be on leave ${day}`, `Still on leave ${day}`],
@@ -660,7 +615,6 @@ export function calmLines(input: WordsInput): string[] {
   const { kind, frame, holiday } = input;
   if (holiday && frame !== "past") {
     if (isHappyKind(kind) || kind === "free") return [holiday.enjoy];
-    if (kind === "sick" && holiday.gentle) return [`Take care ${holiday.gentle}`];
   }
   const lines =
     frame === "past" ? past(input) : frame === "present" ? present(input) : future(input);
