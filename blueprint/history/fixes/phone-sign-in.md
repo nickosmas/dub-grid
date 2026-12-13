@@ -106,3 +106,10 @@ labels), contrast tokens.
 - iOS shows its Save Password prompt over the code step after the password
   is accepted, since the email and password hints are now right; typing
   resumes once it is dismissed.
+- Owner, 2026-12-13, replacing the board's "Signing in at {slug}.dubgrid.com."
+  line: the app stands on its own, so phone sign-in never shows a web address.
+  The organization step asks for the organization ID with no `.dubgrid.com`
+  suffix ("Can't find your organization ID?" explains it), the credentials
+  step reads "Enter your email and password." under "Sign in to
+  {organization}", and the mobile not-found error says "Check the
+  organization ID". The web keeps "domain", which is what it is in a browser.
