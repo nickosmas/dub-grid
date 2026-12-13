@@ -63,6 +63,7 @@ export function MyHomeSections({
   selectedDate,
   split,
   weekWorking = [],
+  markedDate = null,
   calm,
 }: {
   data: MyHomeSectionsData;
@@ -71,11 +72,10 @@ export function MyHomeSections({
   range: MobileScheduleRange;
   /** The header stepper's day; the hero reads the week from it, as on the staff Home. */
   selectedDate: string;
+  /** The day the calm page's pill opened this week on, marked in its days. */
+  markedDate?: string | null;
   /** On a phone, a day with no work in it is the calm page instead. */
-  calm?: Pick<
-    ComponentProps<typeof CalmHomePage<string>>,
-    "calm" | "sky" | "chrome" | "onOpenShift"
-  > | null;
+  calm?: Pick<ComponentProps<typeof CalmHomePage<string>>, "calm" | "sky" | "chrome"> | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
     pickShift: (entry: MobileScheduleEntry) => void;
@@ -200,7 +200,7 @@ export function MyHomeSections({
       onPressEntry={openShiftDetail}
       onPressDay={split?.pickDay}
       onOpenUnscheduledDay={split ? undefined : openHomeDay}
-      highlightedDate={split?.highlightedDate}
+      highlightedDate={split?.highlightedDate ?? markedDate}
     />
   );
 
@@ -214,10 +214,6 @@ export function MyHomeSections({
             {coverRequestsSection}
           </>
         }
-        openShifts={hasMyOpenShifts(data, now) ? openShiftsSection : null}
-        week={hasScheduledDay ? weekSection : null}
-        weekDays={weekDays}
-        working={weekWorking}
       />
     );
   }

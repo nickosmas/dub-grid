@@ -313,13 +313,21 @@ export const mobileHomeGlass = {
     thumb: "rgba(255, 255, 255, 0.2)",
     thumbLabel: "#FFFFFF",
   },
-  /** Type on the glass top: spaced-caps labels, the two-line greeting, the hours figure. */
+  /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
-    eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 12, lineHeight: 16, letterSpacing: 1.7 },
+    date: { fontFamily: "Inter_500Medium", fontSize: 15, lineHeight: 20 },
+    eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 14, lineHeight: 18 },
+    /** The week's dates where it has no hours to show, beside its arrows. */
+    dates: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+    caption: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
     /** The calm Home's one sentence, on a day with no work in it. */
     headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
-    figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
+    figure: { fontFamily: "Inter_300Light", fontSize: 40, lineHeight: 44, letterSpacing: -1 },
+    /** The time on the notifications step's lock screen. */
+    clock: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
+    /** "hrs" beside the hours. */
+    unit: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28 },
   },
   /** The light text on the blue: headline, labels a step quieter, the faint decimal. */
   text: "#FFFFFF",

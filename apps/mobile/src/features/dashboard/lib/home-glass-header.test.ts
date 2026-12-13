@@ -9,9 +9,9 @@ import {
 } from "./home-glass-header";
 
 describe("formatHomeDateLine", () => {
-  it("names the weekday, month and day in capitals", () => {
-    expect(formatHomeDateLine("2026-11-30")).toBe("MONDAY, NOV 30");
-    expect(formatHomeDateLine("2026-12-05")).toBe("SATURDAY, DEC 5");
+  it("names the weekday, month and day in sentence case", () => {
+    expect(formatHomeDateLine("2026-11-30")).toBe("Monday, Nov 30");
+    expect(formatHomeDateLine("2026-12-05")).toBe("Saturday, Dec 5");
   });
 });
 
@@ -25,9 +25,9 @@ describe("splitHoursFigure", () => {
 
 describe("formatHomeWeekCaption", () => {
   it("counts the shifts before the dates", () => {
-    expect(formatHomeWeekCaption(4, "Nov 29 - Dec 5")).toBe("4 SHIFTS · NOV 29 - DEC 5");
-    expect(formatHomeWeekCaption(1, "Dec 6 - 12")).toBe("1 SHIFT · DEC 6 - 12");
-    expect(formatHomeWeekCaption(0, "Dec 6 - 12")).toBe("DEC 6 - 12");
+    expect(formatHomeWeekCaption(4, "Nov 29 - Dec 5")).toBe("4 shifts · Nov 29 - Dec 5");
+    expect(formatHomeWeekCaption(1, "Dec 6 - 12")).toBe("1 shift · Dec 6 - 12");
+    expect(formatHomeWeekCaption(0, "Dec 6 - 12")).toBe("Dec 6 - 12");
   });
 });
 
@@ -50,7 +50,7 @@ describe("countScheduledShifts", () => {
 
 describe("formatHomeCoverageCaption", () => {
   it("counts the open gaps before the dates", () => {
-    expect(formatHomeCoverageCaption(3, "Nov 29 - Dec 5")).toBe("3 OPEN GAPS · NOV 29 - DEC 5");
-    expect(formatHomeCoverageCaption(1, "Dec 6 - 12")).toBe("1 OPEN GAP · DEC 6 - 12");
+    expect(formatHomeCoverageCaption(3, "Nov 29 - Dec 5")).toBe("3 open gaps · Nov 29 - Dec 5");
+    expect(formatHomeCoverageCaption(1, "Dec 6 - 12")).toBe("1 open gap · Dec 6 - 12");
   });
 });
