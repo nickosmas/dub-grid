@@ -249,6 +249,7 @@ const T = {
     R(40, 0, 10, 14, 0, x.c.cream) +
     "</g>",
   boat: (x) =>
+    L("M2-58V-4", x.c.trunk, 2.6) +
     P("M0-52V-6H-28Z", x.c.white) +
     P("M4-42V-6H24Z", x.c.peach) +
     P("M-34-3H32L24 11H-24Z", x.c.coral),
@@ -454,7 +455,7 @@ const T = {
     ) +
     P("M-70-4C-50 0-30-2-4-4C-6 2-10 4-16 4H-58C-65 4-69 2-70-4Z", x.c.slateL) +
     O(-44, -24, 3.4, "#22305A") +
-    L("M-26-58C-28-74-40-78-46-70M-26-58C-24-76-12-80-6-72", x.c.seaL, 4),
+    L("M-26-49C-28-65-40-69-46-61M-26-49C-24-67-12-71-6-63", x.c.white, 4, 0.85),
   duckF: (x) =>
     E(0, -6, 40, 12, x.c.coral) +
     E(0, -9, 24, 5, x.c.sea) +
@@ -491,6 +492,9 @@ const T = {
     return (
       L("M22-8C40-14 40-32 34-38", k, 8) +
       P("M-18 0C-20-30-8-44 4-44C18-44 26-22 24 0Z", k) +
+      L("M-12-22V-3M0-22V-3", mix(k, "#5A3A2A", 0.22), 6.5) +
+      R(-18, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
+      R(-6, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
       O(-4, -54, 19, k) +
       E(-20, -52, 7, 15, x.c.trunk) +
       E(13, -52, 7, 15, x.c.trunk) +
@@ -741,13 +745,24 @@ const town = (x, base, cols) => {
       h = 34 + r() * 56,
       c = cols[Math.floor(r() * cols.length)];
     s += R(px, base - h, w, h + 300, 2, c);
+    const top = base - h,
+      cx = px + w / 2;
+    // in winter the snow lies on the roofs as it does on the ground
     s +=
       r() < 0.6
         ? P(
-            `M${f1(px - 3)} ${f1(base - h + 1)}L${f1(px + w / 2)} ${f1(base - h - 20)}L${f1(px + w + 3)} ${f1(base - h + 1)}Z`,
+            `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}Z`,
             x.c.coral,
-          )
-        : "";
+          ) +
+          (x.ice
+            ? P(
+                `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}L${f1(px + w - 4)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 13)}L${f1(px + 4)} ${f1(top + 1)}Z`,
+                x.c.snow,
+              )
+            : "")
+        : x.ice
+          ? R(px, top - 3, w, 6, 3, x.c.snow)
+          : "";
     for (let j = 0; j < 2; j++)
       s += R(
         px + w * 0.24 + j * w * 0.34,
@@ -1898,12 +1913,19 @@ const SUBJ = {
     on: ["grass", "sand"],
     s: "pufw",
     t: "dyen",
-    d: (x, px, py, s) =>
-      shade(x, px - 40, py, 14) +
-      shade(x, px + 50, py, 24) +
-      L(`M${px - 24} ${py - 38}Q${px + 10} ${py - 14} ${px + 42} ${py - 32}`, x.c.berry, 2) +
-      at(px - 40, py, 1.15, man(x, { arms: [[14, -33]] })) +
-      at(px + 50, py, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`),
+    // on an arched deck each stands where the deck is under them; the dog by its outer paw,
+    // where the deck is lower
+    d: (x, px, py, s) => {
+      const my = x.floor ? x.floor(px - 40) : py,
+        dy = x.floor ? x.floor(px + 60) : py;
+      return (
+        shade(x, px - 40, my, 14) +
+        shade(x, px + 50, dy, 24) +
+        L(`M${px - 24} ${my - 38}Q${px + 10} ${dy - 14} ${px + 42} ${dy - 32}`, x.c.berry, 2) +
+        at(px - 40, my, 1.15, man(x, { arms: [[14, -33]] })) +
+        at(px + 50, dy, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`)
+      );
+    },
   },
   reader: {
     n: "a bench and a book",
@@ -2925,6 +2947,7 @@ let hand = function (type, season, time) {
 const weatherFor = (type, season, u, v, seed) => {
   if (u && u.rain) return "rain";
   const r = rand(seed + 101)();
+  if (u && u.dry) return r < 0.55 ? "clear" : "clouds";
   if (DECK[type].quiet) return r < 0.5 ? "clear" : "clouds";
   if (season === "winter") return r < 0.4 ? "snow" : r < 0.7 ? "clouds" : "clear";
   if (DECK[type].gentle) return r < 0.4 ? "rain" : r < 0.75 ? "mist" : "clouds";
@@ -3264,10 +3287,10 @@ Object.assign(T, {
     return (
       L("M-44-6V4M44-6V4", x.c.trunk, 7) +
       R(-50, -118, 100, 104, 30, d) +
+      R(-24, -84, 48, 38, 12, mix(c, "#FFFFFF", 0.45)) +
       R(-44, -52, 88, 44, 14, c) +
       R(-62, -72, 28, 68, 14, c) +
-      R(34, -72, 28, 68, 14, c) +
-      R(-24, -84, 48, 38, 12, mix(c, "#FFFFFF", 0.45))
+      R(34, -72, 28, 68, 14, c)
     );
   },
   teapot: (x, c) =>
@@ -3515,7 +3538,7 @@ Object.assign(TERR, {
     n: "a footbridge",
     h: ["bridge"],
     s: "pufw",
-    g: [195, 616, 0.95],
+    g: [195, 622, 0.95],
     a: [200, 390, 0.9],
     draw: (x, w, g, a) =>
       a +
@@ -3531,13 +3554,13 @@ Object.assign(TERR, {
         "M176 598C196 606 170 620 162 640C150 680 100 760 90 860H310C296 760 240 690 228 640C222 616 226 604 206 598Z",
         x.water,
       ) +
-      L("M92 648Q195 586 298 648", x.c.brown, 13) +
+      L("M92 640Q195 612 298 640", x.c.brown, 11) +
       g +
-      L("M96 626Q195 560 294 626", x.c.trunk, 4.4) +
+      L("M96 610Q195 582 294 610", x.c.trunk, 4.4) +
       [104, 128, 158, 195, 232, 262, 286]
         .map((q) => {
           const t = (q - 92) / 206,
-            y = 648 - 124 * t * (1 - t);
+            y = 640 - 56 * t * (1 - t);
           return L(`M${q} ${f1(y)}V${f1(y - 30)}`, x.c.trunk, 4);
         })
         .join("") +
@@ -4028,7 +4051,13 @@ Object.assign(SUBJ, {
     on: ["lawn", "porch"],
     s: "p",
     t: "dyen",
-    d: (x, px, py, s) => at(px - 20, py, s * 1.5, T.tulips(x)) + at(px + 64, py, s, T.can(x)),
+    // on the porch they grow in a planter box, not out of the boards
+    d: (x, px, py, s) =>
+      (x.deck
+        ? at(px - 20, py - 14 * s, s * 1.5, T.tulips(x)) +
+          R(px - 20 - 54 * s, py - 24 * s, 108 * s, 24 * s, 3, x.c.brown) +
+          R(px - 20 - 58 * s, py - 28 * s, 116 * s, 7 * s, 2, mix(x.c.brown, "#3A2A2A", 0.2))
+        : at(px - 20, py, s * 1.5, T.tulips(x))) + at(px + 64, py, s, T.can(x)),
   },
   crab: {
     n: "a crab",
@@ -4235,8 +4264,9 @@ size("fox", 0.75);
 for (const [j, l] of Object.entries({
   sheep: ["farm", "hills", "meadow"],
   lambs: ["farm", "hills", "meadow"],
-  pinelights: ["village", "cabin", "hills", "woods", "city"],
-  lights: ["village", "garden", "hills", "meadow", "cabin"],
+  // lights hang where someone lives to switch them on
+  pinelights: ["village", "cabin", "city"],
+  lights: ["village", "garden", "meadow", "cabin"],
   bunting: ["village", "garden", "hills", "meadow", "city"],
   sunflowers: ["farm", "meadow", "garden", "orchard"],
   doe: ["meadow", "hills", "woods", "river"],
@@ -4248,7 +4278,21 @@ for (const [j, l] of Object.entries({
   swing: ["meadow", "hills"],
   sapling: ["meadow", "hills", "garden", "river"],
   leaves: ["garden", "orchard", "city"],
-  cart: ["city", "village", "garden", "meadow", "beach"],
+  cart: ["city", "village", "beach"],
+  // a kite needs open ground, clear of trees
+  kite: [
+    "beach",
+    "cabin",
+    "city",
+    "dunes",
+    "farm",
+    "garden",
+    "hills",
+    "meadow",
+    "palms",
+    "river",
+    "village",
+  ],
   hikers: ["hills", "woods", "river", "desert", "meadow"],
   fireflies: [
     "meadow",
@@ -4777,6 +4821,8 @@ picture = function (type, season, time, v, bare) {
     x = world(season, time, seed, wet, flipped);
   atSea(x, q);
   x.hid = id;
+  x.deck = q.h.includes("porch");
+  x.floor = q.floor;
   const put = u.k === "-" ? null : q[u.k];
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
@@ -4809,6 +4855,61 @@ TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
 // a heron wades at the edge; the mountain lake is deep from its near shore
 SUBJ.heron.in = ["pond", "falls"];
+// Where feet rest on the footbridge's gently arched deck, at a point across it.
+TERR.bridge.floor = (X) => {
+  const t = (X - 92) / 206;
+  return 636 - 56 * t * (1 - t);
+};
+// Each thing is out at the hours it would be: people and their outings by day and into the
+// evening, grazing flocks home by night, and the creatures that come out at night.
+for (const [j, t] of Object.entries({
+  skater: "ye",
+  sled: "ye",
+  skier: "ye",
+  kite: "ye",
+  picnic: "ye",
+  reader: "ye",
+  cart: "ye",
+  parasol: "ye",
+  castle: "ye",
+  leaves: "ye",
+  lemonade: "ye",
+  dragonfly: "ye",
+  butterflies: "y",
+  sheep: "dye",
+  dogwalk: "dye",
+  bike: "dye",
+  surf: "dye",
+  whale: "dye",
+  heron: "dye",
+  gifts: "dye",
+  hare: "den",
+}))
+  SUBJ[j].t = t;
+// nobody naps outdoors in the snow
+SUBJ.catnap.s = "puf";
+// Outings and small flying things are out only in fair weather.
+for (const j of [
+  "reader",
+  "dogwalk",
+  "dock",
+  "picnic",
+  "kite",
+  "cart",
+  "parasol",
+  "castle",
+  "lemonade",
+  "hikers",
+  "angler",
+  "balloons",
+  "bunting",
+  "fireflies",
+  "butterflies",
+  "dragonfly",
+  "catnap",
+  "catsits",
+])
+  SUBJ[j].dry = 1;
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
