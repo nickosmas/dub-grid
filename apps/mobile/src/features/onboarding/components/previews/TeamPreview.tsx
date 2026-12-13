@@ -1,143 +1,94 @@
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
-import { getAvatarTone } from "@dubgrid/design-tokens";
+import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { Text } from "../../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
+import { ShiftmateRow } from "../../../schedule/components/ShiftmateRow";
+import { getScheduleEntryTimeRange } from "../../../schedule/lib/schedule";
+import { createStyles } from "../../../schedule/screens/shiftDetailScreenStyles";
 import {
-  mobileAvatarText,
-  mobileElevation,
-  mobileRadii,
-  mobileSpace,
-  mobileText,
-  mobileTextWeighted,
-  type MobileColors,
-} from "../../../../shared/theme/tokens";
-import { getInitials } from "../../../schedule/components/MyScheduleSections";
-import {
-  addDaysToIsoDate,
-  formatCompactScheduleDate,
-  formatScheduleTimeRange,
-} from "../../../schedule/lib/schedule";
-import { getPreviewToday } from "./sample-data";
+  buildPreviewScheduleEntry,
+  getPreviewToday,
+  PREVIEW_EMPLOYEE_ID,
+  PREVIEW_SHIFTMATES,
+} from "./sample-data";
 
-const AVATAR_SIZE = 40;
 const AREA = "Sheltered Care";
 
-const TEAMMATES: ReadonlyArray<{
-  id: string;
-  name: string;
-  shift: string;
-  start: string;
-  end: string;
-}> = [
-  { id: "preview-chloe", name: "Chloe Park", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-eli", name: "Eli Hart", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-quinn", name: "Quinn Moss", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-ana", name: "Ana Ruiz", shift: "Evening Shift", start: "15:30", end: "23:00" },
-];
+/** One job with a color of its own; a plain shift shows no pill. */
+const SUPERVISOR = {
+  jobName: "Supervisor",
+  jobColor: "#ECFEFF",
+  jobBorderColor: "#A5F3FC",
+  jobTextColor: "#0E7490",
+};
+
+/** Slide 1's "Working with" faces, now by name: the same team on both slides. */
+const TEAMMATES = PREVIEW_SHIFTMATES.map(([id, name], index) => ({
+  id,
+  name,
+  job: index === 0 ? SUPERVISOR : undefined,
+}));
+
+function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined) {
+  if (!job) return entry;
+  return {
+    ...entry,
+    presentation: {
+      ...entry.presentation,
+      segments: entry.presentation.segments.map((segment) => ({ ...segment, ...job })),
+    },
+  };
+}
 
 /**
- * Who works with you on a day, in the app's card and row styles and its real
- * avatar tones: the team side of the app, which no other slide shows.
+ * Shift detail's own Working with section, for a sample Day Shift: the same
+ * heading and rows, so the tour shows the team the way the app does.
  */
 export function TeamPreview() {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const day = useMemo(() => addDaysToIsoDate(getPreviewToday(), 2), []);
+  const { yours, teammates } = useMemo(() => {
+    const day = getPreviewToday();
+    return {
+      yours: buildPreviewScheduleEntry(PREVIEW_EMPLOYEE_ID, "You", day),
+      teammates: TEAMMATES.map((person) =>
+        withJob(buildPreviewScheduleEntry(person.id, person.name, day), person.job),
+      ),
+    };
+  }, []);
+  const timeRange = getScheduleEntryTimeRange(yours);
 
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={styles.stage}
+      style={local.stage}
     >
-      <View style={styles.card}>
-        <Text style={styles.title}>Working with you</Text>
-        <Text style={styles.subtitle}>{`${formatCompactScheduleDate(day)} · ${AREA}`}</Text>
-        {TEAMMATES.map((person, index) => {
-          const tone = getAvatarTone(person.id, isDark);
-          return (
-            <View key={person.id} style={[styles.row, index > 0 && styles.rowDivider]}>
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-                ]}
-              >
-                <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
-                  {getInitials(person.name)}
-                </Text>
-              </View>
-              <View style={styles.copy}>
-                <Text numberOfLines={1} style={styles.name}>
-                  {person.name}
-                </Text>
-                <Text numberOfLines={1} style={styles.shift}>
-                  {`${person.shift} · ${formatScheduleTimeRange(person.start, person.end)}`}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
+      <View style={styles.sectionBlock}>
+        <Text style={styles.sectionTitle}>Working with</Text>
+        <View style={styles.shiftmatesList}>
+          {teammates.map((entry, index) => (
+            <ShiftmateRow
+              key={entry.employeeId}
+              entry={entry}
+              groupFocusAreaName={AREA}
+              groupTimeRange={timeRange}
+              isFirst={index === 0}
+              linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
+            />
+          ))}
+        </View>
       </View>
     </View>
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
-  StyleSheet.create({
-    stage: {
-      flex: 1,
-      justifyContent: "center",
-    },
-    card: {
-      ...mobileElevation("card", isDark),
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderCurve: "continuous",
-      padding: mobileSpace.lg,
-    },
-    title: {
-      ...mobileTextWeighted("cardTitle", "bold"),
-      color: mobileColors.textPrimary,
-      marginBottom: mobileSpace.xs,
-    },
-    subtitle: {
-      ...mobileText.meta,
-      color: mobileColors.textSecondary,
-      marginBottom: mobileSpace.sm,
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.md,
-      paddingVertical: mobileSpace.md,
-    },
-    rowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
-    },
-    avatar: {
-      width: AVATAR_SIZE,
-      height: AVATAR_SIZE,
-      borderRadius: AVATAR_SIZE / 2,
-      borderWidth: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: mobileAvatarText(AVATAR_SIZE),
-    copy: {
-      flex: 1,
-      minWidth: 0,
-    },
-    name: {
-      ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.textPrimary,
-    },
-    shift: {
-      ...mobileText.meta,
-      color: mobileColors.textSecondary,
-    },
-  });
+const local = StyleSheet.create({
+  stage: {
+    flex: 1,
+    justifyContent: "center",
+  },
+});
