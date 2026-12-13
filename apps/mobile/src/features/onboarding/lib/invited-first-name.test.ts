@@ -1,3 +1,4 @@
+import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stored = { value: null as string | null };
@@ -12,7 +13,7 @@ vi.mock("../../../shared/lib/session", () => ({
   }),
 }));
 
-describe("invited first name", () => {
+describe("useInvitedFirstName", () => {
   beforeEach(() => {
     vi.resetModules();
     stored.value = null;
@@ -22,31 +23,34 @@ describe("invited first name", () => {
     return import("./invited-first-name");
   }
 
-  it("is null until an invite gives one", async () => {
-    const { getInvitedFirstName, primeInvitedFirstName } = await load();
-    await primeInvitedFirstName();
-    expect(getInvitedFirstName()).toBeNull();
+  it("stays null with no invite", async () => {
+    const { useInvitedFirstName } = await load();
+    const { result } = renderHook(() => useInvitedFirstName());
+    await waitFor(() => expect(result.current).toBeNull());
   });
 
-  it("returns an invite's name at once and keeps it on the device", async () => {
-    const { getInvitedFirstName, rememberInvitedFirstName } = await load();
+  it("has an invite opened this launch at once, and keeps it on the device", async () => {
+    const { rememberInvitedFirstName, useInvitedFirstName } = await load();
     await rememberInvitedFirstName("  Aisha ");
-    expect(getInvitedFirstName()).toBe("Aisha");
+    const { result } = renderHook(() => useInvitedFirstName());
+    expect(result.current).toBe("Aisha");
     expect(stored.value).toBe("Aisha");
   });
 
-  it("reads a name an earlier launch stored", async () => {
+  it("starts null, then reads a name an earlier launch stored", async () => {
     stored.value = "Robin";
-    const { getInvitedFirstName, primeInvitedFirstName } = await load();
-    await primeInvitedFirstName();
-    expect(getInvitedFirstName()).toBe("Robin");
+    const { useInvitedFirstName } = await load();
+    const { result } = renderHook(() => useInvitedFirstName());
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current).toBe("Robin"));
   });
 
   it("forgets the name once someone signs in", async () => {
-    const { forgetInvitedFirstName, getInvitedFirstName, rememberInvitedFirstName } = await load();
+    const { forgetInvitedFirstName, rememberInvitedFirstName, useInvitedFirstName } = await load();
     await rememberInvitedFirstName("Aisha");
     await forgetInvitedFirstName();
-    expect(getInvitedFirstName()).toBeNull();
-    expect(stored.value).toBeNull();
+    const { result } = renderHook(() => useInvitedFirstName());
+    await waitFor(() => expect(stored.value).toBeNull());
+    expect(result.current).toBeNull();
   });
 });

@@ -2,7 +2,6 @@ import { getSupabaseClient } from "../../../shared/lib/supabase";
 import { queryClient } from "../../../shared/lib/query-client";
 import { clearQueryCache, startQueryPersistence } from "../../../shared/lib/query-persistence";
 import { preloadThemePreference } from "../../../shared/lib/theme-preference";
-import { primeInvitedFirstName } from "../../onboarding/lib/invited-first-name";
 import { createBootstrapQueryOptions } from "../hooks/useBootstrap";
 
 let startupBeganAt: number | null = null;
@@ -22,7 +21,6 @@ export function getStartupBeganAt(): number | null {
 export function warmStartup(): void {
   startupBeganAt = Date.now();
   preloadThemePreference();
-  void primeInvitedFirstName().catch(() => undefined);
   // The last session's bootstrap and Home, from the device, while the network
   // answers; a fresher answer always wins over a restored one.
   const restored = startQueryPersistence();

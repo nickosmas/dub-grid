@@ -15,7 +15,7 @@ import { HomeGlassHeader } from "../../../dashboard/components/HomeGlassHeader";
 import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
 import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
-import { getInvitedFirstName } from "../../lib/invited-first-name";
+import { useInvitedFirstName } from "../../lib/invited-first-name";
 import { getTourGreeting } from "../../lib/tour-greeting";
 import {
   PREVIEW_SHIFTMATES,
@@ -62,7 +62,6 @@ export function HomePhonePreview() {
     return {
       today,
       week,
-      greeting: getTourGreeting(today, new Date().getHours(), getInvitedFirstName()),
       timing: featured
         ? getHeroTiming(
             featured.entry,
@@ -78,6 +77,11 @@ export function HomePhonePreview() {
       ),
     };
   }, []);
+  const invitedFirstName = useInvitedFirstName();
+  const greeting = useMemo(
+    () => getTourGreeting(sample.today, new Date().getHours(), invitedFirstName),
+    [sample.today, invitedFirstName],
+  );
 
   const frameWidth = Math.round(windowWidth * FRAME_WIDTH_RATIO);
   const scale = (frameWidth - BEZEL * 2) / windowWidth;
@@ -127,8 +131,8 @@ export function HomePhonePreview() {
           <View style={[styles.home, { paddingHorizontal: gutter }]}>
             <View style={styles.homeHeader}>
               <HomeGlassHeader
-                firstName={sample.greeting.firstName}
-                greeting={sample.greeting.greeting}
+                firstName={greeting.firstName}
+                greeting={greeting.greeting}
                 hours={sample.week.hours}
                 ownsStatusBar={false}
                 range={sample.week.range}
