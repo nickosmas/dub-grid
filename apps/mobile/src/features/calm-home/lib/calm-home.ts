@@ -40,6 +40,8 @@ export type CalmHome = {
   accent?: HolidayId | null;
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
+  /** A week not published yet: Team has nothing to show either, so no My schedule | Team. */
+  isUnpublished?: boolean;
 };
 
 export type CalmHomeInput = {
@@ -293,7 +295,7 @@ function freeWeek(
   todayDate: string,
   next: Next,
   timeZone: string | null | undefined,
-): Pick<CalmHome, "headline" | "headlines" | "line" | "scene"> {
+): Pick<CalmHome, "headline" | "headlines" | "line" | "scene" | "isUnpublished"> {
   const tense = weekTense(week, todayDate);
   // A shift after the week says its schedule is already out.
   const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
@@ -304,6 +306,7 @@ function freeWeek(
       headlines: UNPUBLISHED_WEEK,
       line: "Your shifts show here once they're published.",
       scene: "other",
+      isUnpublished: true,
     };
   }
   const said = calmWeekHeadline({

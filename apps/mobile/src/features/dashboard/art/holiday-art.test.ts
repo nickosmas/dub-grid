@@ -10,12 +10,8 @@ import {
   seasonOf,
 } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
+import { SHAPE_BAR as BAR } from "../../calm-home/art/shape-contrast";
 import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
-
-// Every shape stands out from what lies behind it, in both themes: the owner's
-// "every element visible" (2026-12-11), held well above the 1.1 / 1.2 floor
-// for fills, since a drawing's details are small.
-const BAR = 1.5;
 
 type Paint = { color: string; opacity: number; on: string | null; label: string };
 type Shape = { paints: Paint[]; label: string };
