@@ -165,6 +165,20 @@ describe("calmWeekHeadline", () => {
     expect(say(["Suspension"], "ahead", NEXT_WEEK.startDate).headline).toBe("No shifts next week");
   });
 
+  it("gives no dates for an absence that fills the week, whose range already says them", () => {
+    const startDate = LATER.startDate;
+    const wholeWeek = {
+      kind: "absent" as const,
+      names: ["Vacation"],
+      datesByName: { Vacation: Array.from({ length: 7 }, (_, day) => addDays(startDate, day)) },
+      calledOff: false,
+    };
+    const said = calmWeekHeadline({ week: wholeWeek, tense: "ahead", startDate, todayDate: TODAY });
+    expect((said.lines ?? []).every((line) => line === null || line === "Vacation")).toBe(true);
+    // A sentence that names the vacation leaves nothing under it.
+    expect(said.lines?.[said.headlines.indexOf("Enjoy your vacation!")]).toBeNull();
+  });
+
   it("calls a Friday or Monday off a long weekend", () => {
     const friday = {
       kind: "absent" as const,

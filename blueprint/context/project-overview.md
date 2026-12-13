@@ -551,9 +551,15 @@ one it names.
   shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
   up", "Up next", "Next on your schedule". No label says "back" (owner,
   2026-12-11). "See you tomorrow" leaves only the time; arriving late it reads
-  "Your shift" (owner, 2026-12-11, option A, one line). The pill opens that shift's card under the sentence, then
-  the week's hours, arrows and days, over the same picture; a down arrow or
-  the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
+  "Your shift" (owner, 2026-12-11, option A, one line). Every Home week
+  reads the same top down: today's date and the bell, the sentence with a
+  line only when it adds something, then the week's name, its range (its
+  hours on a scheduled week) and the arrows, then My schedule | Team; no
+  capitals. The foot holds only the pill, which opens the week holding the
+  next shift as the usual week view with that day marked; the Home tab or
+  Back returns. Who's working lives in the week view, never beside the pill,
+  and the picture ends above the pill over its own ground (owner, 2026-12-13,
+  round 5, replacing 2026-12-10's open state). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a

@@ -164,9 +164,8 @@ export default function DomainSelector() {
             <DubGridStackedLockup />
           </Link>
 
-          <p className="dg-auth-selector-description">
-            Enter your organization&apos;s domain to sign in.
-          </p>
+          <h1 className="dg-auth-heading dg-auth-page-heading">Sign in</h1>
+          <p className="dg-auth-selector-description">Enter your organization&apos;s domain.</p>
 
           <Form onSubmit={handleContinue} className="dg-auth-form--narrow">
             <SubdomainField
@@ -182,14 +181,11 @@ export default function DomainSelector() {
             />
 
             <div className="dg-auth-selector-actions">
-              <Button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
+              <button
+                type="submit"
+                disabled={loading}
+                className="dg-btn dg-btn-primary dg-btn-lg dg-auth-submit"
               >
-                Need help finding your domain?
-              </Button>
-              <button type="submit" disabled={loading} className="dg-btn dg-btn-primary dg-btn-lg">
                 <ButtonLoading
                   loading={loading}
                   spinnerColor="var(--color-text-inverse)"
@@ -198,6 +194,13 @@ export default function DomainSelector() {
                   Continue
                 </ButtonLoading>
               </button>
+              <Button
+                type="button"
+                onClick={() => setShowHelp(true)}
+                className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
+              >
+                Need help finding your domain?
+              </Button>
             </div>
           </Form>
         </Card>

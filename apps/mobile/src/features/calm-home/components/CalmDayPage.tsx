@@ -108,14 +108,13 @@ const styles = StyleSheet.create({
     // Clear of the navigation bar, which floats over the picture.
     paddingTop: mobileSpace["5xl"] * 2 + mobileSpace["2xl"],
   },
-  eyebrow: mobileHomeGlass.type.eyebrow,
+  eyebrow: mobileHomeGlass.type.date,
   headline: {
     ...mobileHomeGlass.type.headline,
-    marginTop: mobileSpace.sm,
   },
   line: {
     ...mobileTextWeighted("bodyStrong", "regular"),
-    marginTop: mobileSpace.md,
+    marginTop: mobileSpace.xs,
   },
   foot: {
     flexGrow: 1,

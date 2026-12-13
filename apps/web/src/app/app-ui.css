@@ -4026,7 +4026,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin-top: 20px;
 }
 .dg-auth-selector-description {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-body);
   font-weight: 500;
@@ -4135,10 +4135,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin-top: 16px;
   text-align: center;
 }
+/* Sign out beside the way forward: peers, so equal width side by side. */
 .dg-auth-gate-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .dg-password-input {
   position: relative;
@@ -5389,4 +5390,311 @@ html:has(.dg-own-scroll) .dg-header-gutter {
    would sit over the days it lists. */
 .dg-activity-details-modal .dg-scroll-overflow-cue {
   display: none;
+}
+
+/* Onboarding: the wizard shell, its steps, and the one-page orientations. */
+.dg-onb-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--dg-color-onboarding-shell-bg);
+  font-family: var(--font-sans);
+}
+.dg-onb-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 16px 24px;
+}
+.dg-onb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.dg-onb-stepper {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+.dg-onb-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 24px 48px;
+}
+.dg-onb-body--center {
+  align-items: center;
+}
+.dg-onb-content {
+  width: 100%;
+}
+.dg-onb-step {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.dg-onb-step--wide {
+  max-width: 720px;
+}
+.dg-onb-step-header {
+  margin-bottom: 24px;
+}
+.dg-onb-title {
+  margin: 0 0 8px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-section-title);
+  font-weight: var(--dg-type-page-title-weight);
+  letter-spacing: -0.02em;
+}
+.dg-onb-description {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body);
+  line-height: 1.6;
+}
+.dg-onb-step-content {
+  margin-bottom: 32px;
+}
+.dg-onb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dg-onb-nav--end {
+  justify-content: flex-end;
+}
+.dg-onb-hero {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+.dg-onb-hero-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+.dg-onb-hero-title {
+  margin: 0 0 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-page-title-small-desktop);
+  font-weight: var(--dg-type-page-title-weight);
+  letter-spacing: -0.03em;
+}
+.dg-onb-hero-lede {
+  max-width: 420px;
+  margin: 0 auto 36px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-title);
+  line-height: 1.6;
+}
+.dg-onb-hero-action {
+  width: 100%;
+  max-width: 320px;
+}
+.dg-onb-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+  text-align: left;
+}
+.dg-onb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.dg-onb-hero .dg-onb-list {
+  margin-bottom: 36px;
+}
+.dg-onb-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+}
+.dg-onb-card-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--dg-radius-sm);
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+}
+.dg-onb-card-body {
+  min-width: 0;
+  flex: 1;
+}
+.dg-onb-card-title {
+  margin-bottom: 2px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 700;
+}
+.dg-onb-card-desc {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.4;
+}
+.dg-onb-done-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  background: var(--dg-color-success);
+  color: var(--dg-color-text-inverse);
+  animation: dg-onb-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes dg-onb-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.dg-onb-section {
+  margin-bottom: 32px;
+}
+.dg-onb-section-header {
+  margin-bottom: 16px;
+}
+.dg-onb-section-title {
+  margin: 0 0 4px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.dg-onb-section-desc {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.5;
+}
+.dg-onb-section-body {
+  padding: 20px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-xl);
+  background: var(--dg-color-surface);
+}
+.dg-onb-requirement {
+  margin: 12px 0 0;
+  color: var(--dg-color-warning-text);
+  font-size: var(--dg-fs-label);
+  text-align: center;
+}
+.dg-onb-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.dg-onb-invite-count {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body-sm);
+}
+.dg-onb-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+/* A <button> never wraps, but this one holds a paragraph and a grid sample
+   that must shrink with the column (F-100). */
+.dg-onb-mode {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+.dg-onb-mode.is-active {
+  border: 2px solid var(--dg-color-brand);
+  background: var(--dg-color-brand-bg);
+}
+.dg-onb-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dg-onb-radio {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--dg-color-border-strong);
+  border-radius: 50%;
+}
+.dg-onb-mode.is-active .dg-onb-radio {
+  border-color: var(--dg-color-brand);
+}
+.dg-onb-mode.is-active .dg-onb-radio::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dg-color-brand);
+  content: "";
+}
+.dg-onb-mode-title {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 700;
+}
+.dg-onb-mode-desc {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.5;
+}
+.dg-onb-qr {
+  flex-shrink: 0;
+  width: 88px;
+  height: 88px;
+  padding: 6px;
+  border-radius: var(--dg-radius-sm);
+  /* A QR code reads dark on light in either theme. */
+  background: #fff;
+  color: #000;
+}
+@media (max-width: 600px) {
+  .dg-onb-cards,
+  .dg-onb-modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
