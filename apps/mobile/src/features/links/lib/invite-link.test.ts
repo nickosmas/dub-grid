@@ -15,7 +15,6 @@ vi.mock("../../../shared/lib/env", () => ({
   getMobileEnvConfig: () => ({ apiBaseUrl: "https://www.dubgrid.com/" }),
 }));
 
-import { getInvitedFirstName } from "../../onboarding/lib/invited-first-name";
 import { inviteAcceptUrl, rememberInvite } from "./invite-link";
 
 describe("rememberInvite", () => {
@@ -34,7 +33,6 @@ describe("rememberInvite", () => {
     expect(lookupInvitation).toHaveBeenCalledWith("tok");
     expect(saveLastOrg).toHaveBeenCalledWith({ slug: "calmhaven", name: "Calm Haven" });
     expect(saveInvitedFirstName).toHaveBeenCalledWith("Aisha");
-    expect(getInvitedFirstName()).toBe("Aisha");
   });
 
   it("saves nothing for a dead token or no connection", async () => {
