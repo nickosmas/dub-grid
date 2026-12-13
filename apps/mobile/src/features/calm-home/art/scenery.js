@@ -492,6 +492,9 @@ const T = {
     return (
       L("M22-8C40-14 40-32 34-38", k, 8) +
       P("M-18 0C-20-30-8-44 4-44C18-44 26-22 24 0Z", k) +
+      L("M-12-20V-3M0-20V-3", mix(k, "#5A3A2A", 0.18), 6) +
+      E(-12, -2, 5.5, 2.8, k) +
+      E(0, -2, 5.5, 2.8, k) +
       O(-4, -54, 19, k) +
       E(-20, -52, 7, 15, x.c.trunk) +
       E(13, -52, 7, 15, x.c.trunk) +
@@ -2926,6 +2929,7 @@ let hand = function (type, season, time) {
 const weatherFor = (type, season, u, v, seed) => {
   if (u && u.rain) return "rain";
   const r = rand(seed + 101)();
+  if (u && u.dry) return r < 0.55 ? "clear" : "clouds";
   if (DECK[type].quiet) return r < 0.5 ? "clear" : "clouds";
   if (season === "winter") return r < 0.4 ? "snow" : r < 0.7 ? "clouds" : "clear";
   if (DECK[type].gentle) return r < 0.4 ? "rain" : r < 0.75 ? "mist" : "clouds";
@@ -4242,8 +4246,9 @@ size("fox", 0.75);
 for (const [j, l] of Object.entries({
   sheep: ["farm", "hills", "meadow"],
   lambs: ["farm", "hills", "meadow"],
-  pinelights: ["village", "cabin", "hills", "woods", "city"],
-  lights: ["village", "garden", "hills", "meadow", "cabin"],
+  // lights hang where someone lives to switch them on
+  pinelights: ["village", "cabin", "city"],
+  lights: ["village", "garden", "meadow", "cabin"],
   bunting: ["village", "garden", "hills", "meadow", "city"],
   sunflowers: ["farm", "meadow", "garden", "orchard"],
   doe: ["meadow", "hills", "woods", "river"],
@@ -4255,7 +4260,21 @@ for (const [j, l] of Object.entries({
   swing: ["meadow", "hills"],
   sapling: ["meadow", "hills", "garden", "river"],
   leaves: ["garden", "orchard", "city"],
-  cart: ["city", "village", "garden", "meadow", "beach"],
+  cart: ["city", "village", "beach"],
+  // a kite needs open ground, clear of trees
+  kite: [
+    "beach",
+    "cabin",
+    "city",
+    "dunes",
+    "farm",
+    "garden",
+    "hills",
+    "meadow",
+    "palms",
+    "river",
+    "village",
+  ],
   hikers: ["hills", "woods", "river", "desert", "meadow"],
   fireflies: [
     "meadow",
@@ -4817,6 +4836,56 @@ TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
 // a heron wades at the edge; the mountain lake is deep from its near shore
 SUBJ.heron.in = ["pond", "falls"];
+// Each thing is out at the hours it would be: people and their outings by day and into the
+// evening, grazing flocks home by night, and the creatures that come out at night.
+for (const [j, t] of Object.entries({
+  skater: "ye",
+  sled: "ye",
+  skier: "ye",
+  kite: "ye",
+  picnic: "ye",
+  reader: "ye",
+  cart: "ye",
+  parasol: "ye",
+  castle: "ye",
+  leaves: "ye",
+  lemonade: "ye",
+  dragonfly: "ye",
+  butterflies: "y",
+  sheep: "dye",
+  dogwalk: "dye",
+  bike: "dye",
+  surf: "dye",
+  whale: "dye",
+  heron: "dye",
+  gifts: "dye",
+  hare: "den",
+}))
+  SUBJ[j].t = t;
+// nobody naps outdoors in the snow
+SUBJ.catnap.s = "puf";
+// Outings and small flying things are out only in fair weather.
+for (const j of [
+  "reader",
+  "dogwalk",
+  "dock",
+  "picnic",
+  "kite",
+  "cart",
+  "parasol",
+  "castle",
+  "lemonade",
+  "hikers",
+  "angler",
+  "balloons",
+  "bunting",
+  "fireflies",
+  "butterflies",
+  "dragonfly",
+  "catnap",
+  "catsits",
+])
+  SUBJ[j].dry = 1;
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];

@@ -103,6 +103,19 @@ describe("the pictures", () => {
     }
   });
 
+  it("shows each thing only at an hour it would be out", () => {
+    const night = ["skater", "sled", "kite", "picnic", "sheep", "dogwalk", "whale", "heron"];
+    const dawn = ["skater", "kite", "picnic", "reader", "cart", "parasol", "butterflies"];
+    for (const { kind, season, time } of EVERY) {
+      for (const dealt of hand(kind, season, time)) {
+        if (time === "night") expect(night).not.toContain(dealt.j);
+        if (time === "dawn") expect(dawn).not.toContain(dealt.j);
+        if (dealt.j === "pinelights") expect(["village", "cabin", "city"]).toContain(dealt.t);
+        if (dealt.j === "kite") expect(["woods", "orchard"]).not.toContain(dealt.t);
+      }
+    }
+  });
+
   it("melts every glow into the sky: no hard-edged band, a halo that fades to nothing", () => {
     for (const { kind, season, time } of EVERY) {
       const count = hand(kind, season, time).length;
