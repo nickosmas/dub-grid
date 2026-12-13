@@ -745,13 +745,24 @@ const town = (x, base, cols) => {
       h = 34 + r() * 56,
       c = cols[Math.floor(r() * cols.length)];
     s += R(px, base - h, w, h + 300, 2, c);
+    const top = base - h,
+      cx = px + w / 2;
+    // in winter the snow lies on the roofs as it does on the ground
     s +=
       r() < 0.6
         ? P(
-            `M${f1(px - 3)} ${f1(base - h + 1)}L${f1(px + w / 2)} ${f1(base - h - 20)}L${f1(px + w + 3)} ${f1(base - h + 1)}Z`,
+            `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}Z`,
             x.c.coral,
-          )
-        : "";
+          ) +
+          (x.ice
+            ? P(
+                `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}L${f1(px + w - 4)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 13)}L${f1(px + 4)} ${f1(top + 1)}Z`,
+                x.c.snow,
+              )
+            : "")
+        : x.ice
+          ? R(px, top - 3, w, 6, 3, x.c.snow)
+          : "";
     for (let j = 0; j < 2; j++)
       s += R(
         px + w * 0.24 + j * w * 0.34,
