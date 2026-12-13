@@ -106,6 +106,18 @@ describe("calmLines", () => {
     expect(linesFor("neutral", "present", { unit: "day" }).length).toBeGreaterThan(1);
   });
 
+  it("jokes about light time off, never about grief, leave or a day it can't read", () => {
+    const JOKE = /couch|snooze|plot twist|soup|sunscreen|leftovers|agenda|leveled|nap|order in/i;
+    expect(linesFor("off", "present", { unit: "day" }).some((line) => JOKE.test(line))).toBe(true);
+    for (const kind of ["bereavement", "leave", "neutral"] as const) {
+      for (const frame of FRAMES) {
+        for (const span of SPANS) {
+          for (const line of linesFor(kind, frame, span)) expect(line).not.toMatch(JOKE);
+        }
+      }
+    }
+  });
+
   it("looks back warmly", () => {
     expect(linesFor("off", "past", { unit: "day" })).toContain("You had the day to yourself");
     expect(linesFor("off", "past", { unit: "day" })).toContain("Hope the rest did you good");
@@ -119,6 +131,8 @@ describe("calmLines", () => {
       "Your vacation begins on Friday",
       "Vacation countdown: 6 days",
       "Vacation is on the horizon",
+      "Time to find your sunglasses",
+      "Start practicing your out-of-office",
     ]);
     expect(linesFor("sick", "future", { unit: "day" })[0]).toBe("Time set aside on Friday");
   });

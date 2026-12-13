@@ -70,6 +70,7 @@ describe("absenceDay", () => {
       "Day 2 of your vacation",
       "You'll be on vacation on Tuesday",
       "Still on vacation on Tuesday",
+      "Still in vacation mode on Tuesday",
     ]);
     expect(day("Sick", "2026-12-11").headline).toBe("Time set aside tomorrow");
   });

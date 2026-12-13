@@ -278,7 +278,14 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
 type Week = { startDate: string; endDate: string };
 type Next = CalmHome["next"];
 
-const UNPUBLISHED_WEEK = "No shifts yet";
+/** A week nobody has published yet: honest that it may fill, with a smile. */
+const UNPUBLISHED_WEEK = [
+  "No shifts yet",
+  "Your schedule is still cooking",
+  "This schedule is still in the oven",
+  "Shifts are still simmering",
+  "The schedule is still brewing",
+];
 
 /** A week with nothing of yours in it; one still to come may not be published yet. */
 function freeWeek(
@@ -293,8 +300,8 @@ function freeWeek(
   if (mayBeUnpublished) {
     // An empty week nobody has published promises nothing: it may yet fill.
     return {
-      headline: UNPUBLISHED_WEEK,
-      headlines: [UNPUBLISHED_WEEK],
+      headline: UNPUBLISHED_WEEK[0]!,
+      headlines: UNPUBLISHED_WEEK,
       line: "Your shifts show here once they're published.",
       scene: "other",
     };

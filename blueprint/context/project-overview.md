@@ -591,8 +591,13 @@ one it names.
   so the page rarely repeats itself (owner, 2026-12-12): looking back ("You had the day to
   yourself", "Hope the rest did you good"), in the moment ("Enjoy your
   vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
-  your time off", "Coming up: a long weekend"). A week holding today is the
-  moment. Sick, bereavement and call-offs are never cheered, even ahead
+  your time off", "Coming up: a long weekend"). Light time off and free days carry a
+  little humor ("The couch has been notified", "Snooze button privileges
+  unlocked", "Plot twist: no shifts today", "Order in the court", "Brain
+  gains in progress"), and an unpublished week says its schedule is
+  "still cooking"; grief, leave and an unknown name never joke, and a
+  sick day stays cozy at most ("Soup, blankets, repeat") (owner,
+  2026-12-12). A week holding today is the moment. Sick, bereavement and call-offs are never cheered, even ahead
   ("Time set aside on Thursday"), and an unknown name stays neutral. Under
   the sentence a quiet line names the absence as the organization spells
   it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out

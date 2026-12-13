@@ -119,6 +119,8 @@ function past({ kind, span }: WordsInput): Lines {
         `Nothing was on your schedule ${when}`,
         `${When} was all yours`,
         "Hope the free time did you good",
+        `${When} was a shift-free zone`,
+        "Hope your alarm clock enjoyed the break too",
         "Hope you made the most of it",
       ],
       off: [
@@ -127,6 +129,8 @@ function past({ kind, span }: WordsInput): Lines {
         `You had time to yourself ${when}`,
         "Hope you made the most of it",
         "Hope you got some real rest",
+        "Hope the couch missed you",
+        "Hope you slept in at least once",
         `${When} was yours`,
       ],
       vacation: [
@@ -136,17 +140,21 @@ function past({ kind, span }: WordsInput): Lines {
         "Hope it was a vacation to remember",
         "Hope you made some good memories",
         "Hope you came home refreshed",
+        "Hope the photos turned out great",
+        "Hope you remembered the sunscreen",
       ],
       holiday: [
         `You were off for the holiday ${when}`,
         "Hope the holiday was a good one",
         "Hope you enjoyed the holiday",
         "Hope the holiday was a happy one",
+        "Hope there were leftovers",
       ],
       timeoff: [
         `You were off ${when}`,
         "Hope the time off did you good",
         `You took time for yourself ${when}`,
+        "Hope you did a whole lot of nothing",
         "Hope you made the most of it",
         `${When} was yours`,
       ],
@@ -156,6 +164,7 @@ function past({ kind, span }: WordsInput): Lines {
         "Hope you're on the mend",
         `You took time to get well ${when}`,
         "Hope the rest helped",
+        "Hope the soup did its job",
       ],
       bereavement: [
         "You took the time you needed",
@@ -173,11 +182,14 @@ function past({ kind, span }: WordsInput): Lines {
         `You were called for jury duty ${when}`,
         "You did your civic duty",
         "Thanks for serving your community",
+        "Hope the jury room had good coffee",
       ],
       training: [
         `You were in training ${when}`,
         `You spent time learning ${when}`,
         "Hope you learned something new",
+        "Hope your brain enjoyed the workout",
+        `You leveled up ${when}`,
         `You built new skills ${when}`,
       ],
       neutral: [`No shifts ${when}`, `Nothing was scheduled ${when}`],
@@ -192,6 +204,8 @@ function past({ kind, span }: WordsInput): Lines {
       "That day was yours to fill",
       "Hope the free day did you good",
       "A free day, all yours",
+      "Hope you did nothing, and did it well",
+      "Your alarm clock got the day off too",
     ],
     off: [
       "You had the day to yourself",
@@ -200,7 +214,10 @@ function past({ kind, span }: WordsInput): Lines {
       "Hope you made the most of it",
       "Hope it was a slow, easy day",
       "Hope you got some real rest",
+      "Hope you did a whole lot of nothing",
       "Hope the day off treated you well",
+      "Hope the couch got some company",
+      "Hope you slept in",
     ],
     vacation: [
       "Hope your vacation was a good one",
@@ -209,12 +226,15 @@ function past({ kind, span }: WordsInput): Lines {
       "Hope it was a vacation to remember",
       "Hope you made some good memories",
       "Hope you came home refreshed",
+      "Hope the snacks were worth it",
+      "Hope you remembered the sunscreen",
     ],
     holiday: [
       "Hope the holiday was a good one",
       "You had the holiday off",
       "Hope you enjoyed the holiday",
       "Hope the holiday was a happy one",
+      "Hope there were leftovers",
     ],
     timeoff: [
       "You took the day for yourself",
@@ -230,6 +250,7 @@ function past({ kind, span }: WordsInput): Lines {
       "You took time to get well",
       "Hope you're on the mend",
       "Hope the rest helped",
+      "Hope the soup did its job",
     ],
     bereavement: [
       "You took the time you needed",
@@ -243,12 +264,15 @@ function past({ kind, span }: WordsInput): Lines {
       "You were called for jury duty",
       "You did your civic duty",
       "Thanks for serving your community",
+      "Hope the jury room had good coffee",
     ],
     training: [
       "You were in training",
       "A day of learning",
       "Hope you learned something new",
       "You spent the day building skills",
+      "Hope your brain enjoyed the workout",
+      "You leveled up",
     ],
     neutral: ["No shift that day", "Nothing was scheduled that day"],
   };
@@ -267,6 +291,8 @@ function present({ kind, span }: WordsInput): Lines {
         `${When} is wide open`,
         "A whole week to yourself",
         "Your week, your way",
+        "Your schedule took the week off too",
+        `Plot twist: no shifts ${when}`,
       ],
       off: [
         "Enjoy your days off!",
@@ -274,6 +300,8 @@ function present({ kind, span }: WordsInput): Lines {
         `You're off ${when}`,
         "Time to slow down a little",
         "Rest up and recharge",
+        "The couch has been notified",
+        "Snooze button privileges unlocked",
       ],
       vacation: [
         "Enjoy your vacation!",
@@ -281,14 +309,44 @@ function present({ kind, span }: WordsInput): Lines {
         "Make the most of your time away",
         "Vacation mode: on",
         "Time to recharge",
+        "Out-of-office mode: engaged",
+        "Sunscreen on, worries off",
       ],
-      holiday: ["Enjoy your holiday!", `You're off for the holiday ${when}`, "Happy holiday"],
-      timeoff: [`You're off ${when}`, `${When} is yours`, "Time to recharge"],
-      sick: ["Take care", `Rest up ${when}`, "Go easy on yourself", "Rest is the only task"],
+      holiday: [
+        "Enjoy your holiday!",
+        `You're off for the holiday ${when}`,
+        "Happy holiday",
+        "Second helpings encouraged",
+      ],
+      timeoff: [
+        `You're off ${when}`,
+        `${When} is yours`,
+        "Time to recharge",
+        "Snooze button privileges unlocked",
+        "Your alarm clock is on a break too",
+      ],
+      sick: [
+        "Take care",
+        `Rest up ${when}`,
+        "Go easy on yourself",
+        "Rest is the only task",
+        "Soup, blankets, repeat",
+      ],
       bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
       leave: [`You're on leave ${when}`, "Your shifts can wait", "Take the time you need"],
-      jury: [`You have jury duty ${when}`, "Serving on a jury", "Doing your civic duty"],
-      training: [`You're in training ${when}`, "A week of learning", "Building new skills"],
+      jury: [
+        `You have jury duty ${when}`,
+        "Serving on a jury",
+        "Doing your civic duty",
+        "Order in the court",
+      ],
+      training: [
+        `You're in training ${when}`,
+        "A week of learning",
+        "Building new skills",
+        "Class is in session",
+        "Brain gains in progress",
+      ],
       neutral: [`No shifts ${when}`, `Nothing scheduled ${when}`],
     };
     return lines[kind];
@@ -300,6 +358,8 @@ function present({ kind, span }: WordsInput): Lines {
         `No shifts ${through}`,
         `Your days are free ${through}`,
         `Nothing on your schedule ${through}`,
+        "Your schedule took a few days off too",
+        `Plot twist: no shifts ${through}`,
       ],
       off: [
         "Enjoy your days off!",
@@ -308,6 +368,7 @@ function present({ kind, span }: WordsInput): Lines {
         "Enjoy the stretch of days off!",
         "Time to slow down a little",
         "Rest up and recharge",
+        "The couch has been notified",
       ],
       vacation: [
         "Enjoy your vacation!",
@@ -316,20 +377,42 @@ function present({ kind, span }: WordsInput): Lines {
         "Make the most of your time away",
         "Vacation mode: on",
         "Enjoy every minute of it!",
+        "Out-of-office mode: engaged",
       ],
-      holiday: ["Enjoy your holiday!", `You're off ${through}`, "Happy holiday"],
-      timeoff: [`You're off ${through}`, `All yours ${through}`, "Time to recharge"],
+      holiday: [
+        "Enjoy your holiday!",
+        `You're off ${through}`,
+        "Happy holiday",
+        "Second helpings encouraged",
+      ],
+      timeoff: [
+        `You're off ${through}`,
+        `All yours ${through}`,
+        "Time to recharge",
+        "Snooze button privileges unlocked",
+      ],
       sick: [
         "Take care",
         `Rest up ${through}`,
         "Go easy on yourself",
         "Rest is the only task",
         "Feel better soon",
+        "Soup, blankets, repeat",
       ],
       bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
       leave: ["You're on leave", `You're on leave ${through}`, "Your shifts can wait"],
-      jury: ["You have jury duty", `Jury duty ${through}`, "Doing your civic duty"],
-      training: ["You're in training", `Training ${through}`, "Building new skills"],
+      jury: [
+        "You have jury duty",
+        `Jury duty ${through}`,
+        "Doing your civic duty",
+        "Order in the court",
+      ],
+      training: [
+        "You're in training",
+        `Training ${through}`,
+        "Building new skills",
+        "Class is in session",
+      ],
       neutral: [`No shifts ${through}`, `Nothing scheduled ${through}`],
     };
     return lines[kind];
@@ -342,6 +425,8 @@ function present({ kind, span }: WordsInput): Lines {
       "Today is wide open",
       "Your day, your way",
       "Your time is your own today",
+      "Today's agenda: whatever you like",
+      "Plot twist: no shifts today",
     ],
     off: [
       "Enjoy your day off!",
@@ -351,6 +436,8 @@ function present({ kind, span }: WordsInput): Lines {
       "Rest up and recharge",
       "Enjoy a slow, easy day!",
       "Your day, your pace",
+      "The couch has been notified",
+      "Today's agenda: absolutely nothing",
     ],
     vacation: [
       "Enjoy your vacation!",
@@ -359,24 +446,47 @@ function present({ kind, span }: WordsInput): Lines {
       "Vacation mode: on",
       "Enjoy every minute of it!",
       "Time to recharge",
+      "Out-of-office mode: engaged",
+      "Sunscreen on, worries off",
     ],
-    holiday: ["Enjoy your holiday!", "You have the holiday off", "Happy holiday"],
-    timeoff: ["You're off today", "Today is yours", "Time to recharge", "Your day, your pace"],
+    holiday: [
+      "Enjoy your holiday!",
+      "You have the holiday off",
+      "Happy holiday",
+      "Second helpings encouraged",
+    ],
+    timeoff: [
+      "You're off today",
+      "Today is yours",
+      "Time to recharge",
+      "Your day, your pace",
+      "Snooze button privileges unlocked",
+      "Today's agenda: whatever you like",
+    ],
     sick: [
       "Take care today",
       "Rest up today",
       "Go easy on yourself today",
       "Rest is the only task today",
       "Feel better soon",
+      "Soup, blankets, repeat",
+      "Tea, blankets and a good nap",
     ],
     bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
     leave: ["You're on leave", "You're away on leave", "Your shifts can wait"],
-    jury: ["You have jury duty today", "Jury duty today", "Doing your civic duty today"],
+    jury: [
+      "You have jury duty today",
+      "Jury duty today",
+      "Doing your civic duty today",
+      "Order in the court",
+    ],
     training: [
       "You're in training today",
       "Training day",
       "A day of learning",
       "Building new skills today",
+      "Class is in session",
+      "Brain gains in progress",
     ],
     neutral: ["No shift today", "Nothing scheduled today"],
   };
@@ -402,6 +512,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
         `Nothing on your schedule ${when}`,
         `${When} is wide open`,
         "A whole week to yourself",
+        "Pencil in some fun",
+        `Your schedule is blissfully blank ${when}`,
       ],
       off: [
         `Enjoy your ${dayOff} off!`,
@@ -410,6 +522,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
         count && `${count} days until your ${dayOff} off`,
         `Time to yourself ${when}`,
         `Something to look forward to ${when}`,
+        "Start planning your nap schedule",
+        "Your couch is already excited",
       ],
       vacation: [
         "Enjoy your vacation!",
@@ -420,11 +534,14 @@ function future({ kind, span, ahead }: WordsInput): Lines {
         soon && "Your vacation is almost here",
         `You'll be on vacation ${when}`,
         "Vacation is on the horizon",
+        "Time to find your sunglasses",
+        "Start practicing your out-of-office",
       ],
       holiday: [
         "Enjoy your holiday!",
         `You have the holiday off ${when}`,
         "A holiday to look forward to",
+        "Save room for seconds",
       ],
       timeoff: [
         `You're off ${when}`,
@@ -433,12 +550,23 @@ function future({ kind, span, ahead }: WordsInput): Lines {
         starts && `Time off starts ${on}`,
         count && `${count} days until your time off`,
         `Something to look forward to ${when}`,
+        "Start planning your nap schedule",
       ],
       sick: ["Take care", `Time set aside ${when}`, "Time set aside for your health"],
       bereavement: ["Take the time you need", `Time set aside ${when}`, "Be gentle with yourself"],
       leave: [`You're on leave ${when}`, starts && `Your leave starts ${on}`, `Time away ${when}`],
-      jury: [`You have jury duty ${when}`, `Jury duty ${when}`, `You're called to serve ${when}`],
-      training: [`You're in training ${when}`, `Training ${when}`, `A week of learning ahead`],
+      jury: [
+        `You have jury duty ${when}`,
+        `Jury duty ${when}`,
+        `You're called to serve ${when}`,
+        "Time to brush up on courtroom dramas",
+      ],
+      training: [
+        `You're in training ${when}`,
+        `Training ${when}`,
+        `A week of learning ahead`,
+        "Sharpen your pencils",
+      ],
       neutral: [`No shifts ${when}`, `Nothing scheduled ${when}`],
     };
     return lines[kind];
@@ -451,6 +579,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
       `Your schedule is clear ${day}`,
       on && `${capitalize(on)} is wide open`,
       `Your time is your own ${day}`,
+      "Pencil in some fun",
+      `Your schedule is blissfully blank ${day}`,
     ],
     off: [
       `A day to yourself ${day}`,
@@ -460,6 +590,8 @@ function future({ kind, span, ahead }: WordsInput): Lines {
       on && `Your day off is ${on}`,
       soon && "Your day off is almost here",
       `Something to look forward to ${day}`,
+      "Start planning your nap schedule",
+      "Your couch is already excited",
     ],
     vacation: starts
       ? [
@@ -470,12 +602,20 @@ function future({ kind, span, ahead }: WordsInput): Lines {
           count && `Vacation countdown: ${count} days`,
           soon && "Your vacation is almost here",
           "Vacation is on the horizon",
+          "Time to find your sunglasses",
+          "Start practicing your out-of-office",
         ]
-      : [dayOf("vacation"), `You'll be on vacation ${day}`, `Still on vacation ${day}`],
+      : [
+          dayOf("vacation"),
+          `You'll be on vacation ${day}`,
+          `Still on vacation ${day}`,
+          `Still in vacation mode ${day}`,
+        ],
     holiday: [
       `You have the holiday off ${day}`,
       count && `${count} days until the holiday`,
       "A holiday to look forward to",
+      "Save room for seconds",
     ],
     timeoff: starts
       ? [
@@ -485,6 +625,7 @@ function future({ kind, span, ahead }: WordsInput): Lines {
           longWeekendToo,
           soon && "Your time off is almost here",
           `Something to look forward to ${day}`,
+          "Start planning your nap schedule",
         ]
       : [dayOf("time off"), `You're off ${day}`, `Still off ${day}`],
     sick: [`Time set aside ${day}`, "Time set aside for your health", `Rest is the plan ${day}`],
@@ -492,8 +633,18 @@ function future({ kind, span, ahead }: WordsInput): Lines {
     leave: starts
       ? [`Your leave starts ${on}`, `You'll be on leave ${day}`, `Time away starts ${on}`]
       : [dayOf("leave"), `You'll be on leave ${day}`, `Still on leave ${day}`],
-    jury: [`Jury duty ${day}`, `You have jury duty ${day}`, `You're called to serve ${day}`],
-    training: [`Training ${day}`, `You'll be in training ${day}`, `A day of learning ${day}`],
+    jury: [
+      `Jury duty ${day}`,
+      `You have jury duty ${day}`,
+      `You're called to serve ${day}`,
+      "Time to brush up on courtroom dramas",
+    ],
+    training: [
+      `Training ${day}`,
+      `You'll be in training ${day}`,
+      `A day of learning ${day}`,
+      "Sharpen your pencils",
+    ],
     neutral: [`No shift ${day}`, `Nothing scheduled ${day}`],
   };
   return lines[kind];

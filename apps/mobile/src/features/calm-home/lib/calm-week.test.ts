@@ -149,6 +149,8 @@ describe("calmWeekHeadline", () => {
       "Vacation countdown: 9 days",
       "You'll be on vacation that week",
       "Vacation is on the horizon",
+      "Time to find your sunglasses",
+      "Start practicing your out-of-office",
     ]);
     expect(say(["Day Off"], "ahead").headline).toBe("Enjoy your days off!");
     expect(say(["Sick"], "ahead").headlines).toEqual([
@@ -283,7 +285,7 @@ describe("buildCalmWeek", () => {
   it("promises nothing of an empty week ahead until a later shift shows it is published", () => {
     expect(week(NEXT_WEEK, [])).toMatchObject({
       headline: "No shifts yet",
-      headlines: ["No shifts yet"],
+      headlines: expect.arrayContaining(["Your schedule is still cooking"]),
       line: "Your shifts show here once they're published.",
       next: null,
     });
