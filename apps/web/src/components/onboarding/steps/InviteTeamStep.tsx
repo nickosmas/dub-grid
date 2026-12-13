@@ -25,6 +25,7 @@ export default function InviteTeamStep({ onNext, onBack }: InviteTeamStepProps) 
         description="Invite the people who’ll use DubGrid. You can always invite more later from People."
         onNext={onNext}
         onBack={onBack}
+        nextLabel={inviteCount > 0 ? "Continue" : "Skip for now"}
       >
         <div className="dg-onb-invite">
           <Button

@@ -22,8 +22,8 @@ to 3 (phone tour and alerts, phone sign-in, app links) ship separately.
   same pages again, then Done: three pages for one list.
 - **22** First setup opens on "Welcome to DubGrid!" and "Let's Get Started";
   Title Case runs through it (Invite Team, Your Organization is Ready!).
-- **23** The Invite step shows two filled buttons, and the footer's reads
-  "Skip for now".
+- **23** The Invite step shows two filled buttons, so inviting and moving on
+  compete.
 - **24** A real bug: reloading mid-wizard shows the app instead of the wizard
   until the next sign-in. While permissions load, `usePermissions` already
   carries the token's org id but `isLoading` keeps the gate un-`gated`, so
@@ -59,7 +59,8 @@ to 3 (phone tour and alerts, phone sign-in, app links) ship separately.
 - **First setup (22, 23):** "Let's set up {org}", "Four short steps, about
   five minutes. You can change any of it later in Settings.", Start setup;
   sentence case in cards and the step bar (Invite team). Invite: "Invite a
-  teammate" is an outline, the footer's one filled button is always Continue.
+  teammate" is an outline, and the footer's one filled button reads Skip for
+  now until someone is invited, then Continue (owner, 2026-12-13).
   Done: "{org} is ready", "Next, add your staff on People. Then build your
   first schedule.", Go to People.
 - **Holding screens (25):** one card on the sign-in background for all three
