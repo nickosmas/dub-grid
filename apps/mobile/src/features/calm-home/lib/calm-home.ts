@@ -27,6 +27,8 @@ export type CalmHome = {
   /** Every sentence that may be dealt, one each time Home opens, like the picture. */
   headlines?: readonly string[];
   line: string | null;
+  /** The quiet line under each of `headlines`. */
+  lines?: ReadonlyArray<string | null>;
   scene: CalmScene;
   /** The pill at the foot of the page, which opens that shift over the week. */
   next: { label: string; when: string; date: string } | null;
@@ -355,6 +357,7 @@ export function buildCalmWeek(input: CalmWeekInput): CalmHome | null {
     headline: said.headline,
     headlines: said.headlines,
     line: said.line,
+    lines: said.lines,
     scene: said.scene,
     next,
     isWeekEmpty,
@@ -368,7 +371,7 @@ const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;
 function calm(
   said: Headline,
   currentTime: string,
-): Pick<CalmHome, "headline" | "headlines" | "line" | "scene"> {
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene"> {
   const isEvening = Number(currentTime.slice(0, 2)) >= EVENING_HOUR || isNight(currentTime);
   // Court and classes are daytime things, so "tonight" never fits them.
   const isDaytime = said.reading === "jury" || said.reading === "training";
@@ -378,6 +381,7 @@ function calm(
     headline: atHour(said.headline),
     headlines: said.headlines?.map(atHour),
     line: said.line,
+    lines: said.lines,
     scene: sceneFor(said),
   };
 }

@@ -111,53 +111,146 @@ type Lines = Array<string | false | null | undefined>;
 function past({ kind, span }: WordsInput): Lines {
   if (span.unit === "week") {
     const { when } = span;
+    const When = capitalize(when);
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You were free ${when}`,
+        `You had ${when} free`,
         `You had ${when} to yourself`,
         `Nothing was on your schedule ${when}`,
+        `${When} was all yours`,
+        "Hope the free time did you good",
+        "Hope you made the most of it",
       ],
       off: [
         `You had ${when} off`,
         "Hope the rest did you good",
         `You had time to yourself ${when}`,
+        "Hope you made the most of it",
+        "Hope you got some real rest",
+        `${When} was yours`,
       ],
       vacation: [
         `You were on vacation ${when}`,
         "Hope your vacation was a good one",
         "Hope the time away did you good",
+        "Hope it was a vacation to remember",
+        "Hope you made some good memories",
+        "Hope you came home refreshed",
       ],
-      holiday: [`You were off for the holiday ${when}`, "Hope the holiday was a good one"],
-      timeoff: [`You were off ${when}`, "Hope the time off did you good"],
-      sick: [`You were out sick ${when}`, "Hope you're feeling better"],
-      bereavement: ["You took the time you needed", "That time was set aside for you"],
-      leave: [`You were on leave ${when}`, `You were away on leave ${when}`],
-      jury: [`You had jury duty ${when}`, `You were called for jury duty ${when}`],
-      training: [`You were in training ${when}`, `You spent time learning ${when}`],
-      neutral: [`No shifts ${when}`],
+      holiday: [
+        `You were off for the holiday ${when}`,
+        "Hope the holiday was a good one",
+        "Hope you enjoyed the holiday",
+        "Hope the holiday was a happy one",
+      ],
+      timeoff: [
+        `You were off ${when}`,
+        "Hope the time off did you good",
+        `You took time for yourself ${when}`,
+        "Hope you made the most of it",
+        `${When} was yours`,
+      ],
+      sick: [
+        `You were out sick ${when}`,
+        "Hope you're feeling better",
+        "Hope you're on the mend",
+        `You took time to get well ${when}`,
+        "Hope the rest helped",
+      ],
+      bereavement: [
+        "You took the time you needed",
+        "That time was set aside for you",
+        "That time was yours to take",
+        "Be gentle with yourself",
+      ],
+      leave: [
+        `You were on leave ${when}`,
+        `You were away on leave ${when}`,
+        `You had time away ${when}`,
+      ],
+      jury: [
+        `You had jury duty ${when}`,
+        `You were called for jury duty ${when}`,
+        "You did your civic duty",
+        "Thanks for serving your community",
+      ],
+      training: [
+        `You were in training ${when}`,
+        `You spent time learning ${when}`,
+        "Hope you learned something new",
+        `You built new skills ${when}`,
+      ],
+      neutral: [`No shifts ${when}`, `Nothing was scheduled ${when}`],
     };
     return lines[kind];
   }
   const lines: Record<AbsenceKind, Lines> = {
-    free: ["You were free", "You had the day free", "Nothing was on your schedule"],
-    off: ["You had the day to yourself", "Hope the rest did you good", "That day was all yours"],
+    free: [
+      "You had a whole day free",
+      "You had the day free",
+      "Nothing was on your schedule",
+      "That day was yours to fill",
+      "Hope the free day did you good",
+      "A free day, all yours",
+    ],
+    off: [
+      "You had the day to yourself",
+      "Hope the rest did you good",
+      "That day was all yours",
+      "Hope you made the most of it",
+      "Hope it was a slow, easy day",
+      "Hope you got some real rest",
+      "Hope the day off treated you well",
+    ],
     vacation: [
       "Hope your vacation was a good one",
       "You were on vacation",
       "Hope the time away did you good",
+      "Hope it was a vacation to remember",
+      "Hope you made some good memories",
+      "Hope you came home refreshed",
     ],
-    holiday: ["Hope the holiday was a good one", "You had the holiday off"],
+    holiday: [
+      "Hope the holiday was a good one",
+      "You had the holiday off",
+      "Hope you enjoyed the holiday",
+      "Hope the holiday was a happy one",
+    ],
     timeoff: [
       "You took the day for yourself",
       "You had the day off",
       "Hope the time off did you good",
+      "Hope you made the most of it",
+      "That day was yours",
+      "Hope you got some real rest",
     ],
-    sick: ["You were out sick", "Hope you're feeling better", "You took time to get well"],
-    bereavement: ["You took the time you needed", "That time was set aside for you"],
-    leave: ["You were on leave", "You were away on leave"],
-    jury: ["You had jury duty", "You were called for jury duty"],
-    training: ["You were in training", "A day of learning"],
-    neutral: ["No shift that day"],
+    sick: [
+      "You were out sick",
+      "Hope you're feeling better",
+      "You took time to get well",
+      "Hope you're on the mend",
+      "Hope the rest helped",
+    ],
+    bereavement: [
+      "You took the time you needed",
+      "That time was set aside for you",
+      "That time was yours to take",
+      "Be gentle with yourself",
+    ],
+    leave: ["You were on leave", "You were away on leave", "You had time away"],
+    jury: [
+      "You had jury duty",
+      "You were called for jury duty",
+      "You did your civic duty",
+      "Thanks for serving your community",
+    ],
+    training: [
+      "You were in training",
+      "A day of learning",
+      "Hope you learned something new",
+      "You spent the day building skills",
+    ],
+    neutral: ["No shift that day", "Nothing was scheduled that day"],
   };
   return lines[kind];
 }
@@ -165,43 +258,127 @@ function past({ kind, span }: WordsInput): Lines {
 function present({ kind, span }: WordsInput): Lines {
   if (span.unit === "week") {
     const { when } = span;
-    return kind === "free"
-      ? [
-          `You're free ${when}`,
-          `${capitalize(when)} is all yours`,
-          `Nothing on your schedule ${when}`,
-        ]
-      : [`No shifts ${when}`];
+    const When = capitalize(when);
+    const lines: Record<AbsenceKind, Lines> = {
+      free: [
+        "You have the whole week free",
+        `${When} is all yours`,
+        `Nothing on your schedule ${when}`,
+        `${When} is wide open`,
+        "A whole week to yourself",
+        "Your week, your way",
+      ],
+      off: [
+        "Enjoy your days off!",
+        `${When} is all yours`,
+        `You're off ${when}`,
+        "Time to slow down a little",
+        "Rest up and recharge",
+      ],
+      vacation: [
+        "Enjoy your vacation!",
+        `You're on vacation ${when}`,
+        "Make the most of your time away",
+        "Vacation mode: on",
+        "Time to recharge",
+      ],
+      holiday: ["Enjoy your holiday!", `You're off for the holiday ${when}`, "Happy holiday"],
+      timeoff: [`You're off ${when}`, `${When} is yours`, "Time to recharge"],
+      sick: ["Take care", `Rest up ${when}`, "Go easy on yourself", "Rest is the only task"],
+      bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
+      leave: [`You're on leave ${when}`, "Your shifts can wait", "Take the time you need"],
+      jury: [`You have jury duty ${when}`, "Serving on a jury", "Doing your civic duty"],
+      training: [`You're in training ${when}`, "A week of learning", "Building new skills"],
+      neutral: [`No shifts ${when}`, `Nothing scheduled ${when}`],
+    };
+    return lines[kind];
   }
   if (span.unit === "run") {
     const through = `through ${span.until}`;
     const lines: Record<AbsenceKind, Lines> = {
-      free: [`No shifts ${through}`],
-      off: ["Enjoy your days off!", `All yours ${through}`, `You're off ${through}`],
-      vacation: ["Enjoy your vacation!", `You're on vacation ${through}`, `Vacation ${through}`],
-      holiday: ["Enjoy your holiday!", `You're off ${through}`],
-      timeoff: [`You're off ${through}`, `All yours ${through}`],
-      sick: ["Take care", `Rest up ${through}`, "Go easy on yourself"],
-      bereavement: ["Take the time you need", "Be gentle with yourself"],
-      leave: ["You're on leave", `You're on leave ${through}`],
-      jury: ["You have jury duty", `Jury duty ${through}`],
-      training: ["You're in training", `Training ${through}`],
-      neutral: [`No shifts ${through}`],
+      free: [
+        `No shifts ${through}`,
+        `Your days are free ${through}`,
+        `Nothing on your schedule ${through}`,
+      ],
+      off: [
+        "Enjoy your days off!",
+        `All yours ${through}`,
+        `You're off ${through}`,
+        "Enjoy the stretch of days off!",
+        "Time to slow down a little",
+        "Rest up and recharge",
+      ],
+      vacation: [
+        "Enjoy your vacation!",
+        `You're on vacation ${through}`,
+        `Vacation ${through}`,
+        "Make the most of your time away",
+        "Vacation mode: on",
+        "Enjoy every minute of it!",
+      ],
+      holiday: ["Enjoy your holiday!", `You're off ${through}`, "Happy holiday"],
+      timeoff: [`You're off ${through}`, `All yours ${through}`, "Time to recharge"],
+      sick: [
+        "Take care",
+        `Rest up ${through}`,
+        "Go easy on yourself",
+        "Rest is the only task",
+        "Feel better soon",
+      ],
+      bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
+      leave: ["You're on leave", `You're on leave ${through}`, "Your shifts can wait"],
+      jury: ["You have jury duty", `Jury duty ${through}`, "Doing your civic duty"],
+      training: ["You're in training", `Training ${through}`, "Building new skills"],
+      neutral: [`No shifts ${through}`, `Nothing scheduled ${through}`],
     };
     return lines[kind];
   }
   const lines: Record<AbsenceKind, Lines> = {
-    free: ["You're free today", "Today is all yours", "Nothing on your schedule today"],
-    off: ["Enjoy your day off!", "Today is all yours", "A day just for you"],
-    vacation: ["Enjoy your vacation!", "You're on vacation", "Make the most of your vacation"],
-    holiday: ["Enjoy your holiday!", "You have the holiday off"],
-    timeoff: ["You're off today", "Today is yours"],
-    sick: ["Take care today", "Rest up today", "Go easy on yourself today"],
-    bereavement: ["Take the time you need", "Be gentle with yourself"],
-    leave: ["You're on leave", "You're away on leave"],
-    jury: ["You have jury duty today", "Jury duty today"],
-    training: ["You're in training today", "Training day", "A day of learning"],
-    neutral: ["No shift today"],
+    free: [
+      "You have the whole day free",
+      "Today is all yours",
+      "Nothing on your schedule today",
+      "Today is wide open",
+      "Your day, your way",
+      "Your time is your own today",
+    ],
+    off: [
+      "Enjoy your day off!",
+      "Today is all yours",
+      "A day just for you",
+      "Take it slow today",
+      "Rest up and recharge",
+      "Enjoy a slow, easy day!",
+      "Your day, your pace",
+    ],
+    vacation: [
+      "Enjoy your vacation!",
+      "You're on vacation",
+      "Make the most of your vacation",
+      "Vacation mode: on",
+      "Enjoy every minute of it!",
+      "Time to recharge",
+    ],
+    holiday: ["Enjoy your holiday!", "You have the holiday off", "Happy holiday"],
+    timeoff: ["You're off today", "Today is yours", "Time to recharge", "Your day, your pace"],
+    sick: [
+      "Take care today",
+      "Rest up today",
+      "Go easy on yourself today",
+      "Rest is the only task today",
+      "Feel better soon",
+    ],
+    bereavement: ["Take the time you need", "Be gentle with yourself", "Nothing here needs you"],
+    leave: ["You're on leave", "You're away on leave", "Your shifts can wait"],
+    jury: ["You have jury duty today", "Jury duty today", "Doing your civic duty today"],
+    training: [
+      "You're in training today",
+      "Training day",
+      "A day of learning",
+      "Building new skills today",
+    ],
+    neutral: ["No shift today", "Nothing scheduled today"],
   };
   return lines[kind];
 }
@@ -209,74 +386,115 @@ function present({ kind, span }: WordsInput): Lines {
 function future({ kind, span, ahead }: WordsInput): Lines {
   const on = ahead?.on ?? null;
   const count = ahead && ahead.daysUntil >= 2 ? String(ahead.daysUntil) : null;
+  const soon = Boolean(ahead && ahead.daysUntil <= 3);
   const starts = Boolean(ahead?.starts && on);
   const dayOf = (what: string) => (ahead?.dayOf ? `Day ${ahead.dayOf} of your ${what}` : null);
   const longWeekend = ahead?.longWeekend ? "Coming up: a long weekend" : null;
+  const longWeekendToo = ahead?.longWeekend ? "A long weekend is on the way" : null;
   if (span.unit === "week") {
     const { when, days } = span;
+    const When = capitalize(when);
     const dayOff = plural(days, "day");
     const lines: Record<AbsenceKind, Lines> = {
       free: [
-        `You're free ${when}`,
-        `${capitalize(when)} is all yours`,
+        `You have ${when} free`,
+        `${When} is all yours`,
         `Nothing on your schedule ${when}`,
+        `${When} is wide open`,
+        "A whole week to yourself",
       ],
       off: [
         `Enjoy your ${dayOff} off!`,
         longWeekend,
+        longWeekendToo,
         count && `${count} days until your ${dayOff} off`,
         `Time to yourself ${when}`,
+        `Something to look forward to ${when}`,
       ],
       vacation: [
         "Enjoy your vacation!",
         starts && `Vacation starts ${on}`,
+        starts && `Your vacation begins ${onDay(on!)}`,
         count && `${count} days until your vacation`,
+        count && `Vacation countdown: ${count} days`,
+        soon && "Your vacation is almost here",
         `You'll be on vacation ${when}`,
+        "Vacation is on the horizon",
       ],
-      holiday: ["Enjoy your holiday!", `You have the holiday off ${when}`],
+      holiday: [
+        "Enjoy your holiday!",
+        `You have the holiday off ${when}`,
+        "A holiday to look forward to",
+      ],
       timeoff: [
         `You're off ${when}`,
         longWeekend,
+        longWeekendToo,
         starts && `Time off starts ${on}`,
         count && `${count} days until your time off`,
+        `Something to look forward to ${when}`,
       ],
-      sick: ["Take care", `Time set aside ${when}`],
-      bereavement: ["Take the time you need", `Time set aside ${when}`],
-      leave: [`You're on leave ${when}`, starts && `Your leave starts ${on}`],
-      jury: [`You have jury duty ${when}`, `Jury duty ${when}`],
-      training: [`You're in training ${when}`, `Training ${when}`],
-      neutral: [`No shifts ${when}`],
+      sick: ["Take care", `Time set aside ${when}`, "Time set aside for your health"],
+      bereavement: ["Take the time you need", `Time set aside ${when}`, "Be gentle with yourself"],
+      leave: [`You're on leave ${when}`, starts && `Your leave starts ${on}`, `Time away ${when}`],
+      jury: [`You have jury duty ${when}`, `Jury duty ${when}`, `You're called to serve ${when}`],
+      training: [`You're in training ${when}`, `Training ${when}`, `A week of learning ahead`],
+      neutral: [`No shifts ${when}`, `Nothing scheduled ${when}`],
     };
     return lines[kind];
   }
   const day = on ? onDay(on) : "that day";
   const lines: Record<AbsenceKind, Lines> = {
     free: [
-      `You're free ${day}`,
+      `You have the day free ${day}`,
       on && `${capitalize(on)} is all yours`,
-      `Nothing on your schedule ${day}`,
+      `Your schedule is clear ${day}`,
+      on && `${capitalize(on)} is wide open`,
+      `Your time is your own ${day}`,
     ],
     off: [
       `A day to yourself ${day}`,
       longWeekend,
+      longWeekendToo,
       count && `${count} days until your day off`,
       on && `Your day off is ${on}`,
+      soon && "Your day off is almost here",
+      `Something to look forward to ${day}`,
     ],
     vacation: starts
-      ? [`Vacation starts ${on}`, longWeekend, count && `${count} days until your vacation`]
-      : [dayOf("vacation"), `You'll be on vacation ${day}`],
-    holiday: [`You have the holiday off ${day}`, count && `${count} days until the holiday`],
+      ? [
+          `Vacation starts ${on}`,
+          longWeekend,
+          count && `${count} days until your vacation`,
+          `Your vacation begins ${day}`,
+          count && `Vacation countdown: ${count} days`,
+          soon && "Your vacation is almost here",
+          "Vacation is on the horizon",
+        ]
+      : [dayOf("vacation"), `You'll be on vacation ${day}`, `Still on vacation ${day}`],
+    holiday: [
+      `You have the holiday off ${day}`,
+      count && `${count} days until the holiday`,
+      "A holiday to look forward to",
+    ],
     timeoff: starts
-      ? [`Time off starts ${on}`, longWeekend, count && `${count} days until your time off`]
-      : [dayOf("time off"), `You're off ${day}`],
-    sick: [`Time set aside ${day}`, "Time set aside for your health"],
-    bereavement: [`Time set aside ${day}`, "Take the time you need"],
+      ? [
+          `Time off starts ${on}`,
+          longWeekend,
+          count && `${count} days until your time off`,
+          longWeekendToo,
+          soon && "Your time off is almost here",
+          `Something to look forward to ${day}`,
+        ]
+      : [dayOf("time off"), `You're off ${day}`, `Still off ${day}`],
+    sick: [`Time set aside ${day}`, "Time set aside for your health", `Rest is the plan ${day}`],
+    bereavement: [`Time set aside ${day}`, "Take the time you need", "Be gentle with yourself"],
     leave: starts
-      ? [`Your leave starts ${on}`, `You'll be on leave ${day}`]
-      : [dayOf("leave"), `You'll be on leave ${day}`],
-    jury: [`Jury duty ${day}`, `You have jury duty ${day}`],
-    training: [`Training ${day}`, `You'll be in training ${day}`],
-    neutral: [`No shift ${day}`],
+      ? [`Your leave starts ${on}`, `You'll be on leave ${day}`, `Time away starts ${on}`]
+      : [dayOf("leave"), `You'll be on leave ${day}`, `Still on leave ${day}`],
+    jury: [`Jury duty ${day}`, `You have jury duty ${day}`, `You're called to serve ${day}`],
+    training: [`Training ${day}`, `You'll be in training ${day}`, `A day of learning ${day}`],
+    neutral: [`No shift ${day}`, `Nothing scheduled ${day}`],
   };
   return lines[kind];
 }
@@ -304,12 +522,34 @@ export function calmLines(input: WordsInput): string[] {
  * remainder would keep landing on the same line of two.
  */
 export function dealLine(lines: readonly string[], deal: number): string {
-  if (lines.length === 0) return "";
+  return lines.length === 0 ? "" : lines[dealIndex(lines.length, deal)]!;
+}
+
+/** The sentence this deal lands on, with the quiet line that goes under it. */
+export function dealSaid(
+  said: {
+    headline: string;
+    headlines?: readonly string[];
+    line: string | null;
+    lines?: ReadonlyArray<string | null>;
+  },
+  deal: number,
+): { headline: string; line: string | null } {
+  const headlines = said.headlines?.length ? said.headlines : [said.headline];
+  const index = dealIndex(headlines.length, deal);
+  return {
+    headline: headlines[index]!,
+    line: said.lines ? (said.lines[index] ?? null) : said.line,
+  };
+}
+
+/** Which of `length` lines this deal lands on, as `dealLine` deals them. */
+export function dealIndex(length: number, deal: number): number {
   let hash = Math.floor(deal) >>> 0;
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
   hash = (hash ^ (hash >>> 16)) >>> 0;
-  return lines[hash % lines.length]!;
+  return length > 0 ? hash % length : 0;
 }
 
 /**
@@ -338,6 +578,19 @@ export function absenceDetail({
     .filter(Boolean)
     .join(" · ");
   return line || null;
+}
+
+/** The quiet line for each sentence, so a name is left out only under a sentence that says it. */
+export function absenceDetails({
+  names,
+  sentences,
+  calledOff,
+}: {
+  names: ReadonlyArray<{ name: string; dates: string | null }>;
+  sentences: readonly string[];
+  calledOff: boolean;
+}): Array<string | null> {
+  return sentences.map((sentence) => absenceDetail({ names, sentences: [sentence], calledOff }));
 }
 
 const KIND_SCENES: Record<AbsenceKind, CalmScene> = {
