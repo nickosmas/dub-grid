@@ -1902,12 +1902,18 @@ const SUBJ = {
     on: ["grass", "sand"],
     s: "pufw",
     t: "dyen",
-    d: (x, px, py, s) =>
-      shade(x, px - 40, py, 14) +
-      shade(x, px + 50, py, 24) +
-      L(`M${px - 24} ${py - 38}Q${px + 10} ${py - 14} ${px + 42} ${py - 32}`, x.c.berry, 2) +
-      at(px - 40, py, 1.15, man(x, { arms: [[14, -33]] })) +
-      at(px + 50, py, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`),
+    // on an arched deck each stands where the deck is under them
+    d: (x, px, py, s) => {
+      const my = x.floor ? x.floor(px - 40) : py,
+        dy = x.floor ? x.floor(px + 50) : py;
+      return (
+        shade(x, px - 40, my, 14) +
+        shade(x, px + 50, dy, 24) +
+        L(`M${px - 24} ${my - 38}Q${px + 10} ${dy - 14} ${px + 42} ${dy - 32}`, x.c.berry, 2) +
+        at(px - 40, my, 1.15, man(x, { arms: [[14, -33]] })) +
+        at(px + 50, dy, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`)
+      );
+    },
   },
   reader: {
     n: "a bench and a book",
@@ -4804,6 +4810,7 @@ picture = function (type, season, time, v, bare) {
   atSea(x, q);
   x.hid = id;
   x.deck = q.h.includes("porch");
+  x.floor = q.floor;
   const put = u.k === "-" ? null : q[u.k];
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
@@ -4836,6 +4843,11 @@ TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
 // a heron wades at the edge; the mountain lake is deep from its near shore
 SUBJ.heron.in = ["pond", "falls"];
+// The top of the footbridge's arched deck at a point across it.
+TERR.bridge.floor = (X) => {
+  const t = (X - 92) / 206;
+  return 643 - 124 * t * (1 - t);
+};
 // Each thing is out at the hours it would be: people and their outings by day and into the
 // evening, grazing flocks home by night, and the creatures that come out at night.
 for (const [j, t] of Object.entries({
