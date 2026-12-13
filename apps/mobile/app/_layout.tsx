@@ -135,6 +135,10 @@ function RootLayoutContent({
                                     options={{ headerShown: false }}
                                   />
                                   <Stack.Screen
+                                    name="invite"
+                                    options={{ headerShown: false, animation: "fade" }}
+                                  />
+                                  <Stack.Screen
                                     name="(auth)/onboarding"
                                     options={{ headerShown: false, animation: "fade" }}
                                   />

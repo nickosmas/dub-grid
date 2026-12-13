@@ -45,6 +45,12 @@ at runtime:
 - `EXPO_ACCESS_TOKEN` - Expo push notifications
 - `MOBILE_MIN_APP_VERSION` - The oldest mobile app version the API serves, like
   `1.4.0`; older apps are told to update. Not a secret; unset serves every version
+- `APPLE_TEAM_ID` - The Apple team that signs the iOS app, named in
+  `/.well-known/apple-app-site-association`. Not a secret; unset uses the team
+  that signs today's builds
+- `ANDROID_APP_CERT_SHA256` - The Android release signing certificates' SHA-256
+  fingerprints, comma-separated, named in `/.well-known/assetlinks.json`. Not a
+  secret; unset serves an empty list, so Android verifies no link
 - `STRIPE_SECRET_KEY` - Stripe billing
 - `STRIPE_WEBHOOK_SECRET` - Stripe webhook signature verification
 - `STRIPE_PRICE_ID_MONTHLY` - Monthly subscription price ID

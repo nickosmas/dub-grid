@@ -15,6 +15,10 @@ vi.mock("../../../shared/lib/query-persistence", () => ({
   clearQueryCache: () => clearQueryCache(),
   startQueryPersistence: () => startQueryPersistence(),
 }));
+const primeInvitedFirstName = vi.fn(() => Promise.resolve());
+vi.mock("../../onboarding/lib/invited-first-name", () => ({
+  primeInvitedFirstName: () => primeInvitedFirstName(),
+}));
 vi.mock("../../../shared/lib/local-storage", () => ({
   getStoredValue: (key: string) => getStoredValue(key),
   setStoredValue: vi.fn(),
@@ -112,5 +116,14 @@ describe("warmStartup", () => {
     expect(getStoredValue).toHaveBeenCalledTimes(1);
     await loadThemePreference();
     expect(getStoredValue).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads an invite's first name for the tour before the first render", () => {
+    getSession.mockResolvedValue({ data: { session: null } });
+    primeInvitedFirstName.mockClear();
+
+    warmStartup();
+
+    expect(primeInvitedFirstName).toHaveBeenCalledTimes(1);
   });
 });

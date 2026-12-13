@@ -136,15 +136,15 @@ ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 
 ### 2.3 Invitation Flow
 
-| Step | Actor       | Action                                                                                                                           |
-| ---- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Super Admin | Fills "Invite User" form: selects employee, enters email + role                                                                  |
-| 2    | Server      | `/api/organizations/invitations/create` inserts the `invitations` row with `employee_id` FK                                      |
-| 3    | Server      | The same request emails the link via Resend; a failed send removes the row                                                       |
-| 4    | Invitee     | Clicks link → arrives at `/accept-invite?token=<uuid>`                                                                           |
-| 5    | Accept Flow | `/api/invitations/register` validates token, creates a **pre-confirmed** auth user; `accept_invitation` sets `employees.user_id` |
-| 6    | Auth Hook   | JWT issued with `platform_role`, `org_role`, `org_id`, `org_slug` claims                                                         |
-| 7    | Invitee     | Redirected to their org dashboard, fully authenticated                                                                           |
+| Step | Actor       | Action                                                                                                                                                                                      |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Super Admin | Fills "Invite User" form: selects employee, enters email + role                                                                                                                             |
+| 2    | Server      | `/api/organizations/invitations/create` inserts the `invitations` row with `employee_id` FK                                                                                                 |
+| 3    | Server      | The same request emails the link via Resend; a failed send removes the row                                                                                                                  |
+| 4    | Invitee     | Clicks link → arrives at `/accept-invite?token=<uuid>` (on a phone with the app, the app opens first, remembers the organization and first name, and shows this page in its in-app browser) |
+| 5    | Accept Flow | `/api/invitations/register` validates token, creates a **pre-confirmed** auth user; `accept_invitation` sets `employees.user_id`                                                            |
+| 6    | Auth Hook   | JWT issued with `platform_role`, `org_role`, `org_id`, `org_slug` claims                                                                                                                    |
+| 7    | Invitee     | Redirected to their org dashboard, fully authenticated                                                                                                                                      |
 
 ### 2.4 Invitation Edge Cases
 
