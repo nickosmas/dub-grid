@@ -633,9 +633,9 @@ describe("ScheduleScreen", () => {
     // No "Your week" heading: the glass header names the week, with its hours
     // as the big figure and the shifts and dates under them.
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
-    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(screen.getByText("This week")).toBeInTheDocument();
     expect(screen.getByLabelText("24 hours scheduled")).toBeInTheDocument();
-    expect(screen.getByText(/^\d+ SHIFTS? · APR 12 - 18$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d+ shifts? · Apr 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
     // Your week's Friday, and the cover request's ticket on the same day.
@@ -739,7 +739,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
   });
 
-  it("opens the next shift and the week under the calm page's sentence, and closes again", () => {
+  it("opens the week holding the next shift as the usual week, with that day marked", () => {
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     openShifts = [];
     shiftRequests = [];
@@ -748,26 +748,14 @@ describe("ScheduleScreen", () => {
 
     expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Your week")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
 
-    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
+    expect(screen.queryByText(FREE_TODAY)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
     expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.getByLabelText("8 hours scheduled")).toBeInTheDocument();
-    // The card shows Saturday, so the list leaves it out.
-    expect(screen.getByTestId("upcoming-unscheduled-row-2026-04-12")).toBeInTheDocument();
-    expect(screen.queryByTestId("upcoming-unscheduled-row-2026-04-18")).not.toBeInTheDocument();
-
-    // Another week changes the list alone.
-    fireEvent.click(screen.getByLabelText("Next week"));
-    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
-    expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
-    expect(screen.getByText("NEXT WEEK")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Hide your week"));
-    expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
+    expect(screen.getByTestId("upcoming-marked-2026-04-18")).toBeInTheDocument();
   });
 
   it("shows another week with none of your work in it as a calm page about that week", () => {
@@ -785,7 +773,7 @@ describe("ScheduleScreen", () => {
         /^(You had last week free|You had last week to yourself|Nothing was on your schedule last week)/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("LAST WEEK")).toBeInTheDocument();
+    expect(screen.getByText("Last week")).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Previous week")).toBeInTheDocument();
   });
@@ -846,37 +834,34 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
   });
 
-  it("steps weeks from one card at the foot, holding the next shift, whatever the week", () => {
+  it("names the week with its dates and arrows under the sentence, and keeps only the next shift at the foot", () => {
     openShifts = [];
     shiftRequests = [];
 
-    // Free today with a shift ahead: one card, the next shift inside it.
+    // Free today with a shift ahead: the week under the sentence, the pill at the foot.
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     const { unmount } = render(<HomeScheduleScreen />);
-    let card = screen.getByTestId("calm-week-card");
-    expect(within(card).getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
-    expect(within(card).getByLabelText("Previous week")).toBeInTheDocument();
-    expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
+    expect(screen.getByText("This week")).toBeInTheDocument();
+    expect(screen.getByText("Apr 12 - 18")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Previous week")).toHaveLength(1);
     expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
+    expect(screen.queryByLabelText("Today")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-week-card")).not.toBeInTheDocument();
     unmount();
 
-    // Nothing this week, nothing ahead: the same card, no arrows of their own.
+    // Nothing this week: who's working lives in the week view, never beside the pill.
     meScheduleEntries = [];
     const { rerender } = render(<HomeScheduleScreen />);
-    card = screen.getByTestId("calm-week-card");
-    expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
-    // Who's working this empty week is a line in that card, never a card of its own.
-    expect(within(card).getByText("Who's working this week")).toBeInTheDocument();
-    expect(screen.getAllByText("Who's working this week")).toHaveLength(1);
+    expect(screen.queryByText("Who's working this week")).not.toBeInTheDocument();
+    expect(screen.getByText("Apr 12 - 18")).toBeInTheDocument();
 
-    // Another week: still that card, with the way back to this week.
-    fireEvent.click(within(card).getByLabelText("Next week"));
+    // Another week: its name and range, with the way back to this one.
+    fireEvent.click(screen.getByLabelText("Next week"));
     rerender(<HomeScheduleScreen />);
-    card = screen.getByTestId("calm-week-card");
-    expect(within(card).getByText("NEXT WEEK")).toBeInTheDocument();
-    expect(within(card).getByLabelText("Previous week")).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Previous week")).toHaveLength(1);
+    expect(screen.getByText("Next week")).toBeInTheDocument();
+    expect(screen.getByText("Apr 19 - 25")).toBeInTheDocument();
+    expect(screen.getByLabelText("Today")).toBeInTheDocument();
   });
 
   it("shows the calm page with no week when the week holds nothing but a removed shift", () => {
@@ -1814,7 +1799,6 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
     fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
-    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).toBeNull();
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();

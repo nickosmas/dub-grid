@@ -42,10 +42,8 @@ import {
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
-import { calmOpens } from "../../calm-home/lib/calm-home";
-import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
+import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
-import { openMyShift } from "../../schedule/lib/open-my-shift";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
@@ -245,11 +243,11 @@ export function AdminHomeScreen() {
   });
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
-  const [isCalmOpen, setCalmOpen] = useCalmOpen(() => setSelectedDateOverride(null));
+  // Its pill opens the week holding the next shift as the usual week view.
+  const calmOpen = useCalmOpen(() => setSelectedDateOverride(null));
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
-  const calmOpen = isCalmOpen || isCalmTeam;
   // Any other week with none of your work in it is calm too, on Team as well.
   // Whether it shows is decided before the first paint: until it is, Home is
   // still loading.
@@ -274,7 +272,7 @@ export function AdminHomeScreen() {
     ],
   );
   const calmDecision = useCalmHome({
-    enabled: canBeCalm && (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
+    enabled: canBeCalm && !isSwitchingWeek && selectedDate === todayDate,
     todayDate,
     currentTime,
     shownWeek: calmShownWeek,
@@ -296,16 +294,15 @@ export function AdminHomeScreen() {
       (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
-  const calm = canBeCalm && contentState.kind === "ready" ? calmDecision.calm : null;
+  const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
+  const calm =
+    canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
   // The page's first content rises in; another week or view then fades in place.
   const [hasRevealed, setHasRevealed] = useState(false);
   useEffect(() => {
     if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
   }, [contentState.kind, isSwitchingWeek]);
-  useScrollToTopOnChange(
-    scrollViewRef,
-    calm && calmOpen ? `calm-open:${view}` : `${view}:${range.startDate}`,
-  );
+  useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
     holiday: Boolean(calm?.accent),
@@ -398,15 +395,12 @@ export function AdminHomeScreen() {
     viewSwitch: {
       options: HOME_VIEW_OPTIONS,
       value: view,
-      onChange: (next: string) => {
-        chooseView(next as HomeView);
-        setCalmOpen(true);
-      },
+      onChange: (next: string) => chooseView(next as HomeView),
     },
-    isOpen: calmOpen,
-    onOpenChange: (next: boolean) => {
-      if (!next) chooseView("mine");
-      setCalmOpen(next);
+    onOpenWeek: (date: string | null) => {
+      chooseView("mine");
+      calmOpen.open(date, todayDate);
+      if (date) stepToDate(date);
     },
     week: {
       ...weekFigure,
@@ -585,17 +579,8 @@ export function AdminHomeScreen() {
                   selectedDate={selectedDate}
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
-                  calm={
-                    calm
-                      ? {
-                          calm,
-                          sky: calmSky,
-                          chrome: calmChrome,
-                          onOpenShift: (date) =>
-                            mine.linkedEmployeeId && openMyShift(mine.linkedEmployeeId, date),
-                        }
-                      : null
-                  }
+                  markedDate={calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null}
+                  calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                 />
               ),
             },
@@ -624,8 +609,8 @@ export function AdminHomeScreen() {
         inSplit ? undefined : calm ? (
           <CalmHomeGround
             accent={calm.accent}
-            // Team is always open; My schedule opens only with something to show.
-            isOpen={isCalmTeam || (isCalmOpen && calmOpens(calm, hasMyOpenShifts(mine, now)))}
+            // Team's week runs down the page, over the sky alone.
+            isPlain={isCalmTeam}
             sky={calmSky}
           />
         ) : (

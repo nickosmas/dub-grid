@@ -30,7 +30,7 @@ export type CalmHome = {
   /** The quiet line under each of `headlines`. */
   lines?: ReadonlyArray<string | null>;
   scene: CalmScene;
-  /** The pill at the foot of the page, which opens that shift over the week. */
+  /** The pill at the foot of the page, which opens the week holding that shift. */
   next: { label: string; when: string; date: string } | null;
   /** Nothing scheduled all week, so there is no week to list. */
   isWeekEmpty: boolean;
@@ -41,15 +41,6 @@ export type CalmHome = {
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
 };
-
-/**
- * Whether the page has anything to open under its sentence: a next shift, a
- * week to list or open shifts. Without one it stays closed over its picture,
- * even after stepping there from a week that was open.
- */
-export function calmOpens(calm: Pick<CalmHome, "next" | "isWeekEmpty">, hasOpenShifts: boolean) {
-  return calm.next != null || !calm.isWeekEmpty || hasOpenShifts;
-}
 
 export type CalmHomeInput = {
   /** "YYYY-MM-DD" and "HH:MM" in the organization's time zone. */

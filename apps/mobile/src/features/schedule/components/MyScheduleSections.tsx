@@ -1147,7 +1147,13 @@ export function UpcomingShiftsSection({
           const content = (pressed: boolean) => (
             <>
               {group.date === highlightedDate || pressed ? (
-                <View pointerEvents="none" style={styles.upcomingDateGroupPicked} />
+                <View
+                  pointerEvents="none"
+                  style={styles.upcomingDateGroupPicked}
+                  testID={
+                    group.date === highlightedDate ? `upcoming-marked-${group.date}` : undefined
+                  }
+                />
               ) : null}
               {groupIndex > 0 && !(inSplit && besidePick) ? (
                 <View
