@@ -108,6 +108,7 @@
     "NEXT_DIST_DIR": { "declaration": "optional", "exposure": "server-config" },
     "NEXT_PUBLIC_BASE_DOMAIN": { "declaration": "required", "exposure": "public" },
     "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY": { "declaration": "optional", "exposure": "public" },
+    "NEXT_PUBLIC_MOBILE_APP_URL": { "declaration": "optional", "exposure": "public" },
     "NEXT_PUBLIC_PERF_TIMING": { "declaration": "optional", "exposure": "public" },
     "NEXT_PUBLIC_POSTHOG_HOST": { "declaration": "optional", "exposure": "public" },
     "NEXT_PUBLIC_POSTHOG_KEY": { "declaration": "optional", "exposure": "public" },

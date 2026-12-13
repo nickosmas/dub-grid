@@ -85,6 +85,22 @@ export async function waitForClientHydration(page: Page): Promise<Locator> {
 /** A timeout of 0 means the run has no limit, so it is never lowered. */
 const LOGIN_TIMEOUT_FLOOR_MS = 60_000;
 
+/**
+ * Finishes the one-page onboarding orientation when it is the page a sign-in
+ * lands on: its one button, Go to Dashboard, completes onboarding.
+ */
+export async function finishOrientationIfShown(page: Page, dashboardLink: Locator): Promise<void> {
+  const goToDashboard = page.getByRole("button", { name: "Go to Dashboard" });
+  await Promise.race([
+    goToDashboard.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
+    dashboardLink.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
+  ]);
+  if (!(await goToDashboard.isVisible())) return;
+  await clearBlockingOverlays(page);
+  await goToDashboard.click();
+  await goToDashboard.waitFor({ state: "detached", timeout: 15_000 });
+}
+
 /** Logs in as a seeded QA account on an organization subdomain. */
 export async function loginAsQaAccount(page: Page, email: string, origin: string): Promise<void> {
   // A first-ever login for a fresh seed runs through up to four sequential
@@ -131,26 +147,11 @@ export async function loginAsQaAccount(page: Page, email: string, origin: string
     await page.getByRole("button", { name: "Accept & Continue" }).click();
   }
 
-  // A super_admin's first-ever login into a given org also triggers the
-  // OnboardingWizard instead of landing directly on the dashboard. Skip it
-  // if shown — it's a 2-step flow (Skip setup -> confirm) and the cookie
-  // consent dialog can render on top and intercept the first click, so
+  // A first-ever login into a given org also shows the one-page orientation
+  // instead of landing directly on the dashboard. Finish it if shown; the
+  // cookie consent dialog can render on top and intercept the click, so
   // dismiss that first.
-  const skipSetupButton = page.getByRole("button", { name: "Skip setup" });
-  await Promise.race([
-    skipSetupButton.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
-    dashboardLink.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {}),
-  ]);
-
-  if (await skipSetupButton.isVisible()) {
-    await clearBlockingOverlays(page);
-    await skipSetupButton.click();
-    // Exact: the confirm button reads "Skip", and the wizard's own "Skip setup"
-    // button stays mounted behind the dialog, so a substring match hits both.
-    await page.getByRole("button", { name: "Skip", exact: true }).click();
-    // handleSkip() does a full window.location.reload() on completion.
-    await page.waitForLoadState("load");
-  }
+  await finishOrientationIfShown(page, dashboardLink);
 
   // Successful login lands on an authenticated route and renders the primary
   // nav (Header.tsx), the most stable "we're signed in" signal available,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:e2cea18d69cf4019859aac6ba0bc18cd8eb1c169db2a7e9632f4c131f2f41dce",
+  "sourceDigest": "sha256:5c20b149e0705a80eecb75a19020c7700caa882870a8e0a1aee6615339a7049f",
   "webRoutes": [
     {
       "id": "web:/",
@@ -7317,6 +7317,26 @@
           "path": "apps/web/next.config.ts"
         }
       ],
+      "exampleFiles": [
+        ".env.example",
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:NEXT_PUBLIC_MOBILE_APP_URL",
+      "name": "NEXT_PUBLIC_MOBILE_APP_URL",
+      "scopes": [
+        "provider",
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "public",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.ts"
+        }
+      ],
+      "usages": [],
       "exampleFiles": [
         ".env.example",
         "apps/web/.env.example"
