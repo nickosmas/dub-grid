@@ -36,6 +36,11 @@ describe("proxy matcher", () => {
     }
   });
 
+  it("lets Apple and Google fetch the app's domain files without a redirect", () => {
+    expect(matches("/.well-known/apple-app-site-association")).toBe(false);
+    expect(matches("/.well-known/assetlinks.json")).toBe(false);
+  });
+
   it("keeps every other .xml path under the proxy", () => {
     expect(matches("/reports/export.xml")).toBe(true);
     expect(matches("/sitemap.xml.bak")).toBe(true);

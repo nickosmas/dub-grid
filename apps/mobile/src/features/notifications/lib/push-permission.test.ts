@@ -16,7 +16,11 @@ vi.mock("expo-constants", () => ({
 vi.mock("expo-device", () => ({ isDevice: true }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 
-import { MissingPushProjectIdError, resolveExpoProjectId } from "./push-permission";
+import {
+  MissingPushProjectIdError,
+  osCanPromptForNotifications,
+  resolveExpoProjectId,
+} from "./push-permission";
 
 describe("resolveExpoProjectId", () => {
   beforeEach(() => {
@@ -46,5 +50,22 @@ describe("resolveExpoProjectId", () => {
     const error = new MissingPushProjectIdError();
     expect(error.message).toContain("expo.extra.eas.projectId");
     expect(error.name).toBe("MissingPushProjectIdError");
+  });
+});
+
+describe("osCanPromptForNotifications", () => {
+  it("asks on iOS, simulators included", () => {
+    expect(osCanPromptForNotifications("ios", "27.0")).toBe(true);
+  });
+
+  // Android 12 and older grant notifications at install, with no prompt to show.
+  it("asks on Android 13 and later only", () => {
+    expect(osCanPromptForNotifications("android", 32)).toBe(false);
+    expect(osCanPromptForNotifications("android", 33)).toBe(true);
+    expect(osCanPromptForNotifications("android", 35)).toBe(true);
+  });
+
+  it("never asks on web", () => {
+    expect(osCanPromptForNotifications("web", 0)).toBe(false);
   });
 });

@@ -21,6 +21,14 @@ import { getCurrentTimeValue } from "./scheduleScreenHelpers";
  */
 export function useMyDaysAhead({ enabled = true }: { enabled?: boolean } = {}):
   MobileScheduleEntry[] | undefined {
+  return useMyDaysAheadState({ enabled }).entries;
+}
+
+/** `useMyDaysAhead`, saying too whether its read is still on its way (not failed, not switched off). */
+export function useMyDaysAheadState({ enabled = true }: { enabled?: boolean } = {}): {
+  entries: MobileScheduleEntry[] | undefined;
+  pending: boolean;
+} {
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
   const todayDate = getIsoDateInTimeZone(useRealtimeNow(), bootstrap?.currentOrg?.timezone);
@@ -31,11 +39,16 @@ export function useMyDaysAhead({ enabled = true }: { enabled?: boolean } = {}):
     }),
     [todayDate],
   );
-  return useQuery({
+  const isOn = enabled && Boolean(accessToken) && Boolean(bootstrap?.linkedEmployee);
+  const query = useQuery({
     queryKey: mobileQueryKeys.mySchedule(accessToken, range),
     queryFn: ({ signal }) => getMySchedule(accessToken!, range, signal),
-    enabled: enabled && Boolean(accessToken) && Boolean(bootstrap?.linkedEmployee),
-  }).data?.entries;
+    enabled: isOn,
+  });
+  return {
+    entries: query.data?.entries,
+    pending: isOn && query.data === undefined && !query.error,
+  };
 }
 
 /**

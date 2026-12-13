@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:63bd8d2fa980831c1647844ed8b37f8d055bb60d145f6997fac1688fc5ef050a"
+      "evidenceFingerprint": "sha256:562fe704f94a2b8d08d989fe73840eab225b3a6e5987940f422e03189b6691d0"
     },
     {
       "id": "quickstart",
@@ -260,13 +260,14 @@
       "surfaceIds": [
         "web:/onboarding",
         "web:/accept-terms",
-        "mobile:screen:/(auth)/onboarding:all"
+        "mobile:screen:/(auth)/onboarding:all",
+        "mobile:screen:/invite:all"
       ],
       "sections": [
         {
           "id": "setup",
           "claims": [
-            "accept invitations on the web; the app has no invitation screen",
+            "accept invitations on the web; on an iPhone the link opens the app, which shows the web page in its browser and then signs in on that organization",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
             "Setup in progress, not in an organization, and Organization unavailable screens with Check again",
@@ -298,7 +299,11 @@
             "apps/mobile/src/features/auth/hooks/useTabsGate.tsx",
             "apps/mobile/app/(tabs)/_layout.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/web/src/app/(app)/forgot-password/page.tsx"
+            "apps/web/src/app/(app)/forgot-password/page.tsx",
+            "apps/mobile/src/features/links/screens/InviteLinkScreen.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.ts",
+            "apps/web/src/lib/app-links.ts"
           ],
           "testFiles": [
             "apps/web/src/app/(app)/accept-invite/page.test.tsx",
@@ -309,13 +314,15 @@
             "apps/web/src/__tests__/OnboardingFinish.test.tsx",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.test.tsx",
             "apps/web/src/__tests__/Header.test.tsx",
-            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx"
+            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.test.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.test.ts"
           ],
           "runtimeScenarios": [],
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c33d6c8a2df9252b4ab035b08664c233dd3a0e68716973d2c5cd2bbe749df645"
+      "evidenceFingerprint": "sha256:f3a1442148e6ef458d9152df2bc56e6e191deb247d1d572ac50039dcf26a7a3c"
     },
     {
       "id": "schedule-grid",
@@ -395,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:910b4a30ed3f2d376e9b98de2501fba30074972e35b26478790e8edba45d23a7"
+      "evidenceFingerprint": "sha256:8c04509f5b531a7381d7b9984cf3ce71633af73081bc19db5aa2415429e9ed82"
     },
     {
       "id": "draft-publish",
@@ -631,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:19dd5b284c0c694b770784057e6d6e0d4beb846934d18c27c4e4fd11e1984a59"
+      "evidenceFingerprint": "sha256:4c3a7daade1c07d60d6ac1c86abff79e17d3d6e5ba1f0eb43387c7f5007fde57"
     },
     {
       "id": "dashboard",
@@ -706,7 +713,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b7bcfe8189700d6e4825d6ca0b095c840f9581161def06bde8cb1cd1cb4d23d4"
+      "evidenceFingerprint": "sha256:2bc70ad7811c326631c0997e7e809c946b13a62e722640752eb6701359a9ba3c"
     },
     {
       "id": "roster",
@@ -980,7 +987,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97448d27a24152c69c4ef7cc96efccca307007fe46c071dcf6ff55df95fff76c"
+      "evidenceFingerprint": "sha256:1069b654da0e6aed1336c8d69fb2e53c03be8cf66e58dd6e6976d81c167da247"
     },
     {
       "id": "coverage",
@@ -1251,7 +1258,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:24909f5d2809a340e4260ab9290ac0c2ad61144170112350fe05c95323a38348"
+      "evidenceFingerprint": "sha256:2fd60fbcab71c34df84c4328e8e195ab9688e3b465402a6763656c5ca43ae101"
     },
     {
       "id": "mobile-navigation",
@@ -1302,7 +1309,8 @@
             "apps/mobile/src/features/auth/screens/NetworkConnectionRecoveryScreen.tsx",
             "apps/mobile/src/features/auth/components/TwoFactorReenrollGate.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/mobile/src/features/onboarding/components/NotificationReasons.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsReaskSheet.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.tsx",
             "apps/mobile/src/features/consent/components/TermsGate.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.tsx",
@@ -1325,6 +1333,7 @@
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
             "apps/mobile/src/features/auth/screens/LoginScreen.test.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.test.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.test.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.test.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.test.tsx",
             "apps/mobile/src/features/profile/screens/ProfileScreen.test.tsx"
@@ -1337,7 +1346,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cff33dd2582428589e25d2059ff3fa0d1a094726872a8d1b17fc9a18957e6c24"
+      "evidenceFingerprint": "sha256:230a52891df640e4c35d0fd63c0a091f749866567ff93ae8bf5a749cbcb55b0f"
     },
     {
       "id": "alerts",
@@ -1573,7 +1582,7 @@
             "sessions list, sign out one, others or everywhere; app devices; inactivity prompt",
             "new sign-in and two-factor emails; administrator email change notices",
             "app lock",
-            "forgot password on web by link and in the app by code; signs out everywhere; rate limit message"
+            "forgot password on web by link and in the app by code, or by the email's link on an iPhone; signs out everywhere; rate limit message"
           ],
           "sourceFiles": [
             "packages/domain/src/password.ts",
@@ -1614,7 +1623,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3ee0c83ea439c43cc9c83685ef4b31947055777dd27f6322265ccc7fd25c201a"
+      "evidenceFingerprint": "sha256:f088991db1690ca9c7615fdc96d3b1f6e96346ac8aa4657860cd7aa9faa80849"
     },
     {
       "id": "privacy-controls",
@@ -2119,7 +2128,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:09a68fb8df1922b4db004c572845d2e262e8936ea58d63d5d21bc4b452fec1ff"
+      "evidenceFingerprint": "sha256:23c9ab515453e80c2db8bba91e3a1d6307d43d2ca989e4f4c053ba7b1cefaa1d"
     },
     {
       "id": "integrations-exports",

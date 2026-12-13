@@ -26,6 +26,7 @@ export type MobileRequestActionSubject = {
   targetName: string | null;
   requesterEmpId?: string;
   requesterName?: string;
+  requesterShiftDate?: string;
   /** Set on the open pickup a call-off leaves behind. */
   parentRequestId?: string | null;
   /** Absent when not checked; null when the check failed. */

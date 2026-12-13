@@ -62,6 +62,10 @@ vi.mock("../../features/consent/components/ConsentRecordSync", () => ({
   ConsentRecordSync: () => null,
 }));
 
+vi.mock("../../features/notifications/components/NotificationsReaskSheet", () => ({
+  NotificationsReaskSheet: () => null,
+}));
+
 vi.mock("../../features/consent/components/TermsGate", async () => {
   const React = await import("react");
 

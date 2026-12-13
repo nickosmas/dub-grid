@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:495a352039014d2ce4642ffdcd04c94fb9a798b3d35d08a05e95ce9c3c8477af",
+  "sourceDigest": "sha256:5c20b149e0705a80eecb75a19020c7700caa882870a8e0a1aee6615339a7049f",
   "webRoutes": [
     {
       "id": "web:/",
@@ -762,6 +762,17 @@
       }
     },
     {
+      "id": "mobile:screen:/invite:all",
+      "routerPath": "/invite",
+      "urlPattern": "/invite",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/invite.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/person/[id]/schedule:all",
       "routerPath": "/person/[id]/schedule",
       "urlPattern": "/person/[id]/schedule",
@@ -1160,6 +1171,24 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/organizations/invitations/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/apple-app-site-association",
+      "method": "GET",
+      "path": "/.well-known/apple-app-site-association",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/apple-app-site-association/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/assetlinks.json",
+      "method": "GET",
+      "path": "/.well-known/assetlinks.json",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/assetlinks.json/route.ts"
       }
     },
     {
@@ -6507,6 +6536,50 @@
         }
       ],
       "exampleFiles": []
+    },
+    {
+      "id": "env:ANDROID_APP_CERT_SHA256",
+      "name": "ANDROID_APP_CERT_SHA256",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:APPLE_TEAM_ID",
+      "name": "APPLE_TEAM_ID",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
     },
     {
       "id": "env:AUTH_ENTRY_MEASUREMENT",

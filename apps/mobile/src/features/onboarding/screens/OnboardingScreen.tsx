@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { router } from "expo-router";
 import {
   Dimensions,
@@ -15,44 +15,34 @@ import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
 import { getSideColumnTopOffset } from "../../../shared/components/screen-layout";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { markHasSeenOnboarding } from "../../auth/hooks/useHasSeenOnboarding";
-import {
-  getPushPermissionState,
-  requestPushPermission,
-  type PushPermissionState,
-} from "../../notifications/lib/push-permission";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileControl, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
-import { NotificationReasons } from "../components/NotificationReasons";
+import { type MobileColors } from "../../../shared/theme/tokens";
 import { OnboardingCard } from "../components/OnboardingCard";
 import { OnboardingPagination } from "../components/OnboardingPagination";
 import { CoverShiftsPreview } from "../components/previews/CoverShiftsPreview";
-import { UpcomingShiftPreview } from "../components/previews/UpcomingShiftPreview";
-import { WelcomeVisual } from "../components/WelcomeVisual";
+import { HomePhonePreview } from "../components/previews/HomePhonePreview";
+import { TeamPreview } from "../components/previews/TeamPreview";
 
 const LOCKUP_SIZE = 30;
 
+// Three slides, then sign-in. Notifications are asked for after the first
+// sign-in instead (`NotificationsStep`), where the app can name the
+// organization and register the device at once.
 const SLIDES: Array<{ visual: ReactNode; title: string; body: string }> = [
   {
-    visual: <WelcomeVisual />,
+    visual: <HomePhonePreview />,
     title: "Welcome to DubGrid",
     body: "Your schedule, shift requests and team updates in one place. Here's a quick look before you sign in.",
-  },
-  {
-    visual: <UpcomingShiftPreview />,
-    title: "Your schedule, always with you",
-    body: "See when and where you're working, and what's coming up next.",
   },
   {
     visual: <CoverShiftsPreview />,
     title: "Cover shifts on the go",
     body: "Pick up open shifts, swap with teammates, or call off, with your manager's approval.",
   },
-  // The permission step. It says what the OS prompt is for before the prompt
-  // appears, so the reasons card stands where the other slides have a mock-up.
   {
-    visual: <NotificationReasons />,
-    title: "Know when things change",
-    body: "Shifts move and requests get answered while you're away. Notifications tell you in time, and you choose which kinds in Profile.",
+    visual: <TeamPreview />,
+    title: "Know who you work with",
+    body: "See who's on with you, and whose shifts you could swap for.",
   },
 ];
 
@@ -67,25 +57,9 @@ export default function OnboardingScreen() {
   // camera; the Skip button beside it grows with the text size.
   const [brandCentre, setBrandCentre] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [pushPermission, setPushPermission] = useState<PushPermissionState | null>(null);
   const scrollX = useSharedValue(0);
   const scrollRef = useRef<Animated.ScrollView>(null);
   const lastIndexRef = useRef(0);
-
-  // Resolved under the startup splash, which stays up for the tour's first
-  // frames, so the footer is already in its final shape when it appears.
-  useEffect(() => {
-    let cancelled = false;
-    void getPushPermissionState().then(
-      (state) => {
-        if (!cancelled) setPushPermission(state);
-      },
-      () => undefined,
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -131,33 +105,8 @@ export default function OnboardingScreen() {
     goToSlide(activeIndex + 1);
   }, [activeIndex, goToSlide]);
 
-  const handleEnableNotifications = useCallback(async () => {
-    try {
-      await requestPushPermission();
-    } catch {
-      // A prompt that fails is no reason to hold the user on the tour; the
-      // switch in Profile > Notifications asks again.
-    }
-    await completeOnboarding();
-  }, [completeOnboarding]);
-
   const lastIndex = SLIDES.length - 1;
   const isLast = activeIndex >= lastIndex;
-  // Only a device that has not answered yet gets the ask: the OS shows its
-  // prompt once, so on a decided device the button would do nothing.
-  const canAskForNotifications = pushPermission === "undetermined";
-  const asksForNotifications = isLast && canAskForNotifications;
-
-  // Skip passes over the tour, not the one decision in it: while the prompt
-  // can still be shown it lands on the notification step, whose own "Not
-  // now" finishes.
-  const handleSkip = useCallback(() => {
-    if (canAskForNotifications) {
-      goToSlide(lastIndex);
-      return;
-    }
-    handleFinish();
-  }, [canAskForNotifications, goToSlide, handleFinish, lastIndex]);
 
   return (
     <View style={styles.root}>
@@ -191,7 +140,7 @@ export default function OnboardingScreen() {
             pointerEvents={isLast ? "none" : "auto"}
             style={[styles.skipButton, isLast && styles.skipButtonHidden]}
           >
-            <Button label="Skip" onPress={handleSkip} tone="link" />
+            <Button label="Skip" onPress={handleFinish} tone="link" />
           </View>
         </View>
 
@@ -231,25 +180,10 @@ export default function OnboardingScreen() {
 
         <View style={styles.footer}>
           <OnboardingPagination count={SLIDES.length} pageWidth={pageWidth} scrollX={scrollX} />
-          <View style={styles.actions}>
-            {asksForNotifications ? (
-              <Button label="Enable notifications" onPress={handleEnableNotifications} />
-            ) : (
-              <Button
-                label={isLast ? "Get started" : "Continue"}
-                onPress={isLast ? handleFinish : handleAdvance}
-              />
-            )}
-            {/* Reserved on every slide once the ask is possible, so the dots
-                and the button don't jump up when the last slide arrives. */}
-            {canAskForNotifications ? (
-              <View style={styles.secondarySlot}>
-                {asksForNotifications ? (
-                  <Button label="Not now" onPress={handleFinish} tone="link" />
-                ) : null}
-              </View>
-            ) : null}
-          </View>
+          <Button
+            label={isLast ? "Sign in" : "Continue"}
+            onPress={isLast ? handleFinish : handleAdvance}
+          />
         </View>
       </SafeAreaView>
     </View>
@@ -293,13 +227,5 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingBottom: 16,
       gap: 24,
       alignItems: "stretch",
-    },
-    // Primary over a text link, spaced like the sign-in screen's action group.
-    actions: {
-      gap: mobileSpace.sm,
-    },
-    secondarySlot: {
-      minHeight: mobileControl.md,
-      justifyContent: "center",
     },
   });

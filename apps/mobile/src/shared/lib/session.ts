@@ -5,6 +5,8 @@ const PUSH_DEVICE_KEY = "dubgrid-mobile-push-device";
 const PUSH_REGISTRATION_KEY = "dubgrid-mobile-push-registration";
 const PUSH_OPTED_OUT_KEY = "dubgrid-mobile-push-opted-out";
 const HAS_SEEN_ONBOARDING_KEY = "dubgrid-mobile-has-seen-onboarding";
+const INVITED_FIRST_NAME_KEY = "dubgrid-mobile-invited-first-name";
+const NOTIFICATIONS_ASK_KEY = "dubgrid-mobile-notifications-ask";
 
 export type StoredPushDevice = {
   expoPushToken: string;
@@ -93,6 +95,28 @@ export async function loadLastOrg(): Promise<StoredLastOrg | null> {
   }
 }
 
+/**
+ * The first name an invite link gave, kept until someone signs in so the tour
+ * can greet them by it. Nothing else of the invitee is stored.
+ */
+export async function saveInvitedFirstName(firstName: string | null | undefined): Promise<void> {
+  const trimmed = firstName?.trim();
+  if (!trimmed) {
+    await removeStoredValue(INVITED_FIRST_NAME_KEY);
+    return;
+  }
+  await setStoredValue(INVITED_FIRST_NAME_KEY, trimmed);
+}
+
+export async function loadInvitedFirstName(): Promise<string | null> {
+  const stored = await getStoredValue(INVITED_FIRST_NAME_KEY);
+  return stored?.trim() || null;
+}
+
+export async function clearInvitedFirstName(): Promise<void> {
+  await removeStoredValue(INVITED_FIRST_NAME_KEY);
+}
+
 export async function saveStoredPushDevice(device: StoredPushDevice | null): Promise<void> {
   await saveJsonValue(PUSH_DEVICE_KEY, device);
 }
@@ -143,4 +167,26 @@ export async function saveHasSeenOnboarding(seen: boolean): Promise<void> {
   }
 
   await setStoredValue(HAS_SEEN_ONBOARDING_KEY, "true");
+}
+
+/**
+ * How each person on this device answered the notifications step, by user
+ * id: the step shows once per person per device, and the one re-ask after a
+ * first request goes only to someone who chose Not now.
+ */
+export type NotificationsAskRecord = {
+  answer: "allowed" | "denied" | "later";
+  reasked?: boolean;
+};
+
+export async function loadNotificationsAsk(): Promise<Record<string, NotificationsAskRecord>> {
+  return (await loadJsonValue<Record<string, NotificationsAskRecord>>(NOTIFICATIONS_ASK_KEY)) ?? {};
+}
+
+export async function saveNotificationsAsk(
+  userId: string,
+  record: NotificationsAskRecord,
+): Promise<void> {
+  const records = await loadNotificationsAsk();
+  await saveJsonValue(NOTIFICATIONS_ASK_KEY, { ...records, [userId]: record });
 }

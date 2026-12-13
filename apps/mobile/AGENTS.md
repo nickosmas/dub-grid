@@ -85,12 +85,42 @@ surface, front or backend, by design — these are admin/config-heavy
 workflows that reasonably stay desktop-only. Don't treat their absence as
 a gap to fill; confirm with the user before adding any of them to mobile.
 
+## App links and saved passwords (spans mobile + web)
+
+The app claims `www.dubgrid.com`, the only DubGrid host that serves without a
+redirect (the apex 307s at Vercel): `ios.associatedDomains` (`applinks:` and
+`webcredentials:`) and an Android `autoVerify` intent filter in `app.json`,
+answered by the web's `/.well-known/apple-app-site-association` and
+`/.well-known/assetlinks.json` (`apps/web/src/lib/app-links.ts`). Only two
+links open the app: `/accept-invite` and `/auth/verify?type=recovery`. The
+`webcredentials` and `get_login_creds` entries let iOS and Android offer
+passwords saved in Safari or Chrome.
+
+- `app/+native-intent.tsx` maps an incoming link with `parseIncomingLink`
+  (`src/features/links/lib/incoming-link.ts`). An invite goes to `/invite`, which
+  saves the invite's organization through `saveLastOrg` (so sign-in opens on it)
+  and the invitee's first name, which the tour reads through
+  `useInvitedFirstName()` (`src/features/onboarding/lib/invited-first-name.ts`:
+  at once when the link opened this launch, else from SecureStore, null while
+  it loads; forgotten once a session exists), then opens the invite page in the in-app browser, since only the web
+  creates the account. Never hand that URL to `Linking.openURL`: the OS gives it
+  straight back to the app.
+- A DubGrid page the app doesn't have opens in the in-app browser; any other
+  URL passes through to Expo Router untouched.
+- `dubgridmobile://accept-invite?...` and `dubgridmobile://auth/verify?...` reach
+  the same routes, which is how a simulator tests them before the web is live.
+- Changing `associatedDomains` or `intentFilters` needs a native rebuild
+  (`expo prebuild`); a Metro reload does not apply them.
+
 ## Password Reset (spans mobile + email templates)
 
 Mobile resets in-app rather than opening the web page. The flow is
 `resetPasswordForEmail` → a 6-digit code from the email → `verifyOtp({ type:
-"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No deep link and
-no `additional_redirect_urls` entry is involved.
+"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No
+`additional_redirect_urls` entry is involved. When the email's link opens the
+app (see App links below), the screen gets the link's `tokenHash` and runs
+`verifyOtp({ token_hash, type: "recovery" })` in place of the code step, on the
+same ephemeral client.
 
 - **Use `createEphemeralSupabaseClient()` for every call in this flow.**
   `verifyOtp` returns a real session; on the persistent client it lands in
