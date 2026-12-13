@@ -88,16 +88,17 @@ describe("HomePhonePreview", () => {
 });
 
 describe("TeamPreview", () => {
-  it("shows shift detail's Working with: names and job pills, no shift or hours", () => {
+  it("shows your shift card, then shift detail's Working with by name and job pill", () => {
     render(<TeamPreview />);
 
     expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByText("On duty")).toBeInTheDocument();
     expect(screen.getByText("Chloe Park")).toBeInTheDocument();
     expect(screen.getByText("CP")).toBeInTheDocument();
     expect(screen.getByText("Supervisor")).toBeInTheDocument();
-    // Everyone shares the viewer's shift and area, so no row repeats them.
-    expect(screen.queryByText(/Day Shift/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Sheltered Care/)).not.toBeInTheDocument();
+    // Everyone shares your shift and area, so only the card above names them.
+    expect(screen.getAllByText("Day Shift")).toHaveLength(1);
+    expect(screen.getAllByText("Sheltered Care")).toHaveLength(1);
   });
 });
 
