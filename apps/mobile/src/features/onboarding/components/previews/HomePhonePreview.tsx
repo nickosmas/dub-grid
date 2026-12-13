@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
@@ -19,6 +17,7 @@ import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { useInvitedFirstName } from "../../lib/invited-first-name";
 import { getPreviewDevice, type PreviewDeviceChrome } from "../../lib/preview-device";
 import { getTourGreeting } from "../../lib/tour-greeting";
+import { PreviewStatusIcons } from "./PreviewStatusIcons";
 import {
   PREVIEW_SHIFTMATES,
   PREVIEW_TIME,
@@ -76,19 +75,7 @@ function PreviewStatusBar({
       <View style={styles.cameraRow}>
         <View style={android ? styles.punchHole : styles.island} />
       </View>
-      {android ? (
-        <View style={styles.statusIcons}>
-          <MaterialIcons color="#FFFFFF" name="network-wifi" size={15} />
-          <MaterialIcons color="#FFFFFF" name="signal-cellular-4-bar" size={15} />
-          <MaterialIcons color="#FFFFFF" name="battery-full" size={16} />
-        </View>
-      ) : (
-        <View style={styles.statusIcons}>
-          <Ionicons color="#FFFFFF" name="cellular" size={16} />
-          <Ionicons color="#FFFFFF" name="wifi" size={16} />
-          <Ionicons color="#FFFFFF" name="battery-full" size={22} />
-        </View>
-      )}
+      <PreviewStatusIcons kind={device.kind} />
     </View>
   );
 }
@@ -282,11 +269,6 @@ const createStyles = (mobileColors: MobileColors) =>
       height: 18,
       borderRadius: 9,
       backgroundColor: "#000000",
-    },
-    statusIcons: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.xs,
     },
     homeHeader: {
       marginBottom: mobileSpacing.sectionGap,
