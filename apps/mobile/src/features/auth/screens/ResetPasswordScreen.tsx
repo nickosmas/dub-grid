@@ -24,19 +24,22 @@ import { settleMobileAuthAction } from "../lib/request-deadline";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-type Stage = "code" | "factor" | "no-factor" | "password";
+type Stage = "link" | "code" | "factor" | "no-factor" | "password";
 
 const NO_FACTOR_MESSAGE =
   "We couldn't find an authenticator app on this account. Contact support for help.";
+const USED_LINK_MESSAGE = "That reset link has expired or was already used. Request a new code.";
 const WRONG_FACTOR_CODE_MESSAGE =
   "That code didn't work. Check your authenticator app and try again.";
 
 export default function ResetPasswordScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string; tokenHash?: string }>();
   const email = params.email ?? "";
+  // Set when a reset email's link opened the app: the link stands in for the code.
+  const tokenHash = params.tokenHash?.trim() ?? "";
   const { pushToast } = useToast();
 
-  const [stage, setStage] = useState<Stage>("code");
+  const [stage, setStage] = useState<Stage>(tokenHash ? "link" : "code");
   const [code, setCode] = useState("");
   const [factorCode, setFactorCode] = useState("");
   const [password, setPassword] = useState("");
@@ -75,6 +78,30 @@ export default function ResetPasswordScreen() {
   // confirmation, not after they press Update and are told they wasted a tap.
   const mismatchError = getPasswordMismatchError(password, confirmPassword);
   const canSubmitPassword = isPasswordAcceptable(password) && mismatchError === null;
+
+  const linkVerifiedRef = useRef(false);
+  useEffect(() => {
+    if (!tokenHash || linkVerifiedRef.current) return;
+    linkVerifiedRef.current = true;
+    void (async () => {
+      try {
+        const { data, error: verifyError } = await settleMobileAuthAction(
+          supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" }),
+        );
+        if (verifyError) throw verifyError;
+        recoveryAccessTokenRef.current = data?.session?.access_token ?? null;
+        if (await needsSecondFactor()) {
+          await openFactorStage();
+          return;
+        }
+        setStage("password");
+        setTimeout(() => passwordInputRef.current?.focus(), 0);
+      } catch {
+        pushToast({ message: USED_LINK_MESSAGE, tone: "info" });
+        router.replace("/(auth)/forgot-password");
+      }
+    })();
+  }, [tokenHash]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -291,7 +318,14 @@ export default function ResetPasswordScreen() {
 
   return (
     <AuthShell footer={keyboardDoneAccessory}>
-      {stage === "code" ? (
+      {stage === "link" ? (
+        <AuthStage key="link">
+          <AuthHeader
+            subtitle={<AppText tone="muted">Checking your reset link.</AppText>}
+            title={<AppText variant="heroMetric">Reset your password</AppText>}
+          />
+        </AuthStage>
+      ) : stage === "code" ? (
         <AuthStage key="code">
           <AuthHeader
             subtitle={

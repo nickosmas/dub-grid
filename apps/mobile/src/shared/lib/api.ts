@@ -39,6 +39,7 @@ import {
   mobileShiftRequestHistoryResponseSchema,
   mobileShiftSwapOptionsResponseSchema,
   mobileUpdateShiftRequestResponseSchema,
+  invitationLookupResponseSchema,
   mobileOrganizationLookupResponseSchema,
   mobileOrgStatusResponseSchema,
   mobileTermsAcceptanceResponseSchema,
@@ -765,6 +766,15 @@ export function lookupOrganization(orgSlug: string) {
     `/api/mobile/v1/auth/organization?slug=${encodeURIComponent(orgSlug.trim().toLowerCase())}`,
     { method: "GET" },
     (value) => mobileOrganizationLookupResponseSchema.parse(value),
+  );
+}
+
+/** A live invitation's organization and invitee's first name; throws for a dead token. */
+export function lookupInvitation(token: string) {
+  return mobilePublicApiRequest(
+    `/api/invitations/lookup?token=${encodeURIComponent(token)}`,
+    { method: "GET" },
+    (value) => invitationLookupResponseSchema.parse(value),
   );
 }
 

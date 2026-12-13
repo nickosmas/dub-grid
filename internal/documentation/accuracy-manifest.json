@@ -259,13 +259,14 @@
       "surfaceIds": [
         "web:/onboarding",
         "web:/accept-terms",
-        "mobile:screen:/(auth)/onboarding:all"
+        "mobile:screen:/(auth)/onboarding:all",
+        "mobile:screen:/invite:all"
       ],
       "sections": [
         {
           "id": "setup",
           "claims": [
-            "accept invitations on the web; the app has no invitation screen",
+            "accept invitations on the web; on an iPhone the link opens the app, which shows the web page in its browser and then signs in on that organization",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
             "Setup in progress and Organization unavailable screens with Check again",
@@ -294,7 +295,11 @@
             "apps/mobile/src/features/auth/hooks/useTabsGate.tsx",
             "apps/mobile/app/(tabs)/_layout.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/web/src/app/(app)/forgot-password/page.tsx"
+            "apps/web/src/app/(app)/forgot-password/page.tsx",
+            "apps/mobile/src/features/links/screens/InviteLinkScreen.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.ts",
+            "apps/web/src/lib/app-links.ts"
           ],
           "testFiles": [
             "apps/web/src/app/(app)/accept-invite/page.test.tsx",
@@ -304,13 +309,15 @@
             "apps/web/src/components/onboarding/onboarding-decision.test.ts",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.test.tsx",
             "apps/web/src/__tests__/Header.test.tsx",
-            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx"
+            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.test.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.test.ts"
           ],
           "runtimeScenarios": [],
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f1a819fb343b6edb1b64104fe9c8beeef4cc0dbc95dc7acb9c1871a0d4f77b1c"
+      "evidenceFingerprint": "sha256:7b2202248180dc201e75de9e754da1f907d7ae5ff9eab21fcbac9f9c2db771c3"
     },
     {
       "id": "schedule-grid",
@@ -975,7 +982,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97448d27a24152c69c4ef7cc96efccca307007fe46c071dcf6ff55df95fff76c"
+      "evidenceFingerprint": "sha256:1069b654da0e6aed1336c8d69fb2e53c03be8cf66e58dd6e6976d81c167da247"
     },
     {
       "id": "coverage",
@@ -1246,7 +1253,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:24909f5d2809a340e4260ab9290ac0c2ad61144170112350fe05c95323a38348"
+      "evidenceFingerprint": "sha256:2fd60fbcab71c34df84c4328e8e195ab9688e3b465402a6763656c5ca43ae101"
     },
     {
       "id": "mobile-navigation",
@@ -1334,7 +1341,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6496b08b96c29bcf86fbcd097c0286f367278c70454da3cccf1177945f70ebfd"
+      "evidenceFingerprint": "sha256:dbf247349f679b2de8edf74400ba602d0b5dd6bf5d207f5eb652df9dce39ad7a"
     },
     {
       "id": "alerts",
@@ -1570,7 +1577,7 @@
             "sessions list, sign out one, others or everywhere; app devices; inactivity prompt",
             "new sign-in and two-factor emails; administrator email change notices",
             "app lock",
-            "forgot password on web by link and in the app by code; signs out everywhere; rate limit message"
+            "forgot password on web by link and in the app by code, or by the email's link on an iPhone; signs out everywhere; rate limit message"
           ],
           "sourceFiles": [
             "packages/domain/src/password.ts",
@@ -1611,7 +1618,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3ee0c83ea439c43cc9c83685ef4b31947055777dd27f6322265ccc7fd25c201a"
+      "evidenceFingerprint": "sha256:f088991db1690ca9c7615fdc96d3b1f6e96346ac8aa4657860cd7aa9faa80849"
     },
     {
       "id": "privacy-controls",
