@@ -38,6 +38,20 @@ import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
 import { showsWeekCard } from "../../schedule/lib/home-day";
 import { openHomeDay } from "../../schedule/lib/open-home-day";
 
+function myShiftRequestSections(data: MyHomeSectionsData, now: Date) {
+  return buildMeShiftRequestSections({
+    linkedEmployeeId: data.linkedEmployeeId,
+    requests: data.requests,
+    now,
+    timeZone: data.timeZone,
+  });
+}
+
+/** Open shifts to pick up or claims waiting: what the calm page's Open shifts pill opens. */
+export function hasMyOpenShifts(data: MyHomeSectionsData, now: Date): boolean {
+  return data.openShifts.length + myShiftRequestSections(data, now).openShiftRequests.length > 0;
+}
+
 /**
  * The staff Home's personal sections on the admin Home: swaps asked of them,
  * the shift now or next, every gap in the team with Claim where they can
@@ -103,14 +117,8 @@ export function MyHomeSections({
   );
   const pendingDays = useMemo(() => pendingRequestDays(data.requests), [data.requests]);
   const { coverRequests, openShiftRequests } = useMemo(
-    () =>
-      buildMeShiftRequestSections({
-        linkedEmployeeId,
-        requests: data.requests,
-        now,
-        timeZone,
-      }),
-    [data.requests, linkedEmployeeId, now, timeZone],
+    () => myShiftRequestSections(data, now),
+    [data, now],
   );
   const weekDays = useMemo(
     () => buildScheduleWeekDays(range, selectedDate, timeZone, now),
@@ -206,9 +214,7 @@ export function MyHomeSections({
             {coverRequestsSection}
           </>
         }
-        openShifts={
-          data.openShifts.length + openShiftRequests.length > 0 ? openShiftsSection : null
-        }
+        openShifts={hasMyOpenShifts(data, now) ? openShiftsSection : null}
         week={hasScheduledDay ? weekSection : null}
         weekDays={weekDays}
         working={weekWorking}

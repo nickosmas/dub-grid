@@ -47,6 +47,7 @@ import {
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
+import { calmOpens } from "../../calm-home/lib/calm-home";
 import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
@@ -2071,6 +2072,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
+  const calmHasOpenShifts = Boolean(
+    meNeedsInput && homeNeeds(meNeedsInput, range.startDate, range.endDate).openShifts.length > 0,
+  );
+  const calmShownOpen = Boolean(calm && isCalmOpen && calmOpens(calm, calmHasOpenShifts));
   const calmPage = calm ? (
     <CalmHomePage
       calm={calm}
@@ -2102,12 +2107,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           {coverRequestsSection}
         </>
       }
-      openShifts={
-        meNeedsInput &&
-        homeNeeds(meNeedsInput, range.startDate, range.endDate).openShifts.length > 0
-          ? openShiftsSection
-          : null
-      }
+      openShifts={calmHasOpenShifts ? openShiftsSection : null}
       sky={calmSky}
       week={hasScheduledWeekDay ? weekSection : null}
       weekDays={weekDays}
@@ -2122,7 +2122,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround accent={calm.accent} isOpen={isCalmOpen} sky={calmSky} />
+          <CalmHomeGround accent={calm.accent} isOpen={calmShownOpen} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash
             height={viewportHeight}

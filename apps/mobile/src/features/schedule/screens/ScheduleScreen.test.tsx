@@ -805,6 +805,10 @@ describe("ScheduleScreen", () => {
     expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
+    // Nothing there to open, so the page closes over its picture, not a bare sky.
+    expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-sky")).not.toBeInTheDocument();
   });
 
   it("shows the calm page with no week when the week holds nothing but a removed shift", () => {

@@ -619,6 +619,7 @@ export function createScreenModule(React: ReactModule) {
       title,
       subtitle,
       stickyHeader,
+      pageBackground,
       renderOverlay,
       footer,
       scrollViewRef,
@@ -629,6 +630,7 @@ export function createScreenModule(React: ReactModule) {
       title?: string;
       subtitle?: string;
       stickyHeader?: ReactType.ReactNode;
+      pageBackground?: ReactType.ReactNode;
       renderOverlay?: (options: { stickyHeaderHeight: number }) => ReactType.ReactNode;
       footer?: ReactType.ReactNode;
       scrollViewRef?: { current: unknown } | null;
@@ -663,6 +665,7 @@ export function createScreenModule(React: ReactModule) {
                 })
             : undefined,
         },
+        pageBackground ?? null,
         title ? React.createElement("h1", {}, title) : null,
         subtitle ? React.createElement("p", {}, subtitle) : null,
         stickyHeader ?? null,

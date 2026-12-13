@@ -38,7 +38,7 @@ import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
 import { MeHeroCard, MeWeekEmpty } from "../../schedule/components/MyScheduleSections";
 import { useCalmShift } from "../hooks/useCalmShift";
 import type { CalmSky } from "../hooks/useCalmSky";
-import type { CalmHome } from "../lib/calm-home";
+import { calmOpens, type CalmHome } from "../lib/calm-home";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords } from "../lib/pill-words";
@@ -81,6 +81,7 @@ export function CalmHomeGround({
   accent = null,
 }: {
   sky: CalmSky;
+  /** Pass the page's own open state: `calmOpens` decides it as `CalmHomePage` does. */
   isOpen: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
@@ -119,9 +120,10 @@ export function CalmHomePage<Value extends string>({
   working: readonly MobileScheduleEntry[];
   onOpenShift: (date: string) => void;
 }) {
-  const minHeight = useCalmPageHeight();
+  const { minHeight, pull } = useCalmPageHeight();
   const { d } = useMotionPreference();
-  const { isOpen, onOpenChange, todayDate } = chrome;
+  const { onOpenChange, todayDate } = chrome;
+  const isOpen = chrome.isOpen && calmOpens(calm, openShifts != null);
   const shift = useCalmShift(calm.next?.date ?? null, todayDate);
 
   const pill: { label: string; detail?: string | null } | null = calm.next
@@ -145,10 +147,15 @@ export function CalmHomePage<Value extends string>({
     ) : null;
 
   return (
-    <View style={[styles.front, { minHeight }]}>
+    <View
+      style={[
+        styles.front,
+        isOpen ? { minHeight } : { minHeight: minHeight + pull, marginBottom: -pull },
+      ]}
+    >
       <CalmHeader
         calm={calm}
-        chrome={chrome}
+        chrome={{ ...chrome, isOpen }}
         // With no pill to open the week, the switch is the only way to Team.
         hasViewSwitch={isOpen || !pill}
         sky={sky}
@@ -225,7 +232,7 @@ export function CalmTeamPage<Value extends string>({
   /** The team's cards for the week on screen. */
   children: ReactNode;
 }) {
-  const minHeight = useCalmPageHeight();
+  const { minHeight } = useCalmPageHeight();
   const { d } = useMotionPreference();
   return (
     <View style={[styles.front, { minHeight }]}>
@@ -242,8 +249,13 @@ export function CalmTeamPage<Value extends string>({
   );
 }
 
-/** The height that puts the closed page's foot just above the tab bar, as `Screen` pads a page that draws its own top. */
-function useCalmPageHeight(): number {
+/**
+ * The height that fills the page down to the tab bar, as `Screen` pads a page
+ * that draws its own top, and `pull`: how far the closed page's foot reaches
+ * into the bottom padding so its cards sit just above the tab bar, clear of
+ * the picture's subject, without the page scrolling.
+ */
+function useCalmPageHeight(): { minHeight: number; pull: number } {
   const insets = useSafeAreaInsets();
   const windowInsets = useWindowInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -251,7 +263,10 @@ function useCalmPageHeight(): number {
   const topInset = Math.max(insets.top, 8) + getSideColumnTopOffset(windowInsets);
   const footInset = insets.bottom + mobileSpace["2xl"];
   const spare = Math.max(getScreenBottomPadding("tabbed", insets.bottom) - footInset, 0);
-  return (visibleBottom ?? windowHeight - footInset) - topInset - spare;
+  return {
+    minHeight: (visibleBottom ?? windowHeight - footInset) - topInset - spare,
+    pull: spare + mobileSpace["2xl"] - mobileSpace.md,
+  };
 }
 
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */

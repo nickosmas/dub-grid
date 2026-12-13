@@ -42,6 +42,7 @@ import {
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
+import { calmOpens } from "../../calm-home/lib/calm-home";
 import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { openMyShift } from "../../schedule/lib/open-my-shift";
@@ -55,7 +56,7 @@ import { HomeGlassWash } from "../components/HomeGlassWash";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
 import { ActionQueueCard } from "../components/ActionQueueCard";
-import { MyHomeSections } from "../components/MyHomeSections";
+import { MyHomeSections, hasMyOpenShifts } from "../components/MyHomeSections";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
@@ -613,7 +614,12 @@ export function AdminHomeScreen() {
       scrollViewRef={scrollViewRef}
       pageBackground={
         inSplit ? undefined : calm ? (
-          <CalmHomeGround accent={calm.accent} isOpen={calmOpen} sky={calmSky} />
+          <CalmHomeGround
+            accent={calm.accent}
+            // Team is always open; My schedule opens only with something to show.
+            isOpen={isCalmTeam || (isCalmOpen && calmOpens(calm, hasMyOpenShifts(mine, now)))}
+            sky={calmSky}
+          />
         ) : (
           glassWash
         )
