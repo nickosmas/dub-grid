@@ -42,7 +42,6 @@ import { queryClient } from "../../../shared/lib/query-client";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { rememberSignInPassword } from "../../../shared/lib/biometric-step-up";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { getMobileEnvConfig } from "../../../shared/lib/env";
 import { loadLastOrg, saveLastOrg } from "../../../shared/lib/session";
 import { markHasSeenOnboarding } from "../hooks/useHasSeenOnboarding";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
@@ -71,19 +70,6 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidEmail(value: string): boolean {
   return EMAIL_REGEX.test(value.trim());
-}
-
-function getOrgSuffixLabel(apiBaseUrl: string) {
-  try {
-    const hostname = new URL(apiBaseUrl).hostname.replace(/^www\./, "");
-    if (hostname && hostname !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
-      return `.${hostname}`;
-    }
-  } catch {
-    // Fall back to a generic suffix below.
-  }
-
-  return ".dubgrid.com";
 }
 
 export default function LoginScreen() {
@@ -115,7 +101,7 @@ export default function LoginScreen() {
   // Welcome back. Someone who just typed it is signing in to it.
   const [openedFromRememberedOrg, setOpenedFromRememberedOrg] = useState(false);
   // Until the remembered organization is read from the device, the stage stays
-  // blank: showing the subdomain form first flashed it on every return visit.
+  // blank: showing the organization step first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
   const rememberedOrgLookupRef = useRef(0);
   const [slowRememberedOrg, setSlowRememberedOrg] = useState(false);
@@ -133,8 +119,6 @@ export default function LoginScreen() {
   const signInHandoffPending = useSignInHandoffPending();
   const releaseSignInHandoffRef = useRef<(() => void) | null>(null);
   const { pushToast } = useToast();
-  const { apiBaseUrl } = getMobileEnvConfig();
-  const orgSuffix = getOrgSuffixLabel(apiBaseUrl);
 
   useEffect(() => {
     if (!submitting && !orgLoading) {
@@ -175,7 +159,7 @@ export default function LoginScreen() {
       // organization remains available. The credential form shows at once and
       // Sign in works straight away, since the server checks the organization
       // on sign-in; the lookup only confirms its name. If it fails before a
-      // sign-in starts, the slug stays in the subdomain field for a retry.
+      // sign-in starts, the slug stays in the organization field for a retry.
       const lookupId = ++rememberedOrgLookupRef.current;
       const isCurrentLookup = () => active && lookupId === rememberedOrgLookupRef.current;
       setOrgSlug(storedOrg.slug);
@@ -194,7 +178,8 @@ export default function LoginScreen() {
         if (!isCurrentLookup()) return;
         const nextError = getInlineErrorMessageOrToast(pushToast, {
           error: organizationError,
-          fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+          fallbackMessage:
+            "We couldn't find that organization. Check the organization ID and try again.",
           preferInlineNetworkError: true,
         });
         setError(nextError);
@@ -342,7 +327,8 @@ export default function LoginScreen() {
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
         error: organizationError,
-        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+        fallbackMessage:
+          "We couldn't find that organization. Check the organization ID and try again.",
         preferInlineNetworkError: true,
       });
       setError(nextError);
@@ -355,7 +341,7 @@ export default function LoginScreen() {
     if (submitting || !orgSlug || !email || !password) return;
 
     // The sign-in answers for the organization now, so a late lookup result
-    // must not pull the screen back to the subdomain form under it.
+    // must not pull the screen back to the organization step under it.
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
     setSubmitting(true);
@@ -482,10 +468,10 @@ export default function LoginScreen() {
     setOrgName(null);
   }
 
-  // "Continue to" always names the organization in full. The subdomain form is
-  // a last resort for when no name is coming, and must never flash ahead of a
-  // name that is still on its way, so the line stays blank while we're still
-  // finding out. `styles.subtitle` reserves its height so nothing shifts.
+  // "Continue to" names the organization in full. Its ID is a last resort for
+  // when no name is coming, and must never flash ahead of a name that is still
+  // on its way, so the line stays blank while we're still finding out.
+  // `styles.subtitle` reserves its height so nothing shifts.
   const orgSubtitle = orgName ? (
     <>
       Continue to{" "}
@@ -496,10 +482,9 @@ export default function LoginScreen() {
     </>
   ) : isResolvingOrgName ? null : (
     <>
-      Signing in at{" "}
+      Continue to{" "}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitleStrong}>
         {orgSlug}
-        {orgSuffix}
       </Text>
       .
     </>
@@ -512,16 +497,6 @@ export default function LoginScreen() {
     : orgName
       ? `Sign in to ${orgName}`
       : "Sign in";
-  const orgAddressLine = (
-    <>
-      Signing in at{" "}
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitleStrong}>
-        {orgSlug}
-        {orgSuffix}
-      </Text>
-      .
-    </>
-  );
 
   // The web's sign-in line, linking the same pages. Shown on both steps, as
   // the web shows it on both of its pages: a remembered phone signs in from
@@ -595,7 +570,7 @@ export default function LoginScreen() {
               Sign in
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Enter your organization's domain.
+              Enter your organization ID.
             </Text>
           </View>
 
@@ -614,7 +589,6 @@ export default function LoginScreen() {
               inputAccessoryViewID={inputAccessoryViewID}
               placeholder="yourorg"
               returnKeyType="go"
-              suffix={orgSuffix}
               value={orgSlug}
               onChangeText={(value) => {
                 setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
@@ -626,15 +600,11 @@ export default function LoginScreen() {
             {error ? <InlineError message={error} /> : null}
             {showOrgHelp ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperText}>
-                Your organization&apos;s domain is the address you use for DubGrid, such as{" "}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg{orgSuffix}
-                </Text>
-                . Enter the first part,{" "}
+                Your organization ID is the short name your organization uses in DubGrid, such as{" "}
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
                   yourorg
                 </Text>
-                .
+                . Your manager can tell you yours.
               </Text>
             ) : null}
           </View>
@@ -652,7 +622,7 @@ export default function LoginScreen() {
             >
               <Button
                 expanded={showOrgHelp}
-                label="Need help with your domain?"
+                label="Can't find your organization ID?"
                 onPress={() => setShowOrgHelp((current) => !current)}
                 tone="link"
               />
@@ -678,7 +648,7 @@ export default function LoginScreen() {
               {credentialsTitle}
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {openedFromRememberedOrg ? orgSubtitle : orgAddressLine}
+              {openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
             </Text>
           </View>
 

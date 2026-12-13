@@ -99,7 +99,7 @@ beforeAll(async () => {
   isSignInHandoffPending = (await import("../lib/sign-in-handoff")).isSignInHandoffPending;
 });
 
-// The subdomain form shows once the remembered-organization check settles.
+// The organization step shows once the remembered-organization check settles.
 async function renderLogin() {
   const view = render(<LoginScreen />);
   await screen.findByPlaceholderText("yourorg");
@@ -149,7 +149,7 @@ describe("LoginScreen", () => {
     await renderLogin();
 
     const primaryAction = screen.getByRole("button", { name: "Continue" });
-    const helpLink = screen.getByRole("button", { name: "Need help with your domain?" });
+    const helpLink = screen.getByRole("button", { name: "Can't find your organization ID?" });
 
     expect(primaryAction.compareDocumentPosition(helpLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
@@ -257,7 +257,7 @@ describe("LoginScreen", () => {
     ).toBeInTheDocument();
   });
 
-  // The subdomain is a last resort for when no name is coming. Showing it while
+  // The organization ID is a last resort for when no name is coming. Showing it while
   // the lookup is still in flight flashes it, then replaces it with the name.
   // The credential form itself shows at once; only signing in waits.
   it("lets Sign in go while the remembered organization is still confirming", async () => {
@@ -373,9 +373,9 @@ describe("LoginScreen", () => {
     // Someone who just typed the organization is signing in to it, as on web.
     expect(await screen.findByText("Sign in to DubGrid Health")).toBeInTheDocument();
     expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
-    expect(screen.getByText(/Signing in at/)).toHaveTextContent(
-      "Signing in at dubgrid-health.dubgrid.com.",
-    );
+    // The app stands on its own: no web address anywhere in sign-in.
+    expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
+    expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
     expect(screen.getByText(/By continuing, you agree to DubGrid/)).toBeInTheDocument();
     // Remembered only once a sign-in succeeds, so a later launch that never
@@ -1208,7 +1208,7 @@ describe("LoginScreen", () => {
 
   it("shows an organization lookup error before the credential form", async () => {
     lookupOrganization.mockRejectedValue(
-      new Error("We couldn't find that organization. Check the domain and try again."),
+      new Error("We couldn't find that organization. Check the organization ID and try again."),
     );
 
     await renderLogin();
@@ -1220,7 +1220,7 @@ describe("LoginScreen", () => {
 
     expect(
       await screen.findByText(
-        "We couldn't find that organization. Check the domain and try again.",
+        "We couldn't find that organization. Check the organization ID and try again.",
       ),
     ).toBeInTheDocument();
     expect(routerReplace).not.toHaveBeenCalled();
