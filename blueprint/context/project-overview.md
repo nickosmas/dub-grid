@@ -582,7 +582,8 @@ one it names.
   It reads the name for the kind of time off (a regular day off, vacation,
   PTO or personal, a holiday, sick, bereavement, leave, jury duty,
   training) and says something warm in that time frame's own voice, one
-  line dealt per visit like the picture: looking back ("You had the day to
+  line dealt per visit like the picture from several per kind and frame,
+  so the page rarely repeats itself (owner, 2026-12-12): looking back ("You had the day to
   yourself", "Hope the rest did you good"), in the moment ("Enjoy your
   vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
   your time off", "Coming up: a long weekend"). A week holding today is the
@@ -590,7 +591,7 @@ one it names.
   ("Time set aside on Thursday"), and an unknown name stays neutral. Under
   the sentence a quiet line names the absence as the organization spells
   it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out
-  only what every sentence already says. The day page and a calm week show
+  only a name the sentence above it already says. The day page and a calm week show
   the season of the day they're about, never today's.
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions

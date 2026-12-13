@@ -9,7 +9,7 @@ import {
   isDeletedScheduleHistory,
 } from "@dubgrid/schedule-core";
 import {
-  absenceDetail,
+  absenceDetails,
   absenceKind,
   aheadOf,
   calmLines,
@@ -27,6 +27,8 @@ export type CalmDay = {
   /** Every sentence that may be dealt, one each time the page opens. */
   headlines: readonly string[];
   line: string | null;
+  /** The quiet line under each of `headlines`. */
+  lines?: ReadonlyArray<string | null>;
   scene: CalmScene;
 };
 
@@ -104,14 +106,16 @@ export function absenceDay({
     ahead: ahead && { ...ahead, dayOf: dayOf > 1 ? dayOf : null },
     holiday,
   });
+  const lines = absenceDetails({
+    names: [{ name, dates: run ? formatScheduleSpan(run.first, run.last, todayDate) : null }],
+    sentences: headlines,
+    calledOff,
+  });
   return {
     headline: headlines[0]!,
     headlines,
-    line: absenceDetail({
-      names: [{ name, dates: run ? formatScheduleSpan(run.first, run.last, todayDate) : null }],
-      sentences: headlines,
-      calledOff,
-    }),
+    line: lines[0] ?? null,
+    lines,
     scene: kindScene(kind),
   };
 }

@@ -58,8 +58,9 @@ describe("buildCalmHome", () => {
   it("says a day off and the next shift", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
-      headlines: ["Enjoy your day off!", "Today is all yours", "A day just for you"],
-      line: "Off",
+      headlines: expect.arrayContaining(["Today is all yours", "A day just for you"]),
+      line: null,
+      lines: expect.arrayContaining([null, "Off"]),
       scene: "off",
       accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },

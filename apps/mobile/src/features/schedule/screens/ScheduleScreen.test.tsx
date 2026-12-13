@@ -276,9 +276,10 @@ function nextShiftPill(detail = ".+"): RegExp {
 }
 
 // The sentence is dealt each time Home opens; any of these says the week is free.
-const FREE_TODAY = /^(You're free today|Today is all yours|Nothing on your schedule today), /;
+const FREE_TODAY =
+  /^(You're free today|Today is all yours|Nothing on your schedule today|Today is wide open|Your day, your way|Nowhere you need to be today), /;
 const FREE_THIS_WEEK =
-  /^(You're free this week|This week is all yours|Nothing on your schedule this week)/;
+  /^(You're free this week|This week is all yours|Nothing on your schedule this week|This week is wide open|A whole week to yourself|Your week, your way)/;
 
 describe("ScheduleScreen", () => {
   let mutationSpy: any;

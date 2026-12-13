@@ -8,7 +8,7 @@ const run = (names: string[], dates: string | null = "Dec 10 - 13") =>
 
 describe("absenceHeadline", () => {
   it.each([
-    ["Off", "Enjoy your day off!", "Off"],
+    ["Off", "Enjoy your day off!", null],
     ["Vacation", "Enjoy your vacation!", null],
     ["Thanksgiving", "Enjoy your holiday!", "Thanksgiving"],
     ["Paid Time Off", "You're off today", "Paid Time Off"],
@@ -16,7 +16,7 @@ describe("absenceHeadline", () => {
     ["Bereavement", "Take the time you need", "Bereavement"],
     ["FMLA", "You're on leave", "FMLA"],
     ["Jury Duty", "You have jury duty today", null],
-    ["Training", "You're in training today", "Training"],
+    ["Training", "You're in training today", null],
     ["CME", "No shift today", "CME"],
     ["Volunteer Day", "No shift today", "Volunteer Day"],
     ["", "You're free today", null],
@@ -27,8 +27,8 @@ describe("absenceHeadline", () => {
   it("speaks for several days", () => {
     expect(run(["Off", "Off"])).toMatchObject({
       headline: "Enjoy your days off!",
-      headlines: ["Enjoy your days off!", "All yours through Sunday", "You're off through Sunday"],
-      line: "Off · Dec 10 - 13",
+      headlines: expect.arrayContaining(["All yours through Sunday", "You're off through Sunday"]),
+      line: "Dec 10 - 13",
     });
     expect(run(["PTO", "PTO"])).toMatchObject({
       headline: "You're off through Sunday",

@@ -5,6 +5,7 @@ import {
   aheadOn,
   calmLines,
   dealLine,
+  dealSaid,
   isLongWeekend,
   timeFrame,
   type AbsenceKind,
@@ -92,6 +93,19 @@ describe("calmLines", () => {
     }
   });
 
+  it("has plenty to say about every kind of time off, in every frame, never twice", () => {
+    for (const kind of KINDS.filter((kind) => kind !== "neutral")) {
+      for (const frame of FRAMES) {
+        for (const span of SPANS) {
+          const lines = linesFor(kind, frame, span);
+          expect(lines.length, `${kind} ${frame} ${span.unit}`).toBeGreaterThanOrEqual(3);
+          expect(new Set(lines).size).toBe(lines.length);
+        }
+      }
+    }
+    expect(linesFor("neutral", "present", { unit: "day" }).length).toBeGreaterThan(1);
+  });
+
   it("looks back warmly", () => {
     expect(linesFor("off", "past", { unit: "day" })).toContain("You had the day to yourself");
     expect(linesFor("off", "past", { unit: "day" })).toContain("Hope the rest did you good");
@@ -102,6 +116,9 @@ describe("calmLines", () => {
       "Vacation starts Friday",
       "Coming up: a long weekend",
       "6 days until your vacation",
+      "Your vacation begins on Friday",
+      "Vacation countdown: 6 days",
+      "Vacation is on the horizon",
     ]);
     expect(linesFor("sick", "future", { unit: "day" })[0]).toBe("Time set aside on Friday");
   });
@@ -142,6 +159,24 @@ describe("calmLines", () => {
 });
 
 describe("dealLine", () => {
+  it("deals the quiet line that belongs to the sentence it deals", () => {
+    const said = {
+      headline: "Enjoy your day off!",
+      headlines: ["Enjoy your day off!", "Today is all yours"],
+      line: null,
+      lines: [null, "Off"],
+    };
+    const dealt = Array.from({ length: 12 }, (_, deal) => dealSaid(said, deal));
+    for (const { headline, line } of dealt) {
+      expect(line).toBe(headline === "Today is all yours" ? "Off" : null);
+    }
+    expect(new Set(dealt.map(({ headline }) => headline)).size).toBe(2);
+    expect(dealSaid({ headline: "You're away", line: "Until Dec 20" }, 5)).toEqual({
+      headline: "You're away",
+      line: "Until Dec 20",
+    });
+  });
+
   it("reaches every line, however far the deal moves between visits", () => {
     const lines = ["a", "b", "c"];
     for (const step of [1, 2, 3]) {
