@@ -280,13 +280,17 @@ describe("buildCalmWeek", () => {
     });
   });
 
-  it("says a free week ahead may not be published, unless a later shift shows it is", () => {
+  it("promises nothing of an empty week ahead until a later shift shows it is published", () => {
     expect(week(NEXT_WEEK, [])).toMatchObject({
-      headline: "You have next week free",
+      headline: "No shifts yet",
+      headlines: ["No shifts yet"],
       line: "Your shifts show here once they're published.",
       next: null,
     });
-    expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({ line: null });
+    expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({
+      headline: "You have next week free",
+      line: null,
+    });
   });
 
   it("speaks of a week away on one absence by its name", () => {

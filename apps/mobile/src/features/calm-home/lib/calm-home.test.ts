@@ -230,7 +230,7 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "You have the whole week free",
+      headline: "No shifts yet",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
     });

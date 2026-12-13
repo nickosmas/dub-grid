@@ -543,8 +543,10 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence ending in their name in
-  the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
+  owner, 2026-12-10): a large sentence in the greeting's place,
+  their name only in a wish ("Enjoy your vacation, Nico!", but "That week
+  is all yours" alone, since a name on every statement reads stilted;
+  owner, 2026-12-12), and at the foot a
   one-line pill naming the next shift's day and time. Its label is dealt like
   the picture, the next each time Home opens, from a set for how far off the
   shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
@@ -577,7 +579,10 @@ one it names.
   "You have next week free", "You had last week free", "Enjoy your
   vacation!", "You were on vacation that week", in the past tense once it
   has passed and with "Enjoy" only for a happy week ahead; the week's dates
-  and arrows sit on a card at the foot (owner, 2026-12-12).
+  and arrows sit on a card at the foot (owner, 2026-12-12). An empty week
+  not known to be published (this week or ahead, with no shift of yours
+  after it) promises nothing: it reads "No shifts yet" with "Your shifts
+  show here once they're published." (owner, 2026-12-12).
   The calm page never leads with an absence's raw name (owner, 2026-12-12).
   It reads the name for the kind of time off (a regular day off, vacation,
   PTO or personal, a holiday, sick, bereavement, leave, jury duty,

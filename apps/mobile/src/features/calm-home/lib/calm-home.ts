@@ -278,6 +278,8 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
 type Week = { startDate: string; endDate: string };
 type Next = CalmHome["next"];
 
+const UNPUBLISHED_WEEK = "No shifts yet";
+
 /** A week with nothing of yours in it; one still to come may not be published yet. */
 function freeWeek(
   week: Week,
@@ -286,6 +288,17 @@ function freeWeek(
   timeZone: string | null | undefined,
 ): Pick<CalmHome, "headline" | "headlines" | "line" | "scene"> {
   const tense = weekTense(week, todayDate);
+  // A shift after the week says its schedule is already out.
+  const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
+  if (mayBeUnpublished) {
+    // An empty week nobody has published promises nothing: it may yet fill.
+    return {
+      headline: UNPUBLISHED_WEEK,
+      headlines: [UNPUBLISHED_WEEK],
+      line: "Your shifts show here once they're published.",
+      scene: "other",
+    };
+  }
   const said = calmWeekHeadline({
     week: { kind: "free" },
     tense,
@@ -293,12 +306,10 @@ function freeWeek(
     todayDate,
     holiday: weekHoliday(week, todayDate, timeZone),
   });
-  // A shift after the week says its schedule is already out.
-  const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
   return {
     headline: said.headline,
     headlines: said.headlines,
-    line: mayBeUnpublished ? "Your shifts show here once they're published." : null,
+    line: null,
     scene: said.scene,
   };
 }

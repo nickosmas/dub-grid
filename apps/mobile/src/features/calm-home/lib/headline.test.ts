@@ -85,9 +85,9 @@ describe("leftEarlyHeadline", () => {
 });
 
 describe("addressHeadline", () => {
-  it("ends with the name, keeping the headline's own mark", () => {
+  it("names someone only in a wish", () => {
     expect(addressHeadline("Enjoy your vacation!", "Nico")).toBe("Enjoy your vacation, Nico!");
-    expect(addressHeadline("You're free today", "Nico")).toBe("You're free today, Nico");
+    expect(addressHeadline("That week is all yours", "Nico")).toBe("That week is all yours");
   });
 
   it("stands alone with no name", () => {
