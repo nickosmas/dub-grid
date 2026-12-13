@@ -219,14 +219,6 @@ export function AdminHomeScreen() {
     ]),
   );
 
-  const contentState = useMobileContentState({
-    // Every part of the first paint, so the page shows one skeleton once
-    // rather than clearing it and then filling the You group in underneath.
-    hasData:
-      dashboardQuery.data !== undefined && bootstrapQuery.data !== undefined && mine.isResolved,
-    isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading || mine.isLoading,
-    error: dashboardQuery.error ?? bootstrapQuery.error,
-  });
   // A week change holds the previous week's data as a placeholder until every
   // read of the new one lands. None of it is shown: the old week's shifts
   // under the new week's dates read as this week's, and reads landing one by
@@ -236,11 +228,6 @@ export function AdminHomeScreen() {
   // shown, from a pull or a realtime nudge, is not a switch.
   const isSwitchingWeek = view === "mine" ? mine.isSwitchingWeek : dashboardQuery.isPlaceholderData;
   const showSwitchSkeleton = useSkeletonGate(isSwitchingWeek);
-  // The page's first content rises in; another week or view then fades in place.
-  const [hasRevealed, setHasRevealed] = useState(false);
-  useEffect(() => {
-    if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
-  }, [contentState.kind, isSwitchingWeek]);
   // The weeks either side are fetched once this one lands, every read the
   // view draws, so the stepper finds the whole week in cache.
   usePrefetchAdjacentHomeWeeks({
@@ -263,15 +250,13 @@ export function AdminHomeScreen() {
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
   const calmOpen = isCalmOpen || isCalmTeam;
-  const isPhoneCalm =
-    (view === "mine" || isCalmTeam) &&
-    !inSplit &&
-    !homeSplit.split &&
-    contentState.kind === "ready";
   // Any other week with none of your work in it is calm too, on Team as well.
+  // Whether it shows is decided before the first paint: until it is, Home is
+  // still loading.
+  const canBeCalm = (view === "mine" || isCalmTeam) && !inSplit && !homeSplit.split;
   const calmShownWeek = useMemo(
     () =>
-      isPhoneCalm && mine.isOn
+      canBeCalm && mine.isOn
         ? {
             range,
             entries: mine.entries,
@@ -279,7 +264,7 @@ export function AdminHomeScreen() {
           }
         : null,
     [
-      isPhoneCalm,
+      canBeCalm,
       isSwitchingWeek,
       mine.entries,
       mine.isOn,
@@ -288,12 +273,35 @@ export function AdminHomeScreen() {
       range,
     ],
   );
-  const calm = useCalmHome({
-    enabled: isPhoneCalm && (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
+  const calmDecision = useCalmHome({
+    enabled: canBeCalm && (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
     todayDate,
     currentTime,
     shownWeek: calmShownWeek,
   });
+  const calmDeciding = canBeCalm && calmDecision.deciding;
+  const contentState = useMobileContentState({
+    // Every part of the first paint, so the page shows one skeleton once
+    // rather than clearing it and then filling the You group in underneath,
+    // or showing the usual Home before the calm page replaces it.
+    hasData:
+      dashboardQuery.data !== undefined &&
+      bootstrapQuery.data !== undefined &&
+      mine.isResolved &&
+      !calmDeciding,
+    isLoading:
+      dashboardQuery.isLoading ||
+      bootstrapQuery.isLoading ||
+      mine.isLoading ||
+      (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
+    error: dashboardQuery.error ?? bootstrapQuery.error,
+  });
+  const calm = canBeCalm && contentState.kind === "ready" ? calmDecision.calm : null;
+  // The page's first content rises in; another week or view then fades in place.
+  const [hasRevealed, setHasRevealed] = useState(false);
+  useEffect(() => {
+    if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
+  }, [contentState.kind, isSwitchingWeek]);
   useScrollToTopOnChange(
     scrollViewRef,
     calm && calmOpen ? `calm-open:${view}` : `${view}:${range.startDate}`,
