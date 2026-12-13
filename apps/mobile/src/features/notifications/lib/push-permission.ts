@@ -15,6 +15,47 @@ export const pushUnsupported =
 
 export type PushPermissionState = "unsupported" | "undetermined" | "denied" | "granted";
 
+/** Android 13 (API 33) is the first to ask; older versions grant at install. */
+const ANDROID_FIRST_PROMPT_API = 33;
+
+/**
+ * Whether the OS has a notifications prompt to show at all. Narrower than
+ * push on Android (12 and older never ask) and wider on an iOS simulator,
+ * which shows the prompt though it can't mint a push token.
+ */
+export function osCanPromptForNotifications(
+  platform: string = Platform.OS,
+  version: string | number = Platform.Version,
+): boolean {
+  if (platform === "web" || isExpoGo) return false;
+  if (platform === "android") return Number(version) >= ANDROID_FIRST_PROMPT_API;
+  return platform === "ios";
+}
+
+async function loadNotificationsForPrompt(): Promise<typeof Notifications | null> {
+  if (!osCanPromptForNotifications()) return null;
+  return await import("expo-notifications");
+}
+
+/**
+ * The device's answer to the notifications prompt, read where the OS can
+ * ask: `undetermined` only while the prompt can still be shown.
+ */
+export async function getPromptPermissionState(): Promise<PushPermissionState> {
+  const notifications = await loadNotificationsForPrompt();
+  if (!notifications) return "unsupported";
+  return resolvePermissionState(toPermissionSnapshot(await notifications.getPermissionsAsync()));
+}
+
+/** Shows the OS prompt where it can be shown, and reports the answer. */
+export async function requestPromptPermission(): Promise<PushPermissionState> {
+  const notifications = await loadNotificationsForPrompt();
+  if (!notifications) return "unsupported";
+  return resolvePermissionState(
+    toPermissionSnapshot(await notifications.requestPermissionsAsync()),
+  );
+}
+
 export class MissingPushProjectIdError extends Error {
   constructor() {
     super(
@@ -78,30 +119,4 @@ export function resolvePermissionState(
   }
 
   return permissions.canAskAgain ? "undetermined" : "denied";
-}
-
-/** The device's current answer, without showing the system prompt. */
-export async function getPushPermissionState(): Promise<PushPermissionState> {
-  const notifications = await loadNotifications();
-  if (!notifications) {
-    return "unsupported";
-  }
-
-  return resolvePermissionState(toPermissionSnapshot(await notifications.getPermissionsAsync()));
-}
-
-/**
- * Shows the system prompt and reports the answer. The OS only shows it while
- * the answer is still `undetermined`; on a decided device this resolves
- * straight to the stored decision.
- */
-export async function requestPushPermission(): Promise<PushPermissionState> {
-  const notifications = await loadNotifications();
-  if (!notifications) {
-    return "unsupported";
-  }
-
-  return resolvePermissionState(
-    toPermissionSnapshot(await notifications.requestPermissionsAsync()),
-  );
 }

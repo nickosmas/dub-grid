@@ -5,6 +5,7 @@ const PUSH_DEVICE_KEY = "dubgrid-mobile-push-device";
 const PUSH_REGISTRATION_KEY = "dubgrid-mobile-push-registration";
 const PUSH_OPTED_OUT_KEY = "dubgrid-mobile-push-opted-out";
 const HAS_SEEN_ONBOARDING_KEY = "dubgrid-mobile-has-seen-onboarding";
+const NOTIFICATIONS_ASK_KEY = "dubgrid-mobile-notifications-ask";
 
 export type StoredPushDevice = {
   expoPushToken: string;
@@ -143,4 +144,26 @@ export async function saveHasSeenOnboarding(seen: boolean): Promise<void> {
   }
 
   await setStoredValue(HAS_SEEN_ONBOARDING_KEY, "true");
+}
+
+/**
+ * How each person on this device answered the notifications step, by user
+ * id: the step shows once per person per device, and the one re-ask after a
+ * first request goes only to someone who chose Not now.
+ */
+export type NotificationsAskRecord = {
+  answer: "allowed" | "denied" | "later";
+  reasked?: boolean;
+};
+
+export async function loadNotificationsAsk(): Promise<Record<string, NotificationsAskRecord>> {
+  return (await loadJsonValue<Record<string, NotificationsAskRecord>>(NOTIFICATIONS_ASK_KEY)) ?? {};
+}
+
+export async function saveNotificationsAsk(
+  userId: string,
+  record: NotificationsAskRecord,
+): Promise<void> {
+  const records = await loadNotificationsAsk();
+  await saveJsonValue(NOTIFICATIONS_ASK_KEY, { ...records, [userId]: record });
 }

@@ -7,6 +7,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 const { Icon, Label } = NativeTabs.Trigger;
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
+import { NotificationsStep } from "../../src/features/notifications/components/NotificationsStep";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
 import { NativeTabBarPresenceProvider } from "../../src/shared/navigation/NativeTabBarPresence";
 import { useMobileColors, useThemeMode } from "../../src/shared/providers/ThemeModeProvider";
@@ -100,6 +101,8 @@ export default function TabsLayout() {
       >
         {tabTriggers}
       </NativeTabs>
+      {/* Signed in only: the tab layout is never reached signed out. */}
+      <NotificationsStep />
     </NativeTabBarPresenceProvider>
   );
 }
