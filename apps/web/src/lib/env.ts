@@ -23,6 +23,7 @@ const clientSchema = z.object({
   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z.string().optional(),
   NEXT_PUBLIC_VERCEL_URL: z.string().optional(),
   NEXT_PUBLIC_PERF_TIMING: z.string().optional(),
+  NEXT_PUBLIC_MOBILE_APP_URL: z.string().url().optional(),
 });
 
 function validateClientEnv() {
@@ -41,6 +42,7 @@ function validateClientEnv() {
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
     NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     NEXT_PUBLIC_PERF_TIMING: process.env.NEXT_PUBLIC_PERF_TIMING,
+    NEXT_PUBLIC_MOBILE_APP_URL: process.env.NEXT_PUBLIC_MOBILE_APP_URL,
   });
   if (!result.success) {
     console.error(

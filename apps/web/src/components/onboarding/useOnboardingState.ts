@@ -35,6 +35,20 @@ function storageKey(userId: string, orgId: string, variant: string) {
   return `dg_onboarding:${userId}:${orgId}:${variant}`;
 }
 
+/** This browser holds a wizard position for the org, in any variant. */
+export function hasSavedOnboardingStep(userId: string, orgId: string): boolean {
+  if (typeof window === "undefined") return false;
+  const prefix = storageKey(userId, orgId, "");
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      if (localStorage.key(i)?.startsWith(prefix)) return true;
+    }
+  } catch {
+    // Storage unavailable: nothing saved to resume.
+  }
+  return false;
+}
+
 export function useOnboardingState(
   userId: string,
   orgId: string,

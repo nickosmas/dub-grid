@@ -1,133 +1,45 @@
 "use client";
 
 import { DubGridLogo } from "@/components/Logo";
-import { Button } from "@/components/Button";
 import StepperBar from "./StepperBar";
 import type { StepConfig } from "./useOnboardingState";
-import { ButtonLoading } from "@/components/ButtonSpinner";
 
 interface WizardShellProps {
   steps: StepConfig[];
   currentStepIndex: number;
   /** Every step reads as done, for the completion screen. */
   stepsComplete?: boolean;
-  /** Optional click handler for the "Skip setup" link in the top-right. Hidden when undefined. */
-  onSkip?: () => void;
-  skipLoading?: boolean;
-  /** True when the active step is the first or completion step — centers the content. */
+  /** Centers the step in the page, for the welcome, done and one-page steps. */
   centerContent?: boolean;
   children: React.ReactNode;
 }
 
-/**
- * Shared shell for the onboarding wizard. Replaces the inline-styled fixed
- * overlay that previously lived inside OnboardingWizard.tsx so the wizard
- * picks up the same brand surface as the rest of the auth flow.
- */
+/** The onboarding surface: the wordmark, the step bar when there are steps, and the step. */
 export default function WizardShell({
   steps,
   currentStepIndex,
   stepsComplete,
-  onSkip,
-  skipLoading,
   centerContent,
   children,
 }: WizardShellProps) {
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        display: "flex",
-        flexDirection: "column",
-        background: "var(--dg-color-onboarding-shell-bg)",
-        fontFamily: "var(--font-sans)",
-        overflow: "auto",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "16px 24px",
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="dg-onb-shell">
+      <div className="dg-onb-topbar">
+        <div className="dg-onb-brand">
           <DubGridLogo size={28} />
-          <span
-            style={{
-              fontSize: 15,
-              fontWeight: 700,
-              color: "var(--dg-color-text-primary)",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            DubGrid
-          </span>
-        </div>
-
-        {onSkip && (
-          <Button
-            onClick={onSkip}
-            disabled={skipLoading}
-            type="button"
-            style={{
-              background: "none",
-              border: "none",
-              fontSize: 13,
-              fontWeight: 500,
-              color: "var(--dg-color-text-label)",
-              cursor: skipLoading ? "not-allowed" : "pointer",
-              textDecoration: "underline",
-              textUnderlineOffset: 3,
-              padding: "4px 8px",
-            }}
-          >
-            <ButtonLoading loading={Boolean(skipLoading)}>Skip setup</ButtonLoading>
-          </Button>
-        )}
-      </div>
-
-      <div
-        style={{
-          padding: "0 24px 24px",
-          maxWidth: 860,
-          margin: "0 auto",
-          width: "100%",
-        }}
-      >
-        <StepperBar steps={steps} currentStepIndex={currentStepIndex} complete={stepsComplete} />
-      </div>
-
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: centerContent ? "center" : "flex-start",
-          justifyContent: "center",
-          padding: "24px 24px 48px",
-          overflowY: "auto",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            animation: "onboarding-fade-in 300ms ease both",
-          }}
-        >
-          {children}
+          DubGrid
         </div>
       </div>
 
-      <style>{`
-        @keyframes onboarding-fade-in {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-      `}</style>
+      {steps.length > 1 && (
+        <div className="dg-onb-stepper">
+          <StepperBar steps={steps} currentStepIndex={currentStepIndex} complete={stepsComplete} />
+        </div>
+      )}
+
+      <div className={`dg-onb-body${centerContent ? " dg-onb-body--center" : ""}`}>
+        <div className="dg-onb-content">{children}</div>
+      </div>
     </div>
   );
 }
