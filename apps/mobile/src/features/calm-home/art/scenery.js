@@ -1902,10 +1902,11 @@ const SUBJ = {
     on: ["grass", "sand"],
     s: "pufw",
     t: "dyen",
-    // on an arched deck each stands where the deck is under them
+    // on an arched deck each stands where the deck is under them; the dog by its outer paw,
+    // where the deck is lower
     d: (x, px, py, s) => {
       const my = x.floor ? x.floor(px - 40) : py,
-        dy = x.floor ? x.floor(px + 50) : py;
+        dy = x.floor ? x.floor(px + 60) : py;
       return (
         shade(x, px - 40, my, 14) +
         shade(x, px + 50, dy, 24) +
