@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../../../../shared/components/Text";
 import { getScreenGutter } from "../../../../shared/components/screen-layout";
@@ -16,7 +15,9 @@ import { HomeGlassWash } from "../../../dashboard/components/HomeGlassWash";
 import { MeHeroCard, UpcomingShiftsSection } from "../../../schedule/components/MyScheduleSections";
 import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
 import { useInvitedFirstName } from "../../lib/invited-first-name";
+import { getPreviewDevice, type PreviewDeviceChrome } from "../../lib/preview-device";
 import { getTourGreeting } from "../../lib/tour-greeting";
+import { PreviewStatusIcons } from "./PreviewStatusIcons";
 import {
   PREVIEW_SHIFTMATES,
   PREVIEW_TIME,
@@ -29,12 +30,10 @@ import {
 const FRAME_WIDTH_RATIO = 0.75;
 const BEZEL = 8;
 const BEZEL_COLOR = "#111827";
-/** The status bar's height on a phone with an island, and where Home's top starts under it. */
-const STATUS_BAR_HEIGHT = 54;
-const HOME_TOP = 58;
 /** The share of the frame the fade covers at its foot. */
 const FADE_SHARE = 0.24;
 const noop = () => undefined;
+const device = getPreviewDevice();
 
 function transparent(color: string): string {
   const hex = color.replace("#", "");
@@ -49,6 +48,38 @@ function transparent(color: string): string {
  * and Your week list, at a sample week, fading out at the foot. The greeting
  * names someone only when the app was opened from their invite.
  */
+/** The status bar of the phone the tour runs on: an iPhone's island, or Android's punch-hole camera. */
+function PreviewStatusBar({
+  device,
+  styles,
+}: {
+  device: PreviewDeviceChrome;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const android = device.kind === "android";
+  return (
+    <View
+      testID={`preview-status-bar-${device.kind}`}
+      style={[
+        styles.statusBar,
+        { height: device.statusBarHeight },
+        android ? styles.androidStatusBar : styles.iphoneStatusBar,
+      ]}
+    >
+      <Text
+        allowFontScaling={false}
+        style={android ? styles.androidStatusTime : styles.iphoneStatusTime}
+      >
+        {device.time}
+      </Text>
+      <View style={styles.cameraRow}>
+        <View style={android ? styles.punchHole : styles.island} />
+      </View>
+      <PreviewStatusIcons kind={device.kind} />
+    </View>
+  );
+}
+
 export function HomePhonePreview() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -97,15 +128,18 @@ export function HomePhonePreview() {
         styles.frame,
         {
           width: frameWidth,
-          borderTopLeftRadius: frameWidth * 0.165,
-          borderTopRightRadius: frameWidth * 0.165,
+          borderTopLeftRadius: frameWidth * device.frameRadius,
+          borderTopRightRadius: frameWidth * device.frameRadius,
         },
       ]}
     >
       <View
         style={[
           styles.screen,
-          { borderTopLeftRadius: frameWidth * 0.14, borderTopRightRadius: frameWidth * 0.14 },
+          {
+            borderTopLeftRadius: frameWidth * device.screenRadius,
+            borderTopRightRadius: frameWidth * device.screenRadius,
+          },
         ]}
       >
         <View
@@ -115,20 +149,13 @@ export function HomePhonePreview() {
           ]}
         >
           <HomeGlassWash height={windowHeight} />
-          <View style={styles.statusBar}>
-            <Text allowFontScaling={false} style={styles.statusTime}>
-              9:41
-            </Text>
-            <View style={styles.islandRow}>
-              <View style={styles.island} />
-            </View>
-            <View style={styles.statusIcons}>
-              <Ionicons color="#FFFFFF" name="cellular" size={16} />
-              <Ionicons color="#FFFFFF" name="wifi" size={16} />
-              <Ionicons color="#FFFFFF" name="battery-full" size={22} />
-            </View>
-          </View>
-          <View style={[styles.home, { paddingHorizontal: gutter }]}>
+          <PreviewStatusBar device={device} styles={styles} />
+          <View
+            style={{
+              paddingTop: device.homeTop - device.statusBarHeight,
+              paddingHorizontal: gutter,
+            }}
+          >
             <View style={styles.homeHeader}>
               <HomeGlassHeader
                 firstName={greeting.firstName}
@@ -204,19 +231,27 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.background,
     },
     statusBar: {
-      height: STATUS_BAR_HEIGHT,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+    },
+    iphoneStatusBar: {
       paddingLeft: mobileSpace["5xl"],
       paddingRight: mobileSpace["3xl"],
       paddingTop: mobileSpace.sm,
     },
-    statusTime: {
+    androidStatusBar: {
+      paddingHorizontal: mobileSpace["2xl"],
+    },
+    iphoneStatusTime: {
       ...mobileTextWeighted("cardTitle", "semibold"),
       color: "#FFFFFF",
     },
-    islandRow: {
+    androidStatusTime: {
+      ...mobileTextWeighted("cardTitle", "regular"),
+      color: "#FFFFFF",
+    },
+    cameraRow: {
       position: "absolute",
       top: mobileSpace.md,
       left: 0,
@@ -229,13 +264,11 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: 18,
       backgroundColor: "#000000",
     },
-    statusIcons: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.xs,
-    },
-    home: {
-      paddingTop: HOME_TOP - STATUS_BAR_HEIGHT,
+    punchHole: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: "#000000",
     },
     homeHeader: {
       marginBottom: mobileSpacing.sectionGap,
