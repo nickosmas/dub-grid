@@ -16,6 +16,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AuthField } from "../components/AuthField";
+import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { AuthActions, AuthShell } from "../components/AuthShell";
@@ -109,6 +110,10 @@ export default function LoginScreen() {
   // which is the one window where we don't yet know what to call it.
   const [isResolvingOrgName, setIsResolvingOrgName] = useState(false);
   const [stage, setStage] = useState<Stage>("organization");
+  // The organization is remembered only once a sign-in succeeds, so arriving
+  // with one means this phone has signed in before: the one case that says
+  // Welcome back. Someone who just typed it is signing in to it.
+  const [openedFromRememberedOrg, setOpenedFromRememberedOrg] = useState(false);
   // Until the remembered organization is read from the device, the stage stays
   // blank: showing the subdomain form first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
@@ -176,6 +181,7 @@ export default function LoginScreen() {
       setOrgSlug(storedOrg.slug);
       setOrgName(storedOrg.name);
       setIsResolvingOrgName(!storedOrg.name);
+      setOpenedFromRememberedOrg(true);
       setStage("credentials");
       setCheckingRememberedOrg(false);
       try {
@@ -329,9 +335,9 @@ export default function LoginScreen() {
 
     try {
       const result = await lookupOrganization(normalizedSlug);
-      await saveLastOrg(result.organization);
       setOrgSlug(result.organization.slug);
       setOrgName(result.organization.name);
+      setOpenedFromRememberedOrg(false);
       setStage("credentials");
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
@@ -428,8 +434,8 @@ export default function LoginScreen() {
     }
   }
 
-  async function handleMfaVerify() {
-    if (submitting || !pendingMfaLogin || mfaCode.length !== 6) return;
+  async function handleMfaVerify(code: string) {
+    if (submitting || !pendingMfaLogin || code.length !== CODE_LENGTH) return;
 
     setSubmitting(true);
     setError(null);
@@ -439,7 +445,7 @@ export default function LoginScreen() {
         verifyMobileTotpFactor({
           session: pendingMfaLogin.session,
           factorId: pendingMfaLogin.mfa.factorId,
-          code: mfaCode,
+          code,
         }),
       );
 
@@ -467,6 +473,7 @@ export default function LoginScreen() {
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
     setStage("organization");
+    setOpenedFromRememberedOrg(false);
     setError(null);
     setPendingMfaLogin(null);
     setMfaCode("");
@@ -496,6 +503,51 @@ export default function LoginScreen() {
       </Text>
       .
     </>
+  );
+
+  // As the web reads it. Welcome back only for a phone that has signed in
+  // before; the subtitle then names the organization instead.
+  const credentialsTitle = openedFromRememberedOrg
+    ? "Welcome back!"
+    : orgName
+      ? `Sign in to ${orgName}`
+      : "Sign in";
+  const orgAddressLine = (
+    <>
+      Signing in at{" "}
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitleStrong}>
+        {orgSlug}
+        {orgSuffix}
+      </Text>
+      .
+    </>
+  );
+
+  // The web's sign-in line, linking the same pages. Shown on both steps, as
+  // the web shows it on both of its pages: a remembered phone signs in from
+  // the credentials step without passing the organization step.
+  const termsLine = (
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.termsText}>
+      By continuing, you agree to DubGrid&apos;s{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().terms, mobileColors)}
+      >
+        Terms of Service
+      </Text>{" "}
+      and{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
+      >
+        Privacy Policy
+      </Text>
+      .
+    </Text>
   );
 
   // `__DEV__` is a Metro/RN global that isn't defined outside the app
@@ -551,7 +603,13 @@ export default function LoginScreen() {
             <AuthField
               accessibilityLabel="Organization"
               autoCapitalize="none"
+              // Not a credential: without this iOS offers saved passwords here.
+              autoComplete="off"
               autoCorrect={false}
+              // The stage mounts only once the privacy choice is settled (see the
+              // remembered-organization effect), so the keyboard never rises
+              // under the consent sheet.
+              autoFocus
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
               placeholder="yourorg"
@@ -598,11 +656,6 @@ export default function LoginScreen() {
                 onPress={() => setShowOrgHelp((current) => !current)}
                 tone="link"
               />
-              <Button
-                label="Privacy policy"
-                onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
-                tone="link"
-              />
             </AuthActions>
             {orgLoading ? (
               <Text
@@ -615,23 +668,26 @@ export default function LoginScreen() {
                   : "Checking your organization"}
               </Text>
             ) : null}
+            {termsLine}
           </View>
         </View>
       ) : stage === "credentials" ? (
         <View style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Welcome back!
+              {credentialsTitle}
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {orgSubtitle}
+              {openedFromRememberedOrg ? orgSubtitle : orgAddressLine}
             </Text>
           </View>
 
           <View style={styles.fields}>
             <AuthField
               accessibilityLabel="Email"
-              autoComplete="email"
+              // The account name a saved password is filed under (iOS
+              // `username`, Android's username hint), so both offer it.
+              autoComplete="username"
               autoFocus
               autoCapitalize="none"
               autoCorrect={false}
@@ -710,6 +766,7 @@ export default function LoginScreen() {
                 Signing in is taking longer than usual. We’re still working in the background.
               </Text>
             ) : null}
+            {termsLine}
           </View>
         </View>
       ) : (
@@ -724,24 +781,20 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.fields}>
-            <AuthField
+            <CodeBoxes
               accessibilityLabel="Verification code"
-              autoComplete="one-time-code"
+              autoFocus
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
-              inputMode="numeric"
-              keyboardType="number-pad"
-              maxLength={6}
-              placeholder="000000"
               ref={mfaInputRef}
-              returnKeyType="done"
               value={mfaCode}
-              variant="code"
-              onChangeText={(value) => {
-                setMfaCode(value.replace(/\D/g, "").slice(0, 6));
+              onChangeCode={(code) => {
+                if (submitting) return;
+                setMfaCode(code);
                 setError(null);
+                // Verifies on the sixth digit, typed, pasted or autofilled.
+                if (code.length === CODE_LENGTH) void handleMfaVerify(code);
               }}
-              onSubmitEditing={() => handleMfaVerify()}
             />
 
             {error ? <InlineError message={error} /> : null}
@@ -750,12 +803,12 @@ export default function LoginScreen() {
           <View style={styles.actions}>
             <AuthActions
               primaryAction={
-                <Button
-                  disabled={submitting || mfaCode.length !== 6}
-                  label="Verify and sign in"
-                  loading={submitting}
-                  onPress={() => handleMfaVerify()}
-                />
+                // A whole code at rest means a connection failure kept it (a
+                // wrong one clears), and with no sixth digit left to type this
+                // sends it again.
+                mfaCode.length === CODE_LENGTH && !submitting ? (
+                  <Button label="Try again" onPress={() => handleMfaVerify(mfaCode)} />
+                ) : undefined
               }
             >
               <Button
@@ -776,6 +829,14 @@ export default function LoginScreen() {
                 style={styles.progressText}
               >
                 Verification is taking longer than usual. We’re still working in the background.
+              </Text>
+            ) : submitting ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={styles.progressText}
+              >
+                Checking your code
               </Text>
             ) : null}
           </View>
@@ -831,6 +892,15 @@ const createStyles = (mobileColors: MobileColors) =>
     helperStrong: {
       ...mobileTextWeighted("meta", "bold"),
       color: mobileColors.textPrimary,
+    },
+    termsText: {
+      ...mobileText.caption,
+      color: mobileColors.textMuted,
+      textAlign: "center",
+    },
+    termsLink: {
+      ...mobileTextWeighted("caption", "semibold"),
+      color: mobileColors.brand,
     },
     progressText: {
       ...mobileText.body,

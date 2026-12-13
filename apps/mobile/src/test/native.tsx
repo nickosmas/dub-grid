@@ -267,8 +267,13 @@ export function createReactNativeModule(
       return React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
     },
   );
-  const Text = ({ children, ...props }: Record<string, any>) =>
-    React.createElement("span", pickDomProps(props), children as ReactType.ReactNode);
+  // A pressable span (an inline link) takes a click, as a nested native Text does.
+  const Text = ({ children, onPress, ...props }: Record<string, any>) =>
+    React.createElement(
+      "span",
+      { ...pickDomProps(props), onClick: onPress as (() => void) | undefined },
+      children as ReactType.ReactNode,
+    );
   const ScrollView = React.forwardRef<{ scrollTo: typeof screenScrollToMock }, Record<string, any>>(
     ({ children, onMomentumScrollEnd, ...props }, ref) => {
       React.useImperativeHandle(
