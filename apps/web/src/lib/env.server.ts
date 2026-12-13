@@ -42,6 +42,10 @@ const serverSchema = z
     // The oldest app version the mobile API still serves, like 1.4.0. Older
     // apps are told to update. Unset, every version is served.
     MOBILE_MIN_APP_VERSION: z.string().optional(),
+    // The app's domain files (lib/app-links.ts): the Apple team that signs the
+    // iOS app, and the Android release certificates' SHA-256, comma-separated.
+    APPLE_TEAM_ID: z.string().optional(),
+    ANDROID_APP_CERT_SHA256: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     STRIPE_PRICE_ID_MONTHLY: z.string().optional(),
