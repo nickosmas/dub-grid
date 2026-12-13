@@ -31,7 +31,11 @@ describe("rememberInvite", () => {
     });
     await rememberInvite("tok");
     expect(lookupInvitation).toHaveBeenCalledWith("tok");
-    expect(saveLastOrg).toHaveBeenCalledWith({ slug: "calmhaven", name: "Calm Haven" });
+    expect(saveLastOrg).toHaveBeenCalledWith({
+      slug: "calmhaven",
+      name: "Calm Haven",
+      signedIn: false,
+    });
     expect(saveInvitedFirstName).toHaveBeenCalledWith("Aisha");
   });
 

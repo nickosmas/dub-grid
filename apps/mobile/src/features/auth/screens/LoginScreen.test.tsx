@@ -99,7 +99,7 @@ beforeAll(async () => {
   isSignInHandoffPending = (await import("../lib/sign-in-handoff")).isSignInHandoffPending;
 });
 
-// The subdomain form shows once the remembered-organization check settles.
+// The organization step shows once the remembered-organization check settles.
 async function renderLogin() {
   const view = render(<LoginScreen />);
   await screen.findByPlaceholderText("yourorg");
@@ -154,18 +154,45 @@ describe("LoginScreen", () => {
     expect(primaryAction.compareDocumentPosition(helpLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("opens the privacy policy before sign-in", async () => {
+  // The app reads as its own thing: the field has no web suffix, and the web
+  // address comes up only as the way to find the domain.
+  it("explains the domain through the web address only when asked", async () => {
+    await renderLogin();
+
+    expect(screen.getByText("Enter your organization's domain.")).toBeInTheDocument();
+    expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
+    expect(screen.getByText(/the first part of the web address/)).toHaveTextContent(
+      "If you sign in on the web at yourorg.dubgrid.com, enter yourorg.",
+    );
+  });
+
+  it("opens the terms and the privacy policy from the line under the buttons", async () => {
     const { openedUrls } = await import("../../../test/shims/expo-web-browser");
     openedUrls.length = 0;
     await renderLogin();
 
-    fireEvent.click(screen.getByRole("button", { name: "Privacy policy" }));
+    expect(screen.getByText(/By continuing, you agree to DubGrid/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Privacy policy" })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("link", { name: "Terms of Service" }));
+    await waitFor(() => expect(openedUrls.at(-1)?.url).toBe("https://dubgrid.com/terms"));
+
+    fireEvent.click(screen.getByRole("link", { name: "Privacy Policy" }));
     await waitFor(() => expect(openedUrls.at(-1)?.url).toBe("https://dubgrid.com/privacy"));
   });
 
+  // The keyboard should already be up on arrival; the stage only mounts once
+  // the privacy choice is settled, so it never rises under the consent sheet.
+  it("focuses the organization field on arrival", async () => {
+    await renderLogin();
+
+    expect(screen.getByPlaceholderText("yourorg")).toHaveFocus();
+  });
+
   it("auto-skips to the credentials stage when the remembered organization resolves", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockResolvedValue({
       organization: {
         id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
@@ -178,6 +205,8 @@ describe("LoginScreen", () => {
 
     expect(screen.getByLabelText("DubGrid logo")).toBeInTheDocument();
     expect(await screen.findByPlaceholderText("Email")).toBeInTheDocument();
+    // A remembered organization means this phone has signed in before.
+    expect(screen.getByText("Welcome back!")).toBeInTheDocument();
     // The organization's full name, never the slug it was looked up by.
     expect(screen.getByText(/Continue to/)).toBeInTheDocument();
     expect(screen.getByText("DubGrid Health")).toBeInTheDocument();
@@ -200,8 +229,35 @@ describe("LoginScreen", () => {
     });
   });
 
+  it("names the organization an invite remembered, since nobody has signed in yet", async () => {
+    loadLastOrg.mockResolvedValue({ slug: "calmhaven", name: "Calm Haven", signedIn: false });
+    lookupOrganization.mockResolvedValue({
+      organization: {
+        id: "6f1c2d1e-1b7a-4c55-9d2e-3a4b5c6d7e8f",
+        name: "Calm Haven",
+        slug: "calmhaven",
+      },
+    });
+
+    render(<LoginScreen />);
+
+    expect(await screen.findByPlaceholderText("Email")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to Calm Haven")).toBeInTheDocument();
+    expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
+    // The refreshed name keeps the invite's not-yet-signed-in mark.
+    await waitFor(() => {
+      expect(saveLastOrg).toHaveBeenCalledWith(
+        expect.objectContaining({ slug: "calmhaven", signedIn: false }),
+      );
+    });
+  });
+
   it("keeps the remembered organization ready for an actionable retry when lookup fails", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: "DubGrid Health" });
+    loadLastOrg.mockResolvedValue({
+      slug: "dubgrid-health",
+      name: "DubGrid Health",
+      signedIn: true,
+    });
     lookupOrganization.mockRejectedValue(new Error("Network request failed"));
 
     render(<LoginScreen />);
@@ -215,11 +271,11 @@ describe("LoginScreen", () => {
     ).toBeInTheDocument();
   });
 
-  // The subdomain is a last resort for when no name is coming. Showing it while
+  // The domain is a last resort for when no name is coming. Showing it while
   // the lookup is still in flight flashes it, then replaces it with the name.
   // The credential form itself shows at once; only signing in waits.
   it("lets Sign in go while the remembered organization is still confirming", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     let rejectLookup: (reason: unknown) => void = () => {};
     lookupOrganization.mockReturnValue(
       new Promise((_resolve, reject) => {
@@ -253,7 +309,7 @@ describe("LoginScreen", () => {
   });
 
   it("does not let a stale remembered organization bypass lookup", async () => {
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockRejectedValue(new Error("Network request failed"));
 
     render(<LoginScreen />);
@@ -328,8 +384,17 @@ describe("LoginScreen", () => {
     fireEvent.click(screen.getByText("Continue"));
 
     expect(lookupOrganization).toHaveBeenCalledWith("dubgrid-health");
-    expect(await screen.findByText("DubGrid Health")).toBeInTheDocument();
+    // Someone who just typed the organization is signing in to it, as on web.
+    expect(await screen.findByText("Sign in to DubGrid Health")).toBeInTheDocument();
+    expect(screen.queryByText("Welcome back!")).not.toBeInTheDocument();
+    // The app stands on its own: no web address anywhere in sign-in.
+    expect(screen.getByText("Enter your email and password.")).toBeInTheDocument();
+    expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
+    expect(screen.getByText(/By continuing, you agree to DubGrid/)).toBeInTheDocument();
+    // Remembered only once a sign-in succeeds, so a later launch that never
+    // signed in does not say Welcome back.
+    expect(saveLastOrg).not.toHaveBeenCalled();
   });
 
   it("does not duplicate an active organization lookup", async () => {
@@ -350,7 +415,7 @@ describe("LoginScreen", () => {
   // of a sheet the user must answer first.
   it("holds back the remembered-organization skip while consent is undecided", async () => {
     isConsentDecisionPending = true;
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
 
     render(<LoginScreen />);
 
@@ -364,7 +429,7 @@ describe("LoginScreen", () => {
 
   it("skips ahead as soon as the consent decision lands", async () => {
     isConsentDecisionPending = true;
-    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null });
+    loadLastOrg.mockResolvedValue({ slug: "dubgrid-health", name: null, signedIn: true });
     lookupOrganization.mockResolvedValue({
       organization: {
         id: "577a93d3-8f6a-4b45-a93d-b9731122ce11",
@@ -841,10 +906,15 @@ describe("LoginScreen", () => {
     expect(await screen.findByText("Two-factor authentication")).toBeInTheDocument();
     expect(setSession).not.toHaveBeenCalled();
 
+    expect(screen.queryByRole("button", { name: "Verify and sign in" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Verification code"), {
+      target: { value: "12345" },
+    });
+    expect(verifyMobileTotpFactor).not.toHaveBeenCalled();
+    // The sixth digit verifies at once: no button to tap.
     fireEvent.change(screen.getByLabelText("Verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
 
     await waitFor(() => {
       expect(verifyMobileTotpFactor).toHaveBeenCalledWith({
@@ -924,11 +994,13 @@ describe("LoginScreen", () => {
     fireEvent.change(screen.getByLabelText("Verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
 
     expect(await screen.findByText("That code didn't match")).toBeInTheDocument();
     expect(setSession).not.toHaveBeenCalled();
     expect(routerReplace).not.toHaveBeenCalled();
+    // A wrong code clears the boxes for the next try, the error under them.
+    expect(screen.getByLabelText("Verification code")).toHaveValue("");
+    expect(screen.getByLabelText("Verification code")).toHaveFocus();
   });
 
   it("shows a returned auth error without navigating", async () => {
@@ -1089,11 +1161,63 @@ describe("LoginScreen", () => {
     fireEvent.change(screen.getByLabelText("Verification code"), {
       target: { value: "123456" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
 
     await waitFor(() => expect(verifyMobileTotpFactor).toHaveBeenCalledTimes(1));
     expect(screen.getByLabelText("Verification code")).toHaveValue("123456");
     expect(routerReplace).not.toHaveBeenCalled();
+
+    // With no digit left to type, the kept code goes again from Try again.
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(verifyMobileTotpFactor).toHaveBeenCalledTimes(2));
+    expect(verifyMobileTotpFactor).toHaveBeenLastCalledWith(
+      expect.objectContaining({ code: "123456" }),
+    );
+  });
+
+  // A code pasted from a message, or filled in by Messages or a password
+  // manager, arrives whole: its digits fill the boxes and verify once.
+  it("verifies a pasted or autofilled code once, ignoring anything but its digits", async () => {
+    lookupOrganization.mockResolvedValue({
+      organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
+    });
+    loginToOrganization.mockResolvedValue({
+      session: { accessToken: "pending-token", refreshToken: "pending-refresh" },
+      organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
+      mfaRequired: true,
+      mfa: { factorId: "factor-123", friendlyName: "Authenticator" },
+    });
+    verifyMobileTotpFactor.mockReturnValue(new Promise(() => undefined));
+    await renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText("yourorg"), {
+      target: { value: "dubgrid-health" },
+    });
+    fireEvent.click(screen.getByText("Continue"));
+    await screen.findByPlaceholderText("Email");
+    fireEvent.change(screen.getByPlaceholderText("Email"), {
+      target: { value: "staff@dubgrid.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Password"), {
+      target: { value: "super-secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Two-factor authentication");
+
+    const codeInput = screen.getByLabelText("Verification code");
+    expect(codeInput).toHaveFocus();
+    fireEvent.change(codeInput, { target: { value: "Your DubGrid code is 482 915" } });
+
+    await waitFor(() =>
+      expect(verifyMobileTotpFactor).toHaveBeenCalledWith(
+        expect.objectContaining({ code: "482915" }),
+      ),
+    );
+    expect(codeInput).toHaveValue("482915");
+    expect(screen.getByText("Checking your code")).toBeInTheDocument();
+    // Input while it checks changes nothing and sends nothing more.
+    fireEvent.change(codeInput, { target: { value: "000000" } });
+    expect(codeInput).toHaveValue("482915");
+    expect(verifyMobileTotpFactor).toHaveBeenCalledTimes(1);
   });
 
   it("shows an organization lookup error before the credential form", async () => {
