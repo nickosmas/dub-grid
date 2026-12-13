@@ -1,87 +1,9 @@
-# Phone sign-in, refined
+# Current Feature
 
-**Type:** Fix
-**Status:** not started
-**Design:** "Sign-in and first run, refined" canvas, boards `SignInOrg`,
-`SignInCreds` and `SignInCode`, audit rows 13, 14, 17 and 18 (owner approved,
-2026-12-12). Piece 2 of four; rows 15 and 16 (domain linking, app links) are a
-separate piece and leave app config alone here.
+> **Generated file.** Holds the one feature, fix, or rollback being built right now. Run
+> `/feature <number-or-name>` to spec a build-plan feature, or `/fix "<bug>"` for
+> an ad-hoc fix. Use `/rollback <completed-feature>` to plan a safe reversal.
+> Build one thing at a time; `/complete` archives it under
+> `blueprint/history/` and resets this file.
 
-## The problem
-
-Walking the phone sign-in on the iPhone simulator:
-
-1. **Row 13.** The organization field isn't focused, so the keyboard waits for
-   a tap.
-2. **Row 14.** The credentials step always reads "Welcome back!", which greets
-   someone signing in for the first time right after the tour. The web reads
-   "Sign in to Calm Haven".
-3. **Row 17.** The two-factor code is one `000000` field and needs a tap on
-   Verify and sign in.
-4. **Row 18.** The phone has no terms line; the web's sign-in has one. The
-   organization step carries a bare Privacy policy link instead.
-
-All of it lives in `apps/mobile/src/features/auth/screens/LoginScreen.tsx`.
-
-## The fix
-
-- **Focus.** The organization field takes `autoFocus`. The stage mounts only
-  once the remembered-organization read finishes, which already waits for the
-  privacy (consent) decision, so the keyboard never rises under the consent
-  sheet.
-- **Heading.** The credentials step reads "Sign in to {organization}" with
-  "Signing in at {slug}.dubgrid.com." under it (board `SignInCreds`).
-  "Welcome back!" only when the step opened from the remembered organization,
-  and the organization is remembered only once a sign-in succeeds: the lookup
-  on the organization step no longer saves it, so a phone that has never
-  signed in never says Welcome back. A returning phone keeps "Continue to
-  {organization}." under it.
-- **Code.** A `CodeBoxes` component in `features/auth/components`: six boxes on
-  the auth field's style over one transparent input that owns the keyboard,
-  focus, paste and autofill (`autoComplete="one-time-code"`, which is iOS
-  `oneTimeCode` and Android `sms-otp`). Typed, pasted or autofilled digits fill
-  the boxes (anything else is dropped); the sixth digit verifies at once. A
-  failed code clears the boxes and refocuses, with the error under them. The
-  Verify and sign in button goes; "Verifying your code" shows while it checks.
-  Back to sign in stays.
-- **Terms.** "By continuing, you agree to DubGrid's Terms of Service and
-  Privacy Policy." under the buttons, each name a link opening the same
-  `/terms` and `/privacy` pages the web links, in the in-app browser. On the
-  organization step it replaces the Privacy policy link; it also sits under
-  the credentials step's links, since that is where a remembered phone (or a
-  link that fills the organization in) actually signs in, as the web shows it
-  on both its pages.
-- **Autofill hints.** Organization field: no autofill (`off`), so iOS stops
-  offering passwords there. Email `username` (iOS `username`, Android's
-  username hint, the account a saved password is filed under), password
-  `current-password`, code `one-time-code`. Only `autoComplete`, never
-  `textContentType`, as the typography contract test holds.
-
-Must not break: remembered-organization flow and its late lookup, sign-in
-handoff, MFA retry semantics on the server, Face ID password capture, the
-keyboard Done bar, the dev first-run reset, fit tiers (`FitText`, compact
-labels), contrast tokens.
-
-## Build steps
-
-- [ ] **1. Organization and credentials steps.** Autofocus, heading and
-      subtitle by remembered origin, no save on lookup, terms line on both
-      steps, autofill hints. Done when the LoginScreen tests cover the new
-      heading rules, focus and terms links and pass.
-- [ ] **2. Six-box code.** `CodeBoxes` plus its use in the MFA stage, verify on
-      the sixth digit, clear on failure. Done when tests show typed, pasted and
-      autofilled codes verify once on the sixth digit, junk is ignored, and a
-      wrong code clears the boxes.
-- [ ] **3. Simulator proof.** Screenshots of the three stages on the iPhone
-      simulator beside the boards, and a code typed and pasted verifying on the
-      sixth digit. Done when the screenshots match the boards.
-
-## Verify
-
-- `npm run test:mobile`, `npm run type-check`, `npm run lint`.
-- iPhone simulator: fresh first run lands on the organization step with the
-  keyboard up after the privacy choice; Continue shows "Sign in to {org}";
-  relaunch after a sign-in shows "Welcome back!"; a TOTP account reaches six
-  boxes that verify on the sixth digit typed or pasted.
-- Not verifiable on a simulator: SMS one-time-code autofill from Messages
-  (needs a real SMS on a device) and Android `sms-otp` autofill.
+_Nothing in progress. Run `/feature`, `/fix`, or `/rollback` to start._
