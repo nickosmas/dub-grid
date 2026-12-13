@@ -52,11 +52,6 @@ type CalmHeaderProps = {
   unreadCount: number;
 };
 
-type StepProps = {
-  onPreviousWeek: () => void;
-  onNextWeek: () => void;
-};
-
 type WeekFigure = ComponentProps<typeof HomeGlassWeek>;
 
 /** What the two Homes hand the calm page about its top: shared by the staff and manager Home. */
@@ -200,15 +195,11 @@ export function CalmHomePage<Value extends string>({
         </Animated.View>
       ) : (
         <View style={styles.foot}>
-          {calm.isWeek ? (
-            <CalmWeekCard week={chrome.week} />
-          ) : calm.isWeekEmpty && !calm.next && chrome.week.steps ? (
-            <WeekSteps {...chrome.week.steps} color={sky.ink.primary} onTint={sky.ink.isLight} />
-          ) : null}
           {whoIsWorking}
           {pill ? (
             <CalmPill {...pill} isDark={sky.isDark} onPress={() => onOpenChange(true)} />
           ) : null}
+          {hasCalmWeekCard(calm, chrome.week) ? <CalmWeekCard week={chrome.week} /> : null}
         </View>
       )}
     </View>
@@ -361,35 +352,30 @@ function CalmHeader<Value extends string>({
   );
 }
 
-function WeekSteps({
-  onPreviousWeek,
-  onNextWeek,
-  color,
-  onTint,
-}: StepProps & { color: string; onTint: boolean }) {
-  return (
-    <View style={stepStyles.row}>
-      <ChromeIconButton accessibilityLabel="Previous week" onPress={onPreviousWeek} onTint={onTint}>
-        <Ionicons color={color} name="chevron-back" size={18} />
-      </ChromeIconButton>
-      <ChromeIconButton accessibilityLabel="Next week" onPress={onNextWeek} onTint={onTint}>
-        <Ionicons color={color} name="chevron-forward" size={18} />
-      </ChromeIconButton>
-    </View>
-  );
+/**
+ * The closed page steps weeks one way, whatever the week: this card, last in
+ * the foot, just above the tab bar. Without arrows (the iPhone Duo's side
+ * column holds them) it shows only to name another week.
+ */
+function hasCalmWeekCard(calm: Pick<CalmHome, "isWeek">, week: WeekFigure): boolean {
+  return Boolean(week.steps) || Boolean(calm.isWeek);
 }
 
 /**
- * Another week's sentence names that week here, with the arrows on to the
- * next, on a card like the pill's so it reads over any land.
+ * The week's name and dates with the arrows on to the next, on a card like the
+ * pill's so it reads over any land. It never shows the week's hours: those
+ * are for the open week.
  */
 function CalmWeekCard({ week }: { week: WeekFigure }) {
   const colors = useMobileColors();
   const isDark = useIsDarkMode();
   return (
-    <View style={[pillStyles.weekCard, { backgroundColor: colors.surface }]}>
+    <View
+      style={[pillStyles.weekCard, { backgroundColor: colors.surface }]}
+      testID="calm-week-card"
+    >
       <WashInkFixed tone={isDark ? "blue" : "light"}>
-        <HomeGlassWeek {...week} />
+        <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
       </WashInkFixed>
     </View>
   );
@@ -431,13 +417,6 @@ function CalmPill({
     </Pressable>
   );
 }
-
-const stepStyles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: mobileSpace.sm,
-  },
-});
 
 const pillStyles = StyleSheet.create({
   pill: {

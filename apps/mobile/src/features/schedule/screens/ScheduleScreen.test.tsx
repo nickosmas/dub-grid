@@ -811,6 +811,70 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByTestId("calm-sky")).not.toBeInTheDocument();
   });
 
+  it("decides the calm page before drawing Home, never the usual page first", () => {
+    // Sunday: Saturday night's shift may run into today, so the days ahead decide.
+    vi.setSystemTime(new Date("2026-04-19T16:00:00.000Z"));
+    meScheduleEntries = [];
+    openShifts = [];
+    shiftRequests = [];
+    const base = useQuery.getMockImplementation()!;
+    let aheadLoaded = false;
+    useQuery.mockImplementation((options: { queryKey: unknown[] }) => {
+      const { queryKey } = options;
+      const isDaysAhead =
+        queryKey[2] === "mine" && typeof queryKey[5] === "string" && queryKey[5] > "2026-05-01";
+      if (isDaysAhead && !aheadLoaded) {
+        return {
+          data: undefined,
+          error: null,
+          isFetching: true,
+          isLoading: true,
+          refetch: vi.fn(),
+        };
+      }
+      return base(options);
+    });
+
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.queryByText(UNPUBLISHED_WEEK)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+
+    aheadLoaded = true;
+    rerender(<HomeScheduleScreen />);
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+  });
+
+  it("steps weeks from one card at the foot, whatever the week", () => {
+    openShifts = [];
+    shiftRequests = [];
+
+    // Free today with a shift ahead: the pill, then the week's card under it.
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    const { unmount } = render(<HomeScheduleScreen />);
+    let card = screen.getByTestId("calm-week-card");
+    expect(within(card).getByLabelText("Previous week")).toBeInTheDocument();
+    expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
+    unmount();
+
+    // Nothing this week, nothing ahead: the same card, no arrows of their own.
+    meScheduleEntries = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    card = screen.getByTestId("calm-week-card");
+    expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
+
+    // Another week: still that card, with the way back to this week.
+    fireEvent.click(within(card).getByLabelText("Next week"));
+    rerender(<HomeScheduleScreen />);
+    card = screen.getByTestId("calm-week-card");
+    expect(within(card).getByText("NEXT WEEK")).toBeInTheDocument();
+    expect(within(card).getByLabelText("Previous week")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Previous week")).toHaveLength(1);
+  });
+
   it("shows the calm page with no week when the week holds nothing but a removed shift", () => {
     meScheduleEntries = [
       createScheduleEntry({
