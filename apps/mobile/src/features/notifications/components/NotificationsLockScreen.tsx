@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     color: CLOCK_INK,
   },
   time: {
-    ...mobileHomeGlass.type.figure,
+    ...mobileHomeGlass.type.clock,
     color: CLOCK_INK,
   },
   card: {

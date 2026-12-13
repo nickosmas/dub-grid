@@ -158,14 +158,11 @@ export function WhoIsWorkingRow({
   title,
   people,
   date,
-  inline = false,
 }: {
   title: string;
   people: readonly WorkingPerson[];
   /** The day the Schedule tab opens on. */
   date: string;
-  /** A line inside another card, under a hairline, rather than a card of its own. */
-  inline?: boolean;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -176,7 +173,7 @@ export function WhoIsWorkingRow({
       accessibilityLabel={`${title}, ${count}`}
       accessibilityRole="button"
       onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
-      style={[styles.whoRow, inline && styles.whoRowInline]}
+      style={styles.whoRow}
     >
       <View style={styles.whoCopy}>
         <Text numberOfLines={1} style={styles.whoTitle}>
@@ -232,15 +229,6 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
-    },
-    whoRowInline: {
-      backgroundColor: "transparent",
-      borderRadius: 0,
-      paddingHorizontal: 0,
-      paddingVertical: mobileSpace.sm,
-      marginTop: mobileSpace.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
     },
     whoCopy: {
       flex: 1,
