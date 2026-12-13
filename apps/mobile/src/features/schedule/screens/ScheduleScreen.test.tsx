@@ -846,14 +846,15 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
   });
 
-  it("steps weeks from one card at the foot, whatever the week", () => {
+  it("steps weeks from one card at the foot, holding the next shift, whatever the week", () => {
     openShifts = [];
     shiftRequests = [];
 
-    // Free today with a shift ahead: the pill, then the week's card under it.
+    // Free today with a shift ahead: one card, the next shift inside it.
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     const { unmount } = render(<HomeScheduleScreen />);
     let card = screen.getByTestId("calm-week-card");
+    expect(within(card).getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
     expect(within(card).getByLabelText("Previous week")).toBeInTheDocument();
     expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
@@ -865,6 +866,9 @@ describe("ScheduleScreen", () => {
     card = screen.getByTestId("calm-week-card");
     expect(within(card).getByLabelText("Next week")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
+    // Who's working this empty week is a line in that card, never a card of its own.
+    expect(within(card).getByText("Who's working this week")).toBeInTheDocument();
+    expect(screen.getAllByText("Who's working this week")).toHaveLength(1);
 
     // Another week: still that card, with the way back to this week.
     fireEvent.click(within(card).getByLabelText("Next week"));

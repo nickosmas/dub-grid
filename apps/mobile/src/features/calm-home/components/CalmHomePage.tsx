@@ -128,14 +128,15 @@ export function CalmHomePage<Value extends string>({
       : openShifts != null
         ? { label: "Open shifts" }
         : null;
-  const whoIsWorking =
+  const workingDate =
+    todayDate >= chrome.week.range.startDate && todayDate <= chrome.week.range.endDate
+      ? todayDate
+      : chrome.week.range.startDate;
+  const whoIsWorking = (inline: boolean) =>
     working.length > 0 ? (
       <WhoIsWorkingRow
-        date={
-          todayDate >= chrome.week.range.startDate && todayDate <= chrome.week.range.endDate
-            ? todayDate
-            : chrome.week.range.startDate
-        }
+        date={workingDate}
+        inline={inline}
         people={working}
         title="Who's working this week"
       />
@@ -188,18 +189,23 @@ export function CalmHomePage<Value extends string>({
           </View>
           {chrome.week.loading ? null : (
             <>
-              {whoIsWorking}
+              {whoIsWorking(false)}
               {openShifts}
             </>
           )}
         </Animated.View>
       ) : (
         <View style={styles.foot}>
-          {whoIsWorking}
-          {pill ? (
+          {hasCalmWeekCard(calm, chrome.week) || working.length > 0 ? (
+            <CalmWeekCard
+              pill={pill}
+              week={hasCalmWeekCard(calm, chrome.week) ? chrome.week : null}
+              whoIsWorking={whoIsWorking(true)}
+              onOpen={() => onOpenChange(true)}
+            />
+          ) : pill ? (
             <CalmPill {...pill} isDark={sky.isDark} onPress={() => onOpenChange(true)} />
           ) : null}
-          {hasCalmWeekCard(calm, chrome.week) ? <CalmWeekCard week={chrome.week} /> : null}
         </View>
       )}
     </View>
@@ -354,7 +360,7 @@ function CalmHeader<Value extends string>({
 
 /**
  * The closed page steps weeks one way, whatever the week: this card, last in
- * the foot, just above the tab bar. Without arrows (the iPhone Duo's side
+ * the foot, just above the tab bar, holding the pill's words too. Without arrows (the iPhone Duo's side
  * column holds them) it shows only to name another week.
  */
 function hasCalmWeekCard(calm: Pick<CalmHome, "isWeek">, week: WeekFigure): boolean {
@@ -362,11 +368,22 @@ function hasCalmWeekCard(calm: Pick<CalmHome, "isWeek">, week: WeekFigure): bool
 }
 
 /**
- * The week's name and dates with the arrows on to the next, on a card like the
- * pill's so it reads over any land. It never shows the week's hours: those
- * are for the open week.
+ * The one card at the foot: the week's name and dates with the arrows on to
+ * the next, under them what the pill would say, which opens the next shift
+ * and the week, and last who's working. Never two cards competing (owner,
+ * 2026-12-13). It never shows the week's hours: those are for the open week.
  */
-function CalmWeekCard({ week }: { week: WeekFigure }) {
+function CalmWeekCard({
+  week,
+  pill,
+  whoIsWorking,
+  onOpen,
+}: {
+  week: WeekFigure | null;
+  pill: { label: string; detail?: string | null } | null;
+  whoIsWorking: ReactNode;
+  onOpen: () => void;
+}) {
   const colors = useMobileColors();
   const isDark = useIsDarkMode();
   return (
@@ -374,9 +391,36 @@ function CalmWeekCard({ week }: { week: WeekFigure }) {
       style={[pillStyles.weekCard, { backgroundColor: colors.surface }]}
       testID="calm-week-card"
     >
-      <WashInkFixed tone={isDark ? "blue" : "light"}>
-        <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
-      </WashInkFixed>
+      {week ? (
+        <WashInkFixed tone={isDark ? "blue" : "light"}>
+          <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+        </WashInkFixed>
+      ) : null}
+      {pill ? (
+        <Pressable
+          accessibilityLabel={pill.detail ? `${pill.label}, ${pill.detail}` : pill.label}
+          accessibilityRole="button"
+          onPress={onOpen}
+          style={({ pressed }) => [
+            week
+              ? [pillStyles.cardRow, { borderTopColor: colors.borderSubtle }]
+              : pillStyles.cardRowFirst,
+            pressed && pillStyles.pillPressed,
+          ]}
+        >
+          <Text fit="compact" style={[pillStyles.label, { color: colors.textPrimary }]}>
+            {pill.label}
+          </Text>
+          {pill.detail ? (
+            <Text fit="compact" style={[pillStyles.detail, { color: colors.textSecondary }]}>
+              {pill.detail}
+            </Text>
+          ) : null}
+          <View style={pillStyles.space} />
+          <Ionicons color={colors.textSecondary} name="chevron-up" size={18} />
+        </Pressable>
+      ) : null}
+      {whoIsWorking}
     </View>
   );
 }
@@ -435,6 +479,20 @@ const pillStyles = StyleSheet.create({
     paddingHorizontal: mobileSpace.lg,
     paddingTop: mobileSpace.md,
     paddingBottom: mobileSpace.sm,
+  },
+  cardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 48,
+    gap: mobileSpace.sm,
+    marginTop: mobileSpace.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  cardRowFirst: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 48,
+    gap: mobileSpace.sm,
   },
   pillPressed: {
     opacity: 0.8,
