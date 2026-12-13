@@ -306,7 +306,7 @@ one it names.
   is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
-- The calm page says the holiday on a happy or free day ("Enjoy a merry
+- The calm page says the holiday on a happy day or a free today ("Enjoy a merry
   little Christmas, Nico!") with a touch of its own in the picture's open
   sky, things that fly or drift rather than strings (jets trailing red,
   white and blue on the Fourth and fireworks after dark, hot-air balloons
@@ -318,9 +318,8 @@ one it names.
   banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
   leaves out its own plane or walk so the two never collide. It never sits
-  over a room's wall, wishes care through it on a sick day ("Take care this
-  Christmas"), and stays as it was for grief, a call-off and every other
-  reading.
+  over a room's wall, and stays as it was for a sick day, grief, a
+  call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
   `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
@@ -543,8 +542,10 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence ending in their name in
-  the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
+  owner, 2026-12-10): a large sentence in the greeting's place,
+  their name only in a wish ("Enjoy your vacation, Nico!", but "That week
+  is all yours" alone, since a name on every statement reads stilted;
+  owner, 2026-12-12), and at the foot a
   one-line pill naming the next shift's day and time. Its label is dealt like
   the picture, the next each time Home opens, from a set for how far off the
   shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
@@ -569,15 +570,20 @@ one it names.
   team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
-  absence by its name and dates, an unscheduled day as free ("You have the day free on Saturday") over
+  absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
+  scheduled yet, never promised free ("Nothing scheduled on Saturday
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
   what that day offers. A past week has no shift card, only its days
   (owner, 2026-12-10).
   A week on Home with none of your shifts, nothing scheduled or only
   absences, past, current or ahead, is the same calm page about that week:
-  "You have next week free", "You had last week free", "Enjoy your
+  "Nothing scheduled next week yet", "You had last week free", "Enjoy your
   vacation!", "You were on vacation that week", in the past tense once it
   has passed and with "Enjoy" only for a happy week ahead; the week's dates
-  and arrows sit on a card at the foot (owner, 2026-12-12).
+  and arrows sit on a card at the foot (owner, 2026-12-12). An empty week
+  not known to be published (this week or ahead, with no shift of yours
+  after it) promises nothing: it reads "No shifts yet" with "Your shifts
+  show here once they're published." (owner, 2026-12-12).
   The calm page never leads with an absence's raw name (owner, 2026-12-12).
   It reads the name for the kind of time off (a regular day off, vacation,
   PTO or personal, a holiday, sick, bereavement, leave, jury duty,
@@ -586,9 +592,16 @@ one it names.
   so the page rarely repeats itself (owner, 2026-12-12): looking back ("You had the day to
   yourself", "Hope the rest did you good"), in the moment ("Enjoy your
   vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
-  your time off", "Coming up: a long weekend"). A week holding today is the
-  moment. Sick, bereavement and call-offs are never cheered, even ahead
-  ("Time set aside on Thursday"), and an unknown name stays neutral. Under
+  your time off", "Coming up: a long weekend"). Light time off and free days carry a
+  little humor ("The couch has been notified", "Snooze button privileges
+  unlocked", "Plot twist: no shifts today", "Order in the court", "Brain
+  gains in progress"), and an unpublished week says its schedule is
+  "still cooking"; sickness, grief, leave and an unknown name never joke
+  (owner, 2026-12-12). A week holding today is the moment. Sick and
+  bereavement days are said briefly and plainly, never naming the
+  sickness or the loss and never counseling: "You're out today", "You
+  were off that week", "No shift on Thursday" (owner, 2026-12-12).
+  Call-offs are never cheered, and an unknown name stays neutral. Under
   the sentence a quiet line names the absence as the organization spells
   it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out
   only a name the sentence above it already says. The day page and a calm week show

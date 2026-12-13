@@ -145,10 +145,14 @@ export function freeDay({
     };
   }
   if (!isPublished && date >= todayDate) {
-    const headline = "No shift yet";
     return {
-      headline,
-      headlines: [headline],
+      headline: "No shift yet",
+      headlines: [
+        "No shift yet",
+        "That day's schedule is still cooking",
+        "This schedule is still in the oven",
+        "Shifts are still simmering",
+      ],
       line: "Your shifts show here once they're published.",
       scene: "other",
     };
