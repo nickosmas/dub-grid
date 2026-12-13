@@ -249,6 +249,7 @@ const T = {
     R(40, 0, 10, 14, 0, x.c.cream) +
     "</g>",
   boat: (x) =>
+    L("M2-58V-4", x.c.trunk, 2.6) +
     P("M0-52V-6H-28Z", x.c.white) +
     P("M4-42V-6H24Z", x.c.peach) +
     P("M-34-3H32L24 11H-24Z", x.c.coral),
@@ -454,7 +455,7 @@ const T = {
     ) +
     P("M-70-4C-50 0-30-2-4-4C-6 2-10 4-16 4H-58C-65 4-69 2-70-4Z", x.c.slateL) +
     O(-44, -24, 3.4, "#22305A") +
-    L("M-26-58C-28-74-40-78-46-70M-26-58C-24-76-12-80-6-72", x.c.seaL, 4),
+    L("M-26-49C-28-65-40-69-46-61M-26-49C-24-67-12-71-6-63", x.c.white, 4, 0.85),
   duckF: (x) =>
     E(0, -6, 40, 12, x.c.coral) +
     E(0, -9, 24, 5, x.c.sea) +
@@ -4028,7 +4029,13 @@ Object.assign(SUBJ, {
     on: ["lawn", "porch"],
     s: "p",
     t: "dyen",
-    d: (x, px, py, s) => at(px - 20, py, s * 1.5, T.tulips(x)) + at(px + 64, py, s, T.can(x)),
+    // on the porch they grow in a planter box, not out of the boards
+    d: (x, px, py, s) =>
+      (x.deck
+        ? at(px - 20, py - 14 * s, s * 1.5, T.tulips(x)) +
+          R(px - 20 - 54 * s, py - 24 * s, 108 * s, 24 * s, 3, x.c.brown) +
+          R(px - 20 - 58 * s, py - 28 * s, 116 * s, 7 * s, 2, mix(x.c.brown, "#3A2A2A", 0.2))
+        : at(px - 20, py, s * 1.5, T.tulips(x))) + at(px + 64, py, s, T.can(x)),
   },
   crab: {
     n: "a crab",
@@ -4777,6 +4784,7 @@ picture = function (type, season, time, v, bare) {
     x = world(season, time, seed, wet, flipped);
   atSea(x, q);
   x.hid = id;
+  x.deck = q.h.includes("porch");
   const put = u.k === "-" ? null : q[u.k];
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
