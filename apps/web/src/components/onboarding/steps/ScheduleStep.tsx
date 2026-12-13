@@ -98,81 +98,23 @@ export default function ScheduleStep({ onNext, onBack }: ScheduleStepProps) {
       wide
     >
       <CompositeSection title="Display mode">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+        <div className="dg-onb-modes" role="radiogroup" aria-label="Display mode">
           {DISPLAY_MODES.map((mode) => {
             const isActive = selectedMode === mode.id;
             return (
               <Button
                 key={mode.id}
                 type="button"
+                role="radio"
+                aria-checked={isActive}
                 onClick={() => setSelectedMode(mode.id)}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                  padding: 16,
-                  borderRadius: "var(--dg-radius-md)",
-                  border: isActive
-                    ? "2px solid var(--dg-color-brand)"
-                    : "1px solid var(--dg-color-border)",
-                  background: isActive
-                    ? "var(--dg-color-brand-bg, rgba(59,130,246,0.06))"
-                    : "var(--dg-color-surface)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  transition: "border-color 150ms ease, background 150ms ease",
-                  // A <button> never wraps, but this one holds a paragraph
-                  // and a grid sample that must shrink with the column (F-100).
-                  whiteSpace: "normal",
-                  minWidth: 0,
-                }}
+                className={`dg-onb-mode${isActive ? " is-active" : ""}`}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: "50%",
-                      border: isActive
-                        ? "2px solid var(--dg-color-brand)"
-                        : "2px solid var(--dg-color-border-strong)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {isActive && (
-                      <div
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: "50%",
-                          background: "var(--dg-color-brand)",
-                        }}
-                      />
-                    )}
-                  </div>
-                  <span
-                    style={{
-                      fontWeight: 700,
-                      fontSize: 15,
-                      color: "var(--dg-color-text-primary)",
-                    }}
-                  >
-                    {mode.title}
-                  </span>
-                </div>
-                <p
-                  style={{
-                    fontSize: 13,
-                    color: "var(--dg-color-text-muted)",
-                    lineHeight: 1.5,
-                    margin: 0,
-                  }}
-                >
-                  {mode.description}
-                </p>
+                <span className="dg-onb-mode-head">
+                  <span className="dg-onb-radio" aria-hidden="true" />
+                  <span className="dg-onb-mode-title">{mode.title}</span>
+                </span>
+                <span className="dg-onb-mode-desc">{mode.description}</span>
                 <DisplayModeSample mode={mode.id} shiftCategories={shiftCategories} jobs={jobs} />
               </Button>
             );
@@ -213,14 +155,7 @@ export default function ScheduleStep({ onNext, onBack }: ScheduleStepProps) {
       </CompositeSection>
 
       {(!hasCategories || !hasJobs) && (
-        <p
-          style={{
-            fontSize: 13,
-            color: "var(--dg-color-warning-text)",
-            marginTop: 12,
-            textAlign: "center",
-          }}
-        >
+        <p className="dg-onb-requirement">
           {!hasCategories
             ? "Add at least one shift to continue."
             : "Add at least one job to continue."}

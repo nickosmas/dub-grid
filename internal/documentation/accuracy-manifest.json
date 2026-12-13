@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c5bf418b4eee14308fc9ca55ff938301bce4007cf141ad88874cc631c1566880"
+      "evidenceFingerprint": "sha256:6bd86e9dae0af0999f52f7f3f8bb7c9db3cc219cb13e7b2c0921817a13c5bb3a"
     },
     {
       "id": "introduction",
@@ -211,6 +211,7 @@
             "apps/web/src/app/(app)/login/OrgLogin.tsx",
             "apps/web/src/components/profile/MFAVerify.tsx",
             "apps/web/src/components/onboarding/OnboardingWizard.tsx",
+            "apps/web/src/components/onboarding/steps/WelcomeStep.tsx",
             "apps/web/src/components/onboarding/steps/IdentityStep.tsx",
             "apps/web/src/components/onboarding/steps/StructureStep.tsx",
             "apps/web/src/components/onboarding/steps/ScheduleStep.tsx",
@@ -229,7 +230,7 @@
             "apps/web/src/emails/InviteEmail.test.tsx",
             "packages/domain/src/password.test.ts",
             "apps/web/src/app/api/invitations/register/route.test.ts",
-            "apps/web/src/__tests__/CompletionStep.test.tsx",
+            "apps/web/src/__tests__/OnboardingFinish.test.tsx",
             "apps/web/src/__tests__/TrialWelcomeModal.test.tsx",
             "apps/web/src/__tests__/Toolbar.test.tsx",
             "apps/web/src/__tests__/DraftBanner.test.tsx"
@@ -238,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9ca1c32bbf01e9503dd9b053f4de0a0ee12ae073a6a5f76d956eb1679eeb86bd"
+      "evidenceFingerprint": "sha256:51d08fdef49a51d8438fc359cc13675d523f9831eceeeb0f67a3fece9b47ce97"
     },
     {
       "id": "onboarding",
@@ -268,8 +269,8 @@
             "accept invitations on the web; the app has no invitation screen",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
-            "Setup in progress and Organization unavailable screens with Check again",
-            "skippable welcome tour; Admin overview",
+            "Setup in progress, not in an organization, and Organization unavailable screens with Check again",
+            "one-page web welcome with Go to Dashboard; Admin and Super Admin pages; skippable app tour",
             "web header tabs by permission and the alerts bell",
             "app tabs by role and the notifications prompt"
           ],
@@ -288,6 +289,9 @@
             "apps/web/src/components/onboarding/SetupPendingScreen.tsx",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.tsx",
             "apps/web/src/components/onboarding/OnboardingWizard.tsx",
+            "apps/web/src/components/onboarding/steps/StaffWelcomeStep.tsx",
+            "apps/web/src/components/onboarding/steps/OrientationStep.tsx",
+            "apps/web/src/app/(app)/onboarding/page.tsx",
             "apps/web/src/components/onboarding/onboarding-decision.ts",
             "apps/web/src/components/Header.tsx",
             "apps/mobile/src/features/auth/screens/LoginScreen.tsx",
@@ -302,6 +306,7 @@
             "packages/domain/src/password.test.ts",
             "apps/web/src/app/api/invitations/register/route.test.ts",
             "apps/web/src/components/onboarding/onboarding-decision.test.ts",
+            "apps/web/src/__tests__/OnboardingFinish.test.tsx",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.test.tsx",
             "apps/web/src/__tests__/Header.test.tsx",
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx"
@@ -310,7 +315,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2da26fdc70aa79364123d50681a19143f7cc1bec8ddf8623a105fa8d123acfc5"
+      "evidenceFingerprint": "sha256:c33d6c8a2df9252b4ab035b08664c233dd3a0e68716973d2c5cd2bbe749df645"
     },
     {
       "id": "schedule-grid",
@@ -919,7 +924,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7be4c29b8b34f06cd18f16a7c8039e2d8381aac768eb6927162a2592c3f4388e"
+      "evidenceFingerprint": "sha256:b8dddffac156475b1a299d946f7c4d4b3896860fda223c40152ff64d1df04915"
     },
     {
       "id": "organization",
@@ -1956,7 +1961,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cdac401ffa0043892cd0e8687332fa07f18be48f39d91d1a5b17f5b0ac0cd085"
+      "evidenceFingerprint": "sha256:bfd744003ef015ea967aed3e3ae81eaafe2e753a70093d6e59101d8704832bf8"
     },
     {
       "id": "schedule-tools",

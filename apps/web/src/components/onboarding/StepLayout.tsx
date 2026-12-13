@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Button } from "@/components/Button";
 
@@ -32,73 +31,19 @@ export default function StepLayout({
   showBack = true,
   wide = false,
 }: StepLayoutProps) {
+  const hasBack = showBack && Boolean(onBack);
   return (
-    <div
-      style={{
-        width: "100%",
-        maxWidth: wide ? 720 : 560,
-        margin: "0 auto",
-      }}
-    >
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h2
-          style={{
-            fontSize: 24,
-            fontWeight: "var(--dg-type-page-title-weight)",
-            color: "var(--dg-color-text-primary)",
-            margin: "0 0 8px",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          {title}
-        </h2>
-        {description && (
-          <p
-            style={{
-              fontSize: 15,
-              color: "var(--dg-color-text-muted)",
-              margin: 0,
-              lineHeight: 1.6,
-            }}
-          >
-            {description}
-          </p>
-        )}
+    <div className={`dg-onb-step${wide ? " dg-onb-step--wide" : ""}`}>
+      <div className="dg-onb-step-header">
+        <h2 className="dg-onb-title">{title}</h2>
+        {description && <p className="dg-onb-description">{description}</p>}
       </div>
 
-      {/* Content */}
-      <div style={{ marginBottom: 32 }}>{children}</div>
+      <div className="dg-onb-step-content">{children}</div>
 
-      {/* Navigation */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: showBack && onBack ? "space-between" : "flex-end",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
-        {showBack && onBack && (
-          <Button
-            onClick={onBack}
-            type="button"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "10px 20px",
-              borderRadius: "var(--dg-radius-lg)",
-              border: "1px solid var(--dg-color-border)",
-              background: "var(--dg-color-surface)",
-              color: "var(--dg-color-text-secondary)",
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "background 150ms ease",
-            }}
-          >
-            <ChevronLeft size={16} />
+      <div className={`dg-onb-nav${hasBack ? "" : " dg-onb-nav--end"}`}>
+        {hasBack && (
+          <Button onClick={onBack} type="button" className="dg-btn dg-btn-secondary">
             {backLabel}
           </Button>
         )}
@@ -107,30 +52,9 @@ export default function StepLayout({
             onClick={onNext}
             disabled={nextDisabled || nextLoading}
             type="button"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "10px 24px",
-              borderRadius: "var(--dg-radius-lg)",
-              border: "none",
-              background: nextDisabled ? "var(--dg-color-bg-secondary)" : "var(--dg-color-brand)",
-              color: nextDisabled ? "var(--dg-color-text-faint)" : "var(--dg-color-text-inverse)",
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: nextDisabled ? "not-allowed" : "pointer",
-              transition: "background 150ms ease, transform 150ms ease",
-              boxShadow: nextDisabled ? "none" : "0 2px 8px rgba(37, 99, 235, 0.2)",
-            }}
+            className="dg-btn dg-btn-primary"
           >
-            <ButtonLoading
-              loading={nextLoading}
-              spinnerColor="var(--dg-color-text-inverse)"
-              spinnerSize={18}
-            >
-              {nextLabel}
-              <ChevronRight size={16} />
-            </ButtonLoading>
+            <ButtonLoading loading={nextLoading}>{nextLabel}</ButtonLoading>
           </Button>
         )}
       </div>
