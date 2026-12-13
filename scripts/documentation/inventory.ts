@@ -39,7 +39,7 @@ export interface HttpMethodItem {
   id: string;
   method: string;
   path: string;
-  scope: "api" | "auth-handler";
+  scope: "api" | "auth-handler" | "well-known";
   source: SourceRef;
   implementationSource?: SourceRef;
 }
@@ -360,7 +360,13 @@ function mobileRouterPath(segments: readonly string[]): string {
 
 export function collectMobileRoutes(repoRoot: string): MobileRouteItem[] {
   const appRoot = path.join(repoRoot, "apps/mobile/app");
-  const files = walkFiles(appRoot, (file) => CODE_EXTENSIONS.has(path.extname(file)));
+  // +native-intent rewrites incoming links before routing; it is no route itself.
+  const files = walkFiles(
+    appRoot,
+    (file) =>
+      CODE_EXTENSIONS.has(path.extname(file)) &&
+      path.basename(file, path.extname(file)) !== "+native-intent",
+  );
   const routes = files.map((file) => {
     const extension = path.extname(file);
     const relativeDirectory = posixPath(path.relative(appRoot, path.dirname(file)));
@@ -519,7 +525,11 @@ export function collectHttpMethods(repoRoot: string): HttpMethodItem[] {
       .filter(Boolean);
     const url = routePath(segments);
     const scope: HttpMethodItem["scope"] =
-      url.startsWith("/api/") || url === "/api" ? "api" : "auth-handler";
+      url.startsWith("/api/") || url === "/api"
+        ? "api"
+        : url.startsWith("/.well-known/")
+          ? "well-known"
+          : "auth-handler";
     if (scope === "auth-handler" && !url.startsWith("/auth/")) {
       throw new Error(`Route Handler is outside /api or /auth: ${repositoryPath(repoRoot, file)}`);
     }

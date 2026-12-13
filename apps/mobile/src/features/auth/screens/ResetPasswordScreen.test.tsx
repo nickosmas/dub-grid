@@ -15,6 +15,7 @@ const signOutMobileSessions = vi.fn();
 const getAuthenticatorAssuranceLevel = vi.fn();
 const listFactors = vi.fn();
 const challengeAndVerify = vi.fn();
+let searchParams: Record<string, string> = { email: "nurse@dubgrid.test" };
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
@@ -23,7 +24,7 @@ vi.mock("expo-router", async () => {
   return {
     Redirect: ({ href }: { href: string }) => React.createElement("div", {}, `redirect:${href}`),
     router: { replace: routerReplace, push: vi.fn() },
-    useLocalSearchParams: () => ({ email: "nurse@dubgrid.test" }),
+    useLocalSearchParams: () => searchParams,
   };
 });
 
@@ -54,6 +55,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  searchParams = { email: "nurse@dubgrid.test" };
   verifyOtp.mockResolvedValue({
     data: { session: { access_token: "recovery-token" } },
     error: null,
@@ -651,5 +653,52 @@ describe("ResetPasswordScreen", () => {
 
     expect(await screen.findByText("Enter your authenticator code")).toBeInTheDocument();
     expect(signOutMobileSessions).not.toHaveBeenCalled();
+  });
+});
+
+describe("ResetPasswordScreen opened from a reset email's link", () => {
+  it("verifies the link itself and goes straight to the new password", async () => {
+    searchParams = { tokenHash: "hash-1" };
+    await act(async () => {
+      render(<ResetPasswordScreen />);
+    });
+
+    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "recovery" });
+    expect(getSupabaseClient).not.toHaveBeenCalled();
+    expect(screen.queryByPlaceholderText("000000")).toBeNull();
+    await setNewPassword();
+    expect(updateUser).toHaveBeenCalledWith({ password: "Str0ng!Passphrase" });
+    expect(signOutMobileSessions).toHaveBeenCalledWith("recovery-token", {
+      scope: "global",
+      reason: "password_recovery",
+    });
+  });
+
+  it("asks for the authenticator code first on a two-step account", async () => {
+    searchParams = { tokenHash: "hash-1" };
+    getAuthenticatorAssuranceLevel.mockResolvedValue({
+      data: { currentLevel: "aal1", nextLevel: "aal2" },
+      error: null,
+    });
+    await act(async () => {
+      render(<ResetPasswordScreen />);
+    });
+
+    expect(screen.queryByPlaceholderText("New password")).toBeNull();
+    expect(listFactors).toHaveBeenCalled();
+  });
+
+  it("sends a used or expired link back to request a new code", async () => {
+    searchParams = { tokenHash: "used" };
+    verifyOtp.mockResolvedValue({ data: null, error: { message: "Token has expired" } });
+    await act(async () => {
+      render(<ResetPasswordScreen />);
+    });
+
+    expect(pushToast).toHaveBeenCalledWith({
+      message: "That reset link has expired or was already used. Request a new code.",
+      tone: "info",
+    });
+    expect(routerReplace).toHaveBeenCalledWith("/(auth)/forgot-password");
   });
 });

@@ -123,6 +123,8 @@ export interface AccessibleOrganization {
 }
 
 export interface InvitationLookup {
+  /** The invitee's first name, which the phone app greets them by. */
+  firstName: string | null;
   orgName: string | null;
   orgSlug: string | null;
   /** ISO timestamp. Only a live invitation has one; a dead token gets no body fields. */

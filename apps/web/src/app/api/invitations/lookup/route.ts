@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getServiceClient } from "@/lib/supabase-service";
+import { orgDb } from "@/lib/db/org-db";
 import logger from "@/lib/logger";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { retryAfterSeconds } from "@/lib/retry-after";
@@ -43,9 +44,12 @@ export async function GET(req: NextRequest) {
     // Only resolve org metadata for a LIVE invitation (not expired, accepted, or
     // revoked) — otherwise the endpoint leaks org name/slug for any token-shaped
     // value and lets expired tokens still surface org details.
-    const { data, error } = await getServiceClient()
+    const service = getServiceClient();
+    const { data, error } = await service
       .from("invitations")
-      .select("expires_at, organizations!inner(name, slug, archived_at)")
+      .select(
+        "expires_at, org_id, employee_id, first_name, organizations!inner(name, slug, archived_at)",
+      )
       .eq("token", parsed.data.token)
       .gt("expires_at", new Date().toISOString())
       .is("accepted_at", null)
@@ -66,7 +70,20 @@ export async function GET(req: NextRequest) {
       return deadInvitationResponse();
     }
 
+    // The phone greets the invitee by this before they have signed in. The
+    // person's record wins over the name typed into the invitation, since a
+    // manager may have corrected it since.
+    let firstName = cleanFirstName(data?.first_name);
+    if (data?.employee_id && data.org_id) {
+      const { data: employee, error: employeeError } = await orgDb(service, data.org_id)
+        .query("employees", (rows) => rows.select("first_name").eq("id", data.employee_id))
+        .maybeSingle();
+      if (employeeError) throw employeeError;
+      firstName = cleanFirstName(employee?.first_name) ?? firstName;
+    }
+
     return NextResponse.json({
+      firstName,
       orgName:
         typeof organization.name === "string" && organization.name.length > 0
           ? organization.name
@@ -86,4 +103,8 @@ export async function GET(req: NextRequest) {
       { status: 500 },
     );
   }
+}
+
+function cleanFirstName(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
