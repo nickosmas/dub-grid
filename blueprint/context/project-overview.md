@@ -616,10 +616,12 @@ one it names.
   sickness or the loss and never counseling: "You're out today", "You
   were off that week", "No shift on Thursday" (owner, 2026-12-12).
   Call-offs are never cheered, and an unknown name stays neutral. Under
-  the sentence a quiet line names the absence as the organization spells
-  it, with its days ("Off · Oct 26 - 27", "Sick · Called off"), leaving out
-  only a name the sentence above it already says. The day page and a calm week show
-  the season of the day they're about, never today's.
+  the sentence a quiet line always names the absence as the organization
+  spells it, with its days ("Vacation · Dec 14 - 18", "Sick · Called off"),
+  even when the sentence says it too, and time with nothing on it reads
+  "Unscheduled" (owner, 2026-12-13).
+  The day page and a calm week show the season of the day they're about,
+  never today's.
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).

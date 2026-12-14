@@ -59,8 +59,8 @@ describe("buildCalmHome", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
       headlines: expect.arrayContaining(["Today is all yours", "A day just for you"]),
-      line: null,
-      lines: expect.arrayContaining([null, "Off"]),
+      line: "Off",
+      lines: expect.arrayContaining(["Off"]),
       scene: "off",
       accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
@@ -84,7 +84,7 @@ describe("buildCalmHome", () => {
     const off = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
     expect(calm(off.map((date) => absence(date, "Vacation")))).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: "Dec 10 - 13",
+      line: "Vacation · Dec 10 - 13",
     });
     expect(calm(off.map((date) => absence(date, "PTO")))?.headline).toBe(
       "You're off through Sunday",
@@ -92,7 +92,7 @@ describe("buildCalmHome", () => {
   });
 
   it("shows no dates for one day of an absence before another begins", () => {
-    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBeNull();
+    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBe("Vacation");
   });
 
   it("claims no end for an absence that goes past what was read", () => {
@@ -236,7 +236,7 @@ describe("buildCalmHome", () => {
       isUnpublished: true,
     });
     expect(calm([shift("2026-12-21")])).toMatchObject({
-      line: null,
+      line: "Unscheduled",
       next: { when: "Mon, Dec 21, 7:00 AM" },
     });
     expect(calm([shift("2026-12-08")])).toMatchObject({
