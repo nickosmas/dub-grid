@@ -171,9 +171,10 @@ one it names.
 - A name appears on the grid only where something is changing (owner,
   2026-12-14, retiring the Authors tool). A draft someone else made names its
   author at the cell's foot, online or not; the viewer's own drafts carry no
-  name. After a publish, Highlight changes names the publisher or approver,
-  and the banner names the publisher when it covers one publish. The shift
-  panel always tells editors who added and last changed a shift.
+  name. After a publish, the publish brackets and Highlight changes name the
+  publisher or approver, and the banner names the publisher when it covers
+  one publish. The shift panel always tells editors who added and last
+  changed a shift.
 - Change tags read the same on the grid, the hover card and the shift panel
   (owner, 2026-12-08). Seven words: New, Changed, Removed, Picked up,
   Swapped, Given away (gray) and Called off. A tag sits on the shift it
