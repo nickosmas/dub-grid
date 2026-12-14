@@ -200,11 +200,18 @@ const MUL = {
     [158, 166, 216],
   ],
 };
-const setting = (time, seed) => {
+// Evening light warms grass without draining its green: the land's pink cast turns a
+// green toward khaki, which reads as dry ground (owner, 2026-12-14).
+const GREEN = new Set(["leafL", "leaf", "leafD", "pine", "pineD"]);
+const DUSK_GREEN = [222, 214, 214];
+const setting = (time, seed, grass = true) => {
   const m = MUL[time],
     r = rand(seed + 11),
     c = {};
-  for (const k in C) c[k] = m ? mul(C[k], m[LAND.has(k) ? 0 : 1]) : C[k];
+  for (const k in C)
+    c[k] = m
+      ? mul(C[k], grass && time === "evening" && GREEN.has(k) ? DUSK_GREEN : m[LAND.has(k) ? 0 : 1])
+      : C[k];
   if (time === "night") {
     c.snow = mul(C.snow, [112, 132, 196]);
     c.trunk = mul(C.trunk, [100, 105, 170]);
@@ -902,9 +909,11 @@ const YEAR = {
     crown: ["#7DB98A", "#8CC48F", "#6DAE84"],
   },
   fall: {
-    leafL: "#F2E0B4",
-    leaf: "#E6C888",
-    leafD: "#CDA468",
+    // Autumn grass stays green, only duller and warmer; the color is in the trees.
+    // Tan ground reads as a desert (owner, 2026-12-14).
+    leafL: "#D6E4B2",
+    leaf: "#B6D09A",
+    leafD: "#96B784",
     crown: ["#E29A58", "#D8754C", "#E9BF5E"],
   },
   winter: {
@@ -949,7 +958,8 @@ function world(season, time, seed, wet, flipped) {
   ["crownA", "crownB", "crownC"].forEach((k, i) => {
     C[k] = cr[i % cr.length];
   });
-  const x = setting(time, seed);
+  // Winter's ground is snow, which keeps the evening's lilac.
+  const x = setting(time, seed, season !== "winter");
   for (const k in keep) C[k] = keep[k];
   const p = time === "day" ? SUNS.day[season] : SUNS[time];
   const jr = rand(seed + 901),
@@ -1778,7 +1788,10 @@ const TERR = {
           .map((i) =>
             P(
               `M${195 + i * 15} 566L${195 + i * 66 - 20} 860H${195 + i * 66 + 20}L${195 + i * 15 + 4} 566Z`,
-              x.c[k[(i + 6) % k.length]],
+              // Under the moon the rows dim with the land around them.
+              x.night
+                ? mix(x.c[k[(i + 6) % k.length]], x.c.leafL, 0.55)
+                : x.c[k[(i + 6) % k.length]],
             ),
           )
           .join("")
@@ -4944,7 +4957,13 @@ picture = function (type, season, time, v, bare) {
   )
     s += leavesFalling(x);
   const nm = [q.n, u.n].filter(Boolean).join(", with ");
-  return { svg: s, top: x.sk, name: nm[0].toUpperCase() + nm.slice(1), of: list.length };
+  return {
+    svg: s,
+    top: x.sk,
+    name: nm[0].toUpperCase() + nm.slice(1),
+    of: list.length,
+    warm: WARM.has(o.t),
+  };
 };
 TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
@@ -5008,6 +5027,21 @@ for (const j of [
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
+// Geese fly between lakes and fields, never over the desert.
+SUBJ.geese.on = [
+  "grass",
+  "woods",
+  "town",
+  "fresh",
+  "falls",
+  "sea",
+  "sand",
+  "rows",
+  "sky",
+  "slope",
+  "bridge",
+  "roof",
+];
 // ---- the weather suits the place
 const WARM = new Set(["desert", "dunes", "beach", "palms", "shells"]);
 const weatherAt = (t, wet) => {

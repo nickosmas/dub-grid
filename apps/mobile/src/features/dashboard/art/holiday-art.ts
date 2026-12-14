@@ -1334,7 +1334,9 @@ const newYearBanner = (y: number, banner: string, ink: string) => {
     at(276, y - 1, 1, jet("#5A6478"))
   );
 };
-const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
+// Things that fly by day stay out of the night sky, and snow never falls on a warm
+// place (owner, 2026-12-14: nature makes sense).
+const CALM_ART: Record<HolidayId, (night: boolean, warm: boolean) => string> = {
   new_years_day: (night) =>
     night
       ? firework(96, 396, 38, "#FFC24A", "#FFF6E0") +
@@ -1357,9 +1359,11 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       ["#D8305E", "#F06A96"],
       INK,
     ),
-  st_patricks_day: () =>
-    kite(110, 384, 1.25, "#2FA35E", "#FFFFFF", INK) +
-    kite(300, 404, 0.9, "#F2C14A", "#1F8A4C", INK),
+  st_patricks_day: (night) =>
+    night
+      ? ""
+      : kite(110, 384, 1.25, "#2FA35E", "#FFFFFF", INK) +
+        kite(300, 404, 0.9, "#F2C14A", "#1F8A4C", INK),
   spring: () =>
     (
       [
@@ -1376,28 +1380,32 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
           `<ellipse cx="${x}" cy="${y}" rx="5.4" ry="8.4" transform="rotate(${r} ${x} ${y})" fill="#F7A8C8" stroke="#A8406E" stroke-width="1.2"/>`,
       )
       .join(""),
-  easter: () =>
-    (
-      [
-        [72, 400, 1, "#F2B828"],
-        [104, 380, 0.9, "#E8709E"],
-        [92, 432, 0.8, "#5AB4E0"],
-        [318, 392, 0.95, "#9C7AD8"],
-        [346, 418, 0.8, "#6CBE58"],
-      ] as const
-    )
-      .map(([x, y, sc, f]) => at(x, y, sc, balloon(f, INK)))
-      .join(""),
-  summer: () =>
-    (
-      [
-        [96, 400, 1, "#F2A23A"],
-        [300, 384, 0.8, "#4F86D9"],
-        [222, 440, 0.65, "#E2416E"],
-      ] as const
-    )
-      .map(([x, y, s, f]) => at(x, y, s, butterfly(f, INK)))
-      .join(""),
+  easter: (night) =>
+    night
+      ? ""
+      : (
+          [
+            [72, 400, 1, "#F2B828"],
+            [104, 380, 0.9, "#E8709E"],
+            [92, 432, 0.8, "#5AB4E0"],
+            [318, 392, 0.95, "#9C7AD8"],
+            [346, 418, 0.8, "#6CBE58"],
+          ] as const
+        )
+          .map(([x, y, sc, f]) => at(x, y, sc, balloon(f, INK)))
+          .join(""),
+  summer: (night) =>
+    night
+      ? ""
+      : (
+          [
+            [96, 400, 1, "#F2A23A"],
+            [300, 384, 0.8, "#4F86D9"],
+            [222, 440, 0.65, "#E2416E"],
+          ] as const
+        )
+          .map(([x, y, s, f]) => at(x, y, s, butterfly(f, INK)))
+          .join(""),
   independence_day: (night) => {
     if (night) {
       return (
@@ -1418,10 +1426,12 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       })
       .join("");
   },
-  labor_day: () =>
-    at(96, 398, 1.15, hotAirBalloon(["#C8323A", PALE], "#7A5236")) +
-    at(292, 380, 0.8, hotAirBalloon(["#2A4A9A", PALE], "#7A5236")) +
-    at(356, 432, 0.5, hotAirBalloon(["#E9A93A", "#C8323A"], "#7A5236")),
+  labor_day: (night) =>
+    night
+      ? ""
+      : at(96, 398, 1.15, hotAirBalloon(["#C8323A", PALE], "#7A5236")) +
+        at(292, 380, 0.8, hotAirBalloon(["#2A4A9A", PALE], "#7A5236")) +
+        at(356, 432, 0.5, hotAirBalloon(["#E9A93A", "#C8323A"], "#7A5236")),
   fall: () =>
     (
       [
@@ -1491,19 +1501,21 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
         .join("")
     );
   },
-  winter: () =>
-    (
-      [
-        [80, 384, 0.7],
-        [170, 420, 0.5],
-        [256, 396, 0.8],
-        [330, 440, 0.55],
-        [120, 454, 0.45],
-      ] as const
-    )
-      .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
-      .join(""),
-  christmas_eve: (night) =>
+  winter: (_night, warm) =>
+    warm
+      ? ""
+      : (
+          [
+            [80, 384, 0.7],
+            [170, 420, 0.5],
+            [256, 396, 0.8],
+            [330, 440, 0.55],
+            [120, 454, 0.45],
+          ] as const
+        )
+          .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
+          .join(""),
+  christmas_eve: (night, warm) =>
     night
       ? at(112, 400, 1, sleigh("#1E2A4A", "#E8303A"), -8) +
         star5(226, 352, 8, "#F2C14A", "#6A4A0A") +
@@ -1511,27 +1523,31 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       : glow(200, 398, 46, "#FFE9A8", 0.4) +
         `<path class="glow" d="M200 344L205 393L254 398L205 403L200 452L195 403L146 398L195 393Z" fill="#F2C14A" opacity="0.6"/>` +
         star5(200, 398, 22, "#F2C14A", "#6A4A0A") +
-        (
-          [
-            [60, 372, 0.3],
-            [118, 440, 0.24],
-            [300, 376, 0.3],
-            [352, 444, 0.26],
-            [260, 456, 0.2],
-          ] as const
+        (warm
+          ? []
+          : ([
+              [60, 372, 0.3],
+              [118, 440, 0.24],
+              [300, 376, 0.3],
+              [352, 444, 0.26],
+              [260, 456, 0.2],
+            ] as const)
         )
           .map(([x, y, sc]) => at(x, y, sc, snowflake("#FFFFFF", "#4A6A8A")))
           .join(""),
-  christmas: () =>
-    at(110, 392, 1.2, cardinal("#C8202E", "#2A0A10"), -6) +
-    at(176, 420, 0.9, cardinal("#C8202E", "#2A0A10"), 4) +
-    (
-      [
-        [300, 382, 0.6],
-        [350, 438, 0.42],
-        [252, 450, 0.34],
-        [44, 446, 0.4],
-      ] as const
+  christmas: (night, warm) =>
+    (night
+      ? ""
+      : at(110, 392, 1.2, cardinal("#C8202E", "#2A0A10"), -6) +
+        at(176, 420, 0.9, cardinal("#C8202E", "#2A0A10"), 4)) +
+    (warm
+      ? []
+      : ([
+          [300, 382, 0.6],
+          [350, 438, 0.42],
+          [252, 450, 0.34],
+          [44, 446, 0.4],
+        ] as const)
     )
       .map(([x, y, sc]) => at(x, y, sc, snowflake("#FFFFFF", "#4A6A8A")))
       .join(""),
@@ -1582,8 +1598,11 @@ export function homeHolidayArt(art: HolidayArt, night = false, pick = 0): string
   return inner ? frame(inner) : null;
 }
 
-/** A holiday's touch on the calm picture's open sky; null where it has none. */
-export function calmHolidayArt(holiday: HolidayId, night = false): string | null {
-  const inner = CALM_ART[holiday](night);
+/**
+ * A holiday's touch on the calm picture's open sky; null where it has none.
+ * `warm` is a picture of a warm place, where no snow falls.
+ */
+export function calmHolidayArt(holiday: HolidayId, night = false, warm = false): string | null {
+  const inner = CALM_ART[holiday](night, warm);
   return inner ? frame(edgedForAnySky(inner)) : null;
 }

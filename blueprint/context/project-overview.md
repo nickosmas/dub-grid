@@ -607,7 +607,12 @@ one it names.
   day that isn't a happy one. An absence keeps its real name after its type is
   archived. The picture is a place that suits the kind of day, in the season
   and at the hour where the organization is, from its time zone (never snow
-  in summer); the app never asks for a location. Each time Home opens it
+  in summer); the app never asks for a location. Its nature makes sense
+  (owner, 2026-12-14): grazing animals stand on grass, or snow in winter;
+  grass stays green from spring to fall at every hour of daylight; sand only
+  at a beach, the dunes or a desert meant to be one; things live, bloom and
+  fly in their own season and hour, the holiday touches too, and no snow
+  falls on a warm place (`nature.test.ts`). Each time Home opens it
   deals the next place, never on a timer, and the words take a dark or light
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself

@@ -11,6 +11,8 @@ export type DrawnPicture = {
   name: string;
   /** How many pictures this kind of day deals at this season and hour. */
   of: number;
+  /** A warm place (the desert, a beach, palms), where no snow falls. */
+  warm?: boolean;
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };

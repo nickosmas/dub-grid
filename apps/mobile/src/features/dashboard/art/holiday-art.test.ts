@@ -200,4 +200,24 @@ describe("the calm page's holiday touches", () => {
       expect(calmHolidayArt(id, true), id).toContain("data-firework");
     }
   });
+
+  it("keeps things that fly by day out of the night sky", () => {
+    // Kites, hot-air and party balloons, and butterflies are by day only.
+    for (const id of ["st_patricks_day", "easter", "summer", "labor_day"] as const) {
+      expect(calmHolidayArt(id), id).not.toBeNull();
+      expect(calmHolidayArt(id, true), id).toBeNull();
+    }
+    // Cardinals roost at night; the snow keeps falling.
+    expect(calmHolidayArt("christmas")).toContain("#C8202E");
+    expect(calmHolidayArt("christmas", true)).not.toContain("#C8202E");
+    expect(calmHolidayArt("christmas", true)).toContain("#4A6A8A");
+  });
+
+  it("lets no snow fall over a warm place", () => {
+    for (const id of ["winter", "christmas", "christmas_eve"] as const) {
+      expect(calmHolidayArt(id), id).toContain("#4A6A8A");
+      expect(calmHolidayArt(id, false, true) ?? "", id).not.toContain("#4A6A8A");
+    }
+    expect(calmHolidayArt("christmas", false, true)).toContain("#C8202E");
+  });
 });
