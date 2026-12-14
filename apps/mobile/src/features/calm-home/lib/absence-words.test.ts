@@ -224,6 +224,25 @@ describe("absenceDetail", () => {
     ).toBe("Dec 14 - 18");
   });
 
+  it("names a day off unless the sentence says a day off, since every absence is off", () => {
+    const off = (sentence: string) =>
+      absenceDetail({
+        names: [{ name: "Off", dates: "Nov 29 - Dec 1" }],
+        sentences: [sentence],
+        calledOff: false,
+      });
+    expect(off("You had that week off")).toBe("Off · Nov 29 - Dec 1");
+    expect(off("Enjoy your days off!")).toBe("Nov 29 - Dec 1");
+    expect(off("Enjoy your day off!")).toBe("Nov 29 - Dec 1");
+    expect(
+      absenceDetail({
+        names: [{ name: "Ill", dates: null }],
+        sentences: ["You will be out"],
+        calledOff: false,
+      }),
+    ).toBe("Ill");
+  });
+
   it("says a call-off, and nothing at all when there's nothing to add", () => {
     expect(
       absenceDetail({

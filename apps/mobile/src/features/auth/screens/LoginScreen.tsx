@@ -82,14 +82,20 @@ export default function LoginScreen() {
   const postLoginDestination = resolvePostLoginDestination(next);
   const isConsentDecisionPending = useIsConsentDecisionPending();
   const recheckConsentDecision = useRecheckConsentDecision();
+  const orgInputRef = useRef<TextInput>(null);
+  const emailInputRef = useRef<TextInput>(null);
   const passwordInputRef = useRef<TextInput>(null);
   const mfaInputRef = useRef<TextInput>(null);
-  // One bar serves every stage's field: the keyboard covers the stage's submit
-  // button here, so each field gets a visible way out even when its own return
-  // key could also dismiss it.
-  const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory({
-    always: true,
-  });
+  // The keyboard covers each stage's submit button, so every field gets a Done
+  // bar even when its own return key could also dismiss it. A bar looks for its
+  // field once, when it reaches the screen, and a field already focused by then
+  // never shows it. So each field has its own bar, rendered after it, and the
+  // stage focuses its first field a frame after mounting rather than through
+  // autoFocus, once the bar is attached.
+  const orgDone = useKeyboardDoneAccessory({ always: true });
+  const emailDone = useKeyboardDoneAccessory({ always: true });
+  const passwordDone = useKeyboardDoneAccessory({ always: true });
+  const codeDone = useKeyboardDoneAccessory({ always: true });
   const [orgSlug, setOrgSlug] = useState("");
   const [orgName, setOrgName] = useState<string | null>(null);
   // True only while a remembered organization's name is still being fetched,
@@ -103,6 +109,21 @@ export default function LoginScreen() {
   // Until the remembered organization is read from the device, the stage stays
   // blank: showing the organization step first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
+  // Each stage opens with its first field focused, a frame after it mounts so
+  // the field's Done bar is attached first. The stage mounts only once the
+  // privacy choice is settled, so the keyboard never rises under the consent
+  // sheet.
+  useEffect(() => {
+    if (checkingRememberedOrg) return;
+    const field =
+      stage === "organization"
+        ? orgInputRef
+        : stage === "credentials"
+          ? emailInputRef
+          : mfaInputRef;
+    const frame = requestAnimationFrame(() => field.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [stage, checkingRememberedOrg]);
   const rememberedOrgLookupRef = useRef(0);
   const [slowRememberedOrg, setSlowRememberedOrg] = useState(false);
   const [email, setEmail] = useState("");
@@ -359,7 +380,6 @@ export default function LoginScreen() {
         setMfaCode("");
         setPassword("");
         setStage("mfa");
-        setTimeout(() => mfaInputRef.current?.focus(), 0);
         return;
       }
 
@@ -545,12 +565,11 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthShell
-      footer={keyboardDoneAccessory}
-      onBrandLongPress={isDevBuild ? () => void handleDevResetFirstRun() : undefined}
-    >
+    <AuthShell onBrandLongPress={isDevBuild ? () => void handleDevResetFirstRun() : undefined}>
+      {/* Keyed so each stage mounts fresh: the stages share a shape, and a reused
+          Done bar never attaches to the next stage's field. */}
       {checkingRememberedOrg ? (
-        <View style={styles.stage}>
+        <View key="checking" style={styles.stage}>
           {slowRememberedOrg ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -562,7 +581,7 @@ export default function LoginScreen() {
           ) : null}
         </View>
       ) : stage === "organization" ? (
-        <View style={styles.stage}>
+        <View key="organization" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
               Sign in
@@ -579,13 +598,10 @@ export default function LoginScreen() {
               // Not a credential: without this iOS offers saved passwords here.
               autoComplete="off"
               autoCorrect={false}
-              // The stage mounts only once the privacy choice is settled (see the
-              // remembered-organization effect), so the keyboard never rises
-              // under the consent sheet.
-              autoFocus
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={orgDone.inputAccessoryViewID}
               placeholder="yourorg"
+              ref={orgInputRef}
               returnKeyType="go"
               value={orgSlug}
               onChangeText={(value) => {
@@ -594,6 +610,7 @@ export default function LoginScreen() {
               }}
               onSubmitEditing={() => handleOrganizationContinue()}
             />
+            {orgDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
             {showOrgHelp ? (
@@ -645,7 +662,7 @@ export default function LoginScreen() {
           </View>
         </View>
       ) : stage === "credentials" ? (
-        <View style={styles.stage}>
+        <View key="credentials" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
               {credentialsTitle}
@@ -661,19 +678,20 @@ export default function LoginScreen() {
               // The account name a saved password is filed under (iOS
               // `username`, Android's username hint), so both offer it.
               autoComplete="username"
-              autoFocus
               autoCapitalize="none"
               autoCorrect={false}
               blurOnSubmit={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={emailDone.inputAccessoryViewID}
               keyboardType="email-address"
               placeholder="Email"
+              ref={emailInputRef}
               returnKeyType="next"
               value={email}
               onChangeText={setEmail}
               onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
+            {emailDone.keyboardDoneAccessory}
 
             <AuthField
               accessibilityLabel="Password"
@@ -681,7 +699,7 @@ export default function LoginScreen() {
               autoComplete="current-password"
               autoCorrect={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={passwordDone.inputAccessoryViewID}
               placeholder="Password"
               ref={passwordInputRef}
               returnKeyType="done"
@@ -701,6 +719,7 @@ export default function LoginScreen() {
               onChangeText={setPassword}
               onSubmitEditing={() => handleLogin()}
             />
+            {passwordDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
           </View>
@@ -743,7 +762,7 @@ export default function LoginScreen() {
           </View>
         </View>
       ) : (
-        <View style={styles.stage}>
+        <View key="mfa" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
               Two-factor authentication
@@ -756,9 +775,8 @@ export default function LoginScreen() {
           <View style={styles.fields}>
             <CodeBoxes
               accessibilityLabel="Verification code"
-              autoFocus
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={codeDone.inputAccessoryViewID}
               ref={mfaInputRef}
               value={mfaCode}
               onChangeCode={(code) => {
@@ -769,6 +787,7 @@ export default function LoginScreen() {
                 if (code.length === CODE_LENGTH) void handleMfaVerify(code);
               }}
             />
+            {codeDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
           </View>
