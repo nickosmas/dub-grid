@@ -1,62 +1,30 @@
-import {
-  capitalizeFirst,
-  pluralLabelNoun,
-  singularLabelNoun,
-  DEFAULT_ORGANIZATION_LABELS,
-} from "@dubgrid/domain";
-import { useMemo, useState } from "react";
+import { Stack } from "expo-router";
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
 import { EmptyStateCard } from "../../../src/shared/components/EmptyStateCard";
-import {
-  FilterSheet,
-  SelectionRow,
-  SelectionSection,
-} from "../../../src/shared/components/FilterSheet";
-import { StaffHoursRow } from "../../../src/features/dashboard/components/StaffHoursCard";
+import { TeamHoursList } from "../../../src/features/dashboard/components/TeamCards";
 import { DashboardListSkeleton } from "../../../src/features/dashboard/components/DashboardSkeleton";
-import { DashboardRowList } from "../../../src/features/dashboard/components/DashboardRowList";
 import { DashboardListSection } from "../../../src/features/dashboard/components/DashboardListSection";
-import { HeaderFilterAction } from "../../../src/shared/navigation/HeaderFilterAction";
 import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks/useExpandedDashboardQuery";
+import { WEEK_HOURS_LIMIT, titleForWeek } from "../../../src/features/dashboard/lib/team-week";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
 
-type SortMode = "overtime" | "alphabetical";
-const UNASSIGNED_LABEL = "Unassigned";
-
+/** Everyone's hours in the week, busiest first, against the 40-hour mark. */
 export default function StaffHoursExpandedScreen() {
-  const { dashboardQuery, bootstrapQuery } = useExpandedDashboardQuery();
-  const focusAreaLabel =
-    bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea;
-  // Drilling in from Home used to lose pull-to-refresh entirely: these routes
-  // share Home's cached query, so the only way to refresh was to back out.
+  const { dashboardQuery, bootstrapQuery, heading } = useExpandedDashboardQuery();
   const manualRefresh = useManualRefresh(() => dashboardQuery.refetch());
-  const [sortMode, setSortMode] = useState<SortMode>("overtime");
-  const [focusAreaFilter, setFocusAreaFilter] = useState<string>("all");
-  const [isFilterVisible, setIsFilterVisible] = useState(false);
-
-  const entries = dashboardQuery.data?.staffHours ?? [];
-  const orgFocusAreas = bootstrapQuery.data?.focusAreas;
-  const focusAreaNames = useMemo(() => {
-    const shown = new Set(entries.map((entry) => entry.focusAreaName ?? UNASSIGNED_LABEL));
-    // Settings order first, then any name the organization's list doesn't hold.
-    const inOrder = (orgFocusAreas ?? [])
-      .map((area) => area.name)
-      .filter((name) => shown.has(name));
-    return [...new Set([...inOrder, ...shown])];
-  }, [entries, orgFocusAreas]);
   const contentState = useMobileContentState({
     hasData: dashboardQuery.data !== undefined,
     isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading,
     error: dashboardQuery.error ?? bootstrapQuery.error,
   });
+  const title = <Stack.Screen options={{ title: titleForWeek("Hours", heading.title) }} />;
 
   if (contentState.kind === "loading") {
     return (
-      // A skeleton stands in for content; it must not scroll, and there is
-      // nothing to pull-to-refresh while the thing is still loading.
       <Screen bottomPaddingMode="tabbed" scrollEnabled={false}>
+        {title}
         {contentState.showSkeleton ? <DashboardListSkeleton variant="figure" /> : null}
       </Screen>
     );
@@ -65,11 +33,12 @@ export default function StaffHoursExpandedScreen() {
   if (contentState.kind === "error") {
     return (
       <Screen bottomPaddingMode="tabbed">
+        {title}
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
           fillScreen
-          title="Couldn't load overtime watch"
+          title="Couldn't load hours"
           variant="centered"
           onAction={() => {
             void dashboardQuery.refetch();
@@ -83,16 +52,7 @@ export default function StaffHoursExpandedScreen() {
     return null;
   }
 
-  const filtered = entries.filter(
-    (entry) =>
-      focusAreaFilter === "all" || (entry.focusAreaName ?? UNASSIGNED_LABEL) === focusAreaFilter,
-  );
-  const sorted =
-    sortMode === "alphabetical"
-      ? [...filtered].sort((a, b) => a.employeeName.localeCompare(b.employeeName))
-      : [...filtered].sort((a, b) => b.overtimeHours - a.overtimeHours);
-  const activeFilterCount =
-    (sortMode === "alphabetical" ? 1 : 0) + (focusAreaFilter !== "all" ? 1 : 0);
+  const rows = dashboardQuery.data.teamHours.filter((entry) => entry.totalHours > 0);
 
   return (
     <Screen
@@ -100,67 +60,18 @@ export default function StaffHoursExpandedScreen() {
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
-      <FilterSheet
-        clearDisabled={activeFilterCount === 0}
-        title="Filter overtime watch"
-        onClearAll={() => {
-          setSortMode("overtime");
-          setFocusAreaFilter("all");
-        }}
-        onDismiss={() => setIsFilterVisible(false)}
-        onDone={() => setIsFilterVisible(false)}
-        visible={isFilterVisible}
-      >
-        <SelectionSection label="Sort by">
-          <SelectionRow
-            label="Most overtime"
-            onPress={() => setSortMode("overtime")}
-            selected={sortMode === "overtime"}
-          />
-          <SelectionRow
-            label="Alphabetical"
-            onPress={() => setSortMode("alphabetical")}
-            selected={sortMode === "alphabetical"}
-          />
-        </SelectionSection>
-
-        <SelectionSection label={capitalizeFirst(singularLabelNoun(focusAreaLabel))}>
-          <SelectionRow
-            label={`All ${pluralLabelNoun(focusAreaLabel)}`}
-            onPress={() => setFocusAreaFilter("all")}
-            selected={focusAreaFilter === "all"}
-          />
-          {focusAreaNames.map((name) => (
-            <SelectionRow
-              key={name}
-              label={name}
-              onPress={() => setFocusAreaFilter(name)}
-              selected={focusAreaFilter === name}
-            />
-          ))}
-        </SelectionSection>
-      </FilterSheet>
-
-      <HeaderFilterAction
-        accessibilityLabel="Filter overtime watch"
-        activeCount={activeFilterCount}
-        onPress={() => setIsFilterVisible(true)}
-      />
-
-      {sorted.length === 0 ? (
+      {title}
+      {rows.length === 0 ? (
         <EmptyStateCard
+          body="Hours show here once someone is scheduled this week."
           scene="hours-clear"
-          title={`No one is over ${dashboardQuery.data.overtimeThresholdHours}h this period`}
+          title="Nobody scheduled"
         />
       ) : (
         <DashboardListSection
-          caption={`${sorted.length} ${sorted.length === 1 ? "person" : "people"}`}
+          caption={`${heading.dates} · the line marks ${WEEK_HOURS_LIMIT} hours`}
         >
-          <DashboardRowList
-            items={sorted}
-            keyExtractor={(entry) => entry.employeeId}
-            renderItem={(entry) => <StaffHoursRow entry={entry} />}
-          />
+          <TeamHoursList rows={rows} />
         </DashboardListSection>
       )}
     </Screen>

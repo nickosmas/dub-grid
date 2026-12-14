@@ -25,13 +25,13 @@ import {
  * screen behind the card renders the same rows.
  */
 type DashboardRowVariant =
-  /** ActionQueueCard: two stacked lines, a chevron. */
+  /** A Needs you row: two stacked lines, a chevron. */
   | "text"
-  /** CoverageSectionRow: label row above a 6pt progress track. */
+  /** A coverage row: label row above a 6pt progress track. */
   | "meter"
-  /** StaffHoursCard: two lines, a figure with its label, a chevron. */
+  /** An hours row: two lines, a figure with its label. */
   | "figure"
-  /** ActivityFeedCard: a typed line over a description, nothing at the end. */
+  /** A list row: a typed line over a description, nothing at the end. */
   | "feed";
 
 function DashboardRow({ variant }: { variant: DashboardRowVariant }) {

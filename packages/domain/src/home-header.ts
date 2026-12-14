@@ -29,7 +29,11 @@ export function formatHomeWeekCaption(shiftCount: number, dates: string): string
   return `${shiftCount} ${shiftCount === 1 ? "shift" : "shifts"} · ${dates}`;
 }
 
-/** The line under coverage: "3 open gaps · Nov 29 - Dec 5". */
-export function formatHomeCoverageCaption(openGaps: number, dates: string): string {
-  return `${openGaps} ${openGaps === 1 ? "open gap" : "open gaps"} · ${dates}`;
+/**
+ * The line under coverage, in the people the week still needs: "4 staff
+ * needed · Dec 13 - 19", or "Every shift staffed · Dec 13 - 19".
+ */
+export function formatHomeCoverageCaption(staffNeeded: number, dates: string): string {
+  if (staffNeeded <= 0) return `Every shift staffed · ${dates}`;
+  return `${staffNeeded} staff needed · ${dates}`;
 }

@@ -661,7 +661,6 @@
         "web:/dashboard",
         "mobile:layout:/(tabs)/home:all",
         "mobile:screen:/(tabs)/home:all",
-        "mobile:screen:/(tabs)/home/activity:all",
         "mobile:screen:/(tabs)/home/coverage:all",
         "mobile:screen:/(tabs)/home/day:all",
         "mobile:screen:/(tabs)/home/open-shifts:all",
@@ -713,7 +712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8909f3e13984f1112661da87751209f03c286e0585a629aa5ae3de0674f68d7d"
+      "evidenceFingerprint": "sha256:d8d40e99407237a5af0a0fc39253a1688e08326bf0c6766c6e08c50993250420"
     },
     {
       "id": "roster",

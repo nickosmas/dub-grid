@@ -528,6 +528,72 @@ export function computeStaffHoursForPeriod(
   return results.sort((a, b) => b.overtimeHours - a.overtimeHours);
 }
 
+/** Each person's worked hours and days in the range, busiest first. */
+export function computeTeamHoursForRange(
+  scheduleRows: DashboardScheduleCellRow[],
+  shiftCategoriesById: Map<number, DashboardShiftCategoryRow>,
+  range: MobileScheduleRange,
+  assignmentById = new Map<number, DashboardAssignmentRow>(),
+  assignmentIdByPair = new Map<string, number>(),
+  timeZone: string | null = null,
+): MobileDashboardResponse["teamHours"] {
+  const normalizedShiftCategoriesById = new Map(
+    Array.from(shiftCategoriesById, ([id, category]) => [
+      id,
+      normalizeShiftCategoryHours(category),
+    ]),
+  );
+  const byEmployee = new Map<string, { name: string; hours: number; days: Set<string> }>();
+  for (const row of scheduleRows) {
+    if (row.state.kind !== "worked") continue;
+    if (row.date < range.startDate || row.date > range.endDate) continue;
+    const hours = scheduleStateHours(
+      row.state,
+      { assignmentById, assignmentIdByPair, shiftCategoriesById: normalizedShiftCategoriesById },
+      { date: row.date, timeZone },
+    );
+    const entry = byEmployee.get(row.emp_id) ?? {
+      name: `${row.employees.first_name} ${row.employees.last_name}`.trim(),
+      hours: 0,
+      days: new Set<string>(),
+    };
+    entry.hours += Math.max(0, hours);
+    entry.days.add(row.date);
+    byEmployee.set(row.emp_id, entry);
+  }
+  return Array.from(byEmployee, ([employeeId, { name, hours, days }]) => ({
+    employeeId,
+    employeeName: name,
+    totalHours: Math.round(hours * 10) / 10,
+    daysWorked: days.size,
+  })).sort(
+    (a, b) =>
+      b.totalHours - a.totalHours ||
+      b.daysWorked - a.daysWorked ||
+      a.employeeName.localeCompare(b.employeeName),
+  );
+}
+
+/** The latest publish that touched the range, naming its publisher only where allowed. */
+export function findLastPublished(
+  publishHistoryRows: DashboardPublishHistoryRow[],
+  nameByProfileId: Map<string, string>,
+  showPublisher: boolean,
+): MobileDashboardResponse["lastPublished"] {
+  const latest = publishHistoryRows.reduce<DashboardPublishHistoryRow | null>(
+    (best, row) => (best == null || row.published_at > best.published_at ? row : best),
+    null,
+  );
+  if (!latest) return null;
+  return {
+    publishedAt: latest.published_at,
+    publisherName:
+      showPublisher && latest.published_by
+        ? (nameByProfileId.get(latest.published_by) ?? null)
+        : null,
+  };
+}
+
 /** The dashboard's recent activity, built by the same rules as web's (buildDashboardActivity). */
 export function buildActivityFeed(
   publishHistoryRows: DashboardPublishHistoryRow[],
@@ -762,6 +828,15 @@ export async function loadMobileDashboardPayload(
       OVERTIME_THRESHOLD_HOURS,
       auth.currentOrg.timezone ?? null,
     ),
+    teamHours: computeTeamHoursForRange(
+      scheduleRows,
+      shiftCategoriesById,
+      range,
+      assignmentById,
+      assignmentIdByPair,
+      auth.currentOrg.timezone ?? null,
+    ),
+    lastPublished: findLastPublished(publishHistoryRows, nameByProfileId, showPublisher),
     actionQueue: pendingApprovalRequests,
   };
 }

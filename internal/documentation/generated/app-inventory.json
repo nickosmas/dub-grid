@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:32a2c656fb32be25636d658fd319572ad57aba5f750eba733b2e803e8b536078",
+  "sourceDigest": "sha256:c1da83abbedb612b3e26bf3cffa22183ba76d578373701c3c218c2249e39da49",
   "webRoutes": [
     {
       "id": "web:/",
@@ -423,17 +423,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(auth)/reset-password.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/home/activity:all",
-      "routerPath": "/(tabs)/home/activity",
-      "urlPattern": "/home/activity",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/home/activity.tsx"
       }
     },
     {
