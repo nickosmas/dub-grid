@@ -97,8 +97,12 @@ describe("mobile typography contract", () => {
       "utf8",
     );
 
-    expect(loginSource).toMatch(/accessibilityLabel="Email"[\s\S]*?autoFocus/);
-    expect(loginSource).not.toContain("emailInputRef.current?.focus()");
+    // Each stage mounts fresh and focuses a frame later, never in the tick that
+    // changes the stage, and never through autoFocus, which hides its Done bar.
+    expect(loginSource).toMatch(/key="credentials"/);
+    expect(loginSource).toMatch(/requestAnimationFrame\(\(\) => field\.current\?\.focus\(\)\)/);
+    expect(loginSource).not.toMatch(/setStage\([^)]*\);\s*[^;]*\.focus\(\)/);
+    expect(loginSource).not.toMatch(/^\s*autoFocus\b/m);
   });
 
   it("keeps direct product families behind shared Inter aliases", () => {
