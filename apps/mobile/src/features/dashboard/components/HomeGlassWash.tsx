@@ -4,6 +4,7 @@ import { SvgXml } from "react-native-svg";
 import type { HolidayArt, HolidayLook } from "@dubgrid/domain";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { homeWash } from "../../../shared/theme/home-wash";
+import { moonAge } from "../../calm-home/art/moon";
 import { homeHolidayArt } from "../art/holiday-art";
 
 // The motifs are drawn for a phone's top; an open iPhone Duo's wash spans
@@ -34,7 +35,9 @@ export function HomeGlassWash({
   const wash = homeWash(look, useIsDarkMode());
   const { width } = useWindowDimensions();
   if (height <= 0) return null;
-  const drawing = art && width <= ART_MAX_WIDTH ? homeHolidayArt(art, night, pick) : null;
+  // Tonight's moon: a drawing's moon is drawn in its real phase.
+  const drawing =
+    art && width <= ART_MAX_WIDTH ? homeHolidayArt(art, night, pick, moonAge(new Date())) : null;
 
   return (
     <View

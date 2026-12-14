@@ -18,7 +18,7 @@ const MOTION = / (?:class|style)="[^"]*"/g;
 /**
  * The `deal`-th picture for a kind of day, at this season and hour. `bare`
  * leaves out what is going on in it (a plane, a walk), for a holiday's own
- * touch to fill the sky instead.
+ * touch to fill the sky instead. `moonAge` puts that night's moon in the sky.
  */
 export function calmPicture(
   scene: CalmScene,
@@ -26,8 +26,9 @@ export function calmPicture(
   time: PictureTime,
   deal: number,
   bare = false,
+  moonAge?: number,
 ): CalmPicture {
-  const drawn = picture(scene, season, time, Math.max(0, Math.floor(deal)), bare);
+  const drawn = picture(scene, season, time, Math.max(0, Math.floor(deal)), bare, moonAge);
   return {
     markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}">${drawn.svg.replace(MOTION, "")}</svg>`,
     top: drawn.top,
