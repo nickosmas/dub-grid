@@ -184,6 +184,17 @@ one it names.
   under each changed shift, replacing the day's "Was". Before and After uses
   the same words and colors (New in green, Removed in red). Design:
   "Schedule change tags" canvas.
+- A chip names a change only where something was published to compare with
+  (owner, 2026-12-13). A draft on a day no publish has covered keeps its
+  green dashed outline but carries no New, on the grid, the hover card and
+  an Away bar; the draft banner counts published days only and otherwise
+  reads "Not published yet", naming the days staff can't see. When the days
+  on screen differ in publish state, a thin bracket over each run of days
+  (not each week), on the section label's line, says Published, Not
+  published yet or, with Highlight changes, First published and the date;
+  it fades where its days carry on past the view and shows only its icon
+  when too narrow. A first publication is still never marked. Design:
+  "Change badges from the ground up" canvas.
 
 ### Staffing and Auto-build (items 47, 48, 49, 58)
 
