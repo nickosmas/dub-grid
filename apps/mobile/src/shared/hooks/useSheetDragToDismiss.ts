@@ -10,6 +10,7 @@ import {
 import { type LayoutChangeEvent } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   runOnJS,
@@ -19,6 +20,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { mobileEasingCurve } from "../theme/tokens";
 
 // Every bottom sheet in the app draws a grabber, so it has to actually drag:
 // the sheet follows the finger downward and either snaps back or closes on
@@ -37,9 +39,14 @@ const DRAG_FAIL_DISTANCE = 12;
 /** Drag past this, or flick faster than the velocity below (px/s), and it closes. */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 800;
-const OPEN_TIMING = { duration: 260 } as const;
-const SETTLE_TIMING = { duration: 180 } as const;
-const DISMISS_TIMING = { duration: 180 } as const;
+// Arriving and settling decelerate into place, leaving accelerates away, as
+// UIKit's sheets do. Unset, Reanimated eases in and out, which starts each
+// movement slowly and reads as a lag after the tap.
+const ARRIVE = Easing.bezier(...mobileEasingCurve("standard"));
+const LEAVE = Easing.bezier(...mobileEasingCurve("standardAccelerate"));
+const OPEN_TIMING = { duration: 260, easing: ARRIVE } as const;
+const SETTLE_TIMING = { duration: 180, easing: ARRIVE } as const;
+const DISMISS_TIMING = { duration: 180, easing: LEAVE } as const;
 
 /**
  * How far the sheet will ever travel in a direction it cannot actually go. The

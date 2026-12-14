@@ -119,18 +119,21 @@ export function deepenMarkup(
     markup,
   );
   const deckBy = dark.sky[0] + ((dark.sky[1] - dark.sky[0]) * DECK_AT) / SKY_STOPS[1];
-  // No figure is drawn in a deck's colors, so every match is the deck.
+  // No figure is drawn in a deck's colors, so every match is the deck, filled or fading.
   return Object.values(WET_DECK)
     .flat()
-    .reduce(
-      (drawn, color) =>
-        drawn.split(`fill="${color}"`).join(`fill="${mixHex(color, dark.deep, deckBy)}"`),
-      sky,
-    );
+    .reduce((drawn, color) => {
+      const deep = mixHex(color, dark.deep, deckBy);
+      return drawn
+        .split(`fill="${color}"`)
+        .join(`fill="${deep}"`)
+        .split(`stop-color="${color}"`)
+        .join(`stop-color="${deep}"`);
+    }, sky);
 }
 
 /** Where a sky's colors change, from the top down; the words never go past two fifths. */
-const SKY_STOPS = [0, 0.45, 0.72] as const;
+export const SKY_STOPS = [0, 0.45, 0.72] as const;
 export const WORDS_END = 0.4;
 
 /**
@@ -200,6 +203,16 @@ export function pictureInk(top: readonly string[] | string, dark: CalmDark | nul
 }
 
 /** The pill at the foot: white in the light theme, the dark theme's own glass in the dark. */
+/**
+ * Under the calm page's round buttons: a frost under white glyphs on a deep
+ * sky, a faint ink tint with an edge under dark ones on a pale sky, so the
+ * bell and the week's arrows show as buttons on every picture.
+ */
+export const CALM_BUTTON = {
+  onDeep: { fill: "rgba(255, 255, 255, 0.2)", edge: "rgba(255, 255, 255, 0.38)" },
+  onPale: { fill: "rgba(24, 33, 58, 0.1)", edge: "rgba(24, 33, 58, 0.22)" },
+} as const;
+
 export const CALM_PILL = {
   light: {
     fill: "rgba(255, 255, 255, 0.94)",

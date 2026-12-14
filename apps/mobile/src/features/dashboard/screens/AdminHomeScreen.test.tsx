@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
+import type { CalmHome } from "../../calm-home/lib/calm-home";
 
 const useSessionState = vi.fn();
 const useBootstrap = vi.fn();
@@ -48,8 +49,12 @@ vi.mock("../hooks/useAdminDashboard", () => ({
   useAdminDashboard,
 }));
 
-// The calm page has its own tests; these are for a day with work in it.
-vi.mock("../../calm-home/hooks/useCalmHome", () => ({ useCalmHome: () => null }));
+// The calm page has its own tests; these are for a day with work in it, but for
+// the switch a week nobody has published leaves out.
+let calmHome: CalmHome | null = null;
+vi.mock("../../calm-home/hooks/useCalmHome", () => ({
+  useCalmHome: () => ({ calm: calmHome, deciding: false }),
+}));
 
 vi.mock("../hooks/useMyHomeSections", () => ({
   useMyHomeSections,
@@ -208,7 +213,38 @@ describe("AdminHomeScreen", () => {
     setQueryData.mockReset();
     routerPush.mockReset();
     capturedOnRefresh = undefined;
+    calmHome = null;
     useSessionState.mockReturnValue({ accessToken: "token-1" });
+  });
+
+  it("moves Team to My schedule on a week nobody has published, which offers no switch", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+    });
+    const view = render(<AdminHomeScreen />);
+    showView("Team");
+
+    calmHome = {
+      headline: "No shifts yet",
+      headlines: ["No shifts yet"],
+      line: "Your shifts show here once they're published.",
+      scene: "other",
+      next: null,
+      isWeekEmpty: true,
+      isWeek: true,
+      isUnpublished: true,
+    };
+    view.rerender(<AdminHomeScreen />);
+
+    // My schedule draws the calm page, where the switch is left out.
+    expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
   });
 
   it("shows skeleton placeholders while either query is loading", async () => {
@@ -600,12 +636,12 @@ describe("AdminHomeScreen", () => {
       (24 * 60 * 60 * 1000);
     expect(new Date(`${thisWeek.startDate}T00:00:00Z`).getUTCDay()).toBe(0);
     expect(days(thisWeek.startDate, thisWeek.endDate)).toBe(6);
-    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(screen.getByText("This week")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     expect(days(thisWeek.startDate, rangeNow().startDate)).toBe(7);
-    expect(screen.getByText("NEXT WEEK")).toBeInTheDocument();
+    expect(screen.getByText("Next week")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));

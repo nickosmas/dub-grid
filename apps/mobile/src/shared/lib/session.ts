@@ -5,6 +5,8 @@ const PUSH_DEVICE_KEY = "dubgrid-mobile-push-device";
 const PUSH_REGISTRATION_KEY = "dubgrid-mobile-push-registration";
 const PUSH_OPTED_OUT_KEY = "dubgrid-mobile-push-opted-out";
 const HAS_SEEN_ONBOARDING_KEY = "dubgrid-mobile-has-seen-onboarding";
+const INVITED_FIRST_NAME_KEY = "dubgrid-mobile-invited-first-name";
+const NOTIFICATIONS_ASK_KEY = "dubgrid-mobile-notifications-ask";
 
 export type StoredPushDevice = {
   expoPushToken: string;
@@ -52,11 +54,18 @@ export type StoredLastOrg = {
    * slug saved before any lookup answered).
    */
   name: string | null;
+  /**
+   * Whether anyone has signed in to it on this phone. An invite link
+   * remembers its organization before that, and sign-in only welcomes back
+   * someone who has.
+   */
+  signedIn: boolean;
 };
 
 export async function saveLastOrg(org: {
   slug: string | null;
   name?: string | null;
+  signedIn?: boolean;
 }): Promise<void> {
   const normalized = org.slug?.trim().toLowerCase() ?? null;
   if (!normalized) {
@@ -67,6 +76,7 @@ export async function saveLastOrg(org: {
   await saveJsonValue<StoredLastOrg>(LAST_ORG_KEY, {
     slug: normalized,
     name: org.name?.trim() || null,
+    signedIn: org.signedIn ?? true,
   });
 }
 
@@ -77,7 +87,7 @@ export async function loadLastOrg(): Promise<StoredLastOrg | null> {
   // Installs that last wrote this key before names were cached hold a bare
   // slug string. Read it rather than discarding the remembered organization.
   if (!raw.startsWith("{")) {
-    return { slug: raw, name: null };
+    return { slug: raw, name: null, signedIn: true };
   }
 
   try {
@@ -86,11 +96,33 @@ export async function loadLastOrg(): Promise<StoredLastOrg | null> {
       await removeStoredValue(LAST_ORG_KEY);
       return null;
     }
-    return { slug: parsed.slug, name: parsed.name ?? null };
+    return { slug: parsed.slug, name: parsed.name ?? null, signedIn: parsed.signedIn ?? true };
   } catch {
     await removeStoredValue(LAST_ORG_KEY);
     return null;
   }
+}
+
+/**
+ * The first name an invite link gave, kept until someone signs in so the tour
+ * can greet them by it. Nothing else of the invitee is stored.
+ */
+export async function saveInvitedFirstName(firstName: string | null | undefined): Promise<void> {
+  const trimmed = firstName?.trim();
+  if (!trimmed) {
+    await removeStoredValue(INVITED_FIRST_NAME_KEY);
+    return;
+  }
+  await setStoredValue(INVITED_FIRST_NAME_KEY, trimmed);
+}
+
+export async function loadInvitedFirstName(): Promise<string | null> {
+  const stored = await getStoredValue(INVITED_FIRST_NAME_KEY);
+  return stored?.trim() || null;
+}
+
+export async function clearInvitedFirstName(): Promise<void> {
+  await removeStoredValue(INVITED_FIRST_NAME_KEY);
 }
 
 export async function saveStoredPushDevice(device: StoredPushDevice | null): Promise<void> {
@@ -143,4 +175,26 @@ export async function saveHasSeenOnboarding(seen: boolean): Promise<void> {
   }
 
   await setStoredValue(HAS_SEEN_ONBOARDING_KEY, "true");
+}
+
+/**
+ * How each person on this device answered the notifications step, by user
+ * id: the step shows once per person per device, and the one re-ask after a
+ * first request goes only to someone who chose Not now.
+ */
+export type NotificationsAskRecord = {
+  answer: "allowed" | "denied" | "later";
+  reasked?: boolean;
+};
+
+export async function loadNotificationsAsk(): Promise<Record<string, NotificationsAskRecord>> {
+  return (await loadJsonValue<Record<string, NotificationsAskRecord>>(NOTIFICATIONS_ASK_KEY)) ?? {};
+}
+
+export async function saveNotificationsAsk(
+  userId: string,
+  record: NotificationsAskRecord,
+): Promise<void> {
+  const records = await loadNotificationsAsk();
+  await saveJsonValue(NOTIFICATIONS_ASK_KEY, { ...records, [userId]: record });
 }

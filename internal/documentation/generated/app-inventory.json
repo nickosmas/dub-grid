@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:242bd7c1ef910b516a8ed99c53f0c188a804d3c4f3f1fc6d6ce01b96a73063fe",
+  "sourceDigest": "sha256:8c359c803ba64e2ec4d71f378a29f34974a975a8b47e2ccfa87b6d41b47fc201",
   "webRoutes": [
     {
       "id": "web:/",
@@ -762,6 +762,17 @@
       }
     },
     {
+      "id": "mobile:screen:/invite:all",
+      "routerPath": "/invite",
+      "urlPattern": "/invite",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/invite.tsx"
+      }
+    },
+    {
       "id": "mobile:screen:/person/[id]/schedule:all",
       "routerPath": "/person/[id]/schedule",
       "urlPattern": "/person/[id]/schedule",
@@ -1160,6 +1171,24 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/organizations/invitations/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/apple-app-site-association",
+      "method": "GET",
+      "path": "/.well-known/apple-app-site-association",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/apple-app-site-association/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/assetlinks.json",
+      "method": "GET",
+      "path": "/.well-known/assetlinks.json",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/assetlinks.json/route.ts"
       }
     },
     {
@@ -2633,6 +2662,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/consent/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/domain-reminder",
+      "method": "POST",
+      "path": "/api/domain-reminder",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/domain-reminder/route.ts"
       }
     },
     {
@@ -5823,6 +5861,16 @@
       "source": {
         "path": "supabase/migrations/172_publish_open_shifts_as_shown.sql"
       }
+    },
+    {
+      "id": "migration:173_sign_in_organizations_for_email.sql",
+      "version": "173",
+      "name": "sign_in_organizations_for_email",
+      "file": "173_sign_in_organizations_for_email.sql",
+      "sha256": "d63188df777b35f9ee42ef9022514ba5c34770de7e69296980e89661f051c523",
+      "source": {
+        "path": "supabase/migrations/173_sign_in_organizations_for_email.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6507,6 +6555,50 @@
         }
       ],
       "exampleFiles": []
+    },
+    {
+      "id": "env:ANDROID_APP_CERT_SHA256",
+      "name": "ANDROID_APP_CERT_SHA256",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:APPLE_TEAM_ID",
+      "name": "APPLE_TEAM_ID",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
     },
     {
       "id": "env:AUTH_ENTRY_MEASUREMENT",
@@ -7244,6 +7336,26 @@
           "path": "apps/web/next.config.ts"
         }
       ],
+      "exampleFiles": [
+        ".env.example",
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:NEXT_PUBLIC_MOBILE_APP_URL",
+      "name": "NEXT_PUBLIC_MOBILE_APP_URL",
+      "scopes": [
+        "provider",
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "public",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.ts"
+        }
+      ],
+      "usages": [],
       "exampleFiles": [
         ".env.example",
         "apps/web/.env.example"

@@ -1,6 +1,13 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { describe, expect, it } from "vitest";
+import { holidaysOn } from "@dubgrid/domain";
+import { describe, expect, it, vi } from "vitest";
 import { buildCalmHome, formatShiftWhen, type CalmHomeInput } from "./calm-home";
+
+// Each holiday test asks for its own day, so TODAY stays an ordinary one.
+vi.mock("@dubgrid/domain", async (actual) => ({
+  ...(await actual<typeof import("@dubgrid/domain")>()),
+  holidaysOn: vi.fn(() => []),
+}));
 
 const TODAY = "2026-12-10"; // a Thursday
 
@@ -51,8 +58,11 @@ describe("buildCalmHome", () => {
   it("says a day off and the next shift", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
-      line: null,
+      headlines: expect.arrayContaining(["Today is all yours", "A day just for you"]),
+      line: "Off",
+      lines: expect.arrayContaining(["Off"]),
       scene: "off",
+      accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
       isWeekEmpty: false,
     });
@@ -74,7 +84,7 @@ describe("buildCalmHome", () => {
     const off = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
     expect(calm(off.map((date) => absence(date, "Vacation")))).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: "Dec 10 - 13",
+      line: "Vacation · Dec 10 - 13",
     });
     expect(calm(off.map((date) => absence(date, "PTO")))?.headline).toBe(
       "You're off through Sunday",
@@ -82,7 +92,7 @@ describe("buildCalmHome", () => {
   });
 
   it("shows no dates for one day of an absence before another begins", () => {
-    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBeNull();
+    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBe("Vacation");
   });
 
   it("claims no end for an absence that goes past what was read", () => {
@@ -122,13 +132,13 @@ describe("buildCalmHome", () => {
       requesterShiftDate: TODAY,
     } as MobileShiftRequest;
     expect(calm([absence(TODAY, "Vacation")], { requests: [calloff] })).toMatchObject({
-      headline: "You're off today",
-      line: "Vacation. Your call-off was approved.",
+      headline: "No shift today",
+      line: "Vacation · Called off",
       scene: "other",
     });
     expect(calm([], { requests: [calloff] })).toMatchObject({
       headline: "No shift today",
-      line: "Your call-off was approved.",
+      line: "Called off",
     });
   });
 
@@ -148,7 +158,7 @@ describe("buildCalmHome", () => {
     it("goes calm once they leave early, with no more shifts that day", () => {
       expect(calm([leftEarly], { currentTime: "10:30" })).toBeNull();
       expect(calm([leftEarly, shift("2026-12-12")], { currentTime: "11:00" })).toMatchObject({
-        headline: "Take care today",
+        headline: "No more shifts today",
         line: "Sick from 11:00 AM",
         next: { when: "Saturday, 7:00 AM" },
       });
@@ -173,7 +183,7 @@ describe("buildCalmHome", () => {
       const lastNight = { ...tonight, date: "2026-12-09" };
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "01:00" })).toBeNull();
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "02:30" })).toMatchObject({
-        headline: "Take care tonight",
+        headline: "No more shifts tonight",
         line: "Sick from 2:00 AM",
       });
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "09:00" })?.headline).toBe(
@@ -201,7 +211,7 @@ describe("buildCalmHome", () => {
         endTime: "00:00",
       });
       expect(calm([evening], { currentTime: "19:00" })).toBeNull();
-      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("Take care tonight");
+      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("No more shifts tonight");
     });
 
     it("stays the usual Home when it has no times", () => {
@@ -220,16 +230,17 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "No shifts this week",
+      headline: "No shifts yet",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
+      isUnpublished: true,
     });
     expect(calm([shift("2026-12-21")])).toMatchObject({
-      line: null,
+      line: "Unscheduled",
       next: { when: "Mon, Dec 21, 7:00 AM" },
     });
     expect(calm([shift("2026-12-08")])).toMatchObject({
-      headline: "You're free today",
+      headline: "You have the whole day free",
       next: null,
       isWeekEmpty: false,
     });
@@ -237,12 +248,62 @@ describe("buildCalmHome", () => {
 
   it("doesn't count a removed shift", () => {
     const removed = { ...shift(TODAY), change: { kind: "deleted" } } as MobileScheduleEntry;
-    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You're free today");
+    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You have the whole day free");
   });
 });
 
 describe("formatShiftWhen", () => {
   it("leaves out a time the shift doesn't have", () => {
     expect(formatShiftWhen({ date: "2026-12-14", time: "99:99" }, TODAY)).toBe("Monday");
+  });
+
+  describe("on a holiday", () => {
+    const on = async (isoDate: string) => {
+      const { holidaysOn: real } =
+        await vi.importActual<typeof import("@dubgrid/domain")>("@dubgrid/domain");
+      vi.mocked(holidaysOn).mockReturnValue(real(isoDate));
+    };
+
+    it("enjoys the holiday on a happy or free day, with its touch on the picture", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Vacation"), shift("2026-12-11")])).toMatchObject({
+        headline: "Enjoy a merry little Christmas!",
+        line: "Vacation",
+        scene: "vacation",
+        accent: "christmas",
+      });
+      expect(calm([shift("2026-12-11")])?.headline).toBe("Enjoy a merry little Christmas!");
+      await on("2027-07-04");
+      expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toMatchObject({
+        headline: "Enjoy the Fourth of July!",
+        accent: "independence_day",
+      });
+    });
+
+    it("says a sick day plainly, holiday or not", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])).toMatchObject({
+        headline: "You're out today",
+        scene: "sick",
+      });
+      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.accent).toBeUndefined();
+    });
+
+    it("stays quiet for grief and a call-off", async () => {
+      await on("2026-12-25");
+      expect(calm([absence(TODAY, "Bereavement"), shift("2026-12-11")])?.headline).toBe(
+        "You're off today",
+      );
+      const calloff = {
+        type: "calloff",
+        status: "approved",
+        requesterEmpId: "me",
+        requesterShiftDate: TODAY,
+      } as unknown as MobileShiftRequest;
+      expect(
+        calm([absence(TODAY, "Vacation"), shift("2026-12-11")], { requests: [calloff] })?.headline,
+      ).not.toMatch(/Christmas|Enjoy/);
+      vi.mocked(holidaysOn).mockReturnValue([]);
+    });
   });
 });

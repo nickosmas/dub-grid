@@ -267,8 +267,13 @@ export function createReactNativeModule(
       return React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
     },
   );
-  const Text = ({ children, ...props }: Record<string, any>) =>
-    React.createElement("span", pickDomProps(props), children as ReactType.ReactNode);
+  // A pressable span (an inline link) takes a click, as a nested native Text does.
+  const Text = ({ children, onPress, ...props }: Record<string, any>) =>
+    React.createElement(
+      "span",
+      { ...pickDomProps(props), onClick: onPress as (() => void) | undefined },
+      children as ReactType.ReactNode,
+    );
   const ScrollView = React.forwardRef<{ scrollTo: typeof screenScrollToMock }, Record<string, any>>(
     ({ children, onMomentumScrollEnd, ...props }, ref) => {
       React.useImperativeHandle(
@@ -619,6 +624,7 @@ export function createScreenModule(React: ReactModule) {
       title,
       subtitle,
       stickyHeader,
+      pageBackground,
       renderOverlay,
       footer,
       scrollViewRef,
@@ -629,6 +635,7 @@ export function createScreenModule(React: ReactModule) {
       title?: string;
       subtitle?: string;
       stickyHeader?: ReactType.ReactNode;
+      pageBackground?: ReactType.ReactNode;
       renderOverlay?: (options: { stickyHeaderHeight: number }) => ReactType.ReactNode;
       footer?: ReactType.ReactNode;
       scrollViewRef?: { current: unknown } | null;
@@ -663,6 +670,7 @@ export function createScreenModule(React: ReactModule) {
                 })
             : undefined,
         },
+        pageBackground ?? null,
         title ? React.createElement("h1", {}, title) : null,
         subtitle ? React.createElement("p", {}, subtitle) : null,
         stickyHeader ?? null,

@@ -62,6 +62,10 @@ vi.mock("../../features/consent/components/ConsentRecordSync", () => ({
   ConsentRecordSync: () => null,
 }));
 
+vi.mock("../../features/notifications/components/NotificationsReaskSheet", () => ({
+  NotificationsReaskSheet: () => null,
+}));
+
 vi.mock("../../features/consent/components/TermsGate", async () => {
   const React = await import("react");
 
@@ -182,6 +186,7 @@ vi.mock("expo-router", async () => {
 });
 
 vi.mock("../navigation/top-level-stack", () => ({
+  AUTH_BOUNDARY_STACK_OPTIONS: { headerShown: false, animation: "fade" },
   createCommonStackOptions: () => ({
     headerBackButtonDisplayMode: "minimal",
   }),

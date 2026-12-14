@@ -18,6 +18,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getMobileNavigationTheme } from "@dubgrid/design-tokens";
 import { MobileRealtimeProvider } from "../src/features/auth/providers/MobileRealtimeProvider";
+import { NotificationsReaskSheet } from "../src/features/notifications/components/NotificationsReaskSheet";
 import { markMobileAuthRuntimeStarted } from "../src/features/auth/lib/auth-entry-measurement";
 import { ConsentGate } from "../src/features/consent/components/ConsentGate";
 import { ConsentRecordSync } from "../src/features/consent/components/ConsentRecordSync";
@@ -41,6 +42,7 @@ import {
 } from "../src/shared/providers/ThemeModeProvider";
 import { ToastProvider } from "../src/shared/providers/ToastProvider";
 import {
+  AUTH_BOUNDARY_STACK_OPTIONS,
   createCommonStackOptions,
   createDetailStackOptions,
 } from "../src/shared/navigation/top-level-stack";
@@ -122,7 +124,7 @@ function RootLayoutContent({
                                   <Stack.Screen name="index" options={{ headerShown: false }} />
                                   <Stack.Screen
                                     name="(auth)/login"
-                                    options={{ headerShown: false }}
+                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
                                   />
                                   <Stack.Screen
                                     name="(auth)/forgot-password"
@@ -133,10 +135,17 @@ function RootLayoutContent({
                                     options={{ headerShown: false }}
                                   />
                                   <Stack.Screen
+                                    name="invite"
+                                    options={{ headerShown: false, animation: "fade" }}
+                                  />
+                                  <Stack.Screen
                                     name="(auth)/onboarding"
                                     options={{ headerShown: false, animation: "fade" }}
                                   />
-                                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                                  <Stack.Screen
+                                    name="(tabs)"
+                                    options={AUTH_BOUNDARY_STACK_OPTIONS}
+                                  />
                                   {/* Registered here rather than behind a nested
                                   stack of their own: as the root of that stack
                                   the list drew no back control, so leaving it
@@ -188,6 +197,10 @@ function RootLayoutContent({
                                     )}
                                   />
                                 </Stack>
+                                {/* Here rather than in the tabs: a request is
+                                often sent from Shift detail, pushed above them,
+                                and a sheet hosted under it stays hidden. */}
+                                <NotificationsReaskSheet />
                               </StartupSplashGate>
                             </TwoFactorReenrollGate>
                           </TermsGate>

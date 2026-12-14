@@ -2,6 +2,7 @@ import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@
 import { describe, expect, it } from "vitest";
 import {
   workingThatWeek,
+  offersTeamView,
   homeNeeds,
   isHomeWeekEmpty,
   showsWeekCard,
@@ -215,5 +216,27 @@ describe("showsWeekCard", () => {
   it("keeps this week's card, and any empty week's", () => {
     expect(shows("2026-12-06", "2026-12-12", 4)).toBe(true);
     expect(shows("2026-11-29", "2026-12-05", null, false)).toBe(true);
+  });
+});
+
+describe("offersTeamView", () => {
+  const absent = (id: string) =>
+    entry(id, "2026-11-10", { absenceTypeId: 4 } as Partial<MobileScheduleEntry>);
+  it("offers Team while anyone, you included, works that week", () => {
+    expect(
+      offersTeamView({ entries: [], teamEntries: [entry("ana", "2026-11-10")], known: true }),
+    ).toBe(true);
+    expect(
+      offersTeamView({ entries: [entry("me", "2026-11-10")], teamEntries: [], known: true }),
+    ).toBe(true);
+  });
+  it("hides it when nobody works, absences alone included", () => {
+    expect(offersTeamView({ entries: [], teamEntries: [], known: true })).toBe(false);
+    expect(
+      offersTeamView({ entries: [absent("me")], teamEntries: [absent("ana")], known: true }),
+    ).toBe(false);
+  });
+  it("keeps it until the week is known", () => {
+    expect(offersTeamView({ entries: [], teamEntries: [], known: false })).toBe(true);
   });
 });

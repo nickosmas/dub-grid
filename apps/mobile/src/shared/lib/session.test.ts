@@ -41,6 +41,18 @@ describe("session storage", () => {
     await expect(loadLastOrg()).resolves.toEqual({
       slug: "dubgrid-health",
       name: "DubGrid Health",
+      signedIn: true,
+    });
+  });
+
+  // An invite link remembers its organization before anyone has signed in.
+  it("keeps whether anyone has signed in to the organization", async () => {
+    await saveLastOrg({ slug: "calmhaven", name: "Calm Haven", signedIn: false });
+
+    await expect(loadLastOrg()).resolves.toEqual({
+      slug: "calmhaven",
+      name: "Calm Haven",
+      signedIn: false,
     });
   });
 
@@ -49,7 +61,11 @@ describe("session storage", () => {
   it("stores a null name when none is known yet", async () => {
     await saveLastOrg({ slug: "dubgrid-health" });
 
-    await expect(loadLastOrg()).resolves.toEqual({ slug: "dubgrid-health", name: null });
+    await expect(loadLastOrg()).resolves.toEqual({
+      slug: "dubgrid-health",
+      name: null,
+      signedIn: true,
+    });
   });
 
   // Installs that last wrote this key before names were cached hold a bare
@@ -57,7 +73,11 @@ describe("session storage", () => {
   it("reads a legacy bare-slug record", async () => {
     window.localStorage.setItem("dubgrid-mobile-last-org", "dubgrid-health");
 
-    await expect(loadLastOrg()).resolves.toEqual({ slug: "dubgrid-health", name: null });
+    await expect(loadLastOrg()).resolves.toEqual({
+      slug: "dubgrid-health",
+      name: null,
+      signedIn: true,
+    });
   });
 
   it("forgets the organization when the slug is cleared", async () => {

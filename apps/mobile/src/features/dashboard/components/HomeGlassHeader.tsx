@@ -4,6 +4,8 @@ import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
+import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
+import { FitLines } from "../../../shared/components/FitLines";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
@@ -15,7 +17,6 @@ import {
   formatHomeCoverageCaption,
   formatHomeDateLine,
   formatHomeWeekCaption,
-  getHomeGreeting,
   splitHoursFigure,
 } from "../lib/home-glass-header";
 
@@ -27,8 +28,8 @@ export type HomeViewSwitch<Value extends string> = {
 
 type GreetingProps = {
   todayDate: string;
-  /** The hour of the day in the organization's time zone, for the greeting. */
-  hour: number;
+  /** The greeting's first line, from `useHomeGreeting`: "Good morning,". */
+  greeting: string;
   firstName: string | null;
 };
 
@@ -50,38 +51,44 @@ type StepProps = {
 };
 
 /**
- * Today's date over the greeting, on Home's blue. `oneLine` puts the name on
- * the greeting's line, as the open iPhone Duo's header does. The status bar
+ * Today's date over the greeting, on Home's blue. The name shares the
+ * greeting's line when both fit, and otherwise takes its own; `oneLine` keeps
+ * it there always, as the open iPhone Duo's header does. Never more than
+ * its lines: a long name shrinks the greeting and name together. The status bar
  * sits on the blue too, so its text is white while Home shows; the root
  * layout's own style comes back when another tab is in front.
  */
 export function HomeGlassGreeting({
   todayDate,
-  hour,
+  greeting,
   firstName,
   oneLine = false,
-}: GreetingProps & { oneLine?: boolean }) {
-  const focused = useIsFocused();
+  ownsStatusBar = true,
+}: GreetingProps & {
+  oneLine?: boolean;
+  /** Off where Home is only drawn, as in the tour, whose status bar sits on light. */
+  ownsStatusBar?: boolean;
+}) {
+  const focused = useIsFocused() && ownsStatusBar;
   const ink = useLightInk();
   return (
     <WashInk initial="blue" style={styles.greetingCopy}>
       {(tone) => (
         <>
           {focused ? <StatusBar style="light" /> : null}
-          <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+          <Text fit="fixed" style={[styles.date, ink.secondary(tone)]}>
             {formatHomeDateLine(todayDate)}
           </Text>
-          {/* Its designed size at any text size, but free to take two lines:
-              `fit` would also hold it to one. */}
-          <Text
+          {/* Its designed size at any text size; `fit` would hold it to one line. */}
+          <FitLines
             accessibilityRole="header"
             allowFontScaling={false}
-            numberOfLines={oneLine ? 1 : undefined}
+            maxLines={oneLine ? 1 : 2}
             style={[styles.greeting, ink.primary(tone)]}
+            wrapAs={firstName && !oneLine ? `${greeting}\n${firstName}` : undefined}
           >
-            {getHomeGreeting(hour)}
-            {firstName ? `${oneLine ? " " : "\n"}${firstName}` : null}
-          </Text>
+            {firstName ? `${greeting} ${firstName}` : greeting}
+          </FitLines>
         </>
       )}
     </WashInk>
@@ -89,11 +96,12 @@ export function HomeGlassGreeting({
 }
 
 /**
- * The week by where it lies, its big figure and the caption under it: your
- * hours, or with `coverage` instead of `hours` the team's coverage with its
- * open gaps; a week with no shifts, or nothing to measure, shows its dates. The
- * phone puts the arrows beside the figure; the iPhone Duo keeps them in the
- * side column.
+ * The week's name, then its figure and the caption under it: your hours, or
+ * with `coverage` instead of `hours` the team's coverage with its open gaps; a
+ * week with no shifts, or nothing to measure, shows its dates in the figure's
+ * place. All in sentence case, the same on the calm page (owner, 2026-12-13).
+ * The phone puts the arrows beside the figure; the iPhone Duo keeps them in
+ * the side column.
  */
 export function HomeGlassWeek({
   range,
@@ -111,11 +119,17 @@ export function HomeGlassWeek({
   const coveragePercent = shownHours == null ? (coverage?.percent ?? null) : null;
   const figure =
     shownHours != null
-      ? { ...splitHoursFigure(shownHours), label: `${shownHours} hours scheduled` }
+      ? {
+          whole: splitHoursFigure(shownHours).whole,
+          rest: splitHoursFigure(shownHours).rest.replace(/h$/, ""),
+          unit: " hrs",
+          label: `${shownHours} hours scheduled`,
+        }
       : coveragePercent != null
         ? {
             whole: String(coveragePercent),
             rest: "%",
+            unit: null,
             label: `Coverage ${coveragePercent} percent`,
           }
         : null;
@@ -124,7 +138,7 @@ export function HomeGlassWeek({
       ? formatHomeWeekCaption(shiftCount, heading.dates)
       : coveragePercent != null && coverage
         ? formatHomeCoverageCaption(coverage.openGaps, heading.dates)
-        : heading.dates.toUpperCase();
+        : heading.dates;
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
   const ink = useLightInk();
 
@@ -134,7 +148,7 @@ export function HomeGlassWeek({
         {(tone) => (
           <>
             <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
-              {weekLabel.toUpperCase()}
+              {weekLabel}
             </Text>
             {loading ? (
               <ActivityIndicator
@@ -157,9 +171,16 @@ export function HomeGlassWeek({
                 style={[styles.figure, ink.primary(tone)]}
               >
                 {figure.whole}
-                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
-                  {figure.rest}
-                </Text>
+                {figure.rest ? (
+                  <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                    {figure.rest}
+                  </Text>
+                ) : null}
+                {figure.unit ? (
+                  <Text fit="fixed" style={[styles.unit, ink.secondary(tone)]}>
+                    {figure.unit}
+                  </Text>
+                ) : null}
               </Text>
             )}
           </WashInk>
@@ -167,7 +188,7 @@ export function HomeGlassWeek({
           // Nothing to measure: the dates take the figure's place beside the arrows.
           <WashInk initial="blue" style={styles.figureSpacer}>
             {(tone) => (
-              <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+              <Text fit="fixed" numberOfLines={1} style={[styles.dates, ink.primary(tone)]}>
                 {caption}
               </Text>
             )}
@@ -264,7 +285,7 @@ export function HomeGlassBell({ unreadCount }: { unreadCount: number }) {
  */
 export function HomeGlassHeader<Value extends string>({
   todayDate,
-  hour,
+  greeting,
   firstName,
   unreadCount,
   onPreviousWeek,
@@ -272,6 +293,7 @@ export function HomeGlassHeader<Value extends string>({
   onToday,
   viewSwitch,
   sideColumn = false,
+  ownsStatusBar = true,
   ...week
 }: GreetingProps &
   WeekProps &
@@ -280,11 +302,17 @@ export function HomeGlassHeader<Value extends string>({
     viewSwitch?: HomeViewSwitch<Value>;
     /** On an iPhone Duo the arrows and Today stand in the side column instead. */
     sideColumn?: boolean;
+    ownsStatusBar?: boolean;
   }) {
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
-        <HomeGlassGreeting firstName={firstName} hour={hour} todayDate={todayDate} />
+        <HomeGlassGreeting
+          firstName={firstName}
+          greeting={greeting}
+          ownsStatusBar={ownsStatusBar}
+          todayDate={todayDate}
+        />
         <HomeGlassBell unreadCount={unreadCount} />
       </View>
 
@@ -297,15 +325,17 @@ export function HomeGlassHeader<Value extends string>({
       </View>
 
       {viewSwitch ? (
-        <SegmentedControl
-          accessibilityLabel="Home view"
-          fixedLabels
-          options={viewSwitch.options}
-          stretch
-          track="tint"
-          value={viewSwitch.value}
-          onChange={viewSwitch.onChange}
-        />
+        <View style={styles.viewSwitch}>
+          <SegmentedControl
+            accessibilityLabel="Home view"
+            fixedLabels
+            options={viewSwitch.options}
+            stretch
+            track="tint"
+            value={viewSwitch.value}
+            onChange={viewSwitch.onChange}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -340,7 +370,6 @@ const EYEBROW = {
 const styles = StyleSheet.create({
   root: {
     paddingTop: mobileSpace.sm,
-    gap: mobileSpace["2xl"],
   },
   greetingRow: {
     flexDirection: "row",
@@ -353,7 +382,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
-    gap: mobileSpace.xs,
+  },
+  date: {
+    ...mobileHomeGlass.type.date,
+    color: mobileHomeGlass.textSecondary,
   },
   eyebrow: EYEBROW,
   greeting: {
@@ -370,21 +402,25 @@ const styles = StyleSheet.create({
     top: -2,
     right: -2,
   },
-  // A step more room above the week than between the rest.
   week: {
-    marginTop: mobileSpace.sm,
+    marginTop: mobileSpace.lg,
+  },
+  viewSwitch: {
+    marginTop: mobileSpace.xl,
   },
   weekLabelRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: mobileSpace.sm,
-    minHeight: 28,
+    minHeight: mobileHomeGlass.type.eyebrow.lineHeight,
   },
+  // As tall as the arrows, so the week's name sits right over them.
   figureRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: mobileSpace.md,
+    minHeight: ICON_CONTROL_SIZE,
   },
   figure: {
     ...mobileHomeGlass.type.figure,
@@ -392,6 +428,14 @@ const styles = StyleSheet.create({
   },
   figureFaint: {
     color: mobileHomeGlass.textFaint,
+  },
+  unit: {
+    ...mobileHomeGlass.type.unit,
+    color: mobileHomeGlass.textSecondary,
+  },
+  dates: {
+    ...mobileHomeGlass.type.dates,
+    color: mobileHomeGlass.text,
   },
   figureSpacer: {
     flex: 1,
@@ -404,7 +448,7 @@ const styles = StyleSheet.create({
     transform: [{ scaleX: -1 }],
   },
   caption: {
-    ...EYEBROW,
-    letterSpacing: 1.4,
+    ...mobileHomeGlass.type.caption,
+    color: mobileHomeGlass.textSecondary,
   },
 });

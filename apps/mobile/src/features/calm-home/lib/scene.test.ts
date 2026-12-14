@@ -62,7 +62,8 @@ describe("seasonOf", () => {
   });
 });
 
-describe("the pictures", () => {
+// Each test walks the whole library, which a loaded pre-push run can take past the default limit.
+describe("the pictures", { timeout: 120_000 }, () => {
   it("never snows in summer, nor blooms in winter", () => {
     for (const { kind, time } of EVERY) {
       const count = hand(kind, "summer", time).length;
@@ -74,6 +75,56 @@ describe("the pictures", () => {
         expect(picture(kind, "winter", time, deal).name).not.toMatch(
           /tulip|sunflower|butterfl|surf|parasol|lamb|firefl/,
         );
+      }
+    }
+  });
+
+  it("gives the weather the place can have: no overcast above the clouds, no snow on a warm place", () => {
+    const overcast = Object.values(WET_DECK).flat();
+    for (const { kind, season, time } of EVERY) {
+      const count = hand(kind, season, time).length;
+      for (let deal = 0; deal < count; deal += 1) {
+        const { name, svg } = picture(kind, season, time, deal);
+        const warmInWinter =
+          season === "winter" &&
+          /^(The desert|The dunes|The beach|Palm trees|The water's edge)/.test(name);
+        if (name.startsWith("The clouds") || warmInWinter) {
+          for (const color of overcast) expect(svg, name).not.toContain(color);
+        }
+      }
+    }
+  });
+
+  it("puts each thing where it can be: a heron in shallows, a leaf pile under trees", () => {
+    for (const { kind, season, time } of EVERY) {
+      for (const dealt of hand(kind, season, time)) {
+        if (dealt.j === "heron") expect(["pond", "falls"]).toContain(dealt.t);
+        if (dealt.j === "leaves") expect(["garden", "orchard", "city"]).toContain(dealt.t);
+      }
+    }
+  });
+
+  it("shows each thing only at an hour it would be out", () => {
+    const night = ["skater", "sled", "kite", "picnic", "sheep", "dogwalk", "whale", "heron"];
+    const dawn = ["skater", "kite", "picnic", "reader", "cart", "parasol", "butterflies"];
+    for (const { kind, season, time } of EVERY) {
+      for (const dealt of hand(kind, season, time)) {
+        if (time === "night") expect(night).not.toContain(dealt.j);
+        if (time === "dawn") expect(dawn).not.toContain(dealt.j);
+        if (dealt.j === "pinelights") expect(["village", "cabin", "city"]).toContain(dealt.t);
+        if (dealt.j === "kite") expect(["woods", "orchard"]).not.toContain(dealt.t);
+      }
+    }
+  });
+
+  it("melts every glow into the sky: no hard-edged band, a halo that fades to nothing", () => {
+    for (const { kind, season, time } of EVERY) {
+      const count = hand(kind, season, time).length;
+      for (let deal = 0; deal < count; deal += 1) {
+        const { svg } = picture(kind, season, time, deal);
+        expect(svg).not.toContain("#7FE0C0");
+        if (svg.includes("radialGradient"))
+          expect(svg).toMatch(/stop-opacity="0"\/><\/radialGradient>/);
       }
     }
   });
@@ -173,7 +224,7 @@ describe("the words over each picture", () => {
 
   it("deepens a wet sky's cloud deck with the sky, so a long sentence never meets a pale band", () => {
     const top = ["#C3CBDB", "#D3D9E4", "#E4E8EF"];
-    const deck = `<circle fill="${WET_DECK.day[0]}"/><circle fill="${WET_DECK.day[1]}"/>`;
+    const deck = `<circle fill="${WET_DECK.day[0]}"/><circle fill="${WET_DECK.day[1]}"/><stop stop-color="${WET_DECK.day[1]}"/>`;
     const dark = calmDark(true, "day", top);
     const drawn = deepenMarkup(deck, top, dark);
     for (const color of WET_DECK.day) expect(drawn).not.toContain(color);

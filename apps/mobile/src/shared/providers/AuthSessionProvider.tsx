@@ -23,6 +23,7 @@ import {
 import { queryClient } from "../lib/query-client";
 import { clearQueryCache } from "../lib/query-persistence";
 import { getSupabaseClient } from "../lib/supabase";
+import { forgetInvitedFirstName } from "../../features/onboarding/lib/invited-first-name";
 
 type AuthSessionContextValue = {
   session: Session | null;
@@ -95,6 +96,13 @@ export function AuthSessionProvider({ children }: PropsWithChildren) {
   const supabase = getSupabaseClient();
   const retryRestore = useCallback(() => retryRestoreRef.current(), []);
   const clearSessionAndSignIn = useCallback(() => clearSessionRef.current(), []);
+  const hasSession = Boolean(value.session?.access_token);
+
+  // An invite's first name greets someone who hasn't signed in; once a
+  // session exists the app knows them, so the device stops keeping it.
+  useEffect(() => {
+    if (hasSession) void forgetInvitedFirstName().catch(() => undefined);
+  }, [hasSession]);
 
   useEffect(() => {
     let isMounted = true;

@@ -12,7 +12,11 @@ import { mobileHomeGlass, mobileSpace, mobileTextWeighted } from "../../../share
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { getCurrentTimeValue } from "../../schedule/lib/scheduleScreenHelpers";
 import { useCalmSky } from "../hooks/useCalmSky";
+import { useAccessToken } from "../../auth/hooks/useAccessToken";
+import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { dealSaid } from "../lib/absence-words";
 import type { CalmDay } from "../lib/calm-day";
+import { addressHeadline } from "../lib/headline";
 import { CalmBackdrop } from "./CalmBackdrop";
 
 /**
@@ -45,13 +49,16 @@ export function CalmDayPage({
   const minHeight =
     height - Math.max(insets.top, 8) - getScreenBottomPadding(bottomPaddingMode, insets.bottom);
   const now = useRealtimeNow();
+  const firstName = useFirstName();
   const sky = useCalmSky({
     scene: day.scene,
+    seasonDate: date,
     now,
     timeZone,
     todayDate: getIsoDateInTimeZone(now, timeZone),
     currentTime: getCurrentTimeValue(now, timeZone),
   });
+  const dealt = dealSaid(day, sky.deal);
   return (
     <>
       <Stack.Screen
@@ -79,10 +86,10 @@ export function CalmDayPage({
             allowFontScaling={false}
             style={[styles.headline, { color: sky.ink.primary }]}
           >
-            {day.headline}
+            {addressHeadline(dealt.headline, firstName)}
           </Text>
-          {day.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{day.line}</Text>
+          {dealt.line ? (
+            <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
           ) : null}
           <View style={styles.foot}>{foot(sky.ink.primary)}</View>
         </View>
@@ -91,19 +98,23 @@ export function CalmDayPage({
   );
 }
 
+function useFirstName(): string | null {
+  const bootstrap = useBootstrap(useAccessToken()).data;
+  return bootstrap?.user?.firstName || bootstrap?.linkedEmployee?.firstName || null;
+}
+
 const styles = StyleSheet.create({
   page: {
     // Clear of the navigation bar, which floats over the picture.
     paddingTop: mobileSpace["5xl"] * 2 + mobileSpace["2xl"],
   },
-  eyebrow: mobileHomeGlass.type.eyebrow,
+  eyebrow: mobileHomeGlass.type.date,
   headline: {
     ...mobileHomeGlass.type.headline,
-    marginTop: mobileSpace.sm,
   },
   line: {
     ...mobileTextWeighted("bodyStrong", "regular"),
-    marginTop: mobileSpace.md,
+    marginTop: mobileSpace.xs,
   },
   foot: {
     flexGrow: 1,

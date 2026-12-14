@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { FoldFade, useFoldEntering } from "../../../shared/layout/FoldFade";
@@ -42,9 +42,8 @@ import {
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
-import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
+import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
-import { openMyShift } from "../../schedule/lib/open-my-shift";
 import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
@@ -52,9 +51,10 @@ import { DashboardSkeleton } from "../components/DashboardSkeleton";
 import { DashboardHeroCard } from "../components/DashboardHeroCard";
 import { HomeGlassGreeting, HomeGlassHeader, HomeGlassWeek } from "../components/HomeGlassHeader";
 import { HomeGlassWash } from "../components/HomeGlassWash";
+import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
 import { ActionQueueCard } from "../components/ActionQueueCard";
-import { MyHomeSections } from "../components/MyHomeSections";
+import { MyHomeSections, hasMyOpenShifts } from "../components/MyHomeSections";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
@@ -64,6 +64,7 @@ import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-ran
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import {
   hasOwnWeekShift,
+  offersTeamView,
   homeNeeds,
   isHomeWeekEmpty,
   workingThatWeek,
@@ -118,6 +119,12 @@ export function AdminHomeScreen() {
   const hasOwnView = !managementOnly && (mine.isOn || bootstrapQuery.isLoading);
   const [chosenView, setChosenView] = useState<HomeView>(lastHomeView);
   const view: HomeView = hasOwnView ? chosenView : "team";
+  // A week nobody works offers no Team to switch to (owner, 2026-12-13).
+  const teamOffered = offersTeamView({
+    entries: mine.entries,
+    teamEntries: mine.teamEntries,
+    known: mine.canViewTeam && mine.isResolved && !mine.isSwitchingWeek,
+  });
   // Open on the iPhone Duo, My schedule sits beside the shift now or next
   // (or a picked shift or day), and Team beside the day's overview.
   const homeDefaultEntry = useMemo(() => {
@@ -217,14 +224,6 @@ export function AdminHomeScreen() {
     ]),
   );
 
-  const contentState = useMobileContentState({
-    // Every part of the first paint, so the page shows one skeleton once
-    // rather than clearing it and then filling the You group in underneath.
-    hasData:
-      dashboardQuery.data !== undefined && bootstrapQuery.data !== undefined && mine.isResolved,
-    isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading || mine.isLoading,
-    error: dashboardQuery.error ?? bootstrapQuery.error,
-  });
   // A week change holds the previous week's data as a placeholder until every
   // read of the new one lands. None of it is shown: the old week's shifts
   // under the new week's dates read as this week's, and reads landing one by
@@ -251,27 +250,77 @@ export function AdminHomeScreen() {
   });
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
-  const [isCalmOpen, setCalmOpen] = useCalmOpen(() => setSelectedDateOverride(null));
+  // Its pill opens the week holding the next shift as the usual week view.
+  const calmOpen = useCalmOpen(() => setSelectedDateOverride(null));
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
-  const calmOpen = isCalmOpen || isCalmTeam;
-  const calm = useCalmHome({
-    enabled:
-      (view === "mine" || isCalmTeam) &&
-      !inSplit &&
-      !homeSplit.split &&
-      contentState.kind === "ready" &&
-      (calmOpen || (!isSwitchingWeek && selectedDate === todayDate)),
+  // Any other week with none of your work in it is calm too, on Team as well.
+  // Whether it shows is decided before the first paint: until it is, Home is
+  // still loading.
+  const canBeCalm = (view === "mine" || isCalmTeam) && !inSplit && !homeSplit.split;
+  const calmShownWeek = useMemo(
+    () =>
+      canBeCalm && mine.isOn
+        ? {
+            range,
+            entries: mine.entries,
+            loading: isSwitchingWeek || mine.isSwitchingWeek || !mine.isResolved,
+          }
+        : null,
+    [
+      canBeCalm,
+      isSwitchingWeek,
+      mine.entries,
+      mine.isOn,
+      mine.isResolved,
+      mine.isSwitchingWeek,
+      range,
+    ],
+  );
+  const calmDecision = useCalmHome({
+    enabled: canBeCalm && !isSwitchingWeek && selectedDate === todayDate,
     todayDate,
     currentTime,
+    shownWeek: calmShownWeek,
   });
-  useScrollToTopOnChange(
-    scrollViewRef,
-    calm && calmOpen ? `calm-open:${view}` : `${view}:${range.startDate}`,
-  );
+  const calmDeciding = canBeCalm && calmDecision.deciding;
+  const contentState = useMobileContentState({
+    // Every part of the first paint, so the page shows one skeleton once
+    // rather than clearing it and then filling the You group in underneath,
+    // or showing the usual Home before the calm page replaces it.
+    hasData:
+      dashboardQuery.data !== undefined &&
+      bootstrapQuery.data !== undefined &&
+      mine.isResolved &&
+      !calmDeciding,
+    isLoading:
+      dashboardQuery.isLoading ||
+      bootstrapQuery.isLoading ||
+      mine.isLoading ||
+      (calmDeciding && !dashboardQuery.error && !bootstrapQuery.error),
+    error: dashboardQuery.error ?? bootstrapQuery.error,
+  });
+  const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
+  const calm =
+    canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+  // A week nobody has published, or nobody works, offers no My schedule |
+  // Team, so Team gives way to yours.
+  const hasViewSwitch = hasOwnView && teamOffered && !calm?.isUnpublished;
+  const isTeamWithoutSwitch = hasOwnView && view === "team" && !hasViewSwitch;
+  useEffect(() => {
+    if (isTeamWithoutSwitch) setChosenView("mine");
+  }, [isTeamWithoutSwitch]);
+  // The page's first content rises in; another week or view then fades in place.
+  const [hasRevealed, setHasRevealed] = useState(false);
+  useEffect(() => {
+    if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
+  }, [contentState.kind, isSwitchingWeek]);
+  useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -298,7 +347,7 @@ export function AdminHomeScreen() {
         onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
         onToday={() => stepToDate(null)}
       />
-      {hasOwnView ? (
+      {hasViewSwitch ? (
         <SegmentedSwitch
           accessibilityLabel="Home view"
           options={HOME_VIEW_OPTIONS}
@@ -313,7 +362,11 @@ export function AdminHomeScreen() {
   // scrolling with the page (owner, 2026-11-30).
   const firstName =
     bootstrapQuery.data?.user?.firstName || bootstrapQuery.data?.linkedEmployee?.firstName || null;
-  const hour = Number(currentTime.slice(0, 2));
+  const homeGreeting = useHomeGreeting({
+    todayDate,
+    hour: Number(currentTime.slice(0, 2)),
+    timeZone,
+  });
   // While the week switches the figure is the new week's dates alone: the
   // old week's hours or coverage would read as this week's.
   const weekFigure = {
@@ -338,11 +391,13 @@ export function AdminHomeScreen() {
     <HomeGlassHeader
       {...weekFigure}
       firstName={firstName}
-      hour={hour}
+      greeting={homeGreeting.greeting}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
-        hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
+        hasViewSwitch
+          ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView }
+          : undefined
       }
       onNextWeek={() => stepToDate(addDaysToIsoDate(selectedDate, 7))}
       onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
@@ -353,18 +408,17 @@ export function AdminHomeScreen() {
     firstName,
     todayDate,
     unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,
-    viewSwitch: {
-      options: HOME_VIEW_OPTIONS,
-      value: view,
-      onChange: (next: string) => {
-        chooseView(next as HomeView);
-        setCalmOpen(true);
-      },
-    },
-    isOpen: calmOpen,
-    onOpenChange: (next: boolean) => {
-      if (!next) chooseView("mine");
-      setCalmOpen(next);
+    viewSwitch: hasViewSwitch
+      ? {
+          options: HOME_VIEW_OPTIONS,
+          value: view,
+          onChange: (next: string) => chooseView(next as HomeView),
+        }
+      : undefined,
+    onOpenWeek: (date: string | null) => {
+      chooseView("mine");
+      calmOpen.open(date, todayDate);
+      if (date) stepToDate(date);
     },
     week: {
       ...weekFigure,
@@ -378,15 +432,28 @@ export function AdminHomeScreen() {
     },
   };
   const duoGreeting = (
-    <HomeGlassGreeting firstName={firstName} hour={hour} oneLine todayDate={todayDate} />
+    <HomeGlassGreeting
+      firstName={firstName}
+      greeting={homeGreeting.greeting}
+      oneLine
+      todayDate={todayDate}
+    />
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
 
-  const glassWash = <HomeGlassWash height={windowHeight} />;
+  const glassWash = (
+    <HomeGlassWash
+      height={windowHeight}
+      art={homeGreeting.art}
+      look={homeGreeting.look}
+      night={homeGreeting.night}
+      pick={homeGreeting.drawing}
+    />
+  );
 
   if (contentState.kind === "loading") {
     return (
-      <WashInkProvider height={inSplit ? 0 : windowHeight}>
+      <WashInkProvider height={inSplit ? 0 : windowHeight} look={homeGreeting.look}>
         <Screen
           bottomPaddingMode="tabbed"
           pageBackground={!inSplit || duoGlass ? glassWash : undefined}
@@ -530,17 +597,8 @@ export function AdminHomeScreen() {
                   selectedDate={selectedDate}
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
-                  calm={
-                    calm
-                      ? {
-                          calm,
-                          sky: calmSky,
-                          chrome: calmChrome,
-                          onOpenShift: (date) =>
-                            mine.linkedEmployeeId && openMyShift(mine.linkedEmployeeId, date),
-                        }
-                      : null
-                  }
+                  markedDate={calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null}
+                  calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                 />
               ),
             },
@@ -566,7 +624,16 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? <CalmHomeGround isOpen={calmOpen} sky={calmSky} /> : glassWash
+        inSplit ? undefined : calm ? (
+          <CalmHomeGround
+            accent={calm.accent}
+            // Team's week runs down the page, over the sky alone.
+            isPlain={isCalmTeam}
+            sky={calmSky}
+          />
+        ) : (
+          glassWash
+        )
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calm ? calmSky.ink.primary : undefined}
@@ -577,7 +644,11 @@ export function AdminHomeScreen() {
         {sections.map((section, index) => (
           // Both calm pages share one key, so switching view keeps the header
           // still and only what is under the switch comes in.
-          <AnimatedListItem index={index} key={calm ? section.key : `${view}-${section.key}`}>
+          <AnimatedListItem
+            entrance={hasRevealed ? "fade" : "rise"}
+            index={index}
+            key={calm ? section.key : `${view}-${section.key}`}
+          >
             {section.node}
           </AnimatedListItem>
         ))}
@@ -635,7 +706,10 @@ export function AdminHomeScreen() {
     return (
       <>
         {alertsBar}
-        <WashInkProvider height={calm ? calmInkHeight(calmSky) : windowHeight}>
+        <WashInkProvider
+          height={calm ? calmInkHeight(calmSky) : windowHeight}
+          look={calm ? null : homeGreeting.look}
+        >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
       </>
@@ -652,6 +726,7 @@ export function AdminHomeScreen() {
       <FoldFade entering={foldEntering}>
         <DuoHomeLayout
           background={monthView ? undefined : glassWash}
+          look={homeGreeting.look}
           greeting={duoGlass ? duoGreeting : undefined}
           loading={isSwitchingWeek}
           meta={duoMeta}

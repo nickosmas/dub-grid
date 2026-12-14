@@ -172,14 +172,7 @@ export default function StructureStep({ onNext, onBack }: StructureStepProps) {
       </Provider>
 
       {!hasDepartments && (
-        <p
-          style={{
-            fontSize: 13,
-            color: "var(--dg-color-warning-text)",
-            marginTop: 12,
-            textAlign: "center",
-          }}
-        >
+        <p className="dg-onb-requirement">
           Add at least one {deptLabel.toLowerCase().replace(/s$/, "")} to continue.
         </p>
       )}

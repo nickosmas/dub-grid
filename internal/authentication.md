@@ -136,15 +136,15 @@ ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 
 ### 2.3 Invitation Flow
 
-| Step | Actor       | Action                                                                                                                           |
-| ---- | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Super Admin | Fills "Invite User" form: selects employee, enters email + role                                                                  |
-| 2    | Server      | `/api/organizations/invitations/create` inserts the `invitations` row with `employee_id` FK                                      |
-| 3    | Server      | The same request emails the link via Resend; a failed send removes the row                                                       |
-| 4    | Invitee     | Clicks link → arrives at `/accept-invite?token=<uuid>`                                                                           |
-| 5    | Accept Flow | `/api/invitations/register` validates token, creates a **pre-confirmed** auth user; `accept_invitation` sets `employees.user_id` |
-| 6    | Auth Hook   | JWT issued with `platform_role`, `org_role`, `org_id`, `org_slug` claims                                                         |
-| 7    | Invitee     | Redirected to their org dashboard, fully authenticated                                                                           |
+| Step | Actor       | Action                                                                                                                                                                                      |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Super Admin | Fills "Invite User" form: selects employee, enters email + role                                                                                                                             |
+| 2    | Server      | `/api/organizations/invitations/create` inserts the `invitations` row with `employee_id` FK                                                                                                 |
+| 3    | Server      | The same request emails the link via Resend; a failed send removes the row                                                                                                                  |
+| 4    | Invitee     | Clicks link → arrives at `/accept-invite?token=<uuid>` (on a phone with the app, the app opens first, remembers the organization and first name, and shows this page in its in-app browser) |
+| 5    | Accept Flow | `/api/invitations/register` validates token, creates a **pre-confirmed** auth user; `accept_invitation` sets `employees.user_id`                                                            |
+| 6    | Auth Hook   | JWT issued with `platform_role`, `org_role`, `org_id`, `org_slug` claims                                                                                                                    |
+| 7    | Invitee     | Redirected to their org dashboard, fully authenticated                                                                                                                                      |
 
 ### 2.4 Invitation Edge Cases
 
@@ -175,6 +175,12 @@ Self-service password reset is fully implemented with security best practices.
    - 5-second timeout fallback for invalid/expired tokens
    - Automatic local sign-out after successful reset
 3. **Auth components** in `apps/web/src/components/auth/`: `PasswordInput` (show/hide toggle), `PasswordStrength` (visual meter), `AuthCard` (consistent layout)
+
+### 3.1a Forgotten domain
+
+The apex `/login` (`DomainSelector`) opens on the organizations this browser has signed in to, read server-side from the `dg-recent-orgs` cookie (`lib/recent-organizations.ts`: at most 10, newest first, 90 days, scoped to the root domain so each organization's sign-in can write it). Three show until **Show all** opens the rest, which scroll inside the card; past five a filter matches names and domains (`OrganizationChoices`). `OrgLogin` adds the organization once a sign-in succeeds; **Forget** drops a row. Browsers don't share that cookie between `localhost` and `sub.localhost`, so local dev shows no list.
+
+**Need help finding your domain?** names three places to look and offers **Email me**: `POST /api/domain-reminder` (`features/account/server/domain-reminder.ts`) rate-limits by source IP, target email hash and the shared recovery surge limit, answers `{ success: true }` for every address, and only then calls `sign_in_organizations_for_email` (migration 173, service role only). That lists the organizations the address could sign in to now, by the same rules as a new session, and an email (`DomainReminderEmail`) goes only when there is at least one.
 
 ### 3.2 Flow Diagram
 

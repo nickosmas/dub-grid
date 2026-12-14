@@ -1,4 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
+import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -9,22 +10,38 @@ import {
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryStartTime,
   getScheduleEntryTitle,
+  getScheduleRangeForDate,
   isDeletedScheduleHistory,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
+import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
 import { absenceHeadline, leftEarlyHeadline, type Headline } from "./headline";
+import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
 import { sceneFor } from "./scene";
 
 /** Home on a phone for a day with no work in it. */
 export type CalmHome = {
+  /** The plainest of `headlines`. */
   headline: string;
+  /** Every sentence that may be dealt, one each time Home opens, like the picture. */
+  headlines?: readonly string[];
   line: string | null;
+  /** The quiet line under each of `headlines`. */
+  lines?: ReadonlyArray<string | null>;
   scene: CalmScene;
-  /** The pill at the foot of the page, which opens that shift over the week. */
+  /** The pill at the foot of the page, which opens the week holding that shift. */
   next: { label: string; when: string; date: string } | null;
   /** Nothing scheduled all week, so there is no week to list. */
   isWeekEmpty: boolean;
+  /** The sentence is about the week on screen, not today, so the page names that week. */
+  isWeek?: boolean;
+  /** The holiday's touch on the picture, beside a sentence that enjoys it. */
+  accent?: HolidayId | null;
+  /** The day whose season the picture shows, when it isn't today's. */
+  seasonDate?: string;
+  /** A week not published yet: Team has nothing to show either, so no My schedule | Team. */
+  isUnpublished?: boolean;
 };
 
 export type CalmHomeInput = {
@@ -41,6 +58,8 @@ export type CalmHomeInput = {
   requests: readonly MobileShiftRequest[];
   /** Set while the viewer is Away, with their return date when it's known. */
   away: { returnDate: string | null } | null;
+  /** The organization's, for the days the seasons turn. */
+  timeZone?: string | null;
 };
 
 const UNTIMED = "99:99";
@@ -87,6 +106,7 @@ function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
   { todayDate, aheadEndDate }: CalmHomeInput,
   calledOff: boolean,
+  holiday: Holiday | null,
 ): Headline {
   const names: string[] = [];
   for (let date = todayDate; ; date = addDaysToIsoDate(date, 1)) {
@@ -103,6 +123,7 @@ function dayHeadline(
       until: null,
       dates: null,
       calledOff,
+      holiday,
     });
   }
   const other = names.findIndex((name) => name !== names[0]);
@@ -117,6 +138,7 @@ function dayHeadline(
         ? null
         : formatScheduleSpan(todayDate, addDaysToIsoDate(todayDate, ownDays - 1), todayDate),
     calledOff,
+    holiday,
   });
 }
 
@@ -212,7 +234,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     currentTime,
   );
   const next = nextStart
-    ? { label: "Next shift", when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
+    ? { label: NEXT_SHIFT_LABEL, when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
     : null;
   const isWeekEmpty = !input.weekEntries.some((entry) => !isDeletedScheduleHistory(entry));
 
@@ -242,26 +264,146 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
         request.requesterShiftDate === todayDate,
     );
   if (isWeekEmpty && !today && !calledOff) {
+    const week = getScheduleRangeForDate(todayDate);
     return {
-      headline: "No shifts this week",
-      line: next ? null : "Your shifts show here once they're published.",
-      scene: "other",
+      ...freeWeek(week, todayDate, next, input.timeZone),
       next,
       isWeekEmpty,
     };
   }
-  return { ...calm(dayHeadline(byDate, input, calledOff), currentTime), next, isWeekEmpty };
+  const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+  const said = dayHeadline(byDate, input, calledOff, holiday);
+  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+  return { ...calm(said, currentTime), next, isWeekEmpty, accent };
+}
+
+type Week = { startDate: string; endDate: string };
+type Next = CalmHome["next"];
+
+/** A week nobody has published yet: honest that it may fill, with a smile. */
+const UNPUBLISHED_WEEK = [
+  "No shifts yet",
+  "Your schedule is still cooking",
+  "This schedule is still in the oven",
+  "Shifts are still simmering",
+  "The schedule is still brewing",
+];
+
+/** A week with nothing of yours in it; one still to come may not be published yet. */
+function freeWeek(
+  week: Week,
+  todayDate: string,
+  next: Next,
+  timeZone: string | null | undefined,
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene" | "isUnpublished"> {
+  const tense = weekTense(week, todayDate);
+  // A shift after the week says its schedule is already out.
+  const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
+  if (mayBeUnpublished) {
+    // An empty week nobody has published promises nothing: it may yet fill.
+    return {
+      headline: UNPUBLISHED_WEEK[0]!,
+      headlines: UNPUBLISHED_WEEK,
+      line: "Your shifts show here once they're published.",
+      scene: "other",
+      isUnpublished: true,
+    };
+  }
+  const said = calmWeekHeadline({
+    week: { kind: "free" },
+    tense,
+    startDate: week.startDate,
+    todayDate,
+    holiday: weekHoliday(week, todayDate, timeZone),
+  });
+  return {
+    headline: said.headline,
+    headlines: said.headlines,
+    line: said.line,
+    lines: said.lines,
+    scene: said.scene,
+  };
+}
+
+export type CalmWeekInput = {
+  todayDate: string;
+  currentTime: string;
+  /** A week that doesn't hold today: today's is the day's own calm page. */
+  week: Week;
+  /** The viewer's own days in that week. */
+  weekEntries: readonly MobileScheduleEntry[];
+  /** The viewer's own days from today on, for the next shift. */
+  aheadEntries: readonly MobileScheduleEntry[];
+  timeZone?: string | null;
+};
+
+/**
+ * The calm Home for another week on screen with none of your work in it,
+ * nothing at all or only absences, or null when it holds a shift.
+ */
+export function buildCalmWeek(input: CalmWeekInput): CalmHome | null {
+  const { todayDate, week, timeZone } = input;
+  if (week.startDate <= todayDate && todayDate <= week.endDate) return null;
+  const kind = classifyCalmWeek(input.weekEntries);
+  if (!kind) return null;
+  const nextStart = findNextShiftStart(
+    input.aheadEntries.filter(
+      (entry) => entry.date > todayDate && !isDeletedScheduleHistory(entry),
+    ),
+    todayDate,
+    input.currentTime.slice(0, 5),
+  );
+  const next = nextStart
+    ? { label: NEXT_SHIFT_LABEL, when: formatShiftWhen(nextStart, todayDate), date: nextStart.date }
+    : null;
+  const isWeekEmpty = kind.kind === "free";
+  // The picture is that week's season: a week in October never shows snow.
+  const seasonDate = addDaysToIsoDate(week.startDate, 3);
+  if (isWeekEmpty) {
+    return {
+      ...freeWeek(week, todayDate, next, timeZone),
+      next,
+      isWeekEmpty,
+      isWeek: true,
+      seasonDate,
+    };
+  }
+  const said = calmWeekHeadline({
+    week: kind,
+    tense: weekTense(week, todayDate),
+    startDate: week.startDate,
+    todayDate,
+    holiday: weekHoliday(week, todayDate, timeZone),
+  });
+  return {
+    headline: said.headline,
+    headlines: said.headlines,
+    line: said.line,
+    lines: said.lines,
+    scene: said.scene,
+    next,
+    isWeekEmpty,
+    isWeek: true,
+    seasonDate,
+  };
 }
 
 const isNight = (time: string) => Number(time.slice(0, 2)) < NIGHT_END_HOUR;
 
-function calm(said: Headline, currentTime: string): Pick<CalmHome, "headline" | "line" | "scene"> {
+function calm(
+  said: Headline,
+  currentTime: string,
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene"> {
   const isEvening = Number(currentTime.slice(0, 2)) >= EVENING_HOUR || isNight(currentTime);
   // Court and classes are daytime things, so "tonight" never fits them.
   const isDaytime = said.reading === "jury" || said.reading === "training";
+  const atHour = (headline: string) =>
+    isEvening && !isDaytime ? headline.replace(/today$/, "tonight") : headline;
   return {
-    headline: isEvening && !isDaytime ? said.headline.replace(/today$/, "tonight") : said.headline,
+    headline: atHour(said.headline),
+    headlines: said.headlines?.map(atHour),
     line: said.line,
+    lines: said.lines,
     scene: sceneFor(said),
   };
 }

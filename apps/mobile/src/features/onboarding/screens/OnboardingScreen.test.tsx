@@ -8,8 +8,8 @@ import {
 
 const routerReplace = vi.fn();
 const markHasSeenOnboarding = vi.fn(() => Promise.resolve());
-const getPushPermissionState = vi.fn();
-const requestPushPermission = vi.fn();
+const getPromptPermissionState = vi.fn();
+const requestPromptPermission = vi.fn();
 
 vi.mock("react-native", async () => createReactNativeModule(await import("react")));
 
@@ -35,21 +35,21 @@ vi.mock("../../auth/hooks/useHasSeenOnboarding", () => ({
 }));
 
 vi.mock("../../notifications/lib/push-permission", () => ({
-  getPushPermissionState: (...a: unknown[]) => getPushPermissionState(...a),
-  requestPushPermission: (...a: unknown[]) => requestPushPermission(...a),
+  getPromptPermissionState: (...a: unknown[]) => getPromptPermissionState(...a),
+  requestPromptPermission: (...a: unknown[]) => requestPromptPermission(...a),
 }));
 
 // The previews render the real Home and Requests components, whose screen
 // modules pull in queries, routing and gestures this test does not stand up.
 // `OnboardingPreviews.test.tsx` covers what they show.
-vi.mock("../components/previews/UpcomingShiftPreview", () => ({
-  UpcomingShiftPreview: () => null,
+vi.mock("../components/previews/HomePhonePreview", () => ({
+  HomePhonePreview: () => null,
 }));
 vi.mock("../components/previews/CoverShiftsPreview", () => ({
   CoverShiftsPreview: () => null,
 }));
-vi.mock("../components/WelcomeVisual", () => ({
-  WelcomeVisual: () => null,
+vi.mock("../components/previews/TeamPreview", () => ({
+  TeamPreview: () => null,
 }));
 
 let OnboardingScreen: (typeof import("./OnboardingScreen"))["default"];
@@ -62,10 +62,8 @@ beforeAll(async () => {
   windowWidth = (await import("react-native")).Dimensions.get("window").width;
 });
 
-const SLIDE_COUNT = 4;
+const SLIDE_COUNT = 3;
 
-// The screen reads the device's notification answer on mount; flushing that
-// inside `act` keeps the state update out of the "not wrapped in act" log.
 async function renderScreen() {
   render(<OnboardingScreen />);
   await act(async () => {});
@@ -84,43 +82,34 @@ describe("OnboardingScreen", () => {
     routerReplace.mockReset();
     screenScrollToMock.mockClear();
     markHasSeenOnboarding.mockClear();
-    getPushPermissionState.mockReset();
-    requestPushPermission.mockReset();
-    getPushPermissionState.mockResolvedValue("unsupported");
-    requestPushPermission.mockResolvedValue("granted");
+    getPromptPermissionState.mockReset();
+    requestPromptPermission.mockReset();
   });
 
-  it("opens on a welcome step, then the tour, then the notification step", async () => {
+  it("is three slides: the welcome over Home, covering shifts, and the team", async () => {
     await renderScreen();
 
     const titles = screen.getAllByRole("header").map((heading) => heading.textContent);
     expect(titles).toEqual([
       "Welcome to DubGrid",
-      "Your schedule, always with you",
       "Cover shifts on the go",
-      "Know when things change",
+      "Know who you work with",
     ]);
   });
 
-  it("renders every slide", async () => {
+  // Asked after the first sign-in instead, where the step can name the
+  // organization and register the device at once.
+  it("never asks for notifications", async () => {
     await renderScreen();
+    swipeToLastSlide();
 
-    expect(screen.getByText("Your schedule, always with you")).toBeInTheDocument();
-    expect(screen.getByText("Cover shifts on the go")).toBeInTheDocument();
-    expect(screen.getByText("Know when things change")).toBeInTheDocument();
+    expect(getPromptPermissionState).not.toHaveBeenCalled();
+    expect(requestPromptPermission).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /notifications/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
   });
 
-  // The permission step has to say what the prompt is for, in terms of the
-  // categories the person can later switch off, not a one-line promise.
-  it("the notification step lists what the permission is for", async () => {
-    await renderScreen();
-
-    expect(screen.getByText("Schedule updates")).toBeInTheDocument();
-    expect(screen.getByText("Shift requests")).toBeInTheDocument();
-    expect(screen.getByText("Account and sign-in")).toBeInTheDocument();
-  });
-
-  it("Skip persists the seen flag and routes to login when there is nothing to ask", async () => {
+  it("Skip persists the seen flag and goes straight to sign-in", async () => {
     await renderScreen();
 
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
@@ -129,19 +118,19 @@ describe("OnboardingScreen", () => {
       expect(markHasSeenOnboarding).toHaveBeenCalledWith(true);
     });
     expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
+    expect(screenScrollToMock).not.toHaveBeenCalled();
   });
 
   it("starts on the first slide with an advance action, not a finish action", async () => {
     await renderScreen();
 
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Get started" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   // The primary button doubles as advance and finish. If it ever completed on
   // the first slide, every new user would be dropped straight onto login and
-  // never see the value props — and the flag is device-local, so they would
-  // never be shown them again either.
+  // never see the tour, and the flag is device-local, so never again either.
   it("Continue advances instead of completing onboarding", async () => {
     await renderScreen();
 
@@ -164,114 +153,26 @@ describe("OnboardingScreen", () => {
       });
     }
 
-    expect(screen.getByRole("button", { name: "Get started" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("finishes with Get started when the device cannot show the notification prompt", async () => {
-    getPushPermissionState.mockResolvedValue("denied");
+  it("the last slide's Sign in finishes the tour on the sign-in screen", async () => {
     await renderScreen();
-
     swipeToLastSlide();
 
-    expect(await screen.findByRole("button", { name: "Get started" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Enable notifications" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+
+    await vi.waitFor(() => {
+      expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
+    });
+    expect(markHasSeenOnboarding).toHaveBeenCalledWith(true);
   });
 
-  describe("when the device has not answered the notification prompt yet", () => {
-    beforeEach(() => {
-      getPushPermissionState.mockResolvedValue("undetermined");
-    });
+  it("drops Skip on the last slide, where Sign in is the way on", async () => {
+    await renderScreen();
+    swipeToLastSlide();
 
-    it("asks on the last slide instead of finishing outright", async () => {
-      await renderScreen();
-
-      swipeToLastSlide();
-
-      expect(
-        await screen.findByRole("button", { name: "Enable notifications" }),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Get started" })).not.toBeInTheDocument();
-    });
-
-    // Skipping the tour must not skip the one decision in it: the OS prompt
-    // can only be shown with context from here.
-    it("Skip goes to the notification step instead of leaving", async () => {
-      await renderScreen();
-
-      fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-
-      expect(screenScrollToMock).toHaveBeenCalledWith({
-        x: (SLIDE_COUNT - 1) * windowWidth,
-        animated: true,
-      });
-      expect(markHasSeenOnboarding).not.toHaveBeenCalled();
-      expect(routerReplace).not.toHaveBeenCalled();
-    });
-
-    it("drops Skip on the notification step, where Not now finishes", async () => {
-      await renderScreen();
-      swipeToLastSlide();
-
-      await screen.findByRole("button", { name: "Not now" });
-      expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
-    });
-
-    it("keeps the ask off the earlier slides", async () => {
-      await renderScreen();
-
-      expect(getPushPermissionState).toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
-    });
-
-    // The system prompt has to be answered before the route changes: the
-    // login screen replacing the tour mid-prompt would leave the answer
-    // attached to a screen that is gone.
-    it("Enable notifications shows the system prompt, then moves on to login", async () => {
-      await renderScreen();
-      swipeToLastSlide();
-      const enable = await screen.findByRole("button", { name: "Enable notifications" });
-
-      // `act` so the button's own busy state settles inside the test.
-      await act(async () => {
-        fireEvent.click(enable);
-      });
-
-      expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
-      expect(requestPushPermission).toHaveBeenCalledTimes(1);
-      expect(markHasSeenOnboarding).toHaveBeenCalledWith(true);
-      expect(requestPushPermission.mock.invocationCallOrder[0]).toBeLessThan(
-        markHasSeenOnboarding.mock.invocationCallOrder[0]!,
-      );
-    });
-
-    it("Not now moves on to login without prompting", async () => {
-      await renderScreen();
-      swipeToLastSlide();
-
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
-
-      await vi.waitFor(() => {
-        expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
-      });
-      expect(requestPushPermission).not.toHaveBeenCalled();
-      expect(markHasSeenOnboarding).toHaveBeenCalledWith(true);
-    });
-
-    it("a failed prompt still finishes onboarding", async () => {
-      requestPushPermission.mockRejectedValue(new Error("native module unavailable"));
-      await renderScreen();
-      swipeToLastSlide();
-      const enable = await screen.findByRole("button", { name: "Enable notifications" });
-
-      await act(async () => {
-        fireEvent.click(enable);
-      });
-
-      expect(routerReplace).toHaveBeenCalledWith("/(auth)/login");
-      expect(markHasSeenOnboarding).toHaveBeenCalledWith(true);
-    });
+    await screen.findByRole("button", { name: "Sign in" });
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
   });
 });

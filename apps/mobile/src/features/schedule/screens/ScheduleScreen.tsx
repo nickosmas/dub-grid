@@ -47,9 +47,10 @@ import {
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
-import { useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
+import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
 import { HomeGlassWash } from "../../dashboard/components/HomeGlassWash";
+import { useHomeGreeting } from "../../dashboard/hooks/useHomeGreeting";
 import { countScheduledShifts } from "../../dashboard/lib/home-glass-header";
 import { useScrollToTopOnChange } from "../../../shared/hooks/useScrollToTopOnChange";
 import { PageWash } from "../../../shared/components/PageWash";
@@ -87,7 +88,6 @@ import {
   type HomeNeedsInput,
 } from "../lib/home-day";
 import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
-import { openMyShift } from "../lib/open-my-shift";
 import { showsWeekCard } from "../lib/home-day";
 import { openHomeDay } from "../lib/open-home-day";
 import {
@@ -1071,24 +1071,50 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // screen. Same shape as AdminHomeScreen's `managementOnly ||`.
   const requestsResolved =
     !canLoadRequests || requestsQuery.data !== undefined || Boolean(requestsQuery.error);
-  const contentState = useMobileContentState({
-    hasData: Boolean(activeData) && Boolean(bootstrapQuery.data) && requestsResolved,
-    isLoading: scheduleQuery.isLoading || bootstrapQuery.isLoading || requestsQuery.isLoading,
-    error: scheduleQuery.error ?? bootstrapQuery.error,
-  });
-  // A day with no work in it is Home's calm page on a phone (item 66).
-  const [isCalmOpen, setCalmOpen] = useCalmOpen(() => commitSelectedDate(null));
-  const calm = useCalmHome({
-    enabled:
-      !isTeamScope &&
-      !homeSplit.split &&
-      contentState.kind === "ready" &&
-      (isCalmOpen || (!isRangeSwitching && selectedDate === todayDate)),
+  // A day with no work in it is Home's calm page on a phone (item 66), and so
+  // is any other week with none of your work in it. Whether it shows is
+  // decided before the first paint: until it is, Home is still loading. Its
+  // pill opens the week holding the next shift as the usual week view.
+  const calmOpen = useCalmOpen(() => commitSelectedDate(null));
+  const canBeCalm = !isTeamScope && !homeSplit.split;
+  const calmShownWeek = useMemo(
+    () =>
+      canBeCalm
+        ? { range, entries: activeEntries, loading: isRangeSwitching || !activeData }
+        : null,
+    [activeData, activeEntries, canBeCalm, isRangeSwitching, range],
+  );
+  const calmDecision = useCalmHome({
+    enabled: canBeCalm && !isRangeSwitching && selectedDate === todayDate,
     todayDate,
     currentTime: currentTimeValue,
+    shownWeek: calmShownWeek,
+  });
+  const contentState = useMobileContentState({
+    hasData:
+      Boolean(activeData) &&
+      Boolean(bootstrapQuery.data) &&
+      requestsResolved &&
+      !calmDecision.deciding,
+    isLoading:
+      scheduleQuery.isLoading ||
+      bootstrapQuery.isLoading ||
+      requestsQuery.isLoading ||
+      (calmDecision.deciding && !scheduleQuery.error && !bootstrapQuery.error),
+    error: scheduleQuery.error ?? bootstrapQuery.error,
+  });
+  const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
+  const calm =
+    canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+  const homeGreeting = useHomeGreeting({
+    todayDate,
+    hour: Number(currentTimeValue.slice(0, 2)),
+    timeZone,
   });
   const calmSky = useCalmSky({
     scene: calm?.scene ?? "other",
+    holiday: Boolean(calm?.accent),
+    seasonDate: calm?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -1107,10 +1133,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ? `${activeTeamFocusAreaTab.label} shifts show here once they're published.`
       : "Shifts show here once they're published.";
 
-  useScrollToTopOnChange(
-    scrollViewRef,
-    calm && isCalmOpen ? "calm-open" : `${range.startDate}:${selectedDate}`,
-  );
+  useScrollToTopOnChange(scrollViewRef, `${range.startDate}:${selectedDate}`);
 
   // The weeks take their full height before the month opens, so it opens in
   // one movement rather than opening and then growing.
@@ -1805,7 +1828,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       onPressEntry={handleOpenShiftDetail}
       onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
       onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
-      highlightedDate={homeSplit.highlightedDate}
+      highlightedDate={
+        homeSplit.highlightedDate ?? (calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null)
+      }
       todayDate={todayDate}
       weekDays={days}
     />
@@ -2029,7 +2054,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           bootstrapQuery.data?.linkedEmployee?.firstName ||
           null
         }
-        hour={Number(getCurrentTimeValue(now, timeZone).slice(0, 2))}
+        greeting={homeGreeting.greeting}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
@@ -2067,8 +2092,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         firstName: homeFirstName,
         todayDate,
         unreadCount: unreadNotificationCount,
-        isOpen: isCalmOpen,
-        onOpenChange: setCalmOpen,
+        onOpenWeek: (date) => {
+          calmOpen.open(date, todayDate);
+          if (date) commitSelectedDate(date);
+        },
         week: {
           hours: isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0),
           loading: isRangeSwitching,
@@ -2091,17 +2118,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           {coverRequestsSection}
         </>
       }
-      openShifts={
-        meNeedsInput &&
-        homeNeeds(meNeedsInput, range.startDate, range.endDate).openShifts.length > 0
-          ? openShiftsSection
-          : null
-      }
       sky={calmSky}
-      week={hasScheduledWeekDay ? weekSection : null}
-      weekDays={weekDays}
-      working={homeWeekWorking}
-      onOpenShift={(date) => linkedEmployee && openMyShift(linkedEmployee.id, date)}
     />
   ) : null;
 
@@ -2111,9 +2128,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround isOpen={isCalmOpen} sky={calmSky} />
+          <CalmHomeGround accent={calm.accent} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash height={viewportHeight} />
+          <HomeGlassWash
+            height={viewportHeight}
+            art={homeGreeting.art}
+            look={homeGreeting.look}
+            night={homeGreeting.night}
+            pick={homeGreeting.drawing}
+          />
         ) : (
           pageWash
         )
@@ -2146,7 +2169,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   );
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
-    <WashInkProvider height={calm ? calmInkHeight(calmSky) : viewportHeight}>
+    <WashInkProvider
+      height={calm ? calmInkHeight(calmSky) : viewportHeight}
+      look={calm || !homeGlass ? null : homeGreeting.look}
+    >
       {listScreenBody}
     </WashInkProvider>
   ) : (
@@ -2220,12 +2246,23 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         {sideColumnBar}
         <FoldFade entering={foldEntering}>
           <DuoHomeLayout
-            background={homeMonthView ? undefined : <HomeGlassWash height={viewportHeight} />}
+            background={
+              homeMonthView ? undefined : (
+                <HomeGlassWash
+                  height={viewportHeight}
+                  art={homeGreeting.art}
+                  look={homeGreeting.look}
+                  night={homeGreeting.night}
+                  pick={homeGreeting.drawing}
+                />
+              )
+            }
+            look={homeGreeting.look}
             greeting={
               homeMonthView ? undefined : (
                 <HomeGlassGreeting
                   firstName={homeFirstName}
-                  hour={Number(currentTimeValue.slice(0, 2))}
+                  greeting={homeGreeting.greeting}
                   oneLine
                   todayDate={todayDate}
                 />

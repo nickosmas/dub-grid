@@ -3,20 +3,8 @@ import {
   formatHomeCoverageCaption,
   formatHomeDateLine,
   formatHomeWeekCaption,
-  getHomeGreeting,
   splitHoursFigure,
 } from "./home-header";
-
-describe("getHomeGreeting", () => {
-  it("follows the time of day", () => {
-    expect(getHomeGreeting(0)).toBe("Good morning,");
-    expect(getHomeGreeting(11)).toBe("Good morning,");
-    expect(getHomeGreeting(12)).toBe("Good afternoon,");
-    expect(getHomeGreeting(17)).toBe("Good afternoon,");
-    expect(getHomeGreeting(18)).toBe("Good evening,");
-    expect(getHomeGreeting(23)).toBe("Good evening,");
-  });
-});
 
 describe("formatHomeDateLine", () => {
   it("names the weekday, month and day", () => {

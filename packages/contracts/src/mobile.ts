@@ -65,6 +65,14 @@ export const mobileOrganizationLookupResponseSchema = z.object({
   organization: mobileOrganizationSchema,
 });
 
+/** `GET /api/invitations/lookup`, which answers only for a live invitation. */
+export const invitationLookupResponseSchema = z.object({
+  firstName: z.string().nullable().optional(),
+  orgName: z.string().nullable(),
+  orgSlug: z.string().nullable(),
+  expiresAt: z.string().nullable(),
+});
+
 export const mobileAuthSessionSchema = z.object({
   accessToken: z.string().min(1),
   refreshToken: z.string().min(1),

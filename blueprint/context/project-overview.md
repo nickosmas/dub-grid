@@ -257,6 +257,84 @@ one it names.
   shift card in a popup. Team sections stay in 2 Weeks (owner, 2026-12-02).
   Design: M2 on the canvas.
 
+### Greetings and holidays on Home (owner, 2026-12-11)
+
+- Home's greeting varies, on the phone and the web: by the hour ("Good
+  morning," or "Morning," early, "Good afternoon," or "Hello," after noon,
+  "Good evening," or "Evening," then "Hello," late at night), plus "Happy
+  Friday," and the weekend's day, drawn once per visit to Home. No emoji, no
+  exclamation, nothing presumptuous. Dates and hours are the organization's.
+- A day worth a word always wins, and only holidays most Americans celebrate
+  count (owner, 2026-12-11): New Year's Day, Valentine's Day, St. Patrick's
+  Day, Easter, the Fourth, Labor Day, Halloween, Thanksgiving, Christmas Eve
+  and Day ("Merry Christmas,") and New Year's Eve ("Cheers to 2027,"), plus
+  Leap Day and the first days of the seasons (in the organization's time
+  zone); Dec 20 to 30 adds "Happy holidays," and "Season's greetings," to
+  the draw. Each day spells itself out in a few human, playful greetings,
+  one drawn per visit ("Happy first day of fall," or "Sweater weather is
+  here,", "Trick or treat,", "Grateful for you,", "Hoppy Easter,"), and
+  its calm line is one "Enjoy ...!" ("Enjoy a spooky Halloween!",
+  "Enjoy ringing in 2027!") (owner, 2026-12-11). Holidays of one
+  faith or culture (Hanukkah, Diwali, Lunar New Year), Juneteenth, and somber
+  or narrow days (Memorial, Veterans and MLK Day, 9/11, Mother's and Father's
+  Day) are left out. One calendar in `@dubgrid/domain` serves both apps,
+  worked out from rules for any year (fixed dates, nth weekdays, Easter by
+  the Gregorian computus, equinoxes and solstices to the minute), never a
+  list of dates that runs out (owner, 2026-12-11).
+- On those days the phone's Home top wears the holiday's colors, light and
+  dark, with a drawing of its own beside the type, never under it, and each
+  day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
+  fireplace with stockings on the mantel or Santa's sack of gifts, and after
+  dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage
+  with lit windows; Christmas a trimmed tree with gifts or a wreath;
+  Valentine's two lovebirds perched on a branch with heart balloons and a
+  heart an arrow runs through, or a love letter; Thanksgiving a turkey or a
+  pie; Halloween pumpkins and a spider or a candy pail, and after dark a
+  ghost or a witch's hat under the moon; St. Patrick's a Celtic harp or a
+  leprechaun holding up a gold coin; Easter a bunny among eggs or a basket
+  and a chick; summer a sun in sunglasses or an ice cream, and after dark
+  the moon or a campfire; the Fourth a Stars and Stripes on a porch bracket
+  or a top hat, with fireworks after dark; Labor Day a hard hat on a
+  toolbox or a grill; winter a snowman or cocoa; New Year's Day only a desk
+  calendar on the 1st, last year's page flying off, with fireworks after
+  dark; New Year's Eve only an alarm clock a minute before midnight wearing a
+  party hat, a party popper bursting beside it by day, with no champagne; owner, 2026-12-12). Each look reads the caption under the hours at least as well as
+  the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
+  its card's colors.
+- Drawings follow the hour where the organization is (owner, 2026-12-12):
+  fireworks, a moon, Santa's sleigh, a witch and bats show only once the sun
+  is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
+  rests on the ground with a shadow, hangs from the edge of the frame, or
+  flies (owner, 2026-12-12).
+- The calm page says the holiday on a happy day or a free today ("Enjoy a merry
+  little Christmas, Nico!") with a touch of its own in the picture's open
+  sky, things that fly or drift rather than strings (jets trailing red,
+  white and blue on the Fourth and fireworks after dark, hot-air balloons
+  on Labor Day, cardinals and snow on Christmas, Santa's sleigh on Christmas Eve
+  after dark, blowing leaves and geese on Thanksgiving,
+  crows on Halloween and a witch among bats after dark, shamrock kites on
+  St. Patrick's, Easter balloons, lovebirds on Valentine's, a plane towing a
+  HAPPY NEW YEAR banner on New Year's Day and fireworks after dark, the same
+  banner with confetti on New Year's Eve and fireworks after dark, the Christmas
+  star on Christmas Eve). On those days the picture
+  leaves out its own plane or walk so the two never collide. It never sits
+  over a room's wall, and stays as it was for a sick day, grief, a
+  call-off and every other reading.
+- A greeting, and the calm sentence, never take more than two lines: past
+  that every line shrinks together by measurement (`FitLines` on the phone,
+  `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
+  every drawing stands out from what lies behind it, on every sky at every
+  hour in both themes (`holiday-art.test.ts`). Design: "Holidays
+  on Home" canvas.
+- In the calm pictures nothing floats on nothing (owner, 2026-12-13): what
+  holds other shapes up (a wall under its roof and windows, the ground a
+  figure stands on, a branch a bird sits on) clears 1.3:1 against what lies
+  behind it, in both themes, by its fill alone; no shape gets a rim or
+  outline, a snowman included (white by day on bluer snow, pale blue-white
+  under the moon), and depth that holds nothing up keeps its soft look
+  (`shape-contrast.test.ts`, which also fails on any stroked filled shape). A tall house or tower has a window on every
+  floor across its width, some lit after dark.
+
 ### Alerts (item 63)
 
 - The alerts page lists only what happened: newest first, grouped Today,
@@ -472,11 +550,26 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence ending in their name in
-  the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
-  "Next shift" pill. The pill opens that shift's card under the sentence, then
-  the week's hours, arrows and days, over the same picture; a down arrow or
-  the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
+  owner, 2026-12-10): a large sentence in the greeting's place,
+  their name only in a wish ("Enjoy your vacation, Nico!", but "That week
+  is all yours" alone, since a name on every statement reads stilted;
+  owner, 2026-12-12), and at the foot a
+  one-line pill naming the next shift's day and time. Its label is dealt like
+  the picture, the next each time Home opens, from a set for how far off the
+  shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
+  up", "Up next", "Next on your schedule". No label says "back" (owner,
+  2026-12-11). "See you tomorrow" leaves only the time; arriving late it reads
+  "Your shift" (owner, 2026-12-11, option A, one line). Every Home week
+  reads the same top down: today's date and the bell, the sentence with a
+  line only when it adds something, then the week's name, its range (its
+  hours on a scheduled week) and the arrows, then My schedule | Team,
+  left out on a week not published yet or one nobody works, where Team
+  gives way to yours (owner, 2026-12-13); the bell and the arrows are round
+  buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
+  next shift as the usual week view with that day marked; the Home tab or
+  Back returns. Who's working lives in the week view, never beside the pill,
+  and the picture ends above the pill over its own ground (owner, 2026-12-13,
+  round 5, replacing 2026-12-10's open state). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
@@ -493,9 +586,44 @@ one it names.
   team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
-  absence by its name and dates, an unscheduled day as "You're free" over
+  absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
+  scheduled yet, never promised free ("Nothing scheduled on Saturday
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
   what that day offers. A past week has no shift card, only its days
   (owner, 2026-12-10).
+  A week on Home with none of your shifts, nothing scheduled or only
+  absences, past, current or ahead, is the same calm page about that week:
+  "Nothing scheduled next week yet", "You had last week free", "Enjoy your
+  vacation!", "You were on vacation that week", in the past tense once it
+  has passed and with "Enjoy" only for a happy week ahead; the week's dates
+  and arrows sit on a card at the foot (owner, 2026-12-12). An empty week
+  not known to be published (this week or ahead, with no shift of yours
+  after it) promises nothing: it reads "No shifts yet" with "Your shifts
+  show here once they're published." (owner, 2026-12-12).
+  The calm page never leads with an absence's raw name (owner, 2026-12-12).
+  It reads the name for the kind of time off (a regular day off, vacation,
+  PTO or personal, a holiday, sick, bereavement, leave, jury duty,
+  training) and says something warm in that time frame's own voice, one
+  line dealt per visit like the picture from several per kind and frame,
+  so the page rarely repeats itself (owner, 2026-12-12): looking back ("You had the day to
+  yourself", "Hope the rest did you good"), in the moment ("Enjoy your
+  vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
+  your time off", "Coming up: a long weekend"). Light time off and free days carry a
+  little humor ("The couch has been notified", "Snooze button privileges
+  unlocked", "Plot twist: no shifts today", "Order in the court", "Brain
+  gains in progress"), and an unpublished week says its schedule is
+  "still cooking"; sickness, grief, leave and an unknown name never joke
+  (owner, 2026-12-12). A week holding today is the moment. Sick and
+  bereavement days are said briefly and plainly, never naming the
+  sickness or the loss and never counseling: "You're out today", "You
+  were off that week", "No shift on Thursday" (owner, 2026-12-12).
+  Call-offs are never cheered, and an unknown name stays neutral. Under
+  the sentence a quiet line always names the absence as the organization
+  spells it, with its days ("Vacation · Dec 14 - 18", "Sick · Called off"),
+  even when the sentence says it too, and time with nothing on it reads
+  "Unscheduled" (owner, 2026-12-13).
+  The day page and a calm week show the season of the day they're about,
+  never today's.
   Design: "Calmer absences on the phone" canvas.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
