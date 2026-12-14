@@ -26,6 +26,9 @@ const verifyMobileTotpFactor = vi.fn();
 const recordMobileSignInCompleted = vi.fn();
 const loadLastOrg = vi.fn();
 const saveLastOrg = vi.fn();
+const loadRememberedOrgs = vi.fn();
+const forgetRememberedOrg = vi.fn();
+const requestDomainReminder = vi.fn();
 const pushToast = vi.fn();
 const getBootstrap = vi.fn();
 
@@ -62,6 +65,7 @@ vi.mock("../../../shared/lib/api", () => ({
   lookupOrganization,
   recordMobileSignInCompleted,
   registerMobileSessionPresence,
+  requestDomainReminder,
   verifyMobileTotpFactor,
 }));
 
@@ -75,7 +79,9 @@ vi.mock("../../../shared/lib/biometric-step-up", () => ({
 }));
 
 vi.mock("../../../shared/lib/session", () => ({
+  forgetRememberedOrg,
   loadLastOrg,
+  loadRememberedOrgs,
   saveLastOrg,
 }));
 
@@ -136,6 +142,9 @@ describe("LoginScreen", () => {
       isLoading: false,
     });
     loadLastOrg.mockResolvedValue(null);
+    loadRememberedOrgs.mockReset().mockResolvedValue([]);
+    forgetRememberedOrg.mockReset();
+    requestDomainReminder.mockReset();
     registerMobileSessionPresence.mockResolvedValue({ success: true });
     isConsentDecisionPending = false;
   });
@@ -159,13 +168,138 @@ describe("LoginScreen", () => {
   it("explains the domain through the web address only when asked", async () => {
     await renderLogin();
 
-    expect(screen.getByText("Enter your organization's domain.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Your organization's domain is its short name in the app."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Domain")).toBeInTheDocument();
     expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
-    expect(screen.getByText(/the first part of the web address/)).toHaveTextContent(
-      "If you sign in on the web at yourorg.dubgrid.com, enter yourorg.",
+    expect(screen.getByText("In your invite email")).toBeInTheDocument();
+    expect(screen.getByText("From your manager or a coworker")).toBeInTheDocument();
+    expect(screen.getByText(/the first part of the address/)).toHaveTextContent(
+      "If you've signed in on the web, it's the first part of the address, as in yourorg.dubgrid.com.",
     );
+  });
+
+  it("emails the domain, saying the same thing for every address", async () => {
+    requestDomainReminder.mockResolvedValue({ success: true });
+    await renderLogin();
+
+    fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email me my domain" }));
+    expect(await screen.findByText("Get your domain by email")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Email me" }));
+    expect(screen.getByText("Enter your email.")).toBeInTheDocument();
+    // A button takes no second press until its first one settles.
+    await act(async () => {});
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "nico@example" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me" }));
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(requestDomainReminder).not.toHaveBeenCalled();
+    await act(async () => {});
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: " nico@example.com " } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me" }));
+
+    expect(await screen.findByText("Check your email")).toBeInTheDocument();
+    expect(requestDomainReminder).toHaveBeenCalledWith("nico@example.com");
+    expect(screen.getByText(/has an account, we've sent it/)).toHaveTextContent(
+      "If nico@example.com has an account",
+    );
+  });
+
+  it("opens on the organizations this phone has signed in to, once there are two", async () => {
+    loadLastOrg.mockResolvedValue({ slug: "maplegrove", name: "Maple Grove", signedIn: true });
+    loadRememberedOrgs.mockResolvedValue([
+      { slug: "maplegrove", name: "Maple Grove" },
+      { slug: "calmhaven", name: "Calm Haven" },
+    ]);
+    lookupOrganization.mockResolvedValue({
+      organization: { id: "org-2", name: "Calm Haven", slug: "calmhaven" },
+    });
+    render(<LoginScreen />);
+
+    expect(await screen.findByText("Choose your organization.")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("yourorg")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Calm Haven, calmhaven" }));
+
+    expect(await screen.findByText("Welcome back!")).toBeInTheDocument();
+    expect(lookupOrganization).toHaveBeenCalledWith("calmhaven");
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch organization" }));
+    expect(await screen.findByText("Choose your organization.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use another organization" }));
+    expect(await screen.findByPlaceholderText("yourorg")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to your organizations" }));
+    expect(await screen.findByText("Choose your organization.")).toBeInTheDocument();
+  });
+
+  it("forgets an organization on touch and hold, and opens the field once none are left", async () => {
+    loadRememberedOrgs.mockResolvedValue([
+      { slug: "maplegrove", name: "Maple Grove" },
+      { slug: "calmhaven", name: "Calm Haven" },
+    ]);
+    forgetRememberedOrg
+      .mockResolvedValueOnce([{ slug: "calmhaven", name: "Calm Haven" }])
+      .mockResolvedValueOnce([]);
+    render(<LoginScreen />);
+    await screen.findByText("Choose your organization.");
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Maple Grove, maplegrove" }));
+    expect(await screen.findByText("Forget Maple Grove?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Forget" }));
+    await waitFor(() => expect(screen.queryByText("Maple Grove")).not.toBeInTheDocument());
+    expect(forgetRememberedOrg).toHaveBeenCalledWith("maplegrove");
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Calm Haven, calmhaven" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Forget" }));
+    expect(await screen.findByPlaceholderText("yourorg")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back to your organizations" })).toBeNull();
+  });
+
+  it("shows three, then all of them in a sheet that searches past five", async () => {
+    loadRememberedOrgs.mockResolvedValue(
+      ["Calm Haven", "Maple Grove", "Harbor Health", "Sunrise", "Evergreen", "Willow Creek"].map(
+        (name) => ({ name, slug: name.toLowerCase().replace(" ", "") }),
+      ),
+    );
+    render(<LoginScreen />);
+    await screen.findByText("Choose your organization.");
+
+    expect(screen.getByText("Harbor Health")).toBeInTheDocument();
+    expect(screen.queryByText("Sunrise")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all 6 organizations" }));
+    expect(await screen.findByText("Your organizations")).toBeInTheDocument();
+    expect(screen.getByText("Willow Creek")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Find an organization"), { target: { value: "WIL" } });
+    expect(screen.queryByText("Sunrise")).not.toBeInTheDocument();
+    expect(screen.getByText("Willow Creek")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Find an organization"), { target: { value: "oak" } });
+    expect(screen.getByText(/None of your organizations match/)).toBeInTheDocument();
+  });
+
+  it("opens an invite link's organization even when the phone knows others", async () => {
+    loadLastOrg.mockResolvedValue({ slug: "newplace", name: "New Place", signedIn: false });
+    loadRememberedOrgs.mockResolvedValue([
+      { slug: "maplegrove", name: "Maple Grove" },
+      { slug: "calmhaven", name: "Calm Haven" },
+    ]);
+    lookupOrganization.mockResolvedValue({
+      organization: { id: "org-3", name: "New Place", slug: "newplace" },
+    });
+    render(<LoginScreen />);
+
+    expect(await screen.findByText("Sign in to New Place")).toBeInTheDocument();
+    expect(screen.queryByText("Choose your organization.")).not.toBeInTheDocument();
   });
 
   it("opens the terms and the privacy policy from the line under the buttons", async () => {

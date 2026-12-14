@@ -13,7 +13,9 @@ vi.mock("expo-secure-store", () => ({
 }));
 
 import {
+  forgetRememberedOrg,
   loadLastOrg,
+  loadRememberedOrgs,
   loadStoredPushDevice,
   saveLastOrg,
   saveStoredPushDevice,
@@ -104,5 +106,59 @@ describe("session storage", () => {
 
     await expect(loadStoredPushDevice()).resolves.toBeNull();
     expect(window.localStorage.getItem("dubgrid-mobile-push-device")).toBeNull();
+  });
+});
+
+describe("remembered organizations", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("lists signed-in organizations newest first, at most ten, never an invite's", async () => {
+    for (let i = 0; i < 11; i += 1) {
+      await saveLastOrg({ slug: `org-${i}`, name: `Org ${i}` });
+    }
+    await saveLastOrg({ slug: "invited", name: "Invited", signedIn: false });
+    await saveLastOrg({ slug: "org-5", name: "Org 5" });
+
+    const remembered = await loadRememberedOrgs();
+    expect(remembered).toHaveLength(10);
+    expect(remembered.slice(0, 3).map((o) => o.slug)).toEqual(["org-5", "org-10", "org-9"]);
+    expect(remembered.map((o) => o.slug)).not.toContain("invited");
+    expect(remembered.map((o) => o.slug)).not.toContain("org-0");
+  });
+
+  it("keeps a known name when a later save has none", async () => {
+    await saveLastOrg({ slug: "calmhaven", name: "Calm Haven" });
+    await saveLastOrg({ slug: "calmhaven" });
+    await expect(loadRememberedOrgs()).resolves.toEqual([
+      { slug: "calmhaven", name: "Calm Haven" },
+    ]);
+  });
+
+  it("starts the list from the one organization an older phone remembers", async () => {
+    window.localStorage.setItem("dubgrid-mobile-last-org", "calmhaven");
+    await expect(loadRememberedOrgs()).resolves.toEqual([{ slug: "calmhaven", name: null }]);
+  });
+
+  it("drops bad entries", async () => {
+    window.localStorage.setItem(
+      "dubgrid-mobile-remembered-orgs",
+      JSON.stringify([{ slug: "Bad Slug" }, { slug: "ok", name: "  " }, { slug: "ok" }, 7]),
+    );
+    await expect(loadRememberedOrgs()).resolves.toEqual([{ slug: "ok", name: null }]);
+  });
+
+  it("forgets an organization, and stops sign-in opening on it", async () => {
+    await saveLastOrg({ slug: "maplegrove", name: "Maple Grove" });
+    await saveLastOrg({ slug: "calmhaven", name: "Calm Haven" });
+
+    await expect(forgetRememberedOrg("calmhaven")).resolves.toEqual([
+      { slug: "maplegrove", name: "Maple Grove" },
+    ]);
+    await expect(loadLastOrg()).resolves.toBeNull();
+
+    await forgetRememberedOrg("maplegrove");
+    await expect(loadRememberedOrgs()).resolves.toEqual([]);
   });
 });
