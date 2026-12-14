@@ -111,7 +111,6 @@ export interface ScheduleGridOptions {
   shiftDisplayMode: ShiftDisplayMode;
   showShiftDetailHoverCards: boolean;
   showPublishDiffOverlay: boolean;
-  showAudit: boolean;
   unpublishedDateKeys: readonly string[];
   publishStateRuns: readonly PublishStateRun[];
 }
@@ -268,7 +267,6 @@ export interface BuildScheduleGridModelInput {
   showShiftDetailHoverCards?: boolean;
   useCompactRoleCertificationLabels?: boolean;
   showPublishDiffOverlay?: boolean;
-  showAudit?: boolean;
   /** Days on screen no publish has covered (see `publish-day-states`). */
   unpublishedDateKeys?: readonly string[];
   publishStateRuns?: readonly PublishStateRun[];
@@ -319,7 +317,6 @@ export function buildScheduleGridModel({
   showShiftDetailHoverCards = true,
   useCompactRoleCertificationLabels = false,
   showPublishDiffOverlay,
-  showAudit = false,
   unpublishedDateKeys = NO_DATE_KEYS,
   publishStateRuns = NO_RUNS,
   accessors,
@@ -552,7 +549,6 @@ export function buildScheduleGridModel({
       shiftDisplayMode,
       showShiftDetailHoverCards,
       showPublishDiffOverlay: showPublishDiffOverlay ?? false,
-      showAudit,
       unpublishedDateKeys,
       publishStateRuns,
     },

@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2d84ed2a1df5e7875fbf8e6305c9fc463f66ca6bf55efe431062086af0d86c0c"
+      "evidenceFingerprint": "sha256:25046db21cab681523bbe19ad910f553c39af7e8d3f0f0e85c43cf7c0facdf32"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4adce5e2c2163fe99c223520495db583daf1bcf18bd3eb29c29b28e396b04cb5"
+      "evidenceFingerprint": "sha256:d5e99156ae40aa398e9459689dd055d9de2b4631dd8c118d1fa25dfdb2a61797"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6e5e4c60fd08aed567f9c00e551eb2b9b89278c08c98ac2e85c7cce8faa8c827"
+      "evidenceFingerprint": "sha256:c25b2b497cc60b44b97ddcd516bb4f279dbea3a734f1992e28dffab9e568e4a6"
     },
     {
       "id": "onboarding",
@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ef06ad3236894ef66ab1706e052b67388e6b4438263e53c5eef87a4b9f893e6d"
+      "evidenceFingerprint": "sha256:32a2086820df8775f518cb307ec938fce1e8dedc9b1917d31594835887b958b7"
     },
     {
       "id": "draft-publish",
@@ -460,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6051d804c8dda0a322b22dc3b818999136136bbad2082f85a89b3cb94092d206"
+      "evidenceFingerprint": "sha256:2147ce10862464653dd9c7d18668179be8fa1d179768e28984b759c8ab3ad7dd"
     },
     {
       "id": "recurring-shifts",
@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c2804479733e28325c3c136bacbbfc18777e4d0959862db70519ecd75f6b8b01"
+      "evidenceFingerprint": "sha256:626846b1fe731a5615351eec31aa7367b03d0c454f7a8707bc54c7cc0c206b34"
     },
     {
       "id": "realtime",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fb8ccc16efb0914c9e5248b848f92ec029cdc3bb11572adb641755b950272c61"
+      "evidenceFingerprint": "sha256:19788d275a1a64e1dc4af04bc4c8cb4b81175148bec12a5bf8547a804c55cc1a"
     },
     {
       "id": "shift-requests",
@@ -661,7 +661,6 @@
         "web:/dashboard",
         "mobile:layout:/(tabs)/home:all",
         "mobile:screen:/(tabs)/home:all",
-        "mobile:screen:/(tabs)/home/activity:all",
         "mobile:screen:/(tabs)/home/coverage:all",
         "mobile:screen:/(tabs)/home/day:all",
         "mobile:screen:/(tabs)/home/open-shifts:all",
@@ -713,7 +712,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:8909f3e13984f1112661da87751209f03c286e0585a629aa5ae3de0674f68d7d"
+      "evidenceFingerprint": "sha256:d8d40e99407237a5af0a0fc39253a1688e08326bf0c6766c6e08c50993250420"
     },
     {
       "id": "roster",
@@ -1040,7 +1039,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b1ba28113c838afd9dc35734329a22c411f7b6ab7f274cac806d266d60833095"
+      "evidenceFingerprint": "sha256:f1a68ea7e907f8c83a31e372fcb4a52051892148de94a2a383994bd022ea7415"
     },
     {
       "id": "terminology",
@@ -1912,7 +1911,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e27c08eb7d1ef4e6f5da7da5ffa40e638391f58f3e5fdbcbc4c275ef783f8d16"
+      "evidenceFingerprint": "sha256:a9b956c86740f63ad53a0613cc137025d49b65efdd0bc4ca04531066b3bf1925"
     },
     {
       "id": "shifts-jobs-absences",
@@ -1996,7 +1995,7 @@
             "import previous schedule creates drafts in the current period",
             "Auto Fill is separate and fills empty slots from recurring schedules",
             "Bulk Delete Entries is desktop week-view-only and creates deletion drafts",
-            "print options, schedule CSV export, Authors, and Publish History are management tools"
+            "print options, schedule CSV export, draft author names, and Publish History are management tools"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/schedule/SchedulePageClient.tsx",
@@ -2022,7 +2021,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:bcbe6b9930939aacd8116078e9c7520d3d084255cd6544964f3b82413c20a347"
+      "evidenceFingerprint": "sha256:373a8f7100aba28b69ef1fd2bb09cc8622a33fab50aa74d760c77b517c46d3f1"
     },
     {
       "id": "coverage-open-shifts",
@@ -2073,7 +2072,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:ded7d17a1389680e864b094ec3d3b0c088a2fdd43200f39a2320727345a531ae"
+      "evidenceFingerprint": "sha256:554fb2da338e41b2f7f96150d51950b384bb23a89dc67d942de43c0a140f1d7b"
     },
     {
       "id": "mobile-schedule",
@@ -2186,7 +2185,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:f7dce3215304f7b0f16ffa2674513f3a032177538b7a0df7aab1c820bb960898"
+      "evidenceFingerprint": "sha256:9359464554dac3bffd86705cad40a008c279247d38a0346cb3d3026e244c9130"
     }
   ],
   "surfaceExclusions": [

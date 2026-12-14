@@ -1,7 +1,7 @@
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
 import { EmptyStateCard } from "../../../src/shared/components/EmptyStateCard";
-import { ActionQueueRow } from "../../../src/features/dashboard/components/ActionQueueCard";
+import { NeedsRequestRow } from "../../../src/features/dashboard/components/TeamRows";
 import { DashboardListSkeleton } from "../../../src/features/dashboard/components/DashboardSkeleton";
 import { DashboardRowList } from "../../../src/features/dashboard/components/DashboardRowList";
 import { DashboardListSection } from "../../../src/features/dashboard/components/DashboardListSection";
@@ -70,7 +70,7 @@ export default function PendingApprovalsExpandedScreen() {
           <DashboardRowList
             items={requests}
             keyExtractor={(request) => request.id}
-            renderItem={(request) => <ActionQueueRow request={request} />}
+            renderItem={(request) => <NeedsRequestRow request={request} />}
           />
         </DashboardListSection>
       )}

@@ -2,11 +2,12 @@ import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
-import { WashInkOff } from "../../../shared/layout/WashInk";
+import { WashInk, WashInkOff } from "../../../shared/layout/WashInk";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
+  mobileHomeGlass,
   mobileRadii,
   mobileSpace,
   mobileText,
@@ -28,9 +29,12 @@ export function DashboardCard({
   onOpen,
   summary,
   surface = true,
+  count,
   children,
 }: {
   title: string;
+  /** A quiet count at the heading's trailing edge: "3", "4 staff". */
+  count?: string;
   /** Opens the full screen behind the card; renders the title as a link with a chevron. */
   onOpen?: () => void;
   /** A one-sentence reading of the card's figures, under a hairline at the bottom. */
@@ -46,7 +50,26 @@ export function DashboardCard({
   return (
     <View style={styles.group}>
       <View style={styles.heading}>
-        <SectionHeading onOpen={onOpen} title={title} titleStyle={styles.title} />
+        <SectionHeading
+          accessory={
+            count ? (
+              <WashInk initial="light">
+                {(tone) => (
+                  <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    numberOfLines={1}
+                    style={[styles.count, tone === "blue" ? styles.countOnBlue : null]}
+                  >
+                    {count}
+                  </Text>
+                )}
+              </WashInk>
+            ) : undefined
+          }
+          onOpen={onOpen}
+          title={title}
+          titleStyle={styles.title}
+        />
       </View>
       {surface ? (
         <View style={styles.surface}>
@@ -97,6 +120,13 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     body: {
       gap: mobileSpace.md,
+    },
+    count: {
+      ...mobileText.body,
+      color: mobileColors.textMuted,
+    },
+    countOnBlue: {
+      color: mobileHomeGlass.textSecondary,
     },
     summary: {
       marginTop: mobileSpace.lg,

@@ -33,7 +33,7 @@ export function formatHomeWeekCaption(shiftCount: number, dates: string): string
   return formatWeekCaption(shiftCount, dates);
 }
 
-/** The Team view's line under coverage: "3 open gaps · Nov 29 - Dec 5". */
+/** The Team view's line under coverage: "4 staff needed · Nov 29 - Dec 5". */
 export function formatHomeCoverageCaption(openGaps: number, dates: string): string {
   return formatCoverageCaption(openGaps, dates);
 }

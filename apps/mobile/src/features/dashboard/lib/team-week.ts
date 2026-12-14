@@ -1,0 +1,197 @@
+import type {
+  MobileDashboardResponse,
+  MobileScheduleRange,
+  MobileShiftRequest,
+} from "@dubgrid/contracts";
+import { formatUsTime } from "../../../shared/lib/dates";
+
+type OpenShift = MobileDashboardResponse["openShifts"][number];
+type TeamHours = MobileDashboardResponse["teamHours"][number];
+
+/** The week's hours limit and days-in-a-week limit the schedule warns past. */
+export const WEEK_HOURS_LIMIT = 40;
+export const WEEK_DAYS_LIMIT = 5;
+
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+function weekdayIndex(isoDate: string): number {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+export function addDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * A section title that names the week on screen and no other: "Short this
+ * week", "Hours next week", "Short 2 weeks ago".
+ */
+export function titleForWeek(prefix: string, weekTitle: string): string {
+  return `${prefix} ${weekTitle.charAt(0).toLowerCase()}${weekTitle.slice(1)}`;
+}
+
+export type ShortWeekDay = {
+  date: string;
+  weekday: string;
+  dayOfMonth: number;
+  short: number;
+  isToday: boolean;
+};
+
+/** The week's seven days, each with how many people it is short. */
+export function buildShortWeekDays(
+  range: MobileScheduleRange,
+  openShifts: OpenShift[],
+  todayDate: string,
+): ShortWeekDay[] {
+  const shortByDate = new Map<string, number>();
+  for (const shift of openShifts) {
+    shortByDate.set(shift.date, (shortByDate.get(shift.date) ?? 0) + shift.needed);
+  }
+  const days: ShortWeekDay[] = [];
+  for (let date = range.startDate; date <= range.endDate; date = addDays(date, 1)) {
+    days.push({
+      date,
+      weekday: WEEKDAY_SHORT[weekdayIndex(date)],
+      dayOfMonth: Number(date.slice(8, 10)),
+      short: shortByDate.get(date) ?? 0,
+      isToday: date === todayDate,
+    });
+  }
+  return days;
+}
+
+/** The week's short shifts by day, then by start time. */
+export function sortShortShifts(openShifts: OpenShift[]): OpenShift[] {
+  return openShifts
+    .slice()
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.presentation.startTime ?? "").localeCompare(b.presentation.startTime ?? ""),
+    );
+}
+
+/** "7:00 AM - 3:00 PM", or "Tue 11:00 PM - Wed 7:00 AM" for a shift that crosses midnight. */
+export function formatShiftTimes(
+  date: string,
+  startTime: string | null,
+  endTime: string | null,
+): string | null {
+  if (!startTime || !endTime) return null;
+  const start = formatUsTime(startTime);
+  const end = formatUsTime(endTime);
+  if (endTime.slice(0, 5) > startTime.slice(0, 5)) return `${start} - ${end}`;
+  const day = weekdayIndex(date);
+  return `${WEEKDAY_SHORT[day]} ${start} - ${WEEKDAY_SHORT[(day + 1) % 7]} ${end}`;
+}
+
+/** "Day Shift · Nurse", or the cell's own label when the shift has no name. */
+export function describeShortShift(shift: OpenShift): string {
+  return shift.presentation.shiftName?.trim() || shift.presentation.label;
+}
+
+/** The line under a short shift: its times and its area. */
+export function describeShortShiftMeta(shift: OpenShift): string {
+  const times = formatShiftTimes(
+    shift.date,
+    shift.presentation.startTime,
+    shift.presentation.endTime,
+  );
+  const area = shift.focusAreaName?.trim();
+  return [times, area].filter(Boolean).join(" · ");
+}
+
+export function isPastWeekLimit(entry: Pick<TeamHours, "totalHours" | "daysWorked">): boolean {
+  return entry.totalHours > WEEK_HOURS_LIMIT || entry.daysWorked > WEEK_DAYS_LIMIT;
+}
+
+/** The week's busiest people, busiest first: the Hours card's rows. */
+export function busiestThisWeek(teamHours: TeamHours[], limit = 5): TeamHours[] {
+  return teamHours.filter((entry) => entry.totalHours > 0).slice(0, limit);
+}
+
+/** "42 hours", "37.5 hours", "1 hour". */
+export function formatHours(hours: number): string {
+  const rounded = Math.round(hours * 10) / 10;
+  return `${rounded} ${rounded === 1 ? "hour" : "hours"}`;
+}
+
+export function formatDaysWorked(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/** "Tomorrow" for a short shift tomorrow; nothing for any other day. */
+export function relativeDayWord(date: string, todayDate: string): string | null {
+  return date === addDays(todayDate, 1) ? "Tomorrow" : null;
+}
+
+/**
+ * "Published Fri, Dec 11 at 4:12 PM by Sam Lee": when the week on screen was
+ * last published, in the organization's time zone. The name drops out where
+ * the organization hides the publisher.
+ */
+export function formatLastPublished(
+  lastPublished: MobileDashboardResponse["lastPublished"],
+  timeZone: string | null,
+): string | null {
+  if (!lastPublished) return null;
+  const at = new Date(lastPublished.publishedAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const zone = timeZone ?? undefined;
+  const day = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: zone,
+  }).format(at);
+  const time = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: zone,
+  }).format(at);
+  const by = lastPublished.publisherName ? ` by ${lastPublished.publisherName}` : "";
+  return `Published ${day} at ${time}${by}`;
+}
+
+const REQUEST_WORD: Record<MobileShiftRequest["type"], string> = {
+  pickup: "Pickup",
+  swap: "Swap",
+  calloff: "Call-off",
+};
+
+/** "Swap · Aisha Patel and Dana Brooks", "Call-off · Marcus Lee": the type, then who. */
+export function describeRequestTitle(request: MobileShiftRequest): string {
+  const people =
+    request.type === "swap" && request.targetName
+      ? `${request.requesterName} and ${request.targetName}`
+      : request.requesterName;
+  return `${REQUEST_WORD[request.type]} · ${people}`;
+}
+
+/** "Wed, Dec 16". */
+export function formatDayDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** "Fri, Dec 18 · Night Shift · 11:00 PM - Sat 7:00 AM": the day first, then the shift. */
+export function describeRequestMeta(request: MobileShiftRequest): string {
+  const presentation = request.requesterPresentation;
+  const shift = presentation.shiftName?.trim() || presentation.label;
+  const area = presentation.focusAreaName?.trim();
+  return [formatDayDate(request.requesterShiftDate), shift, area].filter(Boolean).join(" · ");
+}
+
+/** "6 changes not published", or null with nothing waiting. */
+export function describeUnpublished(total: number | null | undefined): string | null {
+  if (!total) return null;
+  return `${total} ${total === 1 ? "change" : "changes"} not published`;
+}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createReactNativeModule,
@@ -21,7 +21,13 @@ vi.mock("react-native-safe-area-context", async () =>
 );
 
 vi.mock("../features/dashboard/hooks/useExpandedDashboardQuery", () => ({
-  useExpandedDashboardQuery,
+  useExpandedDashboardQuery: () => ({
+    heading: { title: "This week", dates: "May 10 - 16", isThisWeek: true },
+    todayDate: "2026-05-11",
+    range: { startDate: "2026-05-10", endDate: "2026-05-16" },
+    timeZone: null,
+    ...useExpandedDashboardQuery(),
+  }),
 }));
 
 let StaffHoursExpandedScreen: (typeof import("../../app/(tabs)/home/staff-hours"))["default"];
@@ -35,9 +41,7 @@ function makeEntry(overrides: Record<string, unknown> = {}) {
     employeeId: "emp-1",
     employeeName: "Alex Rivera",
     totalHours: 48,
-    overtimeHours: 8,
-    focusAreaId: 1,
-    focusAreaName: "ICU",
+    daysWorked: 6,
     ...overrides,
   };
 }
@@ -76,37 +80,38 @@ describe("StaffHoursExpandedScreen", () => {
 
     render(<StaffHoursExpandedScreen />);
 
-    expect(screen.getByText("Couldn't load overtime watch")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load hours")).toBeInTheDocument();
   });
 
-  it("shows the threshold-aware empty state when no one is over the limit", () => {
+  it("says nobody is scheduled when the week has no hours", () => {
     useExpandedDashboardQuery.mockReturnValue({
-      dashboardQuery: {
-        isLoading: false,
-        isError: false,
-        data: { staffHours: [], overtimeThresholdHours: 40 },
-      },
+      dashboardQuery: { isLoading: false, isError: false, data: { teamHours: [] } },
       bootstrapQuery: { isLoading: false, data: {} },
     });
 
     render(<StaffHoursExpandedScreen />);
 
-    expect(screen.getByText("No one is over 40h this period")).toBeInTheDocument();
+    expect(screen.getByText("Nobody scheduled")).toBeInTheDocument();
   });
 
-  it("filters entries by focus area via the filter sheet", () => {
+  it("lists everyone busiest first against the 40-hour mark", () => {
     useExpandedDashboardQuery.mockReturnValue({
       dashboardQuery: {
         isLoading: false,
         isError: false,
         data: {
-          overtimeThresholdHours: 40,
-          staffHours: [
-            makeEntry({ employeeId: "emp-1", employeeName: "Alex Rivera", focusAreaName: "ICU" }),
+          teamHours: [
+            makeEntry({
+              employeeId: "emp-1",
+              employeeName: "Zoe Adams",
+              totalHours: 44,
+              daysWorked: 5,
+            }),
             makeEntry({
               employeeId: "emp-2",
-              employeeName: "Jordan Lee",
-              focusAreaName: "Med-Surg",
+              employeeName: "Alex Rivera",
+              totalHours: 24,
+              daysWorked: 3,
             }),
           ],
         },
@@ -116,46 +121,11 @@ describe("StaffHoursExpandedScreen", () => {
 
     render(<StaffHoursExpandedScreen />);
 
-    expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
-    expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
-    expect(screen.getByText("2 people")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Filter overtime watch"));
-    const medSurgOptions = screen.getAllByText("Med-Surg");
-    fireEvent.click(medSurgOptions[0]);
-    fireEvent.click(screen.getByText("Done"));
-
-    expect(screen.queryByText("Alex Rivera")).not.toBeInTheDocument();
-    expect(screen.getByText("1 person")).toBeInTheDocument();
-  });
-
-  it("sorts alphabetically via the filter sheet", () => {
-    useExpandedDashboardQuery.mockReturnValue({
-      dashboardQuery: {
-        isLoading: false,
-        isError: false,
-        data: {
-          overtimeThresholdHours: 40,
-          staffHours: [
-            makeEntry({ employeeId: "emp-1", employeeName: "Zoe Adams", overtimeHours: 12 }),
-            makeEntry({ employeeId: "emp-2", employeeName: "Alex Rivera", overtimeHours: 4 }),
-          ],
-        },
-      },
-      bootstrapQuery: { isLoading: false, data: {} },
-    });
-
-    render(<StaffHoursExpandedScreen />);
-
-    // Default sort is "most overtime" -> Zoe (12h) should lead.
-    let names = screen.getAllByText(/Zoe Adams|Alex Rivera/).map((node) => node.textContent);
-    expect(names[0]).toBe("Zoe Adams");
-
-    fireEvent.click(screen.getByLabelText("Filter overtime watch"));
-    fireEvent.click(screen.getByText("Alphabetical"));
-    fireEvent.click(screen.getByText("Done"));
-
-    names = screen.getAllByText(/Zoe Adams|Alex Rivera/).map((node) => node.textContent);
-    expect(names[0]).toBe("Alex Rivera");
+    expect(screen.getByText("May 10 - 16 · the line marks 40 hours")).toBeInTheDocument();
+    const rows = screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"));
+    expect(rows).toEqual([
+      "Zoe Adams, 44 hours, 5 days, past a limit",
+      "Alex Rivera, 24 hours, 3 days",
+    ]);
   });
 });

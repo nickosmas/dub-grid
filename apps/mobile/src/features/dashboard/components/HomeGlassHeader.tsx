@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -39,7 +39,12 @@ type WeekProps = {
   timeZone?: string | null;
   hours: number | null;
   /** The Team view's figure: coverage as a whole percent, null when unmeasured. */
-  coverage?: { percent: number | null; openGaps: number } | null;
+  coverage?: {
+    percent: number | null;
+    openGaps: number;
+    /** Opens Coverage by area from the figure and its caption. */
+    onOpen?: () => void;
+  } | null;
   shiftCount: number;
   loading?: boolean;
 };
@@ -97,7 +102,7 @@ export function HomeGlassGreeting({
 
 /**
  * The week's name, then its big figure and the caption under it: your hours, or
- * with `coverage` instead of `hours` the team's coverage with its open gaps; a
+ * with `coverage` instead of `hours` the team's coverage with the staff it needs; a
  * week with no shifts, or nothing to measure, shows its dates in the figure's
  * place. All in sentence case, the same on the calm page (owner, 2026-12-13).
  * The phone puts the arrows beside the figure; the iPhone Duo keeps them in
@@ -134,6 +139,7 @@ export function HomeGlassWeek({
         ? formatHomeCoverageCaption(coverage.openGaps, heading.dates)
         : heading.dates;
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
+  const openCoverage = coveragePercent != null ? coverage?.onOpen : undefined;
   const ink = useLightInk();
 
   return (
@@ -159,16 +165,23 @@ export function HomeGlassWeek({
         {figure ? (
           <WashInk initial="blue">
             {(tone) => (
-              <Text
-                accessibilityLabel={figure.label}
-                fit="fixed"
-                style={[styles.figure, ink.primary(tone)]}
+              <Pressable
+                accessibilityHint={openCoverage ? "Opens coverage by area" : undefined}
+                accessibilityRole={openCoverage ? "button" : undefined}
+                disabled={!openCoverage}
+                onPress={openCoverage}
               >
-                {figure.whole}
-                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
-                  {figure.rest}
+                <Text
+                  accessibilityLabel={figure.label}
+                  fit="fixed"
+                  style={[styles.figure, ink.primary(tone)]}
+                >
+                  {figure.whole}
+                  <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                    {figure.rest}
+                  </Text>
                 </Text>
-              </Text>
+              </Pressable>
             )}
           </WashInk>
         ) : (
@@ -223,9 +236,11 @@ export function HomeGlassWeek({
       {figure ? (
         <WashInk initial="blue">
           {(tone) => (
-            <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
-              {caption}
-            </Text>
+            <Pressable accessible={false} disabled={!openCoverage} onPress={openCoverage}>
+              <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+                {caption}
+              </Text>
+            </Pressable>
           )}
         </WashInk>
       ) : null}
