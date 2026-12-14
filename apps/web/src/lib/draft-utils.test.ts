@@ -6,6 +6,7 @@ import {
   countDraftEntryChanges,
   countShiftsAddedToPublishedCell,
   countShiftsAddedToPublishedEntry,
+  draftDateKeys,
   publishableDateRange,
 } from "./draft-utils";
 
@@ -240,5 +241,24 @@ describe("publishableDateRange", () => {
     const range = publishableDateRange(window, "2026-12-09");
     expect(computeDraftBreakdown(shifts, {}, window).totalChanges).toBe(2);
     expect(computeDraftBreakdown(shifts, {}, range).totalChanges).toBe(1);
+  });
+});
+
+describe("draftDateKeys", () => {
+  it("collects days holding a shift, absence or note draft", () => {
+    const shifts = {
+      "e1_2026-12-14": { draftKind: "new" },
+      "e1_2026-12-15": { draftKind: null },
+      "e2_2026-12-16": { draftKind: "deleted" },
+    } as unknown as Parameters<typeof draftDateKeys>[0];
+    const notes = {
+      "e1_2026-12-17_3": [{ status: "draft_deleted" as const }],
+      "e1_2026-12-18": [{ status: "published" as const }],
+    };
+    expect([...draftDateKeys(shifts, notes)].sort()).toEqual([
+      "2026-12-14",
+      "2026-12-16",
+      "2026-12-17",
+    ]);
   });
 });

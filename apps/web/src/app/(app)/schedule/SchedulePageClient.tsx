@@ -248,7 +248,6 @@ import {
   buildPublishStateRuns,
   dayPublishStatus,
   formatDayRun,
-  publishStateLabel,
   type PublishStateDay,
 } from "@/lib/publish-day-states";
 import type { TimeRange } from "@/lib/schedule-logic";
@@ -321,6 +320,7 @@ import {
   computeDraftBreakdown,
   computeOutOfWindowDraftGroups,
   describeKeptStatusDrafts,
+  draftDateKeys,
   extractDateKeyFromCellKey,
   statusDraftEmpIds,
   countShiftsAddedToPublishedCell,
@@ -9496,6 +9496,7 @@ function SchedulerContent({
       highlightPublishHistory[0].publishedAt,
     );
   }, [highlightPublishHistory, showPublishDiff]);
+  const draftDays = useMemo(() => draftDateKeys(shifts, notes), [notes, shifts]);
   const gridPublishStates = useMemo(() => {
     const dates = spanWeeks === "month" ? [] : spanWeeks === 2 ? [...week1, ...week2] : week1;
     const first = dates[0];
@@ -9504,21 +9505,33 @@ function SchedulerContent({
       return { unpublishedDateKeys: [], runs: [] };
     }
     const dayOf = (date: Date): PublishStateDay => {
-      const status = dayPublishStatus(
-        formatDateKey(date),
-        publicationRangeState.ranges,
-        highlightSince,
-      );
-      return { state: status.state, label: publishStateLabel(status, orgTimeZone) };
+      const dateKey = formatDateKey(date);
+      return {
+        dateKey,
+        status: dayPublishStatus(dateKey, publicationRangeState.ranges, highlightSince),
+        hasDraft: draftDays.has(dateKey),
+      };
     };
     const days = dates.map(dayOf);
     return {
-      unpublishedDateKeys: dates
-        .filter((_, index) => days[index].state === "unpublished")
-        .map(formatDateKey),
-      runs: buildPublishStateRuns(days, dayOf(addDays(first, -1)), dayOf(addDays(last, 1))),
+      unpublishedDateKeys: days
+        .filter((day) => day.status.state === "unpublished")
+        .map((day) => day.dateKey),
+      runs: buildPublishStateRuns(days, dayOf(addDays(first, -1)), dayOf(addDays(last, 1)), {
+        timeZone: orgTimeZone,
+        nameOf: actorNameOf,
+      }),
     };
-  }, [highlightSince, orgTimeZone, publicationRangeState, spanWeeks, week1, week2]);
+  }, [
+    actorNameOf,
+    draftDays,
+    highlightSince,
+    orgTimeZone,
+    publicationRangeState,
+    spanWeeks,
+    week1,
+    week2,
+  ]);
 
   const scheduleGridModel = useMemo(
     () =>

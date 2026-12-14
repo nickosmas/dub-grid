@@ -196,11 +196,18 @@ one it names.
   an Away bar; the draft banner counts published days only and otherwise
   reads "Not published yet", naming the days staff can't see. When the days
   on screen differ in publish state, a thin bracket over each run of days
-  (not each week), on the section label's line, says Published, Not
-  published yet or, with Highlight changes, First published and the date;
-  it fades where its days carry on past the view and shows only its icon
-  when too narrow. A first publication is still never marked. Design:
-  "Change badges from the ground up" canvas.
+  (not each week), on the section label's line, says what staff see; it
+  fades where its days carry on past the view and shows only its icon when
+  too narrow. A first publication is still never marked. Design: "Change
+  badges from the ground up" canvas.
+- A bracket earns its place (owner, 2026-12-14). Not published yet covers
+  only a run holding a draft; empty unpublished days get none, so staff
+  never see a bracket. Published names when and who: "Published Dec 12,
+  3:40 PM · Maria Lopez"; "Republished ..." when every day had gone out
+  before, with the first publish on hover; "Last published ..." when the
+  run's days went out at different times or some for the first time, with
+  each publish's days on hover. With Highlight changes it reads "First
+  published ..." the same way.
 
 ### Staffing and Auto-build (items 47, 48, 49, 58)
 
