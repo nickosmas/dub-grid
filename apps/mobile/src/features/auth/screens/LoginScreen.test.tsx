@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../../test/native";
@@ -185,10 +185,11 @@ describe("LoginScreen", () => {
 
   // The keyboard should already be up on arrival; the stage only mounts once
   // the privacy choice is settled, so it never rises under the consent sheet.
+  // Focus lands a frame after mount, once the field's Done bar is attached.
   it("focuses the organization field on arrival", async () => {
     await renderLogin();
 
-    expect(screen.getByPlaceholderText("yourorg")).toHaveFocus();
+    await waitFor(() => expect(screen.getByPlaceholderText("yourorg")).toHaveFocus());
   });
 
   it("auto-skips to the credentials stage when the remembered organization resolves", async () => {
@@ -459,7 +460,20 @@ describe("LoginScreen", () => {
 
     await renderLogin();
 
-    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    // Each field has a bar of its own: a bar shared across fields attached only
+    // to the first one, and too late for a field that focused on arrival.
+    const barFor = (placeholder: string) => {
+      const id = screen
+        .getByPlaceholderText(placeholder)
+        .getAttribute("data-input-accessory-view-id");
+      expect(id).toBeTruthy();
+      const bar = document.querySelector<HTMLElement>(`[data-native-id="${id}"]`);
+      expect(bar).not.toBeNull();
+      expect(within(bar as HTMLElement).getByRole("button", { name: "Done" })).toBeTruthy();
+      return id;
+    };
+
+    const orgBar = barFor("yourorg");
 
     fireEvent.change(screen.getByPlaceholderText("yourorg"), {
       target: { value: "dubgrid-health" },
@@ -467,17 +481,7 @@ describe("LoginScreen", () => {
     fireEvent.click(screen.getByText("Continue"));
     await screen.findByPlaceholderText("Email");
 
-    const accessoryId = screen
-      .getByRole("button", { name: "Done" })
-      .closest("[data-native-id]")
-      ?.getAttribute("data-native-id");
-    expect(accessoryId).toBeTruthy();
-    for (const placeholder of ["Email", "Password"]) {
-      expect(screen.getByPlaceholderText(placeholder)).toHaveAttribute(
-        "data-input-accessory-view-id",
-        accessoryId,
-      );
-    }
+    expect(new Set([orgBar, barFor("Email"), barFor("Password")]).size).toBe(3);
   });
 
   // Resetting a password in Safari would strand the user outside a half-filled
@@ -1132,6 +1136,48 @@ describe("LoginScreen", () => {
     expect(loginToOrganization).toHaveBeenCalledTimes(1);
   });
 
+  it("focuses the code field on the code step and gives it a Done bar of its own", async () => {
+    lookupOrganization.mockResolvedValue({
+      organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
+    });
+    loginToOrganization.mockResolvedValue({
+      session: { accessToken: "pending-token", refreshToken: "pending-refresh" },
+      organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
+      mfaRequired: true,
+      mfa: { factorId: "factor-123", friendlyName: "Authenticator" },
+    });
+    await renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText("yourorg"), {
+      target: { value: "dubgrid-health" },
+    });
+    fireEvent.click(screen.getByText("Continue"));
+    fireEvent.change(await screen.findByPlaceholderText("Email"), {
+      target: { value: "staff@dubgrid.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Password"), {
+      target: { value: "super-secret" },
+    });
+    const emailBarId = screen
+      .getByPlaceholderText("Email")
+      .getAttribute("data-input-accessory-view-id");
+    const emailBar = document.querySelector(`[data-native-id="${emailBarId}"]`);
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Two-factor authentication");
+
+    const code = screen.getByLabelText("Verification code");
+    await waitFor(() => expect(code).toHaveFocus());
+    const id = code.getAttribute("data-input-accessory-view-id");
+    expect(id).toBeTruthy();
+    const bar = document.querySelector<HTMLElement>(`[data-native-id="${id}"]`);
+    expect(bar).not.toBeNull();
+    expect(within(bar as HTMLElement).getByRole("button", { name: "Done" })).toBeTruthy();
+    // A native bar finds its field only when it mounts, so the code step's bar
+    // must be a new one, never the email field's reused with a new ID.
+    expect(bar).not.toBe(emailBar);
+    expect(emailBar?.isConnected).toBe(false);
+  });
+
   it("retains the MFA code after a recoverable connection failure", async () => {
     lookupOrganization.mockResolvedValue({
       organization: { id: "org-1", name: "DubGrid Health", slug: "dubgrid-health" },
@@ -1204,7 +1250,7 @@ describe("LoginScreen", () => {
     await screen.findByText("Two-factor authentication");
 
     const codeInput = screen.getByLabelText("Verification code");
-    expect(codeInput).toHaveFocus();
+    await waitFor(() => expect(codeInput).toHaveFocus());
     fireEvent.change(codeInput, { target: { value: "Your DubGrid code is 482 915" } });
 
     await waitFor(() =>

@@ -272,10 +272,13 @@ screen's view, such as `SegmentedControl` with counts, stay shared.
 - Prefer the cross-platform `autoComplete` hint on editable fields. Do not pair
   it with `textContentType`: React Native gives the iOS-only prop precedence,
   which makes the autofill contract differ by platform.
-- When a conditional auth field should receive focus as it mounts, use its
-  native `autoFocus` prop. Do not call `focus()` in the same tick as changing
-  the auth stage; iOS can preserve the prior text metrics and draw the
-  placeholder at the wrong size until the user types.
+- When a conditional auth field should receive focus as it mounts, key its
+  stage so it mounts fresh and call `focus()` one `requestAnimationFrame`
+  after mount, never in the same tick as changing the stage: iOS can preserve
+  the prior text metrics and draw the placeholder at the wrong size until the
+  user types. Not `autoFocus` on a field with a keyboard Done bar: the bar
+  (`InputAccessoryView`) finds its field once, when it mounts, and never shows
+  for a field already focused by then, nor for a field in a reused view.
 - `<Screen>`'s keyboard insetting costs a visible jump on an iOS
   `headerLargeTitle` screen: RN writes `contentInset`/`contentOffset` when the
   keyboard opens, UIKit re-evaluates the large title, and it collapses under
