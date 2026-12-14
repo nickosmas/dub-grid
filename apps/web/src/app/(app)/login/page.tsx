@@ -5,6 +5,7 @@ import { parseHost, type ParsedHost } from "@/lib/subdomain";
 import { lookupOrgBySlug } from "@/lib/org-lookup";
 import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { THEME_COOKIE_NAME, resolveRequestTheme, withThemeParam } from "@/lib/theme-preference";
+import { RECENT_ORGS_COOKIE_NAME, parseRecentOrganizations } from "@/lib/recent-organizations";
 import { ORG_NOT_FOUND_PARAM } from "./constants";
 import type { OrgLoginSeed } from "./OrgLogin";
 
@@ -63,7 +64,8 @@ export default async function LoginPage({
   // rather than from next-themes on the client means the server HTML and the
   // first client render build the same hrefs, and a click before hydration
   // still hands the theme over.
-  const theme = resolveRequestTheme(params.theme, (await cookies()).get(THEME_COOKIE_NAME)?.value);
+  const cookieStore = await cookies();
+  const theme = resolveRequestTheme(params.theme, cookieStore.get(THEME_COOKIE_NAME)?.value);
 
   if (subdomain === "gridmaster") {
     return <GridmasterLogin initialTheme={theme} />;
@@ -112,5 +114,10 @@ export default async function LoginPage({
 
     return <OrgLogin orgSlug={subdomain} seed={seed} lockout={lockout} />;
   }
-  return <DomainSelector />;
+  // Read here so the first paint already shows this browser's organizations,
+  // rather than the field swapping for a list after hydration.
+  const recentOrganizations = parseRecentOrganizations(
+    cookieStore.get(RECENT_ORGS_COOKIE_NAME)?.value,
+  );
+  return <DomainSelector recentOrganizations={recentOrganizations} />;
 }

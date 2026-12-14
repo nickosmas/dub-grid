@@ -42,6 +42,12 @@ export const PUBLIC_IDENTITY_OPERATIONS = {
     limits: ["source", "target"],
     reason: "A live invitation is required before account state can be returned.",
   },
+  domainReminder: {
+    source: "apps/web/src/app/api/domain-reminder/route.ts",
+    disclosure: "generic",
+    limits: ["source", "target", "surge"],
+    reason: "Every address gets the same answer; only the inbox learns its organizations.",
+  },
   organizationDiscovery: {
     source: "apps/web/src/app/api/validate-domain/route.ts",
     disclosure: "intentional-discovery",
