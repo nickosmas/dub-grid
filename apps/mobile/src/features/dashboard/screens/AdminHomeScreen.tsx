@@ -48,15 +48,12 @@ import { useMyHomeSections } from "../hooks/useMyHomeSections";
 import { usePrefetchAdjacentHomeWeeks } from "../hooks/usePrefetchAdjacentHomeWeeks";
 import { WeekNavigatorHeader } from "../../schedule/components/WeekNavigatorHeader";
 import { DashboardSkeleton } from "../components/DashboardSkeleton";
-import { DashboardHeroCard } from "../components/DashboardHeroCard";
 import { HomeGlassGreeting, HomeGlassHeader, HomeGlassWeek } from "../components/HomeGlassHeader";
 import { HomeGlassWash } from "../components/HomeGlassWash";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
-import { ActionQueueCard } from "../components/ActionQueueCard";
 import { MyHomeSections, hasMyOpenShifts } from "../components/MyHomeSections";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
-import { ActivityFeedCard } from "../components/ActivityFeedCard";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
@@ -74,7 +71,14 @@ import {
   formatScheduledHours,
   getCurrentTimeValue,
 } from "../../schedule/lib/scheduleScreenHelpers";
-import { StaffHoursCard } from "../components/StaffHoursCard";
+import {
+  AllSetCard,
+  LastPublishedLine,
+  NeedsYouCard,
+  ShortWeekCard,
+  TeamHoursCard,
+} from "../components/TeamCards";
+import { describeUnpublished, formatLastPublished } from "../lib/team-week";
 import { hapticSelection } from "../../../shared/lib/haptics";
 
 type HomeView = "mine" | "team";
@@ -379,6 +383,14 @@ export function AdminHomeScreen() {
                 ? null
                 : dashboardQuery.data.metrics.coveragePct,
             openGaps: dashboardQuery.data.metrics.openGapCount,
+            onOpen:
+              dashboardQuery.data.coverageBySection.length > 0
+                ? () =>
+                    router.push({
+                      pathname: "/(tabs)/home/coverage",
+                      params: { weekOf: range.startDate },
+                    })
+                : undefined,
           }
         : null,
     loading: isSwitchingWeek,
@@ -529,55 +541,74 @@ export function AdminHomeScreen() {
   const openExpanded = (pathname: `/(tabs)/home/${string}`) => () =>
     router.push({ pathname, params: { weekOf: range.startDate } });
 
-  // Keyed so the stagger indexes the cards actually shown; a card that is
-  // absent for this role does not leave a gap in the sequence. As on web, an
-  // empty card stays and says so rather than dropping out of the page.
+  // Each card shows only with something in it, about the week on screen and
+  // no other; with nothing short and nothing waiting, one "All set" stands in.
+  const weekTitle = getWeekHeading(range, todayDate).title;
+  const unpublishedLabel = describeUnpublished(data.metrics.draftSummary?.total);
+  const approvals = canApprove ? data.actionQueue : [];
+  const isUnpublished = data.metrics.coverageWindow === "unpublished";
+  const measured = data.metrics.coveragePct != null;
+  const needsCard = (
+    <NeedsYouCard
+      requests={approvals}
+      unpublishedLabel={unpublishedLabel}
+      onSeeAll={openExpanded("/(tabs)/home/pending-approvals")}
+    />
+  );
+  const shortCard = (
+    <ShortWeekCard
+      openShifts={data.openShifts}
+      range={range}
+      todayDate={todayDate}
+      weekTitle={weekTitle}
+      onOpenCoverage={
+        data.coverageBySection.length > 0 ? openExpanded("/(tabs)/home/coverage") : undefined
+      }
+      onOpenShifts={openExpanded("/(tabs)/home/open-shifts")}
+    />
+  );
+  const hoursCard = (
+    <TeamHoursCard
+      teamHours={data.teamHours}
+      weekTitle={weekTitle}
+      onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
+    />
+  );
+  const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
+  const hasShort = data.openShifts.length > 0;
+  const allSet = !hasNeeds && !hasShort && measured && !isUnpublished;
+  const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
-    {
-      key: "coverage-summary",
-      node: (
-        <DashboardHeroCard
-          metrics={data.metrics}
-          sections={data.coverageBySection}
-          onOpenApprovals={openExpanded("/(tabs)/home/pending-approvals")}
-          onOpenCoverage={
-            data.coverageBySection.length > 0 ? openExpanded("/(tabs)/home/coverage") : undefined
-          }
-          onOpenGaps={openExpanded("/(tabs)/home/open-shifts")}
-          showPendingApprovals={canApprove}
-        />
-      ),
-    },
-    ...(canApprove
+    ...(allSet ? [{ key: "all-set", node: <AllSetCard /> }] : []),
+    ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
+    ...(hasShort ? [{ key: "short", node: shortCard }] : []),
+    ...(data.teamHours.some((entry) => entry.totalHours > 0)
+      ? [{ key: "hours", node: hoursCard }]
+      : []),
+    ...(published ? [{ key: "published", node: <LastPublishedLine text={published} /> }] : []),
+  ];
+  // Open on an iPhone Duo, the same cards stand in two columns: what needs
+  // you and the hours beside what is short.
+  const teamColumns: Array<{ key: string; node: ReactNode }> =
+    inSplit && (hasNeeds || hasShort)
       ? [
           {
-            key: "approvals",
+            key: "columns",
             node: (
-              <ActionQueueCard
-                requests={data.actionQueue}
-                onSeeAll={openExpanded("/(tabs)/home/pending-approvals")}
-              />
+              <View style={styles.columns}>
+                <View style={styles.column}>
+                  {hasNeeds ? needsCard : null}
+                  {hoursCard}
+                </View>
+                <View style={styles.column}>{hasShort ? shortCard : null}</View>
+              </View>
             ),
           },
+          ...(published
+            ? [{ key: "published", node: <LastPublishedLine text={published} /> }]
+            : []),
         ]
-      : []),
-    {
-      key: "staff-hours",
-      node: (
-        <StaffHoursCard
-          entries={data.staffHours}
-          thresholdHours={data.overtimeThresholdHours}
-          onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
-        />
-      ),
-    },
-    {
-      key: "activity",
-      node: (
-        <ActivityFeedCard items={data.activity} onSeeAll={openExpanded("/(tabs)/home/activity")} />
-      ),
-    },
-  ];
+      : teamSections;
   const sections: Array<{ key: string; node: ReactNode }> =
     isSwitchingWeek && !calm
       ? showSwitchSkeleton
@@ -616,7 +647,7 @@ export function AdminHomeScreen() {
                 ),
               },
             ]
-          : teamSections;
+          : teamColumns;
 
   // Split, the wash runs once behind both panes.
   const page = (
@@ -795,6 +826,15 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: mobileSpace.md,
+  },
+  columns: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: mobileSpacing.sectionGap,
+  },
+  column: {
+    flex: 1,
+    gap: mobileSpacing.sectionGap,
   },
   // Room for the month grid, which insets itself from the edges.
   month: {

@@ -114,6 +114,8 @@ const EMPTY_DASHBOARD_DATA = {
   openShifts: [],
   activity: [],
   staffHours: [],
+  teamHours: [],
+  lastPublished: null,
   actionQueue: [
     {
       id: "req-1",
@@ -244,7 +246,7 @@ describe("AdminHomeScreen", () => {
 
     // My schedule draws the calm page, where the switch is left out.
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
-    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
   });
 
   it("shows skeleton placeholders while either query is loading", async () => {
@@ -312,12 +314,12 @@ describe("AdminHomeScreen", () => {
     showView("My schedule");
 
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
-    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
 
     showView("Team");
 
-    // The ActionQueueCard's queued requester, not the hero's ambiguous label.
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
+    // The request waiting on the manager, in Needs you.
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
     expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
     expect(screen.queryByText("Your team")).not.toBeInTheDocument();
     expect(screen.queryByText("Open shifts")).not.toBeInTheDocument();
@@ -327,7 +329,7 @@ describe("AdminHomeScreen", () => {
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
   });
 
-  it("keeps empty team cards with their empty states, as on web", () => {
+  it("says All set when nothing is short and nothing waits", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -341,14 +343,14 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
     showView("Team");
 
-    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
-    expect(screen.getByText("No requests are waiting on you")).toBeInTheDocument();
-    expect(screen.getByText(/No one is over \d+h this period/)).toBeInTheDocument();
-    expect(screen.getByText("No recent activity")).toBeInTheDocument();
+    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+    expect(screen.getByText("All set")).toBeInTheDocument();
+    expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Short /)).not.toBeInTheDocument();
   });
 
-  // Drafts can only be published on the web, so Home never mentions them.
-  it("shows no Unpublished changes card, even with drafts waiting", () => {
+  // Drafts are published on the web; Needs you counts them and opens nothing.
+  it("counts changes not published in Needs you", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -368,8 +370,8 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
     showView("Team");
 
-    expect(screen.queryByText("Unpublished changes")).not.toBeInTheDocument();
-    expect(screen.queryByText("1 new change")).not.toBeInTheDocument();
+    expect(screen.getByText("2 changes not published")).toBeInTheDocument();
+    expect(screen.queryByText("All set")).not.toBeInTheDocument();
   });
 
   it("shows the pending-approvals queue to a super_admin too", () => {
@@ -390,7 +392,7 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
     showView("Team");
 
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
   });
 
   it("leaves the approvals card and figure out for an admin who can't approve", () => {
@@ -412,9 +414,9 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
     showView("Team");
 
-    expect(screen.queryByText("No requests are waiting on you")).not.toBeInTheDocument();
+    expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
     expect(screen.queryByText(/pending approval/)).not.toBeInTheDocument();
-    expect(screen.getByText("No recent activity")).toBeInTheDocument();
+    expect(screen.getByText("All set")).toBeInTheDocument();
   });
 
   it("gives a management-only admin the team alone, with no switch", () => {
@@ -432,7 +434,7 @@ describe("AdminHomeScreen", () => {
 
     expect(screen.queryByRole("button", { name: "My schedule" })).not.toBeInTheDocument();
     expect(screen.queryByText("my-home-sections")).not.toBeInTheDocument();
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
   });
 
   it("gives the team alone to an admin with no staff profile", () => {
@@ -450,7 +452,7 @@ describe("AdminHomeScreen", () => {
     render(<AdminHomeScreen />);
 
     expect(screen.queryByRole("button", { name: "Team" })).not.toBeInTheDocument();
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
   });
 
   it("keeps My schedule for a management admin who is also scheduled", () => {
@@ -486,7 +488,7 @@ describe("AdminHomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
 
     expect(screen.getByRole("button", { name: "Team" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
   });
 
   it("warms every read of My schedule for the weeks either side of the one shown", () => {
@@ -590,7 +592,7 @@ describe("AdminHomeScreen", () => {
     showView("Team");
 
     expect(screen.getByTestId("period-loading")).toBeInTheDocument();
-    expect(screen.queryByText("Casey Lee")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Coverage/)).not.toBeInTheDocument();
     showView("My schedule");
   });
@@ -661,7 +663,18 @@ describe("AdminHomeScreen", () => {
       isError: false,
       data: {
         ...EMPTY_DASHBOARD_DATA,
-        metrics: { ...EMPTY_DASHBOARD_DATA.metrics, pendingApprovalsCount: 2 },
+        openShifts: [12, 13, 14, 15].map((day) => ({
+          id: `open-${day}`,
+          date: `2026-05-${day}`,
+          focusAreaId: 1,
+          focusAreaName: "ICU",
+          needed: 1,
+          urgency: null,
+          state: { kind: "open", segments: [] },
+          presentation: { label: "D", segments: [], startTime: "07:00", endTime: "15:00" },
+          canVolunteer: true,
+          volunteerBlockReason: null,
+        })),
       },
     });
 
@@ -669,10 +682,11 @@ describe("AdminHomeScreen", () => {
     showView("Team");
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     const range = useAdminDashboard.mock.calls.at(-1)?.[1] as { startDate: string };
-    fireEvent.click(screen.getByRole("button", { name: "2 pending approvals" }));
+    // The card names the week on screen, and only that week.
+    fireEvent.click(screen.getByRole("button", { name: "See all: Short next week" }));
 
     expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/home/pending-approvals",
+      pathname: "/(tabs)/home/open-shifts",
       params: { weekOf: range.startDate },
     });
   });

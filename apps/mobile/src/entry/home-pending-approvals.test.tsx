@@ -21,7 +21,13 @@ vi.mock("react-native-safe-area-context", async () =>
 );
 
 vi.mock("../features/dashboard/hooks/useExpandedDashboardQuery", () => ({
-  useExpandedDashboardQuery,
+  useExpandedDashboardQuery: () => ({
+    heading: { title: "This week", dates: "May 10 - 16", isThisWeek: true },
+    todayDate: "2026-05-11",
+    range: { startDate: "2026-05-10", endDate: "2026-05-16" },
+    timeZone: null,
+    ...useExpandedDashboardQuery(),
+  }),
 }));
 
 let PendingApprovalsExpandedScreen: (typeof import("../../app/(tabs)/home/pending-approvals"))["default"];
@@ -122,8 +128,8 @@ describe("PendingApprovalsExpandedScreen", () => {
 
     render(<PendingApprovalsExpandedScreen />);
 
-    expect(screen.getByText("Casey Lee")).toBeInTheDocument();
-    expect(screen.getByText("Jordan Lee")).toBeInTheDocument();
+    expect(screen.getByText("Pickup · Casey Lee")).toBeInTheDocument();
+    expect(screen.getByText("Swap · Jordan Lee")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Filter/)).not.toBeInTheDocument();
   });
 });

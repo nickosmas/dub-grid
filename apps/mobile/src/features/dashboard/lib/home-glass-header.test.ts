@@ -50,7 +50,8 @@ describe("countScheduledShifts", () => {
 
 describe("formatHomeCoverageCaption", () => {
   it("counts the open gaps before the dates", () => {
-    expect(formatHomeCoverageCaption(3, "Nov 29 - Dec 5")).toBe("3 open gaps · Nov 29 - Dec 5");
-    expect(formatHomeCoverageCaption(1, "Dec 6 - 12")).toBe("1 open gap · Dec 6 - 12");
+    expect(formatHomeCoverageCaption(3, "Nov 29 - Dec 5")).toBe("3 staff needed · Nov 29 - Dec 5");
+    expect(formatHomeCoverageCaption(1, "Dec 6 - 12")).toBe("1 staff needed · Dec 6 - 12");
+    expect(formatHomeCoverageCaption(0, "Dec 6 - 12")).toBe("Every shift staffed · Dec 6 - 12");
   });
 });
