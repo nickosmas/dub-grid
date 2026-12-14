@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
@@ -42,11 +42,28 @@ export function DomainHelp({ onEmailMe }: { onEmailMe: () => void }) {
       "Everyone at your organization uses the same domain, so anyone you work with can tell you.",
     ],
   ];
+  const firstPlace = useRef<View>(null);
+
+  // Opened from a link that then goes away, so a screen reader would lose its
+  // place: it moves on to the first way to find the domain instead.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (firstPlace.current && typeof AccessibilityInfo.sendAccessibilityEvent === "function") {
+        AccessibilityInfo.sendAccessibilityEvent(firstPlace.current, "focus");
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <View style={styles.help}>
       {places.map(([title, body], index) => (
-        <View key={title} style={styles.place}>
+        <View
+          accessible
+          key={title}
+          ref={index === 0 ? firstPlace : undefined}
+          style={styles.place}
+        >
           <View style={styles.step}>
             <Text fit="fixed" style={styles.stepNumber}>
               {index + 1}
