@@ -7,13 +7,19 @@ type NativeSheetProps = {
   enablePanDownToClose?: boolean;
   onClose?: () => void;
   handleComponent?: null;
+  index?: number;
+  snapPoints?: (number | string)[];
 };
 
-const nativeSheet = vi.hoisted(() => ({ props: null as NativeSheetProps | null }));
+const nativeSheet = vi.hoisted(() => ({
+  props: null as NativeSheetProps | null,
+  indexes: [] as (number | undefined)[],
+}));
 
 vi.mock("@expo/ui/community/bottom-sheet", () => ({
   default: (props: NativeSheetProps & { children: ReactNode }) => {
     nativeSheet.props = props;
+    nativeSheet.indexes.push(props.index);
     return <div>{props.children}</div>;
   },
   BottomSheetView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -35,6 +41,7 @@ async function loadSheet(platformOS: "ios" | "android") {
 
 beforeEach(() => {
   nativeSheet.props = null;
+  nativeSheet.indexes = [];
 });
 
 describe("BottomSheetModal (native) with unsaved changes", () => {
@@ -168,5 +175,74 @@ describe("BottomSheetModal (native) as a gate", () => {
 
     expect(nativeSheet.props).toBeNull();
     expect(screen.getByRole("button", { name: "Accept all" })).toBeTruthy();
+  });
+});
+
+describe("BottomSheetModal (native) opening for the first time", () => {
+  it("measures a scrolling sheet's parts before it presents, so it opens at their height", async () => {
+    // Presenting at a guess and correcting it mid-slide made iOS restart the
+    // presentation: the sheet showed, vanished and showed again.
+    const { BottomSheetModal, SheetHeader } = await loadSheet("ios");
+    render(
+      <BottomSheetModal
+        header={<SheetHeader title="Drop shift" />}
+        scrollable
+        visible
+        onDismiss={vi.fn()}
+      >
+        <span>Offer for pickup</span>
+      </BottomSheetModal>,
+    );
+
+    expect(nativeSheet.indexes[0]).toBe(-1);
+    expect(nativeSheet.props?.index).toBe(0);
+    const [height] = nativeSheet.props?.snapPoints ?? [];
+    // The grabber's space, the 100pt header and body the test layout reports,
+    // less the home indicator the list runs past, and the sheet's padding.
+    expect(typeof height).toBe("number");
+    expect(height).toBeGreaterThan(200);
+  });
+
+  it("presents at once when its parts are already measured", async () => {
+    const { BottomSheetModal } = await loadSheet("ios");
+    const sheet = (visible: boolean) => (
+      <BottomSheetModal scrollable visible={visible} onDismiss={vi.fn()}>
+        <span>Offer for pickup</span>
+      </BottomSheetModal>
+    );
+    const { rerender } = render(sheet(true));
+    rerender(sheet(false));
+    nativeSheet.indexes = [];
+    rerender(sheet(true));
+
+    expect(nativeSheet.indexes).toEqual([0]);
+  });
+
+  it("keeps the copy it measures out of reach and its fields from taking focus", async () => {
+    const { BottomSheetModal, useIsMeasuringSheet } = await loadSheet("ios");
+    const seen: boolean[] = [];
+    function Probe() {
+      seen.push(useIsMeasuringSheet());
+      return null;
+    }
+    render(
+      <BottomSheetModal scrollable visible onDismiss={vi.fn()}>
+        <Probe />
+      </BottomSheetModal>,
+    );
+
+    expect(seen).toContain(true);
+    expect(seen.at(-1)).toBe(false);
+  });
+
+  it("presents a sheet that doesn't scroll at once, sized by the system", async () => {
+    const { BottomSheetModal } = await loadSheet("ios");
+    render(
+      <BottomSheetModal visible onDismiss={vi.fn()}>
+        <span>Body</span>
+      </BottomSheetModal>,
+    );
+
+    expect(nativeSheet.indexes).not.toContain(-1);
   });
 });

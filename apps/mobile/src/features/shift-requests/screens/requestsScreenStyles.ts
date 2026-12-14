@@ -183,11 +183,11 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileColors.textPrimary,
     },
+    // A tinted fill with no outline, as Home draws the same tag.
     jobPill: {
       ...mobilePillOverflow.displayContainer,
       alignSelf: "flex-start",
       borderRadius: mobileRadius.md,
-      borderWidth: 1,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.sm,
     },
@@ -215,18 +215,13 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     jobPillText: {
       ...mobileTextWeighted("meta", "semibold"),
       ...mobilePillOverflow.displayText,
-      textTransform: "uppercase",
       includeFontPadding: false,
-    },
-    jobPillMentoredText: {
-      textTransform: "none",
     },
     // The nested variant inherits the value text's metrics; this inline one is
     // a sibling of the label, so it has to state them or it falls back to the
     // system default size and sits off the label's baseline.
     jobPillMentoredInlineText: {
       ...mobileTextWeighted("meta", "medium"),
-      textTransform: "none",
       includeFontPadding: false,
     },
     jobPillValueText: {

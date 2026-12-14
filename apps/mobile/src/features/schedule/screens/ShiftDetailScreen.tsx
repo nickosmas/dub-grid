@@ -107,7 +107,6 @@ import {
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
-  mobileBorderColorFromText,
   mobileDarkenTone,
   mobileRadii,
   mobileText,
@@ -2104,8 +2103,6 @@ function DetailJobPill({
     : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
   const shouldRenderEyebrowInsidePill = eyebrowDisplay === "inside" && chip.eyebrowLabel;
   const shouldRenderSingleLinePill = !chip.eyebrowLabel || eyebrowDisplay === "outside";
-  const chipBorderColor =
-    chip.kind === "general" ? mobileBorderColorFromText(chip.textColor) : chip.borderColor;
 
   return (
     <View
@@ -2113,10 +2110,7 @@ function DetailJobPill({
       style={[
         styles.detailJobChip,
         prominent && styles.detailHeaderNameChip,
-        {
-          backgroundColor: chip.backgroundColor,
-          borderColor: chipBorderColor,
-        },
+        { backgroundColor: chip.backgroundColor },
       ]}
     >
       {shouldRenderSingleLinePill ? (
@@ -2153,12 +2147,7 @@ function DetailJobPill({
           ) : null}
           <Text fit="compact" style={[styles.detailJobChipValueText, { color: chip.textColor }]}>
             {chip.label}
-            {isMentored ? (
-              <Text style={[styles.detailJobChipMentoredText, { color: chip.textColor }]}>
-                {" "}
-                (Mentored)
-              </Text>
-            ) : null}
+            {isMentored ? <Text style={{ color: chip.textColor }}> (Mentored)</Text> : null}
           </Text>
         </View>
       )}

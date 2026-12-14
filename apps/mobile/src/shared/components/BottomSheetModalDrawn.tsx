@@ -47,6 +47,16 @@ export function useIsInsideSheet(): boolean {
   return useContext(InsideSheetContext);
 }
 
+/**
+ * True inside the hidden copy a native sheet lays out to learn its height
+ * before it opens. Nothing there may act: a field must not take focus.
+ */
+export const MeasuringSheetContext = createContext(false);
+
+export function useIsMeasuringSheet(): boolean {
+  return useContext(MeasuringSheetContext);
+}
+
 /** Padding below the sheet content, inside the sheet's own edge. */
 const SHEET_CONTENT_BOTTOM_PADDING = mobileSpace["2xl"];
 
