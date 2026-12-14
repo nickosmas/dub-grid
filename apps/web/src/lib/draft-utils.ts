@@ -222,6 +222,25 @@ export function computeDraftBreakdown(
   };
 }
 
+/** Days holding a draft staff can't see yet: a shift, absence or note change. */
+export function draftDateKeys(
+  shifts: ShiftMap,
+  notes: Record<string, { status: "published" | "draft" | "draft_deleted" }[]>,
+): Set<string> {
+  const keys = new Set<string>();
+  for (const [key, entry] of Object.entries(shifts)) {
+    if (entry.draftKind == null) continue;
+    const dateKey = extractDateKeyFromCellKey(key);
+    if (dateKey) keys.add(dateKey);
+  }
+  for (const [key, noteList] of Object.entries(notes)) {
+    if (!noteList.some((note) => note.status !== "published")) continue;
+    const dateKey = extractDateKeyFromCellKey(key);
+    if (dateKey) keys.add(dateKey);
+  }
+  return keys;
+}
+
 /** A cell that is a whole-day absence (a day off, vacation), not worked time. */
 export function isWholeDayAbsenceEntry(entry: { absenceTypeId?: number | null }): boolean {
   return entry.absenceTypeId != null;
