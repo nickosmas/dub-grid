@@ -64,6 +64,7 @@ import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-ran
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
 import {
   hasOwnWeekShift,
+  offersTeamView,
   homeNeeds,
   isHomeWeekEmpty,
   workingThatWeek,
@@ -118,6 +119,12 @@ export function AdminHomeScreen() {
   const hasOwnView = !managementOnly && (mine.isOn || bootstrapQuery.isLoading);
   const [chosenView, setChosenView] = useState<HomeView>(lastHomeView);
   const view: HomeView = hasOwnView ? chosenView : "team";
+  // A week nobody works offers no Team to switch to (owner, 2026-12-13).
+  const teamOffered = offersTeamView({
+    entries: mine.entries,
+    teamEntries: mine.teamEntries,
+    known: mine.canViewTeam && mine.isResolved && !mine.isSwitchingWeek,
+  });
   // Open on the iPhone Duo, My schedule sits beside the shift now or next
   // (or a picked shift or day), and Team beside the day's overview.
   const homeDefaultEntry = useMemo(() => {
@@ -297,11 +304,13 @@ export function AdminHomeScreen() {
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
-  // A week nobody has published offers no My schedule | Team, so Team gives way to yours.
-  const isUnpublishedTeam = Boolean(calm?.isUnpublished) && view === "team";
+  // A week nobody has published, or nobody works, offers no My schedule |
+  // Team, so Team gives way to yours.
+  const hasViewSwitch = hasOwnView && teamOffered && !calm?.isUnpublished;
+  const isTeamWithoutSwitch = hasOwnView && view === "team" && !hasViewSwitch;
   useEffect(() => {
-    if (isUnpublishedTeam) setChosenView("mine");
-  }, [isUnpublishedTeam]);
+    if (isTeamWithoutSwitch) setChosenView("mine");
+  }, [isTeamWithoutSwitch]);
   // The page's first content rises in; another week or view then fades in place.
   const [hasRevealed, setHasRevealed] = useState(false);
   useEffect(() => {
@@ -338,7 +347,7 @@ export function AdminHomeScreen() {
         onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
         onToday={() => stepToDate(null)}
       />
-      {hasOwnView ? (
+      {hasViewSwitch ? (
         <SegmentedSwitch
           accessibilityLabel="Home view"
           options={HOME_VIEW_OPTIONS}
@@ -386,7 +395,9 @@ export function AdminHomeScreen() {
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
-        hasOwnView ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView } : undefined
+        hasViewSwitch
+          ? { options: HOME_VIEW_OPTIONS, value: view, onChange: chooseView }
+          : undefined
       }
       onNextWeek={() => stepToDate(addDaysToIsoDate(selectedDate, 7))}
       onPreviousWeek={() => stepToDate(addDaysToIsoDate(selectedDate, -7))}
@@ -397,11 +408,13 @@ export function AdminHomeScreen() {
     firstName,
     todayDate,
     unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,
-    viewSwitch: {
-      options: HOME_VIEW_OPTIONS,
-      value: view,
-      onChange: (next: string) => chooseView(next as HomeView),
-    },
+    viewSwitch: hasViewSwitch
+      ? {
+          options: HOME_VIEW_OPTIONS,
+          value: view,
+          onChange: (next: string) => chooseView(next as HomeView),
+        }
+      : undefined,
     onOpenWeek: (date: string | null) => {
       chooseView("mine");
       calmOpen.open(date, todayDate);

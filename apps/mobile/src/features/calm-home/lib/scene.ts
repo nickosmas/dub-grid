@@ -203,6 +203,16 @@ export function pictureInk(top: readonly string[] | string, dark: CalmDark | nul
 }
 
 /** The pill at the foot: white in the light theme, the dark theme's own glass in the dark. */
+/**
+ * Under the calm page's round buttons: a frost under white glyphs on a deep
+ * sky, a faint ink tint with an edge under dark ones on a pale sky, so the
+ * bell and the week's arrows show as buttons on every picture.
+ */
+export const CALM_BUTTON = {
+  onDeep: { fill: "rgba(255, 255, 255, 0.2)", edge: "rgba(255, 255, 255, 0.38)" },
+  onPale: { fill: "rgba(24, 33, 58, 0.1)", edge: "rgba(24, 33, 58, 0.22)" },
+} as const;
+
 export const CALM_PILL = {
   light: {
     fill: "rgba(255, 255, 255, 0.94)",

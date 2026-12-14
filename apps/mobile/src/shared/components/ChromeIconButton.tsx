@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
@@ -19,6 +19,18 @@ export type ChromeIconButtonProps = {
   onTint?: boolean;
 };
 
+/** A fill and edge every button inside draws under its glass, on a picture rather than a plain top. */
+export type ChromeButtonGround = { fill: string; edge: string };
+
+const ChromeButtonGroundContext = createContext<ChromeButtonGround | null>(null);
+
+/**
+ * Over a picture, Liquid Glass alone has nothing of its own to show: on a
+ * flat, pale stretch of sky it all but disappears. Buttons inside draw `ground`
+ * under the glass, so each stays a round button wherever it sits.
+ */
+export const ChromeButtonGroundProvider = ChromeButtonGroundContext.Provider;
+
 // Fixed for the app's run: the glass APIs are a property of the OS version.
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
@@ -38,6 +50,10 @@ export function ChromeIconButton({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const glass = mobileHomeGlass[isDark ? "dark" : "light"];
+  const ground = useContext(ChromeButtonGroundContext);
+  const grounded = ground
+    ? [styles.circle, styles.tintEdge, { backgroundColor: ground.fill, borderColor: ground.edge }]
+    : null;
 
   return (
     <View style={styles.frame}>
@@ -53,20 +69,24 @@ export function ChromeIconButton({
         onPress={onPress}
         style={
           HAS_LIQUID_GLASS
-            ? styles.frame
-            : onTint
-              ? [
-                  styles.circle,
-                  styles.tintEdge,
-                  { backgroundColor: glass.frost, borderColor: glass.frostEdge },
-                ]
-              : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
+            ? (grounded ?? styles.frame)
+            : grounded
+              ? grounded
+              : onTint
+                ? [
+                    styles.circle,
+                    styles.tintEdge,
+                    { backgroundColor: glass.frost, borderColor: glass.frostEdge },
+                  ]
+                : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
         }
       >
         {HAS_LIQUID_GLASS ? (
           <GlassView
             // On the blue, the light glass washes out under a white glyph;
             // the dark glass keeps it legible, as the Week | Month menu does.
+            // A new scheme is a new glass: the view doesn't redraw for a changed one.
+            key={onTint ? "dark" : "auto"}
             colorScheme={onTint ? "dark" : "auto"}
             glassEffectStyle="regular"
             isInteractive

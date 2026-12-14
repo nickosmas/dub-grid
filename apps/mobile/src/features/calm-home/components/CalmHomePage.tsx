@@ -6,7 +6,10 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
+import {
+  ChromeButtonGroundProvider,
+  ChromeIconButton,
+} from "../../../shared/components/ChromeIconButton";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { Pressable } from "../../../shared/components/Pressable";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
@@ -37,7 +40,7 @@ import { setCalmFootTop } from "../lib/foot";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords } from "../lib/pill-words";
-import { CALM_PILL } from "../lib/scene";
+import { CALM_BUTTON, CALM_PILL } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 import { FitLines } from "../../../shared/components/FitLines";
 
@@ -212,64 +215,66 @@ function CalmHeader<Value extends string>({
   const { firstName, todayDate, unreadCount, viewSwitch, week } = chrome;
   const dealt = dealSaid(calm, sky.deal);
   return (
-    <View>
-      {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
-      <View style={styles.greetingRow}>
-        <View style={styles.greetingCopy}>
-          <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
-            {formatHomeDateLine(todayDate)}
-          </Text>
-          <FitLines
-            accessibilityRole="header"
-            allowFontScaling={false}
-            maxLines={2}
-            style={[styles.headline, { color: sky.ink.primary }]}
-          >
-            {addressHeadline(dealt.headline, firstName)}
-          </FitLines>
-          {dealt.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
-          ) : null}
+    <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
+      <View>
+        {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
+        <View style={styles.greetingRow}>
+          <View style={styles.greetingCopy}>
+            <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
+              {formatHomeDateLine(todayDate)}
+            </Text>
+            <FitLines
+              accessibilityRole="header"
+              allowFontScaling={false}
+              maxLines={2}
+              style={[styles.headline, { color: sky.ink.primary }]}
+            >
+              {addressHeadline(dealt.headline, firstName)}
+            </FitLines>
+            {dealt.line ? (
+              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
+            ) : null}
+          </View>
+          <View style={styles.bell}>
+            <ChromeIconButton
+              accessibilityLabel="Open alerts"
+              badge={
+                <NumericBadge
+                  count={unreadCount}
+                  label={`${unreadCount} new alerts`}
+                  max={9}
+                  size="sm"
+                  style={styles.badge}
+                  tone="danger"
+                />
+              }
+              onPress={() => router.push("/alerts")}
+              onTint={sky.ink.isLight}
+            >
+              <Ionicons color={sky.ink.primary} name="notifications" size={19} />
+            </ChromeIconButton>
+          </View>
         </View>
-        <View style={styles.bell}>
-          <ChromeIconButton
-            accessibilityLabel="Open alerts"
-            badge={
-              <NumericBadge
-                count={unreadCount}
-                label={`${unreadCount} new alerts`}
-                max={9}
-                size="sm"
-                style={styles.badge}
-                tone="danger"
-              />
-            }
-            onPress={() => router.push("/alerts")}
-            onTint={sky.ink.isLight}
-          >
-            <Ionicons color={sky.ink.primary} name="notifications" size={19} />
-          </ChromeIconButton>
+        <View style={styles.week}>
+          <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
+            <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+          </WashInkFixed>
         </View>
+        {viewSwitch && !calm.isUnpublished ? (
+          <View style={styles.viewSwitch}>
+            <SegmentedControl
+              accessibilityLabel="Home view"
+              fixedLabels
+              options={viewSwitch.options}
+              stretch
+              track={sky.ink.isLight ? "tint" : "pale"}
+              value={viewSwitch.value}
+              onChange={viewSwitch.onChange}
+            />
+          </View>
+        ) : null}
       </View>
-      <View style={styles.week}>
-        <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
-          <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
-        </WashInkFixed>
-      </View>
-      {viewSwitch && !calm.isUnpublished ? (
-        <View style={styles.viewSwitch}>
-          <SegmentedControl
-            accessibilityLabel="Home view"
-            fixedLabels
-            options={viewSwitch.options}
-            stretch
-            track={sky.ink.isLight ? "tint" : "pale"}
-            value={viewSwitch.value}
-            onChange={viewSwitch.onChange}
-          />
-        </View>
-      ) : null}
-    </View>
+    </ChromeButtonGroundProvider>
   );
 }
 
