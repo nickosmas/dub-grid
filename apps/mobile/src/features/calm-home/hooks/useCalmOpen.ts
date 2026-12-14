@@ -19,10 +19,7 @@ export function useCalmOpen(goToThisWeek: () => void) {
   goToThisWeekRef.current = goToThisWeek;
 
   const open = useCallback((date: string | null, todayDate: string) => {
-    setReveal({
-      weekStart: getScheduleRangeForDate(date ?? todayDate).startDate,
-      markedDate: date,
-    });
+    setReveal(calmReveal(date, todayDate));
   }, []);
   const close = useCallback(() => {
     setReveal(null);
@@ -49,6 +46,18 @@ export function useCalmOpen(goToThisWeek: () => void) {
   }, [close, isOpen, navigation]);
 
   return { reveal, open, close };
+}
+
+/**
+ * The week the pill opens and the day it marks. Today is never marked: its
+ * blue date already says where you are, and a gray row would bring back the
+ * today tint Home dropped (owner, 2026-12-06).
+ */
+export function calmReveal(date: string | null, todayDate: string): CalmReveal {
+  return {
+    weekStart: getScheduleRangeForDate(date ?? todayDate).startDate,
+    markedDate: date === todayDate ? null : date,
+  };
 }
 
 /** Whether the week on screen is the one the pill opened, so it shows as the usual week view. */
