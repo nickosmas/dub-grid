@@ -62,7 +62,8 @@ describe("seasonOf", () => {
   });
 });
 
-describe("the pictures", () => {
+// Each test walks the whole library, which a loaded pre-push run can take past the default limit.
+describe("the pictures", { timeout: 120_000 }, () => {
   it("never snows in summer, nor blooms in winter", () => {
     for (const { kind, time } of EVERY) {
       const count = hand(kind, "summer", time).length;

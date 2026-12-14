@@ -302,11 +302,13 @@ describe("buildCalmWeek", () => {
       headlines: expect.arrayContaining(["Your schedule is still cooking"]),
       line: "Your shifts show here once they're published.",
       next: null,
+      isUnpublished: true,
     });
     expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({
       headline: "Nothing scheduled next week yet",
       line: null,
     });
+    expect(week(NEXT_WEEK, [], [shift("2026-12-21")])?.isUnpublished).toBeUndefined();
   });
 
   it("speaks of a week away on one absence by its name", () => {
