@@ -44,8 +44,9 @@ function StateIcon({ state }: { state: PublishStateRun["state"] }) {
 
 /**
  * A bracket over a run of days in one publish state. It fades where the run
- * carries on past the days on screen, and shows only its icon, with the words
- * as a tooltip, when the run is too narrow for them.
+ * carries on past the days on screen, and shows only its icon when the run is
+ * too narrow for its words. A tooltip carries the words then, and any detail
+ * such as which days each publish showed.
  */
 export function PublishStateBracket({
   run,
@@ -92,11 +93,15 @@ export function PublishStateBracket({
       {!run.openEnd && (
         <span aria-hidden="true" className="dg-publish-bracket__tick" style={{ right: 8 }} />
       )}
-      <Hint content={hint(run.label)} side="top" disabled={!iconOnly}>
+      <Hint
+        content={(iconOnly ? [run.label, ...run.details] : run.details).map(hint)}
+        side="top"
+        disabled={!iconOnly && run.details.length === 0}
+      >
         <span
           role="img"
-          aria-label={`${dateRange}: ${run.label}`}
-          tabIndex={iconOnly ? 0 : undefined}
+          aria-label={[`${dateRange}: ${run.label}`, ...run.details].join(". ")}
+          tabIndex={iconOnly || run.details.length > 0 ? 0 : undefined}
           className="dg-publish-bracket__label"
         >
           <StateIcon state={run.state} />
