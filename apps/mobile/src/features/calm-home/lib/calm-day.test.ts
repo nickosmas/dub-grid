@@ -51,7 +51,7 @@ describe("absenceDay", () => {
         "Hope the day off treated you well",
       ]),
       line: "Off · Oct 26 - 27",
-      lines: expect.arrayContaining(["Off · Oct 26 - 27", "Oct 26 - 27"]),
+      lines: expect.arrayContaining(["Off · Oct 26 - 27"]),
       scene: "off",
     });
   });

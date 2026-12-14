@@ -127,8 +127,8 @@ describe("calmWeekHeadline", () => {
         "Hope your vacation was a good one",
         "Hope the time away did you good",
       ]),
-      line: "Nov 2 - 3",
-      lines: expect.arrayContaining(["Nov 2 - 3", "Vacation · Nov 2 - 3"]),
+      line: "Vacation · Nov 2 - 3",
+      lines: expect.arrayContaining(["Vacation · Nov 2 - 3"]),
       scene: "vacation",
     });
     expect(say(["Sick"], "past").headline).toBe("You were out that week");
@@ -174,9 +174,7 @@ describe("calmWeekHeadline", () => {
       calledOff: false,
     };
     const said = calmWeekHeadline({ week: wholeWeek, tense: "ahead", startDate, todayDate: TODAY });
-    expect((said.lines ?? []).every((line) => line === null || line === "Vacation")).toBe(true);
-    // A sentence that names the vacation leaves nothing under it.
-    expect(said.lines?.[said.headlines.indexOf("Enjoy your vacation!")]).toBeNull();
+    expect((said.lines ?? []).every((line) => line === "Vacation")).toBe(true);
   });
 
   it("calls a Friday or Monday off a long weekend", () => {
@@ -196,10 +194,10 @@ describe("calmWeekHeadline", () => {
     ).toContain("Coming up: a long weekend");
   });
 
-  it("names each absence and its days under the sentence, never repeating it", () => {
+  it("names each absence and its days under the sentence", () => {
     expect(say(["Vacation", "Day Off"], "ahead")).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: "Dec 21 - 22, Day Off · Dec 23 - 24",
+      line: "Vacation · Dec 21 - 22, Day Off · Dec 23 - 24",
     });
     expect(say(["Day Off", "Vacation"], "ahead").line).toBe(
       "Day Off · Dec 21 - 22, Vacation · Dec 23 - 24",
@@ -287,13 +285,17 @@ describe("buildCalmWeek", () => {
         "Nothing was on your schedule that week",
         "Hope the free time did you good",
       ]),
-      line: null,
+      line: "Unscheduled",
+      lines: expect.any(Array),
       scene: "other",
       next: { label: "Next shift", when: "Monday, 7:00 AM", date: "2026-12-14" },
       isWeekEmpty: true,
       isWeek: true,
       seasonDate: "2026-11-04",
     });
+    // Every sentence, however it puts it, has the week named under it.
+    const said = week(LONG_AGO, [], [shift("2026-12-14")])!;
+    expect(new Set(said.lines)).toEqual(new Set(["Unscheduled"]));
   });
 
   it("promises nothing of an empty week ahead until a later shift shows it is published", () => {
@@ -306,7 +308,7 @@ describe("buildCalmWeek", () => {
     });
     expect(week(NEXT_WEEK, [], [shift("2026-12-21")])).toMatchObject({
       headline: "Nothing scheduled next week yet",
-      line: null,
+      line: "Unscheduled",
     });
     expect(week(NEXT_WEEK, [], [shift("2026-12-21")])?.isUnpublished).toBeUndefined();
   });

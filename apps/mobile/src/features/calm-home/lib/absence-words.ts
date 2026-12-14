@@ -651,44 +651,27 @@ export function dealIndex(length: number, deal: number): number {
 }
 
 /**
- * The quiet line under the sentence: the absence's own name, as the
- * organization spells it, and what the sentence doesn't say. A name the
- * sentence already says is left out, so the line never repeats it.
+ * The quiet line under the sentence: what the time is, always, whatever the
+ * sentence says. The absence's own name, as the organization spells it, with
+ * its days, or "Unscheduled" for time with nothing on it.
  */
 export function absenceDetail({
   names,
-  sentences,
   calledOff,
 }: {
   /** Each absence with the days it covers, "Dec 14 - 18", or null for none to add. */
   names: ReadonlyArray<{ name: string; dates: string | null }>;
-  /** Every sentence that may be dealt: a name any of them says isn't said again. */
-  sentences: readonly string[];
   calledOff: boolean;
 }): string | null {
-  const said = sentences.map((sentence) => ` ${normalizeAbsenceName(sentence)} `);
-  const parts = names.map(({ name, dates }) => {
-    const normal = normalizeAbsenceName(name);
-    const saysIt = normal !== "" && said.every((sentence) => namesKind(sentence, normal));
-    return [saysIt ? null : name, dates].filter(Boolean).join(" · ");
-  });
-  const line = [parts.filter(Boolean).join(", "), calledOff ? "Called off" : null]
+  const parts = names.map(({ name, dates }) => [name, dates].filter(Boolean).join(" · "));
+  const named = parts.filter(Boolean).join(", ");
+  const line = [named || (calledOff ? null : "Unscheduled"), calledOff ? "Called off" : null]
     .filter(Boolean)
     .join(" · ");
   return line || null;
 }
 
-/**
- * Whether a sentence says the absence by its name, as whole words. Every
- * absence is time off, so "off" alone ("You had that week off") says only
- * a day off: "Enjoy your day off!".
- */
-function namesKind(sentence: string, normal: string): boolean {
-  if (normal === "off") return / days? off /.test(sentence);
-  return sentence.includes(` ${normal} `);
-}
-
-/** The quiet line for each sentence, so a name is left out only under a sentence that says it. */
+/** The quiet line for each sentence, the same under every one. */
 export function absenceDetails({
   names,
   sentences,
@@ -698,7 +681,8 @@ export function absenceDetails({
   sentences: readonly string[];
   calledOff: boolean;
 }): Array<string | null> {
-  return sentences.map((sentence) => absenceDetail({ names, sentences: [sentence], calledOff }));
+  const line = absenceDetail({ names, calledOff });
+  return sentences.map(() => line);
 }
 
 const KIND_SCENES: Record<AbsenceKind, CalmScene> = {
