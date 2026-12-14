@@ -1,4 +1,4 @@
-import type { PublishChange, ShiftMap } from "@/types";
+import type { ShiftMap } from "@/types";
 
 function formatCompactGridAuditName(fullName: string): string | null {
   const parts = fullName.split(" ").filter(Boolean);
@@ -9,29 +9,20 @@ function formatCompactGridAuditName(fullName: string): string | null {
   return compact.length > 14 ? `${compact.slice(0, 13)}\u2026` : compact;
 }
 
+/**
+ * The name a draft cell carries: who last edited it, unless that is the viewer,
+ * whose own drafts carry none (the dashed outline already says draft).
+ */
 export function resolveGridAuditLabel(args: {
   cellKey: string;
   shifts: ShiftMap;
-  publishChangesMap?: ReadonlyMap<
-    string,
-    Pick<PublishChange, "updatedBy"> & { publishedBy?: string | null }
-  > | null;
   auditNames: Map<string, string>;
   currentUserId?: string | null;
 }): string | null {
-  const { cellKey, shifts, publishChangesMap, auditNames, currentUserId } = args;
+  const { cellKey, shifts, auditNames, currentUserId } = args;
   const entry = shifts[cellKey];
-
-  let userId: string | null = null;
-  if (entry) {
-    userId = entry.updatedBy || entry.createdBy || null;
-  } else if (publishChangesMap) {
-    const publishChange = publishChangesMap.get(cellKey);
-    userId = publishChange?.updatedBy || publishChange?.publishedBy || null;
-  }
-
-  if (!userId) return null;
-  if (currentUserId && userId === currentUserId) return "You";
+  const userId = entry?.updatedBy || entry?.createdBy || null;
+  if (!userId || userId === currentUserId) return null;
 
   const fullName = auditNames.get(userId);
   if (!fullName) return null;

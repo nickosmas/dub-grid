@@ -61,6 +61,7 @@ import {
   ScheduleSessionWarning,
 } from "./_components/ScheduleSessionDialogs";
 import { resolveGridAuditLabel } from "./_lib/grid-audit-label";
+import { publishBannerHeadline } from "./_lib/publish-banner-headline";
 import {
   buildGridCalloffOpenShiftsFromRequests,
   countPendingVolunteerRequestsForCoverageGap,
@@ -373,7 +374,6 @@ import {
   mergeDraftChangedBroadcastPayload,
   readDraftChangedBroadcast,
 } from "./_lib/draft-broadcast";
-import { shouldRenderScheduleAuthorNames } from "./_lib/editor-visibility";
 import {
   canJoinScheduleDraftsChannel,
   getScheduleChannelName,
@@ -1505,8 +1505,6 @@ function SchedulerContent({
   const [showSessionEndedDialog, setShowSessionEndedDialog] = useState(false);
   const isScheduleEditor = canEditShifts || canEditNotes;
 
-  // Audit mode: toggle to show who created each shift under grid cells
-  const [showAudit, setShowAudit] = useState(false);
   const profileNameCache = useRef<Map<string, string>>(new Map());
   const [auditInfo, setAuditInfo] = useState<{
     createdByName: string | null;
@@ -2221,15 +2219,9 @@ function SchedulerContent({
     clearScheduleOperation,
     canMutateCells: guardActiveSession,
   });
-  const canRenderAuthorNames = shouldRenderScheduleAuthorNames({
-    showAudit,
-    onlineUsers,
-    currentUserId: authUser?.id ?? currentUser?.id ?? null,
-  });
-
   // Resolve audit metadata (created/updated by names) when the edit panel opens.
   useEffect(() => {
-    if (!editPanel || !canRenderAuthorNames) {
+    if (!editPanel || !canEditShifts) {
       setAuditInfo(null);
       return;
     }
@@ -2266,19 +2258,17 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
+  }, [canEditShifts, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
 
-  // Batch-fetch profile names for shift creators (audit mode) and publishers (publish tooltips).
+  // Batch-fetch profile names for draft authors and publishers (publish tooltips).
   const [auditNames, setAuditNames] = useState<Map<string, string>>(new Map());
   const needsAuditNames =
     publishHistory.length > 0 ||
     corrections.size > 0 ||
     publishedDateRanges.some((range) => !!range.publishedBy) ||
-    (canRenderAuthorNames &&
-      (showAudit ||
-        Object.values(shifts).some(
-          (entry) => entry.isDraft && (!!entry.updatedBy || !!entry.createdBy),
-        )));
+    Object.values(shifts).some(
+      (entry) => entry.isDraft && (!!entry.updatedBy || !!entry.createdBy),
+    );
   useEffect(() => {
     if (!needsAuditNames) return;
     // Collect unique creator/updater UUIDs not yet in the cache
@@ -2571,21 +2561,16 @@ function SchedulerContent({
     [auditNames, authUser?.id, currentUser?.id],
   );
 
-  // Lookup function for grid cells: returns "F. LastName" for compact display.
-  // Shows who last touched each cell (updatedBy, falling back to createdBy).
-  // Also resolves from publish history changes for cells whose rows are gone after publish.
+  // "F. LastName" for a draft someone else made; the grid shows it on draft cells only.
   const createdByNameForKey = useCallback(
-    (empId: string, date: Date): string | null => {
-      const key = `${empId}_${formatDateKey(date)}`;
-      return resolveGridAuditLabel({
-        cellKey: key,
+    (empId: string, date: Date): string | null =>
+      resolveGridAuditLabel({
+        cellKey: `${empId}_${formatDateKey(date)}`,
         shifts,
-        publishChangesMap,
         auditNames,
         currentUserId: authUser?.id ?? currentUser?.id ?? null,
-      });
-    },
-    [shifts, publishChangesMap, auditNames, authUser?.id, currentUser?.id],
+      }),
+    [shifts, auditNames, authUser?.id, currentUser?.id],
   );
 
   const closeEditPanel = useCallback(() => {
@@ -9588,7 +9573,6 @@ function SchedulerContent({
         shiftDisplayMode: org?.shiftDisplayMode ?? "code",
         showShiftDetailHoverCards: org?.showShiftDetailHoverCards ?? true,
         showPublishDiffOverlay: showPublishDiff,
-        showAudit,
         unpublishedDateKeys: gridPublishStates.unpublishedDateKeys,
         publishStateRuns: gridPublishStates.runs,
         accessors: {
@@ -9612,7 +9596,7 @@ function SchedulerContent({
           publishedMetadataForKey,
           requestResultForShift,
           departedShiftsFor,
-          createdByNameForKey: canRenderAuthorNames ? createdByNameForKey : undefined,
+          createdByNameForKey,
           absenceTypeIdForKey,
           activeRequestForKey,
           canOpenCell,
@@ -9652,7 +9636,6 @@ function SchedulerContent({
       currentEmpId,
       org?.shiftDisplayMode,
       showPublishDiff,
-      showAudit,
       gridPublishStates,
       shiftForKey,
       assignmentIdsForKey,
@@ -9674,7 +9657,6 @@ function SchedulerContent({
       publishedMetadataForKey,
       requestResultForShift,
       departedShiftsFor,
-      canRenderAuthorNames,
       createdByNameForKey,
       absenceTypeIdForKey,
       activeRequestForKey,
@@ -10400,7 +10382,13 @@ function SchedulerContent({
                     <BannerIcon tone="info" icon={CalendarCheck} />
                     <span style={{ fontWeight: 600 }}>
                       {latest
-                        ? `Published ${formatRelativePublishTime(latest.publishedAt)}`
+                        ? publishBannerHeadline({
+                            latest,
+                            countsEveryPublish: seesOrgPublishChanges,
+                            publishCount: inWindowPublishes.length,
+                            formatRelative: formatRelativePublishTime,
+                            nameOf: actorNameOf,
+                          })
                         : `${approvedRequestsText} since you last looked`}
                     </span>
                     {/* The counts are the key: each kind is named, counted
@@ -10581,10 +10569,6 @@ function SchedulerContent({
                       avatarColors={avatarColorByUserId}
                     />
                   ) : null
-                }
-                showAudit={showAudit}
-                onAuditToggle={
-                  canEditShifts && !isMobile ? () => setShowAudit((prev) => !prev) : undefined
                 }
                 requestsBadgeCount={shiftRequests.badgeCount}
                 onRequestsToggle={() => {
@@ -11395,7 +11379,7 @@ function SchedulerContent({
                   : [];
               }}
               isStale={editSessionDraft?.isStale ?? false}
-              auditInfo={canEditShifts && canRenderAuthorNames ? auditInfo : undefined}
+              auditInfo={canEditShifts ? auditInfo : undefined}
               overlapWarnings={overnightOverlapWarnings}
               enforceConflicts={org?.enforceConflictPrevention ?? false}
               defaultShiftEnabled={org?.defaultShiftEnabled ?? true}

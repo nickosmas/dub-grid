@@ -304,7 +304,6 @@ interface RenderGridOptions {
     date: Date,
   ) => { publishedAt: string; publishedBy: string; timeZone?: string | null } | null;
   cellEditors?: Map<string, { userId: string; userName: string }>;
-  showAudit?: boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   coverageRequirements?: CoverageRequirement[];
   absenceTypeMap?: Map<number, AbsenceType>;
@@ -418,7 +417,6 @@ function renderGrid(options: RenderGridOptions = {}) {
     useCompactRoleCertificationLabels: options.useCompactRoleCertificationLabels ?? false,
     showShiftDetailHoverCards: options.showShiftDetailHoverCards,
     showPublishDiffOverlay: options.showPublishDiffOverlay,
-    showAudit: options.showAudit,
     accessors: {
       shiftForKey: options.shiftForKey ?? (() => "D"),
       assignmentIdsForKey: options.assignmentIdsForKey ?? (() => [1]),
@@ -4775,12 +4773,32 @@ describe("ScheduleGrid", () => {
     expect(deletedPill?.getAttribute("aria-label")).not.toMatch(/Day Shift|Night Shift/);
   });
 
-  it("keeps author labels visible for publish diffs when authors are enabled", () => {
+  it("names no author on a published change, only on a draft", () => {
     observedWidth = 1600;
 
     renderGrid({
       showPublishDiffOverlay: true,
-      showAudit: true,
+      createdByNameForKey: () => "M. Example",
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "modified",
+        from: [1],
+        to: [1],
+        publishedAt: "2024-01-07T12:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+      resolvePublisherName: () => "Mina",
+    });
+
+    expect(document.querySelector('[data-author-pill="true"]')).toBeNull();
+  });
+
+  it("names the author of someone else's draft at the cell's foot", () => {
+    observedWidth = 1600;
+
+    renderGrid({
+      draftKindForKey: () => "modified",
       createdByNameForKey: () => "M. Example",
       publishDiffForKey: () => ({
         empId: "emp-1",
@@ -5761,13 +5779,13 @@ describe("ScheduleGrid", () => {
     expect(firstCell.dataset.topDivider).toBeUndefined();
   });
 
-  it("renders compact author labels under shift pills, including You for the current user", () => {
+  it("renders compact author labels under draft shift pills", () => {
     observedWidth = 1600;
     renderGrid({
-      showAudit: true,
+      draftKindForKey: () => "modified",
       createdByNameForKey: (_empId, date) => {
         const dateKey = formatDateKey(date);
-        if (dateKey === "2024-01-07") return "You";
+        if (dateKey === "2024-01-07") return "J. Example";
         if (dateKey === "2024-01-08") return "R. RN";
         return null;
       },
@@ -5796,7 +5814,7 @@ describe("ScheduleGrid", () => {
     expect(secondAuthorPill?.style.bottom).toBe("5px");
     expect(authorPill?.style.justifyContent).toBe("flex-start");
     expect(authorPillIcon?.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getByText("J. Example")).toBeInTheDocument();
     expect(screen.getByText("R. RN")).toBeInTheDocument();
   });
 
@@ -5805,7 +5823,7 @@ describe("ScheduleGrid", () => {
     const longAuthorName = "Alexandria Catherine Montgomery-Wells";
 
     renderGrid({
-      showAudit: true,
+      draftKindForKey: () => "modified",
       createdByNameForKey: () => longAuthorName,
     });
 
@@ -5855,7 +5873,7 @@ describe("ScheduleGrid", () => {
       assignments: localAssignmentDefinitions,
       shiftForKey: () => "D/N",
       assignmentIdsForKey: () => [1, 2],
-      showAudit: true,
+      draftKindForKey: () => "modified",
       createdByNameForKey: () => longAuthorName,
     });
 
@@ -5921,7 +5939,7 @@ describe("ScheduleGrid", () => {
       shiftForKey: () => "D/N",
       assignmentIdsForKey: () => [1, 2],
       shiftDisplayMode: "name",
-      showAudit: true,
+      draftKindForKey: () => "modified",
       createdByNameForKey: () => longAuthorName,
     });
 
@@ -6437,7 +6455,10 @@ describe("ScheduleGrid", () => {
     // The page keeps these in state, so a rebuilt model hands over the same ones.
     const none: never[] = [];
 
-    function buildModel(labels: Record<string, string>, extra: { showAudit?: boolean } = {}) {
+    function buildModel(
+      labels: Record<string, string>,
+      extra: { showPublishDiffOverlay?: boolean } = {},
+    ) {
       const labelFor = (empId: string, date: Date) => labels[`${empId}_${formatDateKey(date)}`];
       const shiftForKey = vi.fn((empId: string, date: Date) => labelFor(empId, date) ?? null);
       const model = buildScheduleGridModel({
@@ -6458,7 +6479,7 @@ describe("ScheduleGrid", () => {
         orgRoles: none,
         isCellInteractive: true,
         shiftDisplayMode: "code",
-        showAudit: extra.showAudit,
+        showPublishDiffOverlay: extra.showPublishDiffOverlay,
         accessors: {
           shiftForKey,
           assignmentIdsForKey: (empId, date) => {
@@ -6474,7 +6495,7 @@ describe("ScheduleGrid", () => {
     function renderTwice(
       firstLabels: Record<string, string>,
       secondLabels: Record<string, string>,
-      extra?: { showAudit?: boolean },
+      extra?: { showPublishDiffOverlay?: boolean },
     ) {
       const first = buildModel(firstLabels);
       const { rerender } = render(
@@ -6575,7 +6596,7 @@ describe("ScheduleGrid", () => {
     });
 
     it("re-renders every section when a prop other than the accessors changes", () => {
-      const reads = renderTwice(initial, { ...initial }, { showAudit: true });
+      const reads = renderTwice(initial, { ...initial }, { showPublishDiffOverlay: true });
 
       expect(reads).toEqual({ comparedWithOld: 0, newReads: 2 * 14 });
     });

@@ -274,21 +274,11 @@ describe("Toolbar — Sort menu", () => {
 });
 
 describe("Toolbar — Tools dropdown", () => {
-  it("uses the shared switch visual for Authors without nesting another control", async () => {
+  it("offers no Authors toggle: names show only on other people's drafts", async () => {
     const user = userEvent.setup();
-    const onAuditToggle = vi.fn();
-    render(<Toolbar {...defaultProps} showAudit onAuditToggle={onAuditToggle} />);
-
+    render(<Toolbar {...defaultProps} onPrintOpen={vi.fn()} onPublishHistory={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "More tools" }));
-    const authorsItem = screen.getByRole("menuitem", { name: /Authors/i });
-    const switchVisual = authorsItem.querySelector('[data-slot="switch"]');
-
-    expect(switchVisual).toHaveAttribute("aria-hidden", "true");
-    expect(switchVisual).toHaveStyle({ background: "var(--dg-color-brand)" });
-    expect(authorsItem.querySelector('[role="switch"]')).not.toBeInTheDocument();
-
-    await user.click(authorsItem);
-    expect(onAuditToggle).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menuitem", { name: /Authors/i })).toBeNull();
   });
 
   it("renders Print inside Tools dropdown", async () => {
@@ -385,7 +375,6 @@ describe("Toolbar — Tools dropdown", () => {
         hasVisibleScheduleEntries={false}
         hasRemovableVisibleEntries={false}
         onApplyRecurring={vi.fn()}
-        onAuditToggle={vi.fn()}
         onBulkDeleteToggle={vi.fn()}
         onExportCSV={vi.fn()}
         onImportPrevious={vi.fn()}
@@ -398,10 +387,6 @@ describe("Toolbar — Tools dropdown", () => {
     await user.click(screen.getByRole("button", { name: "More tools" }));
 
     expect(screen.queryByRole("menuitem", { name: /Requests/i })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Authors/i })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
     expect(screen.getByRole("menuitem", { name: /Print/i })).toHaveAttribute(
       "aria-disabled",
       "true",
