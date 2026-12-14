@@ -34,18 +34,14 @@ test.describe("dashboard states", () => {
     await expect(page).toHaveURL(/\/dashboard/);
   });
 
-  test("renders each card's empty state when there are no coverage requirements", async ({
-    page,
-  }) => {
+  test("says coverage isn't set up when there are no coverage requirements", async ({ page }) => {
     test.setTimeout(60_000);
     await loginAsQaSuperAdmin(page, QA_CALM_HAVEN_ORIGIN);
     await page.waitForLoadState("networkidle");
 
-    // Coverage and open-shift cards both derive from coverageRequirements
-    // (CoverageBySectionCard.tsx, DashboardView.tsx's openShifts memo), so
-    // zeroing it out of a real bootstrap response exercises both cards'
-    // empty states from one intercept, without inventing a synthetic
-    // response shape that could drift from the real one.
+    // Coverage by area and the Short card both derive from
+    // coverageRequirements, so zeroing it out of a real bootstrap response
+    // exercises the empty coverage state without inventing a response shape.
     await page.route(`**${BOOTSTRAP_PATH}`, async (route) => {
       const response = await route.fetch();
       const body = await response.json();
@@ -55,13 +51,10 @@ test.describe("dashboard states", () => {
 
     await page.goto(`${QA_CALM_HAVEN_ORIGIN}/dashboard`);
 
-    // The exact title depends on this org's current publish state (not
-    // something this test controls), so match any of OpenShiftsCard's
-    // known empty-state titles rather than assuming one.
-    await expect(page.getByText(/Not published yet|No open shifts/)).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByText(/Set up coverage requirements in Settings/i)).toBeVisible();
+    // Without coverage nothing can be short: Coverage by area offers the
+    // setup and the Short card stays away.
+    await expect(page.getByText("Coverage isn't set up")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("team-short")).toHaveCount(0);
   });
 
   test("shows the trial welcome overlay and dismisses it", async ({ page }) => {
