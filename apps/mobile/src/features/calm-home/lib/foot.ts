@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
+import { bottomRow } from "../art/shape-contrast";
+import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
 
 /**
  * Where the calm page's foot begins, in window coordinates: the picture ends
@@ -56,4 +57,13 @@ export function bottomRowOf(markup: string): string {
     `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
     `viewBox="0 ${SCENE_HEIGHT - 1} ${SCENE_WIDTH} 1"`,
   );
+}
+
+/**
+ * What the pill sits on: the picture's last row, stretched under the foot,
+ * dimmed as the dark theme dims the whole picture.
+ */
+export function footGround(markup: string, dark: CalmDark | null): string[] {
+  const row = [...new Set(bottomRow(markup))];
+  return dark ? row.map((color) => mixHex(color, "#000000", DARK_DIM)) : row;
 }

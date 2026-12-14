@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEXT_SHIFT_LABEL, calmPillWords, daysBetween } from "./pill-words";
+import { NEXT_SHIFT_LABEL, calmPillWords, daysBetween, isCalmPillWeek } from "./pill-words";
 
 const TODAY = "2026-12-10"; // a Thursday
 const next = (date: string, when: string) => ({ label: NEXT_SHIFT_LABEL, date, when });
@@ -62,5 +62,21 @@ describe("calmPillWords", () => {
 
   it("counts days across a month and a year", () => {
     expect(daysBetween("2026-12-31", "2027-01-08")).toBe(8);
+  });
+});
+
+describe("isCalmPillWeek", () => {
+  const week = (startDate: string, endDate: string) => ({ startDate, endDate });
+  it("offers the pill on the week holding today, its first and last days included", () => {
+    expect(isCalmPillWeek(week("2026-12-06", "2026-12-12"), TODAY)).toBe(true);
+    expect(isCalmPillWeek(week("2026-12-06", "2026-12-12"), "2026-12-06")).toBe(true);
+    expect(isCalmPillWeek(week("2026-12-06", "2026-12-12"), "2026-12-12")).toBe(true);
+  });
+  it("leaves it off a past week", () => {
+    expect(isCalmPillWeek(week("2026-11-29", "2026-12-05"), TODAY)).toBe(false);
+  });
+  it("leaves it off a later week", () => {
+    expect(isCalmPillWeek(week("2026-12-13", "2026-12-19"), TODAY)).toBe(false);
+    expect(isCalmPillWeek(week("2026-12-27", "2027-01-02"), TODAY)).toBe(false);
   });
 });
