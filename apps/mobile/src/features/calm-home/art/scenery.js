@@ -1,5 +1,6 @@
 // The calm Home's pictures, drawn as SVG markup. Authored on the "Calmer absences on the
 // phone" design canvas and kept as the canvas has it, so the two stay one drawing.
+import { FULL, moonLit, moonPath, moonShows } from "./moon";
 // ---- colour and drawing helpers
 const mix = (a, b, t) =>
   "#" +
@@ -200,11 +201,18 @@ const MUL = {
     [158, 166, 216],
   ],
 };
-const setting = (time, seed) => {
+// Evening light warms grass without draining its green: the land's pink cast turns a
+// green toward khaki, which reads as dry ground (owner, 2026-12-14).
+const GREEN = new Set(["leafL", "leaf", "leafD", "pine", "pineD"]);
+const DUSK_GREEN = [222, 214, 214];
+const setting = (time, seed, grass = true) => {
   const m = MUL[time],
     r = rand(seed + 11),
     c = {};
-  for (const k in C) c[k] = m ? mul(C[k], m[LAND.has(k) ? 0 : 1]) : C[k];
+  for (const k in C)
+    c[k] = m
+      ? mul(C[k], grass && time === "evening" && GREEN.has(k) ? DUSK_GREEN : m[LAND.has(k) ? 0 : 1])
+      : C[k];
   if (time === "night") {
     c.snow = mul(C.snow, [112, 132, 196]);
     c.trunk = mul(C.trunk, [100, 105, 170]);
@@ -243,7 +251,9 @@ const stars = (x) => {
   ).join("");
 };
 const moon = (x, mx, my, s = 1) =>
-  at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun));
+  moonShows(x.moonAge)
+    ? at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P(moonPath(x.moonAge, 23), x.sun))
+    : "";
 const sunAt = (x, sx, sy, r = 32) =>
   x.night
     ? stars(x) + moon(x, sx, sy, r / 30)
@@ -902,9 +912,11 @@ const YEAR = {
     crown: ["#7DB98A", "#8CC48F", "#6DAE84"],
   },
   fall: {
-    leafL: "#F2E0B4",
-    leaf: "#E6C888",
-    leafD: "#CDA468",
+    // Autumn grass stays green, only duller and warmer; the color is in the trees.
+    // Tan ground reads as a desert (owner, 2026-12-14).
+    leafL: "#D6E4B2",
+    leaf: "#B6D09A",
+    leafD: "#96B784",
     crown: ["#E29A58", "#D8754C", "#E9BF5E"],
   },
   winter: {
@@ -949,7 +961,8 @@ function world(season, time, seed, wet, flipped) {
   ["crownA", "crownB", "crownC"].forEach((k, i) => {
     C[k] = cr[i % cr.length];
   });
-  const x = setting(time, seed);
+  // Winter's ground is snow, which keeps the evening's lilac.
+  const x = setting(time, seed, season !== "winter");
   for (const k in keep) C[k] = keep[k];
   const p = time === "day" ? SUNS.day[season] : SUNS[time];
   const jr = rand(seed + 901),
@@ -1014,6 +1027,7 @@ let heavens = function (x, id) {
 // the sun or moon on the water, straight below it
 const glint = (x, y0, y1) => {
   if (x.wet === "rain" || x.wet === "snow" || x.frozen || x.sunHidden) return "";
+  if (x.night && !moonShows(x.moonAge)) return "";
   let s = "";
   for (let i = 0, y = y0; y < y1; i++, y += 15)
     s += E(
@@ -1778,7 +1792,10 @@ const TERR = {
           .map((i) =>
             P(
               `M${195 + i * 15} 566L${195 + i * 66 - 20} 860H${195 + i * 66 + 20}L${195 + i * 15 + 4} 566Z`,
-              x.c[k[(i + 6) % k.length]],
+              // Under the moon the rows dim with the land around them.
+              x.night
+                ? mix(x.c[k[(i + 6) % k.length]], x.c.leafL, 0.55)
+                : x.c[k[(i + 6) % k.length]],
             ),
           )
           .join("")
@@ -3171,25 +3188,20 @@ const deckOf = (x, id, y, col, o) => {
       E(-40 + i * 140 + r() * 40, y + r() * 30, 150 + r() * 40, 54 + r() * 14, `url(#${id}${i})`);
   return s;
 };
+// The moon in its phase for the day; near new there is none, and its glow
+// grows with how much of it is lit.
 const moonAt = (x, mx, my) => {
-  const k = x.seed % 3,
+  if (!moonShows(x.moonAge)) return "";
+  const lit = moonLit(x.moonAge),
     sky = x.sk[1];
   return (
-    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, 0.22) +
-    (k === 0
-      ? at(mx, my, 1, P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun))
-      : k === 1
-        ? O(mx, my, 23, x.sun) +
-          O(mx - 8, my - 6, 4, sky, 0.14) +
-          O(mx + 7, my + 5, 5.5, sky, 0.12) +
-          O(mx + 4, my - 11, 2.6, sky, 0.12)
-        : at(
-            mx,
-            my,
-            1,
-            P("M0-23A23 23 0 0 0 0 23A34 34 0 0 1 0-23Z", x.sun) +
-              P("M0-23A23 23 0 0 0 0 23Z", x.sun),
-          ))
+    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, f1(22 * (0.4 + 0.6 * lit)) / 100) +
+    at(mx, my, 1, P(moonPath(x.moonAge, 23), x.sun)) +
+    (lit > 0.9
+      ? O(mx - 8, my - 6, 4, sky, 0.14) +
+        O(mx + 7, my + 5, 5.5, sky, 0.12) +
+        O(mx + 4, my - 11, 2.6, sky, 0.12)
+      : "")
   );
 };
 // The cloud deck across a wet sky, low then high, by the hour.
@@ -4863,7 +4875,7 @@ hand = function (type, season, time) {
   return out;
 };
 let M = 0;
-picture = function (type, season, time, v, bare) {
+picture = function (type, season, time, v, bare, age = FULL) {
   const list = hand(type, season, time),
     i = v % list.length,
     o = list[i],
@@ -4876,7 +4888,7 @@ picture = function (type, season, time, v, bare) {
     id = "p" + ++M;
   if (o.win != null) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false),
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age }),
       bloom =
         type === "bereave" && (season === "fall" || season === "summer") ? "vase" : BLOOM[season];
     return {
@@ -4888,7 +4900,7 @@ picture = function (type, season, time, v, bare) {
   }
   if (o.room) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false);
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age });
     x.sk = SKY[time];
     const q = inside(x, type),
       rm = ROOMS[o.room];
@@ -4909,6 +4921,7 @@ picture = function (type, season, time, v, bare) {
     flipped = seed % 2 === 1 && o.t !== "fields",
     wet = weatherAt(o.t, weatherFor(type, season, u, v, seed)),
     x = world(season, time, seed, wet, flipped);
+  x.moonAge = age;
   atSea(x, q);
   x.hid = id;
   x.deck = q.h.includes("porch");
@@ -4944,7 +4957,13 @@ picture = function (type, season, time, v, bare) {
   )
     s += leavesFalling(x);
   const nm = [q.n, u.n].filter(Boolean).join(", with ");
-  return { svg: s, top: x.sk, name: nm[0].toUpperCase() + nm.slice(1), of: list.length };
+  return {
+    svg: s,
+    top: x.sk,
+    name: nm[0].toUpperCase() + nm.slice(1),
+    of: list.length,
+    warm: WARM.has(o.t),
+  };
 };
 TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
@@ -5008,6 +5027,21 @@ for (const j of [
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
+// Geese fly between lakes and fields, never over the desert.
+SUBJ.geese.on = [
+  "grass",
+  "woods",
+  "town",
+  "fresh",
+  "falls",
+  "sea",
+  "sand",
+  "rows",
+  "sky",
+  "slope",
+  "bridge",
+  "roof",
+];
 // ---- the weather suits the place
 const WARM = new Set(["desert", "dunes", "beach", "palms", "shells"]);
 const weatherAt = (t, wet) => {
