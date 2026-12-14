@@ -9,8 +9,8 @@ import type { HintContent } from "./hint.types";
 import { hint } from "./hint.types";
 
 export interface HintProps {
-  /** Tooltip text. Branded to max 80 characters by convention. */
-  content: HintContent;
+  /** Tooltip text, or several short lines. Each is branded to max 80 characters by convention. */
+  content: HintContent | readonly HintContent[];
   /** Preferred placement side. Auto-flips near viewport edges. */
   side?: "top" | "bottom" | "left" | "right";
   /** Suppress the tooltip (e.g. while editing). */
@@ -35,7 +35,17 @@ export function Hint({ content, side = "top", disabled = false, children }: Hint
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
-      <TooltipContent side={side}>{content}</TooltipContent>
+      <TooltipContent side={side}>
+        {typeof content === "string" ? (
+          content
+        ) : (
+          <span className="flex flex-col items-start gap-0.5">
+            {content.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </span>
+        )}
+      </TooltipContent>
     </Tooltip>
   );
 }

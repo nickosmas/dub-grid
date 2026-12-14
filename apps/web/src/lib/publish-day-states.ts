@@ -5,12 +5,25 @@ export interface PublishedRangeStamp {
   startDate: string;
   endDate: string;
   publishedAt?: string;
+  publishedBy?: string | null;
+}
+
+/** One publish: when, and who (null when unknown or hidden). */
+export interface PublishStamp {
+  publishedAt: string | null;
+  publishedBy: string | null;
 }
 
 export interface DayPublishStatus {
   state: DayPublishState;
   /** When a publish first covered the day; null when none has. */
   firstPublishedAt: string | null;
+  /** The publish that first showed the day to staff. */
+  first: PublishStamp | null;
+  /** The publish staff see the day from now. */
+  latest: PublishStamp | null;
+  /** More than one publish has covered the day. */
+  republished: boolean;
 }
 
 /**
@@ -23,55 +36,64 @@ export function dayPublishStatus(
   ranges: readonly PublishedRangeStamp[],
   highlightSince: string | null = null,
 ): DayPublishStatus {
-  let covered = false;
-  let untimed = false;
-  let earliest: string | null = null;
-  for (const range of ranges) {
-    if (range.startDate > dateKey || range.endDate < dateKey) continue;
-    covered = true;
-    if (!range.publishedAt) untimed = true;
-    else if (earliest === null || timeOf(range.publishedAt) < timeOf(earliest)) {
-      earliest = range.publishedAt;
-    }
+  const covering = ranges
+    .filter((range) => range.startDate <= dateKey && range.endDate >= dateKey)
+    .map((range) => ({
+      publishedAt: range.publishedAt ?? null,
+      publishedBy: range.publishedBy ?? null,
+    }))
+    // A range with no time predates every timed one.
+    .sort((left, right) => instantOf(left) - instantOf(right));
+  if (covering.length === 0) {
+    return {
+      state: "unpublished",
+      firstPublishedAt: null,
+      first: null,
+      latest: null,
+      republished: false,
+    };
   }
-  if (!covered) return { state: "unpublished", firstPublishedAt: null };
-  // A range with no time predates any highlight, so it counts as earliest.
-  const firstPublishedAt = untimed ? null : earliest;
+  const first = covering[0];
+  const latest = covering[covering.length - 1];
   // The two sources format times differently, so they compare as instants.
   const isFirst =
     highlightSince !== null &&
-    firstPublishedAt !== null &&
-    timeOf(firstPublishedAt) >= timeOf(highlightSince);
-  return { state: isFirst ? "first" : "published", firstPublishedAt };
+    first.publishedAt !== null &&
+    timeOf(first.publishedAt) >= timeOf(highlightSince);
+  return {
+    state: isFirst ? "first" : "published",
+    firstPublishedAt: first.publishedAt,
+    first,
+    latest,
+    republished: covering.length > 1,
+  };
 }
 
 function timeOf(iso: string): number {
   return Date.parse(iso);
 }
 
-const SHORT_DATE = new Map<string, Intl.DateTimeFormat>();
+function instantOf(stamp: PublishStamp): number {
+  return stamp.publishedAt === null ? Number.NEGATIVE_INFINITY : timeOf(stamp.publishedAt);
+}
 
-/** What a bracket says over days in one state: "First published Dec 12". */
-export function publishStateLabel(status: DayPublishStatus, timeZone?: string | null): string {
-  if (status.state === "unpublished") return "Not published yet";
-  if (status.state === "published" || !status.firstPublishedAt) return "Published";
-  const zone = timeZone ?? undefined;
-  const key = zone ?? "";
-  let format = SHORT_DATE.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: zone });
-    SHORT_DATE.set(key, format);
-  }
-  return `First published ${format.format(new Date(status.firstPublishedAt))}`;
+function stampKey(stamp: PublishStamp | null): string {
+  return stamp ? `${stamp.publishedAt ?? ""}|${stamp.publishedBy ?? ""}` : "";
 }
 
 export interface PublishStateDay {
-  state: DayPublishState;
-  /** What the bracket says; days with the same state and label share one. */
-  label: string;
+  dateKey: string;
+  status: DayPublishStatus;
+  /** The day holds a draft staff can't see yet. */
+  hasDraft: boolean;
 }
 
-export interface PublishStateRun extends PublishStateDay {
+export interface PublishStateRun {
+  state: DayPublishState;
+  /** What the bracket says: "Republished Dec 14, 9:10 AM · John Lee". */
+  label: string;
+  /** More lines for its tooltip, such as which days each publish showed. */
+  details: string[];
   /** Index of the run's first day among the days on screen. */
   start: number;
   length: number;
@@ -81,29 +103,142 @@ export interface PublishStateRun extends PublishStateDay {
   openEnd: boolean;
 }
 
+export interface PublishStampFormat {
+  timeZone?: string | null;
+  /** A person's name; "you" for the viewer, null when unknown. */
+  nameOf?: (userId: string) => string | null;
+}
+
+/** Days that share a bracket: first-published days split by the publish that showed them. */
+function groupOf(day: Pick<PublishStateDay, "status">): string {
+  const { status } = day;
+  return status.state === "first" ? `first:${stampKey(status.first)}` : status.state;
+}
+
 /**
- * Runs of days in one publish state, for the brackets over the grid. A run
+ * Brackets over the grid, one per run of days in one publish state. A run
  * reaching an edge of the view stays open there when the day just past the
- * edge is in the same state. One run across the whole view draws nothing.
+ * edge is in the same state. Days nobody has published get a bracket only
+ * where they hold a draft: an empty unpublished day has nothing to warn
+ * about. With fewer than two kinds of bracket left, nothing is drawn.
  */
 export function buildPublishStateRuns(
   days: readonly PublishStateDay[],
-  before: PublishStateDay | null,
-  after: PublishStateDay | null,
+  before: Pick<PublishStateDay, "status"> | null,
+  after: Pick<PublishStateDay, "status"> | null,
+  format: PublishStampFormat = {},
 ): PublishStateRun[] {
-  const same = (left: PublishStateDay | null, right: PublishStateDay) =>
-    !!left && left.state === right.state && left.label === right.label;
-  const runs: PublishStateRun[] = [];
+  const groups: { group: string; start: number; days: PublishStateDay[] }[] = [];
   days.forEach((day, index) => {
-    const last = runs.at(-1);
-    if (last && same(last, day)) last.length += 1;
-    else runs.push({ ...day, start: index, length: 1, openStart: false, openEnd: false });
+    const last = groups.at(-1);
+    if (last && last.group === groupOf(day)) last.days.push(day);
+    else groups.push({ group: groupOf(day), start: index, days: [day] });
   });
-  if (runs.length < 2) return [];
-  runs[0].openStart = same(before, runs[0]);
-  const lastRun = runs[runs.length - 1];
-  lastRun.openEnd = same(after, lastRun);
-  return runs;
+  const shown = groups.filter(
+    (group) => group.group !== "unpublished" || group.days.some((day) => day.hasDraft),
+  );
+  if (new Set(shown.map((group) => group.group)).size < 2) return [];
+  const lastIndex = days.length - 1;
+  return shown.map((group) => {
+    const { label, details } = describeRun(group.days, format);
+    const end = group.start + group.days.length - 1;
+    return {
+      state: group.days[0].status.state,
+      label,
+      details,
+      start: group.start,
+      length: group.days.length,
+      openStart: group.start === 0 && !!before && groupOf(before) === group.group,
+      openEnd: end === lastIndex && !!after && groupOf(after) === group.group,
+    };
+  });
+}
+
+function describeRun(
+  days: readonly PublishStateDay[],
+  format: PublishStampFormat,
+): { label: string; details: string[] } {
+  const { state } = days[0].status;
+  if (state === "unpublished") return { label: "Not published yet", details: [] };
+  if (state === "first") {
+    return { label: withStamp("First published", days[0].status.first, format), details: [] };
+  }
+  const byLatest = groupDays(days, (day) => day.status.latest);
+  if (byLatest.length > 1) {
+    return {
+      label: withStamp("Last published", byLatest[byLatest.length - 1].stamp, format),
+      details: [...byLatest].reverse().map((group) => {
+        const again = days
+          .filter((day) => group.dateKeys.includes(day.dateKey))
+          .every((day) => day.status.republished);
+        return `${formatDayList(group.dateKeys)}: ${withStamp(again ? "Republished" : "Published", group.stamp, format)}`;
+      }),
+    };
+  }
+  const latest = byLatest[0].stamp;
+  const republished = days.filter((day) => day.status.republished).length;
+  if (republished === 0) return { label: withStamp("Published", latest, format), details: [] };
+  const firsts = groupDays(days, (day) => day.status.first);
+  const firstLines =
+    firsts.length === 1
+      ? [withStamp("First published", firsts[0].stamp, format)]
+      : firsts.map(
+          (first) =>
+            `${formatDayList(first.dateKeys)}: ${withStamp("First published", first.stamp, format)}`,
+        );
+  // "Republished" only when every day had gone out before.
+  const verb = republished === days.length ? "Republished" : "Last published";
+  return { label: withStamp(verb, latest, format), details: firstLines };
+}
+
+/** Days grouped by a publish, oldest publish first. */
+function groupDays(
+  days: readonly PublishStateDay[],
+  stampOf: (day: PublishStateDay) => PublishStamp | null,
+): { stamp: PublishStamp | null; dateKeys: string[] }[] {
+  const groups = new Map<string, { stamp: PublishStamp | null; dateKeys: string[] }>();
+  for (const day of days) {
+    const stamp = stampOf(day);
+    const key = stampKey(stamp);
+    const group = groups.get(key);
+    if (group) group.dateKeys.push(day.dateKey);
+    else groups.set(key, { stamp, dateKeys: [day.dateKey] });
+  }
+  return [...groups.values()].sort(
+    (left, right) =>
+      (left.stamp ? instantOf(left.stamp) : Number.NEGATIVE_INFINITY) -
+      (right.stamp ? instantOf(right.stamp) : Number.NEGATIVE_INFINITY),
+  );
+}
+
+const STAMP_FORMAT = new Map<string, Intl.DateTimeFormat>();
+
+/** "Republished Dec 14, 9:10 AM · John Lee", leaving out what isn't known. */
+export function withStamp(
+  verb: string,
+  stamp: PublishStamp | null,
+  { timeZone, nameOf }: PublishStampFormat = {},
+): string {
+  const parts = [verb];
+  if (stamp?.publishedAt) {
+    const zone = timeZone ?? undefined;
+    const key = zone ?? "";
+    let stampFormat = STAMP_FORMAT.get(key);
+    if (!stampFormat) {
+      stampFormat = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: zone,
+      });
+      STAMP_FORMAT.set(key, stampFormat);
+    }
+    parts.push(stampFormat.format(new Date(stamp.publishedAt)).replace(/\s/g, " "));
+  }
+  const name = stamp?.publishedBy ? (nameOf?.(stamp.publishedBy) ?? null) : null;
+  const text = parts.join(" ");
+  return name ? `${text} · ${name === "you" ? "You" : name}` : text;
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -126,4 +261,18 @@ export function formatDayRun(dateKeys: readonly string[]): string | null {
   const to = DAY_FORMAT.format(at(sorted[sorted.length - 1]));
   const sameMonth = sorted[0].slice(0, 7) === sorted[sorted.length - 1].slice(0, 7);
   return `${from} - ${sameMonth ? to.split(" ")[1] : to}`;
+}
+
+/** "Dec 13 - 15, Dec 18" for days that may have gaps. */
+export function formatDayList(dateKeys: readonly string[]): string {
+  const sorted = [...dateKeys].sort();
+  const runs: string[][] = [];
+  const dayMs = 86_400_000;
+  const at = (key: string) => Date.parse(`${key}T00:00:00Z`);
+  for (const key of sorted) {
+    const run = runs.at(-1);
+    if (run && at(key) - at(run[run.length - 1]) === dayMs) run.push(key);
+    else runs.push([key]);
+  }
+  return runs.map((run) => formatDayRun(run) ?? "").join(", ");
 }
