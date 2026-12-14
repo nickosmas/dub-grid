@@ -154,6 +154,17 @@ function isInRange(dateKey: string, range?: DateRangeFilter): boolean {
   return dateKey >= range.startDateKey && dateKey <= range.endDateKey;
 }
 
+function countsDate(
+  cellKey: string,
+  range: DateRangeFilter | undefined,
+  includeDate: ((dateKey: string) => boolean) | undefined,
+): boolean {
+  if (!range && !includeDate) return true;
+  const dateKey = extractDateKeyFromCellKey(cellKey);
+  if (!dateKey) return false;
+  return (!range || isInRange(dateKey, range)) && (!includeDate || includeDate(dateKey));
+}
+
 export function computeDraftBreakdown(
   shifts: ShiftMap,
   notes: Record<
@@ -161,6 +172,8 @@ export function computeDraftBreakdown(
     { indicatorTypeId: number; status: "published" | "draft" | "draft_deleted" }[]
   >,
   range?: DateRangeFilter,
+  /** Narrows the count to some days, as the banner counts only published ones. */
+  includeDate?: (dateKey: string) => boolean,
 ): DraftBreakdown {
   let newShifts = 0;
   let newAbsences = 0;
@@ -171,10 +184,7 @@ export function computeDraftBreakdown(
 
   for (const [key, entry] of Object.entries(shifts)) {
     if (entry.draftKind == null) continue;
-    if (range) {
-      const dateKey = extractDateKeyFromCellKey(key);
-      if (!dateKey || !isInRange(dateKey, range)) continue;
-    }
+    if (!countsDate(key, range, includeDate)) continue;
     switch (entry.draftKind) {
       case "new":
         if (isWholeDayAbsenceEntry(entry)) newAbsences++;
@@ -193,10 +203,7 @@ export function computeDraftBreakdown(
   }
 
   for (const [key, noteList] of Object.entries(notes)) {
-    if (range) {
-      const dateKey = extractDateKeyFromCellKey(key);
-      if (!dateKey || !isInRange(dateKey, range)) continue;
-    }
+    if (!countsDate(key, range, includeDate)) continue;
     for (const note of noteList) {
       if (note.status === "draft") newNotes++;
       if (note.status === "draft_deleted") deletedNotes++;

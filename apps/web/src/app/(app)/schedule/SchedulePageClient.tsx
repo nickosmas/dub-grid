@@ -243,6 +243,13 @@ import {
   checkCrossDateOverlaps,
   checkSameDayOverlaps,
 } from "@/lib/schedule-logic";
+import {
+  buildPublishStateRuns,
+  dayPublishStatus,
+  formatDayRun,
+  publishStateLabel,
+  type PublishStateDay,
+} from "@/lib/publish-day-states";
 import type { TimeRange } from "@/lib/schedule-logic";
 import {
   buildShiftDisplayParts,
@@ -3375,6 +3382,42 @@ function SchedulerContent({
     () => buildPublishedDateSet(publishedDateRanges),
     [publishedDateRanges],
   );
+  // A draft on a day no publish has covered has nothing to compare with, so
+  // the banner counts changes only on published days and names the rest.
+  const unpublishedWindowDateKeys = useMemo(() => {
+    if (publicationRangeState.status !== "loaded") return [];
+    const keys: string[] = [];
+    const end = publishWindowDateRange.endDateKey;
+    for (
+      let date = parseLocalDateKey(publishWindowDateRange.startDateKey);
+      formatDateKey(date) <= end;
+      date = addDays(date, 1)
+    ) {
+      const key = formatDateKey(date);
+      if (!publishedDateSet.has(key)) keys.push(key);
+    }
+    return keys;
+  }, [publicationRangeState.status, publishWindowDateRange, publishedDateSet]);
+  const bannerBreakdown = useMemo(
+    () =>
+      unpublishedWindowDateKeys.length === 0
+        ? draftBreakdown
+        : computeDraftBreakdown(shifts, notes, publishWindowDateRange, (dateKey) =>
+            publishedDateSet.has(dateKey),
+          ),
+    [
+      draftBreakdown,
+      notes,
+      publishWindowDateRange,
+      publishedDateSet,
+      shifts,
+      unpublishedWindowDateKeys,
+    ],
+  );
+  const unpublishedBannerNote =
+    unpublishedWindowDateKeys.length === 0
+      ? null
+      : `Staff can't see ${formatDayRun(unpublishedWindowDateKeys) ?? "some of these days"} until you publish.`;
   const loadedPublishedWindowState = useMemo(
     () => getLoadedPublishedWindowState(publicationRangeState, dates),
     [dates, publicationRangeState],
@@ -9458,6 +9501,40 @@ function SchedulerContent({
     [applyShiftDeleteUpdates, applyShiftWriteBatch, buildShiftDeleteUpdate, setShift],
   );
 
+  // Each day on screen as staff know it, for the brackets over the grid and
+  // for which drafts have a published day to compare with (owner, 2026-12-13).
+  const highlightSince = useMemo(() => {
+    if (!showPublishDiff || highlightPublishHistory.length === 0) return null;
+    return highlightPublishHistory.reduce(
+      (oldest, entry) =>
+        Date.parse(entry.publishedAt) < Date.parse(oldest) ? entry.publishedAt : oldest,
+      highlightPublishHistory[0].publishedAt,
+    );
+  }, [highlightPublishHistory, showPublishDiff]);
+  const gridPublishStates = useMemo(() => {
+    const dates = spanWeeks === "month" ? [] : spanWeeks === 2 ? [...week1, ...week2] : week1;
+    const first = dates[0];
+    const last = dates.at(-1);
+    if (!first || !last || publicationRangeState.status !== "loaded") {
+      return { unpublishedDateKeys: [], runs: [] };
+    }
+    const dayOf = (date: Date): PublishStateDay => {
+      const status = dayPublishStatus(
+        formatDateKey(date),
+        publicationRangeState.ranges,
+        highlightSince,
+      );
+      return { state: status.state, label: publishStateLabel(status, orgTimeZone) };
+    };
+    const days = dates.map(dayOf);
+    return {
+      unpublishedDateKeys: dates
+        .filter((_, index) => days[index].state === "unpublished")
+        .map(formatDateKey),
+      runs: buildPublishStateRuns(days, dayOf(addDays(first, -1)), dayOf(addDays(last, 1))),
+    };
+  }, [highlightSince, orgTimeZone, publicationRangeState, spanWeeks, week1, week2]);
+
   const scheduleGridModel = useMemo(
     () =>
       buildScheduleGridModel({
@@ -9499,6 +9576,8 @@ function SchedulerContent({
         showShiftDetailHoverCards: org?.showShiftDetailHoverCards ?? true,
         showPublishDiffOverlay: showPublishDiff,
         showAudit,
+        unpublishedDateKeys: gridPublishStates.unpublishedDateKeys,
+        publishStateRuns: gridPublishStates.runs,
         accessors: {
           shiftForKey,
           assignmentIdsForKey,
@@ -9561,6 +9640,7 @@ function SchedulerContent({
       org?.shiftDisplayMode,
       showPublishDiff,
       showAudit,
+      gridPublishStates,
       shiftForKey,
       assignmentIdsForKey,
       segmentsForKey,
@@ -10177,7 +10257,8 @@ function SchedulerContent({
                 onCancel={openDiscardConfirm}
                 isPublishing={isPublishing}
                 isCanceling={cancelingMode !== null}
-                breakdown={draftBreakdown}
+                breakdown={bannerBreakdown}
+                unpublishedNote={unpublishedBannerNote}
                 canPublish={canPublishSchedule}
                 publishBlockedReason={
                   periodPassed

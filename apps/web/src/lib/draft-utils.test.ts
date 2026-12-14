@@ -165,6 +165,21 @@ describe("computeDraftBreakdown", () => {
     expect(breakdown.totalChanges).toBe(2);
   });
 
+  it("counts only the days asked for", () => {
+    const breakdown = computeDraftBreakdown(
+      {
+        "emp_2026-12-19": baseEntry,
+        "emp_2026-12-20": { ...baseEntry, draftKind: "new" },
+      },
+      { "emp_2026-12-21": [{ indicatorTypeId: 1, status: "draft" }] },
+      undefined,
+      (dateKey) => dateKey < "2026-12-20",
+    );
+    expect(breakdown.newShifts).toBe(1);
+    expect(breakdown.newNotes).toBe(0);
+    expect(breakdown.totalChanges).toBe(1);
+  });
+
   it("still reports a replaced shift as an edit", () => {
     const replaced: ShiftMap[string] = {
       ...baseEntry,
