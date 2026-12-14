@@ -96,7 +96,7 @@ export function HomeGlassGreeting({
 }
 
 /**
- * The week's name, then its figure and the caption under it: your hours, or
+ * The week's name, then its big figure and the caption under it: your hours, or
  * with `coverage` instead of `hours` the team's coverage with its open gaps; a
  * week with no shifts, or nothing to measure, shows its dates in the figure's
  * place. All in sentence case, the same on the calm page (owner, 2026-12-13).
@@ -119,17 +119,11 @@ export function HomeGlassWeek({
   const coveragePercent = shownHours == null ? (coverage?.percent ?? null) : null;
   const figure =
     shownHours != null
-      ? {
-          whole: splitHoursFigure(shownHours).whole,
-          rest: splitHoursFigure(shownHours).rest.replace(/h$/, ""),
-          unit: " hrs",
-          label: `${shownHours} hours scheduled`,
-        }
+      ? { ...splitHoursFigure(shownHours), label: `${shownHours} hours scheduled` }
       : coveragePercent != null
         ? {
             whole: String(coveragePercent),
             rest: "%",
-            unit: null,
             label: `Coverage ${coveragePercent} percent`,
           }
         : null;
@@ -171,16 +165,9 @@ export function HomeGlassWeek({
                 style={[styles.figure, ink.primary(tone)]}
               >
                 {figure.whole}
-                {figure.rest ? (
-                  <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
-                    {figure.rest}
-                  </Text>
-                ) : null}
-                {figure.unit ? (
-                  <Text fit="fixed" style={[styles.unit, ink.secondary(tone)]}>
-                    {figure.unit}
-                  </Text>
-                ) : null}
+                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                  {figure.rest}
+                </Text>
               </Text>
             )}
           </WashInk>
@@ -403,10 +390,10 @@ const styles = StyleSheet.create({
     right: -2,
   },
   week: {
-    marginTop: mobileSpace.lg,
+    marginTop: mobileSpace["3xl"],
   },
   viewSwitch: {
-    marginTop: mobileSpace.xl,
+    marginTop: mobileSpace["2xl"],
   },
   weekLabelRow: {
     flexDirection: "row",
@@ -428,10 +415,6 @@ const styles = StyleSheet.create({
   },
   figureFaint: {
     color: mobileHomeGlass.textFaint,
-  },
-  unit: {
-    ...mobileHomeGlass.type.unit,
-    color: mobileHomeGlass.textSecondary,
   },
   dates: {
     ...mobileHomeGlass.type.dates,
