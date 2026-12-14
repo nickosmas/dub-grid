@@ -810,6 +810,24 @@ export function requestPasswordRecovery(email: string): Promise<{ success: true 
   );
 }
 
+/** Same answer for every address; only the inbox learns its organizations. */
+export function requestDomainReminder(email: string): Promise<{ success: true }> {
+  return mobilePublicApiRequest(
+    "/api/mobile/v1/auth/domain-reminder",
+    { method: "POST", body: JSON.stringify({ email }) },
+    (value) => {
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        (value as { success?: unknown }).success !== true
+      ) {
+        throw new Error("We couldn't send that email. Try again.");
+      }
+      return { success: true as const };
+    },
+  );
+}
+
 function mapSupabaseSessionToMobileAuthSession(
   session: Pick<
     SupabaseSessionLike,

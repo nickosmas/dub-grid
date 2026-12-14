@@ -16,6 +16,8 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AuthField } from "../components/AuthField";
+import { DomainEmailSheet, DomainHelp } from "../components/DomainHelp";
+import { OrganizationChoices } from "../components/OrganizationChoices";
 import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
@@ -42,7 +44,14 @@ import { queryClient } from "../../../shared/lib/query-client";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { rememberSignInPassword } from "../../../shared/lib/biometric-step-up";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { loadLastOrg, saveLastOrg } from "../../../shared/lib/session";
+import {
+  forgetRememberedOrg,
+  loadLastOrg,
+  loadRememberedOrgs,
+  saveLastOrg,
+  type RememberedOrg,
+  type StoredLastOrg,
+} from "../../../shared/lib/session";
 import { markHasSeenOnboarding } from "../hooks/useHasSeenOnboarding";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
@@ -133,6 +142,11 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showOrgHelp, setShowOrgHelp] = useState(false);
+  const [emailSheetOpen, setEmailSheetOpen] = useState(false);
+  // The organizations this phone has signed in to. With two or more the
+  // organization step opens on them; the field is one step away.
+  const [remembered, setRemembered] = useState<RememberedOrg[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const [orgLoading, setOrgLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [slowSubmission, setSlowSubmission] = useState(false);
@@ -140,6 +154,49 @@ export default function LoginScreen() {
   const signInHandoffPending = useSignInHandoffPending();
   const releaseSignInHandoffRef = useRef<(() => void) | null>(null);
   const { pushToast } = useToast();
+
+  /**
+   * Opens a remembered organization's sign-in at once; the server checks the
+   * organization on sign-in, so the lookup only confirms its name. If it fails
+   * before a sign-in starts, the slug stays in the field for a retry.
+   */
+  async function openStoredOrganization(storedOrg: StoredLastOrg, isMounted = () => true) {
+    const lookupId = ++rememberedOrgLookupRef.current;
+    const isCurrentLookup = () => isMounted() && lookupId === rememberedOrgLookupRef.current;
+    setOrgSlug(storedOrg.slug);
+    setOrgName(storedOrg.name);
+    setIsResolvingOrgName(!storedOrg.name);
+    setOpenedFromRememberedOrg(storedOrg.signedIn);
+    setError(null);
+    setStage("credentials");
+    try {
+      const result = await lookupOrganization(storedOrg.slug);
+      if (!isCurrentLookup()) return;
+      setOrgName(result.organization.name);
+      setOrgSlug(result.organization.slug);
+      await saveLastOrg({ ...result.organization, signedIn: storedOrg.signedIn });
+    } catch (organizationError) {
+      if (!isCurrentLookup()) return;
+      const nextError = getInlineErrorMessageOrToast(pushToast, {
+        error: organizationError,
+        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+        preferInlineNetworkError: true,
+      });
+      setError(nextError);
+      setChoosing(false);
+      setStage("organization");
+    } finally {
+      if (isCurrentLookup()) setIsResolvingOrgName(false);
+    }
+  }
+
+  async function forgetOrganization(slug: string) {
+    const remaining = await forgetRememberedOrg(slug).catch(() =>
+      remembered.filter((org) => org.slug !== slug),
+    );
+    setRemembered(remaining);
+    if (remaining.length === 0) setChoosing(false);
+  }
 
   useEffect(() => {
     if (!submitting && !orgLoading) {
@@ -169,44 +226,26 @@ export default function LoginScreen() {
     let active = true;
 
     void (async () => {
-      const storedOrg = await loadLastOrg().catch(() => null);
+      const [storedOrg, rememberedOrgs] = await Promise.all([
+        loadLastOrg().catch(() => null),
+        loadRememberedOrgs().catch(() => []),
+      ]);
       if (!active) return;
+      setRemembered(rememberedOrgs);
+      // An invite link's organization opens its sign-in even when the phone
+      // knows others: that is where the link was going.
+      if (rememberedOrgs.length >= 2 && storedOrg?.signedIn !== false) {
+        setChoosing(true);
+        setCheckingRememberedOrg(false);
+        return;
+      }
       if (!storedOrg) {
         setCheckingRememberedOrg(false);
         return;
       }
 
-      // A remembered organization is convenience, not proof that the
-      // organization remains available. The credential form shows at once and
-      // Sign in works straight away, since the server checks the organization
-      // on sign-in; the lookup only confirms its name. If it fails before a
-      // sign-in starts, the slug stays in the organization field for a retry.
-      const lookupId = ++rememberedOrgLookupRef.current;
-      const isCurrentLookup = () => active && lookupId === rememberedOrgLookupRef.current;
-      setOrgSlug(storedOrg.slug);
-      setOrgName(storedOrg.name);
-      setIsResolvingOrgName(!storedOrg.name);
-      setOpenedFromRememberedOrg(storedOrg.signedIn);
-      setStage("credentials");
       setCheckingRememberedOrg(false);
-      try {
-        const result = await lookupOrganization(storedOrg.slug);
-        if (!isCurrentLookup()) return;
-        setOrgName(result.organization.name);
-        setOrgSlug(result.organization.slug);
-        await saveLastOrg({ ...result.organization, signedIn: storedOrg.signedIn });
-      } catch (organizationError) {
-        if (!isCurrentLookup()) return;
-        const nextError = getInlineErrorMessageOrToast(pushToast, {
-          error: organizationError,
-          fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
-          preferInlineNetworkError: true,
-        });
-        setError(nextError);
-        setStage("organization");
-      } finally {
-        if (isCurrentLookup()) setIsResolvingOrgName(false);
-      }
+      await openStoredOrganization(storedOrg, () => active);
     })();
 
     return () => {
@@ -476,6 +515,7 @@ export default function LoginScreen() {
     // what the user types next.
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
+    setChoosing(remembered.length >= 2);
     setStage("organization");
     setOpenedFromRememberedOrg(false);
     setError(null);
@@ -580,6 +620,40 @@ export default function LoginScreen() {
             </Text>
           ) : null}
         </View>
+      ) : stage === "organization" && choosing ? (
+        <View key="choosing" style={styles.stage}>
+          <View style={styles.header}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
+              Sign in
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
+              Choose your organization.
+            </Text>
+          </View>
+
+          <OrganizationChoices
+            organizations={remembered}
+            onChoose={(org) => {
+              setChoosing(false);
+              void openStoredOrganization({ ...org, signedIn: true });
+            }}
+            onForget={(slug) => void forgetOrganization(slug)}
+          />
+
+          <View style={styles.actions}>
+            <AuthActions>
+              <Button
+                label="Use another organization"
+                onPress={() => {
+                  setError(null);
+                  setChoosing(false);
+                }}
+                tone="link"
+              />
+            </AuthActions>
+            {termsLine}
+          </View>
+        </View>
       ) : stage === "organization" ? (
         <View key="organization" style={styles.stage}>
           <View style={styles.header}>
@@ -587,46 +661,38 @@ export default function LoginScreen() {
               Sign in
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Enter your organization's domain.
+              Your organization's domain is its short name in the app.
             </Text>
           </View>
 
           <View style={styles.fields}>
-            <AuthField
-              accessibilityLabel="Organization"
-              autoCapitalize="none"
-              // Not a credential: without this iOS offers saved passwords here.
-              autoComplete="off"
-              autoCorrect={false}
-              hasError={Boolean(error)}
-              inputAccessoryViewID={orgDone.inputAccessoryViewID}
-              placeholder="yourorg"
-              ref={orgInputRef}
-              returnKeyType="go"
-              value={orgSlug}
-              onChangeText={(value) => {
-                setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-                setError(null);
-              }}
-              onSubmitEditing={() => handleOrganizationContinue()}
-            />
+            <View style={styles.labeledField}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.fieldLabel}>
+                Domain
+              </Text>
+              <AuthField
+                accessibilityLabel="Domain"
+                autoCapitalize="none"
+                // Not a credential: without this iOS offers saved passwords here.
+                autoComplete="off"
+                autoCorrect={false}
+                hasError={Boolean(error)}
+                inputAccessoryViewID={orgDone.inputAccessoryViewID}
+                placeholder="yourorg"
+                ref={orgInputRef}
+                returnKeyType="go"
+                value={orgSlug}
+                onChangeText={(value) => {
+                  setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                  setError(null);
+                }}
+                onSubmitEditing={() => handleOrganizationContinue()}
+              />
+            </View>
             {orgDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
-            {showOrgHelp ? (
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperText}>
-                Your domain is the first part of the web address your organization uses for DubGrid.
-                If you sign in on the web at{" "}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg.dubgrid.com
-                </Text>
-                , enter{" "}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg
-                </Text>
-                . Your manager can tell you yours.
-              </Text>
-            ) : null}
+            {showOrgHelp ? <DomainHelp onEmailMe={() => setEmailSheetOpen(true)} /> : null}
           </View>
 
           <View style={styles.actions}>
@@ -646,6 +712,16 @@ export default function LoginScreen() {
                 onPress={() => setShowOrgHelp((current) => !current)}
                 tone="link"
               />
+              {remembered.length > 0 ? (
+                <Button
+                  label="Back to your organizations"
+                  onPress={() => {
+                    setError(null);
+                    setChoosing(true);
+                  }}
+                  tone="link"
+                />
+              ) : null}
             </AuthActions>
             {orgLoading ? (
               <Text
@@ -660,6 +736,7 @@ export default function LoginScreen() {
             ) : null}
             {termsLine}
           </View>
+          <DomainEmailSheet visible={emailSheetOpen} onDismiss={() => setEmailSheetOpen(false)} />
         </View>
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>
@@ -875,15 +952,13 @@ const createStyles = (mobileColors: MobileColors) =>
     actions: {
       gap: 16,
     },
-    // A footer under the field, as iOS sets a grouped field's explanation.
-    helperText: {
-      ...mobileText.meta,
+    labeledField: {
+      gap: mobileSpace.sm,
+    },
+    fieldLabel: {
+      ...mobileTextWeighted("meta", "semibold"),
       color: mobileColors.textMuted,
       paddingHorizontal: mobileSpace.lg,
-    },
-    helperStrong: {
-      ...mobileTextWeighted("meta", "bold"),
-      color: mobileColors.textPrimary,
     },
     termsText: {
       ...mobileText.caption,

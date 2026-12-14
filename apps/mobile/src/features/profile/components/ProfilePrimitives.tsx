@@ -28,7 +28,7 @@ import { SelectionCheck } from "../../../shared/components/SelectionCheck";
 import { SelectionCheckbox } from "../../../shared/components/SelectionCheckbox";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { PressableRow } from "../../../shared/components/PressableRow";
-import { useIsInsideSheet } from "../../../shared/components/BottomSheetModal";
+import { useIsInsideSheet, useIsMeasuringSheet } from "../../../shared/components/BottomSheetModal";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -429,7 +429,10 @@ export function ProfileTextInput({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const { style: textInputStyle, ...resolvedInputProps } = inputProps;
+  const measuringSheet = useIsMeasuringSheet();
+  const { style: textInputStyle, ...resolvedInputProps } = measuringSheet
+    ? { ...inputProps, autoFocus: false }
+    : inputProps;
   const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory(inputProps);
   const inFormRow = useContext(FormRowContext);
   const insideSheet = useIsInsideSheet();
