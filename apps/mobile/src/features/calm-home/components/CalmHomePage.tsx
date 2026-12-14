@@ -256,7 +256,7 @@ function CalmHeader<Value extends string>({
           <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
         </WashInkFixed>
       </View>
-      {viewSwitch ? (
+      {viewSwitch && !calm.isUnpublished ? (
         <View style={styles.viewSwitch}>
           <SegmentedControl
             accessibilityLabel="Home view"

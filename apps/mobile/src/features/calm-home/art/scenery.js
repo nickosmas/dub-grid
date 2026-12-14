@@ -68,6 +68,65 @@ const E = (x, y, a, b, f, o) =>
   `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(a)}" ry="${f1(b)}" fill="${f}"${o != null ? ` opacity="${o}"` : ""}/>`;
 const R = (x, y, w, h, r, f, o) =>
   `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="${f}"${o != null ? ` opacity="${o}"` : ""}/>`;
+// A shape that holds others up (a wall under its roof, the ground under a figure): it
+// must stand out from what lies behind it, or what it holds seems to float.
+// `shape-contrast.test.ts` holds every marked shape to that.
+const SUP = (inner) => `<g data-support="">${inner}</g>`;
+// The rim drawn round a support where its fill alone would sink into what's behind it.
+const RIM = (x, w = 2, col) =>
+  ` stroke="${col || (x.night ? "#0E1530" : mix(x.c.ink, "#000000", 0.25))}" stroke-width="${w}" stroke-linejoin="round"`;
+const rimmed = (shape, rim) => shape.replace("/>", `${rim}/>`);
+const LUM = new Map();
+const lum = (h) => {
+  if (LUM.has(h)) return LUM.get(h);
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  LUM.set(h, l);
+  return l;
+};
+const ratio = (a, b) => {
+  const [lo, hi] = [lum(a), lum(b)].sort((p, q) => p - q);
+  return (hi + 0.05) / (lo + 0.05);
+};
+// How the dark theme deepens the sky (calmDark in lib/scene.ts): toward what, by stop.
+const DEEP = {
+  day: ["#1A3F9C", [0.86, 0.72, 0.5]],
+  night: ["#0A0F1E", [0.6, 0.5, 0.4]],
+  dawn: ["#2B2363", [0.82, 0.66, 0.44]],
+  evening: ["#2B2363", [0.82, 0.66, 0.44]],
+};
+// The sky low down, where buildings stand, in both themes.
+const skyBehind = (x) => {
+  const sk = x.sk || SKY[x.time],
+    [deep, by] = DEEP[x.time];
+  const low = [sk[1], sk[2], mix(sk[1], deep, by[1]), mix(sk[2], deep, by[2])];
+  // A low sun sits behind the rooftops at dawn and dusk.
+  return x.night ? low : [...low, x.sun];
+};
+// A wall's color, nudged lighter or darker only as far as it takes to stand out from
+// everything behind it (owner, 2026-12-13: no outlines on buildings).
+const STOOD = new Map();
+const standOut = (c, behind, bar = 1.4, toward = ["#FFFFFF", "#0B0F22"]) => {
+  const key = `${c}|${behind.join()}|${bar}|${toward.join()}`;
+  if (!STOOD.has(key)) STOOD.set(key, nudge(c, behind, bar, toward));
+  return STOOD.get(key);
+};
+const nudge = (c, behind, bar, toward) => {
+  const worst = (h) => Math.min(...behind.map((b) => ratio(h, b)));
+  if (worst(c) >= bar) return c;
+  let best = c;
+  for (let t = 0.025; t <= 0.9; t += 0.025) {
+    for (const to of toward) {
+      const h = mix(c, to, t);
+      if (worst(h) >= bar) return h;
+      if (worst(h) > worst(best)) best = h;
+    }
+  }
+  return best;
+};
 const at = (x, y, s, inner, cls) =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${cls ? `<g class="${cls}">${inner}</g>` : inner}</g>`;
 const flip = (inner) => `<g transform="translate(390 0) scale(-1 1)">${inner}</g>`;
@@ -351,8 +410,10 @@ const T = {
     P("M-4 10L46-22L-12 8L-8 26Z", x.c.slateL) +
     P("M2 22L-4 10L-8 26Z", x.c.slate),
   snowman: (x) =>
-    O(0, -26, 27, x.c.snow) +
-    O(0, -66, 20, x.c.snow) +
+    SUP(
+      rimmed(O(0, -26, 27, x.c.snow), RIM(x, 1.6, x.night ? "#0E1530" : x.c.slate)) +
+        rimmed(O(0, -66, 20, x.c.snow), RIM(x, 1.6, x.night ? "#0E1530" : x.c.slate)),
+    ) +
     R(-17, -96, 34, 6, 3, x.c.ink) +
     R(-11, -114, 22, 20, 4, x.c.ink) +
     O(-6, -69, 2.2, "#2C3A60") +
@@ -736,15 +797,18 @@ const rain = (x, n = 30, low = 633) => {
   }
   return L(d, x.night ? "#8FA6DC" : x.c.slate, 2, 0.55);
 };
-const town = (x, base, cols) => {
-  const r = rand(x.seed + 31);
+// `behind`: what the town stands in front of, besides the sky.
+const town = (x, base, cols, behind = []) => {
+  const r = rand(x.seed + 31),
+    lit = rand(x.seed + 97);
   let s = "",
     px = -12;
   while (px < 400) {
     const w = 30 + r() * 26,
       h = 34 + r() * 56,
       c = cols[Math.floor(r() * cols.length)];
-    s += R(px, base - h, w, h + 300, 2, c);
+    const wall = standOut(c, [...skyBehind(x), ...behind]);
+    s += SUP(R(px, base - h, w, h + 300, 2, wall));
     const top = base - h,
       cx = px + w / 2;
     // in winter the snow lies on the roofs as it does on the ground
@@ -763,15 +827,20 @@ const town = (x, base, cols) => {
         : x.ice
           ? R(px, top - 3, w, 6, 3, x.c.snow)
           : "";
-    for (let j = 0; j < 2; j++)
-      s += R(
-        px + w * 0.24 + j * w * 0.34,
-        base - h + 14,
-        7,
-        10,
-        1.5,
-        x.night || x.time === "evening" ? x.glow : x.c.cream,
-      );
+    // A window on every floor the house has above the ground, spread across its width;
+    // after dark some rooms are lit and some aren't.
+    const across = w >= 44 ? 3 : 2,
+      gap = (w - across * 7) / (across + 1);
+    for (let y = top + 14; y + 10 <= base - 6; y += 20)
+      for (let j = 0; j < across; j++)
+        s += R(
+          px + gap + j * (7 + gap),
+          y,
+          7,
+          10,
+          1.5,
+          x.lit ? (lit() < 0.65 ? x.glow : mix(wall, "#141A33", 0.35)) : x.c.cream,
+        );
     px += w + 2;
   }
   return s;
@@ -1636,7 +1705,7 @@ const TERR = {
     draw: (x, w, g, a) =>
       a +
       P(ridge(x.r, 540, 14, 3), x.c.slateL) +
-      town(x, 620, [x.c.peach, x.c.slateL, x.c.cream, x.c.rose]) +
+      town(x, 620, [x.c.peach, x.c.slateL, x.c.cream, x.c.rose], [x.c.slateL]) +
       P(ridge(x.r, 632, 5, 3), x.c.leaf) +
       row(x, T.tree(x, 1), [
         [22, 656, 1],
@@ -1669,9 +1738,10 @@ const TERR = {
     a: [200, 380, 0.8],
     draw: (x, w, g, a) =>
       a +
-      P("M-30 620L110 400L200 520L300 430L420 620Z", x.c.slateL) +
+      P("M-30 620L110 400L200 520L300 430L420 620V860H-30Z", x.c.slateL) +
       P("M110 400L146 448L120 440L104 462L80 442Z", x.c.snow) +
-      P("M-10 520C100 560 260 640 400 660V860H-10Z", x.c.leaf) +
+      // The slope everyone stands on starts in front of the mountain, never against a pale sky.
+      P("M-10 584C100 600 260 640 400 660V860H-10Z", x.c.leaf) +
       row(x, T.pine(x), [
         [24, 548, 1.2],
         [60, 562, 0.9],
@@ -3412,32 +3482,42 @@ Object.assign(TERR, {
     draw: (x, w, g, a) => {
       const r = rand(x.seed + 7);
       let s = "";
-      const wall = (c, lo, hi, base, win) => {
+      const lit = rand(x.seed + 97);
+      const wall = (c, lo, hi, base, back) => {
         let p = -14;
         while (p < 400) {
           const q = 32 + r() * 30,
-            h = lo + r() * (hi - lo);
-          s += R(p, base - h, q, h + 80, 3, c);
-          if (win)
-            for (let i = 0; i < Math.floor(h / 18) - 1; i++)
-              for (let j = 0; j < Math.floor(q / 13) - 1; j++) {
-                if (r() < 0.6)
-                  s += R(
-                    p + 8 + j * 12,
-                    base - h + 10 + i * 17,
-                    6,
-                    8,
-                    1,
-                    x.night || x.time === "evening" ? (r() < 0.55 ? x.glow : x.c.slate) : x.c.snow,
-                    0.9,
-                  );
-              }
+            h = lo + r() * (hi - lo),
+            fill = standOut(
+              c,
+              back ? skyBehind(x) : [...skyBehind(x), standOut(x.c.slateL, skyBehind(x))],
+            );
+          s += SUP(R(p, base - h, q, h + 80, 3, fill));
+          // Windows on every floor and across the width, as towers have; after dark
+          // some offices are lit and the rest are dark.
+          const across = Math.max(2, Math.floor((q - 6) / 12)),
+            gap = (q - across * 6) / (across + 1);
+          for (let y = base - h + 10; y + 8 <= base - 4; y += 17)
+            for (let j = 0; j < across; j++)
+              s += R(
+                p + gap + j * (6 + gap),
+                y,
+                6,
+                8,
+                1,
+                x.lit
+                  ? lit() < (back ? 0.4 : 0.55)
+                    ? x.glow
+                    : mix(fill, "#141A33", 0.35)
+                  : mix(fill, x.c.snow, 0.6),
+                0.9,
+              );
           p += q + 3;
         }
       };
       // Low enough that birds and balloons fly over the towers, never behind them.
-      wall(x.c.slateL, 70, 138, 590, false);
-      wall(x.c.slate, 40, 120, 594, true);
+      wall(x.c.slateL, 70, 138, 590, true);
+      wall(x.c.slate, 40, 120, 594, false);
       return (
         a +
         s +
@@ -3579,10 +3659,12 @@ Object.assign(TERR, {
     a: [220, 390, 0.9],
     draw: (x, w, g, a) => {
       const w2 = x.night || x.time === "evening" ? x.glow : x.c.seaL;
+      // The hill behind the town parts from the sky, and the town from the hill.
+      const hill = standOut(x.c.slateL, skyBehind(x), 1.35);
       return (
         a +
-        P(ridge(x.r, 556, 14, 3), x.c.slateL) +
-        town(x, 606, [x.c.slateL, x.c.lilac, x.c.gray]) +
+        P(ridge(x.r, 556, 14, 3), hill) +
+        town(x, 606, [x.c.slateL, x.c.lilac, x.c.gray], [hill]) +
         at(292, 588, 0.9, T.smoke(x), "bob") +
         R(278, 588, 26, 70, 2, x.c.brown) +
         R(274, 584, 34, 9, 2, x.c.trunk) +
@@ -3763,7 +3845,11 @@ Object.assign(TERR, {
         P(ridge(x.r, 610, 12, 3), x.c.leafL) +
         P(ridge(x.r, 654, 8, 3), x.c.leaf) +
         P("M344 870C358 760 356 640 352 560C350 480 354 420 364 360H420V870Z", x.c.trunk) +
-        P("M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z", x.c.trunk) +
+        // Lit along its edge, so the branch the owl sits on reads against a deep sky.
+        rimmed(
+          P("M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z", x.c.trunk),
+          RIM(x, 2, mix(x.c.trunk, "#FFFFFF", 0.45)),
+        ) +
         L("M260 520C240 502 226 494 206 486M182 513C166 526 150 532 130 534", x.c.trunk, 4.4) +
         (x.ice
           ? L(
@@ -4827,7 +4913,12 @@ picture = function (type, season, time, v, bare) {
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
   let s = heavens(x, id);
-  const dr = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
+  const dr0 = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
+  // Where the subject stands: the ground there holds it up (see SUP).
+  const dr =
+    dr0 && u.k === "g"
+      ? `<rect data-stands="" x="${put[0]}" y="${put[1]}" width="0" height="0"/>${dr0}`
+      : dr0;
   // Fireflies and balloons are near, in front of the land rather than behind it.
   const over = o.j === "fireflies" || o.j === "balloons";
   let land = q.draw(
