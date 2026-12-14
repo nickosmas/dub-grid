@@ -19,6 +19,7 @@ import { getWebAuthRecoveryMessage } from "@/lib/auth-recovery";
 import { ORG_NOT_FOUND_MESSAGE, ORG_NOT_FOUND_PARAM } from "./constants";
 import { useClientHost } from "./shared";
 import { DomainHelpModal } from "./DomainHelpModal";
+import { OrganizationChoices } from "./OrganizationChoices";
 import { forgetOrganization, type RecentOrganization } from "@/lib/recent-organizations";
 
 // Shorter than the default: this is a pre-flight check standing between the
@@ -189,30 +190,12 @@ export default function DomainSelector({
             <>
               <p className="dg-auth-selector-description">Choose your organization.</p>
               <div className="dg-auth-form--narrow">
-                <ul className="dg-org-choices" aria-label="Your organizations">
-                  {recents.map((org) => (
-                    <li key={org.slug} className="dg-org-choices__row">
-                      <button
-                        type="button"
-                        className="dg-org-choices__choose"
-                        onClick={() => goToOrganization(org.slug)}
-                      >
-                        <span className="dg-org-choices__name">{org.name}</span>
-                        <span className="dg-org-choices__domain">
-                          {org.slug}.{baseDomain}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="dg-btn dg-btn-ghost dg-btn-sm dg-org-choices__forget"
-                        aria-label={`Forget ${org.name}`}
-                        onClick={() => forget(org.slug)}
-                      >
-                        Forget
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <OrganizationChoices
+                  organizations={recents}
+                  baseDomain={baseDomain}
+                  onChoose={goToOrganization}
+                  onForget={forget}
+                />
                 <div className="dg-auth-selector-actions">
                   <Button
                     type="button"

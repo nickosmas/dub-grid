@@ -10,7 +10,7 @@
 import { readCookie, writeCookie } from "@/lib/cookies";
 
 export const RECENT_ORGS_COOKIE_NAME = "dg-recent-orgs";
-export const RECENT_ORGS_LIMIT = 5;
+export const RECENT_ORGS_LIMIT = 10;
 const NINETY_DAYS_SECONDS = 60 * 60 * 24 * 90;
 const MAX_NAME_LENGTH = 120;
 const SLUG_PATTERN = /^[a-z0-9-]{1,63}$/;
