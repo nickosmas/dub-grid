@@ -5867,3 +5867,62 @@ html:has(.dg-own-scroll) .dg-header-gutter {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Publish-state brackets over the day columns, on the section label's line
+   (owner, 2026-12-13). */
+.dg-grid-section-label--brackets {
+  overflow: hidden;
+  margin: 0 1px;
+}
+.dg-grid-section-label__name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 0;
+  padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--dg-color-bg);
+}
+.dg-publish-bracket {
+  position: relative;
+  min-width: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dg-publish-bracket__line {
+  position: absolute;
+  top: 10px;
+  height: 1px;
+}
+.dg-publish-bracket__tick {
+  position: absolute;
+  top: 10px;
+  height: 6px;
+  border-left: 1px solid var(--dg-color-border-strong);
+}
+.dg-publish-bracket__label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--dg-color-bg);
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.dg-publish-bracket__text[data-hidden="true"] {
+  position: absolute;
+  visibility: hidden;
+}
+@media print {
+  .dg-publish-bracket {
+    display: none;
+  }
+}

@@ -14,7 +14,10 @@ interface DraftBannerProps {
   onCancel: () => void;
   isPublishing?: boolean;
   isCanceling?: boolean;
+  /** Changes on published days; a draft on a day never published has nothing to compare with. */
   breakdown?: DraftBreakdown;
+  /** "Staff can't see Dec 20 - 26 until you publish.", when some days on screen were never published. */
+  unpublishedNote?: string | null;
   canPublish?: boolean;
   /** Why Publish is off when the viewer may publish but the period can't be: its days have passed. */
   publishBlockedReason?: string | null;
@@ -32,11 +35,13 @@ export default function DraftBanner({
   isPublishing,
   isCanceling,
   breakdown,
+  unpublishedNote = null,
   canPublish = true,
   publishBlockedReason = null,
   onDismiss,
 }: DraftBannerProps) {
   const isDisabled = isPublishing || isCanceling;
+  const onlyUnpublished = !!unpublishedNote && (breakdown?.totalChanges ?? 0) === 0;
   const publishHint = !canPublish
     ? "You don't have permission to publish schedules."
     : (publishBlockedReason ?? "Save all draft changes to the live schedule");
@@ -44,11 +49,16 @@ export default function DraftBanner({
   return (
     <div className="dg-draft-banner no-print" data-tour="draft-banner">
       <BannerIcon tone="warning" icon={FilePen} />
-      <span style={{ fontWeight: 700 }}>Draft changes</span>
+      <span style={{ fontWeight: 700 }}>
+        {onlyUnpublished ? "Not published yet" : "Draft changes"}
+      </span>
+      {onlyUnpublished && (
+        <span style={{ color: "var(--dg-color-text-secondary)" }}>{unpublishedNote}</span>
+      )}
       {/* Every draft change is highlighted on the grid, with no toggle to
           switch that off, so these counts are also the key for what is
           already showing. */}
-      {breakdown && (
+      {breakdown && !onlyUnpublished && (
         <ChangeCountChips
           counts={{
             // The chip reads "N new", which covers new absences as well.
