@@ -189,22 +189,22 @@ export default function DomainSelector({
             <>
               <p className="dg-auth-selector-description">Choose your organization.</p>
               <div className="dg-auth-form--narrow">
-                <ul className="dg-recent-orgs" aria-label="Your organizations">
+                <ul className="dg-org-choices" aria-label="Your organizations">
                   {recents.map((org) => (
-                    <li key={org.slug} className="dg-recent-orgs__row">
+                    <li key={org.slug} className="dg-org-choices__row">
                       <button
                         type="button"
-                        className="dg-recent-orgs__choose"
+                        className="dg-org-choices__choose"
                         onClick={() => goToOrganization(org.slug)}
                       >
-                        <span className="dg-recent-orgs__name">{org.name}</span>
-                        <span className="dg-recent-orgs__domain">
+                        <span className="dg-org-choices__name">{org.name}</span>
+                        <span className="dg-org-choices__domain">
                           {org.slug}.{baseDomain}
                         </span>
                       </button>
                       <button
                         type="button"
-                        className="dg-btn dg-btn-ghost dg-btn-sm dg-recent-orgs__forget"
+                        className="dg-btn dg-btn-ghost dg-btn-sm dg-org-choices__forget"
                         aria-label={`Forget ${org.name}`}
                         onClick={() => forget(org.slug)}
                       >

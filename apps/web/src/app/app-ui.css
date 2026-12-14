@@ -4225,7 +4225,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-subdomain-field__hint--error {
   color: var(--dg-color-danger);
 }
-.dg-recent-orgs {
+.dg-org-choices {
   margin: 0 0 16px;
   padding: 0;
   overflow: hidden;
@@ -4234,16 +4234,16 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   border-radius: var(--dg-radius-md);
   background: var(--dg-color-field);
 }
-.dg-recent-orgs__row {
+.dg-org-choices__row {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-right: 10px;
 }
-.dg-recent-orgs__row + .dg-recent-orgs__row {
+.dg-org-choices__row + .dg-org-choices__row {
   border-top: 1px solid var(--dg-color-border-light);
 }
-.dg-recent-orgs__choose {
+.dg-org-choices__choose {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -4257,14 +4257,14 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   text-align: left;
   cursor: pointer;
 }
-.dg-recent-orgs__row:has(.dg-recent-orgs__choose:hover) {
+.dg-org-choices__row:has(.dg-org-choices__choose:hover) {
   background: var(--dg-color-surface-hover);
 }
-.dg-recent-orgs__choose:focus-visible {
+.dg-org-choices__choose:focus-visible {
   outline: 2px solid var(--dg-color-brand);
   outline-offset: -2px;
 }
-.dg-recent-orgs__name {
+.dg-org-choices__name {
   max-width: 100%;
   overflow: hidden;
   color: var(--dg-color-text-primary);
@@ -4273,7 +4273,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dg-recent-orgs__domain {
+.dg-org-choices__domain {
   max-width: 100%;
   overflow: hidden;
   color: var(--dg-color-text-subtle);
@@ -4281,7 +4281,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dg-recent-orgs__forget {
+.dg-org-choices__forget {
   flex: none;
 }
 .dg-domain-help__places {
