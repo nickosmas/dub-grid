@@ -164,5 +164,6 @@ export function freeDay({
     ahead: aheadOf([date], todayDate, true, true),
     holiday,
   });
-  return { headline: headlines[0]!, headlines, line: null, scene: "off" };
+  const lines = absenceDetails({ names: [], sentences: headlines, calledOff: false });
+  return { headline: headlines[0]!, headlines, line: lines[0] ?? null, lines, scene: "off" };
 }

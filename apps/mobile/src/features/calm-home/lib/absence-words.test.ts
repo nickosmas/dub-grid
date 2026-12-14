@@ -207,53 +207,21 @@ describe("dealLine", () => {
 });
 
 describe("absenceDetail", () => {
-  it("names the absence as the organization spells it, unless every sentence says it", () => {
+  it("names the absence as the organization spells it, with its days, always", () => {
     expect(
-      absenceDetail({
-        names: [{ name: "Off", dates: "Oct 26 - 27" }],
-        sentences: ["You had the day to yourself", "Hope the rest did you good"],
-        calledOff: false,
-      }),
+      absenceDetail({ names: [{ name: "Off", dates: "Oct 26 - 27" }], calledOff: false }),
     ).toBe("Off · Oct 26 - 27");
     expect(
-      absenceDetail({
-        names: [{ name: "Vacation", dates: "Dec 14 - 18" }],
-        sentences: ["Enjoy your vacation!", "You'll be on vacation next week"],
-        calledOff: false,
-      }),
-    ).toBe("Dec 14 - 18");
-  });
-
-  it("names a day off unless the sentence says a day off, since every absence is off", () => {
-    const off = (sentence: string) =>
-      absenceDetail({
-        names: [{ name: "Off", dates: "Nov 29 - Dec 1" }],
-        sentences: [sentence],
-        calledOff: false,
-      });
-    expect(off("You had that week off")).toBe("Off · Nov 29 - Dec 1");
-    expect(off("Enjoy your days off!")).toBe("Nov 29 - Dec 1");
-    expect(off("Enjoy your day off!")).toBe("Nov 29 - Dec 1");
-    expect(
-      absenceDetail({
-        names: [{ name: "Ill", dates: null }],
-        sentences: ["You will be out"],
-        calledOff: false,
-      }),
-    ).toBe("Ill");
-  });
-
-  it("says a call-off, and nothing at all when there's nothing to add", () => {
-    expect(
-      absenceDetail({
-        names: [{ name: "Sick", dates: null }],
-        sentences: ["Take care"],
-        calledOff: true,
-      }),
-    ).toBe("Sick · Called off");
-    expect(absenceDetail({ names: [], sentences: ["You're free today"], calledOff: false })).toBe(
-      null,
+      absenceDetail({ names: [{ name: "Vacation", dates: "Dec 14 - 18" }], calledOff: false }),
+    ).toBe("Vacation · Dec 14 - 18");
+    expect(absenceDetail({ names: [{ name: "Sick", dates: null }], calledOff: true })).toBe(
+      "Sick · Called off",
     );
+  });
+
+  it("says time with nothing on it is unscheduled", () => {
+    expect(absenceDetail({ names: [], calledOff: false })).toBe("Unscheduled");
+    expect(absenceDetail({ names: [], calledOff: true })).toBe("Called off");
   });
 });
 

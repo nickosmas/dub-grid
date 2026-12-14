@@ -142,7 +142,15 @@ export function calmWeekHeadline({
       span: { unit: "week", when, days: 0 },
       holiday,
     });
-    return { headline: headlines[0]!, headlines, line: null, reading: "none", scene: "other" };
+    const lines = absenceDetails({ names: [], sentences: headlines, calledOff: false });
+    return {
+      headline: headlines[0]!,
+      headlines,
+      line: lines[0] ?? null,
+      lines,
+      reading: "none",
+      scene: "other",
+    };
   }
   const { names, datesByName, calledOff } = week;
   const kind = absenceKind(names, calledOff);

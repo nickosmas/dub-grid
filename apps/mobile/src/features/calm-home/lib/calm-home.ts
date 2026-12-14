@@ -295,7 +295,7 @@ function freeWeek(
   todayDate: string,
   next: Next,
   timeZone: string | null | undefined,
-): Pick<CalmHome, "headline" | "headlines" | "line" | "scene" | "isUnpublished"> {
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene" | "isUnpublished"> {
   const tense = weekTense(week, todayDate);
   // A shift after the week says its schedule is already out.
   const mayBeUnpublished = tense !== "past" && !(next && next.date > week.endDate);
@@ -319,7 +319,8 @@ function freeWeek(
   return {
     headline: said.headline,
     headlines: said.headlines,
-    line: null,
+    line: said.line,
+    lines: said.lines,
     scene: said.scene,
   };
 }
