@@ -297,6 +297,11 @@ export function AdminHomeScreen() {
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+  // A week nobody has published offers no My schedule | Team, so Team gives way to yours.
+  const isUnpublishedTeam = Boolean(calm?.isUnpublished) && view === "team";
+  useEffect(() => {
+    if (isUnpublishedTeam) setChosenView("mine");
+  }, [isUnpublishedTeam]);
   // The page's first content rises in; another week or view then fades in place.
   const [hasRevealed, setHasRevealed] = useState(false);
   useEffect(() => {

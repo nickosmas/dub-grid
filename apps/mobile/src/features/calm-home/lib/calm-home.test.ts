@@ -233,6 +233,7 @@ describe("buildCalmHome", () => {
       headline: "No shifts yet",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
+      isUnpublished: true,
     });
     expect(calm([shift("2026-12-21")])).toMatchObject({
       line: null,
