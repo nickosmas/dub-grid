@@ -5761,13 +5761,13 @@ describe("ScheduleGrid", () => {
     expect(firstCell.dataset.topDivider).toBeUndefined();
   });
 
-  it("renders compact author labels under shift pills, including Me for the current user", () => {
+  it("renders compact author labels under shift pills, including You for the current user", () => {
     observedWidth = 1600;
     renderGrid({
       showAudit: true,
       createdByNameForKey: (_empId, date) => {
         const dateKey = formatDateKey(date);
-        if (dateKey === "2024-01-07") return "Me";
+        if (dateKey === "2024-01-07") return "You";
         if (dateKey === "2024-01-08") return "R. RN";
         return null;
       },
@@ -5796,7 +5796,7 @@ describe("ScheduleGrid", () => {
     expect(secondAuthorPill?.style.bottom).toBe("5px");
     expect(authorPill?.style.justifyContent).toBe("flex-start");
     expect(authorPillIcon?.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("Me")).toBeInTheDocument();
+    expect(screen.getByText("You")).toBeInTheDocument();
     expect(screen.getByText("R. RN")).toBeInTheDocument();
   });
 

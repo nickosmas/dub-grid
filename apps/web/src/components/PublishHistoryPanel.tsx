@@ -25,6 +25,7 @@ import type {
   AssignmentDefinition,
 } from "@/types";
 import { useMediaQuery, MOBILE } from "@/hooks";
+import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import { ChevronLeft, History, User } from "lucide-react";
 import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
@@ -443,6 +444,15 @@ type GroupedChange =
   | { type: "note"; date: string; change: NotePublishChange };
 
 /** Grouped expanded view: changes grouped by employee name */
+/** Who published an entry: the viewer reads "You", as everywhere else. */
+export function publisherLabel(
+  entry: Pick<PublishHistoryEntryWithName, "publishedBy" | "publishedByName">,
+  viewerUserId: string | null,
+): string | null {
+  if (entry.publishedBy && entry.publishedBy === viewerUserId) return "You";
+  return entry.publishedByName;
+}
+
 export function ExpandedChangesGrouped({
   changes,
   noteChanges = [],
@@ -551,6 +561,7 @@ export default function PublishHistoryPanel({
 }: PublishHistoryPanelProps) {
   const isMobile = useMediaQuery(MOBILE);
   const queryClient = useQueryClient();
+  const viewerUserId = useViewerUserId();
   const { closing, close } = useSlideoverClose(onClose);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -775,7 +786,7 @@ export default function PublishHistoryPanel({
                           color: "var(--dg-color-text-primary)",
                         }}
                       >
-                        {entry.publishedByName}
+                        {publisherLabel(entry, viewerUserId)}
                       </span>
                       <span
                         style={{

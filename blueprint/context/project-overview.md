@@ -580,7 +580,13 @@ one it names.
   next shift as the usual week view with that day marked; the Home tab or
   Back returns. Who's working lives in the week view, never beside the pill,
   and the picture ends above the pill over its own ground (owner, 2026-12-13,
-  round 5, replacing 2026-12-10's open state). The wording and picture come from reading the absence's
+  round 5, replacing 2026-12-10's open state). The pill shows only on the
+  week holding today, since on a past or later week it would read as that
+  week's; there the foot keeps its place, empty. It is see-through like the
+  round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
+  the ink that reads over the ground under it, with a stronger veil of the
+  same family only where the frost can't hold them to AA
+  (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a

@@ -49,3 +49,15 @@ export function calmPillWords(
   if (!label.namesTheDay) return { label: text, detail: next.when };
   return { label: text, detail: next.when.match(/\d{1,2}:\d{2} [AP]M$/)?.[0] ?? null };
 }
+
+/**
+ * The pill names what's next from today, so it shows only on the week that
+ * holds today: on a past or later week it would read as that week's (owner,
+ * 2026-12-13).
+ */
+export function isCalmPillWeek(
+  range: { startDate: string; endDate: string },
+  todayDate: string,
+): boolean {
+  return range.startDate <= todayDate && todayDate <= range.endDate;
+}

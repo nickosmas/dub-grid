@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:bf433cdf7536f9164ca7e78b554ac5e1783fb053828cd9e9851d4583f177a6fc"
+      "evidenceFingerprint": "sha256:c72e6e9f1eaf9757675cab89629cc6311d14a854954e65c93262701d95917e51"
     },
     {
       "id": "draft-publish",
@@ -787,7 +787,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:37e5f59d8d0de4cbd673ef387de8816498fe6f468fa0c6e0f588232d0b943b10"
+      "evidenceFingerprint": "sha256:53bb9be5a243cc3078089030c52e2620094ad24123e7c68140af8b360b1629ea"
     },
     {
       "id": "person-detail",
@@ -1346,7 +1346,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:05daac5f3b296541b90271358cadaf0f2de3906764ef9d7033a969e9b009f674"
+      "evidenceFingerprint": "sha256:947ed2c871dcedad59207bf0645949a86a3a4fbf2d4772cc1f918951753a7479"
     },
     {
       "id": "alerts",
@@ -2128,7 +2128,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:483a5ad622e9c4bfd0dbef1176b829ecc5e738140dbfc4ea791c512a55d3f18c"
+      "evidenceFingerprint": "sha256:b10e08d233123ae4ab1cf376675a1ce08a9134b4e29e24d1210607fad120316f"
     },
     {
       "id": "integrations-exports",
