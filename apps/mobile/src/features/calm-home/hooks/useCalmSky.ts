@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
+import { footGround } from "../lib/foot";
 import { calmPicture } from "../lib/picture";
 import {
   calmDark,
+  calmPillTone,
   deepenMarkup,
   deepenTop,
   pictureInk,
@@ -57,7 +59,17 @@ export function useCalmSky({
       markup: deepenMarkup(drawn.markup, drawn.top, dark),
       top: deepenTop(drawn.top, dark),
     };
-    return { isDark, scene, season, time, deal, art, dark, ink: pictureInk(art.top, dark) };
+    return {
+      isDark,
+      scene,
+      season,
+      time,
+      deal,
+      art,
+      dark,
+      ink: pictureInk(art.top, dark),
+      pill: calmPillTone(footGround(art.markup, dark), isDark),
+    };
   }, [deal, holiday, isDark, scene, season, time]);
 }
 

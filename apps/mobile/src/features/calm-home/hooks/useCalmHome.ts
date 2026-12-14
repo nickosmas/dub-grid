@@ -90,13 +90,15 @@ export function useCalmHome({
           waiting(canReadRequests, requestsQuery))));
 
   const weekCalm = useMemo(() => {
-    if (!shownWeek || shownWeek.loading || !linkedEmployee || !aheadEntries) return null;
+    if (!shownWeek || shownWeek.loading || !linkedEmployee) return null;
     return buildCalmWeek({
       todayDate,
       currentTime,
       week: shownWeek.range,
       weekEntries: shownWeek.entries,
-      aheadEntries,
+      // Read only once nothing is pending, so missing means the read failed:
+      // the week stays calm and says nothing of the next shift.
+      aheadEntries: aheadEntries ?? NO_ENTRIES,
       timeZone,
     });
   }, [aheadEntries, currentTime, linkedEmployee, shownWeek, timeZone, todayDate]);
