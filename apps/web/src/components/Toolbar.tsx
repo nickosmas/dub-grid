@@ -24,7 +24,6 @@ import {
   Search,
   Trash2,
   Upload,
-  User,
   X,
 } from "lucide-react";
 import {
@@ -36,7 +35,6 @@ import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
-import { Switch } from "@/components/ui/switch";
 import { addDays, formatDate } from "@/lib/utils";
 import { FocusArea } from "@/types";
 import { useMediaQuery, MOBILE, TABLET, COMPACT_TOOLBAR, ROOMY_TOOLBAR } from "@/hooks";
@@ -100,8 +98,6 @@ interface ToolbarProps {
   onPrintOpen?: () => void;
   onExportCSV?: () => void;
   presenceSlot?: React.ReactNode;
-  showAudit?: boolean;
-  onAuditToggle?: () => void;
   /** Badge count for shift requests: every active request for approvers, otherwise the ones awaiting my answer. */
   requestsBadgeCount?: number;
   /** Toggle the shift requests board panel. */
@@ -352,8 +348,6 @@ function ShiftRequestsButton({
 function ToolsMenu({
   triggerRef,
   onClose,
-  showAudit,
-  onAuditToggle,
   onPrintOpen,
   onExportCSV,
   canApplyRecurringSchedule,
@@ -372,8 +366,6 @@ function ToolsMenu({
 }: {
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
-  showAudit?: boolean;
-  onAuditToggle?: () => void;
   onPrintOpen?: () => void;
   onExportCSV?: () => void;
   canApplyRecurringSchedule?: boolean;
@@ -423,21 +415,6 @@ function ToolsMenu({
         finalFocus={triggerRef}
         style={{ minWidth: 200 }}
       >
-        {/* Authors toggle */}
-        {onAuditToggle && (
-          <Hint content={hint("Show who last edited each shift")} side="left">
-            <MenuItem
-              closeOnClick={false}
-              disabled={scheduleEntryActionsDisabled}
-              onClick={onAuditToggle}
-            >
-              <User size={14} strokeWidth={2.5} />
-              <span style={{ flex: 1 }}>Authors</span>
-              <Switch checked={!!showAudit} presentationOnly />
-            </MenuItem>
-          </Hint>
-        )}
-
         {/* Print */}
         {onPrintOpen && (
           <MenuItem
@@ -588,8 +565,6 @@ export default function Toolbar({
   onPrintOpen,
   onExportCSV,
   presenceSlot,
-  showAudit,
-  onAuditToggle,
   requestsBadgeCount = 0,
   onRequestsToggle,
   onCoverageToggle,
@@ -737,7 +712,6 @@ export default function Toolbar({
   // Someone who can't edit shifts would find only Print in More tools, so
   // Print sits on the toolbar instead (Shift requests always does).
   const hasEditorTools = Boolean(
-    onAuditToggle ||
     onExportCSV ||
     onPublishHistory ||
     onBulkDeleteToggle ||
@@ -935,8 +909,6 @@ export default function Toolbar({
             <ToolsMenu
               triggerRef={toolsBtnRef}
               onClose={closeTools}
-              showAudit={showAudit}
-              onAuditToggle={onAuditToggle}
               onPrintOpen={onPrintOpen}
               onExportCSV={onExportCSV}
               canApplyRecurringSchedule={canApplyRecurringSchedule}
@@ -1381,8 +1353,6 @@ export default function Toolbar({
             <ToolsMenu
               triggerRef={toolsBtnRef}
               onClose={closeTools}
-              showAudit={showAudit}
-              onAuditToggle={onAuditToggle}
               onPrintOpen={onPrintOpen}
               onExportCSV={onExportCSV}
               canApplyRecurringSchedule={canApplyRecurringSchedule}

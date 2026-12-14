@@ -130,7 +130,7 @@
         "apps/web/src/app/api/schedule/editor-sessions/route.ts"
       ],
       "testFiles": [
-        "apps/web/src/__tests__/schedule-editor-visibility.test.ts",
+        "apps/web/src/__tests__/grid-audit-label.test.ts",
         "apps/web/src/app/api/schedule/editor-sessions/route.test.ts"
       ],
       "documentation": {

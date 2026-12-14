@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:248063e93a2cc9acc130994062eb642f57b404a238c10f8636a8b437216a0479"
+      "evidenceFingerprint": "sha256:0b2664f745a25b827d59817e4be6dd9420e6ec22f30726247040cb594f9b9d24"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1892bff5afe019e396369c728b6b9ee91e77c66f984adb69befd4d21740c3fda"
+      "evidenceFingerprint": "sha256:d97d75438c5d67bece04c74c36ed53bc84610011e649a1366f8aba2556b92100"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3a1ab1f2932ed0f2d0d5d6fc8364ced2ecd326151ad46e0847459544c78814fa"
+      "evidenceFingerprint": "sha256:1ac1743ae3fc250a74f772b502d43087d545189364bb488c37a9cc51df079aae"
     },
     {
       "id": "onboarding",
@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c72e6e9f1eaf9757675cab89629cc6311d14a854954e65c93262701d95917e51"
+      "evidenceFingerprint": "sha256:0b316076f48db6a6117fcc93b685f00c836a803db6774f2792e13959941cfa16"
     },
     {
       "id": "draft-publish",
@@ -460,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4f63f729788be900b15ce818cced11ed4fd85e4f3f968dc4bd5f8beecfc6ad85"
+      "evidenceFingerprint": "sha256:e364d90b6276393bac05500239def15f09eafd10b72cb84a58f600c43058e59c"
     },
     {
       "id": "recurring-shifts",
@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2581921178a95ad7108af9f957139556d6cada2971f57de3ffe5c8b6b887b9f2"
+      "evidenceFingerprint": "sha256:c943158f46eceb31496a2f3df136902bd2666d9a6243466507c7e3efc3991394"
     },
     {
       "id": "realtime",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:617d3c110de1d4c9121a9350273072f5d4439f9c6547d2e03cde1b27df5e2d09"
+      "evidenceFingerprint": "sha256:57874747b40decb8f0c085bf946dd5b666e84a79c86a3d72413f8802886f816a"
     },
     {
       "id": "shift-requests",
@@ -1040,7 +1040,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b1ba28113c838afd9dc35734329a22c411f7b6ab7f274cac806d266d60833095"
+      "evidenceFingerprint": "sha256:f1a68ea7e907f8c83a31e372fcb4a52051892148de94a2a383994bd022ea7415"
     },
     {
       "id": "terminology",
@@ -1912,7 +1912,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e27c08eb7d1ef4e6f5da7da5ffa40e638391f58f3e5fdbcbc4c275ef783f8d16"
+      "evidenceFingerprint": "sha256:a9b956c86740f63ad53a0613cc137025d49b65efdd0bc4ca04531066b3bf1925"
     },
     {
       "id": "shifts-jobs-absences",
@@ -1996,7 +1996,7 @@
             "import previous schedule creates drafts in the current period",
             "Auto Fill is separate and fills empty slots from recurring schedules",
             "Bulk Delete Entries is desktop week-view-only and creates deletion drafts",
-            "print options, schedule CSV export, Authors, and Publish History are management tools"
+            "print options, schedule CSV export, draft author names, and Publish History are management tools"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/schedule/SchedulePageClient.tsx",
@@ -2022,7 +2022,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:b1f6c3f7ccec9a771d8742fdca52bd6430bb6bb7153e52e984f379044c331577"
+      "evidenceFingerprint": "sha256:afc3a07e5db4d71f70ad951d88c673c99fd3eeb2a5b1589d2d29fad51b9ddc11"
     },
     {
       "id": "coverage-open-shifts",
@@ -2073,7 +2073,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:ce83d8ea66a53ce93741d2c2fbfa1d758197d8819dbffbb0c2207f5a802d79c0"
+      "evidenceFingerprint": "sha256:1da8a91c67ebe481e3f47c60ddb83732b93e48b5ac02d9e7b7ac18c5f41c03e7"
     },
     {
       "id": "mobile-schedule",
@@ -2186,7 +2186,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:6dd894e40b1f0c771d5a42108130489a246c114a6262541fe19c36d1ddf93974"
+      "evidenceFingerprint": "sha256:9bcad031eccf234d380b790c3e954a4907df20ac325fa487cc67057420f68b51"
     }
   ],
   "surfaceExclusions": [

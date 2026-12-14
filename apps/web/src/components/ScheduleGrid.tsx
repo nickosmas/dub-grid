@@ -349,9 +349,7 @@ interface LegacyScheduleGridProps {
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
   /** Each cell editor's stored avatar color by account id. */
   avatarColorByUserId?: ReadonlyMap<string, number>;
-  /** When true, show who created each shift below the cell */
-  showAudit?: boolean;
-  /** Returns the creator's first name for compact grid display */
+  /** Names who made a cell's draft, or null when it's the viewer's own or no draft. */
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   /** Called when mouse enters a cell (for copy-paste hover tracking) */
   onCellHover?: (cellId: GridCellId) => void;
@@ -493,7 +491,6 @@ interface SectionBlockProps {
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
   /** Each cell editor's stored avatar color by account id. */
   avatarColorByUserId?: ReadonlyMap<string, number>;
-  showAudit?: boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   onCellHover?: (cellId: GridCellId) => void;
   onCellContextMenu?: (
@@ -954,7 +951,6 @@ const SectionBlock = memo(function SectionBlock({
   orgRoles,
   cellEditors,
   avatarColorByUserId,
-  showAudit,
   createdByNameForKey,
   onCellHover,
   onCellContextMenu,
@@ -2668,7 +2664,7 @@ const SectionBlock = memo(function SectionBlock({
                             )
                           : null;
                         const auditName = createdByNameForKey?.(emp.id, date) ?? null;
-                        const shouldShowAuthorName = !!auditName && (showAudit || !!draftKind);
+                        const shouldShowAuthorName = !!auditName && !!draftKind;
                         const shouldComputeDraftDiff = !!draftKind && draftKind !== "deleted";
                         const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
                         const currentAbsenceTypeId = rowAbsenceTypeIds[index];
@@ -5408,7 +5404,6 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   departedShiftsFor,
   cellEditors,
   avatarColorByUserId,
-  showAudit,
   createdByNameForKey,
   onCellHover,
   onCellContextMenu,
@@ -5899,7 +5894,6 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
                     avatarColorByUserId={avatarColorByUserId}
-                    showAudit={showAudit}
                     createdByNameForKey={createdByNameForKey}
                     onCellHover={onCellHover}
                     onCellContextMenu={onCellContextMenu}
@@ -6158,7 +6152,6 @@ const ScheduleGrid = memo(function ScheduleGrid({
           departedShiftsFor={model.accessors.departedShiftsFor}
           cellEditors={model.cellEditors}
           avatarColorByUserId={model.avatarColorByUserId}
-          showAudit={model.options.showAudit}
           createdByNameForKey={model.accessors.createdByNameForKey}
           onCellHover={handleCellHover}
           onCellContextMenu={handleLegacyContextMenu}
