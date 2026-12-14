@@ -323,11 +323,10 @@ export const mobileHomeGlass = {
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
     /** The calm Home's one sentence, on a day with no work in it. */
     headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
-    figure: { fontFamily: "Inter_300Light", fontSize: 40, lineHeight: 44, letterSpacing: -1 },
+    /** The week's hours, large, with a faint "h" (owner, 2026-12-13). */
+    figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
     /** The time on the notifications step's lock screen. */
     clock: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
-    /** "hrs" beside the hours. */
-    unit: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28 },
   },
   /** The light text on the blue: headline, labels a step quieter, the faint decimal. */
   text: "#FFFFFF",
