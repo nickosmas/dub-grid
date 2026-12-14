@@ -7,6 +7,7 @@ import type React from "react";
 
 import { formatDateKey } from "@/lib/utils";
 import { orderAwayAllPeriod } from "./awayAllPeriod";
+import type { PublishStateRun } from "@/lib/publish-day-states";
 import { isOnScheduleGrid, type AwayRange } from "./awayRuns";
 import type { ScheduleNoteMark } from "./noteDots";
 import type {
@@ -111,6 +112,8 @@ export interface ScheduleGridOptions {
   showShiftDetailHoverCards: boolean;
   showPublishDiffOverlay: boolean;
   showAudit: boolean;
+  unpublishedDateKeys: readonly string[];
+  publishStateRuns: readonly PublishStateRun[];
 }
 
 export interface ScheduleGridSectionModel {
@@ -266,6 +269,9 @@ export interface BuildScheduleGridModelInput {
   useCompactRoleCertificationLabels?: boolean;
   showPublishDiffOverlay?: boolean;
   showAudit?: boolean;
+  /** Days on screen no publish has covered (see `publish-day-states`). */
+  unpublishedDateKeys?: readonly string[];
+  publishStateRuns?: readonly PublishStateRun[];
   accessors: ScheduleGridAccessors;
 }
 
@@ -274,6 +280,9 @@ export interface BuildScheduleGridModelInput {
 function cellNeedsLayoutStack(args: { draftKind: DraftKind }): boolean {
   return !!args.draftKind && args.draftKind !== "deleted";
 }
+
+const NO_DATE_KEYS: readonly string[] = [];
+const NO_RUNS: readonly PublishStateRun[] = [];
 
 export function buildScheduleGridModel({
   filteredEmployees: filteredEmployeesInput,
@@ -311,6 +320,8 @@ export function buildScheduleGridModel({
   useCompactRoleCertificationLabels = false,
   showPublishDiffOverlay,
   showAudit = false,
+  unpublishedDateKeys = NO_DATE_KEYS,
+  publishStateRuns = NO_RUNS,
   accessors,
 }: BuildScheduleGridModelInput): ScheduleGridModel {
   const allDates = spanWeeks === 2 ? [...week1, ...week2] : week1;
@@ -542,6 +553,8 @@ export function buildScheduleGridModel({
       showShiftDetailHoverCards,
       showPublishDiffOverlay: showPublishDiffOverlay ?? false,
       showAudit,
+      unpublishedDateKeys,
+      publishStateRuns,
     },
     hasOpenShifts: openShifts.length > 0,
     hasStackedCellContent,

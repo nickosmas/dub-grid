@@ -241,6 +241,15 @@ import {
   withPublishStates,
   type ShiftChangeTags,
 } from "@/lib/shift-change-tags";
+import { formatDayRun, type PublishStateRun } from "@/lib/publish-day-states";
+import { PublishStateBracket } from "@/components/schedule-grid/PublishStateBracket";
+
+const SECTION_LABEL_STYLE = {
+  fontSize: "var(--dg-fs-section-title)",
+  fontWeight: 600,
+  color: "var(--dg-color-text-primary)",
+  padding: "2px 0 12px",
+} as const;
 
 interface LegacyScheduleGridProps {
   filteredEmployees: Employee[];
@@ -309,6 +318,10 @@ interface LegacyScheduleGridProps {
   } | null;
   draftKindForKey?: (empId: string, date: Date) => DraftKind;
   showPublishDiffOverlay?: boolean;
+  /** Days on screen no publish has covered: their drafts have nothing to compare with. */
+  unpublishedDateKeys?: readonly string[];
+  /** Runs of days in one publish state, bracketed over the day columns. */
+  publishStateRuns?: readonly PublishStateRun[];
   publishedLabelForKey?: (empId: string, date: Date) => string | null;
   publishedAssignmentIdsForKey?: (empId: string, date: Date) => number[];
   publishedAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
@@ -449,6 +462,10 @@ interface SectionBlockProps {
   } | null;
   draftKindForKey?: (empId: string, date: Date) => DraftKind;
   showPublishDiffOverlay?: boolean;
+  /** Days on screen no publish has covered: their drafts have nothing to compare with. */
+  unpublishedDateKeys?: readonly string[];
+  /** Runs of days in one publish state, bracketed over the day columns. */
+  publishStateRuns?: readonly PublishStateRun[];
   publishedLabelForKey?: (empId: string, date: Date) => string | null;
   publishedAssignmentIdsForKey?: (empId: string, date: Date) => number[];
   publishedAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
@@ -790,6 +807,8 @@ const CONTENT_COMPARED_KEYS = new Set<keyof SectionBlockProps>([
   "exclusiveCodeIds",
   "openShifts",
   "awayAllPeriod",
+  "unpublishedDateKeys",
+  "publishStateRuns",
 ]);
 
 /** Everything a section's cell reads from those props, in the arguments it reads it with. */
@@ -918,6 +937,8 @@ const SectionBlock = memo(function SectionBlock({
   getPublishedCustomShiftTimes,
   draftKindForKey,
   showPublishDiffOverlay,
+  unpublishedDateKeys,
+  publishStateRuns,
   publishedLabelForKey,
   publishedAssignmentIdsForKey,
   publishedAbsenceTypeIdForKey,
@@ -971,6 +992,7 @@ const SectionBlock = memo(function SectionBlock({
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const stickyGroupRef = useRef<HTMLDivElement>(null);
   const headerScrollerRef = useRef<HTMLDivElement>(null);
+  const bracketScrollerRef = useRef<HTMLDivElement>(null);
   const cardBodyRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -1016,6 +1038,7 @@ const SectionBlock = memo(function SectionBlock({
     if (!body || !header || fitToContainer) return;
     const sync = () => {
       header.scrollLeft = body.scrollLeft;
+      if (bracketScrollerRef.current) bracketScrollerRef.current.scrollLeft = body.scrollLeft;
     };
     // Reading scrollLeft lays the page out. In a frame callback that is the
     // layout the frame does anyway, not an extra one forced during the commit.
@@ -1025,7 +1048,7 @@ const SectionBlock = memo(function SectionBlock({
       window.cancelAnimationFrame(frame);
       body.removeEventListener("scroll", sync);
     };
-  }, [fitToContainer, weekDates.length]);
+  }, [fitToContainer, weekDates.length, publishStateRuns?.length]);
 
   // Pill text shrinks to fit its pill rather than being cut. Every render
   // refits, so newly mounted rows, a resized day column and new data are
@@ -1551,6 +1574,9 @@ const SectionBlock = memo(function SectionBlock({
           : {}),
         publishChange: isPubDiff ? withPublishStates(isPubDiff, segmentOf) : null,
         isPastDay,
+        // A day no publish has covered has nothing to compare with: its drafts
+        // keep their dashed outline but say no New (owner, 2026-12-13).
+        draftNewOnEmptyDay: !unpublishedDateKeys?.includes(dateKey),
         dayOffAbsenceTypeId,
       });
     }
@@ -1750,17 +1776,43 @@ const SectionBlock = memo(function SectionBlock({
       <div ref={stickyGroupRef} className="dg-grid-sticky-group">
         {/* Section label. Its gap down to the card is padding, not margin, so
             rows cannot scroll through the space while the group is stuck. */}
-        <div
-          className="dg-grid-section-label"
-          style={{
-            fontSize: "var(--dg-fs-section-title)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-primary)",
-            padding: "2px 0 12px",
-          }}
-        >
-          {sectionName}
-        </div>
+        {publishStateRuns && publishStateRuns.length > 0 ? (
+          // The brackets share the label's line and the date row's columns,
+          // scrolling with them; the label stays over the name column.
+          <div
+            ref={bracketScrollerRef}
+            className="dg-grid-section-label dg-grid-section-label--brackets"
+            style={SECTION_LABEL_STYLE}
+          >
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: gridTemplate,
+                width: "var(--dg-grid-body-width, 100%)",
+                alignItems: "center",
+              }}
+            >
+              <div className="dg-grid-section-label__name">{sectionName}</div>
+              {publishStateRuns.map((run) => (
+                <PublishStateBracket
+                  key={run.start}
+                  run={run}
+                  dateRange={
+                    formatDayRun(
+                      weekDates
+                        .slice(run.start, run.start + run.length)
+                        .map((date) => formatDateKey(date)),
+                    ) ?? ""
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="dg-grid-section-label" style={SECTION_LABEL_STYLE}>
+            {sectionName}
+          </div>
+        )}
 
         {/* Header cap: the top of the card, carrying the date row. */}
         <div
@@ -2304,7 +2356,10 @@ const SectionBlock = memo(function SectionBlock({
                   published: [],
                 };
                 const { draft, published } = describeDayChanges(emp.id, weekDates[index]);
-                if (draft) entry.draft.push(draft);
+                if (draft) {
+                  const firstDraft = !!unpublishedDateKeys?.includes(draft.dateKey);
+                  entry.draft.push(firstDraft ? { ...draft, firstDraft } : draft);
+                }
                 if (published) entry.published.push(published);
                 rowAwayRunChanges.set(runDay.runIndex, entry);
               });
@@ -5338,6 +5393,8 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   getPublishedCustomShiftTimes,
   draftKindForKey,
   showPublishDiffOverlay,
+  unpublishedDateKeys,
+  publishStateRuns,
   publishedLabelForKey,
   publishedAssignmentIdsForKey,
   publishedAbsenceTypeIdForKey,
@@ -5825,6 +5882,8 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     getPublishedCustomShiftTimes={getPublishedCustomShiftTimes}
                     draftKindForKey={draftKindForKey}
                     showPublishDiffOverlay={showPublishDiffOverlay}
+                    unpublishedDateKeys={unpublishedDateKeys}
+                    publishStateRuns={publishStateRuns}
                     publishedLabelForKey={publishedLabelForKey}
                     publishedAssignmentIdsForKey={publishedAssignmentIdsForKey}
                     publishedAbsenceTypeIdForKey={publishedAbsenceTypeIdForKey}
@@ -6082,6 +6141,8 @@ const ScheduleGrid = memo(function ScheduleGrid({
           getPublishedCustomShiftTimes={model.accessors.getPublishedCustomShiftTimes}
           draftKindForKey={model.accessors.draftKindForKey}
           showPublishDiffOverlay={model.options.showPublishDiffOverlay}
+          unpublishedDateKeys={model.options.unpublishedDateKeys}
+          publishStateRuns={model.options.publishStateRuns}
           publishedLabelForKey={model.accessors.publishedLabelForKey}
           publishedAssignmentIdsForKey={model.accessors.publishedAssignmentIdsForKey}
           publishedAbsenceTypeIdForKey={model.accessors.publishedAbsenceTypeIdForKey}
