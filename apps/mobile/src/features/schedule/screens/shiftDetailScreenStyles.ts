@@ -293,10 +293,10 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textSubtle,
       paddingTop: mobileSpace.xs,
     },
+    // A tinted fill with no outline, as Home draws the same tag.
     detailJobChip: {
       alignSelf: "flex-start",
       borderRadius: mobileRadius.md,
-      borderWidth: 1,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.xs,
     },
@@ -318,27 +318,20 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.micro,
     },
     detailJobChipText: {
-      ...mobileText.badge,
-      textTransform: "uppercase",
-    },
-    detailJobChipMentoredText: {
-      textTransform: "none",
+      ...mobileTextWeighted("meta", "semibold"),
     },
     // The nested variant inherits the value text's metrics; this inline one is
     // a sibling of the label, so it has to state them or it falls back to the
     // system default size and sits off the label's baseline.
     detailJobChipMentoredInlineText: {
-      ...mobileTextWeighted("badge", "medium"),
-      textTransform: "none",
+      ...mobileTextWeighted("meta", "medium"),
     },
     detailJobChipValueText: {
-      ...mobileTextWeighted("badge", "semibold"),
+      ...mobileTextWeighted("meta", "semibold"),
     },
     mentoredPill: {
       alignSelf: "flex-start",
       borderRadius: mobileRadius.md,
-      borderWidth: 1,
-      borderColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.surfaceSecondary,
       minHeight: 28,
       justifyContent: "center",

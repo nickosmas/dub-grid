@@ -108,7 +108,6 @@ import {
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
-  mobileBorderColorFromText,
   mobileDarkenTone,
   mobileRadii,
   mobileText,
