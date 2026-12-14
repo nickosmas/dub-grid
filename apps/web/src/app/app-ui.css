@@ -4227,12 +4227,54 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-org-choices {
   margin: 0 0 16px;
-  padding: 0;
   overflow: hidden;
-  list-style: none;
   border: 1px solid var(--dg-color-border-light);
   border-radius: var(--dg-radius-md);
   background: var(--dg-color-field);
+}
+/* Five and a half rows: the cut row says the list scrolls, and the card
+   never grows past the fold however many organizations there are. */
+.dg-org-choices--scroll {
+  max-height: 380px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dg-org-choices__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-org-choices__filter {
+  margin-bottom: 10px;
+}
+.dg-org-choices__empty {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+.dg-org-choices__show-all {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-top: 1px solid var(--dg-color-border-light);
+  background: transparent;
+  color: var(--dg-color-brand);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dg-org-choices__show-all:hover {
+  background: var(--dg-color-surface-hover);
+}
+.dg-org-choices__show-all:focus-visible {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: -2px;
 }
 .dg-org-choices__row {
   display: flex;

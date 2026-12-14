@@ -44,35 +44,29 @@ describe("parseRecentOrganizations", () => {
   });
 
   it("keeps the first of a repeated domain and at most the limit", () => {
-    const raw = JSON.stringify(
-      ["a", "b", "a", "c", "d", "e", "f", "g"].map((slug) => ({ slug, name: slug })),
-    );
-    expect(parseRecentOrganizations(raw).map((org) => org.slug)).toEqual(["a", "b", "c", "d", "e"]);
-    expect(RECENT_ORGS_LIMIT).toBe(5);
+    const slugs = ["a", "b", "a", ...Array.from({ length: 12 }, (_, i) => `org-${i}`)];
+    const raw = JSON.stringify(slugs.map((slug) => ({ slug, name: slug })));
+    const parsed = parseRecentOrganizations(raw).map((org) => org.slug);
+    expect(RECENT_ORGS_LIMIT).toBe(10);
+    expect(parsed).toHaveLength(10);
+    expect(parsed.slice(0, 3)).toEqual(["a", "b", "org-0"]);
   });
 });
 
 describe("withRecentOrganization", () => {
-  const list = ["a", "b", "c", "d", "e"].map((slug) => ({ slug, name: slug }));
+  const list = Array.from({ length: 10 }, (_, i) => ({ slug: `org-${i}`, name: `Org ${i}` }));
 
   it("moves a signed-in organization to the front without repeating it", () => {
-    expect(withRecentOrganization(list, { slug: "c", name: "C" }).map((o) => o.slug)).toEqual([
-      "c",
-      "a",
-      "b",
-      "d",
-      "e",
-    ]);
+    const next = withRecentOrganization(list, { slug: "org-4", name: "Org 4" });
+    expect(next.map((o) => o.slug).slice(0, 3)).toEqual(["org-4", "org-0", "org-1"]);
+    expect(next).toHaveLength(10);
   });
 
   it("drops the oldest past the limit", () => {
-    expect(withRecentOrganization(list, { slug: "f", name: "F" }).map((o) => o.slug)).toEqual([
-      "f",
-      "a",
-      "b",
-      "c",
-      "d",
-    ]);
+    const next = withRecentOrganization(list, { slug: "new", name: "New" });
+    expect(next[0]?.slug).toBe("new");
+    expect(next).toHaveLength(10);
+    expect(next.map((o) => o.slug)).not.toContain("org-9");
   });
 });
 
