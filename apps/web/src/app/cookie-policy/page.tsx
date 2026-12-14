@@ -81,7 +81,7 @@ export default function CookiePolicyPage() {
             marginBottom: "40px",
           }}
         >
-          Last updated: October 2026
+          Last updated: December 2026
         </p>
 
         {/* Introduction */}
@@ -180,6 +180,17 @@ export default function CookiePolicyPage() {
                     only once you choose an appearance.
                   </td>
                   <td style={tableCell}>1 year</td>
+                </tr>
+                <tr>
+                  <td style={tableCell}>
+                    <code>dg-recent-orgs</code>
+                  </td>
+                  <td style={tableCell}>
+                    Remembers the organizations you&apos;ve signed in to on this browser, by name
+                    and domain, so the sign-in page can list them. You can forget any of them there.
+                    Set only once you sign in.
+                  </td>
+                  <td style={tableCell}>90 days</td>
                 </tr>
                 <tr>
                   <td style={tableCell}>

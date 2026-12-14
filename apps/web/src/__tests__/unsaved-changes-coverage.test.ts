@@ -16,6 +16,8 @@ const NOT_A_DIRTY_SURFACE: Record<string, string> = {
   "components/schedule/OpenShiftStaffingModal.tsx": "a search field over a pick list",
   "components/activity/ActivityLogParts.tsx": "filters",
   "components/gridmaster/GridmasterSecurityView.tsx": "a search field",
+  "app/(app)/login/DomainHelpModal.tsx":
+    "one email address to send to; nothing worth keeping is lost",
   "components/RepeatForm.tsx": "reports its pattern through onDirtyChange; the shift editor asks",
 };
 

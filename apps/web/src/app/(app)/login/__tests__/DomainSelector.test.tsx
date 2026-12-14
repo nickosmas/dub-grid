@@ -210,4 +210,83 @@ describe("DomainSelector", () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  describe("organizations this browser has signed in to", () => {
+    const recents = [
+      { slug: "calmhaven", name: "Calm Haven" },
+      { slug: "maplegrove", name: "Maple Grove Care" },
+    ];
+
+    beforeEach(() => {
+      document.cookie = "dg-recent-orgs=; Max-Age=0; Path=/";
+    });
+
+    it("opens on the list, and a row goes straight to that organization's sign-in", () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      render(<DomainSelector recentOrganizations={recents} />);
+
+      expect(screen.queryByLabelText("Organization domain")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /^Maple Grove Care/ }));
+
+      // The domain was already found once, so no lookup stands in the way.
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(hrefSetter).toHaveBeenCalledWith("https://maplegrove.localhost/login?verified=1");
+    });
+
+    it("forgets one organization, and opens the field once none is left", () => {
+      document.cookie = `dg-recent-orgs=${encodeURIComponent(JSON.stringify(recents))}; Path=/`;
+      render(<DomainSelector recentOrganizations={recents} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Forget Calm Haven" }));
+      expect(screen.queryByRole("button", { name: /^Calm Haven/ })).toBeNull();
+      expect(decodeURIComponent(document.cookie)).toContain("maplegrove");
+      expect(decodeURIComponent(document.cookie)).not.toContain("calmhaven");
+
+      fireEvent.click(screen.getByRole("button", { name: "Forget Maple Grove Care" }));
+      expect(screen.getByLabelText("Organization domain")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Back to your organizations" })).toBeNull();
+    });
+
+    it("switches to the field and back", () => {
+      render(<DomainSelector recentOrganizations={recents} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Use another organization" }));
+      expect(screen.getByLabelText("Organization domain")).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Back to your organizations" }));
+      expect(screen.getByRole("button", { name: /^Calm Haven/ })).toBeTruthy();
+    });
+  });
+
+  it("sends the domain by email and says so the same way for any address", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    render(<DomainSelector />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Need help finding your domain?" }));
+    expect(screen.getByText("From your manager or a coworker")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Or get it by email"), {
+      target: { value: "nurse@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Email me" }));
+
+    await screen.findByText("Check your email");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/domain-reminder",
+      expect.objectContaining({ body: JSON.stringify({ email: "nurse@example.com" }) }),
+    );
+  });
+
+  it("asks for a real address before sending", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(<DomainSelector />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Need help finding your domain?" }));
+    fireEvent.change(screen.getByLabelText("Or get it by email"), { target: { value: "nurse" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me" }));
+
+    expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

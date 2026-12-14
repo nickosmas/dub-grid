@@ -4174,30 +4174,47 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   align-items: center;
   overflow: hidden;
+  padding: 0 16px;
   border: 1.5px solid var(--dg-color-brand);
   border-radius: var(--dg-radius-md);
   background: var(--dg-color-field);
+  font-size: var(--dg-fs-body);
+  cursor: text;
 }
 .dg-subdomain-field__control--error {
   border-color: var(--dg-color-danger);
 }
-.dg-subdomain-field__input {
+.dg-subdomain-field__sizer {
+  display: inline-grid;
+  flex: 0 1 auto;
   min-width: 0;
-  flex: 1;
-  padding: 14px 14px 14px 16px;
+}
+.dg-subdomain-field__mirror,
+.dg-subdomain-field__input {
+  grid-area: 1 / 1;
+  padding: 14px 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.dg-subdomain-field__mirror {
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre;
+}
+.dg-subdomain-field__input {
+  /* Zero contributes nothing to the track, so the mirror alone sizes it. */
+  width: 0;
+  min-width: 100%;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body);
 }
 .dg-subdomain-field__suffix {
-  flex-shrink: 0;
-  padding: 14px 16px;
-  border-left: 1px solid var(--dg-color-border-light);
-  background: var(--dg-color-surface);
-  color: var(--dg-color-text-subtle);
-  font-size: var(--dg-fs-body);
+  flex: none;
+  padding: 14px 0;
+  color: var(--dg-color-text-primary);
+  font-weight: 700;
   white-space: nowrap;
 }
 .dg-subdomain-field__hint {
@@ -4207,6 +4224,116 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-subdomain-field__hint--error {
   color: var(--dg-color-danger);
+}
+.dg-org-choices {
+  margin: 0 0 16px;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--dg-color-border-light);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-field);
+}
+.dg-org-choices__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+}
+.dg-org-choices__row + .dg-org-choices__row {
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-org-choices__choose {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 6px 12px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dg-org-choices__row:has(.dg-org-choices__choose:hover) {
+  background: var(--dg-color-surface-hover);
+}
+.dg-org-choices__choose:focus-visible {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: -2px;
+}
+.dg-org-choices__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-org-choices__domain {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-org-choices__forget {
+  flex: none;
+}
+.dg-domain-help__places {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-domain-help__place {
+  display: flex;
+  gap: 12px;
+}
+.dg-domain-help__step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--dg-color-surface-hover);
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+}
+.dg-domain-help__place-title {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+}
+.dg-domain-help__email {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-domain-help__email .dg-subdomain-field__hint {
+  margin: 0;
+}
+.dg-domain-help__aside {
+  margin-top: 12px;
+}
+.dg-domain-help__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .dg-password-strength {
   margin-top: 8px;

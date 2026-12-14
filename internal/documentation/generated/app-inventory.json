@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:5c20b149e0705a80eecb75a19020c7700caa882870a8e0a1aee6615339a7049f",
+  "sourceDigest": "sha256:8c359c803ba64e2ec4d71f378a29f34974a975a8b47e2ccfa87b6d41b47fc201",
   "webRoutes": [
     {
       "id": "web:/",
@@ -2662,6 +2662,15 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/consent/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/domain-reminder",
+      "method": "POST",
+      "path": "/api/domain-reminder",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/domain-reminder/route.ts"
       }
     },
     {
@@ -5851,6 +5860,16 @@
       "sha256": "f5bbfd573bdd9f0ac668b06140a2ddb5280fb6bafe9b8917799af2143cd596b7",
       "source": {
         "path": "supabase/migrations/172_publish_open_shifts_as_shown.sql"
+      }
+    },
+    {
+      "id": "migration:173_sign_in_organizations_for_email.sql",
+      "version": "173",
+      "name": "sign_in_organizations_for_email",
+      "file": "173_sign_in_organizations_for_email.sql",
+      "sha256": "d63188df777b35f9ee42ef9022514ba5c34770de7e69296980e89661f051c523",
+      "source": {
+        "path": "supabase/migrations/173_sign_in_organizations_for_email.sql"
       }
     }
   ],

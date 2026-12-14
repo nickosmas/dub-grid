@@ -14,6 +14,7 @@ import { preloadDashboardView } from "@/components/dashboard/preloadDashboardVie
 import { Button } from "@/components/Button";
 import { ACCOUNT_DISABLED_CODE, ACCOUNT_SUSPENDED_CODE } from "@dubgrid/domain";
 import { withThemeParam } from "@/lib/theme-preference";
+import { rememberOrganization } from "@/lib/recent-organizations";
 import { consumeAuthTransition, markAuthTransition } from "@/lib/auth-transition";
 import { setUserViewActive } from "@/hooks";
 import { DubGridStackedLockup } from "@/components/Logo";
@@ -169,6 +170,9 @@ export default function OrgLogin({
   // wizard flickers/shows twice or is skipped). A full reload resets every
   // org-context source to the switched org.
   function navigateToDashboard(destination: string, didSwitchOrg: boolean) {
+    // Every successful sign-in ends here, so this is where the domain step's
+    // list of this browser's organizations learns about it.
+    rememberOrganization(orgSlug, orgName);
     if (didSwitchOrg) {
       window.location.replace(destination);
     } else {
