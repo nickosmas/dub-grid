@@ -329,9 +329,10 @@ one it names.
 - In the calm pictures nothing floats on nothing (owner, 2026-12-13): what
   holds other shapes up (a wall under its roof and windows, the ground a
   figure stands on, a branch a bird sits on) clears 1.3:1 against what lies
-  behind it, in both themes, by its fill alone; buildings never get
-  outlines, and depth that holds nothing up keeps its soft look
-  (`shape-contrast.test.ts`). A tall house or tower has a window on every
+  behind it, in both themes, by its fill alone; no shape gets a rim or
+  outline, a snowman included (white by day on bluer snow, pale blue-white
+  under the moon), and depth that holds nothing up keeps its soft look
+  (`shape-contrast.test.ts`, which also fails on any stroked filled shape). A tall house or tower has a window on every
   floor across its width, some lit after dark.
 
 ### Alerts (item 63)
@@ -562,8 +563,9 @@ one it names.
   reads the same top down: today's date and the bell, the sentence with a
   line only when it adds something, then the week's name, its range (its
   hours on a scheduled week) and the arrows, then My schedule | Team,
-  left out on a week not published yet, where Team gives way to yours
-  (owner, 2026-12-13); no capitals. The foot holds only the pill, which opens the week holding the
+  left out on a week not published yet or one nobody works, where Team
+  gives way to yours (owner, 2026-12-13); the bell and the arrows are round
+  buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
   next shift as the usual week view with that day marked; the Home tab or
   Back returns. Who's working lives in the week view, never beside the pill,
   and the picture ends above the pill over its own ground (owner, 2026-12-13,

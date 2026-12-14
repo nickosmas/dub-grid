@@ -85,6 +85,25 @@ export function workingThatWeek(
   return [...people.values()];
 }
 
+/**
+ * My schedule | Team offers the team's week only when someone works in it,
+ * you included: a week with no shift for anyone hides it, past, current or
+ * ahead, published or not (owner, 2026-12-13). Until both weeks are known,
+ * or when the team's week can't be read, it stays.
+ */
+export function offersTeamView({
+  entries,
+  teamEntries,
+  known,
+}: {
+  entries: readonly MobileScheduleEntry[];
+  teamEntries: readonly MobileScheduleEntry[];
+  known: boolean;
+}): boolean {
+  if (!known) return true;
+  return workingThatWeek(entries, null).length > 0 || workingThatWeek(teamEntries, null).length > 0;
+}
+
 export type HomeNeedsInput = {
   requests: readonly MobileShiftRequest[];
   /** Open shifts with `canVolunteer` worked out for the viewer. */

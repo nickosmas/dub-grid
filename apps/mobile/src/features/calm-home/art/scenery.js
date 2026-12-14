@@ -73,9 +73,8 @@ const R = (x, y, w, h, r, f, o) =>
 // `shape-contrast.test.ts` holds every marked shape to that.
 const SUP = (inner) => `<g data-support="">${inner}</g>`;
 // The rim drawn round a support where its fill alone would sink into what's behind it.
-const RIM = (x, w = 2, col) =>
-  ` stroke="${col || (x.night ? "#0E1530" : mix(x.c.ink, "#000000", 0.25))}" stroke-width="${w}" stroke-linejoin="round"`;
-const rimmed = (shape, rim) => shape.replace("/>", `${rim}/>`);
+// A white fence vanishes in snow, and so would a snowman before it: winter's is weathered wood.
+const fence = (x) => (x.ice ? mix(x.c.trunk, x.c.white, 0.3) : x.c.white);
 const LUM = new Map();
 const lum = (h) => {
   if (LUM.has(h)) return LUM.get(h);
@@ -409,18 +408,20 @@ const T = {
     P("M-40 6L46-22L2 22L-4 10Z", x.c.white) +
     P("M-4 10L46-22L-12 8L-8 26Z", x.c.slateL) +
     P("M2 22L-4 10L-8 26Z", x.c.slate),
-  snowman: (x) =>
-    SUP(
-      rimmed(O(0, -26, 27, x.c.snow), RIM(x, 1.6, x.night ? "#0E1530" : x.c.slate)) +
-        rimmed(O(0, -66, 20, x.c.snow), RIM(x, 1.6, x.night ? "#0E1530" : x.c.slate)),
-    ) +
-    R(-17, -96, 34, 6, 3, x.c.ink) +
-    R(-11, -114, 22, 20, 4, x.c.ink) +
-    O(-6, -69, 2.2, "#2C3A60") +
-    O(7, -69, 2.2, "#2C3A60") +
-    P("M0-65L18-61L0-59Z", x.c.coral) +
-    L("M-16-49C-6-43 8-43 17-49", x.c.berry, 7) +
-    R(6, -48, 9, 24, 4, x.c.berry),
+  snowman: (x) => {
+    // Never ringed: snow reads pale, white by day and blue-white under the moon.
+    const snow = x.night ? "#DCE4F5" : "#FFFFFF";
+    return (
+      SUP(O(0, -26, 27, snow) + O(0, -66, 20, snow)) +
+      R(-17, -96, 34, 6, 3, x.c.ink) +
+      R(-11, -114, 22, 20, 4, x.c.ink) +
+      O(-6, -69, 2.2, "#2C3A60") +
+      O(7, -69, 2.2, "#2C3A60") +
+      P("M0-65L18-61L0-59Z", x.c.coral) +
+      L("M-16-49C-6-43 8-43 17-49", x.c.berry, 7) +
+      R(6, -48, 9, 24, 4, x.c.berry)
+    );
+  },
   gift: (x, a, b) =>
     R(-22, -34, 44, 34, 4, a || x.c.teal) +
     R(-26, -42, 52, 12, 4, a || x.c.teal) +
@@ -807,7 +808,8 @@ const town = (x, base, cols, behind = []) => {
     const w = 30 + r() * 26,
       h = 34 + r() * 56,
       c = cols[Math.floor(r() * cols.length)];
-    const wall = standOut(c, [...skyBehind(x), ...behind]);
+    // In winter a wall parts from the snow, and the snowman before it, as well as the sky.
+    const wall = standOut(c, [...skyBehind(x), ...behind, ...(x.ice ? ["#FFFFFF"] : [])]);
     s += SUP(R(px, base - h, w, h + 300, 2, wall));
     const top = base - h,
       cx = px + w / 2;
@@ -906,9 +908,11 @@ const YEAR = {
     crown: ["#E29A58", "#D8754C", "#E9BF5E"],
   },
   winter: {
-    leafL: "#F3F7FD",
-    leaf: "#E2EBF7",
-    leafD: "#C3D3EB",
+    // Snow on the ground lies a shade bluer than snow itself, so a snowman,
+    // a roof's snow or a white wall reads against it as it does outdoors.
+    leafL: "#D6E1F2",
+    leaf: "#C8D5EC",
+    leafD: "#B2C3E2",
     crown: ["#DDE6F3"],
     sea: "#A9C6DC",
     seaD: "#82A6C9",
@@ -1645,9 +1649,9 @@ const TERR = {
       shade(x, 92, 618, 44) +
       at(92, 618, 1.2, T.barn(x)) +
       P(ridge(x.r, 616, 6, 3), x.c.leaf) +
-      [0, 1, 2, 3, 4, 5, 6].map((i) => R(8 + i * 62, 628, 7, 30, 3, x.c.white)).join("") +
-      R(-10, 634, 420, 5, 2.5, x.c.white) +
-      R(-10, 646, 420, 5, 2.5, x.c.white) +
+      [0, 1, 2, 3, 4, 5, 6].map((i) => R(8 + i * 62, 628, 7, 30, 3, fence(x))).join("") +
+      R(-10, 634, 420, 5, 2.5, fence(x)) +
+      R(-10, 646, 420, 5, 2.5, fence(x)) +
       P(ridge(x.r, 662, 4, 3), x.c.leaf) +
       g,
   },
@@ -1816,9 +1820,9 @@ const TERR = {
       at(330, 636, 2, T.tree(x, 0)) +
       at(44, 620, 1.2, T.tree(x, 1)) +
       Array.from({ length: 14 }, (_, i) =>
-        P(`M${i * 30 - 8} 640V604L${i * 30 + 3} 594L${i * 30 + 14} 604V640Z`, x.c.white),
+        P(`M${i * 30 - 8} 640V604L${i * 30 + 3} 594L${i * 30 + 14} 604V640Z`, fence(x)),
       ).join("") +
-      R(-10, 612, 420, 6, 3, x.c.white) +
+      R(-10, 612, 420, 6, 3, fence(x)) +
       P(ridge(x.r, 634, 4, 3), x.c.leaf) +
       (x.ice
         ? ""
@@ -3845,10 +3849,10 @@ Object.assign(TERR, {
         P(ridge(x.r, 610, 12, 3), x.c.leafL) +
         P(ridge(x.r, 654, 8, 3), x.c.leaf) +
         P("M344 870C358 760 356 640 352 560C350 480 354 420 364 360H420V870Z", x.c.trunk) +
-        // Lit along its edge, so the branch the owl sits on reads against a deep sky.
-        rimmed(
-          P("M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z", x.c.trunk),
-          RIM(x, 2, mix(x.c.trunk, "#FFFFFF", 0.45)),
+        // The branch the owl sits on parts from the sky by its fill alone.
+        P(
+          "M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z",
+          standOut(x.c.trunk, skyBehind(x)),
         ) +
         L("M260 520C240 502 226 494 206 486M182 513C166 526 150 532 130 534", x.c.trunk, 4.4) +
         (x.ice

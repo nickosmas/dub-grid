@@ -29,6 +29,64 @@ function picturesAt(season: PictureSeason, time: PictureTime) {
   return [...seen.values()];
 }
 
+// No shape is ringed (owner, 2026-12-13): a snowman, a wall or a branch
+// stands out by its fill alone, so a stroke only ever draws an open line.
+// Fill and stroke follow SVG inheritance, so a stroked group of lines with
+// fill="none" stays allowed.
+function ringedShapes(svg: string): string[] {
+  const found: string[] = [];
+  const stack: Array<{ fill: string; stroke: string }> = [{ fill: "black", stroke: "none" }];
+  for (const [tag, close, name] of svg.matchAll(/<(\/?)([a-zA-Z]+)\b[^>]*>/g)) {
+    const top = stack[stack.length - 1];
+    if (name === "g") {
+      if (close) stack.pop();
+      else if (!tag.endsWith("/>")) stack.push(paint(tag, top));
+      continue;
+    }
+    if (close || !/^(path|rect|circle|ellipse|polygon)$/.test(name)) continue;
+    const { fill, stroke } = paint(tag, top);
+    if (stroke !== "none" && fill !== "none") found.push(tag.slice(0, 100));
+  }
+  return found;
+}
+
+function paint(tag: string, from: { fill: string; stroke: string }) {
+  return {
+    fill: /\bfill="([^"]*)"/.exec(tag)?.[1] ?? from.fill,
+    stroke: /\bstroke="([^"]*)"/.exec(tag)?.[1] ?? from.stroke,
+  };
+}
+
+describe("calm pictures: no shape has a rim", () => {
+  it("strokes only lines, never a filled shape", { timeout: 300_000 }, () => {
+    const rimmed = new Set<string>();
+    for (const season of SEASONS) {
+      for (const time of TIMES) {
+        for (const kind of KINDS) {
+          const { of } = picture(kind, season, time, 0);
+          for (let deal = 0; deal < of; deal += 1) {
+            const { svg, name } = picture(kind, season, time, deal);
+            for (const shape of ringedShapes(svg)) rimmed.add(`${name}: ${shape}`);
+          }
+        }
+      }
+    }
+    expect([...rimmed]).toEqual([]);
+  });
+
+  it("catches a ringed shape, and lets a group of lines through", () => {
+    expect(
+      ringedShapes('<circle r="9" fill="#FFFFFF" stroke="#0E1530" stroke-width="1.6"/>'),
+    ).toHaveLength(1);
+    expect(
+      ringedShapes('<g stroke="#000"><rect width="4" height="4" fill="#FFF"/></g>'),
+    ).toHaveLength(1);
+    expect(
+      ringedShapes('<g fill="none" stroke="#000"><circle r="9"/><path d="M0 0L4 4"/></g>'),
+    ).toEqual([]);
+  });
+});
+
 // Nothing floats on nothing (owner, 2026-12-13): a wall under its roof and
 // windows, the ground a figure stands on, the branch a bird sits on, each
 // stands out from what lies behind it, in both themes. Depth that holds
