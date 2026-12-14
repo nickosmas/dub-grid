@@ -127,7 +127,7 @@ describe("primeDashboardQueries", () => {
     vi.clearAllMocks();
   });
 
-  it("starts an admin's default week under editor keys, with history and invitations", () => {
+  it("starts an admin's default week under editor keys, with history, and never invitations", () => {
     primeDashboardQueries(queryClient, {
       bootstrap: bootstrap(),
       access: access("admin"),
@@ -152,7 +152,7 @@ describe("primeDashboardQueries", () => {
       "2026-10-11",
       "2026-10-17",
     ]);
-    expect(keys).toContainEqual([...queryKeys.org.invitations(ORG_ID)]);
+    expect(keys).not.toContainEqual([...queryKeys.org.invitations(ORG_ID)]);
     expect(keys).toContainEqual([
       ...queryKeys.shifts.all(ORG_ID),
       "scheduleNotes",

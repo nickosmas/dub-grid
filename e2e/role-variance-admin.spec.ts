@@ -30,10 +30,10 @@ test.describe("role variance: qa-admin route entry contract", () => {
 
     await walkRoutes(page, [
       {
-        // getDashboardRoleVariant() -> "admin" (level 2): AdminDashboard.
+        // getDashboardRoleVariant() -> "admin" (level 2): the team's cards.
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByText("Overtime watch"),
+        marker: (p) => p.getByTestId("team-coverage"),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       {

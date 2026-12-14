@@ -19,7 +19,6 @@ import { addDays, formatDateKey } from "@/lib/utils";
 import type { PublishChange, PublishHistoryEntryWithName, ShiftMap } from "@/types";
 import { mergeCellPublishChanges } from "@/lib/shift-change-web";
 
-import { dashboardInvitationsQueryOptions } from "./useDashboardInvitations";
 import { dashboardScheduleNotesQueryOptions } from "./useDashboardScheduleNotes";
 
 /**
@@ -369,8 +368,5 @@ export function primeDashboardQueries(
   if (isUserDashboardMode) return;
   if (permissions.canViewDashboardAnalytics) {
     void queryClient.prefetchQuery(dashboardPublishHistoryQueryOptions(orgId, windows.period));
-  }
-  if (permissions.canManageEmployees) {
-    void queryClient.prefetchQuery(dashboardInvitationsQueryOptions(orgId));
   }
 }

@@ -1,0 +1,182 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowLeftRight, Minus, PencilLine } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import {
+  ApprovalDraftWarning,
+  loadApprovalDraftWarning,
+} from "@/components/shift-requests/approval-draft-warning";
+import { Button } from "@/components/Button";
+import type { ShiftRequest, ShiftRequestType } from "@/types";
+import { FootLink, IconTile, RowList, TeamCard, TileRow, type TileTone } from "./TeamParts";
+import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
+
+const SHOWN = 5;
+
+const LOOK: Record<ShiftRequestType, { tone: TileTone; icon: typeof ArrowDown }> = {
+  pickup: { tone: "green", icon: ArrowDown },
+  swap: { tone: "amber", icon: ArrowLeftRight },
+  calloff: { tone: "red", icon: Minus },
+};
+
+interface PendingAnswer {
+  approve: boolean;
+  warning: string[];
+}
+
+function RequestRow({
+  request,
+  shiftName,
+  areaName,
+  orgId,
+  currentEmpId,
+  onResolve,
+}: {
+  request: ShiftRequest;
+  shiftName: string;
+  areaName: string | null;
+  orgId: string;
+  currentEmpId: string | null;
+  onResolve?: (id: string, approved: boolean) => Promise<boolean>;
+}) {
+  const [pending, setPending] = useState<PendingAnswer | null>(null);
+  const [running, setRunning] = useState(false);
+  const look = LOOK[request.type];
+  const Icon = look.icon;
+  const title = describeRequestTitle(request);
+  const meta = describeRequestMeta(request.requesterShiftDate, shiftName, areaName);
+
+  async function ask(approve: boolean) {
+    const warning = approve ? await loadApprovalDraftWarning(orgId, request, currentEmpId) : [];
+    setPending({ approve, warning });
+  }
+
+  async function answer() {
+    if (!pending || running || !onResolve) return;
+    setRunning(true);
+    try {
+      await onResolve(request.id, pending.approve);
+      setPending(null);
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <>
+      {pending ? (
+        <ConfirmDialog
+          title={`${pending.approve ? "Approve" : "Decline"} ${title}?`}
+          message={
+            pending.warning.length > 0 ? <ApprovalDraftWarning lines={pending.warning} /> : meta
+          }
+          confirmLabel={pending.approve ? "Approve" : "Decline"}
+          variant={pending.warning.length > 0 ? "warning" : "info"}
+          isLoading={running}
+          onCancel={() => {
+            if (!running) setPending(null);
+          }}
+          onConfirm={() => answer()}
+        />
+      ) : null}
+      <TileRow
+        lead={
+          <IconTile tone={look.tone}>
+            <Icon size={18} strokeWidth={2.2} />
+          </IconTile>
+        }
+        title={title}
+        meta={meta}
+        href={onResolve ? undefined : `/schedule?requests=approval`}
+        ariaLabel={`${title}, ${meta}`}
+        end={
+          onResolve ? (
+            <span style={{ display: "flex", flexShrink: 0, gap: 6 }}>
+              <Button
+                type="button"
+                className="dg-btn dg-btn-secondary"
+                disabled={running}
+                onClick={() => ask(true)}
+                aria-label={`Approve ${title}`}
+              >
+                Approve
+              </Button>
+              <Button
+                type="button"
+                className="dg-btn dg-btn-ghost"
+                disabled={running}
+                onClick={() => ask(false)}
+                aria-label={`Decline ${title}`}
+              >
+                Decline
+              </Button>
+            </span>
+          ) : null
+        }
+      />
+    </>
+  );
+}
+
+/**
+ * What waits on a manager: each request to answer, the day first, then any
+ * changes not published. Short shifts have their own card. Nothing when
+ * nothing waits.
+ */
+export default function TeamNeedsYouCard({
+  requests,
+  draftTotal,
+  orgId,
+  currentEmpId,
+  shiftNameOf,
+  areaNameOf,
+  onResolve,
+}: {
+  requests: ShiftRequest[];
+  draftTotal: number;
+  orgId: string;
+  currentEmpId: string | null;
+  shiftNameOf: (request: ShiftRequest) => string;
+  areaNameOf: (focusAreaId: number | null) => string | null;
+  onResolve?: (id: string, approved: boolean) => Promise<boolean>;
+}) {
+  const unpublished = describeUnpublished(draftTotal);
+  const count = requests.length + (unpublished ? 1 : 0);
+  if (count === 0) return null;
+  const shown = requests.slice(0, SHOWN);
+  return (
+    <TeamCard title="Needs you" count={String(count)} testId="team-needs-you">
+      <RowList>
+        {shown.map((request) => (
+          <RequestRow
+            key={request.id}
+            request={request}
+            shiftName={shiftNameOf(request)}
+            areaName={areaNameOf(request.requesterFocusAreaId)}
+            orgId={orgId}
+            currentEmpId={currentEmpId}
+            onResolve={onResolve}
+          />
+        ))}
+        {unpublished ? (
+          <TileRow
+            lead={
+              <IconTile tone="gray">
+                <PencilLine size={17} strokeWidth={2} />
+              </IconTile>
+            }
+            title={unpublished}
+            meta="Staff see them once they're published"
+            end={<FootLink href="/schedule">Review and publish</FootLink>}
+          />
+        ) : null}
+      </RowList>
+      {requests.length > SHOWN ? (
+        <div style={{ padding: "8px 0 6px" }}>
+          <FootLink href="/schedule?requests=approval">{`See all ${requests.length} requests`}</FootLink>
+        </div>
+      ) : null}
+    </TeamCard>
+  );
+}

@@ -9,6 +9,7 @@ import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/note
 import type { IndicatorType } from "@/types";
 import { scheduleNoteMarksLabel } from "../dashboardScheduleNotes";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import { useFitLines } from "./useFitLines";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
@@ -17,6 +18,29 @@ import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 export const HOME_SIDE_CARD_WIDTH = 384;
 
 export type HomeViewMode = "week" | "2weeks" | "month";
+
+/** "338 of 344 staff scheduled · 6 short", the short count opening the Short card. */
+function TeamCounts({ team, lead = true }: { team: HomeTeamFigure; lead?: boolean }) {
+  return (
+    <span className="dg-tabular-nums">
+      {lead ? " · " : ""}
+      <a href={`#${TEAM_COVERAGE_ID}`} style={{ color: "inherit", textDecoration: "none" }}>
+        {team.caption}
+      </a>
+      {team.short ? (
+        <>
+          {" · "}
+          <a
+            href={`#${TEAM_SHORT_ID}`}
+            style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}
+          >
+            {team.short}
+          </a>
+        </>
+      ) : null}
+    </span>
+  );
+}
 
 /** Managers' way to the Schedule's Day view on today (item 64a). */
 function WorkingTodayLink() {
@@ -659,7 +683,7 @@ function HomeBand(props: HomeSideCardProps) {
                     Set up
                   </Link>
                 ) : (
-                  "Not set up"
+                  props.team.caption
                 )}
               </div>
             </div>
@@ -671,7 +695,7 @@ function HomeBand(props: HomeSideCardProps) {
         >
           {props.team ? `${props.periodLabel} · ` : ""}
           {props.caption}
-          {props.team ? ` · ${props.team.caption}` : ""}
+          {props.team?.value != null ? <TeamCounts team={props.team} /> : null}
         </div>
         {props.team ? <WorkingTodayLink /> : null}
         {props.isCurrentPeriod ? null : (
@@ -1003,6 +1027,8 @@ function HomeFloatingCard(props: HomeSideCardProps) {
                 >
                   Set up
                 </Link>
+              ) : props.team.value != null ? (
+                <TeamCounts team={props.team} lead={false} />
               ) : (
                 props.team.caption
               )}

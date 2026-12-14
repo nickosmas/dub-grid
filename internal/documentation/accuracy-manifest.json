@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c2fc830aa9c13c323cbbb770c4f4c5907b20591adaa7e5dacd5d837b477201ef"
+      "evidenceFingerprint": "sha256:a0a05360102fdaf9bcedeab5733cd5581cda649e50a44a78b780d8919913e6f9"
     },
     {
       "id": "dashboard",
@@ -683,13 +683,12 @@
             "apps/web/src/components/dashboard/DashboardView.tsx",
             "apps/web/src/components/dashboard/home/HomeSideCard.tsx",
             "apps/web/src/components/dashboard/home/homeCardModel.ts",
-            "apps/web/src/components/dashboard/SuperAdminDashboard.tsx",
-            "apps/web/src/components/dashboard/AdminDashboard.tsx",
+            "apps/web/src/components/dashboard/team/TeamHoursCard.tsx",
+            "apps/web/src/components/dashboard/team/TeamSections.tsx",
             "apps/web/src/components/dashboard/UserDashboard.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx",
-            "apps/web/src/components/dashboard/OpenShiftsCard.tsx",
-            "apps/web/src/components/dashboard/ActivityFeed.tsx",
-            "apps/web/src/components/dashboard/ActionQueueCard.tsx",
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx",
+            "apps/web/src/components/dashboard/team/ShortShiftsCard.tsx",
+            "apps/web/src/components/dashboard/team/TeamNeedsYouCard.tsx",
             "apps/web/src/app/(app)/dashboard/DashboardPageContent.tsx",
             "apps/web/src/components/Header.tsx",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.tsx",
@@ -700,9 +699,9 @@
             "apps/mobile/src/features/schedule/components/WeekNavigatorHeader.tsx"
           ],
           "testFiles": [
-            "apps/web/src/components/dashboard/__tests__/AdminDashboard.test.tsx",
+            "apps/web/src/components/dashboard/__tests__/DashboardEmptyStates.test.tsx",
             "apps/web/src/components/dashboard/home/homeCardModel.test.ts",
-            "apps/web/src/components/dashboard/__tests__/SuperAdminDashboard.test.tsx",
+            "apps/web/src/components/dashboard/team/teamModel.test.ts",
             "apps/web/src/components/dashboard/__tests__/UserDashboard.test.tsx",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.test.tsx",
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
@@ -712,7 +711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d8d40e99407237a5af0a0fc39253a1688e08326bf0c6766c6e08c50993250420"
+      "evidenceFingerprint": "sha256:91c3dde281976163dcdf9e5d9651056a0eaa0500453e66fec75d73f9fdb1a8b8"
     },
     {
       "id": "roster",
@@ -1027,7 +1026,7 @@
             "apps/web/src/components/CoveragePanel.tsx",
             "apps/web/src/components/Toolbar.tsx",
             "apps/web/src/components/ScheduleGrid.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx",
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx",
             "apps/web/src/components/settings/ScheduleRules.tsx"
           ],
           "testFiles": [
@@ -1039,7 +1038,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f1a68ea7e907f8c83a31e372fcb4a52051892148de94a2a383994bd022ea7415"
+      "evidenceFingerprint": "sha256:a10b0c8f4b25ac411e844da39c1ac83487f92d4361505a4e819bdf4612c82bf6"
     },
     {
       "id": "terminology",
@@ -1077,7 +1076,7 @@
             "apps/web/src/lib/db/mappers.ts",
             "apps/web/src/components/settings/DepartmentsSettings.tsx",
             "apps/web/src/components/settings/Jobs.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx"
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1089,7 +1088,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fc34f6d3148afd2306757ba0b07caa4975bfcbd62ec3f982ae26d9657db7d5aa"
+      "evidenceFingerprint": "sha256:43b2609a181d857001fa258fac77811f6a6b73711eb2cf64d6d670b4ebe02fcd"
     },
     {
       "id": "roles",
