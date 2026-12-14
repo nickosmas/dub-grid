@@ -1,9 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
 import { Text } from "./Text";
 import { NumericBadge } from "./NumericBadge";
 import { Pressable } from "./Pressable";
-import Animated, { useAnimatedStyle, withSpring, withTiming } from "react-native-reanimated";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import { useWashInk } from "../layout/WashInk";
@@ -44,6 +59,13 @@ const SIZE = {
 
 /** Inset of the thumb inside the track, on all four sides. */
 const TRACK_PADDING = 2;
+
+/**
+ * Critically damped, so the thumb glides in and stops without bouncing.
+ * `snappy` overshoots by a few points, which at the track's end pressed the
+ * thumb into the border before it settled back.
+ */
+const THUMB_SPRING = { damping: 40, stiffness: 400, mass: 1 } as const;
 
 /**
  * A pill track with a single sliding thumb, styled after a native
@@ -120,7 +142,10 @@ export function SegmentedControl<Value extends string>({
     });
   }, []);
 
-  const selectedLayout = layouts[value];
+  // The chosen segment moves the moment it is tapped; the screen's own
+  // update follows as a transition, so a heavy view switch can't hold the
+  // thumb still until it has rendered.
+  const [shown, setShown] = useOptimistic(value);
 
   // Stretched, every segment gets an equal share but never less than the
   // widest label needs, so no label is ever cut short (owner, 2026-12-01). The
@@ -150,20 +175,60 @@ export function SegmentedControl<Value extends string>({
   // only runs under reduce-motion, which is why it stayed latent.
   const reducedDuration = d(mobileMotion.duration.fast);
 
-  const thumbStyle = useAnimatedStyle(() => {
-    if (!selectedLayout) return { width: 0, opacity: 0 };
-    return {
-      width: selectedLayout.width,
-      opacity: 1,
-      transform: [
-        {
-          translateX: motionEnabled
-            ? withSpring(selectedLayout.x, mobileMotion.spring.snappy)
-            : withTiming(selectedLayout.x, { duration: reducedDuration }),
-        },
-      ],
-    };
-  }, [reducedDuration, motionEnabled, selectedLayout?.width, selectedLayout?.x]);
+  // Where the thumb rests with no offset, read from its own layout: segment
+  // positions are measured from the track's outer edge, and adding them to
+  // the thumb's resting inset counted the border and padding twice, so the
+  // thumb sat off centre and ran into the track's right edge.
+  const [thumbOrigin, setThumbOrigin] = useState<number | null>(null);
+  const thumbX = useSharedValue(0);
+  const thumbWidth = useSharedValue(0);
+  const thumbShown = useSharedValue(0);
+  const placedValue = useRef<string | null>(null);
+  const target = measuring ? undefined : layouts[shown];
+  const targetX = target && thumbOrigin != null ? target.x - thumbOrigin : null;
+  const targetWidth = target?.width ?? null;
+
+  // Only a new choice slides; a layout change (the first measurement, the
+  // track stretching, a text size change) puts the thumb straight in place.
+  useEffect(() => {
+    if (targetX == null || targetWidth == null) return;
+    const slide = placedValue.current !== null && placedValue.current !== shown;
+    placedValue.current = shown;
+    if (!slide) {
+      thumbX.value = targetX;
+      thumbWidth.value = targetWidth;
+    } else if (motionEnabled) {
+      thumbX.value = withSpring(targetX, THUMB_SPRING);
+      thumbWidth.value = withSpring(targetWidth, THUMB_SPRING);
+    } else {
+      thumbX.value = withTiming(targetX, { duration: reducedDuration });
+      thumbWidth.value = withTiming(targetWidth, { duration: reducedDuration });
+    }
+    thumbShown.value = 1;
+  }, [motionEnabled, reducedDuration, shown, targetWidth, targetX, thumbShown, thumbWidth, thumbX]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    width: thumbWidth.value,
+    opacity: thumbShown.value,
+    transform: [{ translateX: thumbX.value }],
+  }));
+
+  const choose = (next: Value) => {
+    if (next === shown) return;
+    hapticSelection();
+    startTransition(() => {
+      setShown(next);
+      onChange(next);
+    });
+  };
+
+  const idleColor = onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
+  const selectedColor =
+    track === "tint"
+      ? mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel
+      : track === "plain" || track === "pale"
+        ? mobileColors.textPrimary
+        : mobileColors.onBrandText;
 
   return (
     <Animated.View
@@ -185,6 +250,10 @@ export function SegmentedControl<Value extends string>({
           never flashes at zero width on first layout. */}
       <Animated.View
         pointerEvents="none"
+        onLayout={(event) => {
+          const { x } = event.nativeEvent.layout;
+          setThumbOrigin((current) => (current === x ? current : x));
+        }}
         style={[
           styles.thumb,
           track === "tint" && styles.thumbTint,
@@ -194,7 +263,8 @@ export function SegmentedControl<Value extends string>({
       />
 
       {options.map((option) => {
-        const selected = option.value === value;
+        const selected = option.value === shown;
+        const layout = layouts[option.value];
 
         return (
           <Pressable
@@ -207,40 +277,88 @@ export function SegmentedControl<Value extends string>({
             accessibilityValue={option.count ? { text: String(option.count) } : undefined}
             disabled={disabled}
             hitSlop={4}
-            onPress={() => {
-              if (option.value === value) return;
-              hapticSelection();
-              onChange(option.value);
-            }}
+            onPress={() => choose(option.value)}
             onLayout={(event) => handleSegmentLayout(option.value, event)}
-            style={[
+            style={({ pressed }) => [
               styles.segment,
               stretch && !measuring && styles.segmentStretch,
               stretch && !measuring && fit && { minWidth: fit.minWidth },
               // Stretched, a label is centred in an equal share, so the side
               // room only sets how narrow a share may go before the track grows.
               { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
+              pressed && !selected && styles.segmentPressed,
             ]}
           >
-            <Text
-              fit={fixedLabels ? "fixed" : "compact"}
-              style={[
-                mobileText[metrics.labelVariant],
-                mobilePillOverflow.interactiveText,
-                selected ? styles.labelSelected : styles.labelIdle,
-                track === "tint" && selected && styles.labelSelectedTint,
-                (track === "plain" || track === "pale") &&
-                  (selected ? styles.labelSelectedPlain : styles.labelIdlePlain),
-                onBlue && !selected && styles.labelIdleTint,
-              ]}
-            >
-              {option.label}
-            </Text>
+            <SegmentLabel
+              fixed={fixedLabels}
+              idleColor={idleColor}
+              label={option.label}
+              offset={layout && thumbOrigin != null ? layout.x - thumbOrigin : null}
+              selected={selected}
+              selectedColor={selectedColor}
+              thumbShown={thumbShown}
+              thumbWidth={thumbWidth}
+              thumbX={thumbX}
+              variant={metrics.labelVariant}
+              width={layout?.width ?? null}
+            />
             <NumericBadge count={option.count ?? 0} tone={selected ? "onAccent" : "neutral"} />
           </Pressable>
         );
       })}
     </Animated.View>
+  );
+}
+
+const AnimatedText = Animated.createAnimatedComponent(Text);
+
+/**
+ * A label whose ink follows the thumb: it turns as the thumb slides under it,
+ * so no label is ever drawn in the thumb's ink on the bare track, or in the
+ * track's ink on the thumb, while the thumb is still on its way.
+ */
+function SegmentLabel({
+  label,
+  fixed,
+  variant,
+  selected,
+  idleColor,
+  selectedColor,
+  offset,
+  width,
+  thumbX,
+  thumbWidth,
+  thumbShown,
+}: {
+  label: string;
+  fixed: boolean;
+  variant: "body" | "bodyStrong";
+  selected: boolean;
+  idleColor: string;
+  selectedColor: string;
+  offset: number | null;
+  width: number | null;
+  thumbX: SharedValue<number>;
+  thumbWidth: SharedValue<number>;
+  thumbShown: SharedValue<number>;
+}) {
+  const inkStyle = useAnimatedStyle(() => {
+    if (offset == null || !width || thumbShown.value === 0) {
+      return { color: selected ? selectedColor : idleColor };
+    }
+    const left = Math.max(thumbX.value, offset);
+    const right = Math.min(thumbX.value + thumbWidth.value, offset + width);
+    const cover = Math.min(1, Math.max(0, (right - left) / width));
+    return { color: interpolateColor(cover, [0, 1], [idleColor, selectedColor]) };
+  }, [idleColor, offset, selected, selectedColor, width]);
+
+  return (
+    <AnimatedText
+      fit={fixed ? "fixed" : "compact"}
+      style={[mobileText[variant], mobilePillOverflow.interactiveText, inkStyle]}
+    >
+      {label}
+    </AnimatedText>
   );
 }
 
@@ -268,12 +386,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbPlain: {
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
     },
-    labelSelectedPlain: {
-      color: mobileColors.textPrimary,
-    },
-    labelIdlePlain: {
-      color: mobileColors.textSecondary,
-    },
     trackPale: {
       backgroundColor: "rgba(255, 255, 255, 0.45)",
       borderColor: "rgba(255, 255, 255, 0.6)",
@@ -285,12 +397,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].thumb,
     },
-    labelIdleTint: {
-      color: mobileHomeGlass.text,
-    },
-    labelSelectedTint: {
-      color: mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel,
-    },
     trackStretch: {
       alignSelf: "stretch",
     },
@@ -298,6 +404,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // `flex: 1` shares it out instead of collapsing to zero.
     segmentStretch: {
       flex: 1,
+    },
+    // A tap the thumb hasn't reached yet dims its label, as iOS does.
+    segmentPressed: {
+      opacity: 0.55,
     },
     trackDisabled: {
       opacity: 0.4,
@@ -323,11 +433,5 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       justifyContent: "center",
       minWidth: 0,
       overflow: "hidden",
-    },
-    labelIdle: {
-      color: mobileColors.textSecondary,
-    },
-    labelSelected: {
-      color: mobileColors.onBrandText,
     },
   });
