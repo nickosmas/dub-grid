@@ -54,11 +54,18 @@ export type StoredLastOrg = {
    * slug saved before any lookup answered).
    */
   name: string | null;
+  /**
+   * Whether anyone has signed in to it on this phone. An invite link
+   * remembers its organization before that, and sign-in only welcomes back
+   * someone who has.
+   */
+  signedIn: boolean;
 };
 
 export async function saveLastOrg(org: {
   slug: string | null;
   name?: string | null;
+  signedIn?: boolean;
 }): Promise<void> {
   const normalized = org.slug?.trim().toLowerCase() ?? null;
   if (!normalized) {
@@ -69,6 +76,7 @@ export async function saveLastOrg(org: {
   await saveJsonValue<StoredLastOrg>(LAST_ORG_KEY, {
     slug: normalized,
     name: org.name?.trim() || null,
+    signedIn: org.signedIn ?? true,
   });
 }
 
@@ -79,7 +87,7 @@ export async function loadLastOrg(): Promise<StoredLastOrg | null> {
   // Installs that last wrote this key before names were cached hold a bare
   // slug string. Read it rather than discarding the remembered organization.
   if (!raw.startsWith("{")) {
-    return { slug: raw, name: null };
+    return { slug: raw, name: null, signedIn: true };
   }
 
   try {
@@ -88,7 +96,7 @@ export async function loadLastOrg(): Promise<StoredLastOrg | null> {
       await removeStoredValue(LAST_ORG_KEY);
       return null;
     }
-    return { slug: parsed.slug, name: parsed.name ?? null };
+    return { slug: parsed.slug, name: parsed.name ?? null, signedIn: parsed.signedIn ?? true };
   } catch {
     await removeStoredValue(LAST_ORG_KEY);
     return null;

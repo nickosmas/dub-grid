@@ -13,7 +13,7 @@ export async function rememberInvite(token: string): Promise<void> {
   try {
     const invite = await lookupInvitation(token);
     if (invite.orgSlug) {
-      await saveLastOrg({ slug: invite.orgSlug, name: invite.orgName });
+      await saveLastOrg({ slug: invite.orgSlug, name: invite.orgName, signedIn: false });
     }
     await rememberInvitedFirstName(invite.firstName);
   } catch {

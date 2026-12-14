@@ -16,6 +16,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AuthField } from "../components/AuthField";
+import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { AuthActions, AuthShell } from "../components/AuthShell";
@@ -41,7 +42,6 @@ import { queryClient } from "../../../shared/lib/query-client";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { rememberSignInPassword } from "../../../shared/lib/biometric-step-up";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { getMobileEnvConfig } from "../../../shared/lib/env";
 import { loadLastOrg, saveLastOrg } from "../../../shared/lib/session";
 import { markHasSeenOnboarding } from "../hooks/useHasSeenOnboarding";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
@@ -72,19 +72,6 @@ function isValidEmail(value: string): boolean {
   return EMAIL_REGEX.test(value.trim());
 }
 
-function getOrgSuffixLabel(apiBaseUrl: string) {
-  try {
-    const hostname = new URL(apiBaseUrl).hostname.replace(/^www\./, "");
-    if (hostname && hostname !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
-      return `.${hostname}`;
-    }
-  } catch {
-    // Fall back to a generic suffix below.
-  }
-
-  return ".dubgrid.com";
-}
-
 export default function LoginScreen() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -109,8 +96,12 @@ export default function LoginScreen() {
   // which is the one window where we don't yet know what to call it.
   const [isResolvingOrgName, setIsResolvingOrgName] = useState(false);
   const [stage, setStage] = useState<Stage>("organization");
+  // The organization is remembered only once a sign-in succeeds, so arriving
+  // with one means this phone has signed in before: the one case that says
+  // Welcome back. Someone who just typed it is signing in to it.
+  const [openedFromRememberedOrg, setOpenedFromRememberedOrg] = useState(false);
   // Until the remembered organization is read from the device, the stage stays
-  // blank: showing the subdomain form first flashed it on every return visit.
+  // blank: showing the organization step first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
   const rememberedOrgLookupRef = useRef(0);
   const [slowRememberedOrg, setSlowRememberedOrg] = useState(false);
@@ -128,8 +119,6 @@ export default function LoginScreen() {
   const signInHandoffPending = useSignInHandoffPending();
   const releaseSignInHandoffRef = useRef<(() => void) | null>(null);
   const { pushToast } = useToast();
-  const { apiBaseUrl } = getMobileEnvConfig();
-  const orgSuffix = getOrgSuffixLabel(apiBaseUrl);
 
   useEffect(() => {
     if (!submitting && !orgLoading) {
@@ -170,12 +159,13 @@ export default function LoginScreen() {
       // organization remains available. The credential form shows at once and
       // Sign in works straight away, since the server checks the organization
       // on sign-in; the lookup only confirms its name. If it fails before a
-      // sign-in starts, the slug stays in the subdomain field for a retry.
+      // sign-in starts, the slug stays in the organization field for a retry.
       const lookupId = ++rememberedOrgLookupRef.current;
       const isCurrentLookup = () => active && lookupId === rememberedOrgLookupRef.current;
       setOrgSlug(storedOrg.slug);
       setOrgName(storedOrg.name);
       setIsResolvingOrgName(!storedOrg.name);
+      setOpenedFromRememberedOrg(storedOrg.signedIn);
       setStage("credentials");
       setCheckingRememberedOrg(false);
       try {
@@ -183,7 +173,7 @@ export default function LoginScreen() {
         if (!isCurrentLookup()) return;
         setOrgName(result.organization.name);
         setOrgSlug(result.organization.slug);
-        await saveLastOrg(result.organization);
+        await saveLastOrg({ ...result.organization, signedIn: storedOrg.signedIn });
       } catch (organizationError) {
         if (!isCurrentLookup()) return;
         const nextError = getInlineErrorMessageOrToast(pushToast, {
@@ -329,9 +319,9 @@ export default function LoginScreen() {
 
     try {
       const result = await lookupOrganization(normalizedSlug);
-      await saveLastOrg(result.organization);
       setOrgSlug(result.organization.slug);
       setOrgName(result.organization.name);
+      setOpenedFromRememberedOrg(false);
       setStage("credentials");
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
@@ -349,7 +339,7 @@ export default function LoginScreen() {
     if (submitting || !orgSlug || !email || !password) return;
 
     // The sign-in answers for the organization now, so a late lookup result
-    // must not pull the screen back to the subdomain form under it.
+    // must not pull the screen back to the organization step under it.
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
     setSubmitting(true);
@@ -428,8 +418,8 @@ export default function LoginScreen() {
     }
   }
 
-  async function handleMfaVerify() {
-    if (submitting || !pendingMfaLogin || mfaCode.length !== 6) return;
+  async function handleMfaVerify(code: string) {
+    if (submitting || !pendingMfaLogin || code.length !== CODE_LENGTH) return;
 
     setSubmitting(true);
     setError(null);
@@ -439,7 +429,7 @@ export default function LoginScreen() {
         verifyMobileTotpFactor({
           session: pendingMfaLogin.session,
           factorId: pendingMfaLogin.mfa.factorId,
-          code: mfaCode,
+          code,
         }),
       );
 
@@ -467,6 +457,7 @@ export default function LoginScreen() {
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
     setStage("organization");
+    setOpenedFromRememberedOrg(false);
     setError(null);
     setPendingMfaLogin(null);
     setMfaCode("");
@@ -475,10 +466,10 @@ export default function LoginScreen() {
     setOrgName(null);
   }
 
-  // "Continue to" always names the organization in full. The subdomain form is
-  // a last resort for when no name is coming, and must never flash ahead of a
-  // name that is still on its way, so the line stays blank while we're still
-  // finding out. `styles.subtitle` reserves its height so nothing shifts.
+  // "Continue to" names the organization in full. Its domain is a last resort for
+  // when no name is coming, and must never flash ahead of a name that is still
+  // on its way, so the line stays blank while we're still finding out.
+  // `styles.subtitle` reserves its height so nothing shifts.
   const orgSubtitle = orgName ? (
     <>
       Continue to{" "}
@@ -489,13 +480,47 @@ export default function LoginScreen() {
     </>
   ) : isResolvingOrgName ? null : (
     <>
-      Signing in at{" "}
+      Continue to{" "}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitleStrong}>
         {orgSlug}
-        {orgSuffix}
       </Text>
       .
     </>
+  );
+
+  // As the web reads it. Welcome back only for a phone that has signed in
+  // before; the subtitle then names the organization instead.
+  const credentialsTitle = openedFromRememberedOrg
+    ? "Welcome back!"
+    : orgName
+      ? `Sign in to ${orgName}`
+      : "Sign in";
+
+  // The web's sign-in line, linking the same pages. Shown on both steps, as
+  // the web shows it on both of its pages: a remembered phone signs in from
+  // the credentials step without passing the organization step.
+  const termsLine = (
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.termsText}>
+      By continuing, you agree to DubGrid&apos;s{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().terms, mobileColors)}
+      >
+        Terms of Service
+      </Text>{" "}
+      and{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
+      >
+        Privacy Policy
+      </Text>
+      .
+    </Text>
   );
 
   // `__DEV__` is a Metro/RN global that isn't defined outside the app
@@ -551,12 +576,17 @@ export default function LoginScreen() {
             <AuthField
               accessibilityLabel="Organization"
               autoCapitalize="none"
+              // Not a credential: without this iOS offers saved passwords here.
+              autoComplete="off"
               autoCorrect={false}
+              // The stage mounts only once the privacy choice is settled (see the
+              // remembered-organization effect), so the keyboard never rises
+              // under the consent sheet.
+              autoFocus
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
               placeholder="yourorg"
               returnKeyType="go"
-              suffix={orgSuffix}
               value={orgSlug}
               onChangeText={(value) => {
                 setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
@@ -568,15 +598,16 @@ export default function LoginScreen() {
             {error ? <InlineError message={error} /> : null}
             {showOrgHelp ? (
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperText}>
-                Your organization&apos;s domain is the address you use for DubGrid, such as{" "}
+                Your domain is the first part of the web address your organization uses for DubGrid.
+                If you sign in on the web at{" "}
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg{orgSuffix}
+                  yourorg.dubgrid.com
                 </Text>
-                . Enter the first part,{" "}
+                , enter{" "}
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
                   yourorg
                 </Text>
-                .
+                . Your manager can tell you yours.
               </Text>
             ) : null}
           </View>
@@ -598,11 +629,6 @@ export default function LoginScreen() {
                 onPress={() => setShowOrgHelp((current) => !current)}
                 tone="link"
               />
-              <Button
-                label="Privacy policy"
-                onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
-                tone="link"
-              />
             </AuthActions>
             {orgLoading ? (
               <Text
@@ -615,23 +641,26 @@ export default function LoginScreen() {
                   : "Checking your organization"}
               </Text>
             ) : null}
+            {termsLine}
           </View>
         </View>
       ) : stage === "credentials" ? (
         <View style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Welcome back!
+              {credentialsTitle}
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {orgSubtitle}
+              {openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
             </Text>
           </View>
 
           <View style={styles.fields}>
             <AuthField
               accessibilityLabel="Email"
-              autoComplete="email"
+              // The account name a saved password is filed under (iOS
+              // `username`, Android's username hint), so both offer it.
+              autoComplete="username"
               autoFocus
               autoCapitalize="none"
               autoCorrect={false}
@@ -710,6 +739,7 @@ export default function LoginScreen() {
                 Signing in is taking longer than usual. We’re still working in the background.
               </Text>
             ) : null}
+            {termsLine}
           </View>
         </View>
       ) : (
@@ -724,24 +754,20 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.fields}>
-            <AuthField
+            <CodeBoxes
               accessibilityLabel="Verification code"
-              autoComplete="one-time-code"
+              autoFocus
               hasError={Boolean(error)}
               inputAccessoryViewID={inputAccessoryViewID}
-              inputMode="numeric"
-              keyboardType="number-pad"
-              maxLength={6}
-              placeholder="000000"
               ref={mfaInputRef}
-              returnKeyType="done"
               value={mfaCode}
-              variant="code"
-              onChangeText={(value) => {
-                setMfaCode(value.replace(/\D/g, "").slice(0, 6));
+              onChangeCode={(code) => {
+                if (submitting) return;
+                setMfaCode(code);
                 setError(null);
+                // Verifies on the sixth digit, typed, pasted or autofilled.
+                if (code.length === CODE_LENGTH) void handleMfaVerify(code);
               }}
-              onSubmitEditing={() => handleMfaVerify()}
             />
 
             {error ? <InlineError message={error} /> : null}
@@ -750,12 +776,12 @@ export default function LoginScreen() {
           <View style={styles.actions}>
             <AuthActions
               primaryAction={
-                <Button
-                  disabled={submitting || mfaCode.length !== 6}
-                  label="Verify and sign in"
-                  loading={submitting}
-                  onPress={() => handleMfaVerify()}
-                />
+                // A whole code at rest means a connection failure kept it (a
+                // wrong one clears), and with no sixth digit left to type this
+                // sends it again.
+                mfaCode.length === CODE_LENGTH && !submitting ? (
+                  <Button label="Try again" onPress={() => handleMfaVerify(mfaCode)} />
+                ) : undefined
               }
             >
               <Button
@@ -776,6 +802,14 @@ export default function LoginScreen() {
                 style={styles.progressText}
               >
                 Verification is taking longer than usual. We’re still working in the background.
+              </Text>
+            ) : submitting ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={styles.progressText}
+              >
+                Checking your code
               </Text>
             ) : null}
           </View>
@@ -831,6 +865,15 @@ const createStyles = (mobileColors: MobileColors) =>
     helperStrong: {
       ...mobileTextWeighted("meta", "bold"),
       color: mobileColors.textPrimary,
+    },
+    termsText: {
+      ...mobileText.caption,
+      color: mobileColors.textMuted,
+      textAlign: "center",
+    },
+    termsLink: {
+      ...mobileTextWeighted("caption", "semibold"),
+      color: mobileColors.brand,
     },
     progressText: {
       ...mobileText.body,
