@@ -9,6 +9,7 @@ vi.mock("../../../shared/components/BottomSheetModal", async () => {
   const React = await import("react");
   return {
     useIsInsideSheet: () => true,
+    useIsMeasuringSheet: () => false,
     BottomSheetModal: ({
       children,
       footer,

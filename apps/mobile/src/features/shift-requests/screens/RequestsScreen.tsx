@@ -89,7 +89,6 @@ import {
 } from "../../../shared/hooks/useOptimisticMutation";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
-  mobileBorderColorFromText,
   mobileDarkenTone,
   mobileRadii,
   mobileSpacing,
@@ -2234,8 +2233,6 @@ function JobPill({
   const accessibilityLabel = chip.eyebrowLabel
     ? `${chip.eyebrowLabel} ${chip.label}${isMentored ? " mentored assignment" : ""}`
     : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
-  const pillBorderColor =
-    chip.kind === "general" ? mobileBorderColorFromText(chip.textColor) : chip.borderColor;
 
   return (
     <View
@@ -2243,10 +2240,7 @@ function JobPill({
       style={[
         styles.jobPill,
         compact && styles.jobPillCompact,
-        {
-          backgroundColor: chip.backgroundColor,
-          borderColor: pillBorderColor,
-        },
+        { backgroundColor: chip.backgroundColor },
       ]}
     >
       {chip.eyebrowLabel ? (
@@ -2256,12 +2250,7 @@ function JobPill({
           </Text>
           <Text fit="compact" style={[styles.jobPillValueText, { color: chip.textColor }]}>
             {chip.label}
-            {isMentored ? (
-              <Text style={[styles.jobPillMentoredText, { color: chip.textColor }]}>
-                {" "}
-                (Mentored)
-              </Text>
-            ) : null}
+            {isMentored ? <Text style={{ color: chip.textColor }}> (Mentored)</Text> : null}
           </Text>
         </View>
       ) : (
