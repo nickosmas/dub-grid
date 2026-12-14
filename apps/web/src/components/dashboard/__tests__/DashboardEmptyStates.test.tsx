@@ -1,183 +1,158 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import ActivityFeed from "@/components/dashboard/ActivityFeed";
-import CoverageBySectionCard from "@/components/dashboard/CoverageBySectionCard";
-import OpenShiftsCard from "@/components/dashboard/OpenShiftsCard";
-import StaffHoursCard from "@/components/dashboard/StaffHoursCard";
-import type { Employee, FocusArea } from "@/types";
+import CoverageByAreaCard from "@/components/dashboard/team/CoverageByAreaCard";
+import ShortShiftsCard from "@/components/dashboard/team/ShortShiftsCard";
+import TeamHoursCard from "@/components/dashboard/team/TeamHoursCard";
+import type { OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
 
-const employees: Employee[] = [
-  {
-    id: "emp-1",
-    firstName: "Alex",
-    lastName: "Rivera",
-    employmentType: "full_time",
-    status: "active",
-    statusChangedAt: null,
-    statusNote: "",
-    certificationId: null,
-    roleIds: [],
-    seniority: 1,
-    focusAreaIds: [1],
-    phone: "",
-    email: "",
-    contactNotes: "",
-    userId: null,
-    departmentIds: [],
-    deptAdminIds: [],
-    version: 1,
-  },
-];
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
-const focusAreas: FocusArea[] = [
-  {
-    id: 1,
-    orgId: "org-1",
-    departmentId: null,
-    name: "Front Desk",
-    sortOrder: 0,
-  },
-];
+const dateKeys = Array.from({ length: 14 }, (_, i) => `2026-05-${String(10 + i).padStart(2, "0")}`);
 
-describe("dashboard empty states", () => {
-  it("renders the activity empty state copy", () => {
-    const { container } = render(<ActivityFeed items={[]} />);
+const frontDesk: SectionCoverage = {
+  daily: [
+    {
+      dateKey: "2026-05-11",
+      dayLabel: "Mon",
+      filledCount: 1,
+      requiredCount: 2,
+      staffCount: 1,
+      status: "amber",
+    },
+    {
+      dateKey: "2026-05-12",
+      dayLabel: "Tue",
+      filledCount: 2,
+      requiredCount: 2,
+      staffCount: 2,
+      status: "green",
+    },
+  ],
+  filledTotal: 3,
+  focusAreaId: 1,
+  focusAreaName: "Front Desk",
+  pct: 75,
+  requiredTotal: 4,
+};
 
-    expect(screen.getByText("No recent activity")).toBeInTheDocument();
-    expect(container.querySelector("svg")).toBeNull();
-  });
+const shortShift: OpenShift = {
+  id: "gap-1",
+  assignmentLabel: "Day shift",
+  date: new Date(2026, 4, 11, 12),
+  dayOfMonth: 11,
+  dayOfWeek: "MON",
+  eligibleAssignmentDefinitionIds: [101],
+  focusAreaId: 1,
+  focusAreaName: "Front Desk",
+  needed: 1,
+  preferredOpenAssignmentDefinitionId: 101,
+  requirementAssignmentDefinitionId: 101,
+  ruleLabel: "Day shift",
+  timeRange: "7:00 AM - 3:00 PM",
+  urgency: "high",
+  scheduled: 1,
+  required: 2,
+};
 
-  it("renders the staff hours empty state message", () => {
+const coverage = {
+  title: "Coverage by focus area",
+  dateKeys,
+  todayKey: "2026-05-10",
+  canManageCoverage: true,
+};
+
+describe("team cards on the Home", () => {
+  it("offers to set coverage up when nothing is required", () => {
     render(
-      <StaffHoursCard
-        employeeHours={[]}
-        employees={employees}
-        focusAreas={focusAreas}
-        canNavigateToDetailsPage
-        emptyMessage="No overtime alerts this period"
-      />,
-    );
-
-    expect(screen.getByText("No overtime alerts this period")).toBeInTheDocument();
-  });
-
-  it("renders the open shifts empty state message", () => {
-    render(<OpenShiftsCard openShifts={[]} />);
-
-    expect(screen.getByText("No open shifts this week")).toBeInTheDocument();
-  });
-
-  it("renders open shift counts with the selected period label", () => {
-    render(
-      <OpenShiftsCard
-        periodLabel="these 2 weeks"
-        openShifts={[
-          {
-            id: "gap-1",
-            assignmentLabel: "Day shift",
-            date: new Date("2026-05-11T12:00:00.000Z"),
-            dayOfMonth: 11,
-            dayOfWeek: "MON",
-            eligibleAssignmentDefinitionIds: [101],
-            focusAreaId: 1,
-            focusAreaName: "Front Desk",
-            needed: 2,
-            preferredOpenAssignmentDefinitionId: 101,
-            requirementAssignmentDefinitionId: 101,
-            ruleLabel: "Day shift",
-            timeRange: "7am-3pm",
-            urgency: "high",
-          },
-        ]}
-      />,
-    );
-
-    expect(screen.getByText("2 unfilled these 2 weeks")).toBeInTheDocument();
-  });
-
-  it("renders the open shifts unpublished state message", () => {
-    render(<OpenShiftsCard openShifts={[]} publishedWindowState="unpublished" />);
-
-    expect(screen.getAllByText("Not published yet").length).toBeGreaterThan(0);
-    expect(
-      screen.getByText("Open shifts will appear after this period is published."),
-    ).toBeInTheDocument();
-  });
-
-  it("renders the coverage empty state inside the shared dashed box", () => {
-    render(
-      <CoverageBySectionCard
+      <CoverageByAreaCard
+        {...coverage}
         sections={[]}
-        focusAreaLabel="Wings"
-        isMobile={false}
         hasRequirements={false}
+        publishedWindowState="published"
       />,
     );
-
-    expect(
-      screen.getByText(
-        "Set up coverage requirements in Settings to track how well each wing is staffed.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Coverage isn't set up")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set up coverage" })).toHaveAttribute(
+      "href",
+      "/settings?section=schedule-coverage",
+    );
   });
 
-  it("renders the coverage unpublished state message", () => {
+  it("waits for a publish before measuring coverage", () => {
     render(
-      <CoverageBySectionCard
-        sections={[]}
-        focusAreaLabel="Wings"
-        isMobile={false}
+      <CoverageByAreaCard
+        {...coverage}
+        sections={[frontDesk]}
         hasRequirements
         publishedWindowState="unpublished"
       />,
     );
-
-    expect(screen.getAllByText("Not published yet").length).toBeGreaterThan(0);
-    expect(
-      screen.getByText("Coverage details will appear after this period is published."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Not published yet")).toBeInTheDocument();
   });
 
-  it("renders coverage heatmap cells as filled over required", () => {
+  it("shows each day as staff scheduled out of staff needed, with the area's total", () => {
     render(
-      <CoverageBySectionCard
-        sections={[
-          {
-            daily: [
-              {
-                dateKey: "2026-05-11",
-                dayLabel: "Mon",
-                filledCount: 1,
-                requiredCount: 2,
-                staffCount: 1,
-                status: "amber",
-              },
-              {
-                dateKey: "2026-05-12",
-                dayLabel: "Tue",
-                filledCount: 0,
-                requiredCount: 0,
-                staffCount: 0,
-                status: "none",
-              },
-            ],
-            filledTotal: 1,
-            focusAreaId: 1,
-            focusAreaName: "Front Desk",
-            pct: 50,
-            requiredTotal: 2,
-          },
-        ]}
-        focusAreaLabel="Wings"
-        isMobile={false}
+      <CoverageByAreaCard
+        {...coverage}
+        sections={[frontDesk]}
         hasRequirements
+        publishedWindowState="published"
       />,
     );
+    expect(screen.getByText("3 of 4 staff scheduled · 1 short")).toBeInTheDocument();
+    const monday = screen.getByRole("cell", { name: /Front Desk, Mon, May 11/ });
+    expect(monday).toHaveTextContent("1/2");
+    expect(monday).toHaveAttribute("href", "/schedule?view=day&date=2026-05-11");
+    expect(screen.getByText("3 of 4")).toBeInTheDocument();
+  });
 
-    expect(screen.getByLabelText("Front Desk Mon: 1 of 2 required slots filled")).toHaveTextContent(
-      "1/2",
+  it("lists short shifts with their counts, and says nothing without coverage", () => {
+    const props = {
+      title: "Short these 2 weeks",
+      openShifts: [shortShift],
+      dateKeys,
+      todayKey: "2026-05-10",
+      publishedWindowState: "published" as const,
+      coverageLinkLabel: "Coverage by focus area",
+    };
+    const { unmount } = render(<ShortShiftsCard {...props} hasRequirements />);
+    expect(screen.getByText("Day shift")).toBeInTheDocument();
+    expect(screen.getByText("1 short")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 scheduled")).toBeInTheDocument();
+    unmount();
+
+    const { container } = render(<ShortShiftsCard {...props} hasRequirements={false} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("marks a week past 40 hours", () => {
+    render(
+      <TeamHoursCard
+        title="Hours these 2 weeks"
+        weekStarts={["2026-05-10", "2026-05-17"]}
+        nameOf={() => "Alex Rivera"}
+        rows={[
+          {
+            empId: "emp-1",
+            total: 74,
+            pastLimit: true,
+            weeks: [
+              { weekStart: "2026-05-10", hours: 48, days: 6, pastLimit: true },
+              { weekStart: "2026-05-17", hours: 26, days: 3, pastLimit: false },
+            ],
+          },
+        ]}
+      />,
     );
-    expect(screen.getByLabelText("Front Desk Tue: no coverage requirement")).toHaveTextContent("-");
+    expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
+    expect(screen.getByText("48h · 6 days")).toBeInTheDocument();
+    expect(screen.getByText(/1 past 40 hours or 5 days in a week/)).toBeInTheDocument();
   });
 });

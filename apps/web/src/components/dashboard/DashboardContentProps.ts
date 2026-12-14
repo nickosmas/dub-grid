@@ -23,7 +23,6 @@ import type {
   OpenShift,
   OTAlert,
   EmployeeHours,
-  ActivityItem,
 } from "@/lib/dashboard-stats";
 import type { ViewMode } from "./DashboardView";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
@@ -102,7 +101,6 @@ export interface DashboardContentProps {
   /** Each job's place by qualification seniority, most senior first. */
   jobRankById?: ReadonlyMap<number, number>;
   prevHours: EmployeeHours[];
-  activityItems: ActivityItem[];
   publishedWindowState: PublishedWindowState;
   overtimeThreshold: number;
 
@@ -131,7 +129,4 @@ export interface DashboardContentProps {
   // Responsive
   isMobile: boolean;
   isTablet: boolean;
-
-  // Panel controls
-  onExpandPanel: (panel: string) => void;
 }
