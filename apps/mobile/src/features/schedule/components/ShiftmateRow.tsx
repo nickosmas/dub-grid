@@ -4,7 +4,7 @@ import type { MobileScheduleEntry, MobileScheduleEntrySegment } from "@dubgrid/c
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { Text } from "../../../shared/components/Text";
 import { useMobileColors, useThemeMode } from "../../../shared/providers/ThemeModeProvider";
-import { mobileBorderColorFromText, type MobileColors } from "../../../shared/theme/tokens";
+import type { MobileColors } from "../../../shared/theme/tokens";
 import {
   getMobileScheduleEntryDisplayFocusAreaName,
   getMobileScheduleEntrySegmentFocusAreaName,
@@ -104,8 +104,6 @@ export function DetailJobPill({
     : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
   const shouldRenderEyebrowInsidePill = eyebrowDisplay === "inside" && chip.eyebrowLabel;
   const shouldRenderSingleLinePill = !chip.eyebrowLabel || eyebrowDisplay === "outside";
-  const chipBorderColor =
-    chip.kind === "general" ? mobileBorderColorFromText(chip.textColor) : chip.borderColor;
 
   return (
     <View
@@ -113,10 +111,7 @@ export function DetailJobPill({
       style={[
         styles.detailJobChip,
         prominent && styles.detailHeaderNameChip,
-        {
-          backgroundColor: chip.backgroundColor,
-          borderColor: chipBorderColor,
-        },
+        { backgroundColor: chip.backgroundColor },
       ]}
     >
       {shouldRenderSingleLinePill ? (
@@ -153,12 +148,7 @@ export function DetailJobPill({
           ) : null}
           <Text fit="compact" style={[styles.detailJobChipValueText, { color: chip.textColor }]}>
             {chip.label}
-            {isMentored ? (
-              <Text style={[styles.detailJobChipMentoredText, { color: chip.textColor }]}>
-                {" "}
-                (Mentored)
-              </Text>
-            ) : null}
+            {isMentored ? <Text style={{ color: chip.textColor }}> (Mentored)</Text> : null}
           </Text>
         </View>
       )}
