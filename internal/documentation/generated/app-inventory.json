@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:8c359c803ba64e2ec4d71f378a29f34974a975a8b47e2ccfa87b6d41b47fc201",
+  "sourceDigest": "sha256:32a2c656fb32be25636d658fd319572ad57aba5f750eba733b2e803e8b536078",
   "webRoutes": [
     {
       "id": "web:/",
@@ -2932,6 +2932,18 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/invitations/register/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/mobile/v1/auth/domain-reminder",
+      "method": "POST",
+      "path": "/api/mobile/v1/auth/domain-reminder",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/auth/domain-reminder/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/auth-domain-reminder.ts"
       }
     },
     {

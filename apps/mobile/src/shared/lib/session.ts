@@ -1,6 +1,7 @@
 import { getStoredValue, removeStoredValue, setStoredValue } from "./local-storage";
 
 const LAST_ORG_KEY = "dubgrid-mobile-last-org";
+const REMEMBERED_ORGS_KEY = "dubgrid-mobile-remembered-orgs";
 const PUSH_DEVICE_KEY = "dubgrid-mobile-push-device";
 const PUSH_REGISTRATION_KEY = "dubgrid-mobile-push-registration";
 const PUSH_OPTED_OUT_KEY = "dubgrid-mobile-push-opted-out";
@@ -73,11 +74,61 @@ export async function saveLastOrg(org: {
     return;
   }
 
-  await saveJsonValue<StoredLastOrg>(LAST_ORG_KEY, {
-    slug: normalized,
-    name: org.name?.trim() || null,
-    signedIn: org.signedIn ?? true,
-  });
+  const signedIn = org.signedIn ?? true;
+  const name = org.name?.trim() || null;
+  await saveJsonValue<StoredLastOrg>(LAST_ORG_KEY, { slug: normalized, name, signedIn });
+  if (signedIn) {
+    const remembered = await loadRememberedOrgs();
+    await saveJsonValue<RememberedOrg[]>(
+      REMEMBERED_ORGS_KEY,
+      [
+        {
+          slug: normalized,
+          name:
+            (name ?? remembered.find((o) => o.slug === normalized)?.name ?? null)?.slice(0, 120) ??
+            null,
+        },
+        ...remembered.filter((o) => o.slug !== normalized),
+      ].slice(0, REMEMBERED_ORGS_LIMIT),
+    );
+  }
+}
+
+/** The organizations signed in to on this phone, newest first. */
+export type RememberedOrg = { slug: string; name: string | null };
+
+export const REMEMBERED_ORGS_LIMIT = 10;
+
+const SLUG_PATTERN = /^[a-z0-9-]{1,63}$/;
+
+export async function loadRememberedOrgs(): Promise<RememberedOrg[]> {
+  const stored = await loadJsonValue<unknown>(REMEMBERED_ORGS_KEY);
+  if (Array.isArray(stored)) {
+    const seen = new Set<string>();
+    const result: RememberedOrg[] = [];
+    for (const item of stored) {
+      const slug = (item as { slug?: unknown })?.slug;
+      const name = (item as { name?: unknown })?.name;
+      if (typeof slug !== "string" || !SLUG_PATTERN.test(slug) || seen.has(slug)) continue;
+      seen.add(slug);
+      result.push({ slug, name: typeof name === "string" && name.trim() ? name.trim() : null });
+      if (result.length === REMEMBERED_ORGS_LIMIT) break;
+    }
+    return result;
+  }
+  // Phones from before the list remember one organization; it starts the list.
+  const last = await loadLastOrg().catch(() => null);
+  return last?.signedIn ? [{ slug: last.slug, name: last.name }] : [];
+}
+
+/** Drops an organization from the list, and from the one sign-in opens on. */
+export async function forgetRememberedOrg(slug: string): Promise<RememberedOrg[]> {
+  const remaining = (await loadRememberedOrgs()).filter((o) => o.slug !== slug);
+  await saveJsonValue<RememberedOrg[]>(REMEMBERED_ORGS_KEY, remaining);
+  if ((await loadLastOrg().catch(() => null))?.slug === slug) {
+    await removeStoredValue(LAST_ORG_KEY);
+  }
+  return remaining;
 }
 
 export async function loadLastOrg(): Promise<StoredLastOrg | null> {

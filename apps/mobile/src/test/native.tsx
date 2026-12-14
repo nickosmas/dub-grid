@@ -338,7 +338,7 @@ export function createReactNativeModule(
   // forwardRef so `Animated.createAnimatedComponent(Pressable)` can hand it a
   // ref without React warning about a function component receiving one.
   const Pressable = React.forwardRef<HTMLButtonElement, Record<string, any>>(function Pressable(
-    { children, onPress, onPressIn, onPressOut, disabled, ...props },
+    { children, onPress, onPressIn, onPressOut, onLongPress, disabled, ...props },
     ref,
   ) {
     return React.createElement(
@@ -352,6 +352,8 @@ export function createReactNativeModule(
         // animation and its haptic both fire on press-in, not on press.
         onMouseDown: disabled ? undefined : (onPressIn as (() => void) | undefined),
         onMouseUp: disabled ? undefined : (onPressOut as (() => void) | undefined),
+        // A touch and hold is the DOM's context menu, so tests fire `contextMenu`.
+        onContextMenu: disabled ? undefined : (onLongPress as (() => void) | undefined),
         ...pickDomProps(props),
       },
       // React Native also takes a function of the press state.
