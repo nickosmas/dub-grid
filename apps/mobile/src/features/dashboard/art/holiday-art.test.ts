@@ -122,6 +122,18 @@ describe("Home's holiday drawings", () => {
     }
   });
 
+  it("keeps butterflies out of the night", () => {
+    // A butterfly's wings: the one shape no other drawing shares.
+    const BUTTERFLY = "M0 0C-6-12-20-14-18-2";
+    expect(homeHolidayArt("spring", false, 1)).toContain(BUTTERFLY);
+    for (const [art] of HOME_ARTS) {
+      for (const pick of [0, 1]) {
+        expect(homeHolidayArt(art, true, pick) ?? "", art).not.toContain(BUTTERFLY);
+      }
+    }
+    for (const [id] of DAYS) expect(calmHolidayArt(id, true) ?? "", id).not.toContain(BUTTERFLY);
+  });
+
   it.each(
     HOME_ARTS.flatMap(([art, look]) =>
       [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),

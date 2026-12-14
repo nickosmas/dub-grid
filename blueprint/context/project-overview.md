@@ -612,7 +612,10 @@ one it names.
   grass stays green from spring to fall at every hour of daylight; sand only
   at a beach, the dunes or a desert meant to be one; things live, bloom and
   fly in their own season and hour, the holiday touches too, and no snow
-  falls on a warm place (`nature.test.ts`). Each time Home opens it
+  falls on a warm place (`nature.test.ts`). The moon shows its real phase
+  for the day, lit on the right as it waxes and none within a day of new;
+  Santa's sleigh crosses only a nearly full moon, and any other Christmas Eve
+  night keeps the snowy cottage (`moon.test.ts`). Each time Home opens it
   deals the next place, never on a timer, and the words take a dark or light
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself
