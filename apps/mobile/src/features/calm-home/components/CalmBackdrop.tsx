@@ -71,7 +71,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
   const holidayArt =
     accent && !isPlain && typeof art.top !== "string"
-      ? calmHolidayArt(accent, time === "night")
+      ? calmHolidayArt(accent, time === "night", art.warm)
       : null;
   const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
