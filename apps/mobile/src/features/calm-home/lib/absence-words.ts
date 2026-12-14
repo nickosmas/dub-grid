@@ -666,16 +666,26 @@ export function absenceDetail({
   sentences: readonly string[];
   calledOff: boolean;
 }): string | null {
-  const said = sentences.map(normalizeAbsenceName);
+  const said = sentences.map((sentence) => ` ${normalizeAbsenceName(sentence)} `);
   const parts = names.map(({ name, dates }) => {
     const normal = normalizeAbsenceName(name);
-    const saysIt = normal !== "" && said.every((sentence) => sentence.includes(normal));
+    const saysIt = normal !== "" && said.every((sentence) => namesKind(sentence, normal));
     return [saysIt ? null : name, dates].filter(Boolean).join(" · ");
   });
   const line = [parts.filter(Boolean).join(", "), calledOff ? "Called off" : null]
     .filter(Boolean)
     .join(" · ");
   return line || null;
+}
+
+/**
+ * Whether a sentence says the absence by its name, as whole words. Every
+ * absence is time off, so "off" alone ("You had that week off") says only
+ * a day off: "Enjoy your day off!".
+ */
+function namesKind(sentence: string, normal: string): boolean {
+  if (normal === "off") return / days? off /.test(sentence);
+  return sentence.includes(` ${normal} `);
 }
 
 /** The quiet line for each sentence, so a name is left out only under a sentence that says it. */
