@@ -17,13 +17,18 @@ export type DrawnPicture = {
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
 
-/** The `deal`-th picture of a kind of day; `bare` leaves out what is going on, keeping the place. */
+/**
+ * The `deal`-th picture of a kind of day; `bare` leaves out what is going on,
+ * keeping the place. `moonAge` (days since new, from `moonAge`) sets the
+ * night's moon; full when left out.
+ */
 export function picture(
   kind: PictureKind,
   season: PictureSeason,
   time: PictureTime,
   deal: number,
   bare?: boolean,
+  moonAge?: number,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */

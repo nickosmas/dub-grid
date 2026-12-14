@@ -1,5 +1,6 @@
 // The calm Home's pictures, drawn as SVG markup. Authored on the "Calmer absences on the
 // phone" design canvas and kept as the canvas has it, so the two stay one drawing.
+import { FULL, moonLit, moonPath, moonShows } from "./moon";
 // ---- colour and drawing helpers
 const mix = (a, b, t) =>
   "#" +
@@ -250,7 +251,9 @@ const stars = (x) => {
   ).join("");
 };
 const moon = (x, mx, my, s = 1) =>
-  at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun));
+  moonShows(x.moonAge)
+    ? at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P(moonPath(x.moonAge, 23), x.sun))
+    : "";
 const sunAt = (x, sx, sy, r = 32) =>
   x.night
     ? stars(x) + moon(x, sx, sy, r / 30)
@@ -1024,6 +1027,7 @@ let heavens = function (x, id) {
 // the sun or moon on the water, straight below it
 const glint = (x, y0, y1) => {
   if (x.wet === "rain" || x.wet === "snow" || x.frozen || x.sunHidden) return "";
+  if (x.night && !moonShows(x.moonAge)) return "";
   let s = "";
   for (let i = 0, y = y0; y < y1; i++, y += 15)
     s += E(
@@ -3184,25 +3188,20 @@ const deckOf = (x, id, y, col, o) => {
       E(-40 + i * 140 + r() * 40, y + r() * 30, 150 + r() * 40, 54 + r() * 14, `url(#${id}${i})`);
   return s;
 };
+// The moon in its phase for the day; near new there is none, and its glow
+// grows with how much of it is lit.
 const moonAt = (x, mx, my) => {
-  const k = x.seed % 3,
+  if (!moonShows(x.moonAge)) return "";
+  const lit = moonLit(x.moonAge),
     sky = x.sk[1];
   return (
-    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, 0.22) +
-    (k === 0
-      ? at(mx, my, 1, P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun))
-      : k === 1
-        ? O(mx, my, 23, x.sun) +
-          O(mx - 8, my - 6, 4, sky, 0.14) +
-          O(mx + 7, my + 5, 5.5, sky, 0.12) +
-          O(mx + 4, my - 11, 2.6, sky, 0.12)
-        : at(
-            mx,
-            my,
-            1,
-            P("M0-23A23 23 0 0 0 0 23A34 34 0 0 1 0-23Z", x.sun) +
-              P("M0-23A23 23 0 0 0 0 23Z", x.sun),
-          ))
+    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, f1(22 * (0.4 + 0.6 * lit)) / 100) +
+    at(mx, my, 1, P(moonPath(x.moonAge, 23), x.sun)) +
+    (lit > 0.9
+      ? O(mx - 8, my - 6, 4, sky, 0.14) +
+        O(mx + 7, my + 5, 5.5, sky, 0.12) +
+        O(mx + 4, my - 11, 2.6, sky, 0.12)
+      : "")
   );
 };
 // The cloud deck across a wet sky, low then high, by the hour.
@@ -4876,7 +4875,7 @@ hand = function (type, season, time) {
   return out;
 };
 let M = 0;
-picture = function (type, season, time, v, bare) {
+picture = function (type, season, time, v, bare, age = FULL) {
   const list = hand(type, season, time),
     i = v % list.length,
     o = list[i],
@@ -4889,7 +4888,7 @@ picture = function (type, season, time, v, bare) {
     id = "p" + ++M;
   if (o.win != null) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false),
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age }),
       bloom =
         type === "bereave" && (season === "fall" || season === "summer") ? "vase" : BLOOM[season];
     return {
@@ -4901,7 +4900,7 @@ picture = function (type, season, time, v, bare) {
   }
   if (o.room) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false);
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age });
     x.sk = SKY[time];
     const q = inside(x, type),
       rm = ROOMS[o.room];
@@ -4922,6 +4921,7 @@ picture = function (type, season, time, v, bare) {
     flipped = seed % 2 === 1 && o.t !== "fields",
     wet = weatherAt(o.t, weatherFor(type, season, u, v, seed)),
     x = world(season, time, seed, wet, flipped);
+  x.moonAge = age;
   atSea(x, q);
   x.hid = id;
   x.deck = q.h.includes("porch");
