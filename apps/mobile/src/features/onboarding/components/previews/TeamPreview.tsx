@@ -1,143 +1,175 @@
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { getAvatarTone } from "@dubgrid/design-tokens";
+import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { Text } from "../../../../shared/components/Text";
+import { getScreenGutter } from "../../../../shared/components/screen-layout";
 import { useIsDarkMode, useMobileColors } from "../../../../shared/providers/ThemeModeProvider";
+import { mobileSpace } from "../../../../shared/theme/tokens";
+import { MeHeroCard } from "../../../schedule/components/MyScheduleSections";
+import { ShiftmateRow } from "../../../schedule/components/ShiftmateRow";
+import { getScheduleEntryTimeRange } from "../../../schedule/lib/schedule";
+import { getHeroTiming } from "../../../schedule/lib/scheduleScreenHelpers";
+import { createStyles } from "../../../schedule/screens/shiftDetailScreenStyles";
+import { OnboardingPreviewStage } from "./OnboardingPreviewStage";
 import {
-  mobileAvatarText,
-  mobileElevation,
-  mobileRadii,
-  mobileSpace,
-  mobileText,
-  mobileTextWeighted,
-  type MobileColors,
-} from "../../../../shared/theme/tokens";
-import { getInitials } from "../../../schedule/components/MyScheduleSections";
-import {
-  addDaysToIsoDate,
-  formatCompactScheduleDate,
-  formatScheduleTimeRange,
-} from "../../../schedule/lib/schedule";
-import { getPreviewToday } from "./sample-data";
+  PREVIEW_EMPLOYEE_ID,
+  PREVIEW_SHIFTMATES,
+  PREVIEW_TIME,
+  buildPreviewHomeWeek,
+  buildPreviewScheduleEntry,
+  getPreviewToday,
+} from "./sample-data";
 
-const AVATAR_SIZE = 40;
 const AREA = "Sheltered Care";
+/** The list fades out from the second-to-last person down. */
+const FADED_ROWS = 2;
+/** Bands the faded rows are cut into; enough that the steps read as one fade. */
+const FADE_BANDS = 32;
+const NO_SHIFTMATES: MobileScheduleEntry[] = [];
 
-const TEAMMATES: ReadonlyArray<{
-  id: string;
-  name: string;
-  shift: string;
-  start: string;
-  end: string;
-}> = [
-  { id: "preview-chloe", name: "Chloe Park", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-eli", name: "Eli Hart", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-quinn", name: "Quinn Moss", shift: "Day Shift", start: "07:00", end: "15:30" },
-  { id: "preview-ana", name: "Ana Ruiz", shift: "Evening Shift", start: "15:30", end: "23:00" },
-];
+/** One job with a color of its own; a plain shift shows no pill. */
+const SUPERVISOR = {
+  jobName: "Supervisor",
+  jobColor: "#ECFEFF",
+  jobBorderColor: "#A5F3FC",
+  jobTextColor: "#0E7490",
+};
+
+/** Slide 1's "Working with" faces, now by name: the same team on both slides. */
+const TEAMMATES = PREVIEW_SHIFTMATES.map(([id, name], index) => ({
+  id,
+  name,
+  job: index === 0 ? SUPERVISOR : undefined,
+}));
+
+function withJob(entry: MobileScheduleEntry, job: typeof SUPERVISOR | undefined) {
+  if (!job) return entry;
+  return {
+    ...entry,
+    presentation: {
+      ...entry.presentation,
+      segments: entry.presentation.segments.map((segment) => ({ ...segment, ...job })),
+    },
+  };
+}
 
 /**
- * Who works with you on a day, in the app's card and row styles and its real
- * avatar tones: the team side of the app, which no other slide shows.
+ * The children fading out from top to bottom, whatever lies behind them.
+ * The tour's backdrop is a gradient, so a color laid over the rows would show
+ * its own edge; instead they are drawn as thin bands, each a little more
+ * transparent than the one above.
+ */
+function FadeOut({ children }: { children: ReactNode }) {
+  const [height, setHeight] = useState(0);
+  if (height === 0) {
+    return (
+      <View
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+        style={local.measuring}
+      >
+        {children}
+      </View>
+    );
+  }
+  const band = height / FADE_BANDS;
+  return (
+    <View style={{ height }}>
+      {Array.from({ length: FADE_BANDS }, (_, index) => (
+        <View
+          key={index}
+          style={[local.band, { height: band, opacity: 1 - (index + 0.5) / FADE_BANDS }]}
+        >
+          <View style={{ marginTop: -index * band }}>{children}</View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Your shift as Home's card draws it, then shift detail's own Working with
+ * for it: the same heading and rows, fading out over the last two.
  */
 export function TeamPreview() {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const day = useMemo(() => addDaysToIsoDate(getPreviewToday(), 2), []);
+  const sample = useMemo(() => {
+    const today = getPreviewToday();
+    const featured = buildPreviewHomeWeek(today).featuredItem;
+    return {
+      today,
+      featured,
+      timing: featured
+        ? getHeroTiming(
+            featured.entry,
+            featured.segment.startTime,
+            featured.segment.endTime,
+            "active",
+            today,
+            PREVIEW_TIME,
+          )
+        : null,
+      timeRange: getScheduleEntryTimeRange(
+        buildPreviewScheduleEntry(PREVIEW_EMPLOYEE_ID, "You", today),
+      ),
+      teammates: TEAMMATES.map((person) =>
+        withJob(buildPreviewScheduleEntry(person.id, person.name, today), person.job),
+      ),
+    };
+  }, []);
+  const renderRows = (entries: MobileScheduleEntry[], firstIndex: number) =>
+    entries.map((entry, index) => (
+      <ShiftmateRow
+        key={entry.employeeId}
+        entry={entry}
+        groupFocusAreaName={AREA}
+        groupTimeRange={sample.timeRange}
+        isFirst={firstIndex + index === 0}
+        linkedEmployeeId={PREVIEW_EMPLOYEE_ID}
+      />
+    ));
 
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={styles.stage}
-    >
-      <View style={styles.card}>
-        <Text style={styles.title}>Working with you</Text>
-        <Text style={styles.subtitle}>{`${formatCompactScheduleDate(day)} · ${AREA}`}</Text>
-        {TEAMMATES.map((person, index) => {
-          const tone = getAvatarTone(person.id, isDark);
-          return (
-            <View key={person.id} style={[styles.row, index > 0 && styles.rowDivider]}>
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-                ]}
-              >
-                <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
-                  {getInitials(person.name)}
-                </Text>
-              </View>
-              <View style={styles.copy}>
-                <Text numberOfLines={1} style={styles.name}>
-                  {person.name}
-                </Text>
-                <Text numberOfLines={1} style={styles.shift}>
-                  {`${person.shift} · ${formatScheduleTimeRange(person.start, person.end)}`}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
+    <OnboardingPreviewStage>
+      <View style={local.content}>
+        <MeHeroCard
+          currentDate={sample.today}
+          currentTime={PREVIEW_TIME}
+          featuredItem={sample.featured}
+          shiftmates={NO_SHIFTMATES}
+          status="active"
+          surface
+          timing={sample.timing}
+        />
+        <View style={styles.sectionBlock}>
+          <Text style={styles.sectionTitle}>Working with</Text>
+          <View style={styles.shiftmatesList}>
+            {renderRows(sample.teammates.slice(0, -FADED_ROWS), 0)}
+            <FadeOut>
+              {renderRows(
+                sample.teammates.slice(-FADED_ROWS),
+                sample.teammates.length - FADED_ROWS,
+              )}
+            </FadeOut>
+          </View>
+        </View>
       </View>
-    </View>
+    </OnboardingPreviewStage>
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
-  StyleSheet.create({
-    stage: {
-      flex: 1,
-      justifyContent: "center",
-    },
-    card: {
-      ...mobileElevation("card", isDark),
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderCurve: "continuous",
-      padding: mobileSpace.lg,
-    },
-    title: {
-      ...mobileTextWeighted("cardTitle", "bold"),
-      color: mobileColors.textPrimary,
-      marginBottom: mobileSpace.xs,
-    },
-    subtitle: {
-      ...mobileText.meta,
-      color: mobileColors.textSecondary,
-      marginBottom: mobileSpace.sm,
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.md,
-      paddingVertical: mobileSpace.md,
-    },
-    rowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
-    },
-    avatar: {
-      width: AVATAR_SIZE,
-      height: AVATAR_SIZE,
-      borderRadius: AVATAR_SIZE / 2,
-      borderWidth: 1,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: mobileAvatarText(AVATAR_SIZE),
-    copy: {
-      flex: 1,
-      minWidth: 0,
-    },
-    name: {
-      ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.textPrimary,
-    },
-    shift: {
-      ...mobileText.meta,
-      color: mobileColors.textSecondary,
-    },
-  });
+const local = StyleSheet.create({
+  // The `Screen` shell's own gutter, so the card is as wide as on Home.
+  content: {
+    gap: mobileSpace["2xl"],
+    paddingHorizontal: getScreenGutter(),
+  },
+  band: {
+    overflow: "hidden",
+  },
+  // Drawn once, unseen, to learn the row's height before it is cut into bands.
+  measuring: {
+    opacity: 0,
+  },
+});
