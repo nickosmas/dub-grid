@@ -400,7 +400,13 @@ function drawnShapes(svg: string, scale: number): Drawn[] {
 }
 
 /** Pixels whose centres lie inside `rings` (nonzero winding), as row spans. */
-function cover(rings: Point[][], width: number, height: number, mark: (i: number) => void) {
+function cover(
+  rings: Point[][],
+  width: number,
+  height: number,
+  mark: (i: number) => void,
+  fromRow = 0,
+) {
   let minY = Infinity;
   let maxY = -Infinity;
   for (const ring of rings) {
@@ -409,7 +415,7 @@ function cover(rings: Point[][], width: number, height: number, mark: (i: number
       maxY = Math.max(maxY, y);
     }
   }
-  const top = Math.max(0, Math.ceil(minY - 0.5));
+  const top = Math.max(fromRow, Math.ceil(minY - 0.5));
   const bottom = Math.min(height - 1, Math.floor(maxY - 0.5));
   for (let row = top; row <= bottom; row += 1) {
     const y = row + 0.5;
@@ -515,18 +521,17 @@ export type EdgeOptions = {
   overlays?: ReadonlyArray<{ color: string; opacity: number; to?: number }>;
   /** Fewer boundary pixels against one shape than this is a detail too small to judge. */
   minPixels?: number;
+  /** Paint only from this row down, for what lies at the foot. */
+  fromRow?: number;
 };
 
-/**
- * Paints a drawing and returns each shape's edge, against each shape it lies
- * on, that reads under `bar`: the median contrast along that border. A
- * shape's rim (its stroke) is its edge when it has one.
- */
-export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): LowEdge[] {
+/** Paints a drawing as the phone does, keeping what each pixel shows and which shape put it there. */
+function paintPicture(svg: string, options: EdgeOptions) {
   const scale = options.scale ?? 0.5;
   const width = Math.round((options.width ?? 390) * scale);
   const height = Math.round((options.height ?? 844) * scale);
   const size = width * height;
+  const fromRow = Math.min(Math.max(options.fromRow ?? 0, 0), height - 1);
   const color = new Float32Array(size * 3);
   const owner = new Int32Array(size).fill(-1);
   const shapes = drawnShapes(svg, scale);
@@ -567,15 +572,21 @@ export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): L
     const box = [minX, minY, maxX - minX, maxY - minY];
     if (shape.clip) {
       clipMask.fill(0);
-      cover(shape.clip, width, height, (i) => (clipMask[i] = 1));
+      cover(shape.clip, width, height, (i) => (clipMask[i] = 1), fromRow);
     }
     const paint = (rings: Point[][], fill: NonNullable<Paint>, isRim: boolean) => {
       const touched: number[] = [];
-      cover(rings, width, height, (i) => {
-        if (mask[i] || (shape.clip && !clipMask[i])) return;
-        mask[i] = 1;
-        touched.push(i);
-      });
+      cover(
+        rings,
+        width,
+        height,
+        (i) => {
+          if (mask[i] || (shape.clip && !clipMask[i])) return;
+          mask[i] = 1;
+          touched.push(i);
+        },
+        fromRow,
+      );
       for (const i of touched) {
         mask[i] = 0;
         const [c, stopOpacity] = colorAt(fill, (i % width) + 0.5, Math.floor(i / width) + 0.5, box);
@@ -602,7 +613,7 @@ export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): L
 
   for (const overlay of options.overlays ?? []) {
     const c = hexRgb(overlay.color)!;
-    for (let row = 0; row < height; row += 1) {
+    for (let row = fromRow; row < height; row += 1) {
       const fade = overlay.to == null ? 1 : Math.max(0, 1 - row / (overlay.to * height));
       const a = overlay.opacity * fade;
       for (let col = 0; col < width; col += 1) {
@@ -612,6 +623,29 @@ export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): L
     }
   }
 
+  return { width, height, size, color, owner, shapes, carried, rim, over };
+}
+
+/**
+ * The colors along a drawing's last row, left to right, at `scale` pixels per
+ * unit: what the calm page stretches under its foot. Paints that row alone,
+ * so the phone can afford it.
+ */
+export function bottomRow(svg: string, scale = 0.25): string[] {
+  const { width, height, color } = paintPicture(svg, { scale, fromRow: Infinity });
+  const row = (height - 1) * width;
+  return Array.from({ length: width }, (_, col) =>
+    toHex([color[(row + col) * 3]!, color[(row + col) * 3 + 1]!, color[(row + col) * 3 + 2]!]),
+  );
+}
+
+/**
+ * Paints a drawing and returns each shape's edge, against each shape it lies
+ * on, that reads under `bar`: the median contrast along that border. A
+ * shape's rim (its stroke) is its edge when it has one.
+ */
+export function lowEdges(svg: string, bar: number, options: EdgeOptions = {}): LowEdge[] {
+  const { width, size, color, owner, shapes, carried, rim, over } = paintPicture(svg, options);
   // Along each shape's border with a shape painted before it, how the two read.
   const borders = new Map<string, number[]>();
   const hex = (i: number) => toHex([color[i * 3]!, color[i * 3 + 1]!, color[i * 3 + 2]!]);

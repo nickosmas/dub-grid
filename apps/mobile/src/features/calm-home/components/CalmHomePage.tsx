@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChromeButtonGroundProvider,
@@ -39,8 +40,8 @@ import type { CalmHome } from "../lib/calm-home";
 import { setCalmFootTop } from "../lib/foot";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
-import { calmPillWords } from "../lib/pill-words";
-import { CALM_BUTTON, CALM_PILL } from "../lib/scene";
+import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
+import { CALM_BUTTON, type CalmPillTone } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 import { FitLines } from "../../../shared/components/FitLines";
 
@@ -100,12 +101,17 @@ export function CalmHomePage<Value extends string>({
   notices: ReactNode;
 }) {
   const { minHeight, pull } = useCalmPageHeight();
-  const { todayDate, onOpenWeek } = chrome;
-  const pill: { label: string; detail?: string | null } | null = calm.next
-    ? calmPillWords(calm.next, todayDate, sky.deal)
-    : !calm.isWeekEmpty
-      ? { label: "Your week" }
-      : null;
+  const { todayDate, onOpenWeek, week } = chrome;
+  const pill: { label: string; detail?: string | null } | null = !isCalmPillWeek(
+    week.range,
+    todayDate,
+  )
+    ? null
+    : calm.next
+      ? calmPillWords(calm.next, todayDate, sky.deal)
+      : !calm.isWeekEmpty
+        ? { label: "Your week" }
+        : null;
   const foot = useRef<View>(null);
   useEffect(() => () => setCalmFootTop(null), []);
 
@@ -114,22 +120,22 @@ export function CalmHomePage<Value extends string>({
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
       {notices ? <View style={styles.notices}>{notices}</View> : null}
       <View style={styles.foot}>
-        {pill ? (
-          <View
-            ref={foot}
-            onLayout={() =>
-              foot.current?.measureInWindow((_x, y) =>
-                setCalmFootTop(Number.isFinite(y) ? y : null),
-              )
-            }
-          >
+        {/* Held in place without the pill, so the picture ends where it does on this week. */}
+        <View
+          ref={foot}
+          onLayout={() =>
+            foot.current?.measureInWindow((_x, y) => setCalmFootTop(Number.isFinite(y) ? y : null))
+          }
+          style={pillStyles.place}
+        >
+          {pill ? (
             <CalmPill
               {...pill}
-              isDark={sky.isDark}
+              tone={sky.pill}
               onPress={() => onOpenWeek(calm.next?.date ?? null)}
             />
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -278,18 +284,39 @@ function CalmHeader<Value extends string>({
   );
 }
 
+// Fixed for the app's run: the glass APIs are a property of the OS version.
+const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
+
+/**
+ * The next shift, at the foot: see-through like the round buttons, Liquid
+ * Glass over their frost where the OS has it, in the ink the ground under it
+ * reads with (owner, 2026-12-13).
+ */
 function CalmPill({
   label,
   detail,
-  isDark,
+  tone,
   onPress,
 }: {
   label: string;
   detail?: string | null;
-  isDark: boolean;
+  tone: CalmPillTone;
   onPress: () => void;
 }) {
-  const tone = CALM_PILL[isDark ? "dark" : "light"];
+  const content = (
+    <>
+      <Text fit="compact" style={[pillStyles.label, { color: tone.primary }]}>
+        {label}
+      </Text>
+      {detail ? (
+        <Text fit="compact" style={[pillStyles.detail, { color: tone.secondary }]}>
+          {detail}
+        </Text>
+      ) : null}
+      <View style={pillStyles.space} />
+      <Ionicons color={tone.secondary} name="chevron-forward" size={18} />
+    </>
+  );
   return (
     <Pressable
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
@@ -301,30 +328,50 @@ function CalmPill({
         pressed && pillStyles.pillPressed,
       ]}
     >
-      <Text fit="compact" style={[pillStyles.label, { color: tone.primary }]}>
-        {label}
-      </Text>
-      {detail ? (
-        <Text fit="compact" style={[pillStyles.detail, { color: tone.secondary }]}>
-          {detail}
-        </Text>
-      ) : null}
-      <View style={pillStyles.space} />
-      <Ionicons color={tone.secondary} name="chevron-forward" size={18} />
+      {HAS_LIQUID_GLASS ? (
+        <GlassView
+          // A new scheme is a new glass: the view doesn't redraw for a changed one.
+          key={tone.isLight ? "dark" : "light"}
+          colorScheme={tone.isLight ? "dark" : "light"}
+          glassEffectStyle="regular"
+          isInteractive
+          style={[pillStyles.row, pillStyles.glass]}
+        >
+          {content}
+        </GlassView>
+      ) : (
+        <View style={[pillStyles.row, pillStyles.plain]}>{content}</View>
+      )}
     </Pressable>
   );
 }
 
+const PILL_HEIGHT = 48;
+
 const pillStyles = StyleSheet.create({
+  place: {
+    minHeight: PILL_HEIGHT,
+  },
   pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 48,
-    gap: mobileSpace.sm,
+    minHeight: PILL_HEIGHT,
     borderRadius: mobileRadii.pill,
     borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  row: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: mobileSpace.sm,
     paddingLeft: mobileSpace.xl,
     paddingRight: mobileSpace.lg,
+  },
+  plain: {
+    minHeight: PILL_HEIGHT,
+  },
+  glass: {
+    minHeight: PILL_HEIGHT,
+    borderRadius: mobileRadii.pill,
   },
   pillPressed: {
     opacity: 0.8,

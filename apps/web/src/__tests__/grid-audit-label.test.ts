@@ -17,7 +17,7 @@ function makeShiftMap(overrides: Partial<ShiftMap[string]>, key = "emp-1_2024-01
 }
 
 describe("resolveGridAuditLabel", () => {
-  it("returns Me when the current user last touched the cell", () => {
+  it("returns You when the current user last touched the cell", () => {
     expect(
       resolveGridAuditLabel({
         cellKey: "emp-1_2024-01-15",
@@ -28,7 +28,7 @@ describe("resolveGridAuditLabel", () => {
         auditNames: new Map([["user-1", "Alex Admin"]]),
         currentUserId: "user-1",
       }),
-    ).toBe("Me");
+    ).toBe("You");
   });
 
   it("prefers updatedBy over createdBy for compact author labels", () => {

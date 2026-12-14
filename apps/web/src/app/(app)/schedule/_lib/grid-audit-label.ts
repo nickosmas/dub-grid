@@ -31,7 +31,7 @@ export function resolveGridAuditLabel(args: {
   }
 
   if (!userId) return null;
-  if (currentUserId && userId === currentUserId) return "Me";
+  if (currentUserId && userId === currentUserId) return "You";
 
   const fullName = auditNames.get(userId);
   if (!fullName) return null;
