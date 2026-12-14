@@ -1,6 +1,13 @@
 import { useMemo, type ReactNode } from "react";
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import { hapticSelection } from "../lib/haptics";
+import {
+  Pressable,
+  StyleSheet,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { hapticImpact, hapticSelection } from "../lib/haptics";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileListRow, type MobileColors } from "../theme/tokens";
@@ -26,9 +33,17 @@ export function PressableRow({
   disabled = false,
   haptic = true,
   style,
+  accessibilityActions,
+  onAccessibilityAction,
+  onLongPress,
   onPress,
 }: {
   children: ReactNode;
+  /** Actions VoiceOver and TalkBack offer on the row, such as what a touch and hold does. */
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
+  /** A touch and hold, as in the phones' own lists; it lands with a firmer haptic. */
+  onLongPress?: () => void;
   accessibilityLabel?: string;
   accessibilityRole?: "button" | "link" | "checkbox" | "radio";
   selected?: boolean;
@@ -54,11 +69,21 @@ export function PressableRow({
 
   return (
     <Pressable
+      accessibilityActions={accessibilityActions}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={accessibilityRole}
       accessibilityState={{ disabled: isDisabled, busy: action.isRunning, selected, checked }}
       android_ripple={isDisabled ? undefined : { color: mobileColors.rippleNeutral }}
       disabled={isDisabled}
+      onAccessibilityAction={onAccessibilityAction}
+      onLongPress={
+        onLongPress && !isDisabled
+          ? () => {
+              hapticImpact("medium");
+              onLongPress();
+            }
+          : undefined
+      }
       onPress={action.run}
       style={({ pressed }) => [
         styles.row,

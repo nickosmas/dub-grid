@@ -182,6 +182,8 @@ The apex `/login` (`DomainSelector`) opens on the organizations this browser has
 
 **Need help finding your domain?** names three places to look and offers **Email me**: `POST /api/domain-reminder` (`features/account/server/domain-reminder.ts`) rate-limits by source IP, target email hash and the shared recovery surge limit, answers `{ success: true }` for every address, and only then calls `sign_in_organizations_for_email` (migration 173, service role only). That lists the organizations the address could sign in to now, by the same rules as a new session, and an email (`DomainReminderEmail`) goes only when there is at least one.
 
+The phone does the same in `LoginScreen`: `saveLastOrg` also keeps `dubgrid-mobile-remembered-orgs` (at most 10, newest first, signed-in organizations only, never an invite's), and with two or more the organization step opens on them (`OrganizationChoices`: three, then **Show all** in a sheet with search past five; touch and hold a row, or use its accessibility action, to forget it after a confirmation). An invite link's organization still opens its own sign-in. The field is labeled **Domain**, and its help (`DomainHelp`) sends **Email me my domain** to `POST /api/mobile/v1/auth/domain-reminder`, the web route's handler.
+
 ### 3.2 Flow Diagram
 
 ```mermaid
