@@ -165,7 +165,6 @@ export function WhoIsWorkingRow({
   date: string;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const count = `${people.length} ${people.length === 1 ? "person" : "people"}`;
   return (
@@ -183,27 +182,37 @@ export function WhoIsWorkingRow({
           {count}
         </Text>
       </View>
-      <View style={styles.faces}>
-        {people.slice(0, STACK_FACES).map((person, index) => {
-          const tone = getAvatarTone(person.employeeId, isDark, person.employeeAvatarColor);
-          return (
-            <View
-              key={person.employeeId}
-              style={[
-                styles.face,
-                index > 0 && styles.faceOverlap,
-                { backgroundColor: tone.backgroundColor, zIndex: STACK_FACES - index },
-              ]}
-            >
-              <Text fit="fixed" style={[styles.faceText, { color: tone.textColor }]}>
-                {getInitials(person.employeeName)}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+      <WorkingFaces people={people} />
       <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
     </PressableRow>
+  );
+}
+
+/** The first faces of who's working, stacked. */
+export function WorkingFaces({ people }: { people: readonly WorkingPerson[] }) {
+  const mobileColors = useMobileColors();
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <View style={styles.faces}>
+      {people.slice(0, STACK_FACES).map((person, index) => {
+        const tone = getAvatarTone(person.employeeId, isDark, person.employeeAvatarColor);
+        return (
+          <View
+            key={person.employeeId}
+            style={[
+              styles.face,
+              index > 0 && styles.faceOverlap,
+              { backgroundColor: tone.backgroundColor, zIndex: STACK_FACES - index },
+            ]}
+          >
+            <Text fit="fixed" style={[styles.faceText, { color: tone.textColor }]}>
+              {getInitials(person.employeeName)}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 

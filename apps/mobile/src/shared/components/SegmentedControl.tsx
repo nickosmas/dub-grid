@@ -104,7 +104,7 @@ export function SegmentedControl<Value extends string>({
    * in the surface color and dark ink, as iOS draws it, for a header that
    * wants no brand color (Home's Month on an open iPhone Duo).
    * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
-   * a see-through white track with a white thumb and dark labels.
+   * a see-through darker track with a white thumb and dark labels.
    */
   track?: "neutral" | "background" | "tint" | "plain" | "pale";
   /**
@@ -257,7 +257,8 @@ export function SegmentedControl<Value extends string>({
         style={[
           styles.thumb,
           track === "tint" && styles.thumbTint,
-          (track === "plain" || track === "pale") && styles.thumbPlain,
+          track === "plain" && styles.thumbPlain,
+          track === "pale" && styles.thumbPale,
           thumbStyle,
         ]}
       />
@@ -387,8 +388,11 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
     },
     trackPale: {
-      backgroundColor: "rgba(255, 255, 255, 0.45)",
-      borderColor: "rgba(255, 255, 255, 0.6)",
+      backgroundColor: mobileHomeGlass.pale.track,
+      borderColor: mobileHomeGlass.pale.trackEdge,
+    },
+    thumbPale: {
+      backgroundColor: mobileHomeGlass.pale.thumb,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,

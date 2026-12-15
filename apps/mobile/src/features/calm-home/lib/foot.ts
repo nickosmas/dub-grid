@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { bottomRow } from "../art/shape-contrast";
 import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
 
@@ -13,6 +13,7 @@ function windowMark() {
     };
   };
   return {
+    get: () => value,
     set(next: number | null) {
       if (next === value) return;
       value = next;
@@ -29,23 +30,28 @@ function windowMark() {
 }
 
 /**
- * Where the calm page's foot begins, in window coordinates: the picture ends
- * above it so the pill never covers what is going on in it. Only one calm Home
- * shows at a time, so one value serves both Homes.
+ * The window coordinates one calm page measures and its picture reads: where
+ * its foot begins (the picture ends above it, so the pill never covers what is
+ * going on in it), where the page opens up under the words and the switch,
+ * where Team's cards begin, and where the pill last was, which the opened week
+ * grows out of and folds back into.
  */
-const foot = windowMark();
-export const setCalmFootTop = foot.set;
-export const useCalmFootTop = foot.use;
+export function createCalmMarks() {
+  return { foot: windowMark(), open: windowMark(), team: windowMark(), pill: windowMark() };
+}
 
-/** Where the page under the words and the switch opens up, in window coordinates. */
-const open = windowMark();
-export const setCalmOpenTop = open.set;
-export const useCalmOpenTop = open.use;
+export type CalmMarks = ReturnType<typeof createCalmMarks>;
 
-/** Where Team's cards begin under the switch, in window coordinates: the page's own ground from there down. */
-const team = windowMark();
-export const setCalmTeamTop = team.set;
-export const useCalmTeamTop = team.use;
+/**
+ * Home's marks. A day page pushed over Home keeps its own (`CalmMarksContext`),
+ * so its picture never moves Home's still mounted under it.
+ */
+const homeMarks = createCalmMarks();
+export const CalmMarksContext = createContext<CalmMarks>(homeMarks);
+export const useCalmMarks = () => useContext(CalmMarksContext);
+
+export const setCalmTeamTop = homeMarks.team.set;
+export const useCalmTeamTop = homeMarks.team.use;
 
 /** Clear space between the picture's foot and the pill. */
 export const FOOT_CLEARANCE = 8;
