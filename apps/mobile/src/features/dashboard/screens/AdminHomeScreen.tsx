@@ -1,3 +1,4 @@
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -39,9 +40,10 @@ import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
   CalmOpenWeekPage,
-  CalmTeamPage,
   calmInkHeight,
+  calmTeamInk,
 } from "../../calm-home/components/CalmHomePage";
+import { useCalmTeamTop } from "../../calm-home/lib/foot";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
@@ -75,6 +77,7 @@ import {
 import {
   LastPublishedLine,
   NeedsYouCard,
+  CoverageWeekCard,
   ShortWeekCard,
   TeamHoursCard,
 } from "../components/TeamCards";
@@ -259,6 +262,7 @@ export function AdminHomeScreen() {
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
+  const calmTeamTop = useCalmTeamTop();
   // Any other week with none of your work in it is calm too, on Team as well.
   // Whether it shows is decided before the first paint: until it is, Home is
   // still loading.
@@ -565,10 +569,6 @@ export function AdminHomeScreen() {
     <ShortWeekCard
       openShifts={data.openShifts}
       todayDate={todayDate}
-      weekTitle={weekTitle}
-      onOpenCoverage={
-        data.coverageBySection.length > 0 ? openExpanded("/(tabs)/home/coverage") : undefined
-      }
       onOpenShifts={openExpanded("/(tabs)/home/open-shifts")}
     />
   );
@@ -579,11 +579,23 @@ export function AdminHomeScreen() {
       onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
     />
   );
+  const coverageTitle = `Coverage by ${singularLabelNoun(
+    bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
+  ).toLowerCase()}`;
+  const coverageCard = (
+    <CoverageWeekCard
+      percent={data.metrics.coverageWindow === "unpublished" ? null : data.metrics.coveragePct}
+      sections={data.coverageBySection}
+      title={coverageTitle}
+    />
+  );
+  const hasCoverage = data.coverageBySection.length > 0;
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
   const hasShort = data.openShifts.length > 0;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
     ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
+    ...(hasCoverage ? [{ key: "coverage", node: coverageCard }] : []),
     ...(hasShort ? [{ key: "short", node: shortCard }] : []),
     ...(data.teamHours.some((entry) => entry.totalHours > 0)
       ? [{ key: "hours", node: hoursCard }]
@@ -593,7 +605,7 @@ export function AdminHomeScreen() {
   // Open on an iPhone Duo, the same cards stand in two columns: what needs
   // you and the hours beside what is short.
   const teamColumns: Array<{ key: string; node: ReactNode }> =
-    inSplit && (hasNeeds || hasShort)
+    inSplit && (hasNeeds || hasShort || hasCoverage)
       ? [
           {
             key: "columns",
@@ -603,7 +615,10 @@ export function AdminHomeScreen() {
                   {hasNeeds ? needsCard : null}
                   {hoursCard}
                 </View>
-                <View style={styles.column}>{hasShort ? shortCard : null}</View>
+                <View style={styles.column}>
+                  {hasCoverage ? coverageCard : null}
+                  {hasShort ? shortCard : null}
+                </View>
               </View>
             ),
           },
@@ -655,12 +670,23 @@ export function AdminHomeScreen() {
           ? [
               {
                 key: "calm",
+                // The same element as My schedule's calm page, so switching
+                // keeps its top and slides the switch's thumb.
                 node: (
-                  <CalmTeamPage calm={calm} chrome={calmChrome} sky={calmSky}>
-                    {teamSections.map((section) => (
-                      <View key={section.key}>{section.node}</View>
-                    ))}
-                  </CalmTeamPage>
+                  <MyHomeSections
+                    data={mine}
+                    range={range}
+                    selectedDate={selectedDate}
+                    weekWorking={mineWeekWorking}
+                    calm={{
+                      calm,
+                      sky: calmSky,
+                      chrome: calmChrome,
+                      team: teamSections.map((section) => (
+                        <View key={section.key}>{section.node}</View>
+                      )),
+                    }}
+                  />
                 ),
               },
             ]
@@ -677,6 +703,7 @@ export function AdminHomeScreen() {
             accent={calmLook.accent}
             // A week's cards run down the page, over the sky alone.
             isPlain={isCalmTeam || openCalm != null}
+            isTeam={isCalmTeam}
             sky={calmSky}
           />
         ) : (
@@ -755,8 +782,12 @@ export function AdminHomeScreen() {
       <>
         {alertsBar}
         <WashInkProvider
-          height={calmLook ? calmInkHeight(calmSky) : windowHeight}
           look={calmLook ? null : homeGreeting.look}
+          {...(!calmLook
+            ? { height: windowHeight }
+            : isCalmTeam
+              ? calmTeamInk(calmSky, calmTeamTop)
+              : { height: calmInkHeight(calmSky) })}
         >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>

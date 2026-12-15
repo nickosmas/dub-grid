@@ -5,6 +5,7 @@ import {
   describeRequestTitle,
   describeUnpublished,
   busiestThisWeek,
+  describeShortShift,
   describeShortShiftMeta,
   formatLastPublished,
   formatShiftTimes,
@@ -72,6 +73,20 @@ describe("short shifts", () => {
       "2026-12-17-15:00",
     ]);
     expect(describeShortShiftMeta(sorted[0])).toBe("Tue 11:00 PM - Wed 7:00 AM · Skilled Nursing");
+  });
+  it("spells the shift and job out, never their codes", () => {
+    const named = {
+      presentation: {
+        label: "D · S",
+        shiftName: null,
+        segments: [{ shiftName: "Day Shift", jobName: "Skilled Nurse", label: "D · S" }],
+      },
+    } as unknown as OpenShift;
+    expect(describeShortShift(named)).toBe("Day Shift · Skilled Nurse");
+    const jobOnly = {
+      presentation: { label: "S", segments: [{ shiftName: null, jobName: "Skilled Nurse" }] },
+    } as unknown as OpenShift;
+    expect(describeShortShift(jobOnly)).toBe("Skilled Nurse");
   });
   it("calls only tomorrow by name", () => {
     expect(relativeDayWord("2026-12-15", "2026-12-14")).toBe("Tomorrow");

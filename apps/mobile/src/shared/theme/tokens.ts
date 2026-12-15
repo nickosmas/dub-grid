@@ -310,7 +310,9 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.3, 0.56, 0.8, 1],
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
-    thumb: "rgba(255, 255, 255, 0.2)",
+    // Solid, as iOS draws a dark segmented control's thumb: a see-through one
+    // let the calm Home's picture show through the chosen label.
+    thumb: "#52525B",
     thumbLabel: "#FFFFFF",
   },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */

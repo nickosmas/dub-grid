@@ -96,6 +96,8 @@ export interface ScheduleGridAccessors {
     shiftKey: string | null | undefined,
   ) => ShiftRequestResultLines | null;
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  /** Whether the highlighted publish was the day's first: its shifts are ringed, not tagged. */
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   activeRequestForKey?: (empId: string, date: Date) => ActiveShiftRequestSummary | null;

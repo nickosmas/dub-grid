@@ -20,8 +20,9 @@ import {
 } from "../../../shared/components/screen-layout";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
+import { ThemeScope } from "../../../shared/providers/ThemeModeProvider";
 import { WashInkFixed } from "../../../shared/layout/WashInk";
-import { riseIn } from "../../../shared/motion/entrance";
+import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
@@ -37,7 +38,7 @@ import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/H
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { setCalmFootTop } from "../lib/foot";
+import { setCalmFootTop, setCalmOpenTop, setCalmTeamTop } from "../lib/foot";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
@@ -69,19 +70,36 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
+/**
+ * Team's `WashInkProvider` height and turn: in the light theme its section
+ * titles turn dark where its cards meet the page's own ground.
+ */
+export function calmTeamInk(
+  sky: CalmSky,
+  teamTop: number | null,
+): { height: number; turn?: number } {
+  if (!sky.ink.isLight) return { height: 0 };
+  return teamTop != null && sky.dark == null
+    ? { height: teamTop, turn: 1 }
+    : { height: Number.MAX_SAFE_INTEGER };
+}
+
 /** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
 export function CalmHomeGround({
   sky,
   isPlain = false,
+  isTeam = false,
   accent = null,
 }: {
   sky: CalmSky;
+  /** Team's cards sit on the page's own ground under the switch. */
+  isTeam?: boolean;
   /** Team's week, or the opened week, runs down the page, so only the sky stays. */
   isPlain?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
 }) {
-  return <CalmBackdrop accent={accent} isPlain={isPlain} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isPlain={isPlain} isTeam={isTeam} sky={sky} />;
 }
 
 /**
@@ -89,20 +107,28 @@ export function CalmHomeGround({
  * picture of the sky, the week under it as on every Home, and at the foot only
  * the pill naming the next shift, which opens the week holding it (owner,
  * 2026-12-13). `CalmHomeGround` goes behind the `Screen` it sits in.
+ *
+ * Team on such a day is this same page with the team's week under the switch
+ * (owner, 2026-12-11). One page for both, so switching keeps the top in place
+ * and the switch's thumb slides rather than the whole top being drawn anew.
  */
 export function CalmHomePage<Value extends string>({
   calm,
   sky,
   chrome,
   notices,
+  team,
 }: {
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value>;
   /** What needs you first: a changed schedule, a swap asked of you. */
   notices: ReactNode;
+  /** The team's cards for the week on screen, when Team is chosen. */
+  team?: ReactNode;
 }) {
   const { minHeight, pull } = useCalmPageHeight();
+  const { d } = useMotionPreference();
   const { todayDate, onOpenWeek, week } = chrome;
   const pill: { label: string; detail?: string | null } | null = !isCalmPillWeek(
     week.range,
@@ -114,60 +140,78 @@ export function CalmHomePage<Value extends string>({
       : !calm.isWeekEmpty
         ? { label: "Your week" }
         : null;
+  const open = useRef<View>(null);
   const foot = useRef<View>(null);
-  useEffect(() => () => setCalmFootTop(null), []);
+  const switchFoot = useRef<View>(null);
+  useEffect(
+    () => () => {
+      setCalmFootTop(null);
+      setCalmOpenTop(null);
+      setCalmTeamTop(null);
+    },
+    [],
+  );
+
+  if (team != null) {
+    return (
+      <View style={[styles.front, { minHeight }]}>
+        <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        <View
+          ref={switchFoot}
+          collapsable={false}
+          onLayout={() =>
+            switchFoot.current?.measureInWindow((_x, y) => setCalmTeamTop(y + mobileSpace["2xl"]))
+          }
+        />
+        <Animated.View
+          key="team"
+          entering={riseIn(d(mobileMotion.duration.base))}
+          style={styles.open}
+        >
+          <WeekRows isLoading={chrome.week.loading ?? false}>
+            <View style={styles.cards}>{team}</View>
+          </WeekRows>
+        </Animated.View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      {notices ? <View style={styles.notices}>{notices}</View> : null}
-      <View style={styles.foot}>
-        {/* Held in place without the pill, so the picture ends where it does on this week. */}
+      <Animated.View
+        key="mine"
+        entering={fadeIn(d(mobileMotion.duration.base))}
+        style={styles.rest}
+      >
+        {notices ? <View style={styles.notices}>{notices}</View> : null}
+        {/* Where the page is open: the picture centers what goes on in it here. */}
         <View
-          ref={foot}
+          ref={open}
           onLayout={() =>
-            foot.current?.measureInWindow((_x, y) => setCalmFootTop(Number.isFinite(y) ? y : null))
+            open.current?.measureInWindow((_x, y) => setCalmOpenTop(Number.isFinite(y) ? y : null))
           }
-          style={pillStyles.place}
+          style={styles.foot}
         >
-          {pill ? (
-            <CalmPill
-              {...pill}
-              tone={sky.pill}
-              onPress={() => onOpenWeek(calm.next?.date ?? null)}
-            />
-          ) : null}
+          {/* Held in place without the pill, so the picture ends where it does on this week. */}
+          <View
+            ref={foot}
+            onLayout={() =>
+              foot.current?.measureInWindow((_x, y) =>
+                setCalmFootTop(Number.isFinite(y) ? y : null),
+              )
+            }
+            style={pillStyles.place}
+          >
+            {pill ? (
+              <CalmPill
+                {...pill}
+                tone={sky.pill}
+                onPress={() => onOpenWeek(calm.next?.date ?? null)}
+              />
+            ) : null}
+          </View>
         </View>
-      </View>
-    </View>
-  );
-}
-
-/**
- * Team on a calm day: the same sentence, sky, week and switch as My schedule,
- * with the team's week under the switch (owner, 2026-12-11).
- */
-export function CalmTeamPage<Value extends string>({
-  calm,
-  sky,
-  chrome,
-  children,
-}: {
-  calm: CalmHome;
-  sky: CalmSky;
-  chrome: CalmPageChrome<Value>;
-  /** The team's cards for the week on screen. */
-  children: ReactNode;
-}) {
-  const { minHeight } = useCalmPageHeight();
-  const { d } = useMotionPreference();
-  return (
-    <View style={[styles.front, { minHeight }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
-        <WeekRows isLoading={chrome.week.loading ?? false}>
-          <View style={styles.cards}>{children}</View>
-        </WeekRows>
       </Animated.View>
     </View>
   );
@@ -197,10 +241,21 @@ export function CalmOpenWeekPage<Value extends string>({
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
       <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
-        <WeekRows isLoading={chrome.week.loading ?? false}>{children}</WeekRows>
+        <WeekRows isLoading={chrome.week.loading ?? false}>
+          <CardsOverSky sky={sky}>{children}</CardsOverSky>
+        </WeekRows>
       </Animated.View>
     </View>
   );
+}
+
+/**
+ * Over a deep sky (light words on it) the cards take the dark theme's
+ * surfaces, so a white card never glares against the night or a deep blue;
+ * a pale sky keeps them as the app's theme draws them (owner, 2026-12-14).
+ */
+function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
+  return sky.ink.isLight ? <ThemeScope theme="dark">{children}</ThemeScope> : <>{children}</>;
 }
 
 /**
@@ -308,7 +363,8 @@ function CalmHeader<Value extends string>({
               // Open, the week tells its hours as on every scheduled week.
               <HomeGlassWeek {...week} coverage={null} />
             ) : (
-              <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+              // Team keeps its coverage figure; My schedule has none to show.
+              <HomeGlassWeek {...week} hours={0} shiftCount={0} />
             )}
           </WashInkFixed>
         </View>
@@ -480,6 +536,9 @@ const styles = StyleSheet.create({
   },
   cards: {
     gap: mobileSpacing.sectionGap,
+  },
+  rest: {
+    flexGrow: 1,
   },
   foot: {
     flexGrow: 1,
