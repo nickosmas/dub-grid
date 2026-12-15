@@ -4569,7 +4569,15 @@ export default function ShiftEditPanel({
     }
     return { label: many ? "Remove both shifts" : "Remove shift" };
   }
-  const quotedShiftLabels = currentLabels.map((label) => `"${label}"`).join(" and ");
+  // The Remove confirmation has room to name each shift and its job in full,
+  // never the grid's codes.
+  const spelledCurrentLabels = currentLabels.map(
+    (label, index) =>
+      formatPreviewLabel(
+        resolveShiftPreview(currentAssignmentIds[index], label, "name").displayParts,
+      ) || label,
+  );
+  const quotedShiftLabels = spelledCurrentLabels.map((label) => `"${label}"`).join(" and ");
   const removedAbsenceRestores =
     !isAbsence && pendingDelete?.type === "restOfDay" ? restoredShiftPoints() : [];
 
@@ -6107,16 +6115,16 @@ export default function ShiftEditPanel({
           icon={Trash2}
           title={`Remove ${
             isAbsence
-              ? `the absence "${currentLabels[0]}"`
+              ? `the absence "${absenceName(currentAbsenceTypeId ?? null) ?? currentLabels[0]}"`
               : pendingDelete.type === "restOfDay"
                 ? absenceName(currentRestOfDayAbsenceTypeId)
                 : pendingDelete.type === "pill"
-                  ? `"${currentLabels[pendingDelete.index]}"`
+                  ? `"${spelledCurrentLabels[pendingDelete.index] ?? currentLabels[pendingDelete.index]}"`
                   : hasRestOfDayAbsence
                     ? `the ${currentLabels.length > 1 ? "shifts" : "shift"} ${quotedShiftLabels} and the absence "${absenceName(currentRestOfDayAbsenceTypeId)}"`
                     : currentLabels.length > 1
                       ? `both shifts, ${quotedShiftLabels},`
-                      : `"${currentLabels[0]}"`
+                      : `"${spelledCurrentLabels[0]}"`
           } on ${formatDate(modal.date)}?`}
           message={removedAbsenceRestores.length === 1 ? removedAbsenceRestores[0] : undefined}
           summary={
