@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import type { OpenShift } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { formatDateKey } from "@/lib/utils";
@@ -86,14 +85,14 @@ function ShortRows({ shifts, todayKey }: { shifts: OpenShift[]; todayKey: string
  */
 export default function ShortShiftsCard({
   title,
-  openShifts,
+  shortShifts,
   todayKey,
   publishedWindowState,
   hasRequirements,
   coverageLinkLabel,
 }: {
   title: string;
-  openShifts: OpenShift[];
+  shortShifts: OpenShift[];
   todayKey: string;
   publishedWindowState: PublishedWindowState;
   /** Without coverage set up nothing can be short, so the card says nothing. */
@@ -103,15 +102,10 @@ export default function ShortShiftsCard({
 }) {
   const [allOpen, setAllOpen] = useState(false);
   if (!hasRequirements || publishedWindowState === "unpublished") return null;
-  const shifts = shortShiftsByDay(openShifts);
+  const shifts = shortShiftsByDay(shortShifts);
+  // Coverage already reads full; an empty card would only repeat it.
+  if (shifts.length === 0) return null;
   const total = shifts.reduce((sum, shift) => sum + shift.needed, 0);
-  if (shifts.length === 0) {
-    return (
-      <TeamCard title={title} testId="team-short">
-        <EmptyState size="inline" title="Every shift is staffed" />
-      </TeamCard>
-    );
-  }
   const countLabel = `${total} staff`;
 
   return (

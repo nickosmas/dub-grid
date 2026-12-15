@@ -113,10 +113,10 @@ describe("team cards on the Home", () => {
     expect(screen.getByText("3 of 4")).toBeInTheDocument();
   });
 
-  it("lists short shifts with their counts, and says nothing without coverage", () => {
+  it("lists short shifts with their counts, and is left out when nothing is short or without coverage", () => {
     const props = {
       title: "Short these 2 weeks",
-      openShifts: [shortShift],
+      shortShifts: [shortShift],
       todayKey: "2026-05-10",
       publishedWindowState: "published" as const,
       coverageLinkLabel: "Coverage by focus area",
@@ -129,6 +129,9 @@ describe("team cards on the Home", () => {
 
     const { container } = render(<ShortShiftsCard {...props} hasRequirements={false} />);
     expect(container).toBeEmptyDOMElement();
+
+    const staffed = render(<ShortShiftsCard {...props} shortShifts={[]} hasRequirements />);
+    expect(staffed.container).toBeEmptyDOMElement();
   });
 
   it("marks a week past 40 hours, and lists everyone in the floating panel", () => {

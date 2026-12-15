@@ -94,6 +94,8 @@ export interface DashboardContentProps {
   periodStats: WeeklyStats;
   sectionCoverage: SectionCoverage[];
   openShifts: OpenShift[];
+  /** Every gap Coverage counts in the period, started or not: the Team view's Short. */
+  shortShifts: OpenShift[];
   otAlerts: OTAlert[];
   currentHours: EmployeeHours[];
   /** The viewer's published hours for the period, for the Home's figure. */

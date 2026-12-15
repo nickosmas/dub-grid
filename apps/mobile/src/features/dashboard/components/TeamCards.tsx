@@ -138,7 +138,7 @@ export function ShortWeekCard({
 
 /**
  * The week's five busiest people against the 40-hour mark, with the days
- * they work. Anyone past 40 hours or 5 days reads in the warning color.
+ * they work. Anyone past 40 hours or 5 days reads in red.
  */
 export function TeamHoursCard({
   weekTitle,
@@ -176,7 +176,7 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
     <View>
       {rows.map((row, index) => {
         const past = isPastWeekLimit(row);
-        const tone = past ? mobileColors.warningText : mobileColors.textPrimary;
+        const tone = past ? mobileColors.dangerText : mobileColors.textPrimary;
         return (
           <Fragment key={row.employeeId}>
             {index > 0 ? <View style={styles.divider} /> : null}
@@ -201,13 +201,13 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
                     styles.fill,
                     {
                       width: `${Math.min(100, (row.totalHours / scale) * 100)}%`,
-                      backgroundColor: past ? mobileColors.warningText : mobileColors.brand,
+                      backgroundColor: past ? mobileColors.dangerText : mobileColors.brand,
                     },
                   ]}
                 />
                 <View style={[styles.mark, { left: `${(WEEK_HOURS_LIMIT / scale) * 100}%` }]} />
               </View>
-              <Text style={[styles.hoursDays, past ? { color: mobileColors.warningText } : null]}>
+              <Text style={[styles.hoursDays, past ? { color: mobileColors.dangerText } : null]}>
                 {formatDaysWorked(row.daysWorked)}
               </Text>
             </PressableRow>
