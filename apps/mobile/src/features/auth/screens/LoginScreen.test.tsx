@@ -176,6 +176,16 @@ describe("LoginScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
     expect(screen.getByText("In your invite email")).toBeInTheDocument();
+    // The help is the answer, so the question that opened it goes.
+    expect(
+      screen.queryByRole("button", { name: "Need help with your domain?" }),
+    ).not.toBeInTheDocument();
+    // It opens under Continue, where the question was.
+    expect(
+      screen
+        .getByRole("button", { name: "Continue" })
+        .compareDocumentPosition(screen.getByText("In your invite email")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText("From your manager or a coworker")).toBeInTheDocument();
     expect(screen.getByText(/the first part of the address/)).toHaveTextContent(
       "If you've signed in on the web, it's the first part of the address, as in yourorg.dubgrid.com.",
