@@ -207,7 +207,8 @@ one it names.
   lands on a bare grid. Its absences and schedule notes stay unmarked. The
   banner dates the publish where the organization is ("Published Dec 13,
   3:40 PM by you", or "Last published ..." across several), never "1 day
-  ago". A removed shift drawn beside a whole-day absence grows its row.
+  ago". A removed shift drawn beside a whole-day absence grows its row, and
+  the absence keeps its own stripes, color and name there.
 - A bracket earns its place (owner, 2026-12-14). Not published yet covers
   only a run holding a draft; empty unpublished days get none, so staff
   never see a bracket. Published names when and who: "Published Dec 12,

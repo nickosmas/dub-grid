@@ -2426,9 +2426,11 @@ const SectionBlock = memo(function SectionBlock({
                 const ids = assignmentIdsForKey?.(emp.id, date) ?? [];
                 const content = {
                   isNameMode,
-                  hasSecondary: labels.some(
-                    (label, i) => !!getDisplayPartsByIdOrLabel(label, ids[i]).secondaryLabel,
-                  ),
+                  hasSecondary:
+                    wholeDayAbsenceTypeId == null &&
+                    labels.some(
+                      (label, i) => !!getDisplayPartsByIdOrLabel(label, ids[i]).secondaryLabel,
+                    ),
                   hasTime,
                   hasNotes:
                     (noteMarksForKey?.(emp.id, date, sectionFocusArea?.id) ?? []).length > 0,
@@ -4242,19 +4244,40 @@ const SectionBlock = memo(function SectionBlock({
                                               }}
                                             >
                                               {labels.map((label, li) => {
-                                                const style = getStyleByIdOrLabel(
+                                                // A whole-day absence beside a removed shift keeps
+                                                // its own stripes, as it has when alone.
+                                                const absenceLi =
+                                                  cellAbsenceType != null && labels.length === 1
+                                                    ? cellAbsenceType
+                                                    : null;
+                                                const shiftStyle = getStyleByIdOrLabel(
                                                   label,
                                                   cellCodeIds[li],
                                                 );
-                                                const darkPillStyleLi = isDarkTheme
-                                                  ? toDarkPillColors(style.color)
+                                                const style = absenceLi
+                                                  ? {
+                                                      ...shiftStyle,
+                                                      color: absenceLi.color,
+                                                      text: absenceLi.text,
+                                                    }
+                                                  : shiftStyle;
+                                                const absenceStripesLi = absenceLi
+                                                  ? resolveAbsenceStripes(style.color, isDarkTheme)
                                                   : null;
+                                                const darkPillStyleLi =
+                                                  isDarkTheme && !absenceStripesLi
+                                                    ? toDarkPillColors(style.color)
+                                                    : null;
                                                 const effectiveColorLi =
-                                                  darkPillStyleLi?.bg ?? style.color;
+                                                  absenceStripesLi?.stripeA ??
+                                                  darkPillStyleLi?.bg ??
+                                                  style.color;
                                                 const effectiveTextLi =
-                                                  darkPillStyleLi?.text ?? style.text;
+                                                  absenceStripesLi?.text ??
+                                                  darkPillStyleLi?.text ??
+                                                  style.text;
                                                 const codeEntryLi =
-                                                  cellCodeIds[li] != null
+                                                  !absenceLi && cellCodeIds[li] != null
                                                     ? assignmentById.get(cellCodeIds[li])
                                                     : undefined;
                                                 const isCross =
@@ -4262,10 +4285,12 @@ const SectionBlock = memo(function SectionBlock({
                                                   codeEntryLi?.focusAreaId != null &&
                                                   sectionFocusArea != null &&
                                                   codeEntryLi.focusAreaId !== sectionFocusArea.id;
-                                                const displayParts = getDisplayPartsByIdOrLabel(
-                                                  label,
-                                                  cellCodeIds[li],
-                                                );
+                                                const displayParts = absenceLi
+                                                  ? { primaryLabel: label, secondaryLabel: null }
+                                                  : getDisplayPartsByIdOrLabel(
+                                                      label,
+                                                      cellCodeIds[li],
+                                                    );
                                                 const crossHomeFaLi = isCross
                                                   ? focusAreas.find(
                                                       (fa) => fa.id === codeEntryLi!.focusAreaId,
@@ -4378,12 +4403,20 @@ const SectionBlock = memo(function SectionBlock({
                                                   <div
                                                     key={li}
                                                     data-shift-pill="multi"
+                                                    data-absence-pill={
+                                                      absenceLi ? "true" : undefined
+                                                    }
                                                     style={{
                                                       order: shiftOrder(li),
                                                       flex: 1,
-                                                      background: multiUsesShiftColor
-                                                        ? effectiveColorLi
-                                                        : "var(--dg-color-surface)",
+                                                      background: !multiUsesShiftColor
+                                                        ? "var(--dg-color-surface)"
+                                                        : absenceStripesLi
+                                                          ? absenceStripeCss(
+                                                              absenceStripesLi.stripeA,
+                                                              absenceStripesLi.stripeB,
+                                                            )
+                                                          : effectiveColorLi,
                                                       ...seamBorders(pillBorder, pillSeam),
                                                       ...gapBefore(
                                                         shiftOrder(li),

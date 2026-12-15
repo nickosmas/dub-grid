@@ -4637,6 +4637,10 @@ describe("ScheduleGrid", () => {
     const row = firstCell.closest('[role="row"]') as HTMLElement;
 
     expect(firstCell.querySelector('[data-shift-ghost="Removed"]')).not.toBeNull();
+    // The absence keeps its own stripes beside the crossed-out shift.
+    const absencePill = firstCell.querySelector<HTMLElement>('[data-absence-pill="true"]');
+    expect(absencePill?.textContent).toContain("VAC");
+    expect(absencePill?.style.background).toContain("repeating-linear-gradient(135deg");
     // Every other day is the same absence, so only this cell can grow the row.
     expect(row.style.getPropertyValue("--dg-grid-row-cell-height")).toMatch(
       /^max\(var\(--dg-grid-cell-height\), calc\(/,

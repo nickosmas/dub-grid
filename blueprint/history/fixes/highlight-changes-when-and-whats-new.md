@@ -84,6 +84,10 @@ Must not break: changed, removed and request chips; the publish brackets
   and Show on grid always show something.
 - Row sizing counts a removed shift beside a whole-day absence; a unit test
   fails without the fix.
+- Reported during the fix (owner, 2026-12-14): beside a removed shift, a
+  whole-day absence (X, Ofc) was drawn as a shift, a bare word on a plain or
+  gray fill. The multi-pill path now draws it as the single pill does: its
+  stripes, its color and its own name, never a shift code's.
 - Checks: type-check, ScheduleGrid and banner tests (189), lint, prettier,
   `docs:check`. The live browser pass could not run: the Mac was out of
   memory (38 GB swap) and the shared local database was crash-looping.
