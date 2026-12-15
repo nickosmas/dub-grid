@@ -187,7 +187,10 @@ one it names.
   on a day that had nothing carries no chip, since it is the only thing
   there; the grid and hover card keep New to tell additions from edits
   (owner, 2026-12-08). On the grid a published New is only a green ring,
-  never a chip (owner, 2026-12-14). Past days drop New and Picked up. In the hover card and panel a shift carries no chip when a line
+  never a chip (owner, 2026-12-14). In Highlight changes a day drops New and Picked up only when it had
+  already passed when the change was published; one that has passed since
+  keeps them, so the grid shows everything its banner counts (2026-12-15).
+  In the hover card and panel a shift carries no chip when a line
   under it says what happened: a request banner, or a "Changed from" box
   under each changed shift, replacing the day's "Was". Before and After uses
   the same words and colors (New in green, Removed in red). Design:

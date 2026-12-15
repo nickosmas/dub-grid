@@ -1058,6 +1058,48 @@ describe("ScheduleGrid", () => {
     expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
   });
 
+  it("rings a published addition on a day that has passed since it went out", () => {
+    renderGrid({
+      showPublishDiffOverlay: true,
+      todayKey: "2024-01-09",
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "new",
+        isNewAddition: true,
+        from: [],
+        to: [1],
+        publishedAt: "2024-01-07T12:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+    });
+    const pill = screen
+      .getAllByRole("gridcell")[0]!
+      .querySelector<HTMLElement>('[data-shift-pill="single"]');
+    expect(pill?.style.boxShadow).toMatch(/^0 0 0 2px /);
+  });
+
+  it("rings nothing for an addition on a day already past when it was published", () => {
+    renderGrid({
+      showPublishDiffOverlay: true,
+      todayKey: "2024-01-09",
+      publishDiffForKey: () => ({
+        empId: "emp-1",
+        date: "2024-01-07",
+        kind: "new",
+        isNewAddition: true,
+        from: [],
+        to: [1],
+        publishedAt: "2024-01-08T18:00:00.000Z",
+        publishedBy: "user-1",
+      }),
+    });
+    const pill = screen
+      .getAllByRole("gridcell")[0]!
+      .querySelector<HTMLElement>('[data-shift-pill="single"]');
+    expect(pill?.style.boxShadow).toBe("none");
+  });
+
   describe("a day's first publication", () => {
     const firstPublish = (overrides: Partial<RenderGridOptions> = {}) => {
       renderGrid({
@@ -1076,11 +1118,11 @@ describe("ScheduleGrid", () => {
       expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
     });
 
-    it("rings nothing on a day before today", () => {
+    it("keeps its ring on a day that has passed since, as the page decides", () => {
       const firstCell = firstPublish({ todayKey: "2024-01-09" });
       const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
-      expect(pill?.style.boxShadow).toBe("none");
-      expect(firstCell.getAttribute("aria-label")).not.toMatch(/, new$/);
+      expect(pill?.style.boxShadow).toMatch(/^0 0 0 2px /);
+      expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
     });
 
     it("rings nothing while Highlight changes is off", () => {

@@ -236,6 +236,7 @@ import {
   type ShiftDiffTimeRange,
 } from "@/lib/shift-diff-badges";
 import {
+  publishedNewIsStale,
   resolveShiftChangeTags,
   shiftTagDetail as tagDetail,
   withPublishStates,
@@ -1529,11 +1530,18 @@ const SectionBlock = memo(function SectionBlock({
     const draftKind = draftKindForKey?.(empId, date) ?? null;
     const publishDiff = showPublishDiffOverlay ? (publishDiffForKey?.(empId, date) ?? null) : null;
     const isPastDay = isPastDateKey(dateKey, todayKey);
-    // A first publication is the baseline, and a past day's shift being new
-    // means nothing, to Admins too (2026-12-01).
+    // A first publication is the baseline, and a shift new on a day already
+    // past when published means nothing, to Admins too (2026-12-01).
     const isPubDiff =
       publishDiff &&
-      (publishDiff.kind !== "new" || (publishDiff.isNewAddition !== false && !isPastDay))
+      (publishDiff.kind !== "new" ||
+        (publishDiff.isNewAddition !== false &&
+          !publishedNewIsStale({
+            date: dateKey,
+            isPastDay,
+            publishedAt: publishDiff.publishedAt,
+            timeZone,
+          })))
         ? publishDiff
         : null;
     const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
@@ -2961,7 +2969,6 @@ const SectionBlock = memo(function SectionBlock({
                         // What the green ring says, for a screen reader.
                         const announcesNew =
                           !!showPublishDiffOverlay &&
-                          !isPastDay &&
                           ((cellAbsenceType == null && !!firstPublishedForKey?.(emp.id, date)) ||
                             !!changeTagsForCell(emp.id, date, currentAbsenceTypeId)?.pills.some(
                               (pill) => pill.tag?.source === "publish" && pill.tag.word === "New",
@@ -3347,11 +3354,17 @@ const SectionBlock = memo(function SectionBlock({
                                     // page client normally filters it already,
                                     // but keep the grid safe for direct callers
                                     // and historical test fixtures as well.
-                                    // A past day's shift being new means
-                                    // nothing, to Admins too (2026-12-01).
+                                    // A shift new on a day already past when
+                                    // published means nothing (2026-12-01).
                                     const isMeaningfulPublishNew =
                                       publishDiff?.kind !== "new" ||
-                                      (publishDiff.isNewAddition !== false && !isPastDay);
+                                      (publishDiff.isNewAddition !== false &&
+                                        !publishedNewIsStale({
+                                          date: dateKey,
+                                          isPastDay,
+                                          publishedAt: publishDiff.publishedAt,
+                                          timeZone,
+                                        }));
                                     const isPubDiff =
                                       showsPublishDiff && isMeaningfulPublishNew
                                         ? publishDiff
@@ -3529,10 +3542,10 @@ const SectionBlock = memo(function SectionBlock({
                                         ]
                                       : hoverDetailEntries;
                                     // A day's first publication put every shift out new: each is
-                                    // ringed green, never tagged (owner, 2026-12-14).
+                                    // ringed green, never tagged (owner, 2026-12-14). The page leaves
+                                    // out a day that had passed when it was published.
                                     const firstPublished =
                                       !!showPublishDiffOverlay &&
-                                      !isPastDay &&
                                       cellAbsenceType == null &&
                                       !!firstPublishedForKey?.(emp.id, date);
                                     const ringOf = (pillIndex: number): ShiftDiffBorderKind => {
