@@ -60,6 +60,8 @@ export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
   week: WeekFigure;
   /** The pill: opens the week holding the next shift (its date), or this week. */
   onOpenWeek: (date: string | null) => void;
+  /** Set while the pill's week is open: its chevron folds it back to the calm page. */
+  onFold?: () => void;
 };
 
 /** The `WashInkProvider` height that keeps section titles white all the way down a deep sky. */
@@ -67,14 +69,14 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
-/** The calm Home's picture, still behind the page as it scrolls, and just its sky behind Team. */
+/** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
 export function CalmHomeGround({
   sky,
   isPlain = false,
   accent = null,
 }: {
   sky: CalmSky;
-  /** Team's week runs down the page, so only the sky stays. */
+  /** Team's week, or the opened week, runs down the page, so only the sky stays. */
   isPlain?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
@@ -172,6 +174,36 @@ export function CalmTeamPage<Value extends string>({
 }
 
 /**
+ * The week the pill opened, over the calm page's sky with its sentence still
+ * on top: the usual week's cards under it, darkened under them in the dark
+ * theme but never to black, and a chevron by the bell that folds it back
+ * (owner, 2026-12-14).
+ */
+export function CalmOpenWeekPage<Value extends string>({
+  calm,
+  sky,
+  chrome,
+  children,
+}: {
+  calm: CalmHome;
+  sky: CalmSky;
+  chrome: CalmPageChrome<Value> & { onFold: () => void };
+  /** The week's own sections, as the usual Home draws them. */
+  children: ReactNode;
+}) {
+  const { minHeight } = useCalmPageHeight();
+  const { d } = useMotionPreference();
+  return (
+    <View style={[styles.front, { minHeight }]}>
+      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+      <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
+        <WeekRows isLoading={chrome.week.loading ?? false}>{children}</WeekRows>
+      </Animated.View>
+    </View>
+  );
+}
+
+/**
  * The height that fills the page down to the tab bar, as `Screen` pads a page
  * that draws its own top, and `pull`: how far the page's foot reaches into the
  * bottom padding so the pill sits just above the tab bar, clear of the
@@ -218,7 +250,7 @@ function CalmHeader<Value extends string>({
   sky: CalmSky;
 }) {
   const focused = useIsFocused();
-  const { firstName, todayDate, unreadCount, viewSwitch, week } = chrome;
+  const { firstName, todayDate, unreadCount, viewSwitch, week, onFold } = chrome;
   const dealt = dealSaid(calm, sky.deal);
   return (
     <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
@@ -259,11 +291,25 @@ function CalmHeader<Value extends string>({
             >
               <Ionicons color={sky.ink.primary} name="notifications" size={19} />
             </ChromeIconButton>
+            {onFold ? (
+              <ChromeIconButton
+                accessibilityLabel="Hide your week"
+                onPress={onFold}
+                onTint={sky.ink.isLight}
+              >
+                <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
+              </ChromeIconButton>
+            ) : null}
           </View>
         </View>
         <View style={styles.week}>
           <WashInkFixed tone={sky.ink.isLight ? "blue" : "light"}>
-            <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+            {onFold ? (
+              // Open, the week tells its hours as on every scheduled week.
+              <HomeGlassWeek {...week} coverage={null} />
+            ) : (
+              <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+            )}
           </WashInkFixed>
         </View>
         {viewSwitch && !calm.isUnpublished ? (
@@ -405,6 +451,7 @@ const styles = StyleSheet.create({
   },
   date: mobileHomeGlass.type.date,
   bell: {
+    gap: mobileSpace.md,
     marginTop: mobileSpace.lg,
   },
   badge: {
