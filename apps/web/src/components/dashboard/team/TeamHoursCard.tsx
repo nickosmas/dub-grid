@@ -1,69 +1,125 @@
 "use client";
 
-import { useState } from "react";
-import { WEEKLY_OVERTIME_HOURS } from "@dubgrid/schedule-core";
-import type { PersonHours, WeekHours } from "./teamModel";
-import { formatShortHours, formatWeekOf } from "./teamModel";
+import { useState, type CSSProperties } from "react";
+import { MAX_DAYS_IN_A_WEEK, WEEKLY_OVERTIME_HOURS } from "@dubgrid/schedule-core";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import type { DayHours, PersonHours, WeekHours } from "./teamModel";
+import {
+  PLAIN_DAY_HOURS,
+  dayCellText,
+  describeDayHours,
+  formatShortHours,
+  formatWeekOf,
+} from "./teamModel";
 import { CardFoot, FootLink, TeamCard } from "./TeamParts";
 import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
-/** The bar's full width: the 40-hour line sits at 40 of 48. */
-const SCALE = 48;
+const DAY_LETTERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Seven day cells, then the week's figure. */
+const WEEK_COLUMNS = "repeat(7, minmax(24px, 1fr)) 92px";
 
-function WeekBar({ week }: { week: WeekHours }) {
-  const fill = week.pastLimit ? "var(--dg-color-danger)" : "var(--dg-color-brand)";
-  const days = `${week.days} ${week.days === 1 ? "day" : "days"}`;
+function cellColors(day: DayHours): CSSProperties {
+  if (day.hours === null) return { background: "transparent" };
+  if (!day.hours) {
+    return {
+      background: "var(--dg-color-bg-secondary)",
+      border: "1px dashed var(--dg-color-border)",
+    };
+  }
+  if (day.limit) {
+    return {
+      background: "color-mix(in srgb, var(--dg-color-danger) 16%, transparent)",
+      color: "var(--dg-color-danger-text)",
+    };
+  }
+  return {
+    background: "color-mix(in srgb, var(--dg-color-brand) 16%, transparent)",
+    color: "var(--dg-color-brand)",
+  };
+}
+
+function DayCell({ day }: { day: DayHours }) {
+  const lines = describeDayHours(day);
   return (
-    <span style={{ alignItems: "center", display: "flex", gap: 10, minWidth: 0 }}>
+    <Hint content={lines.map(hint)}>
       <span
-        aria-hidden
-        style={{
-          background: "var(--dg-color-bg-secondary)",
-          borderRadius: 4,
-          flex: 1,
-          height: 8,
-          minWidth: 40,
-          position: "relative",
-        }}
-      >
-        <span
-          style={{
-            background: fill,
-            borderRadius: 4,
-            bottom: 0,
-            left: 0,
-            position: "absolute",
-            top: 0,
-            width: `${(Math.min(week.hours, SCALE) / SCALE) * 100}%`,
-          }}
-        />
-        <span
-          style={{
-            background: "var(--dg-color-text-primary)",
-            bottom: -3,
-            left: `${(WEEKLY_OVERTIME_HOURS / SCALE) * 100}%`,
-            opacity: 0.55,
-            position: "absolute",
-            top: -3,
-            width: 2,
-          }}
-        />
-      </span>
-      <span
+        role="img"
+        aria-label={lines.join(", ")}
         className="dg-tabular-nums"
         style={{
-          color: week.pastLimit ? "var(--dg-color-danger-text)" : "var(--dg-color-text-muted)",
-          flexShrink: 0,
-          fontSize: 13,
-          fontWeight: week.pastLimit ? 600 : 500,
-          textAlign: "right",
-          whiteSpace: "nowrap",
-          width: 96,
+          alignItems: "center",
+          borderRadius: 6,
+          boxSizing: "border-box",
+          display: "flex",
+          fontSize: 12,
+          fontWeight: 600,
+          height: 26,
+          justifyContent: "center",
+          minWidth: 0,
+          ...cellColors(day),
         }}
       >
-        {`${formatShortHours(week.hours)} · ${days}`}
+        {dayCellText(day)}
       </span>
+    </Hint>
+  );
+}
+
+/** The week's figure: hours red past 40, days red past 5, each only for its own limit. */
+function WeekFigure({ week }: { week: WeekHours }) {
+  const overHours = week.hours > WEEKLY_OVERTIME_HOURS;
+  const overDays = week.days > MAX_DAYS_IN_A_WEEK;
+  return (
+    <span
+      className="dg-tabular-nums"
+      style={{
+        color: "var(--dg-color-text-muted)",
+        fontSize: 13,
+        textAlign: "right",
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span
+        style={{
+          color: overHours ? "var(--dg-color-danger-text)" : "var(--dg-color-text-primary)",
+          fontWeight: 600,
+        }}
+      >
+        {formatShortHours(week.hours)}
+      </span>
+      <span style={overDays ? { color: "var(--dg-color-danger-text)" } : undefined}>
+        {` · ${week.days} ${week.days === 1 ? "day" : "days"}`}
+      </span>
+    </span>
+  );
+}
+
+/** A week as seven day cells and its figure. */
+function WeekDays({ week }: { week: WeekHours }) {
+  return (
+    <span
+      style={{ alignItems: "center", display: "grid", gap: 4, gridTemplateColumns: WEEK_COLUMNS }}
+    >
+      {week.daily.map((day) => (
+        <DayCell key={day.date} day={day} />
+      ))}
+      <WeekFigure week={week} />
+    </span>
+  );
+}
+
+function DayLetters() {
+  return (
+    <span
+      aria-hidden
+      style={{ display: "grid", gap: 4, gridTemplateColumns: WEEK_COLUMNS, textAlign: "center" }}
+    >
+      {DAY_LETTERS.map((letter) => (
+        <span key={letter}>{letter}</span>
+      ))}
+      <span />
     </span>
   );
 }
@@ -91,7 +147,7 @@ function HoursTable({
           display: "grid",
           fontSize: 12,
           fontWeight: 500,
-          gap: 16,
+          gap: 28,
           gridTemplateColumns: columns,
           paddingBottom: 6,
         }}
@@ -100,8 +156,13 @@ function HoursTable({
           <span className="sr-only">Person</span>
         </span>
         {weekStarts.map((weekStart) => (
-          <span role="columnheader" key={weekStart}>
-            {formatWeekOf(weekStart)}
+          <span
+            role="columnheader"
+            key={weekStart}
+            style={{ display: "flex", flexDirection: "column", gap: 4 }}
+          >
+            <span>{formatWeekOf(weekStart)}</span>
+            <DayLetters />
           </span>
         ))}
       </div>
@@ -113,9 +174,9 @@ function HoursTable({
             alignItems: "center",
             borderTop: "1px solid var(--dg-color-border-light)",
             display: "grid",
-            gap: 16,
+            gap: 28,
             gridTemplateColumns: columns,
-            padding: "9px 0",
+            padding: "8px 0",
           }}
         >
           <span
@@ -133,7 +194,7 @@ function HoursTable({
           </span>
           {row.weeks.map((week) => (
             <span role="cell" key={week.weekStart} style={{ minWidth: 0 }}>
-              <WeekBar week={week} />
+              <WeekDays week={week} />
             </span>
           ))}
         </div>
@@ -144,72 +205,93 @@ function HoursTable({
 
 /**
  * Everyone's hours for the panel: each person, then a line per week naming
- * the week beside its bar, so no label has to line up with a column above.
+ * the week beside its days.
  */
 function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: string) => string }) {
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {rows.map((row) => (
-        <li
-          key={row.empId}
-          style={{
-            borderTop: "1px solid var(--dg-color-border-light)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-            padding: "12px 0",
-          }}
-        >
-          <span style={{ alignItems: "baseline", display: "flex", gap: 12 }}>
-            <span
-              className="dg-type-content-group-heading"
-              style={{
-                color: "var(--dg-color-text-primary)",
-                flex: 1,
-                fontSize: 14,
-                fontWeight: 600,
-                minWidth: 0,
-                overflowWrap: "anywhere",
-              }}
-            >
-              {nameOf(row.empId)}
-            </span>
-            <span
-              className="dg-tabular-nums"
-              style={{ color: "var(--dg-color-text-muted)", fontSize: 13, whiteSpace: "nowrap" }}
-            >
-              {`${formatShortHours(row.total)} in all`}
-            </span>
-          </span>
-          {row.weeks.map((week) => (
-            <span
-              key={week.weekStart}
-              style={{
-                alignItems: "center",
-                display: "grid",
-                gap: 12,
-                gridTemplateColumns: "104px minmax(0, 1fr)",
-              }}
-            >
+    <div>
+      <span
+        style={{
+          color: "var(--dg-color-text-subtle)",
+          display: "grid",
+          fontSize: 12,
+          fontWeight: 500,
+          gap: 12,
+          gridTemplateColumns: "104px minmax(0, 1fr)",
+          paddingBottom: 6,
+        }}
+      >
+        <span />
+        <DayLetters />
+      </span>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {rows.map((row) => (
+          <li
+            key={row.empId}
+            style={{
+              borderTop: "1px solid var(--dg-color-border-light)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              padding: "12px 0",
+            }}
+          >
+            <span style={{ alignItems: "baseline", display: "flex", gap: 12 }}>
+              <span
+                className="dg-type-content-group-heading"
+                style={{
+                  color: "var(--dg-color-text-primary)",
+                  flex: 1,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  minWidth: 0,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {nameOf(row.empId)}
+              </span>
               <span
                 className="dg-tabular-nums"
-                style={{ color: "var(--dg-color-text-subtle)", fontSize: 12, whiteSpace: "nowrap" }}
+                style={{ color: "var(--dg-color-text-muted)", fontSize: 13, whiteSpace: "nowrap" }}
               >
-                {formatWeekOf(week.weekStart)}
+                {formatShortHours(row.total)}
               </span>
-              <WeekBar week={week} />
             </span>
-          ))}
-        </li>
-      ))}
-    </ul>
+            {row.weeks.map((week) => (
+              <span
+                key={week.weekStart}
+                style={{
+                  alignItems: "center",
+                  display: "grid",
+                  gap: 12,
+                  gridTemplateColumns: "104px minmax(0, 1fr)",
+                }}
+              >
+                <span
+                  className="dg-tabular-nums"
+                  style={{
+                    color: "var(--dg-color-text-subtle)",
+                    fontSize: 12,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {formatWeekOf(week.weekStart)}
+                </span>
+                <WeekDays week={week} />
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 /**
- * The period's busiest people, a bar per week against the 40-hour line, with
- * days worked; red past 40 hours or 5 days in a week. See
- * everyone opens the whole team beside the page.
+ * The period's busiest people, each week as its seven days (owner, 2026-12-15):
+ * a plain 8-hour day carries no number, and a day reads red from the one that
+ * breaks a limit, a sixth day or the day that passes 40 hours. Hovering a day
+ * names it, its hours and why it is red. See everyone opens the whole team.
  */
 export default function TeamHoursCard({
   title,
@@ -226,10 +308,11 @@ export default function TeamHoursCard({
   if (rows.length === 0) return null;
   const shown = rows.slice(0, SHOWN);
   const pastLimit = rows.filter((row) => row.pastLimit).length;
-  const note =
+  const went =
     pastLimit > 0
-      ? `${pastLimit} past 40 hours or 5 days in a week. The line marks 40 hours.`
-      : "The line marks 40 hours in a week.";
+      ? `${pastLimit} ${pastLimit === 1 ? "person" : "people"} went past 40 hours or 5 days in a week. `
+      : "";
+  const note = `${went}A day with no number is ${PLAIN_DAY_HOURS} hours.`;
   return (
     <TeamCard
       title={title}
@@ -238,7 +321,7 @@ export default function TeamHoursCard({
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
       <div className="dg-no-scrollbar" style={{ overflowX: "auto" }}>
-        <div style={{ minWidth: 560 }}>
+        <div style={{ minWidth: 720 }}>
           <HoursTable rows={shown} weekStarts={weekStarts} nameOf={nameOf} />
         </div>
       </div>
