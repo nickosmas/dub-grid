@@ -100,6 +100,21 @@ export function formatDaysWorked(days: number): string {
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
+/** "57h", "37.5h": the Hours card's figure. */
+export function formatShortHours(hours: number): string {
+  return `${Math.round(hours * 10) / 10}h`;
+}
+
+/** "2 people went past 40 hours or 5 days this week. The line marks 40 hours." */
+export function describeHoursNote(
+  rows: readonly Pick<TeamHours, "totalHours" | "daysWorked">[],
+): string {
+  const past = rows.filter(isPastWeekLimit).length;
+  const mark = `The line marks ${WEEK_HOURS_LIMIT} hours.`;
+  if (past === 0) return mark;
+  return `${past} ${past === 1 ? "person" : "people"} went past ${WEEK_HOURS_LIMIT} hours or ${WEEK_DAYS_LIMIT} days this week. ${mark}`;
+}
+
 /** "Tomorrow" for a short shift tomorrow; nothing for any other day. */
 export function relativeDayWord(date: string, todayDate: string): string | null {
   return date === addDays(todayDate, 1) ? "Tomorrow" : null;

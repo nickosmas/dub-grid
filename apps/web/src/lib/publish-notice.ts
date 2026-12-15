@@ -155,7 +155,8 @@ export function describeOtherPeriodPublishes(
 
 /**
  * Whether Highlight changes rings this part of a period's first publication:
- * a worked day that hadn't passed when it was published (owner, 2026-12-14).
+ * a shift or absence on a day that hadn't passed when it was published
+ * (owner, 2026-12-14; absences too, 2026-12-15).
  */
 export function ringsFirstPublication(
   change: Pick<PublishChange, "date" | "to" | "toState" | "toAbsenceTypeId">,
@@ -163,8 +164,10 @@ export function ringsFirstPublication(
   timeZone?: string | null,
 ): boolean {
   return (
-    change.toAbsenceTypeId == null &&
-    ((change.to ?? []).length > 0 || change.toState?.kind === "worked") &&
+    ((change.to ?? []).length > 0 ||
+      change.toAbsenceTypeId != null ||
+      change.toState?.kind === "worked" ||
+      change.toState?.kind === "absence") &&
     change.date >= getIsoDateInTimeZone(new Date(publishedAt), timeZone)
   );
 }

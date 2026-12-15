@@ -205,9 +205,11 @@ one it names.
   fades where its days carry on past the view and shows only its icon when
   too narrow. Design: "Change badges from the ground up" canvas.
 - Highlight changes always shows what a publish put out (owner, 2026-12-14):
-  a period's first publication rings each of its shifts green from today on,
-  with no chip, and the banner counts them as new, so Show on grid never
-  lands on a bare grid. Its absences and schedule notes stay unmarked. The
+  a period's first publication rings each of its shifts and absences green,
+  the day off included, with no chip, and the banner counts them as new, so
+  Show on grid never lands on a bare grid (absences too, owner, 2026-12-15).
+  A ringed absence keeps its own pill rather than joining a run's bar. Its
+  schedule notes stay unmarked. The
   banner dates the publish where the organization is ("Published Dec 13,
   3:40 PM by you", or "Last published ..." across several), never "1 day
   ago". A removed shift drawn beside a whole-day absence grows its row, and
