@@ -38,8 +38,6 @@ import { getAvatarInitials } from "@/lib/utils";
 import { getAvatarTypography, getAvatarTone } from "@dubgrid/design-tokens";
 import * as Sentry from "@/lib/sentry";
 import NotificationBell from "@/components/NotificationBell";
-import { NumericBadge } from "@/components/ui/numeric-badge";
-import { useNeedsYouCount } from "@/hooks/useNeedsYouCount";
 import ThemeToggleButton from "@/components/ThemeToggleButton";
 import { MaybeHint } from "@/components/ui/hint";
 import CreateSandboxDialog from "@/components/test-sandbox/CreateSandboxDialog";
@@ -221,13 +219,6 @@ export default function Header({ orgName }: HeaderProps) {
   });
 
   const { user: authUser } = useAuth();
-  // Work waiting on you, counted beside Dashboard where it is done (item 63c).
-  const needsYou = useNeedsYouCount({
-    userId: authUser?.id ?? null,
-    orgId: orgId ?? null,
-    asUser: isUserViewActive,
-    enabled: visibleNavItems.some((item) => item.id === "dashboard"),
-  });
   const { resolvedTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -453,7 +444,6 @@ export default function Header({ orgName }: HeaderProps) {
             href: item.href,
             label: item.label,
             icon: renderDrawerIcon(item.id),
-            count: item.id === "dashboard" ? needsYou : undefined,
           }))}
           activeTab={activeTab}
           isGridmaster={isGridmaster}
@@ -559,19 +549,11 @@ export default function Header({ orgName }: HeaderProps) {
                   href={item.href}
                   className={`dg-nav-tab${active ? " active" : ""}`}
                   style={{ paddingInline: isTablet ? 8 : 14 }}
-                  aria-label={
-                    item.id === "dashboard" && needsYou > 0
-                      ? `${item.label}, ${needsYou} waiting on you`
-                      : undefined
-                  }
                 >
                   {/* Tablet widths keep the words and drop the icons, so the
                       bar fits without pushing the account button off the edge. */}
                   {isTablet ? null : <Icon size={16} />}
                   {item.label}
-                  {item.id === "dashboard" ? (
-                    <NumericBadge count={needsYou} size="sm" tone="brand" />
-                  ) : null}
                 </Link>
               );
             })}
