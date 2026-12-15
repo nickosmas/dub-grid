@@ -649,13 +649,13 @@ one it names.
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
   yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
-  what that day offers. That day page is the calm Home itself, its words,
-  picture and foot laid out the same way, with a back button in place of
-  the bell, the week and the switch; what needs you that day sits under its
-  words, and who worked or is working is the see-through pill at its foot,
-  just above the tab bar, never a card (owner, 2026-12-15). Home's foot has
-  the next shift's pill and a day page's has Who's working, so the two
-  never meet. A past week has no shift card, only its days
+  what that day offers. On that day page, who worked or is working is the
+  see-through pill at its foot, just above the tab bar, never a card
+  (owner, 2026-12-15); Home's foot has the next shift's pill and a day
+  page's has Who's working, so the two never meet. A day page leaves for
+  Home once the organization's day turns over, open across midnight or
+  back from the background, so a new day never opens on yesterday's page
+  (owner, 2026-12-15). A past week has no shift card, only its days
   (owner, 2026-12-10).
   A week on Home with none of your shifts, nothing scheduled or only
   absences, past, current or ahead, is the same calm page about that week:
@@ -715,7 +715,7 @@ one it names.
   "Nothing needs you {day}" and the row. A week with none of your shifts
   covers the week in the pane, or is one empty state when nothing needs you;
   no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed calm page, Who's working its foot's pill, and an empty week shows Who's working under its empty
+  as a pushed page, Who's working its foot's pill, and an empty week shows Who's working under its empty
   state (owner, 2026-12-08). Design: "Working that day" canvas.
 
 ### Platform and security

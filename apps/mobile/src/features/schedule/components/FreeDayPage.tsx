@@ -10,9 +10,9 @@ import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day"
 import { HomeNeedsSections, WorkingFaces } from "./HomeNeedsSections";
 
 /**
- * A day of yours with nothing scheduled, on a phone: the calm page, what needs
- * you under its words, and who worked or is working as the pill at its foot,
- * where Home has the next shift's (owner, 2026-12-15).
+ * A day of yours with nothing scheduled, on a phone. Who worked or is working
+ * is the see-through pill at its foot, just above the tab bar, as Home's next
+ * shift is (owner, 2026-12-15).
  */
 export function FreeDayPage({
   date,
@@ -43,7 +43,7 @@ export function FreeDayPage({
       inTabs
       date={date}
       day={day}
-      top={(ink) => (
+      foot={(ink) => (
         <HomeNeedsSections
           linkedEmployeeId={needs.viewerId}
           needs={dayNeeds}
@@ -54,7 +54,7 @@ export function FreeDayPage({
           todayDate={todayDate}
         />
       )}
-      foot={(tone) =>
+      pill={(tone) =>
         people.length > 0 ? (
           <CalmPill
             accessory={<WorkingFaces people={people} />}
