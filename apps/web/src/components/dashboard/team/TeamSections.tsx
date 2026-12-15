@@ -8,7 +8,6 @@ import {
   shiftDisplayNamesById,
   singularLabelNoun,
 } from "@dubgrid/domain";
-import { joinAssignmentNames } from "@/lib/assignable-shifts";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
 import type { DashboardContentProps } from "../DashboardContentProps";
@@ -18,35 +17,15 @@ import ShortShiftsCard, { UPCOMING_SHORT_TITLE } from "./ShortShiftsCard";
 import TeamHoursCard from "./TeamHoursCard";
 import TeamNeedsYouCard from "./TeamNeedsYouCard";
 import { FootLink } from "./TeamParts";
-import { formatLastPublished, hoursByWeek, periodWeekStarts, teamSectionTitle } from "./teamModel";
+import {
+  formatLastPublished,
+  hoursByWeek,
+  periodWeekStarts,
+  requestShiftName,
+  teamSectionTitle,
+} from "./teamModel";
 
 export type TeamRole = "super-admin" | "admin";
-
-/** The request's shift as its segments name it, falling back to the cell's label. */
-function requestShiftName(
-  request: ShiftRequest,
-  assignmentNameMap: Map<number, string>,
-  shiftLabelById: ReadonlyMap<number, string>,
-): string {
-  const names = [
-    ...new Set(
-      (request.requesterPresentation?.segments ?? [])
-        .map(
-          (segment) =>
-            (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
-            segment.shiftName?.trim(),
-        )
-        .filter((name): name is string => Boolean(name)),
-    ),
-  ];
-  if (names.length > 0) return names.join(" + ");
-  return (
-    request.requesterPresentation?.shiftName?.trim() ||
-    request.requesterPresentation?.label?.trim() ||
-    joinAssignmentNames(request.requesterAssignmentDefinitionIds, assignmentNameMap) ||
-    request.requesterShiftLabel
-  );
-}
 
 /**
  * A manager's team on the Home (61d, rethought 2026-12-14): Needs you at the
