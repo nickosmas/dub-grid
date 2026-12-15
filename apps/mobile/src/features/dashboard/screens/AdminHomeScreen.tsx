@@ -1,3 +1,4 @@
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
@@ -76,6 +77,7 @@ import {
 import {
   LastPublishedLine,
   NeedsYouCard,
+  CoverageWeekCard,
   ShortWeekCard,
   TeamHoursCard,
 } from "../components/TeamCards";
@@ -567,10 +569,6 @@ export function AdminHomeScreen() {
     <ShortWeekCard
       openShifts={data.openShifts}
       todayDate={todayDate}
-      weekTitle={weekTitle}
-      onOpenCoverage={
-        data.coverageBySection.length > 0 ? openExpanded("/(tabs)/home/coverage") : undefined
-      }
       onOpenShifts={openExpanded("/(tabs)/home/open-shifts")}
     />
   );
@@ -581,11 +579,23 @@ export function AdminHomeScreen() {
       onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
     />
   );
+  const coverageTitle = `Coverage by ${singularLabelNoun(
+    bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
+  ).toLowerCase()}`;
+  const coverageCard = (
+    <CoverageWeekCard
+      percent={data.metrics.coverageWindow === "unpublished" ? null : data.metrics.coveragePct}
+      sections={data.coverageBySection}
+      title={coverageTitle}
+    />
+  );
+  const hasCoverage = data.coverageBySection.length > 0;
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
   const hasShort = data.openShifts.length > 0;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
     ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
+    ...(hasCoverage ? [{ key: "coverage", node: coverageCard }] : []),
     ...(hasShort ? [{ key: "short", node: shortCard }] : []),
     ...(data.teamHours.some((entry) => entry.totalHours > 0)
       ? [{ key: "hours", node: hoursCard }]
@@ -595,7 +605,7 @@ export function AdminHomeScreen() {
   // Open on an iPhone Duo, the same cards stand in two columns: what needs
   // you and the hours beside what is short.
   const teamColumns: Array<{ key: string; node: ReactNode }> =
-    inSplit && (hasNeeds || hasShort)
+    inSplit && (hasNeeds || hasShort || hasCoverage)
       ? [
           {
             key: "columns",
@@ -605,7 +615,10 @@ export function AdminHomeScreen() {
                   {hasNeeds ? needsCard : null}
                   {hoursCard}
                 </View>
-                <View style={styles.column}>{hasShort ? shortCard : null}</View>
+                <View style={styles.column}>
+                  {hasCoverage ? coverageCard : null}
+                  {hasShort ? shortCard : null}
+                </View>
               </View>
             ),
           },
