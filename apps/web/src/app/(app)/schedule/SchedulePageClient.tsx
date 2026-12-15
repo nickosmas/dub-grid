@@ -7940,6 +7940,48 @@ function SchedulerContent({
     [assignments, jobs, shiftCategories],
   );
 
+  // Confirmations have room to name what they act on in full (shift, job and
+  // absence), never the grid's codes.
+  const spellOutCellParts = useCallback(
+    (assignmentIds: number[], absenceTypeId: number | null | undefined, fallback: string) => {
+      const parts = assignmentIds.map(
+        (id) => spellOutAssignment(id) ?? assignmentLabelMap.get(id) ?? "?",
+      );
+      if (absenceTypeId != null) {
+        parts.push(
+          absenceTypeObjectMap.get(absenceTypeId)?.name ??
+            absenceTypeMap.get(absenceTypeId) ??
+            "Absence",
+        );
+      }
+      return parts.length > 0 ? parts.join(" / ") : fallback;
+    },
+    [absenceTypeMap, absenceTypeObjectMap, assignmentLabelMap, spellOutAssignment],
+  );
+
+  const spellOutCellForKey = useCallback(
+    (empId: string, date: Date, fallback: string): string => {
+      const entry = shifts[`${empId}_${formatDateKey(date)}`];
+      if (!entry || entry.isDelete) return fallback;
+      return spellOutCellParts(
+        entry.assignmentIds,
+        entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null,
+        fallback,
+      );
+    },
+    [shifts, spellOutCellParts],
+  );
+
+  const spellOutInput = useCallback(
+    (input: ScheduleCellInput): string =>
+      spellOutCellParts(
+        resolveInputSnapshot(input).assignmentIds,
+        input.absenceTypeId,
+        getInputLabel(input),
+      ),
+    [getInputLabel, resolveInputSnapshot, spellOutCellParts],
+  );
+
   // The staffing list has room to name every shift's job, even jobs the grid
   // hides, and to spell out absences rather than show their codes.
   const staffingAssignmentLabelById = useMemo(() => {
@@ -10814,7 +10856,7 @@ function SchedulerContent({
             {pendingClearShift && (
               <ConfirmDialog
                 icon={Trash2}
-                title={`Remove "${pendingClearShift.shiftLabel}" on ${formatDate(pendingClearShift.date)}?`}
+                title={`Remove "${spellOutCellForKey(pendingClearShift.empId, pendingClearShift.date, pendingClearShift.shiftLabel)}" on ${formatDate(pendingClearShift.date)}?`}
                 confirmLabel="Remove"
                 variant="danger"
                 onConfirm={() => {
@@ -11171,7 +11213,7 @@ function SchedulerContent({
             {pendingPasteOver && (
               <ConfirmDialog
                 icon={Replace}
-                title={`Replace "${pendingPasteOver.existingLabel}" with "${getInputLabel(pendingPasteOver.pasteEntry)}"?`}
+                title={`Replace "${spellOutCellForKey(pendingPasteOver.empId, pendingPasteOver.date, pendingPasteOver.existingLabel)}" with "${spellOutInput(pendingPasteOver.pasteEntry)}"?`}
                 confirmLabel="Replace"
                 variant="warning"
                 onConfirm={() => {
