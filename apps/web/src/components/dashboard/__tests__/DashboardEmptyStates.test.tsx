@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import CoverageByAreaCard from "@/components/dashboard/team/CoverageByAreaCard";
 import ShortShiftsCard from "@/components/dashboard/team/ShortShiftsCard";
 import TeamHoursCard from "@/components/dashboard/team/TeamHoursCard";
+import { hoursByWeek } from "@/components/dashboard/team/teamModel";
 import type { OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
 
 vi.mock("next/link", () => ({
@@ -134,41 +135,52 @@ describe("team cards on the Home", () => {
   });
 
   it("marks a week past 40 hours, and lists everyone in the floating panel", () => {
+    const periodKeys = Array.from(
+      { length: 14 },
+      (_, i) => `2026-05-${String(10 + i).padStart(2, "0")}`,
+    );
+    // Six 8-hour days, then 26 hours over three days the next week.
+    const alexDays: Record<string, number> = {
+      ...Object.fromEntries(periodKeys.slice(0, 6).map((key) => [key, 8])),
+      "2026-05-17": 10,
+      "2026-05-18": 8,
+      "2026-05-19": 8,
+    };
+    const hoursEntry = (empId: string, dailyHours: Record<string, number>) => ({
+      empId,
+      totalHours: 0,
+      dailyHours,
+      isOvertime: false,
+      overtimeHours: 0,
+    });
     render(
       <TeamHoursCard
         title="Hours these 2 weeks"
         weekStarts={["2026-05-10", "2026-05-17"]}
         nameOf={(empId) => (empId === "emp-1" ? "Alex Rivera" : `Person ${empId}`)}
-        rows={[
-          {
-            empId: "emp-1",
-            total: 74,
-            pastLimit: true,
-            weeks: [
-              { weekStart: "2026-05-10", hours: 48, days: 6, pastLimit: true },
-              { weekStart: "2026-05-17", hours: 26, days: 3, pastLimit: false },
-            ],
-          },
-          ...["emp-2", "emp-3", "emp-4", "emp-5", "emp-6"].map((empId) => ({
-            empId,
-            total: 8,
-            pastLimit: false,
-            weeks: [
-              { weekStart: "2026-05-10", hours: 8, days: 1, pastLimit: false },
-              { weekStart: "2026-05-17", hours: 0, days: 0, pastLimit: false },
-            ],
-          })),
-        ]}
+        rows={hoursByWeek(
+          [
+            hoursEntry("emp-1", alexDays),
+            ...["emp-2", "emp-3", "emp-4", "emp-5", "emp-6"].map((empId) =>
+              hoursEntry(empId, { "2026-05-11": 8 }),
+            ),
+          ],
+          periodKeys,
+        )}
       />,
     );
     expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
-    expect(screen.getByText("48h · 6 days")).toBeInTheDocument();
-    expect(screen.getByText(/1 past 40 hours or 5 days in a week/)).toBeInTheDocument();
+    expect(screen.getByText("48h")).toBeInTheDocument();
+    expect(screen.getByText(/1 person went past 40 hours or 5 days in a week/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Fri, May 15 · 8 hours, 6th day this week" }),
+    ).toBeDefined();
+    expect(screen.getByRole("img", { name: "Sun, May 17 · 10 hours" })).toHaveTextContent("10h");
 
     fireEvent.click(screen.getByRole("button", { name: /See everyone/ }));
     const panel = screen.getByRole("dialog", { name: "Hours these 2 weeks" });
     expect(panel).toHaveClass("dg-panel");
-    expect(within(panel).getByText("74h in all")).toBeInTheDocument();
+    expect(within(panel).getByText("74h")).toBeInTheDocument();
     expect(within(panel).getAllByText("Week of May 10")).toHaveLength(6);
   });
 });
