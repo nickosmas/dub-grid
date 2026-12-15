@@ -672,7 +672,7 @@ export default function LoginScreen() {
               Sign in
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              Your organization's domain is its short name in the app.
+              Enter your organization's domain.
             </Text>
           </View>
 

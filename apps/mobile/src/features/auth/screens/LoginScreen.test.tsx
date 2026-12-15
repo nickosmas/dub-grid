@@ -168,9 +168,7 @@ describe("LoginScreen", () => {
   it("explains the domain through the web address only when asked", async () => {
     await renderLogin();
 
-    expect(
-      screen.getByText("Your organization's domain is its short name in the app."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Enter your organization's domain.")).toBeInTheDocument();
     // The field names itself through its placeholder and VoiceOver label; no
     // title sits above it.
     expect(screen.queryByText("Domain")).not.toBeInTheDocument();

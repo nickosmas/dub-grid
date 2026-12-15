@@ -150,13 +150,14 @@ export function DomainHelpSheet({
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sheetAside}>
             Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
           </Text>
-          <ActionButtons primaryAction={<Button label="Done" onPress={close} />} />
         </View>
       ) : !asking ? (
         <View style={styles.sheetBody}>
           <DomainPlaces />
-          <ActionButtons primaryAction={<Button label="Done" onPress={close} />}>
-            <Button label="Email me my domain" tone="link" onPress={() => setAsking(true)} />
+          {/* The sheet's close button dismisses every step; a Done or Cancel
+              beside it would only repeat it. */}
+          <ActionButtons>
+            <Button label="Email me my domain" tone="secondary" onPress={() => setAsking(true)} />
           </ActionButtons>
         </View>
       ) : (
@@ -190,9 +191,7 @@ export function DomainHelpSheet({
                 onPress={() => send()}
               />
             }
-          >
-            <Button label="Cancel" tone="link" onPress={close} />
-          </ActionButtons>
+          />
         </View>
       )}
     </BottomSheetModal>
