@@ -315,6 +315,16 @@ export const mobileHomeGlass = {
     thumb: "#52525B",
     thumbLabel: "#FFFFFF",
   },
+  /**
+   * A segmented control on the calm Home's pale sky: the round buttons'
+   * darker see-through fill as its track, so the white thumb stands out as
+   * chosen (owner, 2026-12-15; a white track lost it).
+   */
+  pale: {
+    track: "rgba(24, 33, 58, 0.1)",
+    trackEdge: "rgba(24, 33, 58, 0.22)",
+    thumb: "#FFFFFF",
+  },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
     date: { fontFamily: "Inter_500Medium", fontSize: 15, lineHeight: 20 },
