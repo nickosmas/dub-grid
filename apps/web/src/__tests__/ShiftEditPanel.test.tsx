@@ -2531,10 +2531,21 @@ describe("ShiftEditPanel", () => {
 
       await user.click(screen.getByRole("button", { name: "Remove shift and absence" }));
       const dialog = await screen.findByRole("alertdialog");
-      expect(dialog).toHaveTextContent(/Remove the shift ".*" and the absence "Sick" on .*\?/);
+      expect(dialog).toHaveTextContent(
+        /Remove the shift "Day Shift · Supervisor" and the absence "Sick" on .*\?/,
+      );
       await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
       expect(onSelect).toHaveBeenLastCalledWith(null, undefined);
+    });
+
+    it("spells out the shift and job it removes, never the grid's code", async () => {
+      const user = userEvent.setup();
+      renderDay();
+
+      await user.click(screen.getByRole("button", { name: "Remove shift" }));
+      const dialog = await screen.findByRole("alertdialog");
+      expect(dialog).toHaveTextContent(/Remove "Day Shift · Supervisor" on .*\?/);
     });
 
     it("names two shifts and an absence on the whole-cell remove", async () => {
