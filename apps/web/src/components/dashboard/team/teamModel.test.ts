@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
+import type { ShiftJobSegment, ShiftRequest } from "@/types";
 import {
   coverageCell,
   coverageCounts,
@@ -19,6 +20,7 @@ import {
   orderAreasWorstFirst,
   periodWeekStarts,
   relativeDayWord,
+  requestShiftName,
   shortShiftsByDay,
   teamSectionTitle,
   weekDays,
@@ -311,5 +313,71 @@ describe("formatLastPublished", () => {
       "Published Fri, Dec 11 at 4:12 PM",
     );
     expect(formatLastPublished("nope", "Sam Lee", null)).toBeNull();
+  });
+});
+
+describe("requestShiftName", () => {
+  const shiftNames = new Map([
+    [11, "Day Shift"],
+    [12, "Evening Shift"],
+  ]);
+  const segment = (overrides: Partial<ShiftJobSegment>): ShiftJobSegment => ({
+    shiftId: 11,
+    jobId: 102,
+    position: 0,
+    label: "D",
+    shiftName: "Day Shift",
+    jobName: "Supervisor",
+    ...overrides,
+  });
+  const request = (fields: Partial<ShiftRequest>) => fields as ShiftRequest;
+
+  it("names each shift with its job, never the grid's code", () => {
+    expect(
+      requestShiftName(
+        request({
+          requesterSegments: [
+            segment({}),
+            segment({ shiftId: 12, position: 1, label: "E", jobName: "CNA" }),
+          ],
+          requesterShiftLabel: "D·S/E·C",
+        }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift · Supervisor + Evening Shift · CNA");
+  });
+
+  it("leaves out the job that is the shift's own", () => {
+    expect(
+      requestShiftName(
+        request({
+          requesterSegments: [segment({ isShiftOnly: true, jobName: "Day Shift" })],
+          requesterShiftLabel: "D",
+        }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift");
+  });
+
+  it("names a job hidden on the grid, since there is room", () => {
+    expect(
+      requestShiftName(
+        request({ requesterSegments: [segment({ showJobOnGrid: false })] }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("Day Shift · Supervisor");
+  });
+
+  it("falls back to the cell's label with nothing else to go on", () => {
+    expect(
+      requestShiftName(
+        request({ requesterShiftLabel: "D", requesterAssignmentDefinitionIds: [] }),
+        new Map(),
+        shiftNames,
+      ),
+    ).toBe("D");
   });
 });

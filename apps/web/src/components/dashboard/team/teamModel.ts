@@ -5,7 +5,8 @@ import {
   getScheduleWeekStartDate,
 } from "@dubgrid/schedule-core";
 import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
-import type { ShiftRequestType } from "@/types";
+import { joinAssignmentNames } from "@/lib/assignable-shifts";
+import type { ShiftRequest, ShiftRequestType } from "@/types";
 
 /**
  * "Hours these 2 weeks", "Hours next 2 weeks", "Hours Dec 27 - Jan 9": each
@@ -295,6 +296,49 @@ export function formatDayDate(dateKey: string): string {
 /** "Fri, Dec 18 · Night Shift · Memory Care": the day first, then the shift and its area. */
 export function describeRequestMeta(dateKey: string, shift: string, area: string | null): string {
   return [formatDayDate(dateKey), shift.trim(), area?.trim()].filter(Boolean).join(" · ");
+}
+
+/**
+ * The request's shift as its segments name it, each with its job unless the job
+ * is the shift's own (as the request board names it), falling back to the
+ * cell's label.
+ */
+export function requestShiftName(
+  request: ShiftRequest,
+  assignmentNameMap: Map<number, string>,
+  shiftLabelById: ReadonlyMap<number, string>,
+): string {
+  const spelledOut = [
+    ...new Set(
+      (request.requesterSegments ?? []).map((segment) => {
+        const shift =
+          (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
+          segment.shiftName?.trim();
+        const job = segment.isShiftOnly ? null : segment.jobName?.trim();
+        if (!shift) return job ?? "";
+        return job ? `${shift} · ${job}` : shift;
+      }),
+    ),
+  ].filter(Boolean);
+  if (spelledOut.length > 0) return spelledOut.join(" + ");
+  const names = [
+    ...new Set(
+      (request.requesterPresentation?.segments ?? [])
+        .map(
+          (segment) =>
+            (segment.shiftId != null ? shiftLabelById.get(segment.shiftId) : undefined) ??
+            segment.shiftName?.trim(),
+        )
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ];
+  if (names.length > 0) return names.join(" + ");
+  return (
+    request.requesterPresentation?.shiftName?.trim() ||
+    request.requesterPresentation?.label?.trim() ||
+    joinAssignmentNames(request.requesterAssignmentDefinitionIds, assignmentNameMap) ||
+    request.requesterShiftLabel
+  );
 }
 
 /** "6 changes not published", or null with nothing waiting. */
