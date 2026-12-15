@@ -1,13 +1,15 @@
 import * as React from "react";
-import { Link, Text } from "@react-email/components";
+import { Text } from "@react-email/components";
 import { EmailButton } from "./components/EmailButton";
 import { EmailDetails } from "./components/EmailCard";
 import { EmailLayout } from "./components/EmailLayout";
 import { EmailGreeting, EmailSignOff } from "./components/EmailSalutation";
-import { emailTheme, text, PREVIEW_LOGO_URL } from "./components/theme";
+import { emailClass, emailTheme, text, PREVIEW_LOGO_URL } from "./components/theme";
 
 export type DomainReminderOrganization = {
   name: string;
+  /** What the app asks for, as `calmhaven`. */
+  domain: string;
   /** The organization's sign-in origin, as `https://calmhaven.dubgrid.com`. */
   url: string;
 };
@@ -18,10 +20,6 @@ export type DomainReminderEmailProps = {
 };
 
 export const DOMAIN_REMINDER_SUBJECT = "Your DubGrid domain";
-
-function host(url: string): string {
-  return url.replace(/^https?:\/\//, "");
-}
 
 /**
  * Answers "Email me my domain" from the sign-in help. It goes only to an
@@ -38,15 +36,23 @@ export function DomainReminderEmail({ organizations, logoUrl }: DomainReminderEm
       <Text {...text.paragraph}>
         {single
           ? "You asked for the domain you sign in to DubGrid with. Here it is."
-          : "You asked for the domains you sign in to DubGrid with. This email works with each of these organizations."}
+          : "You asked for the domains you sign in to DubGrid with. You have an account with each of these organizations."}
+      </Text>
+      <Text {...text.paragraph}>
+        {single
+          ? "Enter it when DubGrid asks for your organization's domain."
+          : "Enter one when DubGrid asks for your organization's domain."}
       </Text>
       <EmailDetails
         details={organizations.map((org) => ({
           label: org.name,
           value: (
-            <Link href={`${org.url}/login`} style={{ color: emailTheme.brand, fontWeight: 600 }}>
-              {host(org.url)}
-            </Link>
+            <span
+              className={emailClass.ink}
+              style={{ color: emailTheme.textPrimary, fontSize: "18px", fontWeight: 700 }}
+            >
+              {org.domain}
+            </span>
           ),
         }))}
       />
@@ -62,8 +68,8 @@ export function DomainReminderEmail({ organizations, logoUrl }: DomainReminderEm
 
 DomainReminderEmail.PreviewProps = {
   organizations: [
-    { name: "Calm Haven", url: "https://calmhaven.dubgrid.com" },
-    { name: "Maple Grove Care", url: "https://maplegrove.dubgrid.com" },
+    { name: "Calm Haven", domain: "calmhaven", url: "https://calmhaven.dubgrid.com" },
+    { name: "Maple Grove Care", domain: "maplegrove", url: "https://maplegrove.dubgrid.com" },
   ],
   logoUrl: PREVIEW_LOGO_URL,
 } satisfies DomainReminderEmailProps;

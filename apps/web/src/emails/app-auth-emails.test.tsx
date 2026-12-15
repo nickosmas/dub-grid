@@ -142,8 +142,8 @@ const APP_AUTH_EMAILS: AppAuthEmail[] = [
     Component: DomainReminderEmail as ComponentType<never>,
     props: {
       organizations: [
-        { name: "Calm Haven", url: "https://calmhaven.dubgrid.com" },
-        { name: "Maple Grove Care", url: "https://maplegrove.dubgrid.com" },
+        { name: "Calm Haven", domain: "calmhaven", url: "https://calmhaven.dubgrid.com" },
+        { name: "Maple Grove Care", domain: "maplegrove", url: "https://maplegrove.dubgrid.com" },
       ],
       logoUrl,
     },
