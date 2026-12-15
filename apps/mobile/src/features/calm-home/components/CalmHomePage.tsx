@@ -37,7 +37,7 @@ import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/H
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { setCalmFootTop, setCalmOpenTop } from "../lib/foot";
+import { setCalmFootTop, setCalmOpenTop, setCalmTeamTop } from "../lib/foot";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
@@ -69,19 +69,36 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
+/**
+ * Team's `WashInkProvider` height and turn: in the light theme its section
+ * titles turn dark where its cards meet the page's own ground.
+ */
+export function calmTeamInk(
+  sky: CalmSky,
+  teamTop: number | null,
+): { height: number; turn?: number } {
+  if (!sky.ink.isLight) return { height: 0 };
+  return teamTop != null && sky.dark == null
+    ? { height: teamTop, turn: 1 }
+    : { height: Number.MAX_SAFE_INTEGER };
+}
+
 /** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
 export function CalmHomeGround({
   sky,
   isPlain = false,
+  isTeam = false,
   accent = null,
 }: {
   sky: CalmSky;
+  /** Team's cards sit on the page's own ground under the switch. */
+  isTeam?: boolean;
   /** Team's week, or the opened week, runs down the page, so only the sky stays. */
   isPlain?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
 }) {
-  return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isPlain={isPlain} isTeam={isTeam} sky={sky} />;
 }
 
 /**
@@ -124,10 +141,12 @@ export function CalmHomePage<Value extends string>({
         : null;
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
+  const switchFoot = useRef<View>(null);
   useEffect(
     () => () => {
       setCalmFootTop(null);
       setCalmOpenTop(null);
+      setCalmTeamTop(null);
     },
     [],
   );
@@ -136,6 +155,13 @@ export function CalmHomePage<Value extends string>({
     return (
       <View style={[styles.front, { minHeight }]}>
         <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        <View
+          ref={switchFoot}
+          collapsable={false}
+          onLayout={() =>
+            switchFoot.current?.measureInWindow((_x, y) => setCalmTeamTop(y + mobileSpace["2xl"]))
+          }
+        />
         <Animated.View
           key="team"
           entering={riseIn(d(mobileMotion.duration.base))}

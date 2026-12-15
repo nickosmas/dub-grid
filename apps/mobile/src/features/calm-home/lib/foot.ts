@@ -42,6 +42,11 @@ const open = windowMark();
 export const setCalmOpenTop = open.set;
 export const useCalmOpenTop = open.use;
 
+/** Where Team's cards begin under the switch, in window coordinates: the page's own ground from there down. */
+const team = windowMark();
+export const setCalmTeamTop = team.set;
+export const useCalmTeamTop = team.use;
+
 /** Clear space between the picture's foot and the pill. */
 export const FOOT_CLEARANCE = 8;
 
