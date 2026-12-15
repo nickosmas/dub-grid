@@ -8,7 +8,7 @@ import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-
 import type { ShiftRequestType } from "@/types";
 
 /**
- * "Short these 2 weeks", "Hours next 2 weeks", "Short Dec 27 - Jan 9": each
+ * "Hours these 2 weeks", "Hours next 2 weeks", "Hours Dec 27 - Jan 9": each
  * section names its own period, never another (owner, 2026-12-14).
  */
 export function teamSectionTitle(base: string, periodName: string): string {

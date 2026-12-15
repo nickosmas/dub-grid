@@ -7,6 +7,8 @@ type TeamHours = MobileDashboardResponse["teamHours"][number];
 /** The week's hours limit and days-in-a-week limit the schedule warns past. */
 export const WEEK_HOURS_LIMIT = 40;
 export const WEEK_DAYS_LIMIT = 5;
+/** Only shifts that haven't started are listed, so the title says so rather than naming the week. */
+export const UPCOMING_SHORT_TITLE = "Upcoming short shifts";
 
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -53,9 +55,19 @@ export function formatShiftTimes(
   return `${WEEKDAY_SHORT[day]} ${start} - ${WEEKDAY_SHORT[(day + 1) % 7]} ${end}`;
 }
 
-/** "Day Shift · Nurse", or the cell's own label when the shift has no name. */
+/**
+ * "Day Shift · Skilled Nurse": the shift and its job spelled out, never their
+ * codes. A shift with no name is named by its job alone.
+ */
 export function describeShortShift(shift: OpenShift): string {
-  return shift.presentation.shiftName?.trim() || shift.presentation.label;
+  return spellShift(shift.presentation) ?? "Open shift";
+}
+
+function spellShift(presentation: OpenShift["presentation"]): string | null {
+  const segment = presentation.segments?.[0];
+  const shiftName = segment?.shiftName?.trim() || presentation.shiftName?.trim() || null;
+  const jobName = segment?.jobName?.trim() || null;
+  return [shiftName, jobName].filter(Boolean).join(" · ") || null;
 }
 
 /** The line under a short shift: its times and its area. */
@@ -150,7 +162,7 @@ export function formatDayDate(isoDate: string): string {
 /** "Fri, Dec 18 · Night Shift · 11:00 PM - Sat 7:00 AM": the day first, then the shift. */
 export function describeRequestMeta(request: MobileShiftRequest): string {
   const presentation = request.requesterPresentation;
-  const shift = presentation.shiftName?.trim() || presentation.label;
+  const shift = spellShift(presentation);
   const area = presentation.focusAreaName?.trim();
   return [formatDayDate(request.requesterShiftDate), shift, area].filter(Boolean).join(" · ");
 }
