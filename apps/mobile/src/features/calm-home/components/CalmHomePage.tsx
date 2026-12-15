@@ -308,7 +308,8 @@ function CalmHeader<Value extends string>({
               // Open, the week tells its hours as on every scheduled week.
               <HomeGlassWeek {...week} coverage={null} />
             ) : (
-              <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+              // Team keeps its coverage figure; My schedule has none to show.
+              <HomeGlassWeek {...week} hours={0} shiftCount={0} />
             )}
           </WashInkFixed>
         </View>

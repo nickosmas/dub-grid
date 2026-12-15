@@ -54,7 +54,7 @@ export default function OpenShiftsExpandedScreen() {
     return null;
   }
 
-  const shifts = sortShortShifts(dashboardQuery.data.openShifts);
+  const shifts = sortShortShifts(dashboardQuery.data.shortShifts ?? dashboardQuery.data.openShifts);
   const needed = shifts.reduce((sum, shift) => sum + shift.needed, 0);
 
   return (

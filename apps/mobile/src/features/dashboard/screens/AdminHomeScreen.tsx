@@ -561,9 +561,10 @@ export function AdminHomeScreen() {
       onSeeAll={openExpanded("/(tabs)/home/pending-approvals")}
     />
   );
+  const shortShifts = data.shortShifts ?? data.openShifts;
   const shortCard = (
     <ShortWeekCard
-      openShifts={data.openShifts}
+      openShifts={shortShifts}
       todayDate={todayDate}
       weekTitle={weekTitle}
       onOpenCoverage={
@@ -580,7 +581,7 @@ export function AdminHomeScreen() {
     />
   );
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
-  const hasShort = data.openShifts.length > 0;
+  const hasShort = shortShifts.length > 0;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
     ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
