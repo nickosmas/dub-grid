@@ -76,6 +76,50 @@ describe("DateRangePicker", () => {
     expect(await screen.findByRole("button", { name: "Clear" })).toBeDisabled();
   });
 
+  it("keeps the days picked when the caller re-renders with the same dates", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <DateRangePicker label="Shift dates" onChange={onChange} value={{ from: "", to: "" }} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Shift dates" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Monday, May 4th, 2026/ }));
+    rerender(
+      <DateRangePicker label="Shift dates" onChange={onChange} value={{ from: "", to: "" }} />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Friday, May 8th, 2026/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(onChange).toHaveBeenCalledWith({ from: "2026-05-04", to: "2026-05-08" });
+  });
+
+  it("clears the days picked so far when nothing is applied yet", async () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangePicker
+        allowClear
+        label="Shift dates"
+        onChange={onChange}
+        value={{ from: "", to: "" }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Shift dates" }));
+    const clear = await screen.findByRole("button", { name: "Clear" });
+    expect(clear).toBeDisabled();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Monday, May 4th, 2026/ }));
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(clear).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Monday, May 4th, 2026/ })).not.toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
   it("reads both ends the same way with the year said once", () => {
     expect(formatDateRangeLabel({ from: "2026-09-06", to: "2026-09-26" }, "Any")).toBe(
       "Sep 6 - Sep 26, 2026",

@@ -23,7 +23,7 @@ function monthLabel(key: string): string {
 
 /**
  * The loaded history under one heading per month it was decided, in the
- * order it arrived (newest decision first). A request with no decision time
+ * order it arrived (by decision time, in the order chosen). A request with no decision time
  * goes by when it was made.
  */
 export function groupHistoryByMonth<T extends HistoryRequest>(

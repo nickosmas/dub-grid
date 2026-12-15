@@ -15,17 +15,21 @@ export interface HistoryCursor {
 // the characters a timestamptz renders with.
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
 
+export const HISTORY_SORTS = ["newest", "oldest"] as const;
+export type HistorySort = (typeof HISTORY_SORTS)[number];
+
 /**
- * The rows after `cursor` in newest-decision-first order. A decided row with
- * no `resolved_at` sorts last, so every page from a dated cursor still reaches
- * them.
+ * The rows after `cursor` in decision-time order, newest first unless
+ * `sort` is "oldest". A decided row with no `resolved_at` sorts last either
+ * way, so every page from a dated cursor still reaches them.
  */
-export function historyCursorClause(cursor: HistoryCursor): string {
+export function historyCursorClause(cursor: HistoryCursor, sort: HistorySort = "newest"): string {
   assertSafeFilterValue(cursor.id, "cursor.id");
-  if (cursor.resolvedAt === null) return `and(resolved_at.is.null,id.lt.${cursor.id})`;
+  const past = sort === "oldest" ? "gt" : "lt";
+  if (cursor.resolvedAt === null) return `and(resolved_at.is.null,id.${past}.${cursor.id})`;
   if (!TIMESTAMP.test(cursor.resolvedAt)) throw new Error("Unsafe history cursor");
   const at = `"${cursor.resolvedAt}"`;
-  return `resolved_at.lt.${at},and(resolved_at.eq.${at},id.lt.${cursor.id}),resolved_at.is.null`;
+  return `resolved_at.${past}.${at},and(resolved_at.eq.${at},id.${past}.${cursor.id}),resolved_at.is.null`;
 }
 
 /** The `in` list for leaving out hidden staff, or null when there are none. */

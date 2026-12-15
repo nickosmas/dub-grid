@@ -583,7 +583,23 @@ describe("ShiftRequestBoard", () => {
     expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
       "org-1",
       expect.any(Map),
-      { timeZone: expect.any(String) },
+      { timeZone: expect.any(String), sort: "newest" },
+      null,
+    );
+  });
+
+  it("asks the server for the oldest decisions first when sorted that way", async () => {
+    const user = userEvent.setup();
+    renderBoard({ canApprove: true });
+
+    await user.click(screen.getByRole("tab", { name: /history/i }));
+    await user.click(await screen.findByRole("button", { name: "Sort" }));
+    await user.click(await screen.findByRole("option", { name: "Oldest decision first" }));
+
+    expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
+      "org-1",
+      expect.any(Map),
+      expect.objectContaining({ sort: "oldest" }),
       null,
     );
   });

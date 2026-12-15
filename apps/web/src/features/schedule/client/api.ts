@@ -186,6 +186,9 @@ export function fetchShiftRequests(
 
 export type ShiftRequestOutcome = "approved" | "rejected" | "cancelled" | "expired";
 
+/** History by decision time: newest first, or oldest first. */
+export type ShiftRequestHistorySort = "newest" | "oldest";
+
 /** Where the next page of history starts. */
 export interface ShiftRequestHistoryCursor {
   resolvedAt: string | null;
@@ -201,7 +204,7 @@ export interface ShiftRequestHistoryPage {
   monthCounts: Record<string, number>;
 }
 
-/** One page of decided requests, newest decision first. */
+/** One page of decided requests, in decision-time order. */
 export function fetchShiftRequestHistory(
   orgId: string,
   assignmentLabelMap: Map<number, string>,
@@ -213,6 +216,7 @@ export function fetchShiftRequestHistory(
     endDate?: string;
     /** The viewer's, so months are counted as their calendar reads them. */
     timeZone: string;
+    sort?: ShiftRequestHistorySort;
   },
   cursor: ShiftRequestHistoryCursor | null,
 ): Promise<ShiftRequestHistoryPage> {

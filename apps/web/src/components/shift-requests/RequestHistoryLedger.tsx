@@ -19,6 +19,8 @@ interface RequestHistoryLedgerProps {
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  /** "Show older", or "Show newer" when the oldest decisions come first. */
+  loadMoreLabel: string;
   compact: boolean;
 }
 
@@ -47,6 +49,7 @@ export function RequestHistoryLedger({
   hasMore,
   loadingMore,
   onLoadMore,
+  loadMoreLabel,
   compact,
 }: RequestHistoryLedgerProps) {
   const columns = compact ? "64px minmax(0, 1fr) 16px" : "64px minmax(0, 1fr) auto 16px";
@@ -219,7 +222,7 @@ export function RequestHistoryLedger({
             loading={loadingMore}
             onClick={onLoadMore}
           >
-            Show older
+            {loadMoreLabel}
           </Button>
         ) : (
           <span

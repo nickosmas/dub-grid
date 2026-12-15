@@ -33,6 +33,7 @@ import DateRangePicker from "@/components/ui/date-range-picker";
 import {
   fetchShiftRequestHistory,
   type ShiftRequestHistoryCursor,
+  type ShiftRequestHistorySort,
   type ShiftRequestOutcome,
 } from "@/features/schedule/client/api";
 import { groupHistoryByMonth } from "@/components/shift-requests/request-history";
@@ -313,7 +314,7 @@ export default function ShiftRequestBoard({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [focusRequestId, activeTab, section, loading]);
 
-  // History pages from the server, newest decision first: every filter runs
+  // History pages from the server, by decision time in the chosen order: every filter runs
   // in the query, so an organization with thousands of decided requests
   // loads 25 at a time, and the counts describe the whole history rather than
   // what has loaded. Anyone who can't review the organization's requests gets
@@ -322,6 +323,7 @@ export default function ShiftRequestBoard({
   const [historyTo, setHistoryTo] = useState("");
   const [historyType, setHistoryType] = useState<ShiftRequestType | "all">("all");
   const [historyOutcome, setHistoryOutcome] = useState<ShiftRequestOutcome | "all">("all");
+  const [historySort, setHistorySort] = useState<ShiftRequestHistorySort>("newest");
   const [historyStaff, setHistoryStaff] = useState<string[]>([]);
   const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const historyPeople = canReviewOrg ? historyStaff : [];
@@ -334,6 +336,7 @@ export default function ShiftRequestBoard({
       historyType,
       historyOutcome,
       historyPeople,
+      historySort,
       timeZone,
     ],
     queryFn: ({ pageParam }) =>
@@ -342,6 +345,7 @@ export default function ShiftRequestBoard({
         assignmentNameMap,
         {
           timeZone,
+          sort: historySort,
           ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
           ...(historyType === "all" ? {} : { type: historyType }),
           ...(historyPeople.length ? { people: historyPeople } : {}),
@@ -1242,16 +1246,19 @@ export default function ShiftRequestBoard({
                       }}
                     />
                   </div>
-                  {isMobile ? null : (
-                    <span
-                      style={{
-                        fontSize: "var(--dg-fs-footnote)",
-                        color: "var(--dg-color-text-muted)",
-                      }}
-                    >
-                      Newest decision first
-                    </span>
-                  )}
+                  <CustomSelect
+                    ariaLabel="Sort"
+                    fontSize="var(--dg-fs-caption)"
+                    onChange={(next) => {
+                      setHistorySort(next);
+                      setOpenHistoryId(null);
+                    }}
+                    options={[
+                      { value: "newest", label: "Newest decision first" },
+                      { value: "oldest", label: "Oldest decision first" },
+                    ]}
+                    value={historySort}
+                  />
                 </div>
               </div>
               {historyRequests.length === 0 ? (
@@ -1284,6 +1291,7 @@ export default function ShiftRequestBoard({
                   hasMore={historyQuery.hasNextPage}
                   loadingMore={historyQuery.isFetchingNextPage}
                   onLoadMore={() => void historyQuery.fetchNextPage()}
+                  loadMoreLabel={historySort === "oldest" ? "Show newer" : "Show older"}
                   compact={isMobile}
                 />
               )}
