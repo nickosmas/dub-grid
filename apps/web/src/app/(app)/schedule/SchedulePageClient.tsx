@@ -268,6 +268,7 @@ import {
   onlyOwnPublishChanges,
   ownChangedDays,
   publishMarksAnything,
+  ringsFirstPublication,
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
 import {
@@ -2502,14 +2503,14 @@ function SchedulerContent({
     }
     if (!publishChangesMap) return counts;
     for (const change of publishChangesMap.values()) {
-      // A period's first publication is counted as the grid rings it: a day
-      // with work, from today on (a past day is never marked new).
+      // A period's first publication is counted as the grid rings it.
       if (change.kind === "new") {
-        const ringedFirstPublish =
-          change.date >= todayKey &&
-          change.toAbsenceTypeId == null &&
-          ((change.to ?? []).length > 0 || change.toState?.kind === "worked");
-        if (change.isNewAddition !== false || ringedFirstPublish) counts.newShifts += 1;
+        if (
+          change.isNewAddition !== false ||
+          ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+        ) {
+          counts.newShifts += 1;
+        }
         continue;
       }
       if (change.kind === "deleted") {
@@ -2526,7 +2527,7 @@ function SchedulerContent({
       else counts.modifiedShifts += 1;
     }
     return counts;
-  }, [publishChangesMap, publishNoteChangesMap, todayKey]);
+  }, [publishChangesMap, publishNoteChangesMap, orgTimeZone]);
 
   // Whether "Highlight Changes" can actually put anything on screen. Two ways
   // it cannot, and both used to render the control anyway — it flipped state
@@ -5087,9 +5088,13 @@ function SchedulerContent({
     (empId: string, date: Date): boolean => {
       if (!showPublishDiff || !publishChangesMap) return false;
       const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`);
-      return change?.kind === "new" && change.isNewAddition === false;
+      return (
+        change?.kind === "new" &&
+        change.isNewAddition === false &&
+        ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+      );
     },
-    [showPublishDiff, publishChangesMap],
+    [showPublishDiff, publishChangesMap, orgTimeZone],
   );
 
   // Regular shift hover cards need publication context too. This deliberately
@@ -11911,7 +11916,7 @@ function SchedulerContent({
                   }),
                 );
                 setPublishHistory([entry]);
-                setShowPublishDiff(publishMarksAnything(entry));
+                setShowPublishDiff(publishMarksAnything(entry, orgTimeZone));
                 setShowPublishHistory(false);
                 // Bring the banner back with the overlay — it carries the
                 // legend and the only control that turns the overlay off.
