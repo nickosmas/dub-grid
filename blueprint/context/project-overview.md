@@ -609,9 +609,13 @@ one it names.
   that day marked, the sky darkening under the week's cards but never to
   black; a chevron-down button under the bell folds it back to the calm
   page, as the Home tab and Back do (owner, 2026-12-14, replacing
-  2026-12-13 round 5's usual week view). Who's working lives in the week
+  2026-12-13 round 5's usual week view). The week grows up out of the pill
+  and folds back down into it, and simply appears with Reduce Motion on
+  (owner, 2026-12-15). Who's working lives in the week
   view, never beside the pill, and the picture ends above the pill over its
-  own ground (owner, 2026-12-13). The pill shows only on the
+  own ground (owner, 2026-12-13). On the sky, My schedule | Team raises its
+  chosen segment as every segmented control does, light and dark (owner,
+  2026-12-15). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
@@ -645,7 +649,13 @@ one it names.
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
   yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
-  what that day offers. A past week has no shift card, only its days
+  what that day offers. That day page is the calm Home itself, its words,
+  picture and foot laid out the same way, with a back button in place of
+  the bell, the week and the switch; what needs you that day sits under its
+  words, and who worked or is working is the see-through pill at its foot,
+  just above the tab bar, never a card (owner, 2026-12-15). Home's foot has
+  the next shift's pill and a day page's has Who's working, so the two
+  never meet. A past week has no shift card, only its days
   (owner, 2026-12-10).
   A week on Home with none of your shifts, nothing scheduled or only
   absences, past, current or ahead, is the same calm page about that week:
@@ -705,7 +715,7 @@ one it names.
   "Nothing needs you {day}" and the row. A week with none of your shifts
   covers the week in the pane, or is one empty state when nothing needs you;
   no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed page, and an empty week shows Who's working under its empty
+  as a pushed calm page, Who's working its foot's pill, and an empty week shows Who's working under its empty
   state (owner, 2026-12-08). Design: "Working that day" canvas.
 
 ### Platform and security
