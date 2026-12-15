@@ -95,7 +95,7 @@ in progress.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
-- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
+- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and nothing counts pending work.
 - **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
@@ -373,13 +373,11 @@ one it names.
   publish's days, departments), a line stops at three, and a shift change
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
-- Two counts, two jobs: the bell counts what's new and clears when opened;
-  pending work is counted beside Dashboard on web and drops only when
-  answered. Managers count requests to approve, urgent open shifts and
-  unpublished changes; staff count only swaps waiting on their answer
-  (2026-12-05).
-- Tab bar items never carry a count badge, on any platform (owner,
-  2026-12-06, replacing 63d's Home tab badge).
+- The bell counts what's new and clears when opened. Nothing counts pending
+  work: Dashboard on web carries no count (owner, 2026-12-14, replacing
+  63c's count beside Dashboard), and tab bar items never carry a count
+  badge, on any platform (owner, 2026-12-06, replacing 63d's Home tab
+  badge). Pending work shows in Needs you on the page itself.
 
 ### Schedule changes (item 62)
 
