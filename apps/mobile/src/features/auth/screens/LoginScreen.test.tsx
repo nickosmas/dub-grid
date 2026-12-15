@@ -260,6 +260,7 @@ describe("LoginScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Forget" }));
     await waitFor(() => expect(screen.queryByText("Maple Grove")).not.toBeInTheDocument());
     expect(forgetRememberedOrg).toHaveBeenCalledWith("maplegrove");
+    expect(screen.getByText("Continue to your organization.")).toBeInTheDocument();
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "Calm Haven, calmhaven" }));
     fireEvent.click(await screen.findByRole("button", { name: "Forget" }));
