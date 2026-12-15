@@ -152,3 +152,15 @@ export function describeOtherPeriodPublishes(
   const total = groups.reduce((sum, group) => sum + group.changeCount, 0);
   return `${total} change${total === 1 ? "" : "s"} in ${periods}`;
 }
+
+/**
+ * Whether Highlight changes would mark anything for this publish. A period's
+ * first publication marks nothing, so Show on grid only moves to its period.
+ */
+export function publishMarksAnything(
+  entry: Pick<PublishHistoryEntry, "changes" | "noteChanges">,
+): boolean {
+  const marks = (change: { kind: string; isNewAddition?: boolean }) =>
+    !(change.kind === "new" && change.isNewAddition === false);
+  return entry.changes.some(marks) || (entry.noteChanges ?? []).some(marks);
+}

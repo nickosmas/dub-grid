@@ -267,6 +267,7 @@ import {
   groupPublishesByPeriod,
   onlyOwnPublishChanges,
   ownChangedDays,
+  publishMarksAnything,
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
 import {
@@ -11856,7 +11857,7 @@ function SchedulerContent({
                   }),
                 );
                 setPublishHistory([entry]);
-                setShowPublishDiff(true);
+                setShowPublishDiff(publishMarksAnything(entry));
                 setShowPublishHistory(false);
                 // Bring the banner back with the overlay — it carries the
                 // legend and the only control that turns the overlay off.
