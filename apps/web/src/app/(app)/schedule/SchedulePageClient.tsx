@@ -38,7 +38,6 @@ import { buildRowAbsenceRuns } from "@/components/schedule-grid/absenceRuns";
 import {
   formatCorrectionLabel,
   formatPublishedMetadata,
-  formatRelativePublishTime,
 } from "@/components/schedule-grid/gridHelpers";
 import { approvedDayOutcome } from "@/lib/approved-request-outcome";
 import MonthView from "@/components/MonthView";
@@ -248,6 +247,7 @@ import {
   buildPublishStateRuns,
   dayPublishStatus,
   formatDayRun,
+  formatPublishStamp,
   type PublishStateDay,
 } from "@/lib/publish-day-states";
 import type { TimeRange } from "@/lib/schedule-logic";
@@ -2502,13 +2502,14 @@ function SchedulerContent({
     }
     if (!publishChangesMap) return counts;
     for (const change of publishChangesMap.values()) {
-      // A period's first publication has no prior published schedule for the
-      // viewer to compare against. Only later additions are meaningful "New"
-      // changes; the API marks initial-publication entries explicitly, and the
-      // grid paints nothing for them, so they must not be counted either (they
-      // used to fall through and read as "edited").
+      // A period's first publication is counted as the grid rings it: a day
+      // with work, from today on (a past day is never marked new).
       if (change.kind === "new") {
-        if (change.isNewAddition !== false) counts.newShifts += 1;
+        const ringedFirstPublish =
+          change.date >= todayKey &&
+          change.toAbsenceTypeId == null &&
+          ((change.to ?? []).length > 0 || change.toState?.kind === "worked");
+        if (change.isNewAddition !== false || ringedFirstPublish) counts.newShifts += 1;
         continue;
       }
       if (change.kind === "deleted") {
@@ -2525,7 +2526,7 @@ function SchedulerContent({
       else counts.modifiedShifts += 1;
     }
     return counts;
-  }, [publishChangesMap, publishNoteChangesMap]);
+  }, [publishChangesMap, publishNoteChangesMap, todayKey]);
 
   // Whether "Highlight Changes" can actually put anything on screen. Two ways
   // it cannot, and both used to render the control anyway — it flipped state
@@ -5075,9 +5076,18 @@ function SchedulerContent({
     (empId: string, date: Date): HighlightedPublishChange | null => {
       if (!showPublishDiff || !publishChangesMap) return null;
       const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`) ?? null;
-      // Initial publication is the baseline, not an addition. Keep its audit
-      // record, but do not turn every populated cell into a green "New" chip.
+      // Initial publication is the baseline, not an addition: it has nothing
+      // to compare with, so the grid rings it (below) instead of tagging it.
       return change?.kind === "new" && change.isNewAddition === false ? null : change;
+    },
+    [showPublishDiff, publishChangesMap],
+  );
+
+  const firstPublishedForKey = useCallback(
+    (empId: string, date: Date): boolean => {
+      if (!showPublishDiff || !publishChangesMap) return false;
+      const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`);
+      return change?.kind === "new" && change.isNewAddition === false;
     },
     [showPublishDiff, publishChangesMap],
   );
@@ -9639,6 +9649,7 @@ function SchedulerContent({
           publishedMetadataForKey,
           requestResultForShift,
           departedShiftsFor,
+          firstPublishedForKey,
           createdByNameForKey,
           absenceTypeIdForKey,
           activeRequestForKey,
@@ -9700,6 +9711,7 @@ function SchedulerContent({
       publishedMetadataForKey,
       requestResultForShift,
       departedShiftsFor,
+      firstPublishedForKey,
       createdByNameForKey,
       absenceTypeIdForKey,
       activeRequestForKey,
@@ -10429,7 +10441,7 @@ function SchedulerContent({
                             latest,
                             countsEveryPublish: seesOrgPublishChanges,
                             publishCount: inWindowPublishes.length,
-                            formatRelative: formatRelativePublishTime,
+                            formatStamp: (iso) => formatPublishStamp(iso, orgTimeZone),
                             nameOf: actorNameOf,
                           })
                         : `${approvedRequestsText} since you last looked`}

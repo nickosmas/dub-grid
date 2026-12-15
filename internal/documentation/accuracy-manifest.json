@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b2ac5d3bd39ea09f3844e5637daf4ed57dc74c951120918de8ee24cce7609d60"
+      "evidenceFingerprint": "sha256:dd51bb7a81c1c26a061181ad235653e63db06eeb135ae5bf39d93f5267b0be08"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5cdb22bc62c209d3746c6f7b68bc6535007dbd50c582c57ea269de9ccf08bb9b"
+      "evidenceFingerprint": "sha256:5a99c7c7bd9031f5e76e8180d80bd562608811abf38e666a5f349530e1ed0422"
     },
     {
       "id": "quickstart",
@@ -239,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b4054d8c20b2d2a9cc3db2198a7aa1c55abc7a85f98b569be2d6c9bdbc560057"
+      "evidenceFingerprint": "sha256:fda8bc5c63252a278ec7359cf2812316512c48dbfcd9ee8222e73b4fa02f71f9"
     },
     {
       "id": "onboarding",
@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:20733d07c8043ab5ca2f60a1de982faaa69f9d89cbc575074a7516eb0e333011"
+      "evidenceFingerprint": "sha256:9d7f4cac36cbac6a9888dbd56ea9640890b62857a80f72bb441821f2e60a9959"
     },
     {
       "id": "draft-publish",
@@ -460,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fb8ece0832085fcb1ac0461457f3dbbb378b26213b0fa5f0cf3da1b809296966"
+      "evidenceFingerprint": "sha256:0d358e2eaf652b4ee969bfa8409b0bb3fc893d61f3246603e1bf420b70022a75"
     },
     {
       "id": "recurring-shifts",
@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2622847edb85dba0f6f8f8b5e91ddd62d01ff1040a7e54f2f7cdf277582028b2"
+      "evidenceFingerprint": "sha256:e9b14f8419d26660055ba1d3527d95eedbf8f1ac446441fd61c64a11905f062c"
     },
     {
       "id": "realtime",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a232e712c18384fde04d034765121679f2a053efffcf85ccba71d143afb53d35"
+      "evidenceFingerprint": "sha256:61dea1b03ccab7bec5e7845a6f1622f2219f99abb5646e231772d46c271054cc"
     },
     {
       "id": "shift-requests",
@@ -1038,7 +1038,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a10b0c8f4b25ac411e844da39c1ac83487f92d4361505a4e819bdf4612c82bf6"
+      "evidenceFingerprint": "sha256:af1168e6c1efeea097bc33830207b3d418231fd40826c96559611212735bc2e6"
     },
     {
       "id": "terminology",
@@ -1910,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a9b956c86740f63ad53a0613cc137025d49b65efdd0bc4ca04531066b3bf1925"
+      "evidenceFingerprint": "sha256:1d661325798c44d74bc65d8551fdc2ecf1d3cf2adad11c53a14a2b294ced9592"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2020,7 +2020,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:1731e20ccc53dd6fa2b244de8056184621b66604af07fdf327d5113a351e1ac5"
+      "evidenceFingerprint": "sha256:07732cf767a4ee643dd2881c3081724633064aca5b031f2d501670cd486beca5"
     },
     {
       "id": "coverage-open-shifts",
@@ -2071,7 +2071,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:0a7aa6987ced164ac117648dd514439fed63c080b3ba33d4e935ffb6c0a560a7"
+      "evidenceFingerprint": "sha256:22272ecc55521832d29e1f9aaa84a5caacbf60520c27ae89a3c2cb6ff93a1220"
     },
     {
       "id": "mobile-schedule",
@@ -2184,7 +2184,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:ad92dd27cb3f81d5f6cdd470de4cb2480b751958eaf9b42c47380946cbc88a8d"
+      "evidenceFingerprint": "sha256:6bc03182d9e29b9ed7237f8e62b5f4d160e2b5bbff065fa445f4b96b11c8a4b2"
     }
   ],
   "surfaceExclusions": [
