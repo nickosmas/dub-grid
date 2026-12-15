@@ -237,13 +237,6 @@ export function LastPublishedLine({ text }: { text: string | null }) {
   );
 }
 
-/** Nothing short and nothing waiting: one quiet card in place of the rest. */
-export function AllSetCard() {
-  return (
-    <EmptyStateCard compact body="Every shift is staffed and nothing needs you." title="All set" />
-  );
-}
-
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     link: {

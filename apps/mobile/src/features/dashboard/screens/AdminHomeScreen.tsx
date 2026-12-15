@@ -72,7 +72,6 @@ import {
   getCurrentTimeValue,
 } from "../../schedule/lib/scheduleScreenHelpers";
 import {
-  AllSetCard,
   LastPublishedLine,
   NeedsYouCard,
   ShortWeekCard,
@@ -542,12 +541,11 @@ export function AdminHomeScreen() {
     router.push({ pathname, params: { weekOf: range.startDate } });
 
   // Each card shows only with something in it, about the week on screen and
-  // no other; with nothing short and nothing waiting, one "All set" stands in.
+  // no other. With nothing short and nothing waiting, the week's figure
+  // above already says so.
   const weekTitle = getWeekHeading(range, todayDate).title;
   const unpublishedLabel = describeUnpublished(data.metrics.draftSummary?.total);
   const approvals = canApprove ? data.actionQueue : [];
-  const isUnpublished = data.metrics.coverageWindow === "unpublished";
-  const measured = data.metrics.coveragePct != null;
   const needsCard = (
     <NeedsYouCard
       requests={approvals}
@@ -575,10 +573,8 @@ export function AdminHomeScreen() {
   );
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
   const hasShort = data.openShifts.length > 0;
-  const allSet = !hasNeeds && !hasShort && measured && !isUnpublished;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
-    ...(allSet ? [{ key: "all-set", node: <AllSetCard /> }] : []),
     ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
     ...(hasShort ? [{ key: "short", node: shortCard }] : []),
     ...(data.teamHours.some((entry) => entry.totalHours > 0)
