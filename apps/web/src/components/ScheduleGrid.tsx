@@ -240,6 +240,7 @@ import {
   shiftTagDetail as tagDetail,
   withPublishStates,
   type ShiftChangeTags,
+  type ShiftTag,
 } from "@/lib/shift-change-tags";
 import { formatDayRun, type PublishStateRun } from "@/lib/publish-day-states";
 import { PublishStateBracket } from "@/components/schedule-grid/PublishStateBracket";
@@ -344,6 +345,7 @@ interface LegacyScheduleGridProps {
   ) => ShiftRequestResultLines | null;
   /** Shifts that left this person on this day, given away or called off. */
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   /** Set of cell keys (empId_date) that were recently published since user's last view */
   /** Purely informational: who else currently has each cell open. Never blocks. */
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
@@ -485,6 +487,7 @@ interface SectionBlockProps {
   ) => ShiftRequestResultLines | null;
   /** Shifts that left this person on this day, given away or called off. */
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   /** Purely informational: who else currently has each cell open. Never blocks. */
@@ -634,6 +637,11 @@ function ActiveCellOutline({
 }
 
 const EMPTY_ID_SET = new Set<number>();
+
+/** The grid rings a published New in green and draws it no chip (owner, 2026-12-14). */
+function gridDrawsChip(tag: ShiftTag | null | undefined): tag is ShiftTag {
+  return !!tag && !(tag.source === "publish" && tag.word === "New");
+}
 
 const ESTIMATED_SECTION_CHROME_PX = 120;
 const ESTIMATED_ROW_PX = 52;
@@ -789,6 +797,7 @@ const CELL_READ_KEYS = new Set<keyof SectionBlockProps>([
   "publishedMetadataForKey",
   "requestResultForShift",
   "departedShiftsFor",
+  "firstPublishedForKey",
   "createdByNameForKey",
   "absenceTypeIdForKey",
   "activeRequestForKey",
@@ -848,6 +857,7 @@ function readSectionCell(props: SectionBlockProps, empId: string, date: Date): u
     publisherName(publishedMetadata?.publishedBy),
     segments.map((segment) => props.requestResultForShift?.(empId, segment.shiftKey)),
     props.departedShiftsFor?.(empId, formatDateKey(date)),
+    props.firstPublishedForKey?.(empId, date),
     props.createdByNameForKey?.(empId, date),
     props.absenceTypeIdForKey?.(empId, date),
     props.activeRequestForKey?.(empId, date),
@@ -947,6 +957,7 @@ const SectionBlock = memo(function SectionBlock({
   publishedMetadataForKey,
   requestResultForShift,
   departedShiftsFor,
+  firstPublishedForKey,
   certifications,
   orgRoles,
   cellEditors,
@@ -2393,11 +2404,16 @@ const SectionBlock = memo(function SectionBlock({
               const grownCellHeights = new Set<string>();
               const rowCellGrows = weekDates.map(() => false);
               for (const [index, date] of weekDates.entries()) {
-                if (rowAbsenceTypeIds[index] != null || rowAwayDays?.runs[index]) continue;
-                const labels = rowShiftLabels[index]?.split("/") ?? [];
+                if (rowAwayDays?.runs[index]) continue;
+                const wholeDayAbsenceTypeId = rowAbsenceTypeIds[index] ?? null;
                 // A rest-of-day absence (item 45) is one more pill, after the shifts,
-                // and so is each removed shift's ghost.
-                const ghostCount = ghostCountForCell(emp.id, date, null);
+                // and so is each removed shift's ghost, beside a whole-day absence too.
+                const ghostCount = ghostCountForCell(emp.id, date, wholeDayAbsenceTypeId);
+                if (wholeDayAbsenceTypeId != null && ghostCount === 0) continue;
+                const labels =
+                  wholeDayAbsenceTypeId != null
+                    ? [rowShiftLabels[index] ?? ""]
+                    : (rowShiftLabels[index]?.split("/") ?? []);
                 const pillCount =
                   labels.length +
                   (restOfDayAbsenceTypeIdForKey?.(emp.id, date) != null ? 1 : 0) +
@@ -2425,8 +2441,9 @@ const SectionBlock = memo(function SectionBlock({
                         ? pillCount
                         : 1,
                       chips:
-                        (changeTagsForCell(emp.id, date, null)?.pills.filter((pill) => pill.tag)
-                          .length ?? 0) + ghostCount,
+                        (changeTagsForCell(emp.id, date, wholeDayAbsenceTypeId)?.pills.filter(
+                          (pill) => gridDrawsChip(pill.tag),
+                        ).length ?? 0) + ghostCount,
                     }),
                   );
                 } else if (singleShiftNeedsRoom(content)) {
@@ -2939,6 +2956,14 @@ const SectionBlock = memo(function SectionBlock({
                         // A past day is finished (53b): it opens for a correction,
                         // and nothing moves into or out of it.
                         const isPastDay = isPastDateKey(dateKey, todayKey);
+                        // What the green ring says, for a screen reader.
+                        const announcesNew =
+                          !!showPublishDiffOverlay &&
+                          !isPastDay &&
+                          ((cellAbsenceType == null && !!firstPublishedForKey?.(emp.id, date)) ||
+                            !!changeTagsForCell(emp.id, date, currentAbsenceTypeId)?.pills.some(
+                              (pill) => pill.tag?.source === "publish" && pill.tag.word === "New",
+                            ));
                         const correction = isPastDay ? corrections?.get(cellKey) : undefined;
                         const correctionGutter = correction ? CORRECTION_MARK_GUTTER : null;
                         const correctionChange =
@@ -3036,7 +3061,7 @@ const SectionBlock = memo(function SectionBlock({
                               awayRunDay
                                 ? `${getEmployeeDisplayName(emp)}, Away on ${formatReturnDate(dateKey, { weekday: true })}`
                                 : shiftLabel && shiftLabel !== "OFF"
-                                  ? `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: ${restOfDayAbsenceName && absenceFirst && absenceLayout?.time ? `${restOfDayAbsenceName} ${absenceLayout.time}, then ${shiftLabel}` : `${shiftLabel}${restOfDayAbsenceName ? (absenceLayout?.time ? `, then ${restOfDayAbsenceName} ${absenceLayout.time}` : `, then ${restOfDayAbsenceName} for part of the day`) : ""}`}${isBulkSelected ? ", selected for removal" : ""}`
+                                  ? `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: ${restOfDayAbsenceName && absenceFirst && absenceLayout?.time ? `${restOfDayAbsenceName} ${absenceLayout.time}, then ${shiftLabel}` : `${shiftLabel}${restOfDayAbsenceName ? (absenceLayout?.time ? `, then ${restOfDayAbsenceName} ${absenceLayout.time}` : `, then ${restOfDayAbsenceName} for part of the day`) : ""}`}${announcesNew ? ", new" : ""}${isBulkSelected ? ", selected for removal" : ""}`
                                   : `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: empty`
                             }
                             aria-selected={bulkDeleteMode ? isBulkSelected : undefined}
@@ -3443,7 +3468,7 @@ const SectionBlock = memo(function SectionBlock({
                                       const pill = cellChangeTags?.pills[pillIndex];
                                       const tag = pill?.tag;
                                       const detail = tagDetail(pill);
-                                      return tag
+                                      return gridDrawsChip(tag)
                                         ? {
                                             source: tag.source,
                                             kind: tag.tone === "given" ? "given" : tag.tone,
@@ -3501,10 +3526,21 @@ const SectionBlock = memo(function SectionBlock({
                                             })),
                                         ]
                                       : hoverDetailEntries;
+                                    // A day's first publication put every shift out new: each is
+                                    // ringed green, never tagged (owner, 2026-12-14).
+                                    const firstPublished =
+                                      !!showPublishDiffOverlay &&
+                                      !isPastDay &&
+                                      cellAbsenceType == null &&
+                                      !!firstPublishedForKey?.(emp.id, date);
                                     const ringOf = (pillIndex: number): ShiftDiffBorderKind => {
                                       const tag = cellChangeTags?.pills[pillIndex]?.tag;
-                                      if (!tag || tag.source !== "publish") return null;
-                                      return tag.tone === "new" ? "new" : "modified";
+                                      if (tag?.source === "publish") {
+                                        return tag.tone === "new" ? "new" : "modified";
+                                      }
+                                      return firstPublished && !tag && pillIndex < labels.length
+                                        ? "new"
+                                        : null;
                                     };
                                     // A shift that left the day is drawn where it was, crossed out, so the
                                     // shift beside it never carries its tag.
@@ -5402,6 +5438,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   publishedMetadataForKey,
   requestResultForShift,
   departedShiftsFor,
+  firstPublishedForKey,
   cellEditors,
   avatarColorByUserId,
   createdByNameForKey,
@@ -5890,6 +5927,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     publishedMetadataForKey={publishedMetadataForKey}
                     requestResultForShift={requestResultForShift}
                     departedShiftsFor={departedShiftsFor}
+                    firstPublishedForKey={firstPublishedForKey}
                     certifications={certifications}
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
@@ -6150,6 +6188,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           publishedMetadataForKey={model.accessors.publishedMetadataForKey}
           requestResultForShift={model.accessors.requestResultForShift}
           departedShiftsFor={model.accessors.departedShiftsFor}
+          firstPublishedForKey={model.accessors.firstPublishedForKey}
           cellEditors={model.cellEditors}
           avatarColorByUserId={model.avatarColorByUserId}
           createdByNameForKey={model.accessors.createdByNameForKey}
