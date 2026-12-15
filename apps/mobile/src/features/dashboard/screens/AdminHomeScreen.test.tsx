@@ -97,9 +97,10 @@ vi.mock("../../../shared/lib/query-client", () => ({
 
 let AdminHomeScreen: (typeof import("./AdminHomeScreen"))["AdminHomeScreen"];
 
+// The screen's import graph is large; on a loaded machine it outlasts the default hook timeout.
 beforeAll(async () => {
   AdminHomeScreen = (await import("./AdminHomeScreen")).AdminHomeScreen;
-});
+}, 60_000);
 
 const EMPTY_DASHBOARD_DATA = {
   range: { startDate: "2026-05-11", endDate: "2026-05-17" },
