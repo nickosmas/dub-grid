@@ -1,8 +1,4 @@
-import type {
-  MobileDashboardResponse,
-  MobileScheduleRange,
-  MobileShiftRequest,
-} from "@dubgrid/contracts";
+import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
 import { formatUsTime } from "../../../shared/lib/dates";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
@@ -30,37 +26,6 @@ export function addDays(isoDate: string, days: number): string {
  */
 export function titleForWeek(prefix: string, weekTitle: string): string {
   return `${prefix} ${weekTitle.charAt(0).toLowerCase()}${weekTitle.slice(1)}`;
-}
-
-export type ShortWeekDay = {
-  date: string;
-  weekday: string;
-  dayOfMonth: number;
-  short: number;
-  isToday: boolean;
-};
-
-/** The week's seven days, each with how many people it is short. */
-export function buildShortWeekDays(
-  range: MobileScheduleRange,
-  openShifts: OpenShift[],
-  todayDate: string,
-): ShortWeekDay[] {
-  const shortByDate = new Map<string, number>();
-  for (const shift of openShifts) {
-    shortByDate.set(shift.date, (shortByDate.get(shift.date) ?? 0) + shift.needed);
-  }
-  const days: ShortWeekDay[] = [];
-  for (let date = range.startDate; date <= range.endDate; date = addDays(date, 1)) {
-    days.push({
-      date,
-      weekday: WEEKDAY_SHORT[weekdayIndex(date)],
-      dayOfMonth: Number(date.slice(8, 10)),
-      short: shortByDate.get(date) ?? 0,
-      isToday: date === todayDate,
-    });
-  }
-  return days;
 }
 
 /** The week's short shifts by day, then by start time. */

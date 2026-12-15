@@ -135,7 +135,6 @@ export default function TeamSections({
       <ShortShiftsCard
         title={teamSectionTitle("Short", periodName)}
         openShifts={props.openShifts}
-        dateKeys={dateKeys}
         todayKey={todayKey}
         publishedWindowState={props.publishedWindowState}
         hasRequirements={props.hasCoverageRequirements}

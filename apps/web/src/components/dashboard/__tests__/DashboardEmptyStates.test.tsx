@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import CoverageByAreaCard from "@/components/dashboard/team/CoverageByAreaCard";
@@ -117,7 +117,6 @@ describe("team cards on the Home", () => {
     const props = {
       title: "Short these 2 weeks",
       openShifts: [shortShift],
-      dateKeys,
       todayKey: "2026-05-10",
       publishedWindowState: "published" as const,
       coverageLinkLabel: "Coverage by focus area",
@@ -132,12 +131,12 @@ describe("team cards on the Home", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("marks a week past 40 hours", () => {
+  it("marks a week past 40 hours, and lists everyone in the floating panel", () => {
     render(
       <TeamHoursCard
         title="Hours these 2 weeks"
         weekStarts={["2026-05-10", "2026-05-17"]}
-        nameOf={() => "Alex Rivera"}
+        nameOf={(empId) => (empId === "emp-1" ? "Alex Rivera" : `Person ${empId}`)}
         rows={[
           {
             empId: "emp-1",
@@ -148,11 +147,26 @@ describe("team cards on the Home", () => {
               { weekStart: "2026-05-17", hours: 26, days: 3, pastLimit: false },
             ],
           },
+          ...["emp-2", "emp-3", "emp-4", "emp-5", "emp-6"].map((empId) => ({
+            empId,
+            total: 8,
+            pastLimit: false,
+            weeks: [
+              { weekStart: "2026-05-10", hours: 8, days: 1, pastLimit: false },
+              { weekStart: "2026-05-17", hours: 0, days: 0, pastLimit: false },
+            ],
+          })),
         ]}
       />,
     );
     expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
     expect(screen.getByText("48h · 6 days")).toBeInTheDocument();
     expect(screen.getByText(/1 past 40 hours or 5 days in a week/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /See everyone/ }));
+    const panel = screen.getByRole("dialog", { name: "Hours these 2 weeks" });
+    expect(panel).toHaveClass("dg-panel");
+    expect(within(panel).getByText("74h in all")).toBeInTheDocument();
+    expect(within(panel).getAllByText("Week of May 10")).toHaveLength(6);
   });
 });

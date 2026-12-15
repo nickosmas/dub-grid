@@ -3,9 +3,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchDayStaffingNeeds } from "@/features/schedule/client";
 import { publishedDatedNeeds } from "@/lib/day-staffing-needs";
-import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/components/AuthProvider";
 import { useShiftRequests, useMediaQuery, MOBILE, TABLET } from "@/hooks";
 
@@ -55,6 +53,7 @@ import {
   dashboardPublishedRangesQueryOptions,
   dashboardRecentChangesQueryOptions,
   dashboardShiftsQueryOptions,
+  dashboardStaffingNeedsQueryOptions,
   dashboardWindows,
   isDashboardScheduler,
   loadDashboardPeriod,
@@ -382,14 +381,7 @@ export default function DashboardView({
   );
   // Added open shifts as published (item 64b): the dashboard counts what staff see.
   const staffingNeedsQuery = useQuery({
-    queryKey: queryKeys.shifts.needs(
-      orgId,
-      windows.publishedRanges.start,
-      windows.publishedRanges.end,
-      false,
-    ),
-    queryFn: () =>
-      fetchDayStaffingNeeds(orgId, windows.publishedRanges.start, windows.publishedRanges.end),
+    ...dashboardStaffingNeedsQueryOptions(orgId, windows.publishedRanges),
     enabled: !isUserDashboardMode,
   });
   const datedNeeds = useMemo(
@@ -424,6 +416,7 @@ export default function DashboardView({
       orgId,
       isScheduler,
       canReadPublishHistory,
+      readsStaffingNeeds: !isUserDashboardMode,
       assignmentLabelMap,
       absenceTypeMap,
       labelsKey,
@@ -439,6 +432,7 @@ export default function DashboardView({
       assignmentLabelMap,
       canReadPublishHistory,
       isScheduler,
+      isUserDashboardMode,
       labelsKey,
       orgId,
       todayKey,

@@ -96,16 +96,6 @@ export function coverageCell(day: SectionCoverage["daily"][number]): {
   };
 }
 
-/** How many staff each day is short, from the period's short shifts. */
-export function shortByDay(openShifts: readonly OpenShift[], dateKeyOf: (date: Date) => string) {
-  const byDay = new Map<string, number>();
-  for (const shift of openShifts) {
-    const key = dateKeyOf(shift.date);
-    byDay.set(key, (byDay.get(key) ?? 0) + shift.needed);
-  }
-  return byDay;
-}
-
 /** Short shifts in day order, then by time. */
 export function shortShiftsByDay(openShifts: readonly OpenShift[]): OpenShift[] {
   return [...openShifts].sort(
