@@ -446,7 +446,9 @@ one it names.
   clears the 1.1:1 / 1.2:1 visibility rule. Settings, status, access and
   billing read as a Setting | Before | After table named by its section.
   The popup is one scroll with no By or Affected boxes, zero tallies or
-  empty boxes. "Show automatic updates" (on by default) hides what the
+  empty boxes. A level of more than three people or days starts folded:
+  each person as one row with their count, each day as one row with its
+  shifts and tag, opened one at a time (owner, 2026-12-14). "Show automatic updates" (on by default) hides what the
   system did on its own, whose runs group across one category.
   Design: "Activity Log redesign" canvas.
 
