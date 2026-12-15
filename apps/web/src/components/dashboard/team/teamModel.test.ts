@@ -3,6 +3,8 @@ import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-
 import {
   coverageCell,
   coverageCounts,
+  dayCellText,
+  describeDayHours,
   describeAreaNeed,
   describeRequestMeta,
   describeRequestTitle,
@@ -19,6 +21,7 @@ import {
   relativeDayWord,
   shortShiftsByDay,
   teamSectionTitle,
+  weekDays,
 } from "./teamModel";
 
 function day(dateKey: string, filledCount: number, requiredCount: number) {
@@ -181,12 +184,79 @@ describe("hours by week", () => {
     const light = { "2026-12-21": 8, "2026-12-22": 4 };
     const rows = hoursByWeek([entry("light", light), entry("busy", busy), entry("none", {})], keys);
     expect(rows.map((row) => row.empId)).toEqual(["busy", "light"]);
-    expect(rows[0].weeks).toEqual([
+    expect(rows[0].weeks).toMatchObject([
       { weekStart: "2026-12-13", hours: 48, days: 6, pastLimit: true },
       { weekStart: "2026-12-20", hours: 0, days: 0, pastLimit: false },
     ]);
+    expect(rows[0].weeks[0].daily).toHaveLength(7);
     expect(rows[0].pastLimit).toBe(true);
     expect(rows[1]).toMatchObject({ total: 12, pastLimit: false });
+  });
+
+  it("marks each day from the one that breaks a limit: a sixth day, or the day that passes 40 hours", () => {
+    const period = new Set(keys);
+    // Sun 12, Mon 8, Tue off, Wed 12, Thu 8, Fri 9, Sat 8: 57 hours over 6 days.
+    const long = weekDays(
+      "2026-12-13",
+      {
+        "2026-12-13": 12,
+        "2026-12-14": 8,
+        "2026-12-16": 12,
+        "2026-12-17": 8,
+        "2026-12-18": 9,
+        "2026-12-19": 8,
+      },
+      period,
+    );
+    expect(long.map((d) => d.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "past-hours",
+      "extra-day",
+    ]);
+    expect(long[5]).toMatchObject({ soFar: 49, dayOfWork: 5 });
+    // A day that carries the week over 40 is marked whole.
+    const passes = weekDays(
+      "2026-12-13",
+      { "2026-12-13": 12, "2026-12-14": 12, "2026-12-16": 12, "2026-12-18": 12 },
+      period,
+    );
+    expect(passes.map((d) => d.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "passes-hours",
+      null,
+    ]);
+    const outside = weekDays("2026-12-27", { "2026-12-27": 8 }, period);
+    expect(outside.every((d) => d.hours === null)).toBe(true);
+  });
+
+  it("leaves a plain 8-hour day and a day off unnumbered, and says why a day reads red", () => {
+    const [sun, mon, tue, wed, thu, fri, sat] = weekDays(
+      "2026-12-13",
+      {
+        "2026-12-13": 12,
+        "2026-12-14": 8,
+        "2026-12-16": 12,
+        "2026-12-17": 8,
+        "2026-12-18": 9,
+        "2026-12-19": 7.5,
+      },
+      new Set(keys),
+    );
+    expect([sun, mon, tue, sat].map(dayCellText)).toEqual(["12h", "", "", "7.5h"]);
+    expect(describeDayHours(mon)).toEqual(["Mon, Dec 14 · 8 hours"]);
+    expect(describeDayHours(tue)).toEqual(["Tue, Dec 15", "Unscheduled"]);
+    expect(describeDayHours(fri)).toEqual(["Fri, Dec 18 · 9 hours", "Past 40 hours (49h so far)"]);
+    expect(describeDayHours(sat)).toEqual(["Sat, Dec 19 · 7.5 hours", "6th day this week"]);
+    expect(describeDayHours(wed)[0]).toBe("Wed, Dec 16 · 12 hours");
+    expect(thu.limit).toBeNull();
   });
 
   it("marks only past 40 hours or 5 days in a week", () => {

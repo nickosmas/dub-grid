@@ -121,11 +121,27 @@ export function describeShortShiftCounts(
   };
 }
 
+/** Why a day reads red: the day a week's limit breaks, and every one after it. */
+export type DayLimit = "extra-day" | "passes-hours" | "past-hours";
+
+export interface DayHours {
+  date: string;
+  /** Null for a day of the week outside the period. */
+  hours: number | null;
+  /** Hours worked in the week through this day. */
+  soFar: number;
+  /** Which worked day of the week this is, 1 for the first; 0 on a day off. */
+  dayOfWork: number;
+  limit: DayLimit | null;
+}
+
 export interface WeekHours {
   weekStart: string;
   hours: number;
   days: number;
   pastLimit: boolean;
+  /** Sunday to Saturday. */
+  daily: DayHours[];
 }
 
 export interface PersonHours {
@@ -145,24 +161,48 @@ export function isPastWeekLimit(hours: number, days: number): boolean {
   return hours > WEEKLY_OVERTIME_HOURS || days > MAX_DAYS_IN_A_WEEK;
 }
 
+/** The week's seven days, each marked from the day a limit breaks on: a sixth day, or the day that passes 40 hours. */
+export function weekDays(
+  weekStart: string,
+  dailyHours: Readonly<Record<string, number>>,
+  inPeriod: ReadonlySet<string>,
+): DayHours[] {
+  let soFar = 0;
+  let worked = 0;
+  return Array.from({ length: 7 }, (_, offset) => {
+    const date = addDaysToIsoDate(weekStart, offset);
+    if (!inPeriod.has(date)) return { date, hours: null, soFar, dayOfWork: 0, limit: null };
+    const hours = Math.round((dailyHours[date] ?? 0) * 10) / 10;
+    if (hours <= 0) return { date, hours: 0, soFar, dayOfWork: 0, limit: null };
+    const before = soFar;
+    soFar = Math.round((soFar + hours) * 10) / 10;
+    worked += 1;
+    const limit: DayLimit | null =
+      worked > MAX_DAYS_IN_A_WEEK
+        ? "extra-day"
+        : before >= WEEKLY_OVERTIME_HOURS
+          ? "past-hours"
+          : soFar > WEEKLY_OVERTIME_HOURS
+            ? "passes-hours"
+            : null;
+    return { date, hours, soFar, dayOfWork: worked, limit };
+  });
+}
+
 /** Each person's hours and days worked in each week of the period, busiest first. */
 export function hoursByWeek(
   entries: readonly EmployeeHours[],
   dateKeys: readonly string[],
 ): PersonHours[] {
   const weeks = periodWeekStarts(dateKeys);
+  const inPeriod = new Set(dateKeys);
   const rows = entries.map((entry) => {
     const byWeek = weeks.map((weekStart) => {
-      let hours = 0;
-      let days = 0;
-      for (const key of dateKeys) {
-        if (getScheduleWeekStartDate(key) !== weekStart) continue;
-        const value = entry.dailyHours[key] ?? 0;
-        hours += value;
-        if (value > 0) days += 1;
-      }
+      const daily = weekDays(weekStart, entry.dailyHours, inPeriod);
+      const hours = daily.reduce((sum, day) => sum + (day.hours ?? 0), 0);
+      const days = daily.filter((day) => (day.hours ?? 0) > 0).length;
       const rounded = Math.round(hours * 10) / 10;
-      return { weekStart, hours: rounded, days, pastLimit: isPastWeekLimit(rounded, days) };
+      return { weekStart, hours: rounded, days, pastLimit: isPastWeekLimit(rounded, days), daily };
     });
     const total = Math.round(byWeek.reduce((sum, week) => sum + week.hours, 0) * 10) / 10;
     return {
@@ -173,6 +213,41 @@ export function hoursByWeek(
     };
   });
   return rows.filter((row) => row.total > 0).sort((a, b) => b.total - a.total);
+}
+
+/** A regular 8-hour day carries no number, so only the days that differ stand out. */
+export const PLAIN_DAY_HOURS = 8;
+
+/** The figure in a day's cell: nothing for a plain day or a day off. */
+export function dayCellText(day: DayHours): string {
+  if (!day.hours || day.hours === PLAIN_DAY_HOURS) return "";
+  return formatShortHours(day.hours);
+}
+
+function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}
+
+/** The day's hover lines: "Fri, Dec 4 · 9 hours", then why it reads red. */
+export function describeDayHours(day: DayHours): string[] {
+  const [year, month, date] = day.date.split("-").map(Number);
+  const named = new Date(Date.UTC(year, month - 1, date)).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  if (day.hours === null) return [named, "Outside this period"];
+  if (day.hours === 0) return [named, "Unscheduled"];
+  const lines = [`${named} · ${day.hours} ${day.hours === 1 ? "hour" : "hours"}`];
+  if (day.limit === "extra-day") lines.push(`${ordinal(day.dayOfWork)} day this week`);
+  if (day.limit === "passes-hours")
+    lines.push(`Passes ${WEEKLY_OVERTIME_HOURS} hours (${formatShortHours(day.soFar)} so far)`);
+  if (day.limit === "past-hours")
+    lines.push(`Past ${WEEKLY_OVERTIME_HOURS} hours (${formatShortHours(day.soFar)} so far)`);
+  return lines;
 }
 
 /** "48h", "37.5h". */

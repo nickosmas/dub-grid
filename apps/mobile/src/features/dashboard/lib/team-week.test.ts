@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import {
+  describeHoursNote,
   describeRequestMeta,
   describeRequestTitle,
   describeUnpublished,
@@ -8,6 +9,7 @@ import {
   describeShortShift,
   describeShortShiftMeta,
   formatLastPublished,
+  formatShortHours,
   formatShiftTimes,
   isPastWeekLimit,
   relativeDayWord,
@@ -164,5 +166,24 @@ describe("Needs you rows", () => {
     expect(describeUnpublished(1)).toBe("1 change not published");
     expect(describeUnpublished(0)).toBeNull();
     expect(describeUnpublished(null)).toBeNull();
+  });
+});
+
+describe("hours card note", () => {
+  const row = (totalHours: number, daysWorked: number) => ({ totalHours, daysWorked });
+
+  it("counts who went past a limit, before the line's meaning", () => {
+    expect(describeHoursNote([row(57, 6), row(38, 6), row(40, 5)])).toBe(
+      "2 people went past 40 hours or 5 days this week. The line marks 40 hours.",
+    );
+    expect(describeHoursNote([row(41, 4)])).toBe(
+      "1 person went past 40 hours or 5 days this week. The line marks 40 hours.",
+    );
+    expect(describeHoursNote([row(40, 5)])).toBe("The line marks 40 hours.");
+  });
+
+  it("writes hours short", () => {
+    expect(formatShortHours(57)).toBe("57h");
+    expect(formatShortHours(37.54)).toBe("37.5h");
   });
 });

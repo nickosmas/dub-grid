@@ -16,10 +16,13 @@ import {
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import {
+  WEEK_DAYS_LIMIT,
   WEEK_HOURS_LIMIT,
   busiestThisWeek,
+  describeHoursNote,
   formatDaysWorked,
   formatHours,
+  formatShortHours,
   isPastWeekLimit,
   sortShortShifts,
   titleForWeek,
@@ -151,8 +154,8 @@ export function CoverageWeekCard({
 }
 
 /**
- * The week's five busiest people against the 40-hour mark, with the days
- * they work. Anyone past 40 hours or 5 days reads in red.
+ * The week's five busiest people as split bars (owner, 2026-12-15): blue to
+ * the 40-hour line, red past it; hours and days each red past their own limit.
  */
 export function TeamHoursCard({
   weekTitle,
@@ -174,7 +177,7 @@ export function TeamHoursCard({
     >
       <TeamHoursList rows={rows} />
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.hoursNote}>
-        The line marks {WEEK_HOURS_LIMIT} hours.
+        {describeHoursNote(rows)}
       </Text>
     </DashboardCard>
   );
@@ -190,7 +193,10 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
     <View>
       {rows.map((row, index) => {
         const past = isPastWeekLimit(row);
-        const tone = past ? mobileColors.dangerText : mobileColors.textPrimary;
+        const overHours = row.totalHours > WEEK_HOURS_LIMIT;
+        const overDays = row.daysWorked > WEEK_DAYS_LIMIT;
+        const inside = Math.min(row.totalHours, WEEK_HOURS_LIMIT);
+        const beyond = Math.max(0, row.totalHours - WEEK_HOURS_LIMIT);
         return (
           <Fragment key={row.employeeId}>
             {index > 0 ? <View style={styles.divider} /> : null}
@@ -205,8 +211,18 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
                 <Text numberOfLines={1} style={styles.hoursName}>
                   {row.employeeName}
                 </Text>
-                <Text style={[styles.hoursFigure, { color: tone }]}>
-                  {formatHours(row.totalHours)}
+                <Text style={styles.hoursDays}>
+                  <Text
+                    style={[
+                      styles.hoursFigure,
+                      overHours ? { color: mobileColors.dangerText } : null,
+                    ]}
+                  >
+                    {formatShortHours(row.totalHours)}
+                  </Text>
+                  <Text style={overDays ? { color: mobileColors.dangerText } : null}>
+                    {` · ${row.daysWorked}d`}
+                  </Text>
                 </Text>
               </View>
               <View style={styles.track}>
@@ -214,16 +230,28 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
                   style={[
                     styles.fill,
                     {
-                      width: `${Math.min(100, (row.totalHours / scale) * 100)}%`,
-                      backgroundColor: past ? mobileColors.dangerText : mobileColors.brand,
+                      width: `${(inside / scale) * 100}%`,
+                      backgroundColor: mobileColors.brand,
+                      borderTopRightRadius: beyond > 0 ? 0 : mobileRadii.pill,
+                      borderBottomRightRadius: beyond > 0 ? 0 : mobileRadii.pill,
                     },
                   ]}
                 />
+                {beyond > 0 ? (
+                  <View
+                    style={[
+                      styles.fill,
+                      styles.beyond,
+                      {
+                        left: `${(WEEK_HOURS_LIMIT / scale) * 100}%`,
+                        width: `${(Math.min(beyond, scale - WEEK_HOURS_LIMIT) / scale) * 100}%`,
+                        backgroundColor: mobileColors.dangerText,
+                      },
+                    ]}
+                  />
+                ) : null}
                 <View style={[styles.mark, { left: `${(WEEK_HOURS_LIMIT / scale) * 100}%` }]} />
               </View>
-              <Text style={[styles.hoursDays, past ? { color: mobileColors.dangerText } : null]}>
-                {formatDaysWorked(row.daysWorked)}
-              </Text>
             </PressableRow>
           </Fragment>
         );
@@ -276,6 +304,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     hoursFigure: {
       ...mobileText.bodyStrong,
+      color: mobileColors.textPrimary,
     },
     track: {
       height: 6,
@@ -286,6 +315,12 @@ const createStyles = (mobileColors: MobileColors) =>
     fill: {
       height: 6,
       borderRadius: mobileRadii.pill,
+    },
+    beyond: {
+      position: "absolute",
+      top: 0,
+      borderTopLeftRadius: 0,
+      borderBottomLeftRadius: 0,
     },
     mark: {
       position: "absolute",
