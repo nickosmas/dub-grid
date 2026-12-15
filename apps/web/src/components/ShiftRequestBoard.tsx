@@ -720,7 +720,7 @@ export default function ShiftRequestBoard({
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <RequestBanner banner={banner} />
         {requesterParty ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 420 }}>
             {renderShiftBlock(requesterParty, absence, req.status === "approved")}
             {targetParty ? (
               <>
