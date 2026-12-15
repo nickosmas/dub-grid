@@ -6,6 +6,7 @@ import {
   groupPublishesByPeriod,
   onlyOwnPublishChanges,
   ownChangedDays,
+  publishMarksAnything,
 } from "@/lib/publish-notice";
 import type { PublishChange, PublishHistoryEntry, ScheduleCellState } from "@/types";
 
@@ -247,5 +248,30 @@ describe("describeOtherPeriodPublishes", () => {
     expect(describeOtherPeriodPublishes([group], "pay period", false)).toBe(
       "Your shifts changed in 1 other pay period",
     );
+  });
+});
+
+describe("publishMarksAnything", () => {
+  const first = change({ kind: "new", isNewAddition: false });
+  it("marks nothing for a period's first publication", () => {
+    expect(publishMarksAnything(entry({ changes: [first, first] }))).toBe(false);
+  });
+  it("marks a later addition, an edit or a note", () => {
+    expect(
+      publishMarksAnything(
+        entry({ changes: [first, change({ kind: "new", isNewAddition: true })] }),
+      ),
+    ).toBe(true);
+    expect(publishMarksAnything(entry({ changes: [change()] }))).toBe(true);
+    expect(
+      publishMarksAnything(
+        entry({
+          changes: [first],
+          noteChanges: [
+            { ...first, kind: "new", isNewAddition: true },
+          ] as PublishHistoryEntry["noteChanges"],
+        }),
+      ),
+    ).toBe(true);
   });
 });
