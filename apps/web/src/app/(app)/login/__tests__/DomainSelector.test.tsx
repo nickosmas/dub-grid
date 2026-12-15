@@ -236,9 +236,11 @@ describe("DomainSelector", () => {
     it("forgets one organization, and opens the field once none is left", () => {
       document.cookie = `dg-recent-orgs=${encodeURIComponent(JSON.stringify(recents))}; Path=/`;
       render(<DomainSelector recentOrganizations={recents} />);
+      expect(screen.getByText("Choose your organization.")).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "Forget Calm Haven" }));
       expect(screen.queryByRole("button", { name: /^Calm Haven/ })).toBeNull();
+      expect(screen.getByText("Continue to your organization.")).toBeTruthy();
       expect(decodeURIComponent(document.cookie)).toContain("maplegrove");
       expect(decodeURIComponent(document.cookie)).not.toContain("calmhaven");
 
