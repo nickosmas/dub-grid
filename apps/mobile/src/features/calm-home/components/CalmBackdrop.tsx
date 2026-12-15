@@ -13,9 +13,7 @@ import {
   liftedFrame,
   roomBand,
   roomDrop,
-  useCalmFootTop,
-  useCalmOpenTop,
-  useCalmTeamTop,
+  useCalmMarks,
 } from "../lib/foot";
 import {
   DARK_DIM,
@@ -103,9 +101,10 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       : null;
   const sky8 = groundUnderWords(art.top, null);
   const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
-  const footTop = useCalmFootTop();
-  const openTop = useCalmOpenTop();
-  const teamTop = useCalmTeamTop();
+  const marks = useCalmMarks();
+  const footTop = marks.foot.use();
+  const openTop = marks.open.use();
+  const teamTop = marks.team.use();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =

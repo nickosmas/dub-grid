@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hand, picture } from "../art/scenery";
-import { bottomRowOf, liftedFrame, roomBand, roomDrop } from "./foot";
+import { bottomRowOf, createCalmMarks, liftedFrame, roomBand, roomDrop } from "./foot";
 import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
 
 describe("liftedFrame", () => {
@@ -76,5 +76,17 @@ describe("roomBand", () => {
             if (typeof drawn.top === "string")
               expect(roomBand(drawn.name), drawn.name).not.toBeNull();
           }
+  });
+});
+
+describe("createCalmMarks", () => {
+  it("keeps a pushed day page's measurements apart from Home's", () => {
+    const home = createCalmMarks();
+    const day = createCalmMarks();
+    home.foot.set(720);
+    day.foot.set(640);
+    day.foot.set(null);
+    expect(home.foot.get()).toBe(720);
+    expect(day.foot.get()).toBeNull();
   });
 });

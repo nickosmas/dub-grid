@@ -5,14 +5,12 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChromeButtonGroundProvider,
   ChromeIconButton,
 } from "../../../shared/components/ChromeIconButton";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
-import { Pressable } from "../../../shared/components/Pressable";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import {
   getScreenBottomPadding,
@@ -28,22 +26,22 @@ import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
   mobileHomeGlass,
   mobileMotion,
-  mobileRadii,
   mobileSpace,
   mobileSpacing,
-  mobileText,
   mobileTextWeighted,
 } from "../../../shared/theme/tokens";
 import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/HomeGlassHeader";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { setCalmFootTop, setCalmOpenTop, setCalmTeamTop } from "../lib/foot";
+import { useCalmMarks } from "../lib/foot";
+import { foldIntoPill, growFromPill } from "../lib/pill-motion";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
-import { CALM_BUTTON, type CalmPillTone } from "../lib/scene";
+import { CALM_BUTTON } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
+import { CALM_PILL_HEIGHT, CalmPill } from "./CalmPill";
 import { FitLines } from "../../../shared/components/FitLines";
 
 type CalmHeaderProps = {
@@ -143,13 +141,14 @@ export function CalmHomePage<Value extends string>({
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
   const switchFoot = useRef<View>(null);
+  const marks = useCalmMarks();
   useEffect(
     () => () => {
-      setCalmFootTop(null);
-      setCalmOpenTop(null);
-      setCalmTeamTop(null);
+      marks.foot.set(null);
+      marks.open.set(null);
+      marks.team.set(null);
     },
-    [],
+    [marks],
   );
 
   if (team != null) {
@@ -160,7 +159,7 @@ export function CalmHomePage<Value extends string>({
           ref={switchFoot}
           collapsable={false}
           onLayout={() =>
-            switchFoot.current?.measureInWindow((_x, y) => setCalmTeamTop(y + mobileSpace["2xl"]))
+            switchFoot.current?.measureInWindow((_x, y) => marks.team.set(y + mobileSpace["2xl"]))
           }
         />
         <Animated.View
@@ -189,7 +188,7 @@ export function CalmHomePage<Value extends string>({
         <View
           ref={open}
           onLayout={() =>
-            open.current?.measureInWindow((_x, y) => setCalmOpenTop(Number.isFinite(y) ? y : null))
+            open.current?.measureInWindow((_x, y) => marks.open.set(Number.isFinite(y) ? y : null))
           }
           style={styles.foot}
         >
@@ -198,7 +197,7 @@ export function CalmHomePage<Value extends string>({
             ref={foot}
             onLayout={() =>
               foot.current?.measureInWindow((_x, y) =>
-                setCalmFootTop(Number.isFinite(y) ? y : null),
+                marks.foot.set(Number.isFinite(y) ? y : null),
               )
             }
             style={pillStyles.place}
@@ -207,7 +206,11 @@ export function CalmHomePage<Value extends string>({
               <CalmPill
                 {...pill}
                 tone={sky.pill}
-                onPress={() => onOpenWeek(calm.next?.date ?? null)}
+                onPress={() => {
+                  // The opened week grows out of the pill, and folds back into it.
+                  marks.pill.set(marks.foot.get());
+                  onOpenWeek(calm.next?.date ?? null);
+                }}
               />
             ) : null}
           </View>
@@ -237,10 +240,15 @@ export function CalmOpenWeekPage<Value extends string>({
 }) {
   const { minHeight } = useCalmPageHeight();
   const { d } = useMotionPreference();
+  const pillTop = useCalmMarks().pill.get();
   return (
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
+      <Animated.View
+        entering={growFromPill(pillTop, d(mobileMotion.duration.slow))}
+        exiting={foldIntoPill(pillTop, d(mobileMotion.duration.base))}
+        style={[styles.open, styles.fromTop]}
+      >
         <WeekRows isLoading={chrome.week.loading ?? false}>
           <CardsOverSky sky={sky}>{children}</CardsOverSky>
         </WeekRows>
@@ -264,7 +272,7 @@ function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) 
  * bottom padding so the pill sits just above the tab bar, clear of the
  * picture's subject, without the page scrolling.
  */
-function useCalmPageHeight(): { minHeight: number; pull: number } {
+export function useCalmPageHeight(): { minHeight: number; pull: number } {
   const insets = useSafeAreaInsets();
   const windowInsets = useWindowInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -386,107 +394,9 @@ function CalmHeader<Value extends string>({
   );
 }
 
-// Fixed for the app's run: the glass APIs are a property of the OS version.
-const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
-
-/**
- * The next shift, at the foot: see-through like the round buttons, Liquid
- * Glass over their frost where the OS has it, in the ink the ground under it
- * reads with (owner, 2026-12-13).
- */
-function CalmPill({
-  label,
-  detail,
-  tone,
-  onPress,
-}: {
-  label: string;
-  detail?: string | null;
-  tone: CalmPillTone;
-  onPress: () => void;
-}) {
-  const content = (
-    <>
-      <Text fit="compact" style={[pillStyles.label, { color: tone.primary }]}>
-        {label}
-      </Text>
-      {detail ? (
-        <Text fit="compact" style={[pillStyles.detail, { color: tone.secondary }]}>
-          {detail}
-        </Text>
-      ) : null}
-      <View style={pillStyles.space} />
-      <Ionicons color={tone.secondary} name="chevron-forward" size={18} />
-    </>
-  );
-  return (
-    <Pressable
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        pillStyles.pill,
-        { backgroundColor: tone.fill, borderColor: tone.edge },
-        pressed && pillStyles.pillPressed,
-      ]}
-    >
-      {HAS_LIQUID_GLASS ? (
-        <GlassView
-          // A new scheme is a new glass: the view doesn't redraw for a changed one.
-          key={tone.isLight ? "dark" : "light"}
-          colorScheme={tone.isLight ? "dark" : "light"}
-          glassEffectStyle="regular"
-          isInteractive
-          style={[pillStyles.row, pillStyles.glass]}
-        >
-          {content}
-        </GlassView>
-      ) : (
-        <View style={[pillStyles.row, pillStyles.plain]}>{content}</View>
-      )}
-    </Pressable>
-  );
-}
-
-const PILL_HEIGHT = 48;
-
 const pillStyles = StyleSheet.create({
   place: {
-    minHeight: PILL_HEIGHT,
-  },
-  pill: {
-    minHeight: PILL_HEIGHT,
-    borderRadius: mobileRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  row: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: mobileSpace.sm,
-    paddingLeft: mobileSpace.xl,
-    paddingRight: mobileSpace.lg,
-  },
-  plain: {
-    minHeight: PILL_HEIGHT,
-  },
-  glass: {
-    minHeight: PILL_HEIGHT,
-    borderRadius: mobileRadii.pill,
-  },
-  pillPressed: {
-    opacity: 0.8,
-  },
-  label: {
-    ...mobileTextWeighted("body", "semibold"),
-  },
-  detail: {
-    ...mobileText.body,
-    flexShrink: 1,
-  },
-  space: {
-    flex: 1,
+    minHeight: CALM_PILL_HEIGHT,
   },
 });
 
@@ -529,6 +439,9 @@ const styles = StyleSheet.create({
   notices: {
     gap: mobileSpace.lg,
     marginTop: mobileSpace.lg,
+  },
+  fromTop: {
+    transformOrigin: "top",
   },
   open: {
     gap: mobileSpace["2xl"],
