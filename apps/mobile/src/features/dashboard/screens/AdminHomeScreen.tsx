@@ -39,7 +39,6 @@ import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
   CalmOpenWeekPage,
-  CalmTeamPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
@@ -655,12 +654,23 @@ export function AdminHomeScreen() {
           ? [
               {
                 key: "calm",
+                // The same element as My schedule's calm page, so switching
+                // keeps its top and slides the switch's thumb.
                 node: (
-                  <CalmTeamPage calm={calm} chrome={calmChrome} sky={calmSky}>
-                    {teamSections.map((section) => (
-                      <View key={section.key}>{section.node}</View>
-                    ))}
-                  </CalmTeamPage>
+                  <MyHomeSections
+                    data={mine}
+                    range={range}
+                    selectedDate={selectedDate}
+                    weekWorking={mineWeekWorking}
+                    calm={{
+                      calm,
+                      sky: calmSky,
+                      chrome: calmChrome,
+                      team: teamSections.map((section) => (
+                        <View key={section.key}>{section.node}</View>
+                      )),
+                    }}
+                  />
                 ),
               },
             ]

@@ -21,7 +21,7 @@ import {
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
 import { WashInkFixed } from "../../../shared/layout/WashInk";
-import { riseIn } from "../../../shared/motion/entrance";
+import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
@@ -37,7 +37,7 @@ import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/H
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { setCalmFootTop } from "../lib/foot";
+import { setCalmFootTop, setCalmOpenTop } from "../lib/foot";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
@@ -81,7 +81,7 @@ export function CalmHomeGround({
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
 }) {
-  return <CalmBackdrop accent={accent} isPlain={isPlain} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
 }
 
 /**
@@ -89,20 +89,28 @@ export function CalmHomeGround({
  * picture of the sky, the week under it as on every Home, and at the foot only
  * the pill naming the next shift, which opens the week holding it (owner,
  * 2026-12-13). `CalmHomeGround` goes behind the `Screen` it sits in.
+ *
+ * Team on such a day is this same page with the team's week under the switch
+ * (owner, 2026-12-11). One page for both, so switching keeps the top in place
+ * and the switch's thumb slides rather than the whole top being drawn anew.
  */
 export function CalmHomePage<Value extends string>({
   calm,
   sky,
   chrome,
   notices,
+  team,
 }: {
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value>;
   /** What needs you first: a changed schedule, a swap asked of you. */
   notices: ReactNode;
+  /** The team's cards for the week on screen, when Team is chosen. */
+  team?: ReactNode;
 }) {
   const { minHeight, pull } = useCalmPageHeight();
+  const { d } = useMotionPreference();
   const { todayDate, onOpenWeek, week } = chrome;
   const pill: { label: string; detail?: string | null } | null = !isCalmPillWeek(
     week.range,
@@ -114,60 +122,69 @@ export function CalmHomePage<Value extends string>({
       : !calm.isWeekEmpty
         ? { label: "Your week" }
         : null;
+  const open = useRef<View>(null);
   const foot = useRef<View>(null);
-  useEffect(() => () => setCalmFootTop(null), []);
+  useEffect(
+    () => () => {
+      setCalmFootTop(null);
+      setCalmOpenTop(null);
+    },
+    [],
+  );
+
+  if (team != null) {
+    return (
+      <View style={[styles.front, { minHeight }]}>
+        <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        <Animated.View
+          key="team"
+          entering={riseIn(d(mobileMotion.duration.base))}
+          style={styles.open}
+        >
+          <WeekRows isLoading={chrome.week.loading ?? false}>
+            <View style={styles.cards}>{team}</View>
+          </WeekRows>
+        </Animated.View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      {notices ? <View style={styles.notices}>{notices}</View> : null}
-      <View style={styles.foot}>
-        {/* Held in place without the pill, so the picture ends where it does on this week. */}
+      <Animated.View
+        key="mine"
+        entering={fadeIn(d(mobileMotion.duration.base))}
+        style={styles.rest}
+      >
+        {notices ? <View style={styles.notices}>{notices}</View> : null}
+        {/* Where the page is open: the picture centers what goes on in it here. */}
         <View
-          ref={foot}
+          ref={open}
           onLayout={() =>
-            foot.current?.measureInWindow((_x, y) => setCalmFootTop(Number.isFinite(y) ? y : null))
+            open.current?.measureInWindow((_x, y) => setCalmOpenTop(Number.isFinite(y) ? y : null))
           }
-          style={pillStyles.place}
+          style={styles.foot}
         >
-          {pill ? (
-            <CalmPill
-              {...pill}
-              tone={sky.pill}
-              onPress={() => onOpenWeek(calm.next?.date ?? null)}
-            />
-          ) : null}
+          {/* Held in place without the pill, so the picture ends where it does on this week. */}
+          <View
+            ref={foot}
+            onLayout={() =>
+              foot.current?.measureInWindow((_x, y) =>
+                setCalmFootTop(Number.isFinite(y) ? y : null),
+              )
+            }
+            style={pillStyles.place}
+          >
+            {pill ? (
+              <CalmPill
+                {...pill}
+                tone={sky.pill}
+                onPress={() => onOpenWeek(calm.next?.date ?? null)}
+              />
+            ) : null}
+          </View>
         </View>
-      </View>
-    </View>
-  );
-}
-
-/**
- * Team on a calm day: the same sentence, sky, week and switch as My schedule,
- * with the team's week under the switch (owner, 2026-12-11).
- */
-export function CalmTeamPage<Value extends string>({
-  calm,
-  sky,
-  chrome,
-  children,
-}: {
-  calm: CalmHome;
-  sky: CalmSky;
-  chrome: CalmPageChrome<Value>;
-  /** The team's cards for the week on screen. */
-  children: ReactNode;
-}) {
-  const { minHeight } = useCalmPageHeight();
-  const { d } = useMotionPreference();
-  return (
-    <View style={[styles.front, { minHeight }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
-        <WeekRows isLoading={chrome.week.loading ?? false}>
-          <View style={styles.cards}>{children}</View>
-        </WeekRows>
       </Animated.View>
     </View>
   );
@@ -480,6 +497,9 @@ const styles = StyleSheet.create({
   },
   cards: {
     gap: mobileSpacing.sectionGap,
+  },
+  rest: {
+    flexGrow: 1,
   },
   foot: {
     flexGrow: 1,

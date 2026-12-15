@@ -75,7 +75,10 @@ export function MyHomeSections({
   /** The day the calm page's pill opened this week on, marked in its days. */
   markedDate?: string | null;
   /** On a phone, a day with no work in it is the calm page instead. */
-  calm?: Pick<ComponentProps<typeof CalmHomePage<string>>, "calm" | "sky" | "chrome"> | null;
+  calm?: Pick<
+    ComponentProps<typeof CalmHomePage<string>>,
+    "calm" | "sky" | "chrome" | "team"
+  > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
     pickShift: (entry: MobileScheduleEntry) => void;

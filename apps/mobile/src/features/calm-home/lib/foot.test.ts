@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bottomRowOf, liftedFrame } from "./foot";
+import { hand, picture } from "../art/scenery";
+import { bottomRowOf, liftedFrame, roomBand, roomDrop } from "./foot";
 import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
 
 describe("liftedFrame", () => {
@@ -25,5 +26,55 @@ describe("bottomRowOf", () => {
     expect(bottomRowOf(markup)).toBe(
       `<svg viewBox="0 ${SCENE_HEIGHT - 1} ${SCENE_WIDTH} 1"><rect/></svg>`,
     );
+  });
+});
+
+describe("roomDrop", () => {
+  const size = { width: 402, height: 874 };
+  const window = roomBand("At the window, with a mug and pine")!;
+
+  it("moves a room down so its drawing sits in the middle of the open page", () => {
+    const foot = 730;
+    const openTop = 330;
+    const drop = roomDrop(size, foot, openTop, window);
+    const scale = Math.max(size.width / SCENE_WIDTH, foot / SCENE_HEIGHT);
+    const sceneTop = foot - SCENE_HEIGHT * scale + drop;
+    const middle = sceneTop + ((window[0] + window[1]) / 2) * scale;
+    expect(drop).toBeGreaterThan(0);
+    expect(middle).toBeCloseTo((openTop + foot) / 2);
+    expect(sceneTop + window[1] * scale).toBeLessThanOrEqual(foot);
+  });
+
+  it("rests on the foot where the open page is too short, and never moves up", () => {
+    const foot = 600;
+    const drop = roomDrop({ width: 375, height: 667 }, foot, 520, window);
+    const scale = Math.max(375 / SCENE_WIDTH, foot / SCENE_HEIGHT);
+    expect(foot - SCENE_HEIGHT * scale + drop + window[1] * scale).toBeCloseTo(foot);
+    expect(roomDrop(size, 730, 0, [600, 700])).toBe(0);
+  });
+});
+
+describe("roomBand", () => {
+  it("knows where every room's drawing lies", () => {
+    const kinds = [
+      "vacation",
+      "off",
+      "holiday",
+      "pto",
+      "sick",
+      "leave",
+      "bereave",
+      "other",
+    ] as const;
+    const seasons = ["spring", "summer", "fall", "winter"] as const;
+    const times = ["dawn", "day", "evening", "night"] as const;
+    for (const kind of kinds)
+      for (const season of seasons)
+        for (const time of times)
+          for (let deal = 0; deal < hand(kind, season, time).length; deal++) {
+            const drawn = picture(kind, season, time, deal);
+            if (typeof drawn.top === "string")
+              expect(roomBand(drawn.name), drawn.name).not.toBeNull();
+          }
   });
 });

@@ -6,7 +6,7 @@ import {
   HERO_INVERSE_CHIP_FILL,
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
-import { darkMobileColors, mobileColors, mobileElevation } from "./tokens";
+import { darkMobileColors, mobileColors, mobileElevation, mobileHomeGlass } from "./tokens";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
@@ -366,4 +366,19 @@ describe("colors stay visible where they sit", () => {
       }
     });
   }
+});
+
+describe("Home's switch thumb in the dark theme", () => {
+  const { thumb, thumbLabel, gradient } = mobileHomeGlass.dark;
+
+  it("is solid, so no picture shows through the chosen label", () => {
+    expect(thumb).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  it("holds its label to AA and stands out from Home's dark top", () => {
+    expect(contrastRatio(thumbLabel, thumb)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of gradient.slice(0, 3)) {
+      expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.2);
+    }
+  });
 });
