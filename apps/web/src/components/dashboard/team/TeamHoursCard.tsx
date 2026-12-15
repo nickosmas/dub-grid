@@ -53,7 +53,7 @@ function DayCell({ day }: { day: DayHours }) {
           borderRadius: 6,
           boxSizing: "border-box",
           display: "flex",
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 600,
           height: 26,
           justifyContent: "center",
