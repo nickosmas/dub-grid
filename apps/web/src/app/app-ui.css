@@ -2451,6 +2451,80 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.dg-activity-fold-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.dg-activity-fold-list[data-folded="true"] {
+  gap: 2px;
+}
+.dg-activity-fold-list[data-nested="true"] {
+  padding: 6px 0 8px 22px;
+}
+.dg-activity-fold-list[data-nested="true"][data-folded="false"] {
+  gap: 10px;
+}
+.dg-activity-fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--dg-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.dg-activity-fold:hover {
+  background: var(--dg-color-row-alt);
+}
+.dg-activity-fold:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+.dg-activity-fold-chevron {
+  flex: none;
+  color: var(--dg-color-text-muted);
+  transition: transform 150ms ease;
+}
+.dg-activity-fold[aria-expanded="true"] .dg-activity-fold-chevron {
+  transform: rotate(90deg);
+}
+.dg-activity-fold-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dg-activity-fold-date {
+  flex: none;
+  width: 92px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dg-activity-fold-line {
+  flex: 1;
+  min-width: 0;
+}
+.dg-activity-fold-line .dg-activity-line {
+  margin-top: 0;
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-body);
+}
+.dg-activity-day[data-folded="false"] {
+  padding-bottom: 8px;
+}
+.dg-activity-day[data-folded="false"] > .dg-activity-day-card {
+  margin-left: 22px;
+}
 .dg-activity-day-tag {
   flex: none;
   padding: 1px 8px;

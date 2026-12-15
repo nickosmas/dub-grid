@@ -76,7 +76,8 @@ function byPerson(days: ActivityDayChange[], names: Map<string, string | null>) 
 }
 
 /** "2 days changed", "1 day added and 1 removed". */
-function describeDays(days: ActivityDayChange[]): string {
+/** "14 days added", or "3 days added and 2 changed". */
+export function describeDays(days: ActivityDayChange[]): string {
   const counts = (["added", "changed", "removed"] as const)
     .map((kind) => [kind, days.filter((day) => day.kind === kind).length] as const)
     .filter(([, count]) => count > 0);
@@ -91,6 +92,35 @@ function describeDays(days: ActivityDayChange[]): string {
 function sideNames(side: ShiftChangeSide): string | null {
   if (side.items.length === 0) return null;
   return side.items.map((item) => item.title[0]?.text ?? item.plain).join(" + ");
+}
+
+function sideTitles(side: ShiftChangeSide): string | null {
+  if (side.items.length === 0) return null;
+  return side.items.map((item) => item.title.map((part) => part.text).join("")).join(" + ");
+}
+
+function sidePlain(side: ShiftChangeSide): string {
+  return side.items.length === 0 ? "No shift" : side.items.map((item) => item.plain).join(" + ");
+}
+
+/**
+ * One day in a line, for its folded row: what it holds now, what it lost, or
+ * "Day Shift → Night Shift". Times join in only when the names alone match.
+ */
+export function dayChangeLine(day: ActivityDayChange): ActivityLine {
+  const before = sideTitles(day.change.before);
+  const after = sideTitles(day.change.after);
+  if (day.kind === "added") return { kind: "text", text: after ?? "No shift" };
+  if (day.kind === "removed") return { kind: "text", text: before ?? "No shift" };
+  if (before === after) {
+    return {
+      kind: "change",
+      before: sidePlain(day.change.before),
+      after: sidePlain(day.change.after),
+      extra: null,
+    };
+  }
+  return { kind: "change", before: before ?? "No shift", after: after ?? "No shift", extra: null };
 }
 
 function changeLine(days: ActivityDayChange[]): ActivityLine | null {
