@@ -583,6 +583,18 @@ export default function LoginScreen() {
     </Text>
   );
 
+  const backToOrganizations =
+    remembered.length > 0 ? (
+      <Button
+        label="Back to your organizations"
+        onPress={() => {
+          setError(null);
+          setChoosing(true);
+        }}
+        tone="link"
+      />
+    ) : null;
+
   // `__DEV__` is a Metro/RN global that isn't defined outside the app
   // runtime (e.g. under vitest), so guard the lookup rather than reference
   // it directly.
@@ -692,7 +704,6 @@ export default function LoginScreen() {
             {orgDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
-            {showOrgHelp ? <DomainHelp onEmailMe={() => setEmailSheetOpen(true)} /> : null}
           </View>
 
           <View style={styles.actions}>
@@ -706,23 +717,23 @@ export default function LoginScreen() {
                 />
               }
             >
-              <Button
-                expanded={showOrgHelp}
-                label="Need help with your domain?"
-                onPress={() => setShowOrgHelp((current) => !current)}
-                tone="link"
-              />
-              {remembered.length > 0 ? (
+              {/* The help takes the question's place: once it shows, asking
+                  again would offer what is already on screen. */}
+              {showOrgHelp ? null : (
                 <Button
-                  label="Back to your organizations"
-                  onPress={() => {
-                    setError(null);
-                    setChoosing(true);
-                  }}
+                  label="Need help with your domain?"
+                  onPress={() => setShowOrgHelp(true)}
                   tone="link"
                 />
-              ) : null}
+              )}
+              {showOrgHelp ? null : backToOrganizations}
             </AuthActions>
+            {showOrgHelp ? (
+              <>
+                <DomainHelp onEmailMe={() => setEmailSheetOpen(true)} />
+                {backToOrganizations ? <AuthActions>{backToOrganizations}</AuthActions> : null}
+              </>
+            ) : null}
             {orgLoading ? (
               <Text
                 accessibilityLiveRegion="polite"
