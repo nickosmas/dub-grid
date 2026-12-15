@@ -14,21 +14,26 @@ async function text(organizations: DomainReminderOrganization[]) {
 
 describe("DomainReminderEmail", () => {
   it("names one organization's domain with a button to sign in", async () => {
-    const body = await text([{ name: "Calm Haven", url: "https://calmhaven.dubgrid.com" }]);
+    const body = await text([
+      { name: "Calm Haven", domain: "calmhaven", url: "https://calmhaven.dubgrid.com" },
+    ]);
 
     expect(body).toContain("Your organization's domain");
-    expect(body).toContain("calmhaven.dubgrid.com");
+    // The domain alone, as typed at sign-in, never the web address.
+    expect(body).toContain("Calm Haven calmhaven");
+    expect(body).not.toContain("calmhaven.dubgrid.com Calm");
+    expect(body).toContain("when DubGrid asks for your organization's domain");
     expect(body).toContain("Sign in to Calm Haven");
   });
 
   it("lists every organization's domain, with no single button", async () => {
     const body = await text([
-      { name: "Calm Haven", url: "https://calmhaven.dubgrid.com" },
-      { name: "Maple Grove Care", url: "https://maplegrove.dubgrid.com" },
+      { name: "Calm Haven", domain: "calmhaven", url: "https://calmhaven.dubgrid.com" },
+      { name: "Maple Grove Care", domain: "maplegrove", url: "https://maplegrove.dubgrid.com" },
     ]);
 
     expect(body).toContain("Your organizations' domains");
-    expect(body).toContain("maplegrove.dubgrid.com");
+    expect(body).toContain("Maple Grove Care maplegrove");
     expect(body).not.toContain("Sign in to");
     expect(body).not.toMatch(/workspace/i);
   });

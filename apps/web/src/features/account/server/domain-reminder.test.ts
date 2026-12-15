@@ -82,7 +82,8 @@ describe("handleDomainReminderRequest", () => {
     });
     const [email] = mocks.sendResendEmail.mock.calls[0] as [{ to: string; html: string }];
     expect(email.to).toBe("nurse@example.com");
-    expect(email.html).toContain("calmhaven.example.com");
+    expect(email.html).toContain(">calmhaven<");
+    expect(email.html).not.toContain("calmhaven.example.com");
     expect(email.html).toContain("Maple Grove Care");
   });
 

@@ -104,6 +104,7 @@ export async function sendDomainReminder(email: string): Promise<void> {
           logoUrl: emailBaseUrl(),
           organizations: organizations.map((org) => ({
             name: org.org_name,
+            domain: org.org_slug,
             url: emailOrgUrl(org.org_slug),
           })),
         }),
