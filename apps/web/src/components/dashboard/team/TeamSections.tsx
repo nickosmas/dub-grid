@@ -14,7 +14,7 @@ import type { ShiftRequest } from "@/types";
 import type { DashboardContentProps } from "../DashboardContentProps";
 import { describeHomePeriod } from "../home/homeCardModel";
 import CoverageByAreaCard from "./CoverageByAreaCard";
-import ShortShiftsCard from "./ShortShiftsCard";
+import ShortShiftsCard, { UPCOMING_SHORT_TITLE } from "./ShortShiftsCard";
 import TeamHoursCard from "./TeamHoursCard";
 import TeamNeedsYouCard from "./TeamNeedsYouCard";
 import { FootLink } from "./TeamParts";
@@ -133,12 +133,11 @@ export default function TeamSections({
         />
       ) : null}
       <ShortShiftsCard
-        title={teamSectionTitle("Short", periodName)}
+        title={UPCOMING_SHORT_TITLE}
         openShifts={props.openShifts}
         todayKey={todayKey}
         publishedWindowState={props.publishedWindowState}
         hasRequirements={props.hasCoverageRequirements}
-        coverageLinkLabel={showCoverage ? coverageTitle : null}
       />
       <TeamHoursCard
         title={teamSectionTitle("Hours", periodName)}

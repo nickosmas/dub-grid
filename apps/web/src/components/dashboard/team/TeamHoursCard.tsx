@@ -12,7 +12,7 @@ const SHOWN = 5;
 const SCALE = 48;
 
 function WeekBar({ week }: { week: WeekHours }) {
-  const fill = week.pastLimit ? "var(--dg-color-warning)" : "var(--dg-color-brand)";
+  const fill = week.pastLimit ? "var(--dg-color-danger)" : "var(--dg-color-brand)";
   const days = `${week.days} ${week.days === 1 ? "day" : "days"}`;
   return (
     <span style={{ alignItems: "center", display: "flex", gap: 10, minWidth: 0 }}>
@@ -53,9 +53,7 @@ function WeekBar({ week }: { week: WeekHours }) {
       <span
         className="dg-tabular-nums"
         style={{
-          color: week.pastLimit
-            ? "var(--dg-color-status-warning-text)"
-            : "var(--dg-color-text-muted)",
+          color: week.pastLimit ? "var(--dg-color-danger-text)" : "var(--dg-color-text-muted)",
           flexShrink: 0,
           fontSize: 13,
           fontWeight: week.pastLimit ? 600 : 500,
@@ -210,7 +208,7 @@ function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: stri
 
 /**
  * The period's busiest people, a bar per week against the 40-hour line, with
- * days worked; amber past 40 hours or 5 days in a week, never red. See
+ * days worked; red past 40 hours or 5 days in a week. See
  * everyone opens the whole team beside the page.
  */
 export default function TeamHoursCard({

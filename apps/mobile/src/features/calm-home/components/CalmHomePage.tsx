@@ -20,6 +20,7 @@ import {
 } from "../../../shared/components/screen-layout";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
+import { ThemeScope } from "../../../shared/providers/ThemeModeProvider";
 import { WashInkFixed } from "../../../shared/layout/WashInk";
 import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
@@ -240,10 +241,21 @@ export function CalmOpenWeekPage<Value extends string>({
     <View style={[styles.front, { minHeight }]}>
       <CalmHeader calm={calm} chrome={chrome} sky={sky} />
       <Animated.View entering={riseIn(d(mobileMotion.duration.base))} style={styles.open}>
-        <WeekRows isLoading={chrome.week.loading ?? false}>{children}</WeekRows>
+        <WeekRows isLoading={chrome.week.loading ?? false}>
+          <CardsOverSky sky={sky}>{children}</CardsOverSky>
+        </WeekRows>
       </Animated.View>
     </View>
   );
+}
+
+/**
+ * Over a deep sky (light words on it) the cards take the dark theme's
+ * surfaces, so a white card never glares against the night or a deep blue;
+ * a pale sky keeps them as the app's theme draws them (owner, 2026-12-14).
+ */
+function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
+  return sky.ink.isLight ? <ThemeScope theme="dark">{children}</ThemeScope> : <>{children}</>;
 }
 
 /**
@@ -351,7 +363,8 @@ function CalmHeader<Value extends string>({
               // Open, the week tells its hours as on every scheduled week.
               <HomeGlassWeek {...week} coverage={null} />
             ) : (
-              <HomeGlassWeek {...week} coverage={null} hours={0} shiftCount={0} />
+              // Team keeps its coverage figure; My schedule has none to show.
+              <HomeGlassWeek {...week} hours={0} shiftCount={0} />
             )}
           </WashInkFixed>
         </View>
