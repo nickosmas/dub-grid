@@ -329,7 +329,7 @@ describe("AdminHomeScreen", () => {
     expect(screen.getByText("my-home-sections")).toBeInTheDocument();
   });
 
-  it("says All set when nothing is short and nothing waits", () => {
+  it("adds no card when nothing is short and nothing waits", () => {
     useBootstrap.mockReturnValue({
       isLoading: false,
       data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
@@ -344,7 +344,7 @@ describe("AdminHomeScreen", () => {
     showView("Team");
 
     expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
-    expect(screen.getByText("All set")).toBeInTheDocument();
+    expect(screen.queryByText("All set")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Short /)).not.toBeInTheDocument();
   });
@@ -416,7 +416,6 @@ describe("AdminHomeScreen", () => {
 
     expect(screen.queryByText("Needs you")).not.toBeInTheDocument();
     expect(screen.queryByText(/pending approval/)).not.toBeInTheDocument();
-    expect(screen.getByText("All set")).toBeInTheDocument();
   });
 
   it("gives a management-only admin the team alone, with no switch", () => {

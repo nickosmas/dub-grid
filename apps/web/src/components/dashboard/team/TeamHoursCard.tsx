@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { WEEKLY_OVERTIME_HOURS } from "@dubgrid/schedule-core";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { PersonHours, WeekHours } from "./teamModel";
 import { formatShortHours, formatWeekOf } from "./teamModel";
 import { CardFoot, FootLink, TeamCard } from "./TeamParts";
+import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
 /** The bar's full width: the 40-hour line sits at 40 of 48. */
@@ -98,8 +98,8 @@ function HoursTable({
           paddingBottom: 6,
         }}
       >
-        <span role="columnheader" className="sr-only">
-          Person
+        <span role="columnheader">
+          <span className="sr-only">Person</span>
         </span>
         {weekStarts.map((weekStart) => (
           <span role="columnheader" key={weekStart}>
@@ -145,6 +145,70 @@ function HoursTable({
 }
 
 /**
+ * Everyone's hours for the panel: each person, then a line per week naming
+ * the week beside its bar, so no label has to line up with a column above.
+ */
+function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: string) => string }) {
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      {rows.map((row) => (
+        <li
+          key={row.empId}
+          style={{
+            borderTop: "1px solid var(--dg-color-border-light)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            padding: "12px 0",
+          }}
+        >
+          <span style={{ alignItems: "baseline", display: "flex", gap: 12 }}>
+            <span
+              className="dg-type-content-group-heading"
+              style={{
+                color: "var(--dg-color-text-primary)",
+                flex: 1,
+                fontSize: 14,
+                fontWeight: 600,
+                minWidth: 0,
+                overflowWrap: "anywhere",
+              }}
+            >
+              {nameOf(row.empId)}
+            </span>
+            <span
+              className="dg-tabular-nums"
+              style={{ color: "var(--dg-color-text-muted)", fontSize: 13, whiteSpace: "nowrap" }}
+            >
+              {`${formatShortHours(row.total)} in all`}
+            </span>
+          </span>
+          {row.weeks.map((week) => (
+            <span
+              key={week.weekStart}
+              style={{
+                alignItems: "center",
+                display: "grid",
+                gap: 12,
+                gridTemplateColumns: "104px minmax(0, 1fr)",
+              }}
+            >
+              <span
+                className="dg-tabular-nums"
+                style={{ color: "var(--dg-color-text-subtle)", fontSize: 12, whiteSpace: "nowrap" }}
+              >
+                {formatWeekOf(week.weekStart)}
+              </span>
+              <WeekBar week={week} />
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * The period's busiest people, a bar per week against the 40-hour line, with
  * days worked; amber past 40 hours or 5 days in a week, never red. See
  * everyone opens the whole team beside the page.
@@ -186,17 +250,11 @@ export default function TeamHoursCard({
           <FootLink onClick={() => setAllOpen(true)}>See everyone</FootLink>
         ) : null}
       </CardFoot>
-      <Sheet open={allOpen} onOpenChange={setAllOpen}>
-        <SheetContent side="right" style={{ maxWidth: 640, width: "100%" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "20px 20px 0" }}>
-            <SheetTitle className="dg-modal-title">{title}</SheetTitle>
-            <SheetDescription>{note}</SheetDescription>
-          </div>
-          <div style={{ overflowY: "auto", padding: "0 20px 20px" }}>
-            <HoursTable rows={rows} weekStarts={weekStarts} nameOf={nameOf} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      {allOpen ? (
+        <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
+          <HoursList rows={rows} nameOf={nameOf} />
+        </TeamPanel>
+      ) : null}
     </TeamCard>
   );
 }

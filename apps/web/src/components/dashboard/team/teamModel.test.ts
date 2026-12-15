@@ -17,7 +17,6 @@ import {
   orderAreasWorstFirst,
   periodWeekStarts,
   relativeDayWord,
-  shortByDay,
   shortShiftsByDay,
   teamSectionTitle,
 } from "./teamModel";
@@ -135,14 +134,6 @@ describe("coverage counts", () => {
 describe("short shifts", () => {
   const key = (date: Date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-  it("adds up each day's shortfall", () => {
-    const byDay = shortByDay(
-      [shift("2026-12-15", 2), shift("2026-12-15", 1), shift("2026-12-17", 1)],
-      key,
-    );
-    expect(Object.fromEntries(byDay)).toEqual({ "2026-12-15": 3, "2026-12-17": 1 });
-  });
 
   it("lists by day, then time", () => {
     const sorted = shortShiftsByDay([

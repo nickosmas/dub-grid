@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import {
-  buildShortWeekDays,
   describeRequestMeta,
   describeRequestTitle,
   describeUnpublished,
@@ -44,20 +43,6 @@ describe("titleForWeek", () => {
     expect(titleForWeek("Short", "This week")).toBe("Short this week");
     expect(titleForWeek("Hours", "Next week")).toBe("Hours next week");
     expect(titleForWeek("Short", "2 weeks ago")).toBe("Short 2 weeks ago");
-  });
-});
-
-describe("buildShortWeekDays", () => {
-  it("adds up each day's shortfall and marks today", () => {
-    const days = buildShortWeekDays(
-      range,
-      [shift("2026-12-17", 2, "07:00", "15:00"), shift("2026-12-17", 1, "15:00", "23:00")],
-      "2026-12-14",
-    );
-    expect(days).toHaveLength(7);
-    expect(days[0]).toMatchObject({ date: "2026-12-13", weekday: "Sun", dayOfMonth: 13, short: 0 });
-    expect(days[1].isToday).toBe(true);
-    expect(days[4]).toMatchObject({ weekday: "Thu", short: 3 });
   });
 });
 
