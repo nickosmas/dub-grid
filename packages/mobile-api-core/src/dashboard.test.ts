@@ -832,27 +832,6 @@ describe("loadMobileDashboardPayload", () => {
     expect(payload.actionQueue).toHaveLength(13);
   });
 
-  it("sends Short every gap Coverage counts, started shifts too, apart from the pickable open shifts", async () => {
-    const deps = makeDeps();
-    const upcoming = makeOpenShift({ id: "upcoming", date: "2026-05-12" });
-    const started = makeOpenShift({ id: "started", date: "2026-05-11" });
-    deps.fetchMobileCoverageSummary.mockResolvedValue(
-      makeCoverageSummary({ openShifts: [upcoming], shortShifts: [upcoming, started] }),
-    );
-    const auth = {
-      currentOrg: { id: "org-1" },
-      userId: "user-1",
-      effectiveRole: "admin",
-      permissions: ALL_DASHBOARD_PERMISSIONS,
-      serviceClient: {} as never,
-    };
-
-    const payload = await loadMobileDashboardPayload(auth, range, deps);
-
-    expect(payload.openShifts.map((shift) => shift.id)).toEqual(["upcoming"]);
-    expect(payload.shortShifts?.map((shift) => shift.id)).toEqual(["started", "upcoming"]);
-  });
-
   it("passes through the coverage summary's real totals/byFocusArea instead of re-deriving them", async () => {
     const deps = makeDeps();
     deps.fetchMobileCoverageSummary.mockResolvedValue(

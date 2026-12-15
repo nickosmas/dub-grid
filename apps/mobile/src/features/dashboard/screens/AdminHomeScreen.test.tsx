@@ -350,6 +350,46 @@ describe("AdminHomeScreen", () => {
     expect(screen.queryByText(/^Short /)).not.toBeInTheDocument();
   });
 
+  it("shows coverage as its own section, named with the organization's word for areas", () => {
+    const bootstrap = makeBootstrapData({
+      effectiveRole: "admin",
+      focusAreaIds: [1],
+      departmentIds: [],
+    });
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: {
+        ...bootstrap,
+        currentOrg: { ...bootstrap.currentOrg, labels: { focusArea: "Wings" } },
+      },
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        ...EMPTY_DASHBOARD_DATA,
+        coverageBySection: [
+          {
+            focusAreaId: 1,
+            focusAreaName: "Skilled Nursing",
+            requiredTotal: 56,
+            filledTotal: 47,
+            pct: 84,
+            openSlots: 9,
+            daily: [],
+          },
+        ],
+      },
+    });
+
+    render(<AdminHomeScreen />);
+    showView("Team");
+
+    expect(screen.getByText("Coverage by wing")).toBeInTheDocument();
+    expect(screen.getByText("Skilled Nursing")).toBeInTheDocument();
+    expect(screen.getByText("9 short")).toBeInTheDocument();
+  });
+
   // Drafts are published on the web; Needs you counts them and opens nothing.
   it("counts changes not published in Needs you", () => {
     useBootstrap.mockReturnValue({
@@ -683,7 +723,7 @@ describe("AdminHomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     const range = useAdminDashboard.mock.calls.at(-1)?.[1] as { startDate: string };
     // The card names the week on screen, and only that week.
-    fireEvent.click(screen.getByRole("button", { name: "See all: Short next week" }));
+    fireEvent.click(screen.getByRole("button", { name: "See all: Upcoming short shifts" }));
 
     expect(routerPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/home/open-shifts",

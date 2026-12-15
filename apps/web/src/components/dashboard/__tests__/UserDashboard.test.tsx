@@ -350,7 +350,6 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
     publishedWindowState: "published",
     overtimeThreshold: 40,
     sectionCoverage: [],
-    shortShifts: [],
     shiftCategories: [shiftCategory],
     shiftRequests: {
       allRequests: [],

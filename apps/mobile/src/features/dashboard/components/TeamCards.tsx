@@ -1,9 +1,7 @@
 import { Fragment, useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
-import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -15,7 +13,6 @@ import {
   mobileRadii,
   mobileSpace,
   mobileText,
-  mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
 import {
@@ -26,7 +23,9 @@ import {
   isPastWeekLimit,
   sortShortShifts,
   titleForWeek,
+  UPCOMING_SHORT_TITLE,
 } from "../lib/team-week";
+import { CoverageAreaCard, sortAreasWorstFirst, type CoverageSection } from "./CoverageAreaCard";
 import { DashboardCard } from "./DashboardCard";
 import {
   DASHBOARD_CARD_PREVIEW_LIMIT,
@@ -87,31 +86,25 @@ export function NeedsYouCard({
 }
 
 /**
- * The week's short shifts, each by day. Its title
- * names the week on screen and no other.
+ * The week's upcoming short shifts, each by day: only those that haven't
+ * started, the ones still worth acting on.
  */
 export function ShortWeekCard({
-  weekTitle,
   openShifts,
   todayDate,
   onOpenShifts,
-  onOpenCoverage,
 }: {
-  weekTitle: string;
   openShifts: OpenShift[];
   todayDate: string;
   onOpenShifts: () => void;
-  onOpenCoverage?: () => void;
 }) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   if (openShifts.length === 0) return null;
   const sorted = sortShortShifts(openShifts);
   const needed = openShifts.reduce((sum, shift) => sum + shift.needed, 0);
   return (
     <DashboardCard
       count={`${needed} staff`}
-      title={titleForWeek("Short", weekTitle)}
+      title={UPCOMING_SHORT_TITLE}
       onOpen={hasMoreDashboardRows(sorted.length) ? onOpenShifts : undefined}
     >
       <DashboardRowList
@@ -122,16 +115,37 @@ export function ShortWeekCard({
           <ShortShiftRow shift={shift} todayDate={todayDate} onPress={onOpenShifts} />
         )}
       />
-      {onOpenCoverage ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpenCoverage}
-          style={({ pressed }) => [styles.link, pressed ? styles.linkPressed : null]}
-        >
-          <Text style={styles.linkText}>Coverage by area</Text>
-          <Ionicons color={mobileColors.brand} name="chevron-forward" size={16} />
-        </Pressable>
-      ) : null}
+    </DashboardCard>
+  );
+}
+
+/**
+ * The week's coverage, one card per area, the most short first, a cell per
+ * day: titled with the organization's own word for its areas.
+ */
+export function CoverageWeekCard({
+  title,
+  sections,
+  percent,
+}: {
+  title: string;
+  sections: CoverageSection[];
+  percent: number | null;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  if (sections.length === 0) return null;
+  return (
+    <DashboardCard
+      count={percent != null ? `${percent}%` : undefined}
+      surface={false}
+      title={title}
+    >
+      <View style={styles.areas}>
+        {sortAreasWorstFirst(sections).map((section) => (
+          <CoverageAreaCard key={section.focusAreaId} section={section} />
+        ))}
+      </View>
     </DashboardCard>
   );
 }
@@ -239,19 +253,8 @@ export function LastPublishedLine({ text }: { text: string | null }) {
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    link: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.xs,
-      alignSelf: "flex-start",
-      paddingVertical: mobileSpace.xs,
-    },
-    linkPressed: {
-      opacity: 0.55,
-    },
-    linkText: {
-      ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.brand,
+    areas: {
+      gap: mobileSpace.md,
     },
     divider: {
       height: StyleSheet.hairlineWidth,

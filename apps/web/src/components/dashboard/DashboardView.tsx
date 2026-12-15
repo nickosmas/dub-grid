@@ -809,42 +809,6 @@ export default function DashboardView({
     shiftRequests.requests,
   ]);
 
-  // Short reads the same gaps Coverage colors, every day of the period, so
-  // a shift that has started still counts; openShifts keeps to pickable ones.
-  const shortShifts = useMemo(
-    () =>
-      isUserDashboardMode
-        ? []
-        : computeOpenShifts(
-            focusAreas,
-            assignments,
-            coverageRequirements,
-            publishedPeriodDates,
-            activeEmployees,
-            currentPeriodShifts,
-            assignmentById,
-            assignmentNameMap,
-            shiftCategories,
-            org.coverageRuleConfig,
-            { timeZone: org.timezone ?? null, datedNeeds },
-          ),
-    [
-      isUserDashboardMode,
-      focusAreas,
-      assignments,
-      coverageRequirements,
-      publishedPeriodDates,
-      activeEmployees,
-      currentPeriodShifts,
-      assignmentById,
-      assignmentNameMap,
-      shiftCategories,
-      org.coverageRuleConfig,
-      org.timezone,
-      datedNeeds,
-    ],
-  );
-
   // ─── Draft counts ──────────────────────────────────────
   const { draftNewCount, draftModifiedCount, draftDeletedCount } = useMemo(() => {
     let newCount = 0;
@@ -919,7 +883,6 @@ export default function DashboardView({
     periodStats,
     sectionCoverage,
     openShifts,
-    shortShifts,
     otAlerts,
     currentHours,
     viewerHours,

@@ -311,24 +311,6 @@ describe("Dashboard Metrics", () => {
     expect(beforeStart).toHaveLength(1);
   });
 
-  it("keeps a started shift as short when no time is given, as the Team view's Short reads", () => {
-    const monday = new Date("2026-04-06T12:00:00.000Z");
-    const short = computeOpenShifts(
-      [focusArea1],
-      [assignment1, assignment2],
-      [coverageRequirement],
-      [monday],
-      [employee1, employee2],
-      {},
-      new Map([[101, assignment1]]),
-      undefined,
-      undefined,
-      undefined,
-      { timeZone: "UTC" },
-    );
-    expect(short).toHaveLength(1);
-  });
-
   it("should use flexible coverage rules for totals and open shifts", () => {
     const mondayKey = formatDateKey(weekDates[1]);
     const shifts: ShiftMap = {

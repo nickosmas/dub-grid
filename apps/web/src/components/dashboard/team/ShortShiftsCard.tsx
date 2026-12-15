@@ -4,10 +4,13 @@ import { useState } from "react";
 import type { OpenShift } from "@/lib/dashboard-stats";
 import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { formatDateKey } from "@/lib/utils";
-import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "./teamIds";
+import { TEAM_SHORT_ID } from "./teamIds";
 import TeamPanel from "./TeamPanel";
 import { CardFoot, DayTile, FootLink, RowList, TeamCard, TileRow } from "./TeamParts";
 import { describeShortShiftCounts, relativeDayWord, shortShiftsByDay } from "./teamModel";
+
+/** Only shifts that haven't started are listed, so the title says so rather than naming the period. */
+export const UPCOMING_SHORT_TITLE = "Upcoming short shifts";
 
 const SHOWN = 4;
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -85,25 +88,23 @@ function ShortRows({ shifts, todayKey }: { shifts: OpenShift[]; todayKey: string
  */
 export default function ShortShiftsCard({
   title,
-  shortShifts,
+  openShifts,
   todayKey,
   publishedWindowState,
   hasRequirements,
-  coverageLinkLabel,
 }: {
   title: string;
-  shortShifts: OpenShift[];
+  /** Short shifts that haven't started: the ones still worth acting on. */
+  openShifts: OpenShift[];
   todayKey: string;
   publishedWindowState: PublishedWindowState;
   /** Without coverage set up nothing can be short, so the card says nothing. */
   hasRequirements: boolean;
-  /** The coverage card's own title, or null when it isn't on the page. */
-  coverageLinkLabel: string | null;
 }) {
   const [allOpen, setAllOpen] = useState(false);
   if (!hasRequirements || publishedWindowState === "unpublished") return null;
-  const shifts = shortShiftsByDay(shortShifts);
-  // Coverage already reads full; an empty card would only repeat it.
+  const shifts = shortShiftsByDay(openShifts);
+  // Nothing ahead is short: an empty card would only say so.
   if (shifts.length === 0) return null;
   const total = shifts.reduce((sum, shift) => sum + shift.needed, 0);
   const countLabel = `${total} staff`;
@@ -117,16 +118,9 @@ export default function ShortShiftsCard({
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
       <ShortRows shifts={shifts.slice(0, SHOWN)} todayKey={todayKey} />
-      {shifts.length > SHOWN || coverageLinkLabel ? (
+      {shifts.length > SHOWN ? (
         <CardFoot>
-          {shifts.length > SHOWN ? (
-            <FootLink onClick={() => setAllOpen(true)}>{`See all ${shifts.length}`}</FootLink>
-          ) : (
-            <span />
-          )}
-          {coverageLinkLabel ? (
-            <FootLink href={`#${TEAM_COVERAGE_ID}`}>{coverageLinkLabel}</FootLink>
-          ) : null}
+          <FootLink onClick={() => setAllOpen(true)}>{`See all ${shifts.length}`}</FootLink>
         </CardFoot>
       ) : null}
       {allOpen ? (

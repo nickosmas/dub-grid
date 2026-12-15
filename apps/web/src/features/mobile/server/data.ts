@@ -1460,8 +1460,6 @@ type MobileOpenShiftInput = {
   hiddenUserIds?: readonly string[];
   /** False counts published cells only, for a viewer who can't edit shifts. */
   includeDrafts?: boolean;
-  /** True keeps shifts that have started: the Team view's Short reads every gap Coverage counts. */
-  includeStarted?: boolean;
 };
 
 /**
@@ -1822,7 +1820,6 @@ function buildMobileOpenShiftsFromGaps(
 
     const viewableAssignments = openAssignments.filter((assignment) => {
       if (
-        !input.includeStarted &&
         hasShiftStartedAtTimeRanges({
           shiftDate: gapDate,
           timeRanges: [
@@ -1951,7 +1948,6 @@ export async function fetchMobileOpenShifts(
 
 export interface MobileCoverageSummary {
   openShifts: MobileOpenShift[];
-  shortShifts: MobileOpenShift[];
   totals: CoverageTotals;
   byFocusArea: CoverageByFocusAreaEntry[];
   dailyByFocusArea: Map<number, CoverageDailyEntry[]>;
@@ -1984,7 +1980,6 @@ export async function fetchMobileCoverageSummary(
   if (inputs.dates.length === 0) {
     return {
       openShifts: [],
-      shortShifts: [],
       totals: { totalRequired: 0, totalFilled: 0, pct: 100, openSlots: 0 },
       byFocusArea: [],
       dailyByFocusArea: new Map(),
@@ -2009,7 +2004,6 @@ export async function fetchMobileCoverageSummary(
 
   return {
     openShifts: buildMobileOpenShiftsFromGaps(gaps, inputs, input),
-    shortShifts: buildMobileOpenShiftsFromGaps(gaps, inputs, { ...input, includeStarted: true }),
     totals,
     byFocusArea,
     dailyByFocusArea: new Map(

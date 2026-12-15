@@ -166,8 +166,6 @@ export function summarizeDashboardDraftComparisons(
 
 export type MobileCoverageSummary = {
   openShifts: MobileOpenShift[];
-  /** Every gap Coverage counts, started or not; openShifts keeps to pickable ones. */
-  shortShifts?: MobileOpenShift[];
   totals: CoverageTotals;
   byFocusArea: CoverageByFocusAreaEntry[];
   dailyByFocusArea?: ReadonlyMap<number, CoverageDailyEntry[]>;
@@ -774,7 +772,6 @@ export async function loadMobileDashboardPayload(
     : [];
   const {
     openShifts,
-    shortShifts,
     totals,
     byFocusArea,
     dailyByFocusArea,
@@ -812,7 +809,6 @@ export async function loadMobileDashboardPayload(
     },
     coverageBySection: buildCoverageSectionsResponse(byFocusArea, dailyByFocusArea),
     openShifts: openShifts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)),
-    shortShifts: (shortShifts ?? openShifts).slice().sort((a, b) => (a.date < b.date ? -1 : 1)),
     activity: buildActivityFeed(
       publishHistoryRows,
       shiftRequests,

@@ -1007,9 +1007,6 @@ export const mobileDashboardResponseSchema = z.object({
   metrics: mobileDashboardMetricsSchema,
   coverageBySection: z.array(mobileDashboardCoverageSectionSchema),
   openShifts: z.array(mobileOpenShiftSchema),
-  // Every gap Coverage counts, started or not: the Team view's Short. Optional
-  // so an app reading an older server falls back to openShifts.
-  shortShifts: z.array(mobileOpenShiftSchema).optional(),
   activity: z.array(mobileDashboardActivityItemSchema),
   staffHours: z.array(mobileDashboardStaffHoursEntrySchema),
   // Defaulted so an app keeps parsing a server that predates them.
