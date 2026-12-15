@@ -558,7 +558,6 @@ export function AdminHomeScreen() {
   const shortCard = (
     <ShortWeekCard
       openShifts={data.openShifts}
-      range={range}
       todayDate={todayDate}
       weekTitle={weekTitle}
       onOpenCoverage={

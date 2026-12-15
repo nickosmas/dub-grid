@@ -2,11 +2,7 @@ import { Fragment, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type {
-  MobileDashboardResponse,
-  MobileScheduleRange,
-  MobileShiftRequest,
-} from "@dubgrid/contracts";
+import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
@@ -24,7 +20,6 @@ import {
 } from "../../../shared/theme/tokens";
 import {
   WEEK_HOURS_LIMIT,
-  buildShortWeekDays,
   busiestThisWeek,
   formatDaysWorked,
   formatHours,
@@ -91,70 +86,18 @@ export function NeedsYouCard({
   );
 }
 
-/** The week's seven days, each short day marked with how many it needs. */
-export function ShortWeekStrip({
-  range,
-  openShifts,
-  todayDate,
-}: {
-  range: MobileScheduleRange;
-  openShifts: OpenShift[];
-  todayDate: string;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const days = buildShortWeekDays(range, openShifts, todayDate);
-  return (
-    <View accessibilityRole="summary" style={styles.strip}>
-      {days.map((day) => (
-        <View
-          accessibilityLabel={`${day.weekday} ${day.dayOfMonth}${day.short > 0 ? `, ${day.short} short` : ""}`}
-          accessible
-          key={day.date}
-          style={styles.stripDay}
-        >
-          <Text fit="compact" style={styles.stripWeekday}>
-            {day.weekday.charAt(0)}
-          </Text>
-          <View
-            style={[
-              styles.stripDate,
-              day.isToday ? styles.stripToday : day.short > 0 ? styles.stripShort : null,
-            ]}
-          >
-            <Text
-              fit="compact"
-              style={[
-                styles.stripDateText,
-                day.isToday ? styles.stripTodayText : day.short > 0 ? styles.stripShortText : null,
-              ]}
-            >
-              {day.dayOfMonth}
-            </Text>
-          </View>
-          <Text fit="compact" style={styles.stripMark}>
-            {day.short > 0 ? `${day.short} short` : " "}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /**
- * The week's short shifts: the day strip, then each shift by day. Its title
+ * The week's short shifts, each by day. Its title
  * names the week on screen and no other.
  */
 export function ShortWeekCard({
   weekTitle,
-  range,
   openShifts,
   todayDate,
   onOpenShifts,
   onOpenCoverage,
 }: {
   weekTitle: string;
-  range: MobileScheduleRange;
   openShifts: OpenShift[];
   todayDate: string;
   onOpenShifts: () => void;
@@ -171,7 +114,6 @@ export function ShortWeekCard({
       title={titleForWeek("Short", weekTitle)}
       onOpen={hasMoreDashboardRows(sorted.length) ? onOpenShifts : undefined}
     >
-      <ShortWeekStrip openShifts={openShifts} range={range} todayDate={todayDate} />
       <DashboardRowList
         items={sorted}
         keyExtractor={(shift) => shift.id}
@@ -304,48 +246,6 @@ export function AllSetCard() {
 
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
-    strip: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-    },
-    stripDay: {
-      flex: 1,
-      alignItems: "center",
-      gap: mobileSpace.xs,
-    },
-    stripWeekday: {
-      ...mobileTextWeighted("micro", "semibold"),
-      color: mobileColors.textMuted,
-    },
-    stripDate: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    stripToday: {
-      backgroundColor: mobileColors.brand,
-    },
-    stripShort: {
-      backgroundColor: mobileColors.dangerSoft,
-    },
-    stripDateText: {
-      ...mobileText.body,
-      color: mobileColors.textPrimary,
-    },
-    stripTodayText: {
-      ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.onBrandText,
-    },
-    stripShortText: {
-      ...mobileTextWeighted("body", "semibold"),
-      color: mobileColors.dangerText,
-    },
-    stripMark: {
-      ...mobileText.micro,
-      color: mobileColors.dangerText,
-    },
     link: {
       flexDirection: "row",
       alignItems: "center",
