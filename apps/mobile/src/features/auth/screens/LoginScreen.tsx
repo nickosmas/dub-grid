@@ -16,7 +16,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AuthField } from "../components/AuthField";
-import { DomainEmailSheet, DomainHelp } from "../components/DomainHelp";
+import { DomainHelpSheet } from "../components/DomainHelp";
 import { OrganizationChoices } from "../components/OrganizationChoices";
 import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
 import { InlineError } from "../../../shared/components/InlineError";
@@ -141,8 +141,7 @@ export default function LoginScreen() {
   const [pendingMfaLogin, setPendingMfaLogin] = useState<PendingMfaLogin | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showOrgHelp, setShowOrgHelp] = useState(false);
-  const [emailSheetOpen, setEmailSheetOpen] = useState(false);
+  const [domainHelpOpen, setDomainHelpOpen] = useState(false);
   // The organizations this phone has signed in to. With two or more the
   // organization step opens on them; the field is one step away.
   const [remembered, setRemembered] = useState<RememberedOrg[]>([]);
@@ -678,29 +677,24 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.fields}>
-            <View style={styles.labeledField}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.fieldLabel}>
-                Domain
-              </Text>
-              <AuthField
-                accessibilityLabel="Domain"
-                autoCapitalize="none"
-                // Not a credential: without this iOS offers saved passwords here.
-                autoComplete="off"
-                autoCorrect={false}
-                hasError={Boolean(error)}
-                inputAccessoryViewID={orgDone.inputAccessoryViewID}
-                placeholder="yourorg"
-                ref={orgInputRef}
-                returnKeyType="go"
-                value={orgSlug}
-                onChangeText={(value) => {
-                  setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-                  setError(null);
-                }}
-                onSubmitEditing={() => handleOrganizationContinue()}
-              />
-            </View>
+            <AuthField
+              accessibilityLabel="Domain"
+              autoCapitalize="none"
+              // Not a credential: without this iOS offers saved passwords here.
+              autoComplete="off"
+              autoCorrect={false}
+              hasError={Boolean(error)}
+              inputAccessoryViewID={orgDone.inputAccessoryViewID}
+              placeholder="yourorg"
+              ref={orgInputRef}
+              returnKeyType="go"
+              value={orgSlug}
+              onChangeText={(value) => {
+                setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                setError(null);
+              }}
+              onSubmitEditing={() => handleOrganizationContinue()}
+            />
             {orgDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
@@ -717,23 +711,13 @@ export default function LoginScreen() {
                 />
               }
             >
-              {/* The help takes the question's place: once it shows, asking
-                  again would offer what is already on screen. */}
-              {showOrgHelp ? null : (
-                <Button
-                  label="Need help with your domain?"
-                  onPress={() => setShowOrgHelp(true)}
-                  tone="link"
-                />
-              )}
-              {showOrgHelp ? null : backToOrganizations}
+              <Button
+                label="Need help with your domain?"
+                onPress={() => setDomainHelpOpen(true)}
+                tone="link"
+              />
+              {backToOrganizations}
             </AuthActions>
-            {showOrgHelp ? (
-              <>
-                <DomainHelp onEmailMe={() => setEmailSheetOpen(true)} />
-                {backToOrganizations ? <AuthActions>{backToOrganizations}</AuthActions> : null}
-              </>
-            ) : null}
             {orgLoading ? (
               <Text
                 accessibilityLiveRegion="polite"
@@ -747,7 +731,7 @@ export default function LoginScreen() {
             ) : null}
             {termsLine}
           </View>
-          <DomainEmailSheet visible={emailSheetOpen} onDismiss={() => setEmailSheetOpen(false)} />
+          <DomainHelpSheet visible={domainHelpOpen} onDismiss={() => setDomainHelpOpen(false)} />
         </View>
       ) : stage === "credentials" ? (
         <View key="credentials" style={styles.stage}>
@@ -962,14 +946,6 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     actions: {
       gap: 16,
-    },
-    labeledField: {
-      gap: mobileSpace.sm,
-    },
-    fieldLabel: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.textMuted,
-      paddingHorizontal: mobileSpace.lg,
     },
     termsText: {
       ...mobileText.caption,

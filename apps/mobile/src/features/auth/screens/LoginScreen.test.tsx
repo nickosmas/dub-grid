@@ -171,21 +171,17 @@ describe("LoginScreen", () => {
     expect(
       screen.getByText("Your organization's domain is its short name in the app."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Domain")).toBeInTheDocument();
+    // The field names itself through its placeholder and VoiceOver label; no
+    // title sits above it.
+    expect(screen.queryByText("Domain")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Domain")).toBeInTheDocument();
     expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
+    expect(screen.queryByText("In your invite email")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
+    // The help opens in its own sheet, never in the page.
+    expect(await screen.findByText("Find your domain")).toBeInTheDocument();
     expect(screen.getByText("In your invite email")).toBeInTheDocument();
-    // The help is the answer, so the question that opened it goes.
-    expect(
-      screen.queryByRole("button", { name: "Need help with your domain?" }),
-    ).not.toBeInTheDocument();
-    // It opens under Continue, where the question was.
-    expect(
-      screen
-        .getByRole("button", { name: "Continue" })
-        .compareDocumentPosition(screen.getByText("In your invite email")),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText("From your manager or a coworker")).toBeInTheDocument();
     expect(screen.getByText(/the first part of the address/)).toHaveTextContent(
       "If you've signed in on the web, it's the first part of the address, as in yourorg.dubgrid.com.",

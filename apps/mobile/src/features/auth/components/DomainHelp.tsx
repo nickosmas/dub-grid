@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { ApiResponseError } from "@dubgrid/api-client";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { Button } from "../../../shared/components/Button";
@@ -21,8 +21,8 @@ import { AuthField } from "./AuthField";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** The three places a domain can be found, and a way to have it emailed. */
-export function DomainHelp({ onEmailMe }: { onEmailMe: () => void }) {
+/** The three places a domain can be found. */
+function DomainPlaces() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const places: [string, ReactNode][] = [
@@ -42,28 +42,11 @@ export function DomainHelp({ onEmailMe }: { onEmailMe: () => void }) {
       "Everyone at your organization uses the same domain, so anyone you work with can tell you.",
     ],
   ];
-  const firstPlace = useRef<View>(null);
-
-  // Opened from a link that then goes away, so a screen reader would lose its
-  // place: it moves on to the first way to find the domain instead.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (firstPlace.current && typeof AccessibilityInfo.sendAccessibilityEvent === "function") {
-        AccessibilityInfo.sendAccessibilityEvent(firstPlace.current, "focus");
-      }
-    }, 100);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <View style={styles.help}>
       {places.map(([title, body], index) => (
-        <View
-          accessible
-          key={title}
-          ref={index === 0 ? firstPlace : undefined}
-          style={styles.place}
-        >
+        <View accessible key={title} style={styles.place}>
           <View style={styles.step}>
             <Text fit="fixed" style={styles.stepNumber}>
               {index + 1}
@@ -79,18 +62,16 @@ export function DomainHelp({ onEmailMe }: { onEmailMe: () => void }) {
           </View>
         </View>
       ))}
-      <View style={styles.emailLink}>
-        <Button label="Email me my domain" tone="link" onPress={onEmailMe} />
-      </View>
     </View>
   );
 }
 
 /**
- * Asks for the sign-in email and sends its organizations there. Every address
- * gets the same Check your email, account or not (F-196).
+ * Where to find a domain, opened only when asked. "Email me my domain" turns
+ * the same sheet into a form that sends the sign-in email's organizations
+ * there; every address gets the same Check your email, account or not (F-196).
  */
-export function DomainEmailSheet({
+export function DomainHelpSheet({
   visible,
   onDismiss,
 }: {
@@ -104,9 +85,11 @@ export function DomainEmailSheet({
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   function close() {
     onDismiss();
+    setAsking(false);
     setSentTo(null);
     setError(null);
   }
@@ -144,8 +127,14 @@ export function DomainEmailSheet({
 
   return (
     <BottomSheetModal
-      debugName="Get your domain by email"
-      header={<SheetHeader title={sentTo ? "Check your email" : "Get your domain by email"} />}
+      debugName="Find your domain"
+      header={
+        <SheetHeader
+          title={
+            sentTo ? "Check your email" : asking ? "Get your domain by email" : "Find your domain"
+          }
+        />
+      }
       visible={visible}
       onDismiss={close}
     >
@@ -162,6 +151,13 @@ export function DomainEmailSheet({
             Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
           </Text>
           <ActionButtons primaryAction={<Button label="Done" onPress={close} />} />
+        </View>
+      ) : !asking ? (
+        <View style={styles.sheetBody}>
+          <DomainPlaces />
+          <ActionButtons primaryAction={<Button label="Done" onPress={close} />}>
+            <Button label="Email me my domain" tone="link" onPress={() => setAsking(true)} />
+          </ActionButtons>
         </View>
       ) : (
         <View style={styles.sheetBody}>
@@ -207,7 +203,6 @@ const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     help: {
       gap: mobileSpace.md,
-      paddingHorizontal: mobileSpace.sm,
     },
     place: {
       flexDirection: "row",
@@ -241,9 +236,6 @@ const createStyles = (mobileColors: MobileColors) =>
     strong: {
       fontFamily: mobileTextWeighted("meta", "semibold").fontFamily,
       color: mobileColors.textPrimary,
-    },
-    emailLink: {
-      alignItems: "flex-start",
     },
     sheetBody: {
       gap: mobileSpace.md,
