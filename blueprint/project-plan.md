@@ -203,9 +203,8 @@ Shipped capabilities and active roadmap (see `build-plan.md` for status):
 - Alerts say what happened (owner, 2026-12-05): the alerts page lists only
   what happened, with no actions, filters, search or archive; Needs you
   never appears there. The bell counts what's new and clears when opened;
-  pending work is counted beside Dashboard on web and on the mobile Home tab
-  and drops only when answered (for staff, only swaps waiting on their
-  answer). Security notices are ordinary alerts. Alerts keep their 180-day
+  nothing counts pending work, on web or mobile (owner, 2026-12-14); it
+  shows in Needs you on the page itself. Security notices are ordinary alerts. Alerts keep their 180-day
   history with Show older. An alert stays short: a list in it names three
   and how many more, and the email keeps every item.
 - Day on the Schedule (owner, 2026-12-06): a timeline of who works a day
