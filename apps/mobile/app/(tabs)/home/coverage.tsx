@@ -25,7 +25,7 @@ export default function CoverageExpandedScreen() {
     <Stack.Screen
       options={{
         title: `Coverage by ${singularLabelNoun(
-          bootstrapQuery.data?.currentOrg.labels?.focusArea ??
+          bootstrapQuery.data?.currentOrg?.labels?.focusArea ??
             DEFAULT_ORGANIZATION_LABELS.focusArea,
         ).toLowerCase()}`,
       }}

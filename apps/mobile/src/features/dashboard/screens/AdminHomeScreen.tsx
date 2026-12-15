@@ -578,7 +578,7 @@ export function AdminHomeScreen() {
     />
   );
   const coverageTitle = `Coverage by ${singularLabelNoun(
-    bootstrapQuery.data?.currentOrg.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
+    bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
   ).toLowerCase()}`;
   const coverageCard = (
     <CoverageWeekCard

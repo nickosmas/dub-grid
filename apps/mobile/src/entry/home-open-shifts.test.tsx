@@ -45,7 +45,12 @@ function makeShift(overrides: Record<string, unknown> = {}) {
     needed: 1,
     urgency: "high",
     state: { kind: "open", segments: [] },
-    presentation: { label: "D", segments: [], startTime: "07:00:00", endTime: "15:00:00" },
+    presentation: {
+      label: "D · N",
+      segments: [{ shiftName: "Day Shift", jobName: "Nurse", startTime: null, endTime: null }],
+      startTime: "07:00:00",
+      endTime: "15:00:00",
+    },
     canVolunteer: true,
     volunteerBlockReason: null,
     ...overrides,
@@ -143,8 +148,8 @@ describe("OpenShiftsExpandedScreen", () => {
     ).toBeInTheDocument();
     const rows = screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"));
     expect(rows).toEqual([
-      "Tue 12, D, 7:00 AM - 3:00 PM · ICU, 1 needed",
-      "Thu 14, D, 7:00 AM - 3:00 PM · Med-Surg, 2 needed",
+      "Tue 12, Day Shift · Nurse, 7:00 AM - 3:00 PM · ICU, 1 needed",
+      "Thu 14, Day Shift · Nurse, 7:00 AM - 3:00 PM · Med-Surg, 2 needed",
     ]);
   });
 });
