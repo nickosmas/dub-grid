@@ -739,7 +739,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
   });
 
-  it("opens the week holding the next shift as the usual week, with that day marked", () => {
+  it("opens the week holding the next shift over the calm sky, that day marked, and folds back", () => {
     meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
     openShifts = [];
     shiftRequests = [];
@@ -751,11 +751,19 @@ describe("ScheduleScreen", () => {
 
     fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
 
-    expect(screen.queryByText(FREE_TODAY)).not.toBeInTheDocument();
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
     expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+    expect(screen.getByTestId("calm-sky")).toBeInTheDocument();
     expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.getByLabelText("8 hours scheduled")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-marked-2026-04-18")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Hide your week"));
+
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
   });
 
   it("shows another week with none of your work in it as a calm page about that week", () => {

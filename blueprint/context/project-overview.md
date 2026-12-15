@@ -591,10 +591,13 @@ one it names.
   left out on a week not published yet or one nobody works, where Team
   gives way to yours (owner, 2026-12-13); the bell and the arrows are round
   buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
-  next shift as the usual week view with that day marked; the Home tab or
-  Back returns. Who's working lives in the week view, never beside the pill,
-  and the picture ends above the pill over its own ground (owner, 2026-12-13,
-  round 5, replacing 2026-12-10's open state). The pill shows only on the
+  next shift over the calm page's own sky, the sentence still on top and
+  that day marked, the sky darkening under the week's cards but never to
+  black; a chevron-down button under the bell folds it back to the calm
+  page, as the Home tab and Back do (owner, 2026-12-14, replacing
+  2026-12-13 round 5's usual week view). Who's working lives in the week
+  view, never beside the pill, and the picture ends above the pill over its
+  own ground (owner, 2026-12-13). The pill shows only on the
   week holding today, since on a past or later week it would read as that
   week's; there the foot keeps its place, empty. It is see-through like the
   round buttons (their frost and edge, Liquid Glass on iOS 26), its words in

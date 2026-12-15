@@ -38,6 +38,7 @@ import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
+  CalmOpenWeekPage,
   CalmTeamPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
@@ -253,7 +254,7 @@ export function AdminHomeScreen() {
   });
   // A day with no work in it is My schedule's calm page on a phone (item 66).
   const currentTime = getCurrentTimeValue(now, timeZone);
-  // Its pill opens the week holding the next shift as the usual week view.
+  // Its pill opens the week holding the next shift over the calm page's sky.
   const calmOpen = useCalmOpen(() => setSelectedDateOverride(null));
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
@@ -307,9 +308,15 @@ export function AdminHomeScreen() {
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+  // The opened week keeps the calm page it came from: its sentence and sky.
+  const openCalm =
+    canBeCalm && view === "mine" && contentState.kind === "ready" && calmRevealed
+      ? (calmOpen.reveal?.calm ?? null)
+      : null;
+  const calmLook = calm ?? openCalm;
   // A week nobody has published, or nobody works, offers no My schedule |
   // Team, so Team gives way to yours.
-  const hasViewSwitch = hasOwnView && teamOffered && !calm?.isUnpublished;
+  const hasViewSwitch = hasOwnView && teamOffered && !calmLook?.isUnpublished;
   const isTeamWithoutSwitch = hasOwnView && view === "team" && !hasViewSwitch;
   useEffect(() => {
     if (isTeamWithoutSwitch) setChosenView("mine");
@@ -321,9 +328,9 @@ export function AdminHomeScreen() {
   }, [contentState.kind, isSwitchingWeek]);
   useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
   const calmSky = useCalmSky({
-    scene: calm?.scene ?? "other",
-    holiday: Boolean(calm?.accent),
-    seasonDate: calm?.seasonDate,
+    scene: calmLook?.scene ?? "other",
+    holiday: Boolean(calmLook?.accent),
+    seasonDate: calmLook?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -427,8 +434,9 @@ export function AdminHomeScreen() {
         }
       : undefined,
     onOpenWeek: (date: string | null) => {
+      if (!calm) return;
       chooseView("mine");
-      calmOpen.open(date, todayDate);
+      calmOpen.open(date, todayDate, calm);
       if (date) stepToDate(date);
     },
     week: {
@@ -605,7 +613,7 @@ export function AdminHomeScreen() {
         ]
       : teamSections;
   const sections: Array<{ key: string; node: ReactNode }> =
-    isSwitchingWeek && !calm
+    isSwitchingWeek && !calmLook
       ? showSwitchSkeleton
         ? [{ key: "switching", node: <DashboardSkeleton view={view} /> }]
         : []
@@ -615,8 +623,22 @@ export function AdminHomeScreen() {
               // The calm page draws its own top, where every other page sits
               // under the header: a new key, so neither slides into the other's
               // place and stops there.
-              key: calm ? "calm" : "mine",
-              node: (
+              key: calm ? "calm" : openCalm ? "calm-open" : "mine",
+              node: openCalm ? (
+                <CalmOpenWeekPage
+                  calm={openCalm}
+                  chrome={{ ...calmChrome, onFold: calmOpen.close }}
+                  sky={calmSky}
+                >
+                  <MyHomeSections
+                    data={mine}
+                    range={range}
+                    selectedDate={selectedDate}
+                    weekWorking={mineWeekWorking}
+                    markedDate={calmOpen.reveal?.markedDate ?? null}
+                  />
+                </CalmOpenWeekPage>
+              ) : (
                 <MyHomeSections
                   data={mine}
                   range={range}
@@ -650,11 +672,11 @@ export function AdminHomeScreen() {
       bottomPaddingMode="tabbed"
       scrollViewRef={scrollViewRef}
       pageBackground={
-        inSplit ? undefined : calm ? (
+        inSplit ? undefined : calmLook ? (
           <CalmHomeGround
-            accent={calm.accent}
-            // Team's week runs down the page, over the sky alone.
-            isPlain={isCalmTeam}
+            accent={calmLook.accent}
+            // A week's cards run down the page, over the sky alone.
+            isPlain={isCalmTeam || openCalm != null}
             sky={calmSky}
           />
         ) : (
@@ -662,18 +684,18 @@ export function AdminHomeScreen() {
         )
       }
       refreshing={manualRefresh.isRefreshing}
-      refreshTint={calm ? calmSky.ink.primary : undefined}
+      refreshTint={calmLook ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
     >
       <View style={styles.cards}>
-        {inSplit ? (duoGlass ? duoFigure : null) : calm ? null : glassHeader}
+        {inSplit ? (duoGlass ? duoFigure : null) : calmLook ? null : glassHeader}
         {sections.map((section, index) => (
           // Both calm pages share one key, so switching view keeps the header
           // still and only what is under the switch comes in.
           <AnimatedListItem
             entrance={hasRevealed ? "fade" : "rise"}
             index={index}
-            key={calm ? section.key : `${view}-${section.key}`}
+            key={calmLook ? section.key : `${view}-${section.key}`}
           >
             {section.node}
           </AnimatedListItem>
@@ -733,8 +755,8 @@ export function AdminHomeScreen() {
       <>
         {alertsBar}
         <WashInkProvider
-          height={calm ? calmInkHeight(calmSky) : windowHeight}
-          look={calm ? null : homeGreeting.look}
+          height={calmLook ? calmInkHeight(calmSky) : windowHeight}
+          look={calmLook ? null : homeGreeting.look}
         >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>

@@ -2,24 +2,29 @@ import { getScheduleRangeForDate } from "@dubgrid/schedule-core";
 import { useNavigation } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler } from "react-native";
+import type { CalmHome } from "../lib/calm-home";
 
-/** The week the calm page's pill opened as the usual week view, and its marked day. */
+/** The week the calm page's pill opened, and its marked day. */
 export type CalmReveal = { weekStart: string; markedDate: string | null };
 
+/** The opened week and the calm page it opened from, whose sentence and sky stay over it. */
+export type CalmOpenWeek = CalmReveal & { calm: CalmHome };
+
 /**
- * The calm page's pill opens the week holding the next shift as the usual
- * week view, that day marked (owner, 2026-12-13). That week stays the week
- * view until Home closes it: with the Home tab, Android's Back, or by going
- * back to this week from another one. Closing returns to this week.
+ * The calm page's pill opens the week holding the next shift over the calm
+ * page's own sky, that day marked (owner, 2026-12-14, replacing 2026-12-13's
+ * usual week view). It folds back to the calm page with its chevron, the Home
+ * tab or Android's Back, or by going back to this week from another one.
+ * Folding returns to this week.
  */
 export function useCalmOpen(goToThisWeek: () => void) {
   const navigation = useNavigation();
-  const [reveal, setReveal] = useState<CalmReveal | null>(null);
+  const [reveal, setReveal] = useState<CalmOpenWeek | null>(null);
   const goToThisWeekRef = useRef(goToThisWeek);
   goToThisWeekRef.current = goToThisWeek;
 
-  const open = useCallback((date: string | null, todayDate: string) => {
-    setReveal(calmReveal(date, todayDate));
+  const open = useCallback((date: string | null, todayDate: string, calm: CalmHome) => {
+    setReveal({ ...calmReveal(date, todayDate), calm });
   }, []);
   const close = useCallback(() => {
     setReveal(null);

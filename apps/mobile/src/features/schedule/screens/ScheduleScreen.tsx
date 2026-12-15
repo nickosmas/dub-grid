@@ -44,6 +44,7 @@ import {
 import {
   CalmHomeGround,
   CalmHomePage,
+  CalmOpenWeekPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
@@ -1074,7 +1075,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // A day with no work in it is Home's calm page on a phone (item 66), and so
   // is any other week with none of your work in it. Whether it shows is
   // decided before the first paint: until it is, Home is still loading. Its
-  // pill opens the week holding the next shift as the usual week view.
+  // pill opens the week holding the next shift over the calm page's sky.
   const calmOpen = useCalmOpen(() => commitSelectedDate(null));
   const canBeCalm = !isTeamScope && !homeSplit.split;
   const calmShownWeek = useMemo(
@@ -1106,15 +1107,21 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
+  // The opened week keeps the calm page it came from: its sentence and sky.
+  const openCalm =
+    canBeCalm && contentState.kind === "ready" && calmRevealed
+      ? (calmOpen.reveal?.calm ?? null)
+      : null;
+  const calmLook = calm ?? openCalm;
   const homeGreeting = useHomeGreeting({
     todayDate,
     hour: Number(currentTimeValue.slice(0, 2)),
     timeZone,
   });
   const calmSky = useCalmSky({
-    scene: calm?.scene ?? "other",
-    holiday: Boolean(calm?.accent),
-    seasonDate: calm?.seasonDate,
+    scene: calmLook?.scene ?? "other",
+    holiday: Boolean(calmLook?.accent),
+    seasonDate: calmLook?.seasonDate,
     now,
     timeZone,
     todayDate,
@@ -2085,33 +2092,35 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       </View>
     ) : null;
 
+  const calmChrome = {
+    firstName: homeFirstName,
+    todayDate,
+    unreadCount: unreadNotificationCount,
+    onOpenWeek: (date: string | null) => {
+      if (!calm) return;
+      calmOpen.open(date, todayDate, calm);
+      if (date) commitSelectedDate(date);
+    },
+    week: {
+      hours: isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0),
+      loading: isRangeSwitching,
+      range,
+      shiftCount: countScheduledShifts(activeEntries),
+      timeZone,
+      todayDate,
+      steps: sideColumn
+        ? undefined
+        : {
+            onPreviousWeek: handlePreviousWeek,
+            onNextWeek: handleNextWeek,
+            onToday: handleGoToToday,
+          },
+    },
+  };
   const calmPage = calm ? (
     <CalmHomePage
       calm={calm}
-      chrome={{
-        firstName: homeFirstName,
-        todayDate,
-        unreadCount: unreadNotificationCount,
-        onOpenWeek: (date) => {
-          calmOpen.open(date, todayDate);
-          if (date) commitSelectedDate(date);
-        },
-        week: {
-          hours: isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0),
-          loading: isRangeSwitching,
-          range,
-          shiftCount: countScheduledShifts(activeEntries),
-          timeZone,
-          todayDate,
-          steps: sideColumn
-            ? undefined
-            : {
-                onPreviousWeek: handlePreviousWeek,
-                onNextWeek: handleNextWeek,
-                onToday: handleGoToToday,
-              },
-        },
-      }}
+      chrome={calmChrome}
       notices={
         <>
           <ScheduleChangesLine />
@@ -2120,6 +2129,14 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       }
       sky={calmSky}
     />
+  ) : openCalm ? (
+    <CalmOpenWeekPage
+      calm={openCalm}
+      chrome={{ ...calmChrome, onFold: calmOpen.close }}
+      sky={calmSky}
+    >
+      {dayBody}
+    </CalmOpenWeekPage>
   ) : null;
 
   const listScreenBody = (
@@ -2127,8 +2144,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       bottomPaddingMode="tabbed"
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
-        isSplit || homeSplit.split ? undefined : calm ? (
-          <CalmHomeGround accent={calm.accent} sky={calmSky} />
+        isSplit || homeSplit.split ? undefined : calmLook ? (
+          // The opened week's cards run down the page, over the sky alone.
+          <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash
             height={viewportHeight}
@@ -2144,7 +2162,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeaderBackground={isSplit || homeSplit.split || homeGlass ? undefined : pageWash}
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
-      refreshTint={calm ? calmSky.ink.primary : undefined}
+      refreshTint={calmLook ? calmSky.ink.primary : undefined}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.
@@ -2170,8 +2188,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   // On the phone's blue wash, text over it follows the wash as the page scrolls.
   const listScreen = homeGlass ? (
     <WashInkProvider
-      height={calm ? calmInkHeight(calmSky) : viewportHeight}
-      look={calm || !homeGlass ? null : homeGreeting.look}
+      height={calmLook ? calmInkHeight(calmSky) : viewportHeight}
+      look={calmLook || !homeGlass ? null : homeGreeting.look}
     >
       {listScreenBody}
     </WashInkProvider>
