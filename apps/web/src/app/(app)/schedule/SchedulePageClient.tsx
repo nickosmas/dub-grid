@@ -9471,6 +9471,7 @@ function SchedulerContent({
       draftKindForKey,
       publishDiffForKey: publishDiffKindForKey,
       showPublishDiffOverlay: showPublishDiff,
+      firstPublishedForKey,
       activeRequestForKey,
       hasAbsenceType: (absenceTypeId) => absenceTypeObjectMap.has(absenceTypeId),
     });
@@ -9492,6 +9493,7 @@ function SchedulerContent({
     canEditShifts,
     draftKindForKey,
     editPanel,
+    firstPublishedForKey,
     isMobile,
     publishDiffKindForKey,
     segmentsForKey,

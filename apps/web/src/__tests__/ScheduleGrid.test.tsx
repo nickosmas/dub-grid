@@ -1125,6 +1125,39 @@ describe("ScheduleGrid", () => {
       expect(firstCell.getAttribute("aria-label")).toMatch(/, new$/);
     });
 
+    it("rings a whole-day absence it put out, and a run of them day by day", () => {
+      renderGrid({
+        showPublishDiffOverlay: true,
+        firstPublishedForKey: () => true,
+        absenceTypeMap: new Map([
+          [
+            7,
+            {
+              id: 7,
+              orgId: "org-1",
+              label: "VAC",
+              name: "Vacation",
+              color: "#FDE68A",
+              border: "#D97706",
+              text: "#92400E",
+              countsTowardAvailability: false,
+              sortOrder: 1,
+            },
+          ],
+        ]),
+        shiftForKey: () => "VAC",
+        assignmentIdsForKey: () => [],
+        absenceTypeIdForKey: () => 7,
+      });
+      const cells = screen.getAllByRole("gridcell").slice(0, 2) as HTMLElement[];
+      for (const cell of cells) {
+        const pill = cell.querySelector<HTMLElement>('[data-shift-pill="single"]');
+        expect(pill?.style.boxShadow).toMatch(/^0 0 0 2px /);
+        expect(pill?.dataset.absenceRunSegment).toBeUndefined();
+        expect(cell.getAttribute("aria-label")).toMatch(/, new$/);
+      }
+    });
+
     it("rings nothing while Highlight changes is off", () => {
       const firstCell = firstPublish({ showPublishDiffOverlay: false });
       const pill = firstCell.querySelector<HTMLElement>('[data-shift-pill="single"]');
