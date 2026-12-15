@@ -2403,6 +2403,7 @@ const SectionBlock = memo(function SectionBlock({
                       draftKindForKey,
                       publishDiffForKey,
                       showPublishDiffOverlay,
+                      firstPublishedForKey,
                       activeRequestForKey,
                       hasAbsenceType: (absenceTypeId) => !!absenceTypeMap?.has(absenceTypeId),
                     },
@@ -2969,7 +2970,7 @@ const SectionBlock = memo(function SectionBlock({
                         // What the green ring says, for a screen reader.
                         const announcesNew =
                           !!showPublishDiffOverlay &&
-                          ((cellAbsenceType == null && !!firstPublishedForKey?.(emp.id, date)) ||
+                          (!!firstPublishedForKey?.(emp.id, date) ||
                             !!changeTagsForCell(emp.id, date, currentAbsenceTypeId)?.pills.some(
                               (pill) => pill.tag?.source === "publish" && pill.tag.word === "New",
                             ));
@@ -3541,21 +3542,19 @@ const SectionBlock = memo(function SectionBlock({
                                             })),
                                         ]
                                       : hoverDetailEntries;
-                                    // A day's first publication put every shift out new: each is
-                                    // ringed green, never tagged (owner, 2026-12-14). The page leaves
-                                    // out a day that had passed when it was published.
+                                    // A day's first publication put every shift and absence out new:
+                                    // each is ringed green, never tagged (owner, 2026-12-14 and
+                                    // 2026-12-15). The page leaves out a day that had passed when it
+                                    // was published.
                                     const firstPublished =
                                       !!showPublishDiffOverlay &&
-                                      cellAbsenceType == null &&
                                       !!firstPublishedForKey?.(emp.id, date);
                                     const ringOf = (pillIndex: number): ShiftDiffBorderKind => {
                                       const tag = cellChangeTags?.pills[pillIndex]?.tag;
                                       if (tag?.source === "publish") {
                                         return tag.tone === "new" ? "new" : "modified";
                                       }
-                                      return firstPublished && !tag && pillIndex < labels.length
-                                        ? "new"
-                                        : null;
+                                      return firstPublished && !tag ? "new" : null;
                                     };
                                     // A shift that left the day is drawn where it was, crossed out, so the
                                     // shift beside it never carries its tag.

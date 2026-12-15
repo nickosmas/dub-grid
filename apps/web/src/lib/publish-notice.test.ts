@@ -260,9 +260,13 @@ describe("publishMarksAnything", () => {
     const ringed = { ...first, date: "2026-11-01", to: [1], toState: worked(1) };
     expect(publishMarksAnything(entry({ changes: [ringed] }), "America/Los_Angeles")).toBe(true);
   });
-  it("leaves out a first publication's absences and days already past when published", () => {
-    const passed = { ...first, date: "2026-10-31", to: [1], toState: worked(1) };
+  it("marks a first publication's absences too", () => {
     const absence = { ...first, date: "2026-11-02", toAbsenceTypeId: 5 };
+    expect(publishMarksAnything(entry({ changes: [absence] }), "America/Los_Angeles")).toBe(true);
+  });
+  it("leaves out a first publication's days already past when published", () => {
+    const passed = { ...first, date: "2026-10-31", to: [1], toState: worked(1) };
+    const absence = { ...first, date: "2026-10-30", toAbsenceTypeId: 5 };
     expect(publishMarksAnything(entry({ changes: [passed, absence] }), "America/Los_Angeles")).toBe(
       false,
     );
