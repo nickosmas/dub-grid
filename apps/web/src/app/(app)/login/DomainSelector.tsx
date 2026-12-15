@@ -188,7 +188,11 @@ export default function DomainSelector({
           <h1 className="dg-auth-heading dg-auth-page-heading">Sign in</h1>
           {choosing ? (
             <>
-              <p className="dg-auth-selector-description">Choose your organization.</p>
+              <p className="dg-auth-selector-description">
+                {recents.length === 1
+                  ? "Continue to your organization."
+                  : "Choose your organization."}
+              </p>
               <div className="dg-auth-form--narrow">
                 <OrganizationChoices
                   organizations={recents}
