@@ -213,6 +213,24 @@ function groupDays(
 
 const STAMP_FORMAT = new Map<string, Intl.DateTimeFormat>();
 
+/** "Dec 14, 9:10 AM" where the organization is. */
+export function formatPublishStamp(publishedAt: string, timeZone?: string | null): string {
+  const zone = timeZone ?? undefined;
+  const key = zone ?? "";
+  let stampFormat = STAMP_FORMAT.get(key);
+  if (!stampFormat) {
+    stampFormat = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: zone,
+    });
+    STAMP_FORMAT.set(key, stampFormat);
+  }
+  return stampFormat.format(new Date(publishedAt)).replace(/\s/g, " ");
+}
+
 /** "Republished Dec 14, 9:10 AM · John Lee", leaving out what isn't known. */
 export function withStamp(
   verb: string,
@@ -220,22 +238,7 @@ export function withStamp(
   { timeZone, nameOf }: PublishStampFormat = {},
 ): string {
   const parts = [verb];
-  if (stamp?.publishedAt) {
-    const zone = timeZone ?? undefined;
-    const key = zone ?? "";
-    let stampFormat = STAMP_FORMAT.get(key);
-    if (!stampFormat) {
-      stampFormat = new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: zone,
-      });
-      STAMP_FORMAT.set(key, stampFormat);
-    }
-    parts.push(stampFormat.format(new Date(stamp.publishedAt)).replace(/\s/g, " "));
-  }
+  if (stamp?.publishedAt) parts.push(formatPublishStamp(stamp.publishedAt, timeZone));
   const name = stamp?.publishedBy ? (nameOf?.(stamp.publishedBy) ?? null) : null;
   const text = parts.join(" ");
   return name ? `${text} · ${name === "you" ? "You" : name}` : text;

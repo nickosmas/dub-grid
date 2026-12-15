@@ -186,7 +186,8 @@ one it names.
   dashed outline and outranks a published change; in the shift panel a draft
   on a day that had nothing carries no chip, since it is the only thing
   there; the grid and hover card keep New to tell additions from edits
-  (owner, 2026-12-08). Past days drop New and Picked up. In the hover card and panel a shift carries no chip when a line
+  (owner, 2026-12-08). On the grid a published New is only a green ring,
+  never a chip (owner, 2026-12-14). Past days drop New and Picked up. In the hover card and panel a shift carries no chip when a line
   under it says what happened: a request banner, or a "Changed from" box
   under each changed shift, replacing the day's "Was". Before and After uses
   the same words and colors (New in green, Removed in red). Design:
@@ -199,8 +200,15 @@ one it names.
   on screen differ in publish state, a thin bracket over each run of days
   (not each week), on the section label's line, says what staff see; it
   fades where its days carry on past the view and shows only its icon when
-  too narrow. A first publication is still never marked. Design: "Change
-  badges from the ground up" canvas.
+  too narrow. Design: "Change badges from the ground up" canvas.
+- Highlight changes always shows what a publish put out (owner, 2026-12-14):
+  a period's first publication rings each of its shifts green from today on,
+  with no chip, and the banner counts them as new, so Show on grid never
+  lands on a bare grid. Its absences and schedule notes stay unmarked. The
+  banner dates the publish where the organization is ("Published Dec 13,
+  3:40 PM by you", or "Last published ..." across several), never "1 day
+  ago". A removed shift drawn beside a whole-day absence grows its row, and
+  the absence keeps its own stripes, color and name there.
 - A bracket earns its place (owner, 2026-12-14). Not published yet covers
   only a run holding a draft; empty unpublished days get none, so staff
   never see a bracket. Published names when and who: "Published Dec 12,
@@ -410,7 +418,8 @@ one it names.
   stays the editors' tool. Design: "Schedule changes, from first principles"
   canvas.
 - A period's first publication is where a later change starts from, never a
-  change (2026-12-05).
+  change, in What changed, alerts and Home (2026-12-05); only Highlight
+  changes rings it (2026-12-14).
 
 ### Changes per shift (item 65)
 
