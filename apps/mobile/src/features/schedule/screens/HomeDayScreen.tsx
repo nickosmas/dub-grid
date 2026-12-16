@@ -18,7 +18,6 @@ import { AbsenceDayPage } from "../components/AbsenceDayPage";
 import { FreeDayPage } from "../components/FreeDayPage";
 import { homeDayItems, type HomeNeedsInput } from "../lib/home-day";
 import { requestHomePick } from "../lib/home-pick";
-import { pendingRequestDays } from "../lib/pending-request-days";
 import { getCurrentTimeValue } from "../lib/scheduleScreenHelpers";
 import { useLeaveOnNewDay } from "../lib/useLeaveOnNewDay";
 
@@ -47,7 +46,6 @@ export function HomeDayScreen() {
     mine.timeZone,
     useCallback(() => router.dismissTo("/(tabs)/home"), []),
   );
-  const pendingDays = useMemo(() => pendingRequestDays(mine.requests), [mine.requests]);
   const needs = useMemo<HomeNeedsInput | null>(
     () =>
       mine.isResolved
@@ -107,7 +105,6 @@ export function HomeDayScreen() {
           date={date}
           entries={mine.entries}
           needs={needs}
-          pendingRequestDays={pendingDays}
           showPastChanges={mine.showPastChanges}
           teamEntries={mine.teamEntries}
           todayDate={todayDate}

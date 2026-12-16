@@ -46,6 +46,11 @@ const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
  * outline (owner, 2026-12-05, the "Overlapping avatars" canvas).
  */
 export const ME_HERO_AVATAR_SIZE = 36;
+/**
+ * Working with on the white card, off-white (owner, 2026-12-16): lighter than
+ * the 1.1:1 fill floor by choice, so its border draws the edge.
+ */
+export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
 // A ring wide enough that a face tucked behind the next one reads apart from it.
 export const ME_HERO_AVATAR_RING = 2;
 export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
@@ -1193,16 +1198,21 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
       borderColor: mobileColors.cardBorder,
     },
     badgeText: { color: mobileColors.textSecondary },
+    // The status word in its dot's color (owner, 2026-12-16).
+    statusUpcoming: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
+    statusActive: { color: mobileColors.successText },
     dotActive: { backgroundColor: "#22C55E" },
     dotScheduled: { backgroundColor: mobileColors.brandLight },
     dotMuted: { backgroundColor: mobileColors.textSubtle },
+    // A calendar leaf: the card's own white with a hairline, the weekday in brand blue.
     dateTile: {
       borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surface,
     },
-    dateWeekday: { color: mobileColors.textSecondary },
+    dateWeekday: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
+    muted: { color: mobileColors.textSubtle },
     // The neutral control fill: a track is a control, and it held only the
     // green fill when it shared the card's gray (2026-12-05).
     progressTrack: {
@@ -1211,6 +1221,6 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: isDark ? mobileColors.surfaceSecondary : HERO_MATES_FILL_LIGHT,
     },
   });

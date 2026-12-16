@@ -1,7 +1,13 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { PendingRequestBadge } from "./PendingRequestBadge";
-import { hasPendingRequestOn } from "../lib/pending-request-days";
-import { formatDayShiftSummary } from "../lib/dayShiftSummary";
+import {
+  describePendingRequestBanner,
+  hasPendingRequestOn,
+  type PendingBannerRequest,
+} from "../lib/pending-request-days";
+import { formatDayShiftSummary, formatShiftHours } from "../lib/dayShiftSummary";
+import { PendingRequestBanner } from "./RequestResultBanner";
+import { getScheduleEntryEndTime, getScheduleEntryStartTime } from "@dubgrid/schedule-core";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import {
   getSegmentHeroStatuses,
@@ -30,6 +36,7 @@ import type {
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
+import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
@@ -73,6 +80,7 @@ import { HeroCardBackdrop } from "./HeroCardBackdrop";
 import {
   getSegmentStartTime,
   getSegmentEndTime,
+  formatShiftmateNames,
   getHeroTiming,
   type HeroTiming,
 } from "../lib/scheduleScreenHelpers";
@@ -305,22 +313,26 @@ function MeSectionHeader({
   );
 }
 
-/**
- * A shift card's time, its countdown or time left, and the progress bar while
- * it runs: Home's shift card and the shift's detail draw the same row.
- */
-
 /** A request's page, or an open shift's: both live under Requests. */
 function openRequestOrOpenShift(id: string) {
   router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
 }
 
+/**
+ * A shift card's time on one line with its countdown at the end ("Starts in
+ * 6h 5m", "3h 10m left"), and the progress bar while it runs: Home's shift
+ * card and the shift's detail draw the same row (owner, 2026-12-16). With no
+ * countdown, as for a past shift, its length stands there instead.
+ */
 export function HeroTimeAndProgress({
   timeRange,
+  hours = null,
   timing,
   surface = false,
 }: {
   timeRange: string | null;
+  /** The shift's length, as "8.5h". */
+  hours?: string | null;
   timing: HeroTiming | null;
   /** On a white card, as on Home and in the detail; otherwise the blue card. */
   surface?: boolean;
@@ -347,8 +359,10 @@ export function HeroTimeAndProgress({
             </FitText>
           </View>
           {timing ? (
-            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.secondary]}>
-              {timing.label}
+            <HeroCountdown inverse={!surface} timing={timing} />
+          ) : hours ? (
+            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.muted]}>
+              {hours}
             </Text>
           ) : null}
         </View>
@@ -390,7 +404,10 @@ export function HeroProgressBar({
   );
 }
 
-/** A shift card's status line, as Home's shift card draws it: on a white card, or on blue. */
+/**
+ * A shift card's status line, as Home's shift card draws it: on a white card,
+ * or on blue. Just the word; the countdown ends the time row below it.
+ */
 export function HeroStatusBadge({
   status,
   inverse = false,
@@ -413,13 +430,17 @@ export function HeroStatusBadge({
       : status === "away"
         ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
         : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
+  // On a white card the word takes its dot's color, so the state reads at a glance.
+  const tone =
+    status === "active" ? sf?.statusActive : status === "away" ? sf?.badgeText : sf?.statusUpcoming;
+  const label = heroStatusLabel(status);
 
   return (
-    <View style={styles.meHeroBadgeRow}>
+    <View accessibilityLabel={label} accessible style={styles.meHeroBadgeRow}>
       <View style={styles.meHeroBadge}>
         <View style={[styles.meHeroBadgeDot, dot]} />
-        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
-          {heroStatusLabel(status)}
+        <Text fit="compact" numberOfLines={1} style={[styles.meHeroBadgeText, tone]}>
+          {label}
         </Text>
       </View>
     </View>
@@ -592,6 +613,7 @@ function MeHeroShiftmates({
 
   const visibleEntries = entries.slice(0, 3);
   const overflowCount = entries.length - visibleEntries.length;
+
   const collaboratorBackground = surface
     ? surfaceStyles.collaborators
     : {
@@ -602,11 +624,16 @@ function MeHeroShiftmates({
 
   return (
     <View
+      accessibilityLabel={`Working with ${formatShiftmateNames(
+        entries.map((entry) => entry.employeeName ?? ""),
+      )}`}
+      accessible
       style={[
         styles.meHeroCollaborators,
         collaboratorBackground,
         isLast && styles.meHeroCollaboratorsLast,
       ]}
+      testID="me-hero-shiftmates"
     >
       <View style={styles.meHeroCollaboratorLabelRow}>
         <Ionicons
@@ -614,7 +641,7 @@ function MeHeroShiftmates({
           name="people-outline"
           size={HERO_ROW_ICON_SIZE}
         />
-        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.secondary]}>
+        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.primary]}>
           Working with
         </Text>
       </View>
@@ -758,7 +785,7 @@ export function MeHeroCard({
   surface = false,
   showPastChanges = false,
   heading = null,
-  hasPendingRequest = false,
+  pendingRequest = null,
 }: {
   currentDate: string;
   currentTime: string;
@@ -780,8 +807,8 @@ export function MeHeroCard({
    * as its own section rather than one more thing to answer.
    */
   heading?: string | null;
-  /** The featured day's shift has a waiting request on it. */
-  hasPendingRequest?: boolean;
+  /** The waiting request on the featured shift, from `findPendingRequestOn`; it opens its page. */
+  pendingRequest?: PendingBannerRequest | null;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -809,15 +836,8 @@ export function MeHeroCard({
     ? []
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
-  const badgeLabel = !showsHeroStatus(status)
-    ? null
-    : status === "active"
-      ? "On duty"
-      : status === "away"
-        ? "Away"
-        : status === "upcoming"
-          ? "Upcoming"
-          : "Scheduled";
+  const heroStatus: HeroStatus | null =
+    status === "empty" || !showsHeroStatus(status) ? null : status;
   // The header above names the week's dates, so the tile keeps the weekday.
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
@@ -839,7 +859,9 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
+  // Plain times beside the date tile, which says the day, so the countdown fits
+  // beside them on one line (owner, 2026-12-16).
+  const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -858,13 +880,6 @@ export function MeHeroCard({
   const daySummary = isSplitDay
     ? formatDayShiftSummary(featuredItem.entry.date, splitSegments)
     : null;
-  const badgeDotStyle =
-    status === "active"
-      ? [styles.meHeroBadgeDotActive, sf?.dotActive]
-      : status === "away" || status === "empty"
-        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
-        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
-
   const rolePills =
     typeChip || heroRestOfDayChip ? (
       <View style={styles.meHeroRoleRow}>
@@ -882,15 +897,20 @@ export function MeHeroCard({
     ) : featuredItem.segment.isMentored ? (
       <MentoredPill />
     ) : null;
-  const statusBadge = badgeLabel ? (
-    <View style={styles.meHeroBadgeRow}>
-      <View style={styles.meHeroBadge}>
-        <View style={[styles.meHeroBadgeDot, badgeDotStyle]} />
-        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
-          {badgeLabel}
-        </Text>
-      </View>
-    </View>
+  const statusBadge = heroStatus ? <HeroStatusBadge inverse={inverse} status={heroStatus} /> : null;
+  const heroHours =
+    isAbsenceHero || heroCallOff
+      ? null
+      : formatShiftHours(
+          getSegmentStartTime(featuredItem.segment) ??
+            getScheduleEntryStartTime(featuredItem.entry),
+          getSegmentEndTime(featuredItem.segment) ?? getScheduleEntryEndTime(featuredItem.entry),
+        );
+  const pendingBanner = pendingRequest ? (
+    <PendingRequestBanner
+      banner={describePendingRequestBanner(pendingRequest, featuredItem.entry.employeeId)}
+      onPress={() => openRequestOrOpenShift(pendingRequest.id)}
+    />
   ) : null;
   // Two shifts each carry their own status, so the card says which is on
   // duty: the featured shift keeps the card's, the others get theirs.
@@ -914,7 +934,7 @@ export function MeHeroCard({
   };
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {(badgeLabel && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
+      {(heroStatus && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
         <View style={styles.meHeroHeader}>
           <View style={styles.meHeroHeaderCopy}>
             {isSplitDay ? null : statusBadge}
@@ -929,7 +949,6 @@ export function MeHeroCard({
             {!isSplitDay && shouldShowShiftName ? (
               <View style={styles.meHeroTitleRow}>
                 <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
-                {hasPendingRequest ? <PendingRequestBadge /> : null}
               </View>
             ) : null}
             {isSplitDay ? null : rolePills}
@@ -955,13 +974,21 @@ export function MeHeroCard({
           {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
-            {hasPendingRequest ? <PendingRequestBadge /> : null}
           </View>
           {rolePills}
         </View>
       ) : null}
       {focusAreaName || timeRange || timing?.progress != null ? (
         <View style={styles.meHeroContextGroup}>
+          <HeroTimeAndProgress
+            hours={heroHours}
+            surface={surface}
+            timeRange={timeRange}
+            timing={timing}
+          />
+          {heroCallOff ? (
+            <CallOffBar live={timing?.progress != null} stretches={heroCallOff} />
+          ) : null}
           {focusAreaName ? (
             <View style={styles.meHeroAreaRow}>
               <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
@@ -969,10 +996,6 @@ export function MeHeroCard({
                 {focusAreaName}
               </Text>
             </View>
-          ) : null}
-          <HeroTimeAndProgress surface={surface} timeRange={timeRange} timing={timing} />
-          {heroCallOff ? (
-            <CallOffBar live={timing?.progress != null} stretches={heroCallOff} />
           ) : null}
         </View>
       ) : null}
@@ -995,6 +1018,7 @@ export function MeHeroCard({
           />
         </View>
       ) : null}
+      {pendingBanner}
       <MeHeroShiftmates
         entries={shiftmates}
         isLast={heroSplitSegments.segments.length === 0}
@@ -1003,7 +1027,6 @@ export function MeHeroCard({
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
-          date={featuredItem?.entry.date ?? null}
           inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
@@ -1020,7 +1043,7 @@ export function MeHeroCard({
               <HeroStatusBadge inverse={!surface} status={segmentStatus} />
             ) : null;
           }}
-          getSegmentTimingLabel={(segment) =>
+          getSegmentCountdown={(segment) =>
             getHeroTiming(
               featuredItem.entry,
               getSegmentStartTime(segment),
@@ -1028,7 +1051,10 @@ export function MeHeroCard({
               "scheduled",
               currentDate,
               currentTime,
-            )?.label ?? null
+            )
+          }
+          getSegmentTimingLabel={(segment) =>
+            formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
           }
           segmentLabelTotalCount={splitShiftCount}
           segments={heroSplitSegments.segments}

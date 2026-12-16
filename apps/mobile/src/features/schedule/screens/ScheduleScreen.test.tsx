@@ -588,7 +588,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByText("On duty")).toBeInTheDocument();
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Working with /)).toBeInTheDocument();
     expect(screen.getByText("BS")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mentor").length).toBeGreaterThan(0);
@@ -1056,7 +1056,8 @@ describe("ScheduleScreen", () => {
     // Each shift shows by its own name, never "Shift 1" or "Shift 2".
     expect(screen.queryByText(/^Shift \d$/)).toBeNull();
     expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(heroCard).toHaveTextContent("Starting in 3h");
+    // Each shift's countdown is on its own status line.
+    expect(within(heroCard).getByLabelText("Starts in 3h")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(within(heroCard).getByLabelText("Job Lead mentored assignment")).toBeInTheDocument();
@@ -1075,7 +1076,7 @@ describe("ScheduleScreen", () => {
     expect(heroText.indexOf("Upcoming")).toBeLessThan(heroText.indexOf("Evening Shift"));
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();
     expect(screen.getByText("Desk Shift")).toBeInTheDocument();
-    expect(heroCard).toHaveTextContent("Working with");
+    expect(within(heroCard).getByLabelText(/^Working with /)).toBeInTheDocument();
     expect(heroCard).toHaveTextContent("BS");
     expect(heroCard).not.toHaveTextContent("EP");
     expect(heroCard.textContent?.indexOf("Working with") ?? Number.MAX_SAFE_INTEGER).toBeLessThan(
@@ -1377,7 +1378,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByText("Upcoming")).toBeInTheDocument();
-    expect(screen.getByText("Starting in 2h")).toBeInTheDocument();
+    expect(screen.getByLabelText("Starts in 2h")).toBeInTheDocument();
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.queryByText("On duty")).not.toBeInTheDocument();
@@ -2234,13 +2235,13 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText("3h left")).toBeInTheDocument();
+    expect(screen.getByLabelText("3h left")).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
 
-    expect(screen.getByText("2h 59m left")).toBeInTheDocument();
+    expect(screen.getByLabelText("2h 59m left")).toBeInTheDocument();
   });
 
   it("does not poll schedule content on a foreground timer", () => {
