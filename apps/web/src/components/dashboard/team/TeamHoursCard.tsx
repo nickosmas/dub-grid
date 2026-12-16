@@ -1,20 +1,21 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import {
   MAX_DAYS_IN_A_WEEK,
   WEEKLY_OVERTIME_HOURS,
   addDaysToIsoDate,
   hoursShade,
 } from "@dubgrid/schedule-core";
-import { Hint } from "@/components/ui/hint";
-import { hint } from "@/components/ui/hint.types";
 import type { DayHours, PersonHours, WeekHours } from "./teamModel";
 import { describeWeekHours, formatShortHours, formatWeekRange } from "./teamModel";
+import { DaySquareLink, NeedsALook } from "./HoursDayCard";
+import { type DayDetail, findHoursIssues } from "./teamDayModel";
 import { CardFoot, FootLink, TeamCard } from "./TeamParts";
 import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
+const FINDINGS_SHOWN = 3;
 const SQUARE = 30;
 const SQUARE_GAP = 3;
 const FIGURE_WIDTH = 84;
@@ -24,7 +25,7 @@ const SHADES = [1, 2, 3, 4] as const;
 
 function squareLook(day: DayHours): CSSProperties {
   if (day.hours == null) return { visibility: "hidden" };
-  if (day.hours <= 0) return { border: "1px dashed var(--dg-color-border-strong)" };
+  if (!day.worked) return { border: "1px dashed var(--dg-color-border-strong)" };
   if (day.limit) {
     return {
       background: "var(--dg-color-hours-over)",
@@ -32,86 +33,117 @@ function squareLook(day: DayHours): CSSProperties {
       color: "var(--dg-color-danger-text)",
     };
   }
-  const shade = hoursShade(day.hours);
+  const shade = day.hours > 0 ? hoursShade(day.hours) : 1;
   return {
     background: `var(--dg-color-hours-${shade})`,
     color: shade === 4 ? "var(--dg-color-hours-4-text)" : "var(--dg-color-hours-text)",
   };
 }
 
-/** A day's square: its hours, darker for a longer day, red from the day a limit breaks. */
-function DaySquare({ day }: { day: DayHours }) {
+const SQUARE_STYLE: CSSProperties = {
+  alignItems: "center",
+  borderRadius: 5,
+  boxSizing: "border-box",
+  display: "flex",
+  flexShrink: 0,
+  fontSize: 12,
+  fontWeight: 600,
+  height: 28,
+  justifyContent: "center",
+  width: SQUARE,
+};
+
+/**
+ * A day's square: its hours, darker for a longer day, red from the day a
+ * limit breaks. A day in the period opens a card of the day on hover and the
+ * day on the Schedule on click.
+ */
+function DaySquare({
+  day,
+  week,
+  name,
+  detail,
+}: {
+  day: DayHours;
+  week: WeekHours;
+  name: string;
+  detail: DayDetail | undefined;
+}) {
+  const label = day.hours ? Math.round(day.hours * 10) / 10 : null;
+  if (day.hours == null)
+    return <span aria-hidden style={{ ...SQUARE_STYLE, ...squareLook(day) }} />;
   return (
-    <span
-      aria-hidden
-      className="dg-tabular-nums"
-      style={{
-        alignItems: "center",
-        borderRadius: 5,
-        boxSizing: "border-box",
-        display: "flex",
-        flexShrink: 0,
-        fontSize: 12,
-        fontWeight: 600,
-        height: 28,
-        justifyContent: "center",
-        width: SQUARE,
-        ...squareLook(day),
-      }}
+    <DaySquareLink
+      name={name}
+      day={day}
+      week={week}
+      detail={detail}
+      style={{ ...SQUARE_STYLE, ...squareLook(day) }}
     >
-      {day.hours ? Math.round(day.hours * 10) / 10 : null}
-    </span>
+      {label}
+    </DaySquareLink>
   );
 }
 
-/** A week: a square for each day, then its hours (red past 40) and days (red past 5). Hover names each day. */
-function WeekFigure({ week }: { week: WeekHours }) {
-  const lines = describeWeekHours(week);
+/** A week: a square for each day, then its hours (red past 40) and days (red past 5). */
+function WeekFigure({
+  week,
+  name,
+  details,
+}: {
+  week: WeekHours;
+  name: string;
+  details: ReadonlyMap<string, DayDetail>;
+}) {
   return (
-    <Hint content={lines.map(hint)}>
+    <span
+      role="group"
+      aria-label={describeWeekHours(week)[0]}
+      style={{ alignItems: "center", display: "flex", gap: 12, width: WEEK_WIDTH }}
+    >
+      <span style={{ display: "flex", gap: SQUARE_GAP }}>
+        {week.daily.map((day) => (
+          <DaySquare
+            key={day.date}
+            day={day}
+            week={week}
+            name={name}
+            detail={details.get(day.date)}
+          />
+        ))}
+      </span>
       <span
-        role="img"
-        aria-label={lines.join(", ")}
-        style={{ alignItems: "center", display: "flex", gap: 12, width: WEEK_WIDTH }}
+        className="dg-tabular-nums"
+        style={{
+          fontSize: 14,
+          textAlign: "right",
+          whiteSpace: "nowrap",
+          width: FIGURE_WIDTH,
+        }}
       >
-        <span style={{ display: "flex", gap: SQUARE_GAP }}>
-          {week.daily.map((day) => (
-            <DaySquare key={day.date} day={day} />
-          ))}
-        </span>
         <span
-          className="dg-tabular-nums"
           style={{
-            fontSize: 14,
-            textAlign: "right",
-            whiteSpace: "nowrap",
-            width: FIGURE_WIDTH,
+            color:
+              week.hours > WEEKLY_OVERTIME_HOURS
+                ? "var(--dg-color-danger-text)"
+                : "var(--dg-color-text-primary)",
+            fontWeight: 600,
           }}
         >
-          <span
-            style={{
-              color:
-                week.hours > WEEKLY_OVERTIME_HOURS
-                  ? "var(--dg-color-danger-text)"
-                  : "var(--dg-color-text-primary)",
-              fontWeight: 600,
-            }}
-          >
-            {formatShortHours(week.hours)}
-          </span>
-          <span
-            style={{
-              color:
-                week.days > MAX_DAYS_IN_A_WEEK
-                  ? "var(--dg-color-danger-text)"
-                  : "var(--dg-color-text-muted)",
-            }}
-          >
-            {` · ${week.days}d`}
-          </span>
+          {formatShortHours(week.hours)}
+        </span>
+        <span
+          style={{
+            color:
+              week.days > MAX_DAYS_IN_A_WEEK
+                ? "var(--dg-color-danger-text)"
+                : "var(--dg-color-text-muted)",
+          }}
+        >
+          {` · ${week.days}d`}
         </span>
       </span>
-    </Hint>
+    </span>
   );
 }
 
@@ -175,14 +207,18 @@ function ShadeKey() {
   );
 }
 
+type DetailsOf = (empId: string) => ReadonlyMap<string, DayDetail>;
+
 function HoursTable({
   rows,
   weekStarts,
   nameOf,
+  detailsOf,
 }: {
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
+  detailsOf: DetailsOf;
 }) {
   const withTotal = weekStarts.length > 1;
   const columns = `minmax(120px, 1fr) repeat(${weekStarts.length}, ${WEEK_WIDTH}px)${withTotal ? " 64px" : ""}`;
@@ -245,7 +281,7 @@ function HoursTable({
           </span>
           {row.weeks.map((week) => (
             <span role="cell" key={week.weekStart}>
-              <WeekFigure week={week} />
+              <WeekFigure week={week} name={nameOf(row.empId)} details={detailsOf(row.empId)} />
             </span>
           ))}
           {withTotal ? (
@@ -269,7 +305,15 @@ function HoursTable({
 }
 
 /** Everyone's hours for the panel: each person and their total, then a line per week. */
-function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: string) => string }) {
+function HoursList({
+  rows,
+  nameOf,
+  detailsOf,
+}: {
+  rows: PersonHours[];
+  nameOf: (empId: string) => string;
+  detailsOf: DetailsOf;
+}) {
   return (
     <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {rows.map((row) => (
@@ -320,7 +364,7 @@ function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: stri
               >
                 {formatWeekRange(week.weekStart)}
               </span>
-              <WeekFigure week={week} />
+              <WeekFigure week={week} name={nameOf(row.empId)} details={detailsOf(row.empId)} />
             </span>
           ))}
         </li>
@@ -333,20 +377,25 @@ function HoursList({ rows, nameOf }: { rows: PersonHours[]; nameOf: (empId: stri
  * The period's busiest people as a table of weeks (owner, 2026-12-15): each
  * day a square holding its hours, darker for a longer day and red from the
  * day a limit breaks, then the week's hours and days and the period's total.
- * Hovering a week names each day. See everyone opens the whole team.
+ * Over it, Needs a look names each broken limit and short turnaround; a day's
+ * square shows the day on hover and opens it on the Schedule (owner,
+ * 2026-12-15). See everyone opens the whole team.
  */
 export default function TeamHoursCard({
   title,
   rows,
   weekStarts,
   nameOf,
+  detailsOf,
 }: {
   title: string;
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
+  detailsOf: DetailsOf;
 }) {
   const [allOpen, setAllOpen] = useState(false);
+  const findings = useMemo(() => findHoursIssues(rows, detailsOf), [rows, detailsOf]);
   if (rows.length === 0) return null;
   const shown = rows.slice(0, SHOWN);
   const pastLimit = rows.filter((row) => row.pastLimit).length;
@@ -354,7 +403,7 @@ export default function TeamHoursCard({
     pastLimit > 0
       ? `${pastLimit} ${pastLimit === 1 ? "person" : "people"} went past 40 hours or 5 days in a week. `
       : "";
-  const note = `${went}Darker is a longer day; red from the day a limit breaks.`;
+  const note = `${went}Darker is a longer day; red from the day a limit breaks. Point at a day to see it.`;
   return (
     <TeamCard
       title={title}
@@ -362,6 +411,7 @@ export default function TeamHoursCard({
       testId="team-hours"
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
+      <NeedsALook findings={findings.slice(0, FINDINGS_SHOWN)} nameOf={nameOf} />
       <div className="dg-no-scrollbar" style={{ overflowX: "auto" }}>
         <div
           style={{
@@ -369,7 +419,7 @@ export default function TeamHoursCard({
               120 + weekStarts.length * (WEEK_WIDTH + 36) + (weekStarts.length > 1 ? 100 : 0),
           }}
         >
-          <HoursTable rows={shown} weekStarts={weekStarts} nameOf={nameOf} />
+          <HoursTable rows={shown} weekStarts={weekStarts} nameOf={nameOf} detailsOf={detailsOf} />
         </div>
       </div>
       <ShadeKey />
@@ -381,7 +431,8 @@ export default function TeamHoursCard({
       </CardFoot>
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
-          <HoursList rows={rows} nameOf={nameOf} />
+          <NeedsALook findings={findings} nameOf={nameOf} />
+          <HoursList rows={rows} nameOf={nameOf} detailsOf={detailsOf} />
         </TeamPanel>
       ) : null}
     </TeamCard>

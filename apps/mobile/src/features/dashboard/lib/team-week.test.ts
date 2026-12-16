@@ -112,6 +112,7 @@ describe("week hours", () => {
       totalHours: 50 - n,
       daysWorked: 5,
       dailyHours: [],
+      dailyWorked: [],
     });
     const list = [1, 2, 3, 4, 5, 6].map(entry);
     expect(busiestThisWeek(list).map((e) => e.employeeId)).toEqual(["e1", "e2", "e3", "e4", "e5"]);
@@ -222,6 +223,48 @@ describe("hours squares", () => {
     expect(squares[4].date).toBe("2026-12-17");
   });
 
+  it("draws a shiftless day as worked and counts it toward the days limit", () => {
+    const squares = hoursSquares(
+      {
+        dailyHours: [0, 0, 8, 8, 0, 0, 8],
+        dailyWorked: [true, true, true, true, true, true, true],
+      },
+      "2026-12-13",
+    );
+    expect(squares.map((square) => square.worked)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(squares.map((square) => square.shade)).toEqual([1, 1, 2, 2, 1, 1, 2]);
+    expect(squares.map((square) => square.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "extra-day",
+      "extra-day",
+    ]);
+  });
+
+  it("reads a day with no hours as off when the server sends no days worked", () => {
+    const squares = hoursSquares({ dailyHours: [0, 8, 0, 0, 0, 0, 0] }, "2026-12-13");
+    expect(squares.map((square) => square.worked)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it("has no squares from a server that sends no days", () => {
     expect(hoursSquares({ dailyHours: [] }, "2026-12-13")).toEqual([]);
   });
@@ -233,9 +276,24 @@ describe("hours squares", () => {
       totalHours: 44,
       daysWorked: 5,
       dailyHours: [0, 12, 12, 12, 0, 8, 0],
+      dailyWorked: [],
     };
     expect(describeHoursRow(row, hoursSquares(row, "2026-12-13"))).toBe(
       "Chris Hall, 44 hours, 5 days, past a limit, Mon 12 hours, Tue 12 hours, Wed 12 hours, Fri 8 hours, passes 40 hours",
+    );
+  });
+
+  it("reads a shiftless day aloud as a day with no set hours", () => {
+    const row = {
+      employeeId: "e1",
+      employeeName: "Beverly Rogers",
+      totalHours: 24,
+      daysWorked: 4,
+      dailyHours: [0, 8, 8, 0, 0, 0, 8],
+      dailyWorked: [true, true, true, false, false, false, true],
+    };
+    expect(describeHoursRow(row, hoursSquares(row, "2026-12-13"))).toBe(
+      "Beverly Rogers, 24 hours, 4 days, Sun no set hours, Mon 8 hours, Tue 8 hours, Sat 8 hours",
     );
   });
 });

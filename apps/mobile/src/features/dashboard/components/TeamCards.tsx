@@ -230,7 +230,7 @@ function HoursSquareView({ square }: { square: HoursSquare }) {
   return (
     <View style={[styles.square, fill]}>
       <Text fit="fixed" numberOfLines={1} style={[styles.squareText, { color: ink }]}>
-        {Math.round(square.hours * 10) / 10}
+        {square.hours > 0 ? Math.round(square.hours * 10) / 10 : ""}
       </Text>
     </View>
   );

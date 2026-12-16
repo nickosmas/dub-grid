@@ -128,6 +128,8 @@ export interface DayHours {
   date: string;
   /** Null for a day of the week outside the period. */
   hours: number | null;
+  /** Worked that day, hours or not: a shiftless job is a day worked with none. */
+  worked: boolean;
   /** Hours worked in the week through this day. */
   soFar: number;
   /** Which worked day of the week this is, 1 for the first; 0 on a day off. */
@@ -166,22 +168,33 @@ export function weekDays(
   weekStart: string,
   dailyHours: Readonly<Record<string, number>>,
   inPeriod: ReadonlySet<string>,
+  workedDates?: ReadonlySet<string>,
 ): DayHours[] {
   const dates = Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(weekStart, offset));
   const hours = dates.map((date) =>
     inPeriod.has(date) ? Math.max(0, Math.round((dailyHours[date] ?? 0) * 10) / 10) : null,
   );
-  const limits = weekDayLimits(hours);
+  const worked = dates.map(
+    (date, index) => hours[index] != null && (workedDates?.has(date) ?? (hours[index] ?? 0) > 0),
+  );
+  const limits = weekDayLimits(hours, worked);
   let soFar = 0;
-  let worked = 0;
+  let workedSoFar = 0;
   return dates.map((date, index) => {
     const dayHours = hours[index];
-    if (dayHours != null && dayHours > 0) {
-      soFar = Math.round((soFar + dayHours) * 10) / 10;
-      worked += 1;
-      return { date, hours: dayHours, soFar, dayOfWork: worked, limit: limits[index] };
+    if (worked[index]) {
+      soFar = Math.round((soFar + (dayHours ?? 0)) * 10) / 10;
+      workedSoFar += 1;
+      return {
+        date,
+        hours: dayHours,
+        worked: true,
+        soFar,
+        dayOfWork: workedSoFar,
+        limit: limits[index],
+      };
     }
-    return { date, hours: dayHours, soFar, dayOfWork: 0, limit: null };
+    return { date, hours: dayHours, worked: false, soFar, dayOfWork: 0, limit: null };
   });
 }
 
@@ -193,10 +206,11 @@ export function hoursByWeek(
   const weeks = periodWeekStarts(dateKeys);
   const inPeriod = new Set(dateKeys);
   const rows = entries.map((entry) => {
+    const workedDates = entry.workedDates ? new Set(entry.workedDates) : undefined;
     const byWeek = weeks.map((weekStart) => {
-      const daily = weekDays(weekStart, entry.dailyHours, inPeriod);
+      const daily = weekDays(weekStart, entry.dailyHours, inPeriod, workedDates);
       const hours = daily.reduce((sum, day) => sum + (day.hours ?? 0), 0);
-      const days = daily.filter((day) => (day.hours ?? 0) > 0).length;
+      const days = daily.filter((day) => day.worked).length;
       const rounded = Math.round(hours * 10) / 10;
       return { weekStart, hours: rounded, days, pastLimit: isPastWeekLimit(rounded, days), daily };
     });
@@ -211,7 +225,7 @@ export function hoursByWeek(
   return rows.filter((row) => row.total > 0).sort((a, b) => b.total - a.total);
 }
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
@@ -228,7 +242,7 @@ const LIMIT_WORDS: Record<DayLimit, (day: DayHours) => string> = {
  * ("Fri 9h · passes 40 hours"), naming the limit a red day broke.
  */
 export function describeWeekHours(week: WeekHours): string[] {
-  const worked = week.daily.filter((day) => (day.hours ?? 0) > 0);
+  const worked = week.daily.filter((day) => day.worked);
   const range = formatWeekRange(week.weekStart);
   if (worked.length === 0) return [range, "Unscheduled"];
   const head = `${range} · ${week.hours} ${week.hours === 1 ? "hour" : "hours"}, ${week.days} ${week.days === 1 ? "day" : "days"}`;
@@ -239,7 +253,8 @@ export function describeWeekHours(week: WeekHours): string[] {
         weekday: "short",
         timeZone: "UTC",
       });
-      const line = `${name} ${formatShortHours(day.hours ?? 0)}`;
+      const amount = day.hours ? formatShortHours(day.hours) : "no set hours";
+      const line = `${name} ${amount}`;
       return day.limit ? `${line} · ${LIMIT_WORDS[day.limit](day)}` : line;
     }),
   ];

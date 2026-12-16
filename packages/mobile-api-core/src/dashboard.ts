@@ -581,6 +581,7 @@ export function computeTeamHoursForRange(
     totalHours: Math.round(hours * 10) / 10,
     daysWorked: days.size,
     dailyHours: rangeDates.map((date) => Math.round((byDate.get(date) ?? 0) * 10) / 10),
+    dailyWorked: rangeDates.map((date) => days.has(date)),
   })).sort(
     (a, b) =>
       b.totalHours - a.totalHours ||
