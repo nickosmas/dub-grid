@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
 import { EmptyStateCard } from "../../../src/shared/components/EmptyStateCard";
@@ -9,6 +10,7 @@ import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks
 import { titleForWeek } from "../../../src/features/dashboard/lib/team-week";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
+import { mobileSpace } from "../../../src/shared/theme/tokens";
 
 /** Everyone's hours in the week, busiest first, a square a day. */
 export default function StaffHoursExpandedScreen() {
@@ -69,9 +71,19 @@ export default function StaffHoursExpandedScreen() {
         />
       ) : (
         <DashboardListSection caption={heading.dates}>
-          <TeamHoursList rows={rows} weekStart={range.startDate} todayDate={todayDate} />
+          <View style={styles.list}>
+            <TeamHoursList rows={rows} weekStart={range.startDate} todayDate={todayDate} />
+          </View>
         </DashboardListSection>
       )}
     </Screen>
   );
 }
+
+// The section's card has no padding of its own above and below, where the
+// other lists' rows carry it; the day headings and the key need it here.
+const styles = StyleSheet.create({
+  list: {
+    paddingVertical: mobileSpace.lg,
+  },
+});

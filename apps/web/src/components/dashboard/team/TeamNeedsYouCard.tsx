@@ -145,8 +145,10 @@ export default function TeamNeedsYouCard({
   const count = requests.length + (unpublished ? 1 : 0);
   if (count === 0) return null;
   const shown = requests.slice(0, SHOWN);
+  const shownCount = shown.length + (unpublished ? 1 : 0);
+  const countLabel = shownCount < count ? `${shownCount} of ${count}` : String(count);
   return (
-    <TeamCard title="Needs you" count={String(count)} testId="team-needs-you">
+    <TeamCard title="Needs you" count={countLabel} testId="team-needs-you">
       <RowList>
         {shown.map((request) => (
           <RequestRow
@@ -174,7 +176,7 @@ export default function TeamNeedsYouCard({
       </RowList>
       {requests.length > SHOWN ? (
         <div style={{ padding: "8px 0 6px" }}>
-          <FootLink href="/schedule?requests=approval">{`See all ${requests.length} requests`}</FootLink>
+          <FootLink href="/schedule?requests=approval">See all</FootLink>
         </div>
       ) : null}
     </TeamCard>
