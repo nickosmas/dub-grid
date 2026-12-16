@@ -1,5 +1,5 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
-import { hasPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
+import { findPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useMemo, type ComponentProps } from "react";
 import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
 import { StyleSheet, View } from "react-native";
@@ -243,15 +243,15 @@ export function MyHomeSections({
           weekDays={weekDays}
           status={hero.status}
           showPastChanges={data.showPastChanges}
-          hasPendingRequest={
+          pendingRequest={
             hero.item
-              ? hasPendingRequestOn(
-                  pendingDays,
+              ? findPendingRequestOn(
+                  data.requests,
                   hero.item.entry.employeeId,
                   hero.item.date,
                   hero.item.segment,
                 )
-              : false
+              : null
           }
           surface
           heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}

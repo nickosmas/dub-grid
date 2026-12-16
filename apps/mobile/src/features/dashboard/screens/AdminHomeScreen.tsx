@@ -1,6 +1,5 @@
 import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useHasSideColumn } from "../../../shared/navigation/useHasSideColumn";
 import { FoldFade, useFoldEntering } from "../../../shared/layout/FoldFade";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -117,7 +116,6 @@ export function AdminHomeScreen() {
   // The admin's own day, for the same week as the rest of the page. Skipped
   // for management-only admins, who have no schedule of their own.
   const mine = useMyHomeSections({ accessToken, range, enabled: !managementOnly });
-  const minePendingDays = useMemo(() => pendingRequestDays(mine.requests), [mine.requests]);
   const refetchMine = mine.refetch;
   // Someone who works shifts switches between their own week and the team's;
   // a management-only admin, or one with no staff profile, has only the team.
@@ -843,7 +841,6 @@ export function AdminHomeScreen() {
                   teamEntries={mine.teamEntries}
                   todayDate={todayDate}
                   showPastChanges={mine.showPastChanges}
-                  pendingRequestDays={minePendingDays}
                   needs={mineNeeds}
                 />
               }

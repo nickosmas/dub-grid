@@ -53,3 +53,12 @@ export function formatDayShiftSummary(
       : `${startLabel} - ${endLabel}`;
   return `${range} · ${formatHoursLabel(toHoursValue(total))}h`;
 }
+
+/** One shift's length beside its time, as "8.5h", counted as the day's summary counts it. */
+export function formatShiftHours(start: string | null, end: string | null): string | null {
+  if (!start || !end) return null;
+  const from = minutesOf(start);
+  let to = minutesOf(end);
+  if (to <= from) to += DAY_MINUTES;
+  return `${formatHoursLabel(toHoursValue(to - from))}h`;
+}

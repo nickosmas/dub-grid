@@ -1,6 +1,6 @@
 import type { MobileScheduleEntrySegment } from "@dubgrid/contracts";
 import { describe, expect, it } from "vitest";
-import { formatDayShiftSummary } from "./dayShiftSummary";
+import { formatDayShiftSummary, formatShiftHours } from "./dayShiftSummary";
 
 const shift = (startTime: string | null, endTime: string | null) =>
   ({ startTime, endTime }) as unknown as MobileScheduleEntrySegment;
@@ -28,5 +28,20 @@ describe("formatDayShiftSummary", () => {
     expect(formatDayShiftSummary("2026-12-06", [shift("07:00", "14:30"), shift(null, null)])).toBe(
       null,
     );
+  });
+});
+
+describe("formatShiftHours", () => {
+  it("gives a shift's length in hours", () => {
+    expect(formatShiftHours("07:00", "15:30")).toBe("8.5h");
+    expect(formatShiftHours("15:30", "23:30")).toBe("8h");
+  });
+
+  it("counts an overnight shift across midnight", () => {
+    expect(formatShiftHours("23:00", "07:00")).toBe("8h");
+  });
+
+  it("says nothing without both times", () => {
+    expect(formatShiftHours("07:00", null)).toBe(null);
   });
 });
