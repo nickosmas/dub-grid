@@ -95,18 +95,17 @@ export function ShiftDetailSkeleton({
 
       {showShiftmates ? (
         <View style={detailStyles.sectionBlock}>
-          <SkeletonLine variant="screenTitle" width="48%" />
+          <SkeletonLine variant="title" width="48%" />
           <View style={detailStyles.shiftmatesList}>
             {skeletonRows(shiftmateCount, (index) => (
-              <View
-                key={`shiftmate-skeleton-${index}`}
-                style={[
-                  detailStyles.shiftmateRow,
-                  index > 0 ? detailStyles.shiftmateRowBorder : null,
-                ]}
-              >
+              <View key={`shiftmate-skeleton-${index}`} style={detailStyles.shiftmateRow}>
                 <SkeletonCircle size={42} />
-                <View style={detailStyles.shiftmateContent}>
+                <View
+                  style={[
+                    detailStyles.shiftmateContent,
+                    index > 0 ? detailStyles.shiftmateRowBorder : null,
+                  ]}
+                >
                   <SkeletonLine variant="rowTitle" width={index % 2 === 0 ? "54%" : "42%"} />
                 </View>
               </View>
