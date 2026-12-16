@@ -70,8 +70,13 @@ export function expandTimeRange(range: ShiftTimeRange): Array<{ start: number; e
   return [{ start: startMinutes, end: endMinutes }];
 }
 
-/** A shift's countdown for its status line, and how far through it is while it runs. */
+/**
+ * A shift's countdown, beside its time: "Starts in 6h 5m" before it, "3h 10m
+ * left" while it runs, with how far through it is. `value` is the bold part.
+ */
 export type HeroTiming = {
+  kind: "startsIn" | "left";
+  value: string;
   label: string;
   progress: number | null;
 };
@@ -108,26 +113,6 @@ export function formatDurationValue(totalMinutes: number): string {
   }
 
   return `${hoursPart}h ${minutesPart}m`;
-}
-
-/**
- * How long until a shift starts, as its status line says it after "Upcoming"
- * (owner, 2026-12-16): minutes in the last hour, hours and minutes within a
- * day, "Tomorrow" beyond that, and nothing two or more days out, where the
- * card's date already says when.
- */
-export function formatStartsIn(minutesAway: number, daysAway: number): string | null {
-  if (minutesAway < 5) return "Starting now";
-  if (minutesAway < 60) return `in ${minutesAway} min`;
-  if (minutesAway < 24 * 60) return `in ${formatDurationValue(minutesAway)}`;
-  return daysAway === 1 ? "Tomorrow" : null;
-}
-
-/** How long a running shift has left, as its status line says it after "On duty". */
-export function formatTimeLeft(minutesLeft: number): string {
-  return minutesLeft < 60
-    ? `${Math.max(minutesLeft, 1)} min left`
-    : `${formatDurationValue(minutesLeft)} left`;
 }
 
 export function getIsoDateOrdinal(value: string): number | null {
@@ -171,9 +156,8 @@ export function getHeroTiming(
   }
 
   if (currentMinutes < segmentStartMinutes) {
-    const daysAway = (getIsoDateOrdinal(entry.date) ?? 0) - (getIsoDateOrdinal(currentDate) ?? 0);
-    const label = formatStartsIn(segmentStartMinutes - currentMinutes, daysAway);
-    return label ? { label, progress: null } : null;
+    const value = formatDurationValue(segmentStartMinutes - currentMinutes);
+    return { kind: "startsIn", value, label: `Starts in ${value}`, progress: null };
   }
 
   if (!segmentEndTime) {
@@ -200,10 +184,9 @@ export function getHeroTiming(
     return null;
   }
 
-  return {
-    progress: elapsedMinutes / totalMinutes,
-    label: formatTimeLeft(normalizedEndMinutes - currentMinutes),
-  };
+  // Never "0m left" while it still runs.
+  const value = formatDurationValue(Math.max(normalizedEndMinutes - currentMinutes, 1));
+  return { kind: "left", value, label: `${value} left`, progress: elapsedMinutes / totalMinutes };
 }
 
 export function formatHoursValue(value: number): string {

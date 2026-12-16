@@ -36,6 +36,7 @@ import type {
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
+import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
@@ -318,9 +319,10 @@ function openRequestOrOpenShift(id: string) {
 }
 
 /**
- * A shift card's time on one line with its length beside it, and the progress
- * bar while it runs: Home's shift card and the shift's detail draw the same
- * row. The countdown is on the status line above (owner, 2026-12-16).
+ * A shift card's time on one line with its countdown at the end ("Starts in
+ * 6h 5m", "3h 10m left"), and the progress bar while it runs: Home's shift
+ * card and the shift's detail draw the same row (owner, 2026-12-16). With no
+ * countdown, as for a past shift, its length stands there instead.
  */
 export function HeroTimeAndProgress({
   timeRange,
@@ -348,13 +350,17 @@ export function HeroTimeAndProgress({
   return (
     <>
       {timeRange ? (
-        <View style={styles.meHeroTimeRow}>
-          <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
-          {/* One line always: a long range shrinks to fit beside its hours. */}
-          <FitText align="start" style={[styles.meHeroTimeText, sf?.primary]}>
-            {timeRange}
-          </FitText>
-          {hours ? (
+        <View style={styles.meHeroScheduleRow}>
+          <View style={styles.meHeroTimeRow}>
+            <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
+            {/* One line always: a long range shrinks to fit beside its countdown. */}
+            <FitText align="start" fill style={[styles.meHeroTimeText, sf?.primary]}>
+              {timeRange}
+            </FitText>
+          </View>
+          {timing ? (
+            <HeroCountdown inverse={!surface} timing={timing} />
+          ) : hours ? (
             <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.muted]}>
               {hours}
             </Text>
@@ -400,17 +406,13 @@ export function HeroProgressBar({
 
 /**
  * A shift card's status line, as Home's shift card draws it: on a white card,
- * or on blue. When the shift starts or ends follows the status word as one
- * phrase, "Upcoming · in 6h 5m" (owner, 2026-12-16).
+ * or on blue. Just the word; the countdown ends the time row below it.
  */
 export function HeroStatusBadge({
   status,
-  when = null,
   inverse = false,
 }: {
   status: HeroStatus;
-  /** The countdown, from `getHeroTiming`; none two or more days out. */
-  when?: string | null;
   /** On the blue card rather than a white one. */
   inverse?: boolean;
 }) {
@@ -434,16 +436,11 @@ export function HeroStatusBadge({
   const label = heroStatusLabel(status);
 
   return (
-    <View
-      accessibilityLabel={when ? `${label}, ${when}` : label}
-      accessible
-      style={styles.meHeroBadgeRow}
-    >
+    <View accessibilityLabel={label} accessible style={styles.meHeroBadgeRow}>
       <View style={styles.meHeroBadge}>
         <View style={[styles.meHeroBadgeDot, dot]} />
         <Text fit="compact" numberOfLines={1} style={[styles.meHeroBadgeText, tone]}>
           {label}
-          {when ? <Text style={styles.meHeroBadgeWhen}>{`  ·  ${when}`}</Text> : null}
         </Text>
       </View>
     </View>
@@ -617,52 +614,6 @@ function MeHeroShiftmates({
   const visibleEntries = entries.slice(0, 3);
   const overflowCount = entries.length - visibleEntries.length;
 
-  // On the white card: no box, a hairline above three faces and their names.
-  if (surface) {
-    const names = formatShiftmateNames(entries.map((entry) => entry.employeeName ?? ""));
-    return (
-      <View
-        accessibilityLabel={`Working with ${names}`}
-        accessible
-        style={[styles.meHeroMates, surfaceStyles.rule]}
-        testID="me-hero-shiftmates"
-      >
-        <View style={styles.meHeroAvatarStack}>
-          {visibleEntries.map((entry, index) => {
-            const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-            return (
-              <View
-                key={`${entry.employeeId}-${entry.date}`}
-                style={[
-                  styles.meHeroCollaboratorAvatarFrame,
-                  { backgroundColor: mobileColors.surface, zIndex: visibleEntries.length - index },
-                  index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
-                ]}
-              >
-                <View
-                  style={[
-                    styles.meHeroCollaboratorAvatar,
-                    { backgroundColor: avatarTone.backgroundColor },
-                  ]}
-                >
-                  <Text
-                    fit="fixed"
-                    style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
-                  >
-                    {getInitials(entry.employeeName)}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-        <Text numberOfLines={1} style={[styles.meHeroMatesNames, surfaceStyles.secondary]}>
-          {names}
-        </Text>
-        <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={16} />
-      </View>
-    );
-  }
   const collaboratorBackground = surface
     ? surfaceStyles.collaborators
     : {
@@ -673,11 +624,16 @@ function MeHeroShiftmates({
 
   return (
     <View
+      accessibilityLabel={`Working with ${formatShiftmateNames(
+        entries.map((entry) => entry.employeeName ?? ""),
+      )}`}
+      accessible
       style={[
         styles.meHeroCollaborators,
         collaboratorBackground,
         isLast && styles.meHeroCollaboratorsLast,
       ]}
+      testID="me-hero-shiftmates"
     >
       <View style={styles.meHeroCollaboratorLabelRow}>
         <Ionicons
@@ -685,7 +641,7 @@ function MeHeroShiftmates({
           name="people-outline"
           size={HERO_ROW_ICON_SIZE}
         />
-        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.secondary]}>
+        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.primary]}>
           Working with
         </Text>
       </View>
@@ -903,7 +859,9 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
+  // Plain times beside the date tile, which says the day, so the countdown fits
+  // beside them on one line (owner, 2026-12-16).
+  const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -939,9 +897,7 @@ export function MeHeroCard({
     ) : featuredItem.segment.isMentored ? (
       <MentoredPill />
     ) : null;
-  const statusBadge = heroStatus ? (
-    <HeroStatusBadge inverse={inverse} status={heroStatus} when={timing?.label ?? null} />
-  ) : null;
+  const statusBadge = heroStatus ? <HeroStatusBadge inverse={inverse} status={heroStatus} /> : null;
   const heroHours =
     isAbsenceHero || heroCallOff
       ? null
@@ -1071,7 +1027,6 @@ export function MeHeroCard({
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
-          date={featuredItem?.entry.date ?? null}
           inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
@@ -1085,22 +1040,19 @@ export function MeHeroCard({
           renderSegmentHeader={(segment) => {
             const segmentStatus = getListedSegmentStatus(segment);
             return segmentStatus ? (
-              <HeroStatusBadge
-                inverse={!surface}
-                status={segmentStatus}
-                when={
-                  getHeroTiming(
-                    featuredItem.entry,
-                    getSegmentStartTime(segment),
-                    getSegmentEndTime(segment),
-                    "scheduled",
-                    currentDate,
-                    currentTime,
-                  )?.label ?? null
-                }
-              />
+              <HeroStatusBadge inverse={!surface} status={segmentStatus} />
             ) : null;
           }}
+          getSegmentCountdown={(segment) =>
+            getHeroTiming(
+              featuredItem.entry,
+              getSegmentStartTime(segment),
+              getSegmentEndTime(segment),
+              "scheduled",
+              currentDate,
+              currentTime,
+            )
+          }
           getSegmentTimingLabel={(segment) =>
             formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
           }
