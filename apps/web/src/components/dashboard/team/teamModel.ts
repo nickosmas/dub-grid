@@ -225,7 +225,7 @@ export function hoursByWeek(
   return rows.filter((row) => row.total > 0).sort((a, b) => b.total - a.total);
 }
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
