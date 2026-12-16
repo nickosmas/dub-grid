@@ -73,16 +73,9 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   isPlain = false,
   accent = null,
   centered = false,
-  isTeam = false,
 }: {
   sky: CalmSky;
   isPlain?: boolean;
-  /**
-   * Team's cards are the page's own: in the light theme the sky ends under the
-   * switch and they sit on the page's gray, as on every other Home, rather
-   * than white on a deep sky (owner, 2026-12-14).
-   */
-  isTeam?: boolean;
   /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
   /**
@@ -104,7 +97,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const marks = useCalmMarks();
   const footTop = marks.foot.use();
   const openTop = marks.open.use();
-  const teamTop = marks.team.use();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
@@ -123,11 +115,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   // The plain sky fades over the picture rather than the picture fading out:
   // a picture left at no opacity isn't drawn, so it popped in when it came back.
   const plainStyle = useAnimatedStyle(() => ({ opacity: 1 - shown.value }));
-  const teamShown = useSharedValue(isTeam ? 1 : 0);
-  useEffect(() => {
-    teamShown.value = withTiming(isTeam ? 1 : 0, { duration: fade });
-  }, [fade, isTeam, teamShown]);
-  const groundStyle = useAnimatedStyle(() => ({ opacity: teamShown.value }));
 
   return (
     <View
@@ -198,29 +185,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       <Animated.View style={[StyleSheet.absoluteFill, plainStyle]}>
         <Layer id="calm-sky" stops={[...steps, { at: 1, color: sky8[sky8.length - 1] }]} />
       </Animated.View>
-      {!dark && teamTop != null ? (
-        <Animated.View style={[StyleSheet.absoluteFill, groundStyle]} testID="calm-team-ground">
-          <Svg
-            height={GROUND_FADE}
-            style={[styles.edge, { top: teamTop - GROUND_FADE }]}
-            width="100%"
-          >
-            <Defs>
-              <LinearGradient id="calm-page" x1="0" x2="0" y1="0" y2="1">
-                <Stop offset={0} stopColor={mobileColors.background} stopOpacity={0} />
-                <Stop offset={1} stopColor={mobileColors.background} stopOpacity={1} />
-              </LinearGradient>
-            </Defs>
-            <Rect fill="url(#calm-page)" height="100%" width="100%" />
-          </Svg>
-          <View
-            style={[
-              styles.edge,
-              { top: teamTop - 1, bottom: 0, backgroundColor: mobileColors.background },
-            ]}
-          />
-        </Animated.View>
-      ) : null}
       {dark ? (
         <>
           <Layer
@@ -248,9 +212,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     </View>
   );
 });
-
-/** How far above Team's cards the sky gives way to the page: the gap under the switch. */
-const GROUND_FADE = mobileSpace["2xl"];
 
 const styles = StyleSheet.create({
   edge: {

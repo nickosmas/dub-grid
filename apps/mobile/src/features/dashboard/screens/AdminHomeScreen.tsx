@@ -41,9 +41,7 @@ import {
   CalmHomeGround,
   CalmOpenWeekPage,
   calmInkHeight,
-  calmTeamInk,
 } from "../../calm-home/components/CalmHomePage";
-import { useCalmTeamTop } from "../../calm-home/lib/foot";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
 import { isRevealedWeek, useCalmOpen } from "../../calm-home/hooks/useCalmOpen";
 import { useCalmSky } from "../../calm-home/hooks/useCalmSky";
@@ -262,7 +260,6 @@ export function AdminHomeScreen() {
   // Team keeps the calm page's sentence, sky and switch, open, on a day with no
   // work in it (owner, 2026-12-11).
   const isCalmTeam = hasOwnView && view === "team";
-  const calmTeamTop = useCalmTeamTop();
   // Any other week with none of your work in it is calm too, on Team as well.
   // Whether it shows is decided before the first paint: until it is, Home is
   // still loading.
@@ -705,7 +702,6 @@ export function AdminHomeScreen() {
             accent={calmLook.accent}
             // A week's cards run down the page, over the sky alone.
             isPlain={isCalmTeam || openCalm != null}
-            isTeam={isCalmTeam}
             sky={calmSky}
           />
         ) : (
@@ -785,11 +781,7 @@ export function AdminHomeScreen() {
         {alertsBar}
         <WashInkProvider
           look={calmLook ? null : homeGreeting.look}
-          {...(!calmLook
-            ? { height: windowHeight }
-            : isCalmTeam
-              ? calmTeamInk(calmSky, calmTeamTop)
-              : { height: calmInkHeight(calmSky) })}
+          {...(!calmLook ? { height: windowHeight } : { height: calmInkHeight(calmSky) })}
         >
           <FoldFade entering={foldEntering}>{page}</FoldFade>
         </WashInkProvider>
