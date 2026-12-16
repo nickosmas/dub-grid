@@ -581,13 +581,7 @@ export function AdminHomeScreen() {
   const coverageTitle = `Coverage by ${singularLabelNoun(
     bootstrapQuery.data?.currentOrg?.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea,
   ).toLowerCase()}`;
-  const coverageCard = (
-    <CoverageWeekCard
-      percent={data.metrics.coverageWindow === "unpublished" ? null : data.metrics.coveragePct}
-      sections={data.coverageBySection}
-      title={coverageTitle}
-    />
-  );
+  const coverageCard = <CoverageWeekCard sections={data.coverageBySection} title={coverageTitle} />;
   const hasCoverage = data.coverageBySection.length > 0;
   const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
   const hasShort = data.openShifts.length > 0;

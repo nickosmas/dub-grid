@@ -130,21 +130,15 @@ export function ShortWeekCard({
 export function CoverageWeekCard({
   title,
   sections,
-  percent,
 }: {
   title: string;
   sections: CoverageSection[];
-  percent: number | null;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   if (sections.length === 0) return null;
   return (
-    <DashboardCard
-      count={percent != null ? `${percent}%` : undefined}
-      surface={false}
-      title={title}
-    >
+    <DashboardCard surface={false} title={title}>
       <View style={styles.areas}>
         {sortAreasWorstFirst(sections).map((section) => (
           <CoverageAreaCard key={section.focusAreaId} section={section} />
