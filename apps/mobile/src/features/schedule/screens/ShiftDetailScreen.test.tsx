@@ -523,9 +523,9 @@ describe("ShiftDetailScreen", () => {
     expect(detailCardText).toBeDefined();
     expect(detailCardText!.indexOf("Day Shift")).toBeLessThan(detailCardText!.indexOf("Mentor"));
     expect(detailCardText!.indexOf("Mentor")).toBeLessThan(detailCardText!.indexOf("ICU"));
-    // The time comes before the focus area, as on Home's card.
-    expect(detailCardText!.indexOf("7:00 AM - 3:00 PM")).toBeLessThan(
-      detailCardText!.indexOf("ICU"),
+    // The focus area comes before the time, as on Home's card.
+    expect(detailCardText!.indexOf("ICU")).toBeLessThan(
+      detailCardText!.indexOf("7:00 AM - 3:00 PM"),
     );
     // As on Home's shift card, the rows show no labels; they are read aloud.
     const detailCard = within(screen.getByTestId("shift-detail-card"));
@@ -786,11 +786,9 @@ describe("ShiftDetailScreen", () => {
       detailCardText!.indexOf("Supervisor"),
     );
     expect(detailCardText!.indexOf("Supervisor")).toBeLessThan(detailCardText!.indexOf("Bri Shaw"));
-    expect(detailCardText!.indexOf("Bri Shaw")).toBeLessThan(
+    expect(detailCardText!.indexOf("Bri Shaw")).toBeLessThan(detailCardText!.indexOf("Emergency"));
+    expect(detailCardText!.indexOf("Emergency")).toBeLessThan(
       detailCardText!.indexOf("7:00 AM - 3:00 PM"),
-    );
-    expect(detailCardText!.indexOf("7:00 AM - 3:00 PM")).toBeLessThan(
-      detailCardText!.indexOf("Emergency"),
     );
     expect(detailCardText!.indexOf("Bri Shaw")).toBeGreaterThan(
       detailCardText!.indexOf("Day Shift"),

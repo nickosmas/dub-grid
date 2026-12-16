@@ -402,9 +402,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+      paddingHorizontal: 0,
+      paddingVertical: mobileSpace.md,
     },
-    // On the row's text, not the row: a list's separator starts at the name,
-    // past the avatar, as the platforms inset theirs.
     shiftmateRowBorder: {
       borderTopWidth: 1,
       borderTopColor: mobileColors.borderSubtle,
@@ -424,7 +424,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flex: 1,
       gap: mobileSpace.xs,
       minWidth: 0,
-      paddingVertical: mobileSpace.md,
     },
     shiftmateHeader: {
       flexDirection: "row",
@@ -456,9 +455,8 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileTextWeighted("meta", "medium"),
       color: mobileColors.textMuted,
     },
-    // A step under the card's 24pt title, so the section reads as below it.
     sectionTitle: {
-      ...mobileText.title,
+      ...mobileText.screenTitle,
       color: mobileColors.textPrimary,
     },
     modalContent: {

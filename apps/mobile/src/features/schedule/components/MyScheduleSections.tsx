@@ -980,6 +980,14 @@ export function MeHeroCard({
       ) : null}
       {focusAreaName || timeRange || timing?.progress != null ? (
         <View style={styles.meHeroContextGroup}>
+          {focusAreaName ? (
+            <View style={styles.meHeroAreaRow}>
+              <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
+              <Text fit="compact" style={[styles.meHeroAreaLabel, sf?.secondary]}>
+                {focusAreaName}
+              </Text>
+            </View>
+          ) : null}
           <HeroTimeAndProgress
             hours={heroHours}
             surface={surface}
@@ -988,14 +996,6 @@ export function MeHeroCard({
           />
           {heroCallOff ? (
             <CallOffBar live={timing?.progress != null} stretches={heroCallOff} />
-          ) : null}
-          {focusAreaName ? (
-            <View style={styles.meHeroAreaRow}>
-              <Ionicons color={rowIconColor} name="location-outline" size={HERO_ROW_ICON_SIZE} />
-              <Text fit="compact" style={[styles.meHeroAreaLabel, sf?.secondary]}>
-                {focusAreaName}
-              </Text>
-            </View>
           ) : null}
         </View>
       ) : null}
