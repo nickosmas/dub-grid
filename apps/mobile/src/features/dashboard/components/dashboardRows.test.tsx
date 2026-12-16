@@ -137,9 +137,9 @@ describe("Team row drill-ins", () => {
       />,
     );
 
-    expect(screen.getByLabelText("S, staffed")).toBeInTheDocument();
-    expect(screen.getByLabelText("M, 2 short")).toBeInTheDocument();
-    expect(screen.getByLabelText("T, nobody needed")).toBeInTheDocument();
+    expect(screen.getByLabelText("S, 2 of 2 scheduled")).toHaveTextContent("2/2");
+    expect(screen.getByLabelText("M, 1 of 3 scheduled, 2 short")).toHaveTextContent("1/3");
+    expect(screen.getByLabelText("T, nobody needed")).toHaveTextContent("-");
     fireEvent.click(screen.getByRole("button", { name: "Memory Care, 2 short" }));
 
     expect(routerPush).toHaveBeenCalledWith({
