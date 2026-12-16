@@ -3,6 +3,7 @@ import type { ShiftRecordLookups } from "@/lib/shift-records";
 import type { AbsenceType, AssignmentDefinition, ShiftCategory, ShiftMap } from "@/types";
 import { hoursByWeek } from "./teamModel";
 import { buildDayDetails, describeDayLimit, findHoursIssues } from "./teamDayModel";
+import { describeDaySquare } from "./HoursDayCard";
 
 const lookups: ShiftRecordLookups = {
   assignmentById: new Map([
@@ -139,5 +140,40 @@ describe("findHoursIssues", () => {
     ]);
     const red = rows[0].weeks[0].daily[6];
     expect(describeDayLimit(red, rows[0].weeks[0])).toBe("A 6th day this week.");
+  });
+});
+
+describe("describeDaySquare", () => {
+  const keys = [
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+  ];
+
+  it("reads a shiftless day as worked with no set hours, and a sixth day as red", () => {
+    const [row] = hoursByWeek(
+      [
+        {
+          empId: "bev",
+          totalHours: 24,
+          dailyHours: { "2026-12-15": 8, "2026-12-16": 8, "2026-12-19": 8 },
+          workedDates: keys,
+          isOvertime: false,
+          overtimeHours: 0,
+        },
+      ],
+      keys,
+    );
+    const [week] = row.weeks;
+    expect(describeDaySquare(week.daily[0], week, undefined)).toBe(
+      "Sun, Dec 13, Worked, no set hours",
+    );
+    expect(describeDaySquare(week.daily[5], week, undefined)).toBe(
+      "Fri, Dec 18, Worked, no set hours, A 6th day this week.",
+    );
   });
 });

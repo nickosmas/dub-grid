@@ -1321,6 +1321,7 @@ describe("computeTeamHoursForRange", () => {
         totalHours: 24,
         daysWorked: 3,
         dailyHours: [0, 8, 8, 8, 0, 0, 0],
+        dailyWorked: [false, true, true, true, false, false, false],
       },
       {
         employeeId: "emp-a",
@@ -1328,6 +1329,7 @@ describe("computeTeamHoursForRange", () => {
         totalHours: 8,
         daysWorked: 1,
         dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
       },
     ]);
   });
@@ -1345,8 +1347,32 @@ describe("computeTeamHoursForRange", () => {
         totalHours: 8,
         daysWorked: 1,
         dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
       },
     ]);
+  });
+
+  it("marks a shiftless job's day as worked, with no hours", () => {
+    const office: DashboardScheduleCellRow = {
+      ...row("emp-b", "2026-12-13"),
+      state: {
+        kind: "worked",
+        segments: [{ shiftId: null, jobId: 33 }],
+        customStartTime: null,
+        customEndTime: null,
+      } as unknown as DashboardScheduleCellRow["state"],
+    };
+    const [entry] = computeTeamHoursForRange(
+      [office, row("emp-b", "2026-12-15")],
+      categories,
+      range,
+    );
+    expect(entry).toMatchObject({
+      totalHours: 8,
+      daysWorked: 2,
+      dailyHours: [0, 0, 8, 0, 0, 0, 0],
+      dailyWorked: [true, false, true, false, false, false, false],
+    });
   });
 });
 

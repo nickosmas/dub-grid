@@ -29,8 +29,8 @@ export function describeDaySquare(
   const work = detail?.shifts.map((shift) => shift.name).join(" and ");
   return [
     formatDayName(day.date),
-    work || detail?.absence || "Off",
-    day.hours ? formatShortHours(day.hours) : null,
+    work || detail?.absence || (day.worked ? "Worked" : "Off"),
+    day.hours ? formatShortHours(day.hours) : day.worked ? "no set hours" : null,
     describeDayLimit(day, week),
     isShortRest(detail) ? `${formatShortHours(detail?.restBefore ?? 0)} rest before` : null,
   ]
@@ -97,7 +97,9 @@ function DayCardBody({
               style={{ display: "flex", flexDirection: "column" }}
             >
               <span style={{ ...LINE, fontWeight: 600 }}>
-                {[shift.name, shift.jobName].filter(Boolean).join(" · ")}
+                {[shift.name, shift.jobName !== shift.name ? shift.jobName : null]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               {shift.time ? (
                 <span
@@ -133,7 +135,9 @@ function DayCardBody({
         <Fact icon={<Clock size={14} />}>
           {day.hours
             ? `${formatShortHours(day.hours)} this day, ${formatShortHours(day.soFar)} in the week so far`
-            : `${formatShortHours(day.soFar)} in the week so far`}
+            : day.worked
+              ? `No set hours this day, ${formatShortHours(day.soFar)} in the week so far`
+              : `${formatShortHours(day.soFar)} in the week so far`}
         </Fact>
         {limit ? (
           <Fact icon={<TriangleAlert size={14} />} tone="danger">

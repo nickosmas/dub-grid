@@ -25,7 +25,7 @@ const SHADES = [1, 2, 3, 4] as const;
 
 function squareLook(day: DayHours): CSSProperties {
   if (day.hours == null) return { visibility: "hidden" };
-  if (day.hours <= 0) return { border: "1px dashed var(--dg-color-border-strong)" };
+  if (!day.worked) return { border: "1px dashed var(--dg-color-border-strong)" };
   if (day.limit) {
     return {
       background: "var(--dg-color-hours-over)",
@@ -33,7 +33,7 @@ function squareLook(day: DayHours): CSSProperties {
       color: "var(--dg-color-danger-text)",
     };
   }
-  const shade = hoursShade(day.hours);
+  const shade = day.hours > 0 ? hoursShade(day.hours) : 1;
   return {
     background: `var(--dg-color-hours-${shade})`,
     color: shade === 4 ? "var(--dg-color-hours-4-text)" : "var(--dg-color-hours-text)",

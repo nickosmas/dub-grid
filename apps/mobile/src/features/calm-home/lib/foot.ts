@@ -37,7 +37,7 @@ function windowMark() {
  * grows out of and folds back into.
  */
 export function createCalmMarks() {
-  return { foot: windowMark(), open: windowMark(), team: windowMark(), pill: windowMark() };
+  return { foot: windowMark(), open: windowMark(), pill: windowMark() };
 }
 
 export type CalmMarks = ReturnType<typeof createCalmMarks>;
@@ -49,9 +49,6 @@ export type CalmMarks = ReturnType<typeof createCalmMarks>;
 const homeMarks = createCalmMarks();
 export const CalmMarksContext = createContext<CalmMarks>(homeMarks);
 export const useCalmMarks = () => useContext(CalmMarksContext);
-
-export const setCalmTeamTop = homeMarks.team.set;
-export const useCalmTeamTop = homeMarks.team.use;
 
 /** Clear space between the picture's foot and the pill. */
 export const FOOT_CLEARANCE = 8;

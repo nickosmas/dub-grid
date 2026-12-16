@@ -266,6 +266,29 @@ describe("hours by week", () => {
     expect(describeWeekHours(quiet)).toEqual(["Dec 20 - 26", "Unscheduled"]);
   });
 
+  it("counts a shiftless job's day as worked, drawn with no hours, as the work limits count it", () => {
+    // Beverly's week: Office Sun and Thu, Partial Mon and Fri, 8 hours Tue, Wed and Sat.
+    const daily = { "2026-12-15": 8, "2026-12-16": 8, "2026-12-19": 8 };
+    const workedDates = keys.slice(0, 7);
+    const [row] = hoursByWeek([{ ...entry("bev", daily), workedDates }], keys);
+    const [week] = row.weeks;
+    expect(week).toMatchObject({ hours: 24, days: 7, pastLimit: true });
+    expect(week.daily.map((day) => day.worked)).toEqual(Array(7).fill(true));
+    expect(week.daily.map((day) => day.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "extra-day",
+      "extra-day",
+    ]);
+    expect(describeWeekHours(week)[1]).toBe("Sun no set hours");
+    // Without days worked from the schedule, a day with no hours stays a day off.
+    const [plain] = hoursByWeek([entry("bev", daily)], keys)[0].weeks;
+    expect(plain).toMatchObject({ days: 3, pastLimit: false });
+  });
+
   it("marks only past 40 hours or 5 days in a week", () => {
     expect(isPastWeekLimit(40, 5)).toBe(false);
     expect(isPastWeekLimit(40.5, 5)).toBe(true);
