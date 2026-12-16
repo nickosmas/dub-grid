@@ -67,14 +67,21 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
     groundHeight: size.height - pictureHeight,
     width,
     left: (size.width - width) / 2,
+    /** Where the whole picture would start, above the screen when it slices. */
+    sceneTop: pictureHeight - SCENE_HEIGHT * scale,
+    sceneHeight: SCENE_HEIGHT * scale,
+    scale,
   };
 }
 
-/** The picture's last row alone, to stretch under it. */
-export function bottomRowOf(markup: string): string {
+/**
+ * One row of the picture alone, to stretch under it: its last, or the row
+ * where a picture moved down is cut off, so the ground runs on without a step.
+ */
+export function bottomRowOf(markup: string, row = SCENE_HEIGHT - 1): string {
   return markup.replace(
     `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
-    `viewBox="0 ${SCENE_HEIGHT - 1} ${SCENE_WIDTH} 1"`,
+    `viewBox="0 ${Math.min(Math.max(row, 0), SCENE_HEIGHT - 1)} ${SCENE_WIDTH} 1"`,
   );
 }
 
@@ -109,20 +116,42 @@ export function roomBand(name: string): readonly [number, number] | null {
 }
 
 /**
- * How far down a room's picture moves so what goes on in it sits in the middle
- * of the open page, between the switch and the foot, rather than behind the
- * words. Never up, and never so far that the drawing reaches past the foot;
- * where the open page is too short for it, it rests on the foot instead.
+ * Outdoors, how far down what goes on reaches: everything that stands on the
+ * ground stands above it, with its shadow, and under it lies only the near
+ * ground, which may pass behind the foot.
  */
-export function roomDrop(
+export const OUTDOOR_FLOOR = 700;
+
+/** Outdoors with nothing in the sky (the sun behind a hill or under the sea), where the land rises. */
+export const OUTDOOR_HORIZON = 380;
+
+/**
+ * Where what goes on in a picture lies, top to bottom: a room's drawing, or
+ * outdoors from the highest thing in the sky to the floor everything stands on.
+ */
+export function pictureBand(art: {
+  top: readonly string[] | string;
+  name: string;
+  focus: number | null;
+}): readonly [number, number] | null {
+  if (typeof art.top === "string") return roomBand(art.name);
+  return [Math.min(art.focus ?? OUTDOOR_HORIZON, OUTDOOR_FLOOR), OUTDOOR_FLOOR];
+}
+
+/**
+ * How far down a picture moves so what goes on in it sits in the middle of
+ * the open page, between the words and the foot, rather than behind the words
+ * (owner, 2026-12-16). Never up, and never so far that the drawing reaches
+ * past the foot; where the open page is too short for it, it rests on the foot
+ * instead.
+ */
+export function pictureDrop(
   size: { width: number; height: number },
   bottom: number,
   openTop: number,
   band: readonly [number, number],
 ): number {
-  const { pictureHeight } = liftedFrame(size, bottom);
-  const scale = Math.max(size.width / SCENE_WIDTH, pictureHeight / SCENE_HEIGHT);
-  const sceneTop = pictureHeight - SCENE_HEIGHT * scale;
+  const { pictureHeight, scale, sceneTop } = liftedFrame(size, bottom);
   const bandTop = sceneTop + band[0] * scale;
   const bandBottom = sceneTop + band[1] * scale;
   const centered = (openTop + pictureHeight) / 2 - (bandTop + bandBottom) / 2;

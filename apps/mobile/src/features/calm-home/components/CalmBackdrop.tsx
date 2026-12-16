@@ -11,8 +11,8 @@ import {
   FOOT_CLEARANCE,
   bottomRowOf,
   liftedFrame,
-  roomBand,
-  roomDrop,
+  pictureBand,
+  pictureDrop,
   useCalmMarks,
 } from "../lib/foot";
 import {
@@ -79,9 +79,10 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
   /**
-   * Home's own page, which measures where it opens up under the switch: a
-   * room's drawing moves down to sit in the middle of that open space rather
-   * than behind the words (owner, 2026-12-14).
+   * A page that measures where it opens up under its words: what goes on in
+   * the picture, a room's drawing or the sun and what stands under it, moves
+   * down to sit in the middle of that open space rather than behind the words
+   * (owner, 2026-12-14, every calm page 2026-12-16).
    */
   centered?: boolean;
 }) {
@@ -101,11 +102,13 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
     bottom != null && size != null && bottom < size.height ? liftedFrame(size, bottom) : null;
-  const band = centered && typeof art.top === "string" ? roomBand(art.name) : null;
+  const band = centered ? pictureBand(art) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
-      ? roomDrop(size, bottom, openTop, band)
+      ? pictureDrop(size, bottom, openTop, band)
       : 0;
+  // What the picture leaves above it as it moves down: its wall, or the top of its sky.
+  const above = typeof art.top === "string" ? art.top : art.top[0];
 
   const shown = useSharedValue(isPlain ? 0 : 1);
   const fade = d(mobileMotion.duration.base);
@@ -133,25 +136,36 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       <View style={StyleSheet.absoluteFill}>
         {lifted ? (
           <>
-            {drop > 0 && typeof art.top === "string" ? (
-              <View style={[styles.wall, { height: drop + 1, backgroundColor: art.top }]} />
-            ) : null}
-            <View style={[styles.picture, { top: drop, height: lifted.pictureHeight }]}>
-              <SvgXml
-                height="100%"
-                preserveAspectRatio="xMidYMax slice"
-                width="100%"
-                xml={art.markup}
+            {lifted.sceneTop + drop > 0 ? (
+              <View
+                style={[
+                  styles.wall,
+                  { height: lifted.sceneTop + drop + 1, backgroundColor: above },
+                ]}
               />
-              {holidayArt ? (
-                <SvgXml
-                  height="100%"
-                  preserveAspectRatio="xMidYMax slice"
-                  style={StyleSheet.absoluteFill}
-                  width="100%"
-                  xml={holidayArt}
-                />
-              ) : null}
+            ) : null}
+            <View style={[styles.picture, { height: lifted.pictureHeight }]}>
+              <View
+                style={[
+                  styles.scene,
+                  {
+                    top: lifted.sceneTop + drop,
+                    left: lifted.left,
+                    width: lifted.width,
+                    height: lifted.sceneHeight,
+                  },
+                ]}
+              >
+                <SvgXml height="100%" width="100%" xml={art.markup} />
+                {holidayArt ? (
+                  <SvgXml
+                    height="100%"
+                    style={StyleSheet.absoluteFill}
+                    width="100%"
+                    xml={holidayArt}
+                  />
+                ) : null}
+              </View>
             </View>
             <SvgXml
               height={lifted.groundHeight}
@@ -159,7 +173,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               style={[styles.ground, { top: lifted.pictureHeight, left: lifted.left }]}
               testID="calm-ground"
               width={lifted.width}
-              xml={bottomRowOf(art.markup)}
+              xml={bottomRowOf(art.markup, SCENE_HEIGHT - 1 - drop / lifted.scale)}
             />
           </>
         ) : (
@@ -230,6 +244,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
+    overflow: "hidden",
+  },
+  scene: {
+    position: "absolute",
   },
   ground: {
     position: "absolute",

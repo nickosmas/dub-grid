@@ -73,8 +73,15 @@ function CalmDayPageBody({
   // above the tab bar, as Home's does.
   const pull = inTabs ? tabbed.pull : 0;
   const marks = useCalmMarks();
-  const pillRef = useRef<View>(null);
-  useEffect(() => () => marks.foot.set(null), [marks]);
+  const wordsRef = useRef<View>(null);
+  const footRef = useRef<View>(null);
+  useEffect(
+    () => () => {
+      marks.foot.set(null);
+      marks.open.set(null);
+    },
+    [marks],
+  );
   const now = useRealtimeNow();
   const firstName = useFirstName();
   const sky = useCalmSky({
@@ -100,7 +107,7 @@ function CalmDayPageBody({
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
       <Screen
         bottomPaddingMode={bottomPaddingMode}
-        pageBackground={<CalmBackdrop sky={sky} />}
+        pageBackground={<CalmBackdrop centered sky={sky} />}
         refreshing={refreshing}
         refreshTint={sky.ink.primary}
         onRefresh={onRefresh}
@@ -109,35 +116,44 @@ function CalmDayPageBody({
           style={[styles.page, { minHeight: minHeight + pull, marginBottom: -pull }]}
           testID="calm-day"
         >
-          <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
-            {formatHomeDateLine(date)}
-          </Text>
-          <FitLines
-            accessibilityRole="header"
-            allowFontScaling={false}
-            maxLines={2}
-            style={[styles.headline, { color: sky.ink.primary }]}
+          {/* Where the page opens up: the picture centers what goes on in it under here. */}
+          <View
+            ref={wordsRef}
+            onLayout={() =>
+              wordsRef.current?.measureInWindow((_x, y, _width, wordsHeight) =>
+                marks.open.set(Number.isFinite(y + wordsHeight) ? y + wordsHeight : null),
+              )
+            }
           >
-            {addressHeadline(dealt.headline, firstName)}
-          </FitLines>
-          {dealt.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
-          ) : null}
-          <View style={styles.foot}>
-            {foot(sky.ink.primary)}
-            {pillNode ? (
-              // The picture ends above the pill, so it never covers what goes on in it.
-              <View
-                ref={pillRef}
-                onLayout={() =>
-                  pillRef.current?.measureInWindow((_x, y) =>
-                    marks.foot.set(Number.isFinite(y) ? y : null),
-                  )
-                }
-              >
-                {pillNode}
-              </View>
+            <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
+              {formatHomeDateLine(date)}
+            </Text>
+            <FitLines
+              accessibilityRole="header"
+              allowFontScaling={false}
+              maxLines={2}
+              style={[styles.headline, { color: sky.ink.primary }]}
+            >
+              {addressHeadline(dealt.headline, firstName)}
+            </FitLines>
+            {dealt.line ? (
+              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
             ) : null}
+          </View>
+          <View style={styles.foot}>
+            {/* The picture ends above what sits at the foot, so nothing there covers it. */}
+            <View
+              ref={footRef}
+              style={styles.footItems}
+              onLayout={() =>
+                footRef.current?.measureInWindow((_x, y) =>
+                  marks.foot.set(Number.isFinite(y) ? y : null),
+                )
+              }
+            >
+              {foot(sky.ink.primary)}
+              {pillNode}
+            </View>
           </View>
         </View>
       </Screen>
@@ -166,7 +182,9 @@ const styles = StyleSheet.create({
   foot: {
     flexGrow: 1,
     justifyContent: "flex-end",
-    gap: mobileSpace.lg,
     paddingTop: mobileSpace["5xl"],
+  },
+  footItems: {
+    gap: mobileSpace.lg,
   },
 });
