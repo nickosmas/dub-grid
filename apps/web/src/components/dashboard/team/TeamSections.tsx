@@ -2,12 +2,13 @@
 
 import { useCallback, useMemo } from "react";
 import { CalendarCheck } from "lucide-react";
-import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import {
   DEFAULT_ORGANIZATION_LABELS,
   shiftDisplayNamesById,
   singularLabelNoun,
 } from "@dubgrid/domain";
+import type { ShiftRecordLookups } from "@/lib/shift-records";
 import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
 import type { ShiftRequest } from "@/types";
 import type { DashboardContentProps } from "../DashboardContentProps";
@@ -16,6 +17,7 @@ import CoverageByAreaCard from "./CoverageByAreaCard";
 import ShortShiftsCard, { UPCOMING_SHORT_TITLE } from "./ShortShiftsCard";
 import TeamHoursCard from "./TeamHoursCard";
 import TeamNeedsYouCard from "./TeamNeedsYouCard";
+import { type DayDetail, buildDayDetails } from "./teamDayModel";
 import { FootLink } from "./TeamParts";
 import {
   formatLastPublished,
@@ -76,6 +78,32 @@ export default function TeamSections({
     [props.currentHours, dateKeys],
   );
 
+  const weekStarts = useMemo(() => periodWeekStarts(dateKeys), [dateKeys]);
+  const lookups = useMemo<ShiftRecordLookups>(
+    () => ({
+      assignmentById: props.assignmentById,
+      shiftById: new Map(props.shiftCategories.map((shift) => [shift.id, shift])),
+      jobById: new Map(props.jobs.map((job) => [job.id, job])),
+      focusAreaById: new Map(focusAreas.map((area) => [area.id, area])),
+      absenceById: props.absenceTypeById,
+    }),
+    [props.assignmentById, props.shiftCategories, props.jobs, props.absenceTypeById, focusAreas],
+  );
+  const detailsOf = useMemo(() => {
+    const weekDates = weekStarts.flatMap((start) =>
+      Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(start, offset)),
+    );
+    const cache = new Map<string, ReadonlyMap<string, DayDetail>>();
+    return (empId: string) => {
+      let details = cache.get(empId);
+      if (!details) {
+        details = buildDayDetails(empId, props.allShifts, weekDates, lookups, timeZone);
+        cache.set(empId, details);
+      }
+      return details;
+    };
+  }, [weekStarts, props.allShifts, lookups, timeZone]);
+
   if (part === "needs-you") {
     return (
       <TeamNeedsYouCard
@@ -121,8 +149,9 @@ export default function TeamSections({
       <TeamHoursCard
         title={teamSectionTitle("Hours", periodName)}
         rows={hours}
-        weekStarts={periodWeekStarts(dateKeys)}
+        weekStarts={weekStarts}
         nameOf={(empId) => nameById.get(empId) ?? "Someone"}
+        detailsOf={detailsOf}
       />
       {published ? (
         <div

@@ -158,6 +158,7 @@ describe("team cards on the Home", () => {
         title="Hours these 2 weeks"
         weekStarts={["2026-05-10", "2026-05-17"]}
         nameOf={(empId) => (empId === "emp-1" ? "Alex Rivera" : `Person ${empId}`)}
+        detailsOf={() => new Map()}
         rows={hoursByWeek(
           [
             hoursEntry("emp-1", alexDays),
@@ -169,17 +170,18 @@ describe("team cards on the Home", () => {
         )}
       />,
     );
-    expect(screen.getByText("Alex Rivera")).toBeInTheDocument();
+    expect(screen.getAllByText("Alex Rivera")).toHaveLength(2);
+    expect(screen.getByText("· 48h over 6 days, May 10 - 16")).toBeInTheDocument();
     expect(screen.getByText("48h")).toBeInTheDocument();
     expect(screen.getByText(/1 person went past 40 hours or 5 days in a week/)).toBeInTheDocument();
     expect(
-      screen.getByRole("img", {
-        name: "May 10 - 16 · 48 hours, 6 days, Sun 8h, Mon 8h, Tue 8h, Wed 8h, Thu 8h, Fri 8h · 6th day",
+      screen.getByRole("group", {
+        name: "May 10 - 16 · 48 hours, 6 days",
       }),
     ).toHaveTextContent("88888848h · 6d");
-    expect(
-      screen.getByRole("img", { name: "May 17 - 23 · 26 hours, 3 days, Sun 10h, Mon 8h, Tue 8h" }),
-    ).toHaveTextContent("26h");
+    expect(screen.getByRole("group", { name: "May 17 - 23 · 26 hours, 3 days" })).toHaveTextContent(
+      "26h",
+    );
     expect(screen.getByRole("cell", { name: "74h" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /See everyone/ }));
