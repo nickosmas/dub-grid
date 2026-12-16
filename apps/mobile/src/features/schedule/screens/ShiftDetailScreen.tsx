@@ -1639,8 +1639,16 @@ export default function ShiftDetailScreen({
               {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
                 // Where and when sit together, spaced as on Home's shift card.
                 <View style={styles.detailWhereWhen}>
+                  {focusAreaName ? (
+                    <DetailInfoRow
+                      iconName="location-outline"
+                      label={focusAreaFieldLabel}
+                      tone="green"
+                      value={focusAreaName}
+                    />
+                  ) : null}
                   {heroTimeRange ? (
-                    // Home's shift card's own row: the time with its length,
+                    // Home's shift card's own row: the time with its countdown,
                     // and the progress bar while it runs.
                     <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
                       <HeroTimeAndProgress
@@ -1653,14 +1661,6 @@ export default function ShiftDetailScreen({
                   ) : null}
                   {detailCallOff ? (
                     <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
-                  ) : null}
-                  {focusAreaName ? (
-                    <DetailInfoRow
-                      iconName="location-outline"
-                      label={focusAreaFieldLabel}
-                      tone="green"
-                      value={focusAreaName}
-                    />
                   ) : null}
                 </View>
               ) : null}

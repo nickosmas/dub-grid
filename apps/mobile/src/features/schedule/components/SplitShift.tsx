@@ -168,6 +168,20 @@ export function SplitShiftSegmentList({
                   </View>
                   {focusAreaName || timeRange || timingLabel || countdown ? (
                     <View style={styles.segmentHeroContextGroup}>
+                      {focusAreaName ? (
+                        <View style={styles.segmentHeroFocusRow}>
+                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.segmentHeroCaptionText,
+                              inverse && styles.segmentHeroCaptionTextInverse,
+                            ]}
+                          >
+                            {focusAreaName}
+                          </Text>
+                        </View>
+                      ) : null}
                       {timeRange || timingLabel || countdown ? (
                         <View style={styles.segmentHeroTimingRow}>
                           {timeRange ? (
@@ -204,20 +218,6 @@ export function SplitShiftSegmentList({
                           ) : null}
                         </View>
                       ) : null}
-                      {focusAreaName ? (
-                        <View style={styles.segmentHeroFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              styles.segmentHeroCaptionText,
-                              inverse && styles.segmentHeroCaptionTextInverse,
-                            ]}
-                          >
-                            {focusAreaName}
-                          </Text>
-                        </View>
-                      ) : null}
                     </View>
                   ) : null}
                 </View>
@@ -243,6 +243,20 @@ export function SplitShiftSegmentList({
                   </View>
                   {focusAreaName || timeRange || timingLabel || countdown ? (
                     <View style={styles.segmentContextGroup}>
+                      {focusAreaName ? (
+                        <View style={styles.segmentFocusRow}>
+                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <Text
+                            style={[
+                              styles.segmentMeta,
+                              isDetail && styles.segmentAreaDetail,
+                              inverse && styles.segmentMetaInverse,
+                            ]}
+                          >
+                            {focusAreaName}
+                          </Text>
+                        </View>
+                      ) : null}
                       {timeRange || timingLabel || countdown ? (
                         <View style={styles.segmentTimingRow}>
                           {timeRange ? (
@@ -276,20 +290,6 @@ export function SplitShiftSegmentList({
                               {timingLabel}
                             </Text>
                           ) : null}
-                        </View>
-                      ) : null}
-                      {focusAreaName ? (
-                        <View style={styles.segmentFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text
-                            style={[
-                              styles.segmentMeta,
-                              isDetail && styles.segmentAreaDetail,
-                              inverse && styles.segmentMetaInverse,
-                            ]}
-                          >
-                            {focusAreaName}
-                          </Text>
                         </View>
                       ) : null}
                     </View>
