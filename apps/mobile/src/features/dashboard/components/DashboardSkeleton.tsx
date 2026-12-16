@@ -213,7 +213,7 @@ export function DashboardListSkeleton({
 
   return (
     <SkeletonGroup style={styles.expandedPage}>
-      <SkeletonLine style={styles.expandedCaption} variant="meta" width={72} />
+      <SkeletonLine variant="body" width={96} />
       <View style={styles.expandedSurface}>
         {skeletonRows(rowCount, (index) => (
           <View key={`expanded-row-${index}`}>
@@ -325,11 +325,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // `DashboardListSection`'s group, caption and surface.
     expandedPage: {
-      gap: mobileSpace.sm,
-      paddingTop: mobileSpace.md,
-    },
-    expandedCaption: {
-      marginHorizontal: mobileSpace.lg,
+      gap: mobileSpace.lg,
     },
     expandedSurface: {
       backgroundColor: mobileColors.surface,
