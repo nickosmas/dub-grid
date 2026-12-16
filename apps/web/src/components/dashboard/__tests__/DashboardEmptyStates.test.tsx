@@ -173,14 +173,19 @@ describe("team cards on the Home", () => {
     expect(screen.getByText("48h")).toBeInTheDocument();
     expect(screen.getByText(/1 person went past 40 hours or 5 days in a week/)).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: "Fri, May 15 · 8 hours, 6th day this week" }),
-    ).toBeDefined();
-    expect(screen.getByRole("img", { name: "Sun, May 17 · 10 hours" })).toHaveTextContent("10h");
+      screen.getByRole("img", {
+        name: "May 10 - 16 · 48 hours, 6 days, Sun 8h, Mon 8h, Tue 8h, Wed 8h, Thu 8h, Fri 8h · 6th day",
+      }),
+    ).toHaveTextContent("6 days");
+    expect(
+      screen.getByRole("img", { name: "May 17 - 23 · 26 hours, 3 days, Sun 10h, Mon 8h, Tue 8h" }),
+    ).toHaveTextContent("26h");
+    expect(screen.getByRole("cell", { name: "74h" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /See everyone/ }));
     const panel = screen.getByRole("dialog", { name: "Hours these 2 weeks" });
     expect(panel).toHaveClass("dg-panel");
     expect(within(panel).getByText("74h")).toBeInTheDocument();
-    expect(within(panel).getAllByText("Week of May 10")).toHaveLength(6);
+    expect(within(panel).getAllByText("May 10 - 16")).toHaveLength(6);
   });
 });
