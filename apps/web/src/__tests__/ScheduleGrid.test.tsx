@@ -233,6 +233,7 @@ interface RenderGridOptions {
   todayKey?: string;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  changesScrollKey?: string;
   focusAreas?: FocusArea[];
   departments?: Department[];
   assignments?: AssignmentDefinition[];
@@ -384,7 +385,7 @@ function expectNoteDotsInFlow(cell: HTMLElement) {
   }
 }
 
-function renderGrid(options: RenderGridOptions = {}) {
+function gridElement(options: RenderGridOptions = {}) {
   const resolvedAssignmentDefinitions = options.assignments ?? assignments;
   const model = buildScheduleGridModel({
     filteredEmployees: options.filteredEmployees ?? employees,
@@ -412,6 +413,7 @@ function renderGrid(options: RenderGridOptions = {}) {
     activeFocusArea: options.activeFocusArea ?? null,
     highlightEmpIds: options.highlightEmpIds,
     highlightScrollKey: options.highlightScrollKey,
+    changesScrollKey: options.changesScrollKey,
     isCellInteractive: options.isCellInteractive ?? true,
     canDragShifts: options.canDragShifts,
     shiftDisplayMode: options.shiftDisplayMode ?? "code",
@@ -475,9 +477,15 @@ function renderGrid(options: RenderGridOptions = {}) {
     onAddOpenShift: options.onAddOpenShift,
   };
 
-  return render(
-    <ScheduleGrid model={model} interactionState={interactionState} handlers={handlers} />,
-  );
+  return <ScheduleGrid model={model} interactionState={interactionState} handlers={handlers} />;
+}
+
+function renderGrid(options: RenderGridOptions = {}) {
+  const view = render(gridElement(options));
+  return {
+    ...view,
+    rerenderGrid: (next: RenderGridOptions) => view.rerender(gridElement(next)),
+  };
 }
 
 describe("ScheduleGrid", () => {
@@ -1098,6 +1106,72 @@ describe("ScheduleGrid", () => {
       .getAllByRole("gridcell")[0]!
       .querySelector<HTMLElement>('[data-shift-pill="single"]');
     expect(pill?.style.boxShadow).toBe("none");
+  });
+
+  describe("scrolling to highlighted changes", () => {
+    const changedOn = (marked: string) => (empId: string, date: Date) =>
+      empId === "emp-1" && formatDateKey(date) === marked
+        ? {
+            empId,
+            date: marked,
+            kind: "new" as const,
+            isNewAddition: true,
+            from: [],
+            to: [1],
+            publishedAt: `${marked}T08:00:00.000Z`,
+            publishedBy: "user-1",
+          }
+        : null;
+
+    it("brings the first changed cell into view", async () => {
+      const marked = formatDateKey(week1[0]);
+      renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey: changedOn(marked),
+      });
+      const markedCells = document.querySelectorAll<HTMLElement>('[data-change-mark="true"]');
+      expect(markedCells).toHaveLength(1);
+      expect(markedCells[0]!.dataset.dateKey).toBe(marked);
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+      expect(markedCells[0]!.style.scrollMarginLeft).toBe("var(--dg-grid-name-col-current, 0px)");
+    });
+
+    it("scrolls again when the highlight is turned off and on", async () => {
+      const publishDiffForKey = changedOn(formatDateKey(week1[0]));
+      const view = renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey,
+      });
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+      view.rerenderGrid({ showPublishDiffOverlay: false, publishDiffForKey });
+      view.rerenderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        publishDiffForKey,
+      });
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(2));
+    });
+
+    it("rings a first publication's cells as changes to scroll to", async () => {
+      renderGrid({
+        showPublishDiffOverlay: true,
+        changesScrollKey: "publish-1",
+        firstPublishedForKey: (empId) => empId === "emp-1",
+      });
+      expect(document.querySelectorAll('[data-change-mark="true"]').length).toBeGreaterThan(0);
+      await waitFor(() => expect(scrollIntoViewMock).toHaveBeenCalledTimes(1));
+    });
+
+    it("marks and scrolls to nothing with the overlay off", async () => {
+      renderGrid({
+        showPublishDiffOverlay: false,
+        publishDiffForKey: changedOn(formatDateKey(week1[2])),
+      });
+      expect(document.querySelectorAll('[data-change-mark="true"]')).toHaveLength(0);
+      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+    });
   });
 
   describe("a day's first publication", () => {
