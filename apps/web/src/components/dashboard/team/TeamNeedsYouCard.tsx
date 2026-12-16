@@ -9,7 +9,15 @@ import {
 } from "@/components/shift-requests/approval-draft-warning";
 import { Button } from "@/components/Button";
 import type { ShiftRequest, ShiftRequestType } from "@/types";
-import { FootLink, IconTile, RowList, TeamCard, TileRow, type TileTone } from "./TeamParts";
+import {
+  FootLink,
+  IconTile,
+  MoreFoot,
+  RowList,
+  TeamCard,
+  TileRow,
+  type TileTone,
+} from "./TeamParts";
 import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
 
 const SHOWN = 5;
@@ -173,9 +181,10 @@ export default function TeamNeedsYouCard({
         ) : null}
       </RowList>
       {requests.length > SHOWN ? (
-        <div style={{ padding: "8px 0 6px" }}>
-          <FootLink href="/schedule?requests=approval">{`See all ${requests.length} requests`}</FootLink>
-        </div>
+        <MoreFoot
+          label={`${shown.length} of ${requests.length} requests`}
+          href="/schedule?requests=approval"
+        />
       ) : null}
     </TeamCard>
   );

@@ -11,7 +11,7 @@ import type { DayHours, PersonHours, WeekHours } from "./teamModel";
 import { describeWeekHours, formatShortHours, formatWeekRange } from "./teamModel";
 import { DaySquareLink, NeedsALook } from "./HoursDayCard";
 import { type DayDetail, findHoursIssues } from "./teamDayModel";
-import { CardFoot, FootLink, TeamCard } from "./TeamParts";
+import { CardFoot, MoreFoot, TeamCard } from "./TeamParts";
 import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
@@ -379,7 +379,7 @@ function HoursList({
  * day a limit breaks, then the week's hours and days and the period's total.
  * Over it, Needs a look names each broken limit and short turnaround; a day's
  * square shows the day on hover and opens it on the Schedule (owner,
- * 2026-12-15). See everyone opens the whole team.
+ * 2026-12-15). See all opens the whole team.
  */
 export default function TeamHoursCard({
   title,
@@ -407,7 +407,7 @@ export default function TeamHoursCard({
   return (
     <TeamCard
       title={title}
-      count={rows.length > SHOWN ? `${SHOWN} busiest` : null}
+      count={null}
       testId="team-hours"
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
@@ -423,12 +423,21 @@ export default function TeamHoursCard({
         </div>
       </div>
       <ShadeKey />
-      <CardFoot>
-        <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>{note}</span>
-        {rows.length > SHOWN ? (
-          <FootLink onClick={() => setAllOpen(true)}>See everyone</FootLink>
-        ) : null}
-      </CardFoot>
+      {rows.length > SHOWN ? (
+        <>
+          <p style={{ color: "var(--dg-color-text-subtle)", fontSize: 12, margin: "10px 0 8px" }}>
+            {note}
+          </p>
+          <MoreFoot
+            label={`Busiest ${SHOWN} of ${rows.length} people`}
+            onClick={() => setAllOpen(true)}
+          />
+        </>
+      ) : (
+        <CardFoot>
+          <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>{note}</span>
+        </CardFoot>
+      )}
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
           <NeedsALook findings={findings} nameOf={nameOf} />

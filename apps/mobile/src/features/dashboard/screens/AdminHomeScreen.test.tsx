@@ -723,7 +723,7 @@ describe("AdminHomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     const range = useAdminDashboard.mock.calls.at(-1)?.[1] as { startDate: string };
     // The card names the week on screen, and only that week.
-    fireEvent.click(screen.getByRole("button", { name: "See all: Upcoming short shifts" }));
+    fireEvent.click(screen.getByRole("button", { name: "See all, 3 of 4 short shifts" }));
 
     expect(routerPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/home/open-shifts",

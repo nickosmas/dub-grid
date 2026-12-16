@@ -73,6 +73,11 @@ export function NeedsYouCard({
       count={String(items.length)}
       title="Needs you"
       onOpen={hasMoreDashboardRows(requests.length) ? onSeeAll : undefined}
+      more={
+        hasMoreDashboardRows(requests.length) && onSeeAll
+          ? { label: `${shownRequests.length} of ${requests.length} requests`, onPress: onSeeAll }
+          : undefined
+      }
     >
       <DashboardRowList
         items={shown}
@@ -110,6 +115,14 @@ export function ShortWeekCard({
       count={`${needed} staff`}
       title={UPCOMING_SHORT_TITLE}
       onOpen={hasMoreDashboardRows(sorted.length) ? onOpenShifts : undefined}
+      more={
+        hasMoreDashboardRows(sorted.length)
+          ? {
+              label: `${DASHBOARD_CARD_PREVIEW_LIMIT} of ${sorted.length} short shifts`,
+              onPress: onOpenShifts,
+            }
+          : undefined
+      }
     >
       <DashboardRowList
         items={sorted}
@@ -171,10 +184,16 @@ export function TeamHoursCard({
   const rows = busiestThisWeek(teamHours);
   if (rows.length === 0) return null;
   const note = describeHoursNote(rows);
+  const working = teamHours.filter((entry) => entry.totalHours > 0).length;
   return (
     <DashboardCard
       title={titleForWeek("Hours", weekTitle)}
-      onOpen={teamHours.length > rows.length ? onSeeAll : undefined}
+      onOpen={working > rows.length ? onSeeAll : undefined}
+      more={
+        working > rows.length && onSeeAll
+          ? { label: `Busiest ${rows.length} of ${working} people`, onPress: onSeeAll }
+          : undefined
+      }
     >
       <TeamHoursList rows={rows} weekStart={weekStart} todayDate={todayDate} />
       {note ? (

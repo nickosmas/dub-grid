@@ -16,11 +16,12 @@ let NeedsRequestRow: (typeof import("./TeamRows"))["NeedsRequestRow"];
 let ShortShiftRow: (typeof import("./TeamRows"))["ShortShiftRow"];
 let CoverageAreaCard: (typeof import("./CoverageAreaCard"))["CoverageAreaCard"];
 let TeamHoursList: (typeof import("./TeamCards"))["TeamHoursList"];
+let TeamHoursCard: (typeof import("./TeamCards"))["TeamHoursCard"];
 
 beforeAll(async () => {
   ({ NeedsRequestRow, ShortShiftRow } = await import("./TeamRows"));
   ({ CoverageAreaCard } = await import("./CoverageAreaCard"));
-  ({ TeamHoursList } = await import("./TeamCards"));
+  ({ TeamHoursList, TeamHoursCard } = await import("./TeamCards"));
 });
 
 beforeEach(() => {
@@ -173,5 +174,51 @@ describe("Team row drill-ins", () => {
     );
 
     expect(routerPush).toHaveBeenCalledWith({ pathname: "/person/[id]", params: { id: "emp-9" } });
+  });
+});
+
+// A card holding rows back says how many it shows out of how many, so nobody
+// takes the preview for the whole list (owner, 2026-12-16).
+describe("Team card foot", () => {
+  const person = (i: number, totalHours: number) => ({
+    employeeId: `emp-${i}`,
+    employeeName: `Person ${i}`,
+    totalHours,
+    daysWorked: totalHours > 0 ? 5 : 0,
+    dailyHours: totalHours > 0 ? [0, 8, 8, 8, 8, 8, 0] : [0, 0, 0, 0, 0, 0, 0],
+    dailyWorked: [],
+  });
+
+  it("counts the busiest people out of everyone working, and opens the rest", () => {
+    const onSeeAll = vi.fn();
+    render(
+      <TeamHoursCard
+        teamHours={[1, 2, 3, 4, 5, 6, 7].map((i) => person(i, 40)).concat([person(8, 0)])}
+        weekTitle="Next week"
+        weekStart="2026-12-20"
+        todayDate="2026-12-16"
+        onSeeAll={onSeeAll}
+      />,
+    );
+
+    expect(screen.getByText("Busiest 5 of 7 people")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See all, Busiest 5 of 7 people" }));
+    // The title and its chevron still open it too.
+    fireEvent.click(screen.getByRole("button", { name: "See all: Hours next week" }));
+    expect(onSeeAll).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no foot when the card already holds everyone", () => {
+    render(
+      <TeamHoursCard
+        teamHours={[1, 2, 3].map((i) => person(i, 40))}
+        weekTitle="Next week"
+        weekStart="2026-12-20"
+        todayDate="2026-12-16"
+        onSeeAll={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("See all")).not.toBeInTheDocument();
   });
 });

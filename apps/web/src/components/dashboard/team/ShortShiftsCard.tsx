@@ -6,7 +6,7 @@ import type { PublishedWindowState } from "@/lib/schedule-logic";
 import { formatDateKey } from "@/lib/utils";
 import { TEAM_SHORT_ID } from "./teamIds";
 import TeamPanel from "./TeamPanel";
-import { CardFoot, DayTile, FootLink, RowList, TeamCard, TileRow } from "./TeamParts";
+import { DayTile, MoreFoot, RowList, TeamCard, TileRow } from "./TeamParts";
 import { describeShortShiftCounts, relativeDayWord, shortShiftsByDay } from "./teamModel";
 
 /** Only shifts that haven't started are listed, so the title says so rather than naming the period. */
@@ -119,9 +119,10 @@ export default function ShortShiftsCard({
     >
       <ShortRows shifts={shifts.slice(0, SHOWN)} todayKey={todayKey} />
       {shifts.length > SHOWN ? (
-        <CardFoot>
-          <FootLink onClick={() => setAllOpen(true)}>{`See all ${shifts.length}`}</FootLink>
-        </CardFoot>
+        <MoreFoot
+          label={`${SHOWN} of ${shifts.length} short shifts`}
+          onClick={() => setAllOpen(true)}
+        />
       ) : null}
       {allOpen ? (
         <TeamPanel
