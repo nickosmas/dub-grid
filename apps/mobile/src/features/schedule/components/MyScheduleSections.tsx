@@ -612,7 +612,7 @@ function MeHeroShiftmates({
         <Ionicons
           color={surface ? mobileColors.textSecondary : mobileOnAccent.tertiary}
           name="people-outline"
-          size={22}
+          size={HERO_ROW_ICON_SIZE}
         />
         <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.secondary]}>
           Working with
@@ -1246,12 +1246,7 @@ export function UpcomingShiftsSection({
                                 inSplit && styles.upcomingShiftCopySplit,
                               ]}
                             >
-                              {/* Title and time stack rather than sitting in two
-                              columns. Side by side, the time never gave width
-                              back, so at a raised OS text size the name was
-                              squeezed into a column narrow enough to break
-                              mid-word ("Visitin / g Nursin / g"). */}
-                              {shouldShowShiftName || timeRange ? (
+                              {shouldShowShiftName || timeRange || focusAreaName ? (
                                 <View style={styles.upcomingShiftHeading}>
                                   {shouldShowShiftName ? (
                                     <View style={styles.upcomingShiftTitleMeta}>
@@ -1272,6 +1267,22 @@ export function UpcomingShiftsSection({
                                       ) : null}
                                     </View>
                                   ) : null}
+                                  {timeRange ? (
+                                    <Text
+                                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                      style={styles.upcomingShiftTimeText}
+                                    >
+                                      {timeRange}
+                                    </Text>
+                                  ) : null}
+                                  {focusAreaName ? (
+                                    <Text
+                                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                      style={styles.upcomingShiftFocusArea}
+                                    >
+                                      {focusAreaName}
+                                    </Text>
+                                  ) : null}
                                 </View>
                               ) : null}
                               <MeTypePill
@@ -1279,24 +1290,6 @@ export function UpcomingShiftsSection({
                                 compact
                                 isMentored={item.segment.isMentored === true}
                               />
-                              {focusAreaName ? (
-                                <Text
-                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                  style={styles.upcomingShiftArea}
-                                >
-                                  {focusAreaName}
-                                </Text>
-                              ) : null}
-                              {timeRange ? (
-                                <View style={styles.upcomingShiftTime}>
-                                  <Text
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={styles.upcomingShiftTimeText}
-                                  >
-                                    {timeRange}
-                                  </Text>
-                                </View>
-                              ) : null}
                               <ScheduleNoteLabels
                                 notes={getSegmentScheduleNotes(item.entry, item.segment)}
                               />

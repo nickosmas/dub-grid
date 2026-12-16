@@ -379,7 +379,7 @@ function HoursList({
  * day a limit breaks, then the week's hours and days and the period's total.
  * Over it, Needs a look names each broken limit and short turnaround; a day's
  * square shows the day on hover and opens it on the Schedule (owner,
- * 2026-12-15). See everyone opens the whole team.
+ * 2026-12-15). See all opens the whole team.
  */
 export default function TeamHoursCard({
   title,
@@ -407,7 +407,7 @@ export default function TeamHoursCard({
   return (
     <TeamCard
       title={title}
-      count={rows.length > SHOWN ? `${SHOWN} busiest` : null}
+      count={rows.length > SHOWN ? `${SHOWN} of ${rows.length}` : null}
       testId="team-hours"
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
@@ -425,9 +425,7 @@ export default function TeamHoursCard({
       <ShadeKey />
       <CardFoot>
         <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>{note}</span>
-        {rows.length > SHOWN ? (
-          <FootLink onClick={() => setAllOpen(true)}>See everyone</FootLink>
-        ) : null}
+        {rows.length > SHOWN ? <FootLink onClick={() => setAllOpen(true)}>See all</FootLink> : null}
       </CardFoot>
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>

@@ -107,7 +107,8 @@ export default function ShortShiftsCard({
   // Nothing ahead is short: an empty card would only say so.
   if (shifts.length === 0) return null;
   const total = shifts.reduce((sum, shift) => sum + shift.needed, 0);
-  const countLabel = `${total} staff`;
+  // A card showing part of its list counts what it shows out of how many (owner, 2026-12-16).
+  const countLabel = shifts.length > SHOWN ? `${SHOWN} of ${shifts.length}` : `${total} staff`;
 
   return (
     <TeamCard
@@ -120,7 +121,7 @@ export default function ShortShiftsCard({
       <ShortRows shifts={shifts.slice(0, SHOWN)} todayKey={todayKey} />
       {shifts.length > SHOWN ? (
         <CardFoot>
-          <FootLink onClick={() => setAllOpen(true)}>{`See all ${shifts.length}`}</FootLink>
+          <FootLink onClick={() => setAllOpen(true)}>See all</FootLink>
         </CardFoot>
       ) : null}
       {allOpen ? (

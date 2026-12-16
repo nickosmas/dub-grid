@@ -87,6 +87,17 @@
   dark, outlines are as strong in dark as in light, and captions and
   placeholders clear AA. `apps/mobile/src/shared/theme/contrast.test.ts` holds
   the tokens to it; a new fill or ground joins that test.
+- Nothing touches a card's edge (owner, 2026-12-16). Every card, table and
+  list surface keeps clear space between its edge and whatever sits first
+  and last inside it, on web and mobile: on mobile at least `mobileSpace.md`
+  (12) and the card's own `mobileSpace.lg` (16) where the surface pads
+  itself, on web at least 12px. A list surface may leave its own top and
+  bottom unpadded only when every child is a row that pads itself (a
+  `PressableRow`, a list row with `mobileListRow.paddingVertical`); a
+  heading, column labels, a key, a note or a footer at either end brings
+  the padding with it. Between a page's title, its caption and the card
+  under it, the caption sits close under the title as its subtitle and the
+  card a clear step below (`mobileSpace.lg`).
 - Neutral grays use one consistent family: light mode is hue-neutral and dark
   mode uses zinc. Brand and status colors retain their semantic hue. New
   interface grays must use the existing semantic tokens instead of introducing
