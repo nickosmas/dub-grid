@@ -68,36 +68,19 @@ export function calmInkHeight(sky: CalmSky): number {
   return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
 }
 
-/**
- * Team's `WashInkProvider` height and turn: in the light theme its section
- * titles turn dark where its cards meet the page's own ground.
- */
-export function calmTeamInk(
-  sky: CalmSky,
-  teamTop: number | null,
-): { height: number; turn?: number } {
-  if (!sky.ink.isLight) return { height: 0 };
-  return teamTop != null && sky.dark == null
-    ? { height: teamTop, turn: 1 }
-    : { height: Number.MAX_SAFE_INTEGER };
-}
-
 /** The calm Home's picture, still behind the page as it scrolls, and just its sky behind a week's cards. */
 export function CalmHomeGround({
   sky,
   isPlain = false,
-  isTeam = false,
   accent = null,
 }: {
   sky: CalmSky;
-  /** Team's cards sit on the page's own ground under the switch. */
-  isTeam?: boolean;
   /** Team's week, or the opened week, runs down the page, so only the sky stays. */
   isPlain?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayId | null;
 }) {
-  return <CalmBackdrop accent={accent} centered isPlain={isPlain} isTeam={isTeam} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isPlain={isPlain} sky={sky} />;
 }
 
 /**
@@ -140,13 +123,11 @@ export function CalmHomePage<Value extends string>({
         : null;
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
-  const switchFoot = useRef<View>(null);
   const marks = useCalmMarks();
   useEffect(
     () => () => {
       marks.foot.set(null);
       marks.open.set(null);
-      marks.team.set(null);
     },
     [marks],
   );
@@ -155,20 +136,15 @@ export function CalmHomePage<Value extends string>({
     return (
       <View style={[styles.front, { minHeight }]}>
         <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-        <View
-          ref={switchFoot}
-          collapsable={false}
-          onLayout={() =>
-            switchFoot.current?.measureInWindow((_x, y) => marks.team.set(y + mobileSpace["2xl"]))
-          }
-        />
         <Animated.View
           key="team"
           entering={riseIn(d(mobileMotion.duration.base))}
           style={styles.open}
         >
           <WeekRows isLoading={chrome.week.loading ?? false}>
-            <View style={styles.cards}>{team}</View>
+            <CardsOverSky sky={sky}>
+              <View style={styles.cards}>{team}</View>
+            </CardsOverSky>
           </WeekRows>
         </Animated.View>
       </View>

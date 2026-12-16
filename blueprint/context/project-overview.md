@@ -646,7 +646,8 @@ one it names.
   deepens so a day still reads as day: deep blue overhead, sun and land lit
   (owner, 2026-12-11); under the open week it darkens but never to black. A
   manager's Team keeps the same sentence, sky and switch on a day off, the
-  team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
+  team's week under the switch (owner, 2026-12-11), its cards over that same
+  sky as the opened week's are, never on the page's gray (owner, 2026-12-15). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
