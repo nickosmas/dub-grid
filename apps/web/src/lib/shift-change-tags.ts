@@ -385,6 +385,16 @@ export function resolveShiftChangeTags(input: ResolveShiftChangeTagsInput): Shif
  * was published. A day that has passed since keeps the New its publish gave
  * it, so Highlight changes shows everything the publish it counts did.
  */
+/** Whether a cell's tags hold a published change, the kind Highlight changes marks. */
+export function cellMarksPublishChange(tags: ShiftChangeTags | null): boolean {
+  if (!tags) return false;
+  return (
+    tags.pills.some((pill) => pill.tag?.source === "publish") ||
+    tags.removed.some((ghost) => ghost.tag.source === "publish") ||
+    tags.cellRemoved?.source === "publish"
+  );
+}
+
 export function publishedNewIsStale(args: {
   date: string;
   isPastDay: boolean;

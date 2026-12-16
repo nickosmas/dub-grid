@@ -9556,6 +9556,11 @@ function SchedulerContent({
       highlightPublishHistory[0].publishedAt,
     );
   }, [highlightPublishHistory, showPublishDiff]);
+  // Turning on Highlight changes, picking a publish or moving to another
+  // period brings its first change into view (owner, 2026-12-15).
+  const highlightChangesScrollKey = showPublishDiff
+    ? `${highlightPublishHistory.map((entry) => entry.id).join(",")}@${formatDateKey(weekStart)}/${spanWeeks}`
+    : undefined;
   const draftDays = useMemo(() => draftDateKeys(shifts, notes), [notes, shifts]);
   const gridPublishStates = useMemo(() => {
     const dates = spanWeeks === "month" ? [] : spanWeeks === 2 ? [...week1, ...week2] : week1;
@@ -9628,6 +9633,7 @@ function SchedulerContent({
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
         highlightScrollKey: normalizedStaffSearch || undefined,
+        changesScrollKey: highlightChangesScrollKey,
         isCellInteractive: canEditShifts || canEditNotes || !!currentEmpId,
         canDragShifts: canEditShifts,
         shiftDisplayMode: org?.shiftDisplayMode ?? "code",
@@ -9692,6 +9698,7 @@ function SchedulerContent({
       activeFocusArea,
       searchMatchedEmployeeIds,
       normalizedStaffSearch,
+      highlightChangesScrollKey,
       canEditShifts,
       canEditNotes,
       currentEmpId,

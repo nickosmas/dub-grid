@@ -208,6 +208,9 @@ one it names.
   a period's first publication rings each of its shifts and absences green,
   the day off included, with no chip, and the banner counts them as new, so
   Show on grid never lands on a bare grid (absences too, owner, 2026-12-15).
+  Turning it on, Show on grid, and moving to another period with it on
+  scroll the grid to the first marked cell when it's out of view (owner,
+  2026-12-15).
   A ringed absence keeps its own pill rather than joining a run's bar. Its
   schedule notes stay unmarked. The
   banner dates the publish where the organization is ("Published Dec 13,

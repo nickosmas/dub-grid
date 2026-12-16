@@ -236,6 +236,7 @@ import {
   type ShiftDiffTimeRange,
 } from "@/lib/shift-diff-badges";
 import {
+  cellMarksPublishChange,
   publishedNewIsStale,
   resolveShiftChangeTags,
   shiftTagDetail as tagDetail,
@@ -283,6 +284,8 @@ interface LegacyScheduleGridProps {
   dayOffAbsenceTypeId?: number | null;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  /** A new value scrolls the first cell Highlight changes marks into view. */
+  changesScrollKey?: string;
   focusAreas: FocusArea[];
   departments: Department[];
   assignments: AssignmentDefinition[];
@@ -652,6 +655,34 @@ const ESTIMATED_ROW_PX = 52;
  * a scroll down soon after the first screen does not find the rest still
  * missing. Returns a cancel.
  */
+const CHANGES_SCROLL_WAIT_MS = 4000;
+
+/**
+ * Scrolls a grid row or cell into view clear of the page header, the toolbar,
+ * its section's sticky label and date row, and the sticky name column. The
+ * margins are set only on the element scrolled to: on every row they took a
+ * section-wide custom property to feed. A target already in full view stays
+ * put when asked, rather than being pulled to the middle.
+ */
+function scrollGridTargetIntoView(
+  target: HTMLElement,
+  { centerOnlyWhenHidden = false }: { centerOnlyWhenHidden?: boolean } = {},
+): void {
+  const stickyGroup = target
+    .closest('[role="grid"]')
+    ?.querySelector<HTMLElement>(".dg-grid-sticky-group");
+  const stickyRect = stickyGroup?.getBoundingClientRect();
+  target.style.scrollMarginTop = `calc(var(--dg-app-shell-header-height, 56px) + var(--dg-schedule-chrome-height, 0px) + ${stickyRect ? stickyRect.height : 80}px)`;
+  target.style.scrollMarginLeft = "var(--dg-grid-name-col-current, 0px)";
+  const rect = target.getBoundingClientRect();
+  const inView = rect.top >= (stickyRect?.bottom ?? 0) && rect.bottom <= window.innerHeight;
+  target.scrollIntoView({
+    block: centerOnlyWhenHidden && inView ? "nearest" : "center",
+    inline: "nearest",
+    behavior: "smooth",
+  });
+}
+
 function whenIdle(callback: () => void): () => void {
   if (typeof window.requestIdleCallback === "function") {
     const handle = window.requestIdleCallback(callback, { timeout: 300 });
@@ -2974,6 +3005,13 @@ const SectionBlock = memo(function SectionBlock({
                             !!changeTagsForCell(emp.id, date, currentAbsenceTypeId)?.pills.some(
                               (pill) => pill.tag?.source === "publish" && pill.tag.word === "New",
                             ));
+                        // Highlight changes scrolls to the first cell it marks.
+                        const marksPublishChange =
+                          !!showPublishDiffOverlay &&
+                          (!!firstPublishedForKey?.(emp.id, date) ||
+                            cellMarksPublishChange(
+                              changeTagsForCell(emp.id, date, currentAbsenceTypeId),
+                            ));
                         const correction = isPastDay ? corrections?.get(cellKey) : undefined;
                         const correctionGutter = correction ? CORRECTION_MARK_GUTTER : null;
                         const correctionChange =
@@ -3079,6 +3117,7 @@ const SectionBlock = memo(function SectionBlock({
                             data-emp-id={emp.id}
                             data-date-key={dateKey}
                             data-section-id={sectionId}
+                            data-change-mark={marksPublishChange ? "true" : undefined}
                             data-interactive={isDayInteractive ? "true" : "false"}
                             data-peer-editing={hasPeerEditor ? "true" : "false"}
                             // A claimer's outline fills the day, so no "+" is drawn over it.
@@ -4460,8 +4499,14 @@ const SectionBlock = memo(function SectionBlock({
                                                       fontWeight: 600,
                                                       position: "relative",
                                                       // The pill above otherwise paints over the
-                                                      // raised chip in the gap between them.
-                                                      zIndex: pillBadge ? 2 : 1,
+                                                      // raised chip in the gap between them, and
+                                                      // the pill below over a ring's bottom edge.
+                                                      zIndex: pillBadge
+                                                        ? 3
+                                                        : publishRingStatus === "new" ||
+                                                            publishRingStatus === "modified"
+                                                          ? 2
+                                                          : 1,
                                                       cursor: "pointer",
                                                       textDecoration:
                                                         draftKind === "deleted"
@@ -4782,7 +4827,11 @@ const SectionBlock = memo(function SectionBlock({
                                                           : "var(--dg-fs-title)",
                                                         fontWeight: 600,
                                                         position: "relative",
-                                                        zIndex: restOfDayPillBadge ? 2 : 1,
+                                                        zIndex: restOfDayPillBadge
+                                                          ? 3
+                                                          : restOfDayRingKind
+                                                            ? 2
+                                                            : 1,
                                                         cursor: "pointer",
                                                         textDecoration:
                                                           draftKind === "deleted"
@@ -5453,6 +5502,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   dayOffAbsenceTypeId = null,
   highlightEmpIds,
   highlightScrollKey,
+  changesScrollKey,
   focusAreas,
   departments,
   assignments,
@@ -5821,6 +5871,32 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
     return whenIdle(() => setGridMount((mount) => nextGridMount(mount, sectionCount)));
   }, [gridMount, containerWidth, sectionCount]);
 
+  // Highlight changes brings its first marked cell into view once the
+  // highlighted days have loaded. A key that marks nothing stops waiting
+  // after a few seconds, so a later edit never scrolls the page on its own.
+  const [scrolledChangesKey, setScrolledChangesKey] = useState<string | undefined>();
+  // Turning the highlight off forgets the scroll, so turning it on scrolls again.
+  if (!changesScrollKey && scrolledChangesKey !== undefined) setScrolledChangesKey(undefined);
+  const changesScrollPending = !!changesScrollKey && scrolledChangesKey !== changesScrollKey;
+  if (changesScrollPending && gridMount !== "all") setGridMount("all");
+  useEffect(() => {
+    if (!changesScrollKey) return;
+    const timer = window.setTimeout(
+      () => setScrolledChangesKey(changesScrollKey),
+      CHANGES_SCROLL_WAIT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [changesScrollKey]);
+  useEffect(() => {
+    if (!changesScrollPending) return;
+    const firstMarkedCell = containerRef.current?.querySelector<HTMLElement>(
+      '[data-change-mark="true"]',
+    );
+    if (!firstMarkedCell) return;
+    setScrolledChangesKey(changesScrollKey);
+    scrollGridTargetIntoView(firstMarkedCell, { centerOnlyWhenHidden: true });
+  });
+
   useEffect(() => {
     if (!highlightScrollKey || !hasHighlightedSearch) return;
 
@@ -5828,20 +5904,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
       const firstHighlightedRow = containerRef.current?.querySelector<HTMLElement>(
         '[data-search-highlight="true"]',
       );
-      if (!firstHighlightedRow) return;
-      // Keep the row clear of the page header, the toolbar and its section's
-      // sticky label and date row. Set only on the row being scrolled to: as a
-      // margin on every row it took a section-wide custom property to feed.
-      const stickyGroup = firstHighlightedRow
-        .closest('[role="grid"]')
-        ?.querySelector<HTMLElement>(".dg-grid-sticky-group");
-      const stickyHeight = stickyGroup ? stickyGroup.getBoundingClientRect().height : 80;
-      firstHighlightedRow.style.scrollMarginTop = `calc(var(--dg-app-shell-header-height, 56px) + var(--dg-schedule-chrome-height, 0px) + ${stickyHeight}px)`;
-      firstHighlightedRow.scrollIntoView({
-        block: "center",
-        inline: "nearest",
-        behavior: "smooth",
-      });
+      if (firstHighlightedRow) scrollGridTargetIntoView(firstHighlightedRow);
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -6200,6 +6263,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           dayOffAbsenceTypeId={model.dayOffAbsenceTypeId}
           highlightEmpIds={model.options.highlightEmpIds}
           highlightScrollKey={model.options.highlightScrollKey}
+          changesScrollKey={model.options.changesScrollKey}
           focusAreas={model.focusAreas}
           departments={model.departmentList}
           assignments={model.assignments}
