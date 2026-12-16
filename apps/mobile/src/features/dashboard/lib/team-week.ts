@@ -136,20 +136,27 @@ export function hoursWeekHeads(
 export interface HoursSquare {
   date: string;
   hours: number;
-  /** Null on a day off. */
+  /** Worked that day, hours or not: a shiftless job is a day worked with none. */
+  worked: boolean;
+  /** Null on a day off; a day worked with no set hours takes the lightest. */
   shade: HoursShade | null;
   /** The limit the week broke by this day, from the day it broke on. */
   limit: DayLimit | null;
 }
 
 /** A person's week as a square a day, from the week's first; none from a server that sends no days. */
-export function hoursSquares(row: Pick<TeamHours, "dailyHours">, weekStart: string): HoursSquare[] {
+export function hoursSquares(
+  row: Pick<TeamHours, "dailyHours"> & Partial<Pick<TeamHours, "dailyWorked">>,
+  weekStart: string,
+): HoursSquare[] {
   const hours = row.dailyHours.slice(0, 7);
-  const limits = weekDayLimits(hours);
+  const worked = hours.map((dayHours, index) => row.dailyWorked?.[index] ?? dayHours > 0);
+  const limits = weekDayLimits(hours, worked);
   return hours.map((dayHours, index) => ({
     date: addDays(weekStart, index),
     hours: dayHours,
-    shade: dayHours > 0 ? hoursShade(dayHours) : null,
+    worked: worked[index],
+    shade: dayHours > 0 ? hoursShade(dayHours) : worked[index] ? 1 : null,
     limit: limits[index],
   }));
 }
@@ -164,9 +171,10 @@ const LIMIT_WORDS: Record<DayLimit, string> = {
 export function describeHoursRow(row: TeamHours, squares: readonly HoursSquare[]): string {
   const past = isPastWeekLimit(row) ? ", past a limit" : "";
   const days = squares
-    .filter((square) => square.hours > 0)
+    .filter((square) => square.worked)
     .map((square) => {
-      const line = `${WEEKDAY_SHORT[weekdayIndex(square.date)]} ${formatHours(square.hours)}`;
+      const amount = square.hours > 0 ? formatHours(square.hours) : "no set hours";
+      const line = `${WEEKDAY_SHORT[weekdayIndex(square.date)]} ${amount}`;
       return square.limit ? `${line}, ${LIMIT_WORDS[square.limit]}` : line;
     });
   return [

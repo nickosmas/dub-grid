@@ -47,6 +47,34 @@ describe("weekDayLimits", () => {
   });
 });
 
+describe("weekDayLimits with days worked", () => {
+  it("counts a worked day with no set hours as a day", () => {
+    const worked = [true, true, true, true, true, true, true];
+    expect(weekDayLimits([0, 0, 8, 8, 0, 0, 8], worked)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      "extra-day",
+      "extra-day",
+    ]);
+  });
+
+  it("leaves a day off unmarked even with hours elsewhere", () => {
+    const worked = [false, false, true, true, false, false, true];
+    expect(weekDayLimits([0, 0, 8, 8, 0, 0, 8], worked)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+});
+
 describe("hoursShade", () => {
   it("darkens with the length of the day", () => {
     expect([2, 4, 4.5, 8, 9, 10, 10.5, 12].map(hoursShade)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
