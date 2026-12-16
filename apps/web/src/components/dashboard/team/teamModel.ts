@@ -3,6 +3,8 @@ import {
   WEEKLY_OVERTIME_HOURS,
   addDaysToIsoDate,
   getScheduleWeekStartDate,
+  weekDayLimits,
+  type DayLimit,
 } from "@dubgrid/schedule-core";
 import type { EmployeeHours, OpenShift, SectionCoverage } from "@/lib/dashboard-stats";
 import { joinAssignmentNames } from "@/lib/assignable-shifts";
@@ -122,9 +124,6 @@ export function describeShortShiftCounts(
   };
 }
 
-/** Why a day reads red: the day a week's limit breaks, and every one after it. */
-export type DayLimit = "extra-day" | "passes-hours" | "past-hours";
-
 export interface DayHours {
   date: string;
   /** Null for a day of the week outside the period. */
@@ -168,25 +167,21 @@ export function weekDays(
   dailyHours: Readonly<Record<string, number>>,
   inPeriod: ReadonlySet<string>,
 ): DayHours[] {
+  const dates = Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(weekStart, offset));
+  const hours = dates.map((date) =>
+    inPeriod.has(date) ? Math.max(0, Math.round((dailyHours[date] ?? 0) * 10) / 10) : null,
+  );
+  const limits = weekDayLimits(hours);
   let soFar = 0;
   let worked = 0;
-  return Array.from({ length: 7 }, (_, offset) => {
-    const date = addDaysToIsoDate(weekStart, offset);
-    if (!inPeriod.has(date)) return { date, hours: null, soFar, dayOfWork: 0, limit: null };
-    const hours = Math.round((dailyHours[date] ?? 0) * 10) / 10;
-    if (hours <= 0) return { date, hours: 0, soFar, dayOfWork: 0, limit: null };
-    const before = soFar;
-    soFar = Math.round((soFar + hours) * 10) / 10;
-    worked += 1;
-    const limit: DayLimit | null =
-      worked > MAX_DAYS_IN_A_WEEK
-        ? "extra-day"
-        : before >= WEEKLY_OVERTIME_HOURS
-          ? "past-hours"
-          : soFar > WEEKLY_OVERTIME_HOURS
-            ? "passes-hours"
-            : null;
-    return { date, hours, soFar, dayOfWork: worked, limit };
+  return dates.map((date, index) => {
+    const dayHours = hours[index];
+    if (dayHours != null && dayHours > 0) {
+      soFar = Math.round((soFar + dayHours) * 10) / 10;
+      worked += 1;
+      return { date, hours: dayHours, soFar, dayOfWork: worked, limit: limits[index] };
+    }
+    return { date, hours: dayHours, soFar, dayOfWork: 0, limit: null };
   });
 }
 

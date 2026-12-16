@@ -10,7 +10,6 @@ import {
   MAX_FONT_SCALE,
   mobileHomeGlass,
   mobileListRow,
-  mobileRadii,
   mobileSpace,
   mobileText,
   type MobileColors,
@@ -20,10 +19,12 @@ import {
   WEEK_HOURS_LIMIT,
   busiestThisWeek,
   describeHoursNote,
+  describeHoursRow,
   formatDaysWorked,
-  formatHours,
   formatShortHours,
-  isPastWeekLimit,
+  hoursSquares,
+  hoursWeekHeads,
+  type HoursSquare,
   sortShortShifts,
   titleForWeek,
   UPCOMING_SHORT_TITLE,
@@ -154,15 +155,20 @@ export function CoverageWeekCard({
 }
 
 /**
- * The week's five busiest people as split bars (owner, 2026-12-15): blue to
- * the 40-hour line, red past it; hours and days each red past their own limit.
+ * The week's five busiest people (owner, 2026-12-15): each day a square
+ * holding its hours, darker for a longer day and red from the day a limit
+ * breaks, beside the week's hours and days, each red past its own limit.
  */
 export function TeamHoursCard({
   weekTitle,
+  weekStart,
+  todayDate,
   teamHours,
   onSeeAll,
 }: {
   weekTitle: string;
+  weekStart: string;
+  todayDate: string;
   teamHours: TeamHours[];
   onSeeAll?: () => void;
 }) {
@@ -170,38 +176,112 @@ export function TeamHoursCard({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const rows = busiestThisWeek(teamHours);
   if (rows.length === 0) return null;
+  const note = describeHoursNote(rows);
   return (
     <DashboardCard
       title={titleForWeek("Hours", weekTitle)}
       onOpen={teamHours.length > rows.length ? onSeeAll : undefined}
     >
-      <TeamHoursList rows={rows} />
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.hoursNote}>
-        {describeHoursNote(rows)}
-      </Text>
+      <TeamHoursList rows={rows} weekStart={weekStart} todayDate={todayDate} />
+      {note ? (
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.hoursNote}>
+          {note}
+        </Text>
+      ) : null}
     </DashboardCard>
   );
 }
 
-/** Each person's week as a bar to the 40-hour mark: shared by the card and its full list. */
-export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
+function HoursWeekHeads({ weekStart, todayDate }: { weekStart: string; todayDate: string }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  // The scale runs a little past the longest week, and never short of the mark.
-  const scale = Math.max(WEEK_HOURS_LIMIT * 1.2, ...rows.map((row) => row.totalHours));
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.squares}
+    >
+      {hoursWeekHeads(weekStart, todayDate).map((head) => (
+        <View key={head.date} style={styles.head}>
+          <Text fit="fixed" style={[styles.headText, head.isToday ? styles.headToday : null]}>
+            {head.letter}
+          </Text>
+          <Text fit="fixed" style={[styles.headText, head.isToday ? styles.headToday : null]}>
+            {head.day}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function HoursSquareView({ square }: { square: HoursSquare }) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  if (square.shade == null) return <View style={[styles.square, styles.squareOff]} />;
+  const fill = square.limit
+    ? styles.squareOver
+    : { backgroundColor: mobileColors[`hoursShade${square.shade}`] };
+  const ink = square.limit
+    ? mobileColors.dangerText
+    : square.shade === 4
+      ? mobileColors.hoursShadeStrongText
+      : mobileColors.hoursShadeText;
+  return (
+    <View style={[styles.square, fill]}>
+      <Text fit="fixed" numberOfLines={1} style={[styles.squareText, { color: ink }]}>
+        {Math.round(square.hours * 10) / 10}
+      </Text>
+    </View>
+  );
+}
+
+function HoursShadeKey() {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.key}
+    >
+      <Text style={styles.hoursNote}>Shorter day</Text>
+      {([1, 2, 3, 4] as const).map((shade) => (
+        <View
+          key={shade}
+          style={[styles.keySwatch, { backgroundColor: mobileColors[`hoursShade${shade}`] }]}
+        />
+      ))}
+      <Text style={styles.hoursNote}>Longer</Text>
+    </View>
+  );
+}
+
+/** Each person's week as a square a day under the week's letters: shared by the card and its full list. */
+export function TeamHoursList({
+  rows,
+  weekStart,
+  todayDate,
+}: {
+  rows: TeamHours[];
+  weekStart: string;
+  todayDate: string;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const withDays = rows.some((row) => row.dailyHours.length > 0);
   return (
     <View>
+      {withDays ? <HoursWeekHeads weekStart={weekStart} todayDate={todayDate} /> : null}
       {rows.map((row, index) => {
-        const past = isPastWeekLimit(row);
+        const squares = hoursSquares(row, weekStart);
         const overHours = row.totalHours > WEEK_HOURS_LIMIT;
         const overDays = row.daysWorked > WEEK_DAYS_LIMIT;
-        const inside = Math.min(row.totalHours, WEEK_HOURS_LIMIT);
-        const beyond = Math.max(0, row.totalHours - WEEK_HOURS_LIMIT);
         return (
           <Fragment key={row.employeeId}>
-            {index > 0 ? <View style={styles.divider} /> : null}
+            {index > 0 || withDays ? <View style={styles.divider} /> : null}
             <PressableRow
-              accessibilityLabel={`${row.employeeName}, ${formatHours(row.totalHours)}, ${formatDaysWorked(row.daysWorked)}${past ? ", past a limit" : ""}`}
+              accessibilityLabel={describeHoursRow(row, squares)}
               onPress={() =>
                 router.push({ pathname: "/person/[id]", params: { id: row.employeeId } })
               }
@@ -221,41 +301,22 @@ export function TeamHoursList({ rows }: { rows: TeamHours[] }) {
                     {formatShortHours(row.totalHours)}
                   </Text>
                   <Text style={overDays ? { color: mobileColors.dangerText } : null}>
-                    {` · ${row.daysWorked}d`}
+                    {` · ${formatDaysWorked(row.daysWorked)}`}
                   </Text>
                 </Text>
               </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${(inside / scale) * 100}%`,
-                      backgroundColor: mobileColors.brand,
-                      borderTopRightRadius: beyond > 0 ? 0 : mobileRadii.pill,
-                      borderBottomRightRadius: beyond > 0 ? 0 : mobileRadii.pill,
-                    },
-                  ]}
-                />
-                {beyond > 0 ? (
-                  <View
-                    style={[
-                      styles.fill,
-                      styles.beyond,
-                      {
-                        left: `${(WEEK_HOURS_LIMIT / scale) * 100}%`,
-                        width: `${(Math.min(beyond, scale - WEEK_HOURS_LIMIT) / scale) * 100}%`,
-                        backgroundColor: mobileColors.dangerText,
-                      },
-                    ]}
-                  />
-                ) : null}
-                <View style={[styles.mark, { left: `${(WEEK_HOURS_LIMIT / scale) * 100}%` }]} />
-              </View>
+              {squares.length > 0 ? (
+                <View style={styles.squares}>
+                  {squares.map((square) => (
+                    <HoursSquareView key={square.date} square={square} />
+                  ))}
+                </View>
+              ) : null}
             </PressableRow>
           </Fragment>
         );
       })}
+      {withDays ? <HoursShadeKey /> : null}
     </View>
   );
 }
@@ -306,30 +367,53 @@ const createStyles = (mobileColors: MobileColors) =>
       ...mobileText.bodyStrong,
       color: mobileColors.textPrimary,
     },
-    track: {
-      height: 6,
-      borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.surfaceMuted,
-      overflow: "visible",
+    squares: {
+      flexDirection: "row",
+      gap: mobileSpace.xs,
     },
-    fill: {
-      height: 6,
-      borderRadius: mobileRadii.pill,
+    head: {
+      flex: 1,
+      alignItems: "center",
+      paddingBottom: mobileSpace.xs,
     },
-    beyond: {
-      position: "absolute",
-      top: 0,
-      borderTopLeftRadius: 0,
-      borderBottomLeftRadius: 0,
+    headText: {
+      ...mobileText.caption,
+      color: mobileColors.textMuted,
     },
-    mark: {
-      position: "absolute",
-      top: -3,
-      width: 2,
-      height: 12,
-      marginLeft: -1,
-      borderRadius: 1,
-      backgroundColor: mobileColors.textMuted,
+    headToday: {
+      ...mobileText.label,
+      color: mobileColors.brand,
+    },
+    square: {
+      flex: 1,
+      height: 32,
+      borderRadius: 7,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    squareOff: {
+      borderWidth: 1,
+      borderStyle: "dashed",
+      borderColor: mobileColors.border,
+    },
+    squareOver: {
+      backgroundColor: mobileColors.dangerSoft,
+      borderWidth: 1.5,
+      borderColor: mobileColors.danger,
+    },
+    squareText: {
+      ...mobileText.label,
+    },
+    key: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.xs,
+      paddingTop: mobileSpace.sm,
+    },
+    keySwatch: {
+      width: 16,
+      height: 14,
+      borderRadius: 3,
     },
     hoursDays: {
       ...mobileText.meta,

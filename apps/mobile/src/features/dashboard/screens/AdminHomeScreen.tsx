@@ -576,6 +576,8 @@ export function AdminHomeScreen() {
     <TeamHoursCard
       teamHours={data.teamHours}
       weekTitle={weekTitle}
+      weekStart={range.startDate}
+      todayDate={todayDate}
       onSeeAll={openExpanded("/(tabs)/home/staff-hours")}
     />
   );

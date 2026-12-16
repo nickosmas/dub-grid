@@ -151,12 +151,24 @@ describe("Team row drill-ins", () => {
   it("opens a person's hours on that person", () => {
     render(
       <TeamHoursList
-        rows={[{ employeeId: "emp-9", employeeName: "Chris Hall", totalHours: 46, daysWorked: 6 }]}
+        rows={[
+          {
+            employeeId: "emp-9",
+            employeeName: "Chris Hall",
+            totalHours: 46,
+            daysWorked: 6,
+            dailyHours: [8, 8, 8, 8, 8, 6, 0],
+          },
+        ]}
+        weekStart="2026-12-13"
+        todayDate="2026-12-15"
       />,
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Chris Hall, 46 hours, 6 days, past a limit" }),
+      screen.getByRole("button", {
+        name: "Chris Hall, 46 hours, 6 days, past a limit, Sun 8 hours, Mon 8 hours, Tue 8 hours, Wed 8 hours, Thu 8 hours, Fri 6 hours, past 5 days",
+      }),
     );
 
     expect(routerPush).toHaveBeenCalledWith({ pathname: "/person/[id]", params: { id: "emp-9" } });
