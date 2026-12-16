@@ -158,6 +158,7 @@ describe("Team row drill-ins", () => {
             totalHours: 46,
             daysWorked: 6,
             dailyHours: [8, 8, 8, 8, 8, 6, 0],
+            dailyWorked: [],
           },
         ]}
         weekStart="2026-12-13"
