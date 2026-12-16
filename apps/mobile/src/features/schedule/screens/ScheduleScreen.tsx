@@ -1,5 +1,9 @@
 import { ChromeButtonGroup } from "../../../shared/components/ChromeButtonGroup";
-import { hasPendingRequestOn, pendingRequestDays } from "../lib/pending-request-days";
+import {
+  findPendingRequestOn,
+  hasPendingRequestOn,
+  pendingRequestDays,
+} from "../lib/pending-request-days";
 import { PendingRequestNote } from "../components/PendingRequestBadge";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
@@ -1928,15 +1932,15 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               shiftmates={meHeroShiftmates}
               status={meHeroState.status}
               showPastChanges={showPastChanges}
-              hasPendingRequest={
+              pendingRequest={
                 meHeroState.item
-                  ? hasPendingRequestOn(
-                      pendingDays,
+                  ? findPendingRequestOn(
+                      shownRequests ?? [],
                       meHeroState.item.entry.employeeId,
                       meHeroState.item.date,
                       meHeroState.item.segment,
                     )
-                  : false
+                  : null
               }
               surface
               heading={getMeHeroHeading(
@@ -2327,7 +2331,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     teamEntries={meTeamScheduleQuery.data?.entries ?? []}
                     todayDate={todayDate}
                     showPastChanges={showPastChanges}
-                    pendingRequestDays={pendingDays}
                     needs={meNeedsInput}
                   />
                 }

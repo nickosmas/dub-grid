@@ -59,6 +59,7 @@ export function SplitShiftSegmentList({
   dashedDividers?: boolean;
   /** The shifts' day; given, a shift ending at or past midnight names both days. */
   date?: string | null;
+  /** Beside a shift's time, its length ("8h"); its countdown is on its status line. */
   getSegmentTimingLabel?: (segment: MobileScheduleEntrySegment, index: number) => string | null;
   inverse?: boolean;
   leadingDivider?: boolean;
@@ -161,20 +162,6 @@ export function SplitShiftSegmentList({
                   </View>
                   {focusAreaName || timeRange || timingLabel ? (
                     <View style={styles.segmentHeroContextGroup}>
-                      {focusAreaName ? (
-                        <View style={styles.segmentHeroFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              styles.segmentHeroCaptionText,
-                              inverse && styles.segmentHeroCaptionTextInverse,
-                            ]}
-                          >
-                            {focusAreaName}
-                          </Text>
-                        </View>
-                      ) : null}
                       {timeRange || timingLabel ? (
                         <View style={styles.segmentHeroTimingRow}>
                           {timeRange ? (
@@ -206,6 +193,20 @@ export function SplitShiftSegmentList({
                           ) : null}
                         </View>
                       ) : null}
+                      {focusAreaName ? (
+                        <View style={styles.segmentHeroFocusRow}>
+                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.segmentHeroCaptionText,
+                              inverse && styles.segmentHeroCaptionTextInverse,
+                            ]}
+                          >
+                            {focusAreaName}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
                   ) : null}
                 </View>
@@ -231,20 +232,6 @@ export function SplitShiftSegmentList({
                   </View>
                   {focusAreaName || timeRange || timingLabel ? (
                     <View style={styles.segmentContextGroup}>
-                      {focusAreaName ? (
-                        <View style={styles.segmentFocusRow}>
-                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
-                          <Text
-                            style={[
-                              styles.segmentMeta,
-                              isDetail && styles.segmentAreaDetail,
-                              inverse && styles.segmentMetaInverse,
-                            ]}
-                          >
-                            {focusAreaName}
-                          </Text>
-                        </View>
-                      ) : null}
                       {timeRange || timingLabel ? (
                         <View style={styles.segmentTimingRow}>
                           {timeRange ? (
@@ -274,6 +261,20 @@ export function SplitShiftSegmentList({
                               {timingLabel}
                             </Text>
                           ) : null}
+                        </View>
+                      ) : null}
+                      {focusAreaName ? (
+                        <View style={styles.segmentFocusRow}>
+                          <Ionicons color={metaIconColor} name="location-outline" size={16} />
+                          <Text
+                            style={[
+                              styles.segmentMeta,
+                              isDetail && styles.segmentAreaDetail,
+                              inverse && styles.segmentMetaInverse,
+                            ]}
+                          >
+                            {focusAreaName}
+                          </Text>
                         </View>
                       ) : null}
                     </View>
@@ -409,12 +410,12 @@ const createStyles = (mobileColors: MobileColors) =>
       alignItems: "center",
       gap: 8,
     },
+    // The shift's length, quiet beside its time.
     segmentHeroTimingText: {
-      ...mobileTextWeighted("meta", "bold"),
+      color: mobileColors.textSubtle,
     },
     segmentHeroTimingLabel: {
-      marginLeft: "auto",
-      textAlign: "right",
+      flexShrink: 0,
     },
     segmentHeroPrimaryText: {
       // The hero's later segments name a shift just like its 24px headline, so
@@ -485,8 +486,9 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileOnAccent.secondary,
     },
     segmentTiming: {
-      ...mobileTextWeighted("meta", "bold"),
-      color: mobileColors.brand,
+      ...mobileText.meta,
+      color: mobileColors.textSubtle,
+      flexShrink: 0,
     },
     segmentAreaDetail: {
       ...mobileTextWeighted("body", "medium"),
@@ -497,10 +499,8 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileColors.textPrimary,
     },
     segmentTimingDetail: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.textSecondary,
-      marginLeft: "auto",
-      textAlign: "right",
+      ...mobileText.body,
+      color: mobileColors.textSubtle,
     },
     segmentTimingInverse: {
       color: mobileColors.textInverse,

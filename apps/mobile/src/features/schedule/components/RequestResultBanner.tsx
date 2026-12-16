@@ -8,6 +8,8 @@ import {
   type ShiftRequestResultLines,
 } from "@dubgrid/domain";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { PressableRow } from "../../../shared/components/PressableRow";
+import type { PendingRequestBanner as PendingBanner } from "../lib/pending-request-days";
 import {
   MAX_FONT_SCALE,
   mobileRadius,
@@ -38,16 +40,81 @@ const TINT = {
   lost: "dangerSoft",
 } as const;
 
-function ResultIcon({ kind }: { kind: ShiftRequestResultKind }) {
+// A waiting request: slate while a teammate must answer, amber while a manager must.
+const WAITING_FILL = { teammate: "#64748B", manager: "#D97706" } as const;
+const WAITING_TINT = { teammate: "surfaceSecondary", manager: "warningSoft" } as const;
+
+function GlyphIcon({ glyph, fill }: { glyph: RequestGlyph; fill: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={11} fill={FILL[shiftRequestResultTone(kind)]} />
+      <Circle cx={12} cy={12} r={11} fill={fill} />
       <G fill="none" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        {REQUEST_GLYPH_PATHS[GLYPHS[kind]].map((d) => (
+        {REQUEST_GLYPH_PATHS[glyph].map((d) => (
           <Path key={d} d={d} />
         ))}
       </G>
     </Svg>
+  );
+}
+
+function ResultIcon({ kind }: { kind: ShiftRequestResultKind }) {
+  return <GlyphIcon fill={FILL[shiftRequestResultTone(kind)]} glyph={GLYPHS[kind]} />;
+}
+
+/**
+ * A waiting request on its own shift, drawn as an approved one is, with a
+ * dashed edge so it never reads as done (owner, 2026-12-16). It opens the
+ * request's page, where it is answered or cancelled.
+ */
+export function PendingRequestBanner({
+  banner,
+  onPress,
+  testID = "pending-request-banner",
+}: {
+  banner: PendingBanner;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  const colors = useMobileColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const body = (
+    <>
+      <GlyphIcon fill={WAITING_FILL[banner.tone]} glyph={banner.glyph} />
+      <View style={styles.copy}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
+          {banner.title}
+        </Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.approved}>
+          {banner.line}
+        </Text>
+      </View>
+    </>
+  );
+  const frame = [
+    styles.banner,
+    styles.waiting,
+    {
+      backgroundColor: colors[WAITING_TINT[banner.tone]],
+      borderColor: banner.tone === "manager" ? colors.warningText : colors.textSubtle,
+    },
+  ];
+  return (
+    <View testID={testID}>
+      {onPress ? (
+        <PressableRow
+          accessibilityLabel={`${banner.title}. ${banner.line}`}
+          accessibilityRole="link"
+          onPress={onPress}
+          style={frame}
+        >
+          {body}
+        </PressableRow>
+      ) : (
+        <View accessible accessibilityLabel={`${banner.title}. ${banner.line}`} style={frame}>
+          {body}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -94,6 +161,7 @@ function createStyles(colors: MobileColors) {
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.md,
     },
+    waiting: { borderStyle: "dashed", borderWidth: 1.5 },
     copy: { flex: 1, gap: mobileSpace.xs, minWidth: 0 },
     title: { ...mobileText.bodyStrong, color: colors.textPrimary },
     approved: { ...mobileText.caption, color: colors.textSecondary },

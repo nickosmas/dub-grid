@@ -278,13 +278,18 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderCurve: "continuous",
       borderWidth: 1,
       borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
+      // A calendar leaf, as on Home: the card's own fill, the weekday in brand blue.
+      backgroundColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: mobileSpace.sm,
       paddingVertical: mobileSpace.xs,
     },
     detailDateWeekday: {
+      ...mobileText.micro,
+      color: isDark ? mobileColors.brandLight : mobileColors.brand,
+    },
+    detailDateYear: {
       ...mobileText.micro,
       color: mobileColors.textSecondary,
     },

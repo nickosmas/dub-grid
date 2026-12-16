@@ -242,6 +242,11 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       textTransform: "uppercase",
       letterSpacing: 0.6,
     },
+    // The countdown after the status word reads as words, not a label.
+    meHeroBadgeWhen: {
+      textTransform: "none",
+      letterSpacing: 0,
+    },
     // Compact beside the title (owner, 2026-12-01); the detail's tile matches.
     meHeroDateTile: {
       minWidth: 40,
@@ -414,6 +419,19 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingVertical: mobileSpace.sm,
       marginTop: mobileSpace.sm,
       marginBottom: mobileSpace.sm,
+    },
+    // Working with on the white card: a hairline, faces and names, no box.
+    meHeroMates: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      paddingTop: mobileSpace.md,
+    },
+    meHeroMatesNames: {
+      ...mobileText.body,
+      flex: 1,
+      minWidth: 0,
     },
     meHeroCollaboratorsLast: {
       marginBottom: ME_HERO_CARD_RADIUS - ME_HERO_DATE_TILE_RADIUS - ME_HERO_PADDING,
@@ -1193,16 +1211,21 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
       borderColor: mobileColors.cardBorder,
     },
     badgeText: { color: mobileColors.textSecondary },
+    // The status word in its dot's color (owner, 2026-12-16).
+    statusUpcoming: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
+    statusActive: { color: mobileColors.successText },
     dotActive: { backgroundColor: "#22C55E" },
     dotScheduled: { backgroundColor: mobileColors.brandLight },
     dotMuted: { backgroundColor: mobileColors.textSubtle },
+    // A calendar leaf: the card's own white with a hairline, the weekday in brand blue.
     dateTile: {
       borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surface,
     },
-    dateWeekday: { color: mobileColors.textSecondary },
+    dateWeekday: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
+    muted: { color: mobileColors.textSubtle },
     // The neutral control fill: a track is a control, and it held only the
     // green fill when it shared the card's gray (2026-12-05).
     progressTrack: {
