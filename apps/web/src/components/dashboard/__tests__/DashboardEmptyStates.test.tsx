@@ -176,7 +176,7 @@ describe("team cards on the Home", () => {
       screen.getByRole("img", {
         name: "May 10 - 16 · 48 hours, 6 days, Sun 8h, Mon 8h, Tue 8h, Wed 8h, Thu 8h, Fri 8h · 6th day",
       }),
-    ).toHaveTextContent("6 days");
+    ).toHaveTextContent("88888848h · 6d");
     expect(
       screen.getByRole("img", { name: "May 17 - 23 · 26 hours, 3 days, Sun 10h, Mon 8h, Tue 8h" }),
     ).toHaveTextContent("26h");

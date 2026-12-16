@@ -2035,6 +2035,27 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
 }
+/* Hours squares on Home's Team view: darker is a longer day (up to 4, 8,
+   10, then more hours), red from the day a week's limit breaks. Each number
+   clears AA on its square. */
+:root {
+  --dg-color-hours-1: #e3ebfd;
+  --dg-color-hours-2: #bfd1fa;
+  --dg-color-hours-3: #8eaef5;
+  --dg-color-hours-4: #3f6fe6;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #1e3a8a;
+  --dg-color-hours-over: #fbd3d4;
+}
+.dark {
+  --dg-color-hours-1: #1b2a4a;
+  --dg-color-hours-2: #24407a;
+  --dg-color-hours-3: #2f5bb8;
+  --dg-color-hours-4: #2f6fe0;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #dbe6fd;
+  --dg-color-hours-over: #4a1c1e;
+}
 /* What a change became, marked in Before and After: clears 1.1:1 on the
    card in light and 1.2:1 in dark, with AA text. */
 :root {

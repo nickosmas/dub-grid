@@ -40,6 +40,7 @@ export * from "./requests-assembly";
 export * from "./hours-assembly";
 export * from "./work-limits";
 export * from "./request-work-limits";
+export * from "./week-day-hours";
 export * from "./person-words";
 export * from "./pay-period";
 export * from "./date-formatter";

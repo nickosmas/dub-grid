@@ -8,6 +8,7 @@ import type {
 } from "@dubgrid/contracts";
 import { buildDashboardActivity } from "@dubgrid/domain";
 import {
+  addDaysToIsoDate,
   formatLocalDateKey,
   parseLocalDateKey,
   resolveActiveShiftRequests,
@@ -543,7 +544,18 @@ export function computeTeamHoursForRange(
       normalizeShiftCategoryHours(category),
     ]),
   );
-  const byEmployee = new Map<string, { name: string; hours: number; days: Set<string> }>();
+  const rangeDates: string[] = [];
+  for (
+    let date = range.startDate;
+    date <= range.endDate && rangeDates.length < 31;
+    date = addDaysToIsoDate(date, 1)
+  ) {
+    rangeDates.push(date);
+  }
+  const byEmployee = new Map<
+    string,
+    { name: string; hours: number; days: Set<string>; byDate: Map<string, number> }
+  >();
   for (const row of scheduleRows) {
     if (row.state.kind !== "worked") continue;
     if (row.date < range.startDate || row.date > range.endDate) continue;
@@ -556,16 +568,19 @@ export function computeTeamHoursForRange(
       name: `${row.employees.first_name} ${row.employees.last_name}`.trim(),
       hours: 0,
       days: new Set<string>(),
+      byDate: new Map<string, number>(),
     };
     entry.hours += Math.max(0, hours);
     entry.days.add(row.date);
+    entry.byDate.set(row.date, (entry.byDate.get(row.date) ?? 0) + Math.max(0, hours));
     byEmployee.set(row.emp_id, entry);
   }
-  return Array.from(byEmployee, ([employeeId, { name, hours, days }]) => ({
+  return Array.from(byEmployee, ([employeeId, { name, hours, days, byDate }]) => ({
     employeeId,
     employeeName: name,
     totalHours: Math.round(hours * 10) / 10,
     daysWorked: days.size,
+    dailyHours: rangeDates.map((date) => Math.round((byDate.get(date) ?? 0) * 10) / 10),
   })).sort(
     (a, b) =>
       b.totalHours - a.totalHours ||

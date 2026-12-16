@@ -220,6 +220,16 @@ const MOBILE_LIGHT = {
   dangerSoft: "#FEE2E2",
   inputBackgroundError: "#FEE2E2",
   brandSoft: "#DBEAFE",
+  /**
+   * The Team view's Hours squares: darker for a longer day (up to 4, 8, 10,
+   * then more hours), each holding its number to AA. Matches the web's.
+   */
+  hoursShade1: "#E3EBFD",
+  hoursShade2: "#BFD1FA",
+  hoursShade3: "#8EAEF5",
+  hoursShade4: "#3F6FE6",
+  hoursShadeText: "#1E3A8A",
+  hoursShadeStrongText: "#FFFFFF",
   textSubtle: "#5E6B80",
   placeholderText: "#6B7789",
 } as const;
@@ -282,6 +292,12 @@ const MOBILE_DARK = {
   dangerSoft: "#4A1F1F",
   inputBackgroundError: "#4A1F1F",
   brandSoft: "#1B2E4E",
+  hoursShade1: "#1B2A4A",
+  hoursShade2: "#24407A",
+  hoursShade3: "#2F5BB8",
+  hoursShade4: "#2F6FE0",
+  hoursShadeText: "#DBE6FD",
+  hoursShadeStrongText: "#FFFFFF",
   placeholderText: "#8E8E96",
 } as const;
 

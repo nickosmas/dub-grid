@@ -368,6 +368,34 @@ describe("colors stay visible where they sit", () => {
   }
 });
 
+describe("the Hours squares", () => {
+  const SHADES = ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const;
+  for (const [theme, colors, fillFloor] of [
+    ["light", mobileColors, 1.1],
+    ["dark", darkMobileColors, 1.2],
+  ] as const) {
+    it(`shows the lightest ${theme} shade on the card`, () => {
+      expect(contrastRatio(colors.hoursShade1, colors.surface)).toBeGreaterThanOrEqual(fillFloor);
+    });
+
+    it(`tells each ${theme} shade from the next`, () => {
+      for (let index = 1; index < SHADES.length; index += 1) {
+        expect(
+          contrastRatio(colors[SHADES[index]], colors[SHADES[index - 1]]),
+          SHADES[index],
+        ).toBeGreaterThanOrEqual(1.25);
+      }
+    });
+
+    it(`reads each ${theme} square's hours`, () => {
+      for (const shade of SHADES) {
+        const ink = shade === "hoursShade4" ? colors.hoursShadeStrongText : colors.hoursShadeText;
+        expect(contrastRatio(ink, colors[shade]), shade).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});
+
 describe("Home's switch thumb in the dark theme", () => {
   const { thumb, thumbLabel, gradient } = mobileHomeGlass.dark;
 
