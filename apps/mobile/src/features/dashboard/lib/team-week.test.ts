@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import {
   describeHoursNote,
+  describeHoursRow,
+  hoursSquares,
+  hoursWeekHeads,
   describeRequestMeta,
   describeRequestTitle,
   describeUnpublished,
@@ -108,6 +111,7 @@ describe("week hours", () => {
       employeeName: `P${n}`,
       totalHours: 50 - n,
       daysWorked: 5,
+      dailyHours: [],
     });
     const list = [1, 2, 3, 4, 5, 6].map(entry);
     expect(busiestThisWeek(list).map((e) => e.employeeId)).toEqual(["e1", "e2", "e3", "e4", "e5"]);
@@ -172,18 +176,66 @@ describe("Needs you rows", () => {
 describe("hours card note", () => {
   const row = (totalHours: number, daysWorked: number) => ({ totalHours, daysWorked });
 
-  it("counts who went past a limit, before the line's meaning", () => {
+  it("counts who went past a limit, and says nothing when nobody did", () => {
     expect(describeHoursNote([row(57, 6), row(38, 6), row(40, 5)])).toBe(
-      "2 people went past 40 hours or 5 days this week. The line marks 40 hours.",
+      "2 people went past 40 hours or 5 days this week.",
     );
     expect(describeHoursNote([row(41, 4)])).toBe(
-      "1 person went past 40 hours or 5 days this week. The line marks 40 hours.",
+      "1 person went past 40 hours or 5 days this week.",
     );
-    expect(describeHoursNote([row(40, 5)])).toBe("The line marks 40 hours.");
+    expect(describeHoursNote([row(40, 5)])).toBeNull();
   });
 
   it("writes hours short", () => {
     expect(formatShortHours(57)).toBe("57h");
     expect(formatShortHours(37.54)).toBe("37.5h");
+  });
+});
+
+describe("hours squares", () => {
+  it("heads each day with its letter and date, today marked", () => {
+    const heads = hoursWeekHeads("2026-12-13", "2026-12-15");
+    expect(heads.map((head) => `${head.letter}${head.day}`)).toEqual([
+      "S13",
+      "M14",
+      "T15",
+      "W16",
+      "T17",
+      "F18",
+      "S19",
+    ]);
+    expect(heads.filter((head) => head.isToday).map((head) => head.date)).toEqual(["2026-12-15"]);
+  });
+
+  it("shades each day by its length and reds from the day a limit breaks", () => {
+    const squares = hoursSquares({ dailyHours: [12, 12, 0, 12, 8, 4, 0] }, "2026-12-13");
+    expect(squares.map((square) => square.shade)).toEqual([4, 4, null, 4, 2, 1, null]);
+    expect(squares.map((square) => square.limit)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      "passes-hours",
+      "past-hours",
+      null,
+    ]);
+    expect(squares[4].date).toBe("2026-12-17");
+  });
+
+  it("has no squares from a server that sends no days", () => {
+    expect(hoursSquares({ dailyHours: [] }, "2026-12-13")).toEqual([]);
+  });
+
+  it("reads a row's week aloud, naming each day worked and the limit it broke", () => {
+    const row = {
+      employeeId: "e1",
+      employeeName: "Chris Hall",
+      totalHours: 44,
+      daysWorked: 5,
+      dailyHours: [0, 12, 12, 12, 0, 8, 0],
+    };
+    expect(describeHoursRow(row, hoursSquares(row, "2026-12-13"))).toBe(
+      "Chris Hall, 44 hours, 5 days, past a limit, Mon 12 hours, Tue 12 hours, Wed 12 hours, Fri 8 hours, passes 40 hours",
+    );
   });
 });

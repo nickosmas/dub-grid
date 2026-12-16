@@ -328,6 +328,15 @@
   --dg-color-brand-mark-on-brand-side: #9dbbf7;
   --dg-color-brand-mark-on-brand-center: #ffffff;
   --dg-color-brand-bg: #eff6ff;
+  /* Hours squares on Home's Team view: darker is a longer day (up to 4, 8,
+     10, then more hours), red from the day a week's limit breaks. */
+  --dg-color-hours-1: #e3ebfd;
+  --dg-color-hours-2: #bfd1fa;
+  --dg-color-hours-3: #8eaef5;
+  --dg-color-hours-4: #3f6fe6;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #1e3a8a;
+  --dg-color-hours-over: #fbd3d4;
   /* Past days in the schedule grid (53b): a light wash, never heavier, so
      shifts keep their colors. */
   --dg-color-past-wash: color-mix(in srgb, var(--dg-color-text-primary) 3%, transparent);
@@ -520,6 +529,13 @@
   --dg-color-brand-mark-side: #1e40af;
   --dg-color-brand-mark-center: #3b82f6;
   --dg-color-brand-bg: #152238;
+  --dg-color-hours-1: #1b2a4a;
+  --dg-color-hours-2: #24407a;
+  --dg-color-hours-3: #2f5bb8;
+  --dg-color-hours-4: #2f6fe0;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #dbe6fd;
+  --dg-color-hours-over: #4a1c1e;
   --dg-color-past-wash: color-mix(in srgb, var(--dg-color-text-primary) 4%, transparent);
   --dg-color-brand-border: #1e3a5f;
   --dg-color-nav-active-bg: #26262b;

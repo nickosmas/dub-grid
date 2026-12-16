@@ -1,4 +1,5 @@
 import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
+import { hoursShade, weekDayLimits, type DayLimit, type HoursShade } from "@dubgrid/schedule-core";
 import { formatUsTime } from "../../../shared/lib/dates";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
@@ -105,14 +106,73 @@ export function formatShortHours(hours: number): string {
   return `${Math.round(hours * 10) / 10}h`;
 }
 
-/** "2 people went past 40 hours or 5 days this week. The line marks 40 hours." */
+/** "2 people went past 40 hours or 5 days this week.", or nothing when nobody did. */
 export function describeHoursNote(
   rows: readonly Pick<TeamHours, "totalHours" | "daysWorked">[],
-): string {
+): string | null {
   const past = rows.filter(isPastWeekLimit).length;
-  const mark = `The line marks ${WEEK_HOURS_LIMIT} hours.`;
-  if (past === 0) return mark;
-  return `${past} ${past === 1 ? "person" : "people"} went past ${WEEK_HOURS_LIMIT} hours or ${WEEK_DAYS_LIMIT} days this week. ${mark}`;
+  if (past === 0) return null;
+  return `${past} ${past === 1 ? "person" : "people"} went past ${WEEK_HOURS_LIMIT} hours or ${WEEK_DAYS_LIMIT} days this week.`;
+}
+
+const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"] as const;
+
+/** The letter and date over each day's column, today marked. */
+export function hoursWeekHeads(
+  weekStart: string,
+  todayDate: string,
+): { date: string; letter: string; day: string; isToday: boolean }[] {
+  return Array.from({ length: 7 }, (_, offset) => {
+    const date = addDays(weekStart, offset);
+    return {
+      date,
+      letter: DAY_LETTERS[weekdayIndex(date)],
+      day: String(Number(date.slice(8))),
+      isToday: date === todayDate,
+    };
+  });
+}
+
+export interface HoursSquare {
+  date: string;
+  hours: number;
+  /** Null on a day off. */
+  shade: HoursShade | null;
+  /** The limit the week broke by this day, from the day it broke on. */
+  limit: DayLimit | null;
+}
+
+/** A person's week as a square a day, from the week's first; none from a server that sends no days. */
+export function hoursSquares(row: Pick<TeamHours, "dailyHours">, weekStart: string): HoursSquare[] {
+  const hours = row.dailyHours.slice(0, 7);
+  const limits = weekDayLimits(hours);
+  return hours.map((dayHours, index) => ({
+    date: addDays(weekStart, index),
+    hours: dayHours,
+    shade: dayHours > 0 ? hoursShade(dayHours) : null,
+    limit: limits[index],
+  }));
+}
+
+const LIMIT_WORDS: Record<DayLimit, string> = {
+  "extra-day": `past ${WEEK_DAYS_LIMIT} days`,
+  "passes-hours": `passes ${WEEK_HOURS_LIMIT} hours`,
+  "past-hours": `past ${WEEK_HOURS_LIMIT} hours`,
+};
+
+/** "Chris Hall, 46 hours, 6 days, past a limit, Sun 8 hours, ..., Fri 6 hours, 6th day". */
+export function describeHoursRow(row: TeamHours, squares: readonly HoursSquare[]): string {
+  const past = isPastWeekLimit(row) ? ", past a limit" : "";
+  const days = squares
+    .filter((square) => square.hours > 0)
+    .map((square) => {
+      const line = `${WEEKDAY_SHORT[weekdayIndex(square.date)]} ${formatHours(square.hours)}`;
+      return square.limit ? `${line}, ${LIMIT_WORDS[square.limit]}` : line;
+    });
+  return [
+    `${row.employeeName}, ${formatHours(row.totalHours)}, ${formatDaysWorked(row.daysWorked)}${past}`,
+    ...days,
+  ].join(", ");
 }
 
 /** "Tomorrow" for a short shift tomorrow; nothing for any other day. */

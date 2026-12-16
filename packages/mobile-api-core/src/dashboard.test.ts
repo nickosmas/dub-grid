@@ -1315,8 +1315,20 @@ describe("computeTeamHoursForRange", () => {
       row("emp-b", "2026-12-16"),
     ];
     expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
-      { employeeId: "emp-b", employeeName: "Dana Brooks", totalHours: 24, daysWorked: 3 },
-      { employeeId: "emp-a", employeeName: "Ann Brooks", totalHours: 8, daysWorked: 1 },
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 24,
+        daysWorked: 3,
+        dailyHours: [0, 8, 8, 8, 0, 0, 0],
+      },
+      {
+        employeeId: "emp-a",
+        employeeName: "Ann Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+      },
     ]);
   });
 
@@ -1327,7 +1339,13 @@ describe("computeTeamHoursForRange", () => {
     };
     const rows = [row("emp-b", "2026-12-12"), row("emp-b", "2026-12-14"), absent];
     expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
-      { employeeId: "emp-b", employeeName: "Dana Brooks", totalHours: 8, daysWorked: 1 },
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+      },
     ]);
   });
 });
