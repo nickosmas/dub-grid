@@ -1522,7 +1522,7 @@ export default function ShiftDetailScreen({
                 <View style={styles.detailHeroHeader}>
                   <View style={styles.detailHeroCopy}>
                     {detailStatus && !hasSplitShift && showsHeroStatus(detailStatus) ? (
-                      <HeroStatusBadge status={detailStatus} when={detailTiming?.label ?? null} />
+                      <HeroStatusBadge status={detailStatus} />
                     ) : null}
                     {shouldShowDetailTitle ? (
                       // Wraps rather than truncating, its badge after it, as on Home.
@@ -2431,18 +2431,20 @@ function ShiftEntrySegmentList({
       )}
       renderSegmentHeader={(segment, index) => {
         const status = getSegmentStatus?.(segment, index) ?? null;
-        if (!status) return null;
-        const when = now
-          ? (getHeroTiming(
+        return status ? <HeroStatusBadge status={status} /> : null;
+      }}
+      getSegmentCountdown={(segment, index) => {
+        const status = getSegmentStatus?.(segment, index) ?? null;
+        return now && status
+          ? getHeroTiming(
               entry,
               getSegmentStartTime(segment),
               getSegmentEndTime(segment),
               status,
               now.date,
               now.time,
-            )?.label ?? null)
+            )
           : null;
-        return <HeroStatusBadge status={status} when={when} />;
       }}
       renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);

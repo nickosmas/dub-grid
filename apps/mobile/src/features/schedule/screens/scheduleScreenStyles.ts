@@ -46,6 +46,11 @@ const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
  * outline (owner, 2026-12-05, the "Overlapping avatars" canvas).
  */
 export const ME_HERO_AVATAR_SIZE = 36;
+/**
+ * Working with on the white card, off-white (owner, 2026-12-16): lighter than
+ * the 1.1:1 fill floor by choice, so its border draws the edge.
+ */
+export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
 // A ring wide enough that a face tucked behind the next one reads apart from it.
 export const ME_HERO_AVATAR_RING = 2;
 export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
@@ -242,11 +247,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       textTransform: "uppercase",
       letterSpacing: 0.6,
     },
-    // The countdown after the status word reads as words, not a label.
-    meHeroBadgeWhen: {
-      textTransform: "none",
-      letterSpacing: 0,
-    },
     // Compact beside the title (owner, 2026-12-01); the detail's tile matches.
     meHeroDateTile: {
       minWidth: 40,
@@ -419,19 +419,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingVertical: mobileSpace.sm,
       marginTop: mobileSpace.sm,
       marginBottom: mobileSpace.sm,
-    },
-    // Working with on the white card: a hairline, faces and names, no box.
-    meHeroMates: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      paddingTop: mobileSpace.md,
-    },
-    meHeroMatesNames: {
-      ...mobileText.body,
-      flex: 1,
-      minWidth: 0,
     },
     meHeroCollaboratorsLast: {
       marginBottom: ME_HERO_CARD_RADIUS - ME_HERO_DATE_TILE_RADIUS - ME_HERO_PADDING,
@@ -1234,6 +1221,6 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: isDark ? mobileColors.surfaceSecondary : HERO_MATES_FILL_LIGHT,
     },
   });

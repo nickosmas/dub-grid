@@ -1057,7 +1057,7 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByText(/^Shift \d$/)).toBeNull();
     expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
     // Each shift's countdown is on its own status line.
-    expect(within(heroCard).getByLabelText("Upcoming, in 3h")).toBeInTheDocument();
+    expect(within(heroCard).getByLabelText("Starts in 3h")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(within(heroCard).getByLabelText("Job Lead mentored assignment")).toBeInTheDocument();
@@ -1378,7 +1378,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByText("Upcoming")).toBeInTheDocument();
-    expect(screen.getByLabelText("Upcoming, in 2h")).toBeInTheDocument();
+    expect(screen.getByLabelText("Starts in 2h")).toBeInTheDocument();
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.queryByText("On duty")).not.toBeInTheDocument();
@@ -2235,13 +2235,13 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByLabelText("On duty, 3h left")).toBeInTheDocument();
+    expect(screen.getByLabelText("3h left")).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
 
-    expect(screen.getByLabelText("On duty, 2h 59m left")).toBeInTheDocument();
+    expect(screen.getByLabelText("2h 59m left")).toBeInTheDocument();
   });
 
   it("does not poll schedule content on a foreground timer", () => {
