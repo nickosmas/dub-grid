@@ -4,8 +4,6 @@ import type { ShiftJobSegment, ShiftRequest } from "@/types";
 import {
   coverageCell,
   coverageCounts,
-  dayCellText,
-  describeDayHours,
   describeAreaNeed,
   describeRequestMeta,
   describeRequestTitle,
@@ -13,8 +11,9 @@ import {
   describeShort,
   describeShortShiftCounts,
   describeUnpublished,
+  describeWeekHours,
   formatLastPublished,
-  formatWeekOf,
+  formatWeekRange,
   hoursByWeek,
   isPastWeekLimit,
   orderAreasWorstFirst,
@@ -178,7 +177,8 @@ describe("hours by week", () => {
 
   it("splits the period into its Sunday weeks", () => {
     expect(periodWeekStarts(keys)).toEqual(["2026-12-13", "2026-12-20"]);
-    expect(formatWeekOf("2026-12-13")).toBe("Week of Dec 13");
+    expect(formatWeekRange("2026-12-13")).toBe("Dec 13 - 19");
+    expect(formatWeekRange("2026-12-27")).toBe("Dec 27 - Jan 2");
   });
 
   it("counts each week's hours and days, busiest first, leaving out people with none", () => {
@@ -239,26 +239,31 @@ describe("hours by week", () => {
     expect(outside.every((d) => d.hours === null)).toBe(true);
   });
 
-  it("leaves a plain 8-hour day and a day off unnumbered, and says why a day reads red", () => {
-    const [sun, mon, tue, wed, thu, fri, sat] = weekDays(
-      "2026-12-13",
-      {
-        "2026-12-13": 12,
-        "2026-12-14": 8,
-        "2026-12-16": 12,
-        "2026-12-17": 8,
-        "2026-12-18": 9,
-        "2026-12-19": 7.5,
-      },
-      new Set(keys),
-    );
-    expect([sun, mon, tue, sat].map(dayCellText)).toEqual(["12h", "", "", "7.5h"]);
-    expect(describeDayHours(mon)).toEqual(["Mon, Dec 14 · 8 hours"]);
-    expect(describeDayHours(tue)).toEqual(["Tue, Dec 15", "Unscheduled"]);
-    expect(describeDayHours(fri)).toEqual(["Fri, Dec 18 · 9 hours", "Past 40 hours (49h so far)"]);
-    expect(describeDayHours(sat)).toEqual(["Sat, Dec 19 · 7.5 hours", "6th day this week"]);
-    expect(describeDayHours(wed)[0]).toBe("Wed, Dec 16 · 12 hours");
-    expect(thu.limit).toBeNull();
+  it("hovers a week as its range and totals, then each day worked and the limit it broke", () => {
+    const [week] = hoursByWeek(
+      [
+        entry("a", {
+          "2026-12-13": 12,
+          "2026-12-14": 8,
+          "2026-12-16": 12,
+          "2026-12-17": 8,
+          "2026-12-18": 9,
+          "2026-12-19": 7.5,
+        }),
+      ],
+      keys,
+    )[0].weeks;
+    expect(describeWeekHours(week)).toEqual([
+      "Dec 13 - 19 · 56.5 hours, 6 days",
+      "Sun 12h",
+      "Mon 8h",
+      "Wed 12h",
+      "Thu 8h",
+      "Fri 9h · past 40 hours",
+      "Sat 7.5h · 6th day",
+    ]);
+    const [, quiet] = hoursByWeek([entry("b", { "2026-12-13": 8 })], keys)[0].weeks;
+    expect(describeWeekHours(quiet)).toEqual(["Dec 20 - 26", "Unscheduled"]);
   });
 
   it("marks only past 40 hours or 5 days in a week", () => {

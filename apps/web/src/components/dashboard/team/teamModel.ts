@@ -216,39 +216,38 @@ export function hoursByWeek(
   return rows.filter((row) => row.total > 0).sort((a, b) => b.total - a.total);
 }
 
-/** A regular 8-hour day carries no number, so only the days that differ stand out. */
-export const PLAIN_DAY_HOURS = 8;
-
-/** The figure in a day's cell: nothing for a plain day or a day off. */
-export function dayCellText(day: DayHours): string {
-  if (!day.hours || day.hours === PLAIN_DAY_HOURS) return "";
-  return formatShortHours(day.hours);
-}
-
 function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 }
 
-/** The day's hover lines: "Fri, Dec 4 · 9 hours", then why it reads red. */
-export function describeDayHours(day: DayHours): string[] {
-  const [year, month, date] = day.date.split("-").map(Number);
-  const named = new Date(Date.UTC(year, month - 1, date)).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-  if (day.hours === null) return [named, "Outside this period"];
-  if (day.hours === 0) return [named, "Unscheduled"];
-  const lines = [`${named} · ${day.hours} ${day.hours === 1 ? "hour" : "hours"}`];
-  if (day.limit === "extra-day") lines.push(`${ordinal(day.dayOfWork)} day this week`);
-  if (day.limit === "passes-hours")
-    lines.push(`Passes ${WEEKLY_OVERTIME_HOURS} hours (${formatShortHours(day.soFar)} so far)`);
-  if (day.limit === "past-hours")
-    lines.push(`Past ${WEEKLY_OVERTIME_HOURS} hours (${formatShortHours(day.soFar)} so far)`);
-  return lines;
+const LIMIT_WORDS: Record<DayLimit, (day: DayHours) => string> = {
+  "extra-day": (day) => `${ordinal(day.dayOfWork)} day`,
+  "passes-hours": () => `passes ${WEEKLY_OVERTIME_HOURS} hours`,
+  "past-hours": () => `past ${WEEKLY_OVERTIME_HOURS} hours`,
+};
+
+/**
+ * A week's hover lines: "Dec 13 - 19 · 57 hours, 6 days", then each day worked
+ * ("Fri 9h · passes 40 hours"), naming the limit a red day broke.
+ */
+export function describeWeekHours(week: WeekHours): string[] {
+  const worked = week.daily.filter((day) => (day.hours ?? 0) > 0);
+  const range = formatWeekRange(week.weekStart);
+  if (worked.length === 0) return [range, "Unscheduled"];
+  const head = `${range} · ${week.hours} ${week.hours === 1 ? "hour" : "hours"}, ${week.days} ${week.days === 1 ? "day" : "days"}`;
+  return [
+    head,
+    ...worked.map((day) => {
+      const name = parseDateKey(day.date).toLocaleDateString("en-US", {
+        weekday: "short",
+        timeZone: "UTC",
+      });
+      const line = `${name} ${formatShortHours(day.hours ?? 0)}`;
+      return day.limit ? `${line} · ${LIMIT_WORDS[day.limit](day)}` : line;
+    }),
+  ];
 }
 
 /** "48h", "37.5h". */
@@ -256,11 +255,19 @@ export function formatShortHours(hours: number): string {
   return `${Math.round(hours * 10) / 10}h`;
 }
 
-/** "Week of Dec 13". */
-export function formatWeekOf(weekStart: string): string {
-  const [year, month, day] = weekStart.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return `Week of ${date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
+function parseDateKey(dateKey: string): Date {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/** "Dec 13 - 19", or "Dec 27 - Jan 2" across a month. */
+export function formatWeekRange(weekStart: string): string {
+  const start = parseDateKey(weekStart);
+  const end = parseDateKey(addDaysToIsoDate(weekStart, 6));
+  const monthDay = (date: Date) =>
+    date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const sameMonth = start.getUTCMonth() === end.getUTCMonth();
+  return `${monthDay(start)} - ${sameMonth ? end.getUTCDate() : monthDay(end)}`;
 }
 
 const REQUEST_WORD: Record<ShiftRequestType, string> = {
