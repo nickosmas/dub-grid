@@ -179,7 +179,7 @@ describe("Team row drill-ins", () => {
 
 // A card holding rows back says how many it shows out of how many, so nobody
 // takes the preview for the whole list (owner, 2026-12-16).
-describe("Team card foot", () => {
+describe("Team card count", () => {
   const person = (i: number, totalHours: number) => ({
     employeeId: `emp-${i}`,
     employeeName: `Person ${i}`,
@@ -201,14 +201,13 @@ describe("Team card foot", () => {
       />,
     );
 
-    expect(screen.getByText("Busiest 5 of 7 people")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "See all, Busiest 5 of 7 people" }));
-    // The title and its chevron still open it too.
+    // The person at 0 hours isn't working, so isn't counted.
+    expect(screen.getByText("5 of 7")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "See all: Hours next week" }));
-    expect(onSeeAll).toHaveBeenCalledTimes(2);
+    expect(onSeeAll).toHaveBeenCalledTimes(1);
   });
 
-  it("has no foot when the card already holds everyone", () => {
+  it("has no count or way in when the card already holds everyone", () => {
     render(
       <TeamHoursCard
         teamHours={[1, 2, 3].map((i) => person(i, 40))}
@@ -219,6 +218,9 @@ describe("Team card foot", () => {
       />,
     );
 
-    expect(screen.queryByText("See all")).not.toBeInTheDocument();
+    expect(screen.queryByText("3 of 3")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "See all: Hours next week" }),
+    ).not.toBeInTheDocument();
   });
 });

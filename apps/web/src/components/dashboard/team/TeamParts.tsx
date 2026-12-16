@@ -276,27 +276,3 @@ export function CardFoot({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-/**
- * The foot of a card that holds rows back: what it shows out of how many
- * ("4 of 9 short shifts") and See all (owner, 2026-12-16), so nobody takes
- * the preview for the whole list.
- */
-export function MoreFoot({
-  label,
-  href,
-  onClick,
-}: {
-  label: string;
-  href?: string;
-  onClick?: () => void;
-}) {
-  return (
-    <CardFoot>
-      <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 13 }}>{label}</span>
-      <FootLink href={href} onClick={onClick}>
-        See all
-      </FootLink>
-    </CardFoot>
-  );
-}

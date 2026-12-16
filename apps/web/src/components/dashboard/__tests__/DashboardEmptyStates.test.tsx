@@ -184,8 +184,8 @@ describe("team cards on the Home", () => {
     );
     expect(screen.getByRole("cell", { name: "74h" })).toBeInTheDocument();
 
-    expect(screen.getByText("Busiest 5 of 6 people")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /See all/ }));
+    expect(screen.getByText("5 of 6")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See all" }));
     const panel = screen.getByRole("dialog", { name: "Hours these 2 weeks" });
     expect(panel).toHaveClass("dg-panel");
     expect(within(panel).getByText("74h")).toBeInTheDocument();

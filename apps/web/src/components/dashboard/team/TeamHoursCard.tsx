@@ -11,7 +11,7 @@ import type { DayHours, PersonHours, WeekHours } from "./teamModel";
 import { describeWeekHours, formatShortHours, formatWeekRange } from "./teamModel";
 import { DaySquareLink, NeedsALook } from "./HoursDayCard";
 import { type DayDetail, findHoursIssues } from "./teamDayModel";
-import { CardFoot, MoreFoot, TeamCard } from "./TeamParts";
+import { CardFoot, FootLink, TeamCard } from "./TeamParts";
 import TeamPanel from "./TeamPanel";
 
 const SHOWN = 5;
@@ -407,7 +407,7 @@ export default function TeamHoursCard({
   return (
     <TeamCard
       title={title}
-      count={null}
+      count={rows.length > SHOWN ? `${SHOWN} of ${rows.length}` : null}
       testId="team-hours"
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
@@ -423,21 +423,10 @@ export default function TeamHoursCard({
         </div>
       </div>
       <ShadeKey />
-      {rows.length > SHOWN ? (
-        <>
-          <p style={{ color: "var(--dg-color-text-subtle)", fontSize: 12, margin: "10px 0 8px" }}>
-            {note}
-          </p>
-          <MoreFoot
-            label={`Busiest ${SHOWN} of ${rows.length} people`}
-            onClick={() => setAllOpen(true)}
-          />
-        </>
-      ) : (
-        <CardFoot>
-          <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>{note}</span>
-        </CardFoot>
-      )}
+      <CardFoot>
+        <span style={{ color: "var(--dg-color-text-subtle)", fontSize: 12 }}>{note}</span>
+        {rows.length > SHOWN ? <FootLink onClick={() => setAllOpen(true)}>See all</FootLink> : null}
+      </CardFoot>
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
           <NeedsALook findings={findings} nameOf={nameOf} />

@@ -70,14 +70,11 @@ export function NeedsYouCard({
   ];
   return (
     <DashboardCard
-      count={String(items.length)}
+      count={
+        shown.length < items.length ? `${shown.length} of ${items.length}` : String(items.length)
+      }
       title="Needs you"
       onOpen={hasMoreDashboardRows(requests.length) ? onSeeAll : undefined}
-      more={
-        hasMoreDashboardRows(requests.length) && onSeeAll
-          ? { label: `${shownRequests.length} of ${requests.length} requests`, onPress: onSeeAll }
-          : undefined
-      }
     >
       <DashboardRowList
         items={shown}
@@ -112,17 +109,13 @@ export function ShortWeekCard({
   const needed = openShifts.reduce((sum, shift) => sum + shift.needed, 0);
   return (
     <DashboardCard
-      count={`${needed} staff`}
+      count={
+        hasMoreDashboardRows(sorted.length)
+          ? `${DASHBOARD_CARD_PREVIEW_LIMIT} of ${sorted.length}`
+          : `${needed} staff`
+      }
       title={UPCOMING_SHORT_TITLE}
       onOpen={hasMoreDashboardRows(sorted.length) ? onOpenShifts : undefined}
-      more={
-        hasMoreDashboardRows(sorted.length)
-          ? {
-              label: `${DASHBOARD_CARD_PREVIEW_LIMIT} of ${sorted.length} short shifts`,
-              onPress: onOpenShifts,
-            }
-          : undefined
-      }
     >
       <DashboardRowList
         items={sorted}
@@ -188,12 +181,8 @@ export function TeamHoursCard({
   return (
     <DashboardCard
       title={titleForWeek("Hours", weekTitle)}
+      count={working > rows.length ? `${rows.length} of ${working}` : undefined}
       onOpen={working > rows.length ? onSeeAll : undefined}
-      more={
-        working > rows.length && onSeeAll
-          ? { label: `Busiest ${rows.length} of ${working} people`, onPress: onSeeAll }
-          : undefined
-      }
     >
       <TeamHoursList rows={rows} weekStart={weekStart} todayDate={todayDate} />
       {note ? (

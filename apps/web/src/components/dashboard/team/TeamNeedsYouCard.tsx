@@ -9,15 +9,7 @@ import {
 } from "@/components/shift-requests/approval-draft-warning";
 import { Button } from "@/components/Button";
 import type { ShiftRequest, ShiftRequestType } from "@/types";
-import {
-  FootLink,
-  IconTile,
-  MoreFoot,
-  RowList,
-  TeamCard,
-  TileRow,
-  type TileTone,
-} from "./TeamParts";
+import { FootLink, IconTile, RowList, TeamCard, TileRow, type TileTone } from "./TeamParts";
 import { describeRequestMeta, describeRequestTitle, describeUnpublished } from "./teamModel";
 
 const SHOWN = 5;
@@ -153,8 +145,10 @@ export default function TeamNeedsYouCard({
   const count = requests.length + (unpublished ? 1 : 0);
   if (count === 0) return null;
   const shown = requests.slice(0, SHOWN);
+  const shownCount = shown.length + (unpublished ? 1 : 0);
+  const countLabel = shownCount < count ? `${shownCount} of ${count}` : String(count);
   return (
-    <TeamCard title="Needs you" count={String(count)} testId="team-needs-you">
+    <TeamCard title="Needs you" count={countLabel} testId="team-needs-you">
       <RowList>
         {shown.map((request) => (
           <RequestRow
@@ -181,10 +175,9 @@ export default function TeamNeedsYouCard({
         ) : null}
       </RowList>
       {requests.length > SHOWN ? (
-        <MoreFoot
-          label={`${shown.length} of ${requests.length} requests`}
-          href="/schedule?requests=approval"
-        />
+        <div style={{ padding: "8px 0 6px" }}>
+          <FootLink href="/schedule?requests=approval">See all</FootLink>
+        </div>
       ) : null}
     </TeamCard>
   );

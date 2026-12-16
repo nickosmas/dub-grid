@@ -1,7 +1,5 @@
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { WashInk, WashInkOff } from "../../../shared/layout/WashInk";
@@ -13,7 +11,6 @@ import {
   mobileRadii,
   mobileSpace,
   mobileText,
-  mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
 
@@ -26,10 +23,6 @@ import {
  * `surface={false}` keeps the header and drops the box, for content that is
  * already made of its own shapes (the schedule's shift pills) and would only
  * be boxed twice.
- *
- * A card that shows part of its list ends in a row saying how much
- * ("3 of 7 short shifts") with See all (owner, 2026-12-16), so nobody takes
- * the preview for the whole list. The title and its chevron still open it.
  */
 export function DashboardCard({
   title,
@@ -37,7 +30,6 @@ export function DashboardCard({
   summary,
   surface = true,
   count,
-  more,
   children,
 }: {
   title: string;
@@ -49,8 +41,6 @@ export function DashboardCard({
   summary?: string;
   /** `false` lays the children straight on the page under the header. */
   surface?: boolean;
-  /** The card holds rows back: what it shows out of how many, and where See all goes. */
-  more?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
@@ -93,29 +83,6 @@ export function DashboardCard({
                 {summary}
               </Text>
             </View>
-          ) : null}
-          {more ? (
-            <WashInkOff>
-              <PressableRow
-                accessibilityLabel={`See all, ${more.label}`}
-                onPress={more.onPress}
-                style={styles.more}
-              >
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                  numberOfLines={1}
-                  style={styles.moreLabel}
-                >
-                  {more.label}
-                </Text>
-                <View style={styles.moreLink}>
-                  <Text fit="compact" style={styles.moreLinkText}>
-                    See all
-                  </Text>
-                  <Ionicons color={mobileColors.brand} name="chevron-forward" size={15} />
-                </View>
-              </PressableRow>
-            </WashInkOff>
           ) : null}
         </View>
       ) : (
@@ -166,35 +133,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingTop: mobileSpace.lg,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: mobileColors.borderSubtle,
-    },
-    // Full width under a hairline, down to the card's bottom edge, so the
-    // whole strip is the target.
-    more: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: mobileSpace.md,
-      minHeight: 48,
-      marginTop: mobileSpace.md,
-      marginHorizontal: -mobileSpace.lg,
-      marginBottom: -mobileSpace.lg,
-      paddingHorizontal: mobileSpace.lg,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: mobileColors.borderSubtle,
-    },
-    moreLabel: {
-      ...mobileText.meta,
-      color: mobileColors.textMuted,
-      flexShrink: 1,
-    },
-    moreLink: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: mobileSpace.xs,
-    },
-    moreLinkText: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.brand,
     },
     summaryText: {
       ...mobileText.body,
