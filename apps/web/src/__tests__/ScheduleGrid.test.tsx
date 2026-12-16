@@ -1042,6 +1042,19 @@ describe("ScheduleGrid", () => {
         expect(pills[1]!.style.boxShadow).toMatch(/^0 0 0 2px /);
       },
     );
+
+    it("draws a ringed top shift over the shift under it, so its ring stays whole", () => {
+      const { pills } = renderDoubleShift({
+        kind: "modified",
+        isNewAddition: true,
+        fromState: workedState([segments[1]!]),
+        toState: workedState(segments),
+      });
+
+      expect(pills[0]!.style.boxShadow).toMatch(/^0 0 0 2px /);
+      expect(pills[1]!.style.boxShadow).toBe("none");
+      expect(Number(pills[0]!.style.zIndex)).toBeGreaterThan(Number(pills[1]!.style.zIndex));
+    });
   });
 
   it("rings a single published new pill green and draws it no chip", () => {

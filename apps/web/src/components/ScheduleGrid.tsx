@@ -4499,8 +4499,14 @@ const SectionBlock = memo(function SectionBlock({
                                                       fontWeight: 600,
                                                       position: "relative",
                                                       // The pill above otherwise paints over the
-                                                      // raised chip in the gap between them.
-                                                      zIndex: pillBadge ? 2 : 1,
+                                                      // raised chip in the gap between them, and
+                                                      // the pill below over a ring's bottom edge.
+                                                      zIndex: pillBadge
+                                                        ? 3
+                                                        : publishRingStatus === "new" ||
+                                                            publishRingStatus === "modified"
+                                                          ? 2
+                                                          : 1,
                                                       cursor: "pointer",
                                                       textDecoration:
                                                         draftKind === "deleted"
@@ -4821,7 +4827,11 @@ const SectionBlock = memo(function SectionBlock({
                                                           : "var(--dg-fs-title)",
                                                         fontWeight: 600,
                                                         position: "relative",
-                                                        zIndex: restOfDayPillBadge ? 2 : 1,
+                                                        zIndex: restOfDayPillBadge
+                                                          ? 3
+                                                          : restOfDayRingKind
+                                                            ? 2
+                                                            : 1,
                                                         cursor: "pointer",
                                                         textDecoration:
                                                           draftKind === "deleted"
