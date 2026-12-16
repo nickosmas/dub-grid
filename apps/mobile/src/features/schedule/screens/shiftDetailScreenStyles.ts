@@ -126,6 +126,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       gap: mobileSpace.md,
     },
+    detailWhereWhen: {
+      gap: mobileSpace.sm,
+    },
     // Parts a two-shift day's header from its shifts, as the Published line's rule does.
     detailHeaderRule: {
       borderTopWidth: 1,
@@ -187,10 +190,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
       textDecorationLine: "line-through",
     },
+    // The time row's own gap, so every row's text starts in one column.
     detailInfoRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: mobileSpace.md,
+      gap: mobileSpace.sm,
     },
     // A tinted, fill-only tile with a hue per row, so the card scans by colour
     // the way the profile rows do. Its bordered predecessor was dropped when
@@ -208,9 +212,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textMuted,
     },
-    // Home's shift card: the focus area in the row title's size, quieter.
+    // Home's shift card: the focus area at body size, quieter than the time.
     detailInfoValue: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileColors.textSecondary,
     },
     detailNoteGroups: {
@@ -393,9 +397,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      paddingHorizontal: 0,
-      paddingVertical: mobileSpace.md,
     },
+    // On the row's text, not the row: a list's separator starts at the name,
+    // past the avatar, as the platforms inset theirs.
     shiftmateRowBorder: {
       borderTopWidth: 1,
       borderTopColor: mobileColors.borderSubtle,
@@ -415,6 +419,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       flex: 1,
       gap: mobileSpace.xs,
       minWidth: 0,
+      paddingVertical: mobileSpace.md,
     },
     shiftmateHeader: {
       flexDirection: "row",
@@ -446,8 +451,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileTextWeighted("meta", "medium"),
       color: mobileColors.textMuted,
     },
+    // A step under the card's 24pt title, so the section reads as below it.
     sectionTitle: {
-      ...mobileText.screenTitle,
+      ...mobileText.title,
       color: mobileColors.textPrimary,
     },
     modalContent: {

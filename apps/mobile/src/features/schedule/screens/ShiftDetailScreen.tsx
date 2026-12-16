@@ -1635,23 +1635,32 @@ export default function ShiftDetailScreen({
                   variant="detail"
                 />
               ) : null}
-              {!hasMultipleSegments && focusAreaName ? (
-                <DetailInfoRow
-                  iconName="location-outline"
-                  label={focusAreaFieldLabel}
-                  tone="green"
-                  value={focusAreaName}
-                />
-              ) : null}
-              {!hasMultipleSegments && heroTimeRange ? (
-                // Home's shift card's own row: the time, its countdown or time
-                // left, and the progress bar while it runs.
-                <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
-                  <HeroTimeAndProgress surface timeRange={heroTimeRange} timing={detailTiming} />
+              {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
+                // Where and when sit together, spaced as on Home's shift card.
+                <View style={styles.detailWhereWhen}>
+                  {focusAreaName ? (
+                    <DetailInfoRow
+                      iconName="location-outline"
+                      label={focusAreaFieldLabel}
+                      tone="green"
+                      value={focusAreaName}
+                    />
+                  ) : null}
+                  {heroTimeRange ? (
+                    // Home's shift card's own row: the time, its countdown or time
+                    // left, and the progress bar while it runs.
+                    <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
+                      <HeroTimeAndProgress
+                        surface
+                        timeRange={heroTimeRange}
+                        timing={detailTiming}
+                      />
+                    </View>
+                  ) : null}
+                  {detailCallOff ? (
+                    <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+                  ) : null}
                 </View>
-              ) : null}
-              {!hasMultipleSegments && detailCallOff ? (
-                <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
               ) : null}
               {restOfDayChip && !detailCallOff ? (
                 <DetailInfoRow
