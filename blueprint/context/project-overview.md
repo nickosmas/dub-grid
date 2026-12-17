@@ -703,6 +703,23 @@ one it names.
   down to the ground things stand on, with their shadows. Only plain near
   ground passes behind the foot, and the ground runs on from where the
   picture is cut.
+- Away is only the staff status (owner, 2026-12-16). No status line says Away
+  because of an absence: a day off, vacation, sick or any other absence card
+  names its absence and carries no status line; On duty and Upcoming stay.
+- Calm once the day's work is done (owner, 2026-12-16): Home on a phone (My
+  schedule, and a manager's own view) turns to the calm page once today's
+  last shift has ended, at its end minute where the organization is, live
+  and on return to the foreground. A second shift later today keeps the
+  card until it ends; a shift crossing midnight ends at its real end the next
+  morning. When the next thing on the schedule is an absence, the sentence
+  looks ahead to it in its kind's own voice, dealt per visit ("Your day off
+  is tomorrow", "Vacation starts Friday", "3 days until your time off"; sick,
+  bereavement and leave plain), never leading with its raw name, and the
+  quiet line names it with its date ("Off · Thu, Dec 17"). When the next
+  thing is a shift or nothing, it belongs to the free today ("That's a wrap
+  for today", "Shift done, the rest of the day is yours"), its quiet line
+  says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
+  names the next actual shift, never an absence.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 

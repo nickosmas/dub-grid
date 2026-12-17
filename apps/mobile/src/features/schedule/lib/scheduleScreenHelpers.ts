@@ -140,11 +140,11 @@ export function getHeroTiming(
   entry: MobileScheduleEntry | null,
   segmentStartTime: string | null,
   segmentEndTime: string | null,
-  status: "active" | "upcoming" | "scheduled" | "away" | "empty",
+  status: "active" | "upcoming" | "scheduled" | "absence" | "empty",
   currentDate: string,
   currentTime: string,
 ): HeroTiming | null {
-  if (!entry || !segmentStartTime || status === "away" || status === "empty") {
+  if (!entry || !segmentStartTime || status === "absence" || status === "empty") {
     return null;
   }
 

@@ -8,14 +8,17 @@ import {
   formatScheduleTimeValue,
   getFeaturedMeScheduleSegment,
   getScheduleEntryAbsenceTypeId,
+  getScheduleEntryEndTime,
+  getScheduleEntrySegments,
   getScheduleEntryStartTime,
   getScheduleEntryTitle,
   getScheduleRangeForDate,
   isDeletedScheduleHistory,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
+import { absenceDay, absenceRun } from "./calm-day";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
-import { absenceHeadline, leftEarlyHeadline, type Headline } from "./headline";
+import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
 import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
 import { sceneFor } from "./scene";
@@ -183,6 +186,24 @@ const isWorked = (entry: MobileScheduleEntry | undefined): entry is MobileSchedu
   entry != null && getScheduleEntryAbsenceTypeId(entry) == null;
 
 /**
+ * When the last of a day's shifts ends, "HH:MM", once every one of them has
+ * set hours that end that same day; null while any runs past midnight or has
+ * no set end, since those keep the day's work going.
+ */
+export function lastShiftEnd(entry: MobileScheduleEntry): string | null {
+  const segments = getScheduleEntrySegments(entry);
+  if (segments.length === 0) return null;
+  let last: string | null = null;
+  for (const segment of segments) {
+    const start = (segment.startTime ?? getScheduleEntryStartTime(entry))?.slice(0, 5);
+    const end = (segment.endTime ?? getScheduleEntryEndTime(entry))?.slice(0, 5);
+    if (!start || !end || end <= start) return null;
+    if (last == null || end > last) last = end;
+  }
+  return last;
+}
+
+/**
  * The calm Home for right now, or null when there's work today, or a shift
  * from last night still running, and Home shows as usual.
  */
@@ -225,7 +246,10 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
       isWeekEmpty: false,
     };
   }
-  if (isWorked(today) && !missing) return null;
+  // Once today's last shift has ended, the rest of the day is free (owner, 2026-12-16).
+  const workEnd = isWorked(today) && !missing ? lastShiftEnd(today) : null;
+  const workDone = workEnd != null && currentTime >= workEnd;
+  if (isWorked(today) && !missing && !workDone) return null;
 
   // Someone who left early takes no more work that day.
   const nextStart = findNextShiftStart(
@@ -242,6 +266,18 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   if (missing?.kind === "left" && (missing === missingToday || isNight(currentTime))) {
     const said = leftEarlyHeadline(missing.name, formatScheduleTimeValue(missing.time));
     return { ...calm(said, currentTime), next, isWeekEmpty };
+  }
+  if (workDone) {
+    const ahead = nextAbsenceAhead(entries, input);
+    if (ahead) return { ...ahead, next, isWeekEmpty };
+    const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+    const said = workDoneHeadline({
+      endedAt: formatScheduleTimeValue(workEnd),
+      shifts: getScheduleEntrySegments(today!).length,
+      holiday,
+    });
+    const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+    return { ...calm(said, currentTime), next, isWeekEmpty, accent };
   }
   if (input.away) {
     const { returnDate } = input.away;
@@ -275,6 +311,42 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   const said = dayHeadline(byDate, input, calledOff, holiday);
   const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
   return { ...calm(said, currentTime), next, isWeekEmpty, accent };
+}
+
+/**
+ * When the next thing on the schedule after today is an absence, the page
+ * looks ahead to it in its own kind's voice (owner, 2026-12-16): "Your day
+ * off is tomorrow", "Vacation starts Friday". The quiet line names it with
+ * its days; null when the next thing is a shift or nothing.
+ */
+function nextAbsenceAhead(
+  entries: readonly MobileScheduleEntry[],
+  { todayDate, aheadEndDate, timeZone }: CalmHomeInput,
+): Pick<CalmHome, "headline" | "headlines" | "line" | "lines" | "scene" | "accent"> | null {
+  const following = entries
+    .filter((entry) => entry.date > todayDate)
+    .sort((left, right) => left.date.localeCompare(right.date))[0];
+  const name = absenceNameOf(following);
+  if (!following || name == null) return null;
+  const run = absenceRun(entries, following.date, { startDate: todayDate, endDate: aheadEndDate });
+  const holiday = holidaysOn(following.date, timeZone)[0] ?? null;
+  const said = absenceDay({
+    name,
+    date: following.date,
+    todayDate,
+    run,
+    calledOff: false,
+    holiday,
+  });
+  const line = run ? said.line : `${name} · ${formatCompactScheduleDate(following.date)}`;
+  return {
+    headline: said.headline,
+    headlines: said.headlines,
+    line,
+    lines: said.headlines.map(() => line),
+    scene: said.scene,
+    accent: holiday && said.headline === holiday.enjoy ? holiday.id : undefined,
+  };
 }
 
 type Week = { startDate: string; endDate: string };
