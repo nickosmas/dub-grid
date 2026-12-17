@@ -408,6 +408,12 @@ describe("the Hours squares", () => {
       }
     });
 
+    // A dashed outline is all a day off has, so it clears the 3:1 an outline
+    // needs to be seen, not the fill floor (owner, 2026-12-17).
+    it(`outlines a ${theme} day off at 3:1 on the card`, () => {
+      expect(contrastRatio(colors.hoursOffEdge, colors.surface)).toBeGreaterThanOrEqual(3);
+    });
+
     it(`reads each ${theme} square's hours`, () => {
       for (const shade of SHADES) {
         const ink = shade === "hoursShade4" ? colors.hoursShadeStrongText : colors.hoursShadeText;

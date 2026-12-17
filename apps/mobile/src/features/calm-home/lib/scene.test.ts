@@ -224,6 +224,8 @@ describe("the words over each picture", () => {
           "brandLight",
         ] as const)
           expect(contrast(glass(ink, card), card)).toBeGreaterThanOrEqual(4.5);
+        // A day off's dashed outline in Hours is all that marks it.
+        expect(contrast(glass("hoursOffEdge", card), card)).toBeGreaterThanOrEqual(3);
         const edge = glass("cardBorder", card);
         expect(Math.max(contrast(card, ground), contrast(edge, ground))).toBeGreaterThanOrEqual(
           apart,

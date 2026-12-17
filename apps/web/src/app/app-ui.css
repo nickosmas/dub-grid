@@ -2046,6 +2046,8 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --dg-color-hours-4-text: #ffffff;
   --dg-color-hours-text: #1e3a8a;
   --dg-color-hours-over: #fbd3d4;
+  /* A day off's dashed outline: one blue in both themes, 3:1 on the card. */
+  --dg-color-hours-off: #6b8fef;
 }
 .dark {
   --dg-color-hours-1: #1b2a4a;
