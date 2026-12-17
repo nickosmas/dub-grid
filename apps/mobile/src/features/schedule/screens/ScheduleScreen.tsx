@@ -118,7 +118,12 @@ import { useMobileContentState } from "../../../shared/hooks/useMobileContentSta
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { usePrefetchAdjacentHomeWeeks } from "../../dashboard/hooks/usePrefetchAdjacentHomeWeeks";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileMotion, mobileSpace, type MobileColors } from "../../../shared/theme/tokens";
+import {
+  mobileEasingCurve,
+  mobileMotion,
+  mobileSpace,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
 import { useManualRefresh } from "../../../shared/hooks/useManualRefresh";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
@@ -200,8 +205,8 @@ import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { showsPastDayChanges } from "../lib/past-day-changes";
 const MONTH_WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTH_EXPAND_TIMING = {
-  duration: 240,
-  easing: Easing.out(Easing.cubic),
+  duration: mobileMotion.duration.base,
+  easing: Easing.bezier(...mobileEasingCurve("standard")),
 };
 /** A let-go month carries the finger's speed to its end, and never past it. */
 const MONTH_RELEASE_SPRING = { ...mobileMotion.spring.gentle, overshootClamping: true };
@@ -1266,10 +1271,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     });
   }
 
-  function completeWeekSwipe(direction: -1 | 1) {
+  function completeWeekSwipe(direction: -1 | 1, releasedAt: number | null) {
     const nextDate = addDaysToIsoDate(getCommittedSelectedDate(), direction * 7);
     closeCalendarExpansion();
-    weekTrack.turn(direction);
+    weekTrack.turn(direction, releasedAt);
     commitSelectedDate(nextDate);
   }
 
@@ -1292,11 +1297,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      weekTrack.reset();
+      weekTrack.reset(releaseTimestamp);
       return;
     }
 
-    completeWeekSwipe(deltaX < 0 ? 1 : -1);
+    completeWeekSwipe(deltaX < 0 ? 1 : -1, releaseTimestamp);
   }
 
   function handleWeekSwipeStart(event: GestureResponderEvent) {
@@ -1319,7 +1324,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    weekTrack.drag(moveX - swipeStartXRef.current);
+    weekTrack.drag(moveX - swipeStartXRef.current, getSwipeEventTimestamp(event));
   }
 
   function handleWeekSwipeRelease(event: GestureResponderEvent) {
@@ -1347,8 +1352,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     commitSelectedDate(isTargetCurrentMonth ? todayDate : nextMonthStartDate);
   }
 
-  function completeMonthSwipe(direction: -1 | 1) {
-    monthTrack.turn(direction);
+  function completeMonthSwipe(direction: -1 | 1, releasedAt: number | null) {
+    monthTrack.turn(direction, releasedAt);
     // visibleCalendarMonth is always the 1st of its month, so this lands
     // exactly on the 1st of the month being swiped to. Selecting it (not
     // just browsing, as the chevrons do) keeps selectedDate inside the
@@ -1378,11 +1383,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         width: swipeWidth,
       })
     ) {
-      monthTrack.reset();
+      monthTrack.reset(releaseTimestamp);
       return;
     }
 
-    completeMonthSwipe(deltaX < 0 ? 1 : -1);
+    completeMonthSwipe(deltaX < 0 ? 1 : -1, releaseTimestamp);
   }
 
   function handleMonthSwipeStart(event: GestureResponderEvent) {
@@ -1405,7 +1410,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       return;
     }
 
-    monthTrack.drag(moveX - monthSwipeStartXRef.current);
+    monthTrack.drag(moveX - monthSwipeStartXRef.current, getSwipeEventTimestamp(event));
   }
 
   function handleMonthSwipeRelease(event: GestureResponderEvent) {
