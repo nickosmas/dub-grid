@@ -1,3 +1,4 @@
+import { lightColorTokens } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
@@ -177,6 +178,17 @@ describe("the words over each picture", () => {
         const [r, , b] = [1, 3, 5].map((at) => parseInt(foot.slice(at, at + 2), 16));
         expect(b - r).toBeGreaterThan(20);
       }
+    },
+  );
+
+  // The open week's cards follow the app's theme over every sky (owner,
+  // 2026-12-16): a light card stands out from the day, evening and night
+  // skies by its fill alone, as every fill does on a card (1.1:1).
+  it.each([...tops.values()])(
+    "keep the open week's light cards apart from $top at $time in the light theme",
+    ({ top }) => {
+      for (const ground of groundUnderWords(top, null).slice(4))
+        expect(contrast(lightColorTokens.surface, ground)).toBeGreaterThanOrEqual(1.1);
     },
   );
 

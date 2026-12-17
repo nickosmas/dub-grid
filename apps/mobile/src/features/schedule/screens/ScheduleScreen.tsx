@@ -1839,9 +1839,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       onPressEntry={handleOpenShiftDetail}
       onPressDay={homeSplit.split ? homeSplit.pickDay : undefined}
       onOpenUnscheduledDay={homeSplit.split ? undefined : openHomeDay}
-      highlightedDate={
-        homeSplit.highlightedDate ?? (calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null)
-      }
+      highlightedDate={homeSplit.highlightedDate}
       todayDate={todayDate}
       weekDays={days}
     />

@@ -18,7 +18,6 @@ import {
 } from "../../../shared/components/screen-layout";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
-import { ThemeScope } from "../../../shared/providers/ThemeModeProvider";
 import { WashInkFixed } from "../../../shared/layout/WashInk";
 import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
@@ -142,9 +141,7 @@ export function CalmHomePage<Value extends string>({
           style={styles.open}
         >
           <WeekRows isLoading={chrome.week.loading ?? false}>
-            <CardsOverSky sky={sky}>
-              <View style={styles.cards}>{team}</View>
-            </CardsOverSky>
+            <View style={styles.cards}>{team}</View>
           </WeekRows>
         </Animated.View>
       </View>
@@ -225,21 +222,10 @@ export function CalmOpenWeekPage<Value extends string>({
         exiting={foldIntoPill(pillTop, d(mobileMotion.duration.base))}
         style={[styles.open, styles.fromTop]}
       >
-        <WeekRows isLoading={chrome.week.loading ?? false}>
-          <CardsOverSky sky={sky}>{children}</CardsOverSky>
-        </WeekRows>
+        <WeekRows isLoading={chrome.week.loading ?? false}>{children}</WeekRows>
       </Animated.View>
     </View>
   );
-}
-
-/**
- * Over a deep sky (light words on it) the cards take the dark theme's
- * surfaces, so a white card never glares against the night or a deep blue;
- * a pale sky keeps them as the app's theme draws them (owner, 2026-12-14).
- */
-function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
-  return sky.ink.isLight ? <ThemeScope theme="dark">{children}</ThemeScope> : <>{children}</>;
 }
 
 /**
