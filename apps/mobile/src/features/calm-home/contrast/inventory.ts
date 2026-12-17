@@ -131,23 +131,30 @@ export function pageElements(
 }
 
 /** My schedule | Team, which the picture may reach behind where the cover fades. */
-export function switchElements(tone: SceneTone): Element[] {
-  const change = mobileHomeGlass.scene;
+export function switchElements(tone: SceneTone, isSolid = false): Element[] {
+  const { thumb, chosen } = mobileHomeGlass.scene;
+  const { frost, edge, idle } = mobileHomeGlass[isSolid ? "sceneSolid" : "scene"][tone];
   const at = (name: string, target: number, ratio: Element["ratio"]): Element => ({
     name,
     target,
     ratio,
   });
   return [
-    at("Switch, chosen label", TARGET.main, ink(change.chosen, [change.track, change.thumb])),
-    at("Switch, other label", TARGET.small, ink(change.idle, [change.track])),
+    at("Switch, chosen label", TARGET.main, ink(chosen, [frost, thumb])),
+    at("Switch, other label", TARGET.small, ink(idle, [frost])),
     at(
       "Switch, other label while pressed",
       TARGET.mark,
-      faded([change.track], "rgba(0, 0, 0, 0)", change.idle, SWITCH_PRESSED),
+      faded([frost], "rgba(0, 0, 0, 0)", idle, SWITCH_PRESSED),
     ),
-    at("Switch, thumb on its track", TARGET.mark, shape([change.track], change.thumb)),
-    at("Switch, track", VISIBLE[tone], shape([], change.track)),
+    // White on a see-through track over a pale picture is never 3:1, so there the
+    // thumb is held to a fill's target, in the working Home's style (owner, 2026-12-17).
+    at(
+      "Switch, thumb on its track",
+      tone === "deep" ? TARGET.mark : VISIBLE.pale,
+      shape([frost], thumb),
+    ),
+    at("Switch, track", VISIBLE[tone], shape([], frost, edge)),
   ];
 }
 

@@ -149,6 +149,7 @@ function judge(found: Found) {
     measure(found, pageElements(tone, ink), everywhere, tone);
     const behindSwitch = [...found.grounds[tone].switch.values(), ...cards];
     measure(found, switchElements(tone), behindSwitch, tone);
+    measure(found, switchElements(tone, true), behindSwitch, `${tone}, Reduce Transparency`);
     measure(found, cardElements(tone, ink), cards, tone);
     measure(found, disabledElements(tone), cards, tone);
     measure(

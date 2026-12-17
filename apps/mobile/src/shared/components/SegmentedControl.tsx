@@ -20,6 +20,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { hapticSelection } from "../lib/haptics";
+import { useReduceTransparency } from "../hooks/useReduceTransparency";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import { useWashInk } from "../layout/WashInk";
 import { useMobileColors, useThemeMode } from "../providers/ThemeModeProvider";
@@ -103,10 +104,10 @@ export function SegmentedControl<Value extends string>({
    * `"plain"` is the quiet one: the gray track with the chosen segment raised
    * in the surface color and dark ink, as iOS draws it, for a header that
    * wants no brand color (Home's Month on an open iPhone Duo).
-   * `"scene"` is for a picture, deep or pale (the calm Home's): a slate track
-   * with no outline, white labels and a raised white thumb.
+   * `"deep"` and `"pale"` are `"tint"` over a picture (the calm Home's): the
+   * picture, not the theme, decides the see-through track and its idle ink.
    */
-  track?: "neutral" | "background" | "tint" | "plain" | "scene";
+  track?: "neutral" | "background" | "tint" | "plain" | "deep" | "pale";
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -222,13 +223,13 @@ export function SegmentedControl<Value extends string>({
     });
   };
 
-  const isScene = track === "scene";
-  const idleColor = isScene
-    ? mobileHomeGlass.scene.idle
-    : onBlue
-      ? mobileHomeGlass.text
-      : mobileColors.textSecondary;
-  const selectedColor = isScene
+  const isSolid = useReduceTransparency();
+  const scene =
+    track === "deep" || track === "pale"
+      ? mobileHomeGlass[isSolid ? "sceneSolid" : "scene"][track]
+      : null;
+  const idleColor = scene ? scene.idle : onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
+  const selectedColor = scene
     ? mobileHomeGlass.scene.chosen
     : track === "tint"
       ? mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel
@@ -247,7 +248,7 @@ export function SegmentedControl<Value extends string>({
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
         track === "tint" && styles.trackTint,
-        track === "scene" && styles.trackScene,
+        scene && { backgroundColor: scene.frost, borderColor: scene.edge },
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -264,7 +265,7 @@ export function SegmentedControl<Value extends string>({
           styles.thumb,
           track === "tint" && styles.thumbTint,
           track === "plain" && styles.thumbPlain,
-          track === "scene" && styles.thumbScene,
+          scene && styles.thumbScene,
           thumbStyle,
         ]}
       />
@@ -293,7 +294,7 @@ export function SegmentedControl<Value extends string>({
               // Stretched, a label is centred in an equal share, so the side
               // room only sets how narrow a share may go before the track grows.
               { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
-              pressed && !selected && (isScene ? styles.scenePressed : styles.segmentPressed),
+              pressed && !selected && (scene ? styles.scenePressed : styles.segmentPressed),
             ]}
           >
             <SegmentLabel
@@ -392,11 +393,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     thumbPlain: {
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
-    },
-    // The outline goes but keeps its place, so the control is as tall as any other.
-    trackScene: {
-      backgroundColor: mobileHomeGlass.scene.track,
-      borderColor: mobileHomeGlass.scene.track,
     },
     thumbScene: {
       backgroundColor: mobileHomeGlass.scene.thumb,

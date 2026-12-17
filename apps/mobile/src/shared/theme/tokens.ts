@@ -352,11 +352,26 @@ export const mobileHomeGlass = {
     thumbLabel: "#FFFFFF",
   },
   /**
-   * My schedule | Team over a calm picture: the chosen side raised in white, as
-   * everywhere, on one slate track that shows over a deep and a pale picture
-   * alike, so neither needs an outline (owner, 2026-12-17).
+   * My schedule | Team over a calm picture, in the working Home's style: the
+   * chosen side raised in white, the rest see-through with a thin edge (owner,
+   * 2026-12-17). White frost vanishes on a pale picture, so there the track
+   * takes the faint ink of the round buttons beside it.
    */
-  scene: { track: "#5F6986", thumb: "#FFFFFF", chosen: "#18213A", idle: "#FFFFFF" },
+  scene: {
+    thumb: "#FFFFFF",
+    chosen: "#1E3A8A",
+    deep: {
+      frost: "rgba(255, 255, 255, 0.16)",
+      edge: "rgba(255, 255, 255, 0.34)",
+      idle: "#FFFFFF",
+    },
+    pale: { frost: "rgba(24, 33, 58, 0.1)", edge: "rgba(24, 33, 58, 0.22)", idle: "#18213A" },
+  },
+  /** The same track with nothing showing through it, for Reduce Transparency. */
+  sceneSolid: {
+    deep: { frost: "#5F6986", edge: "#8A93AE", idle: "#FFFFFF" },
+    pale: { frost: "#D3D9E6", edge: "#B3BACA", idle: "#18213A" },
+  },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
     date: { fontFamily: "Inter_500Medium", fontSize: 15, lineHeight: 20 },

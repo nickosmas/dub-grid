@@ -57,6 +57,7 @@ import { usePullToFold } from "../hooks/usePullToFold";
 import { CALM_DISABLED } from "../lib/calm-disabled";
 import type { CalmHome } from "../lib/calm-home";
 import { homeMarks, useCalmMarks } from "../lib/foot";
+import { sceneTone } from "../lib/scene-tone";
 import { foldIntoPill, growFromPill, slideFrom } from "../lib/pill-motion";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
@@ -443,7 +444,7 @@ function CalmHeader<Value extends string>({
               fixedLabels
               options={viewSwitch.options}
               stretch
-              track="scene"
+              track={sceneTone(sky.ink)}
               value={viewSwitch.value}
               onChange={viewSwitch.onChange}
             />

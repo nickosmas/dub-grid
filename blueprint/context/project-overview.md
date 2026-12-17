@@ -711,8 +711,9 @@ one it names.
   week and Team's, gone soft, instead of fading to a plain sky. Cards are
   smoky glass over a deep picture and frosted white over a pale one, replacing
   2026-12-16's theme cards over a pale sky. The opened week folds back by
-  pulling it down from its top or by the chevron. Cards and the My schedule |
-  Team switch there carry no borders, and nothing wears a second edge beside
+  pulling it down from its top or by the chevron. Cards there carry no
+  borders, the My schedule | Team switch is the working Home's (a white
+  chosen side, the rest see-through with a thin edge), and nothing wears a second edge beside
   Liquid Glass's own (owner, 2026-12-17). Every element reads well at every
   scene, hour and theme (`scene-contrast.test.ts`). Design: "Calm Home, one
   scene" canvas (https://claude.ai/artifact/XYhok4BqnvTY38mEU6bqaj).
