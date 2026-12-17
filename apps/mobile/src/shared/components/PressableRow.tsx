@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { hapticImpact, hapticSelection } from "../lib/haptics";
 import { useAsyncAction } from "../hooks/useAsyncAction";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useDisabledOpacity, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileListRow, type MobileColors } from "../theme/tokens";
 
 /**
@@ -55,6 +55,7 @@ export function PressableRow({
   onPress: () => void | Promise<unknown>;
 }) {
   const mobileColors = useMobileColors();
+  const disabledOpacity = useDisabledOpacity();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   // A row is as easy to double-tap as a button, and a row that navigates or
@@ -93,7 +94,7 @@ export function PressableRow({
         pressed && !isDisabled && styles.pressed,
         // Only an explicitly disabled row dims. A row briefly busy from its own
         // press must not flicker to 40% opacity mid-tap.
-        disabled && styles.disabled,
+        disabled && { opacity: disabledOpacity },
       ]}
     >
       {children}
@@ -111,8 +112,5 @@ const createStyles = (mobileColors: MobileColors) =>
     // The web sidebar's active gray, the same as a split view's picked row.
     pressed: {
       backgroundColor: mobileColors.selectedRowBg,
-    },
-    disabled: {
-      opacity: 0.4,
     },
   });

@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
+import { makeMutable } from "react-native-reanimated";
 import { bottomRow } from "../art/shape-contrast";
 import { DARK_DIM, SCENE_HEIGHT, SCENE_WIDTH, mixHex, type CalmDark } from "./scene";
 
@@ -33,11 +34,23 @@ function windowMark() {
  * The window coordinates one calm page measures and its picture reads: where
  * its foot begins (the picture ends above it, so the pill never covers what is
  * going on in it), where the page opens up under the words and the switch,
- * where Team's cards begin, and where the pill last was, which the opened week
- * grows out of and folds back into.
+ * where the header ends (`header`) or a notice under it (`notices`), which the
+ * picture leaves plain, where the switch last stood, and where the pill last
+ * was, which the opened week grows out of and folds back into. `scrolled` and
+ * `pulled` are the page's scroll and how far, 0 to 1, a finger has pulled the
+ * opened week back down.
  */
 export function createCalmMarks() {
-  return { foot: windowMark(), open: windowMark(), pill: windowMark() };
+  return {
+    foot: windowMark(),
+    open: windowMark(),
+    pill: windowMark(),
+    header: windowMark(),
+    notices: windowMark(),
+    switch: windowMark(),
+    scrolled: makeMutable(0),
+    pulled: makeMutable(0),
+  };
 }
 
 export type CalmMarks = ReturnType<typeof createCalmMarks>;
@@ -46,7 +59,7 @@ export type CalmMarks = ReturnType<typeof createCalmMarks>;
  * Home's marks. A day page pushed over Home keeps its own (`CalmMarksContext`),
  * so its picture never moves Home's still mounted under it.
  */
-const homeMarks = createCalmMarks();
+export const homeMarks = createCalmMarks();
 export const CalmMarksContext = createContext<CalmMarks>(homeMarks);
 export const useCalmMarks = () => useContext(CalmMarksContext);
 
@@ -77,11 +90,12 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
 /**
  * One row of the picture alone, to stretch under it: its last, or the row
  * where a picture moved down is cut off, so the ground runs on without a step.
+ * `width` past the scene's own keeps it in line when it is drawn wider.
  */
-export function bottomRowOf(markup: string, row = SCENE_HEIGHT - 1): string {
+export function bottomRowOf(markup: string, row = SCENE_HEIGHT - 1, width = SCENE_WIDTH): string {
   return markup.replace(
     `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
-    `viewBox="0 ${Math.min(Math.max(row, 0), SCENE_HEIGHT - 1)} ${SCENE_WIDTH} 1"`,
+    `viewBox="0 ${Math.min(Math.max(row, 0), SCENE_HEIGHT - 1)} ${width} 1"`,
   );
 }
 

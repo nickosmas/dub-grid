@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { isFaceDark } from "../../../shared/theme/scene-pill";
 import { getAvatarTone } from "../../../shared/lib/avatar-tone";
 import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -149,7 +150,7 @@ export function RequestWho({
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const isViewer = name === "You";
-  const tone = getAvatarTone(avatarSeed, isDark, avatarColor);
+  const tone = getAvatarTone(avatarSeed, isFaceDark(mobileColors, isDark), avatarColor);
 
   return (
     <Pressable
@@ -234,7 +235,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.borderSubtle,
+      borderColor: mobileColors.boxBorder,
     },
     panelSeamBelow: {
       paddingBottom: mobileSpace.lg + mobileSpace.xs,

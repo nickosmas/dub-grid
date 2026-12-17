@@ -39,6 +39,7 @@ import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
+import { isFaceDark } from "../../../shared/theme/scene-pill";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
@@ -645,7 +646,11 @@ function MeHeroShiftmates({
       </View>
       <View style={styles.meHeroAvatarStack}>
         {visibleEntries.map((entry, index) => {
-          const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
+          const avatarTone = getAvatarTone(
+            entry.employeeId,
+            isFaceDark(mobileColors, isDark),
+            entry.employeeAvatarColor,
+          );
 
           return (
             <View

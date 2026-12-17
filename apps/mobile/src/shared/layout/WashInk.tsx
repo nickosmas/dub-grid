@@ -24,7 +24,11 @@ type WashInkValue = {
   turn: number;
   /** One tone throughout, on a ground that isn't the wash. */
   fixed?: WashTone;
+  /** The words' colors on a ground that isn't the wash. */
+  ink?: FixedInk;
 };
+
+export type FixedInk = { primary: string; secondary: string };
 
 const WashInkContext = createContext<WashInkValue | null>(null);
 
@@ -114,10 +118,23 @@ export function WashInkOff({ children }: { children: ReactNode }) {
 }
 
 /** One tone for everything inside, on a picture that keeps its colors as the page scrolls. */
-export function WashInkFixed({ tone, children }: { tone: WashTone; children: ReactNode }) {
+export function WashInkFixed({
+  tone,
+  ink,
+  children,
+}: {
+  tone: WashTone;
+  ink?: FixedInk;
+  children: ReactNode;
+}) {
   const tick = useSharedValue(0);
-  const value = useMemo(() => ({ tick, height: 0, turn: 1, fixed: tone }), [tick, tone]);
+  const value = useMemo(() => ({ tick, height: 0, turn: 1, fixed: tone, ink }), [ink, tick, tone]);
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
+}
+
+/** The words' own colors on a picture, or null where they follow the wash or the theme. */
+export function useFixedInk(): FixedInk | null {
+  return useContext(WashInkContext)?.ink ?? null;
 }
 
 /** The counter a scroll view under the wash bumps as it scrolls, or null off the wash. */

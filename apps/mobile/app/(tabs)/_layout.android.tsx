@@ -1,6 +1,7 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
+import { useSceneTabBar } from "../../src/shared/navigation/scene-tab-bar";
 import { useMobileColors } from "../../src/shared/providers/ThemeModeProvider";
 import { mobileText, mobileTypography } from "../../src/shared/theme/tokens";
 
@@ -14,7 +15,10 @@ const { Icon, Label } = NativeTabs.Trigger;
  */
 export default function TabsLayoutAndroid() {
   const gate = useTabsGate();
-  const mobileColors = useMobileColors();
+  const themeColors = useMobileColors();
+  // On the calm Home the bar follows the picture, as everything on it does.
+  const scene = useSceneTabBar();
+  const mobileColors = scene?.colors ?? themeColors;
 
   if (gate.kind === "blocked") {
     return gate.element;

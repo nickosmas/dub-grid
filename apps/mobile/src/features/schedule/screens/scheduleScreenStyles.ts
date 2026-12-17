@@ -46,11 +46,6 @@ const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
  * outline (owner, 2026-12-05, the "Overlapping avatars" canvas).
  */
 export const ME_HERO_AVATAR_SIZE = 36;
-/**
- * Working with on the white card, off-white (owner, 2026-12-16): lighter than
- * the 1.1:1 fill floor by choice, so its border draws the edge.
- */
-export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
 // A ring wide enough that a face tucked behind the next one reads apart from it.
 export const ME_HERO_AVATAR_RING = 2;
 export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
@@ -404,7 +399,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     meHeroProgressFill: {
       height: "100%",
       borderRadius: 999,
-      backgroundColor: "#42E878",
+      backgroundColor: mobileColors.meterFill,
     },
     meHeroCollaborators: {
       borderRadius: ME_HERO_DATE_TILE_RADIUS,
@@ -465,8 +460,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: ME_HERO_AVATAR_SIZE / 2,
       borderWidth: 1,
       // White on the gray Working with box, so "+3" reads apart from it.
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
+      borderColor: mobileColors.tileBorder,
+      backgroundColor: mobileColors.tileFill,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -1193,7 +1188,7 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
   StyleSheet.create({
     card: {
       backgroundColor: mobileColors.surface,
-      shadowColor: isDark ? "transparent" : "rgba(15, 23, 42, 0.08)",
+      shadowColor: mobileColors.cardShadow,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: mobileColors.cardBorder,
     },
@@ -1201,13 +1196,13 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     // The status word in its dot's color (owner, 2026-12-16).
     statusUpcoming: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     statusActive: { color: mobileColors.successText },
-    dotActive: { backgroundColor: "#22C55E" },
+    dotActive: { backgroundColor: mobileColors.onDutyDot },
     dotScheduled: { backgroundColor: mobileColors.brandLight },
     dotMuted: { backgroundColor: mobileColors.textSubtle },
     // A calendar leaf: the card's own white with a hairline, the weekday in brand blue.
     dateTile: {
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
+      borderColor: mobileColors.tileBorder,
+      backgroundColor: mobileColors.tileFill,
     },
     dateWeekday: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     primary: { color: mobileColors.textPrimary },
@@ -1220,7 +1215,7 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     },
     rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
-      borderColor: mobileColors.borderSubtle,
-      backgroundColor: isDark ? mobileColors.surfaceSecondary : HERO_MATES_FILL_LIGHT,
+      borderColor: mobileColors.boxBorder,
+      backgroundColor: mobileColors.matesFill,
     },
   });

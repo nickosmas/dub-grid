@@ -523,6 +523,10 @@ export type EdgeOptions = {
   minPixels?: number;
   /** Paint only from this row down, for what lies at the foot. */
   fromRow?: number;
+  /** The thinnest a line is drawn, in pixels. */
+  minLine?: number;
+  /** What the drawing is painted over, rather than nothing. */
+  base?: Float32Array;
 };
 
 /** Paints a drawing as the phone does, keeping what each pixel shows and which shape put it there. */
@@ -532,7 +536,7 @@ function paintPicture(svg: string, options: EdgeOptions) {
   const height = Math.round((options.height ?? 844) * scale);
   const size = width * height;
   const fromRow = Math.min(Math.max(options.fromRow ?? 0, 0), height - 1);
-  const color = new Float32Array(size * 3);
+  const color = options.base ? options.base.slice() : new Float32Array(size * 3);
   const owner = new Int32Array(size).fill(-1);
   const shapes = drawnShapes(svg, scale);
   const carried = new Int32Array(shapes.length);
@@ -606,7 +610,7 @@ function paintPicture(svg: string, options: EdgeOptions) {
     if (shape.fill) paint(shape.rings, shape.fill, false);
     if (shape.stroke && shape.strokeWidth > 0) {
       // A line keeps at least a pixel at a reduced scale, as it does on the phone.
-      const lineWidth = Math.max(shape.strokeWidth, 1.25);
+      const lineWidth = Math.max(shape.strokeWidth, options.minLine ?? 1.25);
       paint(strokeRings(shape.line, lineWidth, Boolean(shape.fill)), shape.stroke, true);
     }
   });
@@ -624,6 +628,12 @@ function paintPicture(svg: string, options: EdgeOptions) {
   }
 
   return { width, height, size, color, owner, shapes, carried, rim, over };
+}
+
+/** A drawing's colors at `scale` pixels per unit, three per pixel, with its thin lines kept thin. */
+export function paintSmall(svg: string, scale: number, over?: Float32Array) {
+  const { width, height, color } = paintPicture(svg, { scale, minLine: 0, base: over });
+  return { width, height, color };
 }
 
 /**

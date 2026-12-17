@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   type LayoutChangeEvent,
@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { registerModalPresentation } from "../lib/modal-presentation";
 import { IS_NATIVE_LIST } from "../lib/native-list";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { AppThemeScope, useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace, type MobileColors } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { InsideSheetContext } from "./BottomSheetModal";
@@ -57,7 +57,15 @@ const SHEET_COVERS_STATUS_BAR = Platform.OS !== "ios";
  * worded item beside the X, so one tap still closes the whole task. The web
  * build keeps the footer.
  */
-export function FullPageSheet({
+export function FullPageSheet(props: ComponentProps<typeof FullPageSheetBody>) {
+  return (
+    <AppThemeScope>
+      <FullPageSheetBody {...props} />
+    </AppThemeScope>
+  );
+}
+
+function FullPageSheetBody({
   visible,
   onDismiss,
   title,

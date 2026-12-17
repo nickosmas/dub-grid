@@ -10,6 +10,7 @@ import { mobileEasingCurve } from "../../../shared/theme/tokens";
 /** How small the week starts as it leaves the pill, from its top edge. */
 export const PILL_GROW_FROM = 0.9;
 
+const MAX_SLIDE = 120;
 const GROW = Easing.bezier(...mobileEasingCurve("standard"));
 
 /**
@@ -46,6 +47,25 @@ export function growFromPill(pillTop: number | null, durationMs: number) {
       animations: {
         opacity: withTiming(1, timing),
         transform: [{ translateY: withTiming(0, timing) }, { scale: withTiming(1, timing) }],
+      },
+    };
+  };
+}
+
+/**
+ * The switch sliding from where it last stood as the header above it grows or
+ * shrinks between the calm page and its open week. It stays put on a first
+ * look, with motion reduced, or after a move too far to be that.
+ */
+export function slideFrom(lastTop: number | null, durationMs: number) {
+  return (values: EntryAnimationsValues): LayoutAnimation => {
+    "worklet";
+    const by = lastTop == null || durationMs === 0 ? 0 : lastTop - values.targetGlobalOriginY;
+    const from = Math.abs(by) > MAX_SLIDE ? 0 : by;
+    return {
+      initialValues: { transform: [{ translateY: from }] },
+      animations: {
+        transform: [{ translateY: withTiming(0, { duration: durationMs, easing: GROW }) }],
       },
     };
   };

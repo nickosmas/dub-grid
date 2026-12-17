@@ -396,7 +396,7 @@ const createStyles = (mobileColors: MobileColors) =>
     squareOff: {
       borderWidth: 1,
       borderStyle: "dashed",
-      borderColor: mobileColors.border,
+      borderColor: mobileColors.tileBorder,
     },
     squareOver: {
       backgroundColor: mobileColors.dangerSoft,

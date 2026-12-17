@@ -21,7 +21,7 @@ import {
 } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { SHEET_OVERDRAG_LIMIT, useSheetDragToDismiss } from "../hooks/useSheetDragToDismiss";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { AppThemeScope, useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { KEYBOARD_DISMISS_MODE } from "./keyboard-dismiss";
 
 /**
@@ -161,7 +161,15 @@ export type BottomSheetModalProps = {
   children: ReactNode;
 };
 
-export function BottomSheetModal({
+export function BottomSheetModal(props: BottomSheetModalProps) {
+  return (
+    <AppThemeScope>
+      <BottomSheetModalBody {...props} />
+    </AppThemeScope>
+  );
+}
+
+function BottomSheetModalBody({
   visible,
   onDismiss,
   backdrop = "scrim",

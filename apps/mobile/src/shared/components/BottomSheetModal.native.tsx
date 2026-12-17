@@ -21,7 +21,7 @@ import BottomSheet, {
   BottomSheetView,
 } from "@expo/ui/community/bottom-sheet";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { AppThemeScope, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileSpace } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { ChromeIconButton } from "./ChromeIconButton";
@@ -108,6 +108,14 @@ const SheetCloseContext = createContext<SheetClose | null>(null);
  * gates.
  */
 export function BottomSheetModal(props: BottomSheetModalProps) {
+  return (
+    <AppThemeScope>
+      <BottomSheetModalBody {...props} />
+    </AppThemeScope>
+  );
+}
+
+function BottomSheetModalBody(props: BottomSheetModalProps) {
   const mobileColors = useMobileColors();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wide = windowWidth >= WIDE_SHEET_MIN_WIDTH;

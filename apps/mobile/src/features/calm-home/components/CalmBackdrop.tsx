@@ -1,12 +1,13 @@
-import { memo, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { memo, useEffect, useMemo, useState } from "react";
+import { Image, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import type { HolidayId } from "@dubgrid/domain";
 import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
+import { useSoftPicture } from "../hooks/useSoftPicture";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
-import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/tokens";
+import { mobileMotion } from "../../../shared/theme/tokens";
 import {
   FOOT_CLEARANCE,
   bottomRowOf,
@@ -18,13 +19,12 @@ import {
 import {
   DARK_DIM,
   DARK_SHADE,
-  OPEN_SHADE,
   SCENE_HEIGHT,
   SCENE_WIDTH,
   SHADE_END,
   WORDS_END,
-  groundUnderWords,
 } from "../lib/scene";
+import { wordsCover, type CoverStop } from "../lib/scene-tone";
 
 function Layer({
   id,
@@ -58,15 +58,25 @@ function Layer({
   );
 }
 
+/** A cover's stops as a gradient down the page. */
+const coverStops = (cover: readonly CoverStop[], height: number) =>
+  cover
+    .map(({ y, color, opacity }) => ({ at: y / height, color, opacity }))
+    .filter(({ at }) => at <= 1);
+
+type Place = { foot: number | null; open: number | null };
+
 /**
  * The picture behind the calm Home: the kind of day, the season and the hour
- * pick it, and each open deals the next. Under the open week, whose words run
- * down the whole page, only its sky stays, held from where the sentence ends;
- * in the dark theme it darkens under the cards, never to black. Over the
+ * pick it, and each open deals the next. Behind the header lies the picture's
+ * own sky or wall, with nothing drifting through the words. Under the open
+ * week and Team's, the same picture goes soft in the same place, settled just
+ * enough for everything on it to read (owner, 2026-12-17). Over the
  * closed page the picture ends a little above the pill, so the pill never
  * covers what is going on in it, and its own ground runs on under the pill
- * and the tab bar (owner, 2026-12-13). The picture fades as the page turns
- * between the two, rather than going at once. Decorative.
+ * and the tab bar (owner, 2026-12-13). It softens and sharpens as the page
+ * turns between the two, under the finger when the week is pulled down.
+ * Decorative.
  */
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
@@ -93,15 +103,24 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     accent && typeof art.top !== "string"
       ? calmHolidayArt(accent, time === "night", art.warm)
       : null;
-  const sky8 = groundUnderWords(art.top, null);
-  const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
   const marks = useCalmMarks();
-  const footTop = marks.foot.use();
-  const openTop = marks.open.use();
+  const { pulled } = marks;
+  // The open week measures no foot, so the picture stays where the calm page left it.
+  const [kept, setKept] = useState<Place>({ foot: null, open: null });
+  const foot = marks.foot.use();
+  const open = marks.open.use();
+  useEffect(() => {
+    if (foot != null && open != null) setKept({ foot, open });
+  }, [foot, open]);
+  const { foot: footTop, open: openTop } = isPlain && foot == null ? kept : { foot, open };
+  const header = marks.header.use();
+  const notices = marks.notices.use();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
     bottom != null && size != null && bottom < size.height ? liftedFrame(size, bottom) : null;
+  // A fraction of a point is dropped, which left a strip of bare page at the edge.
+  const groundWidth = lifted ? Math.ceil(lifted.width) + 1 : 0;
   const band = centered ? pictureBand(art) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
@@ -110,14 +129,38 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
   const above = typeof art.top === "string" ? art.top : art.top[0];
 
+  const place = useMemo(
+    () => (size ? { size, bottom: lifted ? bottom! : size.height, drop } : null),
+    [bottom, drop, lifted, size],
+  );
+  const soft = useSoftPicture(sky, holidayArt, place, isPlain);
+  const covers = useMemo(() => {
+    if (!place) return null;
+    const { height } = place.size;
+    const words = Math.max(header ?? openTop ?? height * WORDS_END, notices ?? 0);
+    const cover = (ends: Parameters<typeof wordsCover>[4]) =>
+      coverStops(wordsCover(art.top, dark, sky.tone, place, ends), height);
+    return {
+      words: cover({
+        words,
+        open: Math.max(openTop ?? 0, words),
+        under: notices == null ? "words" : "cards",
+      }),
+      page: cover({ words: height, open: height, under: "cards" }),
+    };
+  }, [art.top, dark, header, notices, openTop, place, sky.tone]);
+
   const shown = useSharedValue(isPlain ? 0 : 1);
   const fade = d(mobileMotion.duration.base);
   useEffect(() => {
+    if (isPlain) pulled.value = 0;
     shown.value = withTiming(isPlain ? 0 : 1, { duration: fade });
-  }, [fade, isPlain, shown]);
-  // The plain sky fades over the picture rather than the picture fading out:
+  }, [fade, isPlain, pulled, shown]);
+  // The soft copy fades over the picture rather than the picture fading out:
   // a picture left at no opacity isn't drawn, so it popped in when it came back.
-  const plainStyle = useAnimatedStyle(() => ({ opacity: 1 - shown.value }));
+  const softStyle = useAnimatedStyle(() => ({
+    opacity: (1 - shown.value) * (1 - pulled.value),
+  }));
 
   return (
     <View
@@ -172,8 +215,12 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               preserveAspectRatio="none"
               style={[styles.ground, { top: lifted.pictureHeight, left: lifted.left }]}
               testID="calm-ground"
-              width={lifted.width}
-              xml={bottomRowOf(art.markup, SCENE_HEIGHT - 1 - drop / lifted.scale)}
+              width={groundWidth}
+              xml={bottomRowOf(
+                art.markup,
+                SCENE_HEIGHT - 1 - drop / lifted.scale,
+                groundWidth / lifted.scale,
+              )}
             />
           </>
         ) : (
@@ -196,9 +243,6 @@ export const CalmBackdrop = memo(function CalmBackdrop({
           </>
         )}
       </View>
-      <Animated.View style={[StyleSheet.absoluteFill, plainStyle]}>
-        <Layer id="calm-sky" stops={[...steps, { at: 1, color: sky8[sky8.length - 1] }]} />
-      </Animated.View>
       {dark ? (
         <>
           <Layer
@@ -215,23 +259,33 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               { at: SHADE_END, color: dark.deep, opacity: 0 },
             ]}
           />
-          <Animated.View style={[StyleSheet.absoluteFill, plainStyle]}>
-            <Layer
-              id="calm-night"
-              stops={OPEN_SHADE.stops.map((stop) => ({ ...stop, color: OPEN_SHADE.color }))}
-            />
-          </Animated.View>
         </>
       ) : null}
+      {covers ? <Layer id="calm-words" stops={covers.words} /> : null}
+      <Animated.View style={[StyleSheet.absoluteFill, softStyle]}>
+        {/* The plain sky, settled the same, until the soft copy is painted. */}
+        {covers ? <Layer id="calm-sky" stops={covers.page} /> : null}
+        {soft ? (
+          <Image
+            fadeDuration={0}
+            resizeMode="stretch"
+            source={{ uri: soft }}
+            style={styles.soft}
+            testID="calm-soft"
+          />
+        ) : null}
+      </Animated.View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  edge: {
+  soft: {
     position: "absolute",
+    top: 0,
     left: 0,
-    right: 0,
+    width: "100%",
+    height: "100%",
   },
   wall: {
     position: "absolute",

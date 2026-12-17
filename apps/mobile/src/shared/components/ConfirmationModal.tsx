@@ -32,7 +32,7 @@ import {
   mobileSpace,
   type MobileColors,
 } from "../theme/tokens";
-import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
+import { AppThemeScope, useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 
 type ConfirmationTone = Extract<
   ButtonTone,
@@ -141,7 +141,15 @@ export type ConfirmationModalProps = {
   presentation?: "modal" | "inline";
 };
 
-export function ConfirmationModal({
+export function ConfirmationModal(props: ConfirmationModalProps) {
+  return (
+    <AppThemeScope>
+      <ConfirmationModalBody {...props} />
+    </AppThemeScope>
+  );
+}
+
+function ConfirmationModalBody({
   visible,
   title,
   body,

@@ -34,6 +34,13 @@ const RESTORE_TIMEOUT_MS = 500;
 
 const ThemeModeContext = createContext<ThemeModeContextValue>(DEFAULT_THEME_MODE_VALUE);
 const MobileColorsContext = createContext<MobileColors>(mobileColors);
+/** The app's own theme, whatever `ThemeScope` a subtree sits in. */
+const AppThemeContext = createContext<{ mode: ThemeModeContextValue; colors: MobileColors } | null>(
+  null,
+);
+/** Deep enough that a solid fill, still legible when dimmed, reads as unavailable. */
+const DISABLED_OPACITY = 0.4;
+const DisabledOpacityContext = createContext(DISABLED_OPACITY);
 
 export function ThemeModeProvider({ children }: PropsWithChildren) {
   const systemScheme = useColorScheme();
@@ -90,12 +97,17 @@ export function ThemeModeProvider({ children }: PropsWithChildren) {
     [resolvedTheme],
   );
 
+  const appTheme = useMemo(
+    () => ({ mode: themeModeValue, colors: mobileColorsValue }),
+    [mobileColorsValue, themeModeValue],
+  );
+
   if (!isRestored) return null;
 
   return (
     <ThemeModeContext.Provider value={themeModeValue}>
       <MobileColorsContext.Provider value={mobileColorsValue}>
-        {children}
+        <AppThemeContext.Provider value={appTheme}>{children}</AppThemeContext.Provider>
       </MobileColorsContext.Provider>
     </ThemeModeContext.Provider>
   );
@@ -116,13 +128,19 @@ export function useIsDarkMode(): boolean {
 
 /**
  * Draws a subtree in one theme whatever the app's, optionally with its own
- * colors: the calm week's cards over a deep sky are smoky glass.
+ * colors: the calm week's cards are glass over the picture.
  */
 export function ThemeScope({
   theme,
   colors,
+  disabledOpacity = DISABLED_OPACITY,
   children,
-}: PropsWithChildren<{ theme: ResolvedTheme; colors?: MobileColors }>) {
+}: PropsWithChildren<{
+  theme: ResolvedTheme;
+  colors?: MobileColors;
+  /** How far a control that can't be used dims, where the usual is too faint to read. */
+  disabledOpacity?: number;
+}>) {
   const outer = useContext(ThemeModeContext);
   const value = useMemo<ThemeModeContextValue>(
     () => ({ ...outer, resolvedTheme: theme }),
@@ -133,8 +151,33 @@ export function ThemeScope({
       <MobileColorsContext.Provider
         value={colors ?? (theme === "dark" ? darkMobileColors : mobileColors)}
       >
-        {children}
+        <DisabledOpacityContext.Provider value={disabledOpacity}>
+          {children}
+        </DisabledOpacityContext.Provider>
       </MobileColorsContext.Provider>
     </ThemeModeContext.Provider>
   );
+}
+
+/**
+ * Puts a sheet or dialog back in the app's own theme: opened from a card in a
+ * `ThemeScope`, it stands on its own surface rather than on the picture.
+ */
+export function AppThemeScope({ children }: PropsWithChildren) {
+  const app = useContext(AppThemeContext);
+  if (!app) return <>{children}</>;
+  return (
+    <ThemeModeContext.Provider value={app.mode}>
+      <MobileColorsContext.Provider value={app.colors}>
+        <DisabledOpacityContext.Provider value={DISABLED_OPACITY}>
+          {children}
+        </DisabledOpacityContext.Provider>
+      </MobileColorsContext.Provider>
+    </ThemeModeContext.Provider>
+  );
+}
+
+/** How far a disabled control dims where it stands. */
+export function useDisabledOpacity(): number {
+  return useContext(DisabledOpacityContext);
 }

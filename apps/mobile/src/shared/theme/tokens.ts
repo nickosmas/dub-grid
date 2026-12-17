@@ -181,6 +181,19 @@ const MOBILE_LIGHT = {
    * and nothing reflows when the theme flips.
    */
   cardBorder: "transparent",
+  /** A card's glow on the light page; a see-through card would show it through itself. */
+  cardShadow: "rgba(15, 23, 42, 0.08)",
+  /** A calendar leaf or a count's circle on a card: the card's own fill and a hairline. */
+  tileFill: "#FFFFFF",
+  tileBorder: colorTokens.border,
+  /** The hairline round a box on a card; none over a calm picture. */
+  boxBorder: colorTokens.borderSubtle,
+  /** The dot beside On duty. */
+  onDutyDot: "#22C55E",
+  /** How far through a running shift is. */
+  meterFill: "#42E878",
+  /** The Working with box at a shift card's foot. */
+  matesFill: "#F8F9FB",
   /**
    * Skeleton placeholder fill. Both grounds a skeleton lands on — a card and the
    * page — are now white, so this only has one ratio to satisfy rather than two:
@@ -260,6 +273,13 @@ const MOBILE_DARK = {
   controlSecondaryFg: "#7FB0FF",
   /** The card's fill separates it from the black page, as a grouped list's does. */
   cardBorder: "transparent",
+  cardShadow: "transparent",
+  tileFill: "#121214",
+  tileBorder: "#323237",
+  boxBorder: "#2A2A2F",
+  onDutyDot: "#22C55E",
+  meterFill: "#42E878",
+  matesFill: "#242426",
   /**
    * Sits between `surface` (#121214) and `borderSubtle` (#2A2A2F): light
    * enough to read as a filled shape on a card, dark enough not to glow.
@@ -332,15 +352,11 @@ export const mobileHomeGlass = {
     thumbLabel: "#FFFFFF",
   },
   /**
-   * A segmented control on the calm Home's pale sky: the round buttons'
-   * darker see-through fill as its track, so the white thumb stands out as
-   * chosen (owner, 2026-12-15; a white track lost it).
+   * My schedule | Team over a calm picture: the chosen side raised in white, as
+   * everywhere, on one slate track that shows over a deep and a pale picture
+   * alike, so neither needs an outline (owner, 2026-12-17).
    */
-  pale: {
-    track: "rgba(24, 33, 58, 0.1)",
-    trackEdge: "rgba(24, 33, 58, 0.22)",
-    thumb: "#FFFFFF",
-  },
+  scene: { track: "#5F6986", thumb: "#FFFFFF", chosen: "#18213A", idle: "#FFFFFF" },
   /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
     date: { fontFamily: "Inter_500Medium", fontSize: 15, lineHeight: 20 },
@@ -383,29 +399,140 @@ export const darkMobileColors = {
 } as const;
 export type MobileColors = Record<keyof typeof mobileColors, string>;
 /**
- * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
- * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with
- * a thin white edge, white words and pale blue labels, drawn over the dark
- * theme so every card takes its dark branches. `calm-glass.test.ts` holds it
- * to AA and the edge rule over every sky.
+ * The week's cards over a deep calm picture: smoky blue glass that shows by its
+ * fill alone, never an outline, with white words and pale blue labels, over
+ * the picture gone soft behind them (owner, 2026-12-17). Every color here is
+ * held to its contrast over every picture by `scene-contrast.test.ts`.
  */
 export const calmGlassColors: MobileColors = {
   ...darkMobileColors,
-  surface: "rgba(10, 15, 30, 0.3)",
-  sidebarBackground: "rgba(10, 15, 30, 0.3)",
-  cardBorder: "rgba(255, 255, 255, 0.2)",
-  border: "rgba(255, 255, 255, 0.2)",
-  borderSubtle: "rgba(255, 255, 255, 0.16)",
+  surface: "rgba(143, 163, 214, 0.14)",
+  sidebarBackground: "rgba(143, 163, 214, 0.14)",
+  cardBorder: "transparent",
+  border: "rgba(255, 255, 255, 0.24)",
+  borderSubtle: "rgba(255, 255, 255, 0.2)",
   textPrimary: "#FFFFFF",
   textSecondary: "rgba(255, 255, 255, 0.9)",
-  textMuted: "rgba(255, 255, 255, 0.82)",
-  textSubtle: "rgba(255, 255, 255, 0.82)",
+  textMuted: "rgba(255, 255, 255, 0.85)",
+  textSubtle: "rgba(255, 255, 255, 0.85)",
+  brand: "#C2D6FF",
+  onBrandText: "#14203F",
   brandLight: "#C2D6FF",
-  surfaceSecondary: "rgba(255, 255, 255, 0.14)",
-  surfaceMuted: "rgba(255, 255, 255, 0.14)",
+  brandSoft: "rgba(194, 214, 255, 0.11)",
+  brandBorder: "rgba(194, 214, 255, 0.4)",
+  controlSecondaryBg: "rgba(194, 214, 255, 0.15)",
+  controlSecondaryFg: "#DCE8FF",
+  successText: "#A7F3C0",
+  successSoft: "rgba(134, 239, 172, 0.14)",
+  warningText: "#FDE08A",
+  warningSoft: "rgba(253, 224, 138, 0.14)",
+  dangerText: "#FFD6D6",
+  dangerSoft: "rgba(254, 202, 202, 0.12)",
+  surfaceSecondary: "rgba(255, 255, 255, 0.08)",
+  surfaceMuted: "rgba(255, 255, 255, 0.08)",
   controlNeutralBg: "rgba(255, 255, 255, 0.14)",
-  controlNeutralBorder: "rgba(255, 255, 255, 0.2)",
-  selectedRowBg: "rgba(255, 255, 255, 0.12)",
+  controlNeutralBorder: "rgba(255, 255, 255, 0.24)",
+  selectedRowBg: "rgba(255, 255, 255, 0.08)",
+  skeletonBase: "rgba(255, 255, 255, 0.16)",
+  tileFill: "rgba(255, 255, 255, 0.08)",
+  tileBorder: "transparent",
+  boxBorder: "transparent",
+  onDutyDot: "#A7F3C0",
+  meterFill: "#A7F3C0",
+  hoursShade1: "rgba(150, 180, 255, 0.14)",
+  hoursShade2: "rgba(150, 180, 255, 0.28)",
+  hoursShade3: "#4F70C8",
+  hoursShade4: "#C2D6FF",
+  hoursShadeText: "#FFFFFF",
+  hoursShadeStrongText: "#14203F",
+  matesFill: "rgba(255, 255, 255, 0.08)",
+};
+/** Its light twin over a pale picture: frosted white with a faint dark edge and dark words. */
+export const calmFrostColors: MobileColors = {
+  ...mobileColors,
+  surface: "rgba(255, 255, 255, 0.8)",
+  sidebarBackground: "rgba(255, 255, 255, 0.8)",
+  cardBorder: "transparent",
+  border: "rgba(24, 33, 58, 0.18)",
+  borderSubtle: "rgba(24, 33, 58, 0.14)",
+  textPrimary: "#18213A",
+  textSecondary: "#343F5C",
+  textMuted: "#3D4966",
+  textSubtle: "#3D4966",
+  brand: "#1E40AF",
+  brandLight: "#1E40AF",
+  brandSoft: "rgba(30, 64, 175, 0.14)",
+  brandBorder: "rgba(30, 64, 175, 0.3)",
+  controlSecondaryBg: "rgba(30, 64, 175, 0.14)",
+  controlSecondaryFg: "#1E3A8A",
+  successText: "#14532D",
+  successSoft: "rgba(22, 101, 52, 0.14)",
+  warningText: "#713F12",
+  warningSoft: "rgba(146, 64, 14, 0.14)",
+  dangerText: "#991B1B",
+  dangerSoft: "rgba(185, 28, 28, 0.12)",
+  surfaceSecondary: "rgba(24, 33, 58, 0.08)",
+  surfaceMuted: "rgba(24, 33, 58, 0.08)",
+  controlNeutralBg: "rgba(24, 33, 58, 0.1)",
+  controlNeutralBorder: "rgba(24, 33, 58, 0.2)",
+  selectedRowBg: "rgba(24, 33, 58, 0.08)",
+  skeletonBase: "rgba(24, 33, 58, 0.12)",
+  cardShadow: "transparent",
+  tileFill: "rgba(24, 33, 58, 0.08)",
+  tileBorder: "transparent",
+  boxBorder: "transparent",
+  onDutyDot: "#14532D",
+  meterFill: "#166534",
+  hoursShade1: "#D0DCFA",
+  matesFill: "rgba(24, 33, 58, 0.08)",
+};
+/** Both, opaque, for Reduce Transparency: the same tones with nothing showing through. */
+export const calmGlassSolidColors: MobileColors = {
+  ...calmGlassColors,
+  surface: "#4A5170",
+  sidebarBackground: "#4A5170",
+  cardBorder: "transparent",
+  border: "#6F7899",
+  borderSubtle: "#6A7292",
+  textSecondary: "#E4E7EF",
+  textMuted: "#DADDE6",
+  textSubtle: "#DADDE6",
+  surfaceSecondary: "#383F5C",
+  surfaceMuted: "#383F5C",
+  selectedRowBg: "#383F5C",
+  controlNeutralBg: "#343B57",
+  controlNeutralBorder: "#5C6688",
+  controlSecondaryBg: "#2C3D6B",
+  skeletonBase: "#343B57",
+  brandSoft: "#2C3D6B",
+  successSoft: "#1C4534",
+  warningSoft: "#4A3D1C",
+  dangerSoft: "#54292F",
+  tileFill: "#383F5C",
+  hoursShade1: "#586390",
+  hoursShade2: "#5F70A6",
+  matesFill: "#383F5C",
+};
+export const calmFrostSolidColors: MobileColors = {
+  ...calmFrostColors,
+  surface: "#FFFFFF",
+  sidebarBackground: "#FFFFFF",
+  cardBorder: "transparent",
+  border: "#C3C8D4",
+  borderSubtle: "#D0D5E0",
+  surfaceSecondary: "#E6E9F1",
+  surfaceMuted: "#E6E9F1",
+  selectedRowBg: "#E6E9F1",
+  controlNeutralBg: "#DFE3EC",
+  controlNeutralBorder: "#C3C8D4",
+  controlSecondaryBg: "#D5DEF6",
+  skeletonBase: "#DFE3EC",
+  brandSoft: "#D5DEF6",
+  successSoft: "#D2E9DB",
+  warningSoft: "#F3E3C5",
+  dangerSoft: "#F6DADA",
+  tileFill: "#E6E9F1",
+  matesFill: "#E6E9F1",
 };
 /**
  * Named layout slots (section gap, card gap).

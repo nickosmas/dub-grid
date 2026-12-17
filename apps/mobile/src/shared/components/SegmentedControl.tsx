@@ -103,10 +103,10 @@ export function SegmentedControl<Value extends string>({
    * `"plain"` is the quiet one: the gray track with the chosen segment raised
    * in the surface color and dark ink, as iOS draws it, for a header that
    * wants no brand color (Home's Month on an open iPhone Duo).
-   * `"pale"` is for a pale picture in the light theme (the calm Home's sky):
-   * a see-through darker track with a white thumb and dark labels.
+   * `"scene"` is for a picture, deep or pale (the calm Home's): a slate track
+   * with no outline, white labels and a raised white thumb.
    */
-  track?: "neutral" | "background" | "tint" | "plain" | "pale";
+  track?: "neutral" | "background" | "tint" | "plain" | "scene";
   /**
    * Spreads the track across its row and gives every segment an equal
    * share, for a label set that no longer fits a content-sized pill (the
@@ -222,11 +222,17 @@ export function SegmentedControl<Value extends string>({
     });
   };
 
-  const idleColor = onBlue ? mobileHomeGlass.text : mobileColors.textSecondary;
-  const selectedColor =
-    track === "tint"
+  const isScene = track === "scene";
+  const idleColor = isScene
+    ? mobileHomeGlass.scene.idle
+    : onBlue
+      ? mobileHomeGlass.text
+      : mobileColors.textSecondary;
+  const selectedColor = isScene
+    ? mobileHomeGlass.scene.chosen
+    : track === "tint"
       ? mobileHomeGlass[isDark ? "dark" : "light"].thumbLabel
-      : track === "plain" || track === "pale"
+      : track === "plain"
         ? mobileColors.textPrimary
         : mobileColors.onBrandText;
 
@@ -241,7 +247,7 @@ export function SegmentedControl<Value extends string>({
         { minHeight: metrics.height },
         track === "background" && styles.trackBackground,
         track === "tint" && styles.trackTint,
-        track === "pale" && styles.trackPale,
+        track === "scene" && styles.trackScene,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -258,7 +264,7 @@ export function SegmentedControl<Value extends string>({
           styles.thumb,
           track === "tint" && styles.thumbTint,
           track === "plain" && styles.thumbPlain,
-          track === "pale" && styles.thumbPale,
+          track === "scene" && styles.thumbScene,
           thumbStyle,
         ]}
       />
@@ -287,7 +293,7 @@ export function SegmentedControl<Value extends string>({
               // Stretched, a label is centred in an equal share, so the side
               // room only sets how narrow a share may go before the track grows.
               { paddingHorizontal: stretch ? mobileSpace.sm : metrics.paddingHorizontal },
-              pressed && !selected && styles.segmentPressed,
+              pressed && !selected && (isScene ? styles.scenePressed : styles.segmentPressed),
             ]}
           >
             <SegmentLabel
@@ -387,12 +393,13 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbPlain: {
       backgroundColor: isDark ? mobileColors.controlNeutralBorder : mobileColors.surface,
     },
-    trackPale: {
-      backgroundColor: mobileHomeGlass.pale.track,
-      borderColor: mobileHomeGlass.pale.trackEdge,
+    // The outline goes but keeps its place, so the control is as tall as any other.
+    trackScene: {
+      backgroundColor: mobileHomeGlass.scene.track,
+      borderColor: mobileHomeGlass.scene.track,
     },
-    thumbPale: {
-      backgroundColor: mobileHomeGlass.pale.thumb,
+    thumbScene: {
+      backgroundColor: mobileHomeGlass.scene.thumb,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
@@ -412,6 +419,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // A tap the thumb hasn't reached yet dims its label, as iOS does.
     segmentPressed: {
       opacity: 0.55,
+    },
+    scenePressed: {
+      opacity: 0.7,
     },
     trackDisabled: {
       opacity: 0.4,

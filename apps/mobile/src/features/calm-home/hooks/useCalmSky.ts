@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useReduceTransparency } from "../../../shared/hooks/useReduceTransparency";
 import { useIsDarkMode } from "../../../shared/providers/ThemeModeProvider";
 import { footGround } from "../lib/foot";
 import { moonAge } from "../art/moon";
@@ -10,9 +11,11 @@ import {
   deepenTop,
   pictureInk,
   seasonOf,
+  solidPillTone,
   type CalmScene,
 } from "../lib/scene";
 import { dayOfYear, placeForTimeZone, sunAt, timeOfDay, utcOffsetHours } from "../lib/sun";
+import { sceneTone } from "../lib/scene-tone";
 import { useCalmDeal } from "./useCalmDeal";
 
 /** The picture behind the calm Home right now, and the ink its words take from it. */
@@ -36,6 +39,7 @@ export function useCalmSky({
   seasonDate?: string;
 }) {
   const isDark = useIsDarkMode();
+  const isSolid = useReduceTransparency();
   const deal = useCalmDeal();
   // The minute, not the moment: the picture is redrawn as the clock moves on.
   const minute = Math.floor(now.getTime() / 60_000);
@@ -65,6 +69,8 @@ export function useCalmSky({
       markup: deepenMarkup(drawn.markup, drawn.top, dark),
       top: deepenTop(drawn.top, dark),
     };
+    const ink = pictureInk(art.top, dark);
+    const pill = calmPillTone(footGround(art.markup, dark), isDark);
     return {
       isDark,
       scene,
@@ -73,10 +79,14 @@ export function useCalmSky({
       deal,
       art,
       dark,
-      ink: pictureInk(art.top, dark),
-      pill: calmPillTone(footGround(art.markup, dark), isDark),
+      ink,
+      /** What every part of the page follows: the picture, never the app's theme. */
+      tone: sceneTone(ink),
+      /** Reduce Transparency is on: the same tones with nothing showing through. */
+      isSolid,
+      pill: isSolid ? solidPillTone(pill.isLight) : pill,
     };
-  }, [deal, holiday, isDark, moon, scene, season, time]);
+  }, [deal, holiday, isDark, isSolid, moon, scene, season, time]);
 }
 
 export type CalmSky = ReturnType<typeof useCalmSky>;

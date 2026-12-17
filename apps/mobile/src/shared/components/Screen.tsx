@@ -83,7 +83,7 @@ export function getCardSurfaceStyle(mobileColors: MobileColors, isDark: boolean)
     // shadow against a near-black page is invisible and the edge is the only
     // thing separating the card from the page.
     borderWidth: isDark ? 1 : 0,
-    borderColor: mobileColors.borderSubtle,
+    borderColor: mobileColors.boxBorder,
     ...mobileElevation("card", isDark),
   };
 }
@@ -156,6 +156,7 @@ export function Screen<T = never>({
   adjustsForKeyboard = true,
   bottomPaddingMode = DEFAULT_SCREEN_BOTTOM_PADDING_MODE,
   scrollEnabled = true,
+  pullEnabled = true,
   list,
 }: PropsWithChildren<{
   list?: ScreenList<T>;
@@ -223,6 +224,12 @@ export function Screen<T = never>({
    * does once loaded, so nothing shifts when the content resolves.
    */
   scrollEnabled?: boolean;
+  /**
+   * Set false where pulling down at the top does something of its own, such as
+   * folding the calm Home's open week: the page then neither bounces nor
+   * refreshes, with the control still mounted (see `scrollEnabled`).
+   */
+  pullEnabled?: boolean;
 }>) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -394,7 +401,7 @@ export function Screen<T = never>({
     <RefreshControl
       // iOS keeps the tint the control first drew with; a new color remounts it.
       key={refreshTint}
-      enabled={scrollEnabled}
+      enabled={scrollEnabled && pullEnabled}
       refreshing={refreshing}
       onRefresh={() => {
         hapticWhereControlIsSilent("light");
@@ -460,7 +467,7 @@ export function Screen<T = never>({
       contentContainerStyle={contentContainerStyle}
       contentInsetAdjustmentBehavior={useNativeContentInsets ? "automatic" : "never"}
       scrollEnabled={scrollEnabled}
-      bounces={scrollEnabled}
+      bounces={scrollEnabled && pullEnabled}
       alwaysBounceHorizontal={false}
       directionalLockEnabled={Platform.OS === "ios"}
       keyboardDismissMode={KEYBOARD_DISMISS_MODE}
@@ -494,7 +501,8 @@ export function Screen<T = never>({
       contentContainerStyle={contentContainerStyle}
       contentInsetAdjustmentBehavior={useNativeContentInsets ? "automatic" : "never"}
       scrollEnabled={scrollEnabled}
-      bounces={scrollEnabled}
+      bounces={scrollEnabled && pullEnabled}
+      overScrollMode={pullEnabled ? "auto" : "never"}
       // UIKit will otherwise let a mostly-vertical drag briefly rubber-band on
       // the horizontal axis. That exposes the navigation controller behind the
       // page as a white corner at the top-right of a light screen.

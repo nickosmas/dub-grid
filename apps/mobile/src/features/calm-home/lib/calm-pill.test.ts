@@ -46,7 +46,7 @@ const alpha = (rgba: string) => Number(rgba.match(/[\d.]+/g)![3]);
 
 describe("the calm pill reads on every picture's foot", () => {
   it(
-    "keeps its words AA over its frost, see-through, at every scene, hour and theme",
+    "keeps its label at 7:1 and its time AA over its frost, see-through, at every scene, hour and theme",
     {
       timeout: 300_000,
     },
@@ -55,12 +55,15 @@ describe("the calm pill reads on every picture's foot", () => {
       for (const [name, { ground, isDark }] of everyFoot()) {
         const tone = calmPillTone(ground, isDark);
         if (isDark && !tone.isLight) low.push(`${name}: dark words in the dark theme`);
-        expect(alpha(tone.fill)).toBeLessThan(0.7);
+        expect(alpha(tone.fill)).toBeLessThanOrEqual(0.8);
         for (const color of ground) {
           const under = overHex(tone.fill, color);
-          for (const ink of [tone.primary, tone.secondary]) {
+          for (const [ink, target] of [
+            [tone.primary, 7],
+            [tone.secondary, 4.5],
+          ] as const) {
             const ratio = contrast(ink, under);
-            if (ratio < 4.5) low.push(`${name}: ${ink} on ${under} reads ${ratio.toFixed(2)}`);
+            if (ratio < target) low.push(`${name}: ${ink} on ${under} reads ${ratio.toFixed(2)}`);
           }
         }
       }

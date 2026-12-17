@@ -8,6 +8,7 @@ import { BottomSheetModal, SheetActions, SheetHeader } from "./BottomSheetModal"
 import { Button } from "./Button";
 import { ConfirmSummaryBox } from "./ConfirmSummaryBox";
 import { confirmationAlertSpec } from "./confirmation-alert";
+import { AppThemeScope } from "../providers/ThemeModeProvider";
 import { InlineError } from "./InlineError";
 import type { ConfirmationModalProps } from "./ConfirmationModal";
 
@@ -20,6 +21,14 @@ export type { ConfirmationModalProps } from "./ConfirmationModal";
  * before confirming. The web keeps the drawn card in `ConfirmationModal.tsx`.
  */
 export function ConfirmationModal(props: ConfirmationModalProps) {
+  return (
+    <AppThemeScope>
+      <ConfirmationModalBody {...props} />
+    </AppThemeScope>
+  );
+}
+
+function ConfirmationModalBody(props: ConfirmationModalProps) {
   return props.children ? <ConfirmationSheet {...props} /> : <ConfirmationAlert {...props} />;
 }
 

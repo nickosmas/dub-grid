@@ -1,3 +1,4 @@
+import { scenePill } from "../../../shared/theme/scene-pill";
 import type {
   MobileScheduleEntry,
   MobileScheduleEntrySegment,
@@ -302,7 +303,12 @@ export function normalizeScheduleLabel(value: string | null | undefined): string
   return (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-export function buildAbsenceChip(
+export function buildAbsenceChip(...args: Parameters<typeof absenceChip>): JobChip | null {
+  const chip = absenceChip(...args);
+  return chip && scenePill(args[0], chip);
+}
+
+function absenceChip(
   mobileColors: MobileColors,
   isDark: boolean,
   label: string | null | undefined,
@@ -399,7 +405,12 @@ export function isGeneralShiftSegment(
   );
 }
 
-export function buildJobChip(
+export function buildJobChip(...args: Parameters<typeof jobChip>): JobChip | null {
+  const chip = jobChip(...args);
+  return chip && scenePill(args[0], chip);
+}
+
+function jobChip(
   mobileColors: MobileColors,
   isDark: boolean,
   label: string | null | undefined,

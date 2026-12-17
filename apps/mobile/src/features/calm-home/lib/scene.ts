@@ -160,46 +160,21 @@ export function groundUnderWords(top: readonly string[] | string, dark: CalmDark
   });
 }
 
-/**
- * Under the open week in the dark theme the sky darkens toward the foot, as
- * every dark page does, but never to black: the day still shows behind the
- * cards (owner, 2026-12-11).
- */
-export const OPEN_SHADE = {
-  color: "#08090D",
-  stops: [
-    { at: 0.3, opacity: 0 },
-    { at: 0.56, opacity: 0.5 },
-    { at: 1, opacity: 0.62 },
-  ],
-} as const;
-
-/** In the dark theme, what the open week's words sit on below the sentence, at each step of its shade. */
-export function groundUnderOpenWeek(top: readonly string[] | string): string[] {
-  const held = mixHex(groundUnderWords(top, null)[8], "#000000", DARK_DIM);
-  return OPEN_SHADE.stops.map((stop) => mixHex(held, OPEN_SHADE.color, stop.opacity));
-}
-
-const DARK_INK = { primary: "#18213A", secondary: ["#4A5674", "#3D4966", "#2C3752"] } as const;
-const LIGHT_INK = { primary: "#EEF2FC", secondary: ["#C3CEE8", "#D3DCEF", "#E2E8F6"] } as const;
+const DARK_INK = { primary: "#18213A", secondary: "#2C3752" } as const;
+const LIGHT_INK = { primary: "#FFFFFF", secondary: "#E2E8F6" } as const;
 
 export type CalmInk = { isLight: boolean; primary: string; secondary: string };
 
 /**
  * The words over a picture: in the dark theme always light, as on every dark
  * page; in the light theme whichever ink stands out more from everything
- * behind them. The second line is the softest that still clears AA there.
+ * behind them. The ground is settled under them (`wordsGround`, `veiled`).
  */
 export function pictureInk(top: readonly string[] | string, dark: CalmDark | null): CalmInk {
   const ground = groundUnderWords(top, dark);
   const weakest = (ink: string) => Math.min(...ground.map((color) => contrast(ink, color)));
   const isLight = dark != null || weakest(LIGHT_INK.primary) > weakest(DARK_INK.primary);
-  const ink = isLight ? LIGHT_INK : DARK_INK;
-  return {
-    isLight,
-    primary: ink.primary,
-    secondary: ink.secondary.find((color) => weakest(color) >= 4.5) ?? ink.primary,
-  };
+  return { isLight, ...(isLight ? LIGHT_INK : DARK_INK) };
 }
 
 /**
@@ -212,7 +187,15 @@ export const CALM_BUTTON = {
   onPale: { fill: "rgba(24, 33, 58, 0.1)", edge: "rgba(24, 33, 58, 0.22)" },
 } as const;
 
+/** The same buttons with nothing showing through them, for Reduce Transparency. */
+export const CALM_BUTTON_SOLID = {
+  onDeep: { fill: "#5F6986", edge: "#8A93AE", isSolid: true },
+  onPale: { fill: "#D3D9E6", edge: "#B3BACA", isSolid: true },
+} as const;
+
 export type CalmPillTone = {
+  /** Opaque, with no glass over it: Reduce Transparency. */
+  isSolid?: boolean;
   /** Light words, as on a deep sky. */
   isLight: boolean;
   fill: string;
@@ -228,12 +211,14 @@ const PILL_FROSTS = {
     "rgba(14, 20, 38, 0.3)",
     "rgba(14, 20, 38, 0.45)",
     "rgba(14, 20, 38, 0.6)",
+    "rgba(14, 20, 38, 0.75)",
   ],
   dark: [
     CALM_BUTTON.onPale.fill,
     "rgba(255, 255, 255, 0.35)",
     "rgba(255, 255, 255, 0.5)",
     "rgba(255, 255, 255, 0.65)",
+    "rgba(255, 255, 255, 0.8)",
   ],
 } as const;
 
@@ -247,8 +232,8 @@ export function overHex(rgba: string, ground: string): string {
 /**
  * The pill at the foot, see-through like the round buttons: their frost and
  * edge, and words in the ink that reads over the ground it sits on (in the
- * dark theme always light). Where the buttons' frost leaves the words under
- * AA, a stronger veil of the same family holds them up.
+ * dark theme always light). Where the buttons' frost leaves the label under 7:1
+ * or the rest under 4.5:1, a stronger veil of the same family holds them up.
  */
 export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): CalmPillTone {
   const weakest = (ink: string, frost: string) =>
@@ -259,14 +244,24 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
       weakest(DARK_INK.primary, CALM_BUTTON.onPale.fill);
   const ink = isLight ? LIGHT_INK : DARK_INK;
   const frosts = PILL_FROSTS[isLight ? "light" : "dark"];
-  const fill =
-    frosts.find((frost) => weakest(ink.primary, frost) >= 4.5) ?? frosts[frosts.length - 1];
+  const reads = (frost: string) =>
+    weakest(ink.primary, frost) >= 7 && weakest(ink.secondary, frost) >= 4.5;
   return {
     isLight,
-    fill,
+    fill: frosts.find(reads) ?? frosts[frosts.length - 1]!,
     edge: CALM_BUTTON[isLight ? "onDeep" : "onPale"].edge,
-    primary: ink.primary,
-    secondary: ink.secondary.find((color) => weakest(color, fill) >= 4.5) ?? ink.primary,
+    ...ink,
+  };
+}
+
+/** The pill with nothing showing through it, for Reduce Transparency. */
+export function solidPillTone(isLight: boolean): CalmPillTone {
+  return {
+    isLight,
+    isSolid: true,
+    fill: isLight ? "#4A5170" : "#EDF0F6",
+    edge: CALM_BUTTON_SOLID[isLight ? "onDeep" : "onPale"].edge,
+    ...(isLight ? LIGHT_INK : DARK_INK),
   };
 }
 

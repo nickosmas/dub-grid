@@ -40,6 +40,7 @@ export function CalmPill({
   tone: CalmPillTone;
   onPress: () => void;
 }) {
+  const hasGlass = HAS_LIQUID_GLASS && !tone.isSolid;
   const content = (
     <>
       <Text fit="compact" style={[styles.label, { color: tone.primary }]}>
@@ -62,11 +63,13 @@ export function CalmPill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: tone.fill, borderColor: tone.edge },
+        { backgroundColor: tone.fill },
+        // Liquid Glass draws its own rim; ours beside it read as two (owner, 2026-12-17).
+        !hasGlass && { borderWidth: StyleSheet.hairlineWidth, borderColor: tone.edge },
         pressed && styles.pillPressed,
       ]}
     >
-      {HAS_LIQUID_GLASS ? (
+      {hasGlass ? (
         <GlassView
           // A new scheme is a new glass: the view doesn't redraw for a changed one.
           key={tone.isLight ? "dark" : "light"}
@@ -88,7 +91,6 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: CALM_PILL_HEIGHT,
     borderRadius: mobileRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
   row: {

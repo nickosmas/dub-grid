@@ -616,9 +616,8 @@ one it names.
   a phone, since the Upcoming card above already names it; only the open
   iPhone Duo marks the day its pane shows. The week's cards, mine and
   Team's, are smoky glass over a deep sky, wherever the page's words are
-  light: navy at 30% with a thin white edge, white words and pale blue
-  labels, so they take on the sky instead of glaring; over a pale sky they
-  stay the app's theme's cards. Each reads to AA and stands out from the
+  light: a faint blue with no edge, white words and pale blue
+  labels, so they take on the sky instead of glaring. Each reads to AA and stands out from the
   sky as every fill does (`scene.test.ts`; owner, 2026-12-16, replacing the
   same day's sky-tinted cards, option D, and 2026-12-14's day mark and dark
   cards over a deep sky). Design: "Calm week
@@ -706,6 +705,17 @@ one it names.
   The day page and a calm week show the season of the day they're about,
   never today's.
   Design: "Calmer absences on the phone" canvas.
+- The calm Home is one scene (owner, 2026-12-17): the picture alone decides
+  light or dark for everything on it (words, cards, switch, buttons, pill,
+  status bar, tab bar), not the app's theme, and it stays behind the opened
+  week and Team's, gone soft, instead of fading to a plain sky. Cards are
+  smoky glass over a deep picture and frosted white over a pale one, replacing
+  2026-12-16's theme cards over a pale sky. The opened week folds back by
+  pulling it down from its top or by the chevron. Cards and the My schedule |
+  Team switch there carry no borders, and nothing wears a second edge beside
+  Liquid Glass's own (owner, 2026-12-17). Every element reads well at every
+  scene, hour and theme (`scene-contrast.test.ts`). Design: "Calm Home, one
+  scene" canvas (https://claude.ai/artifact/XYhok4BqnvTY38mEU6bqaj).
 - On every calm page the drawing sits centered in the open space under the
   words, never behind them (owner, 2026-12-16): Home, a calm week, a day
   page and Team measure where their words end and where the foot begins,

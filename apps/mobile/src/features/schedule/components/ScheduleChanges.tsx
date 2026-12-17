@@ -242,7 +242,7 @@ const createStyles = (mobileColors: MobileColors) =>
       borderRadius: mobileRadii.control,
       borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: mobileColors.border,
+      borderColor: mobileColors.tileBorder,
       backgroundColor: mobileColors.surfaceMuted,
       paddingHorizontal: mobileSpace.sm,
       paddingVertical: mobileSpace.xs,

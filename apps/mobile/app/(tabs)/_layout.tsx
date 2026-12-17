@@ -9,6 +9,7 @@ const { Icon, Label } = NativeTabs.Trigger;
 import { useTabsGate } from "../../src/features/auth/hooks/useTabsGate";
 import { NotificationsStep } from "../../src/features/notifications/components/NotificationsStep";
 import { visibleAppTabs } from "../../src/shared/navigation/app-tabs";
+import { useSceneTabBar } from "../../src/shared/navigation/scene-tab-bar";
 import { NativeTabBarPresenceProvider } from "../../src/shared/navigation/NativeTabBarPresence";
 import { useMobileColors, useThemeMode } from "../../src/shared/providers/ThemeModeProvider";
 import { mobileText, mobileTypography } from "../../src/shared/theme/tokens";
@@ -20,7 +21,10 @@ const WIDE_MIN_WIDTH = 744;
 
 export default function TabsLayout() {
   const gate = useTabsGate();
-  const mobileColors = useMobileColors();
+  const themeColors = useMobileColors();
+  // On the calm Home the bar follows the picture, as everything on it does.
+  const scene = useSceneTabBar();
+  const mobileColors = scene?.colors ?? themeColors;
   const { resolvedTheme } = useThemeMode();
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const [, setEntranceEnded] = useState(false);
@@ -74,7 +78,9 @@ export default function TabsLayout() {
       <NativeTabs
         backgroundColor={mobileColors.surface}
         blurEffect={
-          resolvedTheme === "dark" ? "systemChromeMaterialDark" : "systemChromeMaterialLight"
+          (scene?.isDark ?? resolvedTheme === "dark")
+            ? "systemChromeMaterialDark"
+            : "systemChromeMaterialLight"
         }
         disableTransparentOnScrollEdge
         hidden={tabBarHidden}
@@ -98,6 +104,10 @@ export default function TabsLayout() {
         minimizeBehavior="never"
         shadowColor={mobileColors.shadow}
         tintColor={mobileColors.brand}
+        // iOS 26's glass takes its tone, and the unselected labels theirs, only from this.
+        unstable_nativeProps={{
+          colorScheme: scene ? (scene.isDark ? "dark" : "light") : "inherit",
+        }}
       >
         {tabTriggers}
       </NativeTabs>

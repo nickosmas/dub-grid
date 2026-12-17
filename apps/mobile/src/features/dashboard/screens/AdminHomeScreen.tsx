@@ -38,6 +38,7 @@ import { mobileSpace, mobileSpacing } from "../../../shared/theme/tokens";
 import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
+  keepCalmScroll,
   CalmOpenWeekPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
@@ -690,7 +691,7 @@ export function AdminHomeScreen() {
         inSplit ? undefined : calmLook ? (
           <CalmHomeGround
             accent={calmLook.accent}
-            // A week's cards run down the page, over the sky alone.
+            // A week's cards run down the page, over the picture gone soft.
             isPlain={isCalmTeam || openCalm != null}
             sky={calmSky}
           />
@@ -700,6 +701,9 @@ export function AdminHomeScreen() {
       }
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calmLook ? calmSky.ink.primary : undefined}
+      // Pulling the open week down folds it back into the pill instead.
+      pullEnabled={openCalm == null}
+      onScroll={calmLook ? keepCalmScroll : undefined}
       onRefresh={manualRefresh.refresh}
     >
       <View style={styles.cards}>

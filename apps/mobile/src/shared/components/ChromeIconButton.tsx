@@ -20,7 +20,12 @@ export type ChromeIconButtonProps = {
 };
 
 /** A fill and edge every button inside draws under its glass, on a picture rather than a plain top. */
-export type ChromeButtonGround = { fill: string; edge: string };
+export type ChromeButtonGround = {
+  fill: string;
+  edge: string;
+  /** Opaque, with no glass over it: Reduce Transparency. */
+  isSolid?: boolean;
+};
 
 const ChromeButtonGroundContext = createContext<ChromeButtonGround | null>(null);
 
@@ -51,8 +56,14 @@ export function ChromeIconButton({
   const isDark = useIsDarkMode();
   const glass = mobileHomeGlass[isDark ? "dark" : "light"];
   const ground = useContext(ChromeButtonGroundContext);
+  const hasGlass = HAS_LIQUID_GLASS && !ground?.isSolid;
+  // Liquid Glass draws its own rim; an edge of ours beside it reads as two.
   const grounded = ground
-    ? [styles.circle, styles.tintEdge, { backgroundColor: ground.fill, borderColor: ground.edge }]
+    ? [
+        styles.circle,
+        { backgroundColor: ground.fill },
+        !hasGlass && [styles.tintEdge, { borderColor: ground.edge }],
+      ]
     : null;
 
   return (
@@ -63,12 +74,12 @@ export function ChromeIconButton({
         accessibilityState={disabled ? { disabled } : undefined}
         disabled={disabled}
         android_ripple={
-          HAS_LIQUID_GLASS ? undefined : { color: mobileColors.rippleNeutral, borderless: false }
+          hasGlass ? undefined : { color: mobileColors.rippleNeutral, borderless: false }
         }
         hitSlop={10}
         onPress={onPress}
         style={
-          HAS_LIQUID_GLASS
+          hasGlass
             ? (grounded ?? styles.frame)
             : grounded
               ? grounded
@@ -81,7 +92,7 @@ export function ChromeIconButton({
                 : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
         }
       >
-        {HAS_LIQUID_GLASS ? (
+        {hasGlass ? (
           <GlassView
             // On the blue, the light glass washes out under a white glyph;
             // the dark glass keeps it legible, as the Week | Month menu does.

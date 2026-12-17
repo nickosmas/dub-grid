@@ -47,6 +47,7 @@ import {
 } from "../../dashboard/components/HomeGlassHeader";
 import {
   CalmHomeGround,
+  keepCalmScroll,
   CalmHomePage,
   CalmOpenWeekPage,
   calmInkHeight,
@@ -2147,7 +2148,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       // Split, the wash runs behind both panes, with the month floating on it.
       pageBackground={
         isSplit || homeSplit.split ? undefined : calmLook ? (
-          // The opened week's cards run down the page, over the sky alone.
+          // The opened week's cards run down the page, over the picture gone soft.
           <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
         ) : homeGlass ? (
           <HomeGlassWash
@@ -2165,6 +2166,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       stickyHeaderShellStyle={isTeamScope && !isSplit ? styles.calendarStickyShell : undefined}
       refreshing={manualRefresh.isRefreshing}
       refreshTint={calmLook ? calmSky.ink.primary : undefined}
+      // Pulling the open week down folds it back into the pill instead.
+      pullEnabled={openCalm == null}
+      onScroll={calmLook ? keepCalmScroll : undefined}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there
       // is nothing to pull-to-refresh while the thing is already loading.

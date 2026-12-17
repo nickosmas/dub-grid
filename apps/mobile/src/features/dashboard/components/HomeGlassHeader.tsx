@@ -9,7 +9,7 @@ import { FitLines } from "../../../shared/components/FitLines";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
-import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
+import { WashInk, useFixedInk, type WashTone } from "../../../shared/layout/WashInk";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
@@ -349,18 +349,26 @@ export function HomeGlassHeader<Value extends string>({
  */
 function useLightInk() {
   const mobileColors = useMobileColors();
+  const fixed = useFixedInk();
   const onLight = (tone: WashTone | null) => tone === "light";
+  const primary = (tone: WashTone | null) =>
+    fixed?.primary ?? (onLight(tone) ? mobileColors.textPrimary : mobileHomeGlass.text);
+  const secondary = (tone: WashTone | null) =>
+    fixed?.secondary ??
+    (onLight(tone) ? mobileColors.textSecondary : mobileHomeGlass.textSecondary);
   return {
-    primary: (tone: WashTone | null) =>
-      onLight(tone) ? { color: mobileColors.textPrimary } : null,
-    secondary: (tone: WashTone | null) =>
-      onLight(tone) ? { color: mobileColors.textSecondary } : null,
-    secondaryColor: (tone: WashTone | null) =>
-      onLight(tone) ? mobileColors.textSecondary : mobileHomeGlass.textSecondary,
-    faint: (tone: WashTone | null) => (onLight(tone) ? { color: mobileColors.textSubtle } : null),
+    primary: (tone: WashTone | null) => ({ color: primary(tone) }),
+    secondary: (tone: WashTone | null) => ({ color: secondary(tone) }),
+    secondaryColor: secondary,
+    /** The figure's unit: over a picture no fainter than its other small words. */
+    faint: (tone: WashTone | null) =>
+      fixed
+        ? { color: fixed.secondary }
+        : onLight(tone)
+          ? { color: mobileColors.textSubtle }
+          : null,
     /** A button's glyph: white on the blue's dark glass, ink on the light's. */
-    glyph: (tone: WashTone | null) =>
-      onLight(tone) ? mobileColors.textPrimary : mobileHomeGlass.text,
+    glyph: primary,
   };
 }
 

@@ -14,7 +14,7 @@ import Animated from "react-native-reanimated";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAsyncAction } from "../hooks/useAsyncAction";
 import { usePressAnimation, type PressHaptic } from "../motion/usePressAnimation";
-import { useMobileColors } from "../providers/ThemeModeProvider";
+import { useDisabledOpacity, useMobileColors } from "../providers/ThemeModeProvider";
 import {
   MAX_FONT_SCALE,
   mobileMotion,
@@ -148,6 +148,7 @@ export function Button({
   onPress: (event: GestureResponderEvent) => void | Promise<unknown>;
 }>) {
   const mobileColors = useMobileColors();
+  const disabledOpacity = useDisabledOpacity();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   // A tap is easy to repeat, and `loading` only disables the pressable after
@@ -232,7 +233,7 @@ export function Button({
         shape === "pill" && styles.buttonPill,
         stretches ? styles.buttonFullWidth : styles.buttonHugging,
         styles[TONE_STYLE[tone]],
-        isDisabled && styles.buttonDisabled,
+        isDisabled && { opacity: disabledOpacity },
         animatedStyle,
       ]}
     >
@@ -367,11 +368,6 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     buttonHugging: {
       alignSelf: "flex-start",
-    },
-    buttonDisabled: {
-      // Deeper than the old 0.5: solid fills stay legible when dimmed, so they
-      // need to fade further before they read as unavailable.
-      opacity: 0.4,
     },
     tonePrimary: {
       backgroundColor: mobileColors.buttonPrimaryBg,

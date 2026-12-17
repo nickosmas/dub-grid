@@ -1,3 +1,4 @@
+import { isFaceDark } from "../../../shared/theme/scene-pill";
 import { getAvatarTone } from "@dubgrid/design-tokens";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
@@ -196,7 +197,11 @@ export function WorkingFaces({ people }: { people: readonly WorkingPerson[] }) {
   return (
     <View style={styles.faces}>
       {people.slice(0, STACK_FACES).map((person, index) => {
-        const tone = getAvatarTone(person.employeeId, isDark, person.employeeAvatarColor);
+        const tone = getAvatarTone(
+          person.employeeId,
+          isFaceDark(mobileColors, isDark),
+          person.employeeAvatarColor,
+        );
         return (
           <View
             key={person.employeeId}
