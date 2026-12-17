@@ -394,9 +394,9 @@ const createStyles = (mobileColors: MobileColors) =>
       justifyContent: "center",
     },
     squareOff: {
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderStyle: "dashed",
-      borderColor: mobileColors.border,
+      borderColor: mobileColors.hoursOffEdge,
     },
     squareOver: {
       backgroundColor: mobileColors.dangerSoft,
