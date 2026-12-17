@@ -272,3 +272,49 @@ export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): C
 
 export const SCENE_WIDTH = 390;
 export const SCENE_HEIGHT = 844;
+
+export type CalmCardTint = {
+  /** The card's fill: the sky behind the week, a few steps lighter. */
+  card: string;
+  /** White words on a deep card, dark ones on a pale card. */
+  lightInk: boolean;
+  primary: string;
+  secondary: string;
+  label: string;
+};
+
+const PALE_CARD_INK = { primary: "#0F172A", secondary: "#334155", label: "#1D4ED8" } as const;
+const DEEP_CARD_LABEL = "#DCE7FF";
+const DEEP_CARD_SECONDARY = 0.88;
+
+/**
+ * The open week's cards take the sky's own color a few steps lighter, nearly
+ * opaque (owner, 2026-12-16, option D of the "Calm week cards over the night
+ * sky" canvas). The lift is the most of D's that keeps every word to AA and
+ * the card apart from the sky behind it (1.1:1 light, 1.2:1 dark); where no
+ * lift does, the card steps darker instead.
+ */
+export function calmCardTint(top: readonly string[] | string, dark: CalmDark | null): CalmCardTint {
+  const grounds = dark ? groundUnderOpenWeek(top) : groundUnderWords(top, null).slice(4);
+  const sky = dark ? grounds[0] : grounds[grounds.length - 1];
+  const deep = pictureInk(top, dark).isLight;
+  const apart = dark ? 1.2 : 1.1;
+  const tint = (lift: number): CalmCardTint => {
+    const card = lift >= 0 ? mixHex(sky, "#FFFFFF", lift) : mixHex(sky, "#0A0F1E", -lift);
+    if (!deep) return { card, lightInk: false, ...PALE_CARD_INK };
+    return {
+      card,
+      lightInk: true,
+      primary: "#FFFFFF",
+      secondary: mixHex(card, "#FFFFFF", DEEP_CARD_SECONDARY),
+      label: DEEP_CARD_LABEL,
+    };
+  };
+  const holds = (t: CalmCardTint) =>
+    [t.primary, t.secondary, t.label].every((ink) => contrast(ink, t.card) >= 4.5) &&
+    grounds.every((ground) => contrast(t.card, ground) >= apart);
+  const lifts = deep ? [0.12, 0.1, 0.08, 0.06] : [0.62, 0.7, 0.8, 0.9, 1];
+  for (const lift of lifts) if (holds(tint(lift))) return tint(lift);
+  for (let step = 0.1; step <= 0.6; step += 0.05) if (holds(tint(-step))) return tint(-step);
+  return tint(deep ? -0.6 : 1);
+}
