@@ -24,6 +24,7 @@ import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
+  calmGlassColors,
   mobileHomeGlass,
   mobileMotion,
   mobileSpace,
@@ -234,12 +235,17 @@ export function CalmOpenWeekPage<Value extends string>({
 }
 
 /**
- * Over a deep sky (light words on it) the cards take the dark theme's
- * surfaces, so a white card never glares against the night or a deep blue;
- * a pale sky keeps them as the app's theme draws them (owner, 2026-12-14).
+ * Over a deep sky (light words on it) the week's cards are smoky glass that
+ * takes on the sky's color; over a pale one they keep the app's theme (owner,
+ * 2026-12-16).
  */
 function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
-  return sky.ink.isLight ? <ThemeScope theme="dark">{children}</ThemeScope> : <>{children}</>;
+  if (!sky.ink.isLight) return <>{children}</>;
+  return (
+    <ThemeScope theme="dark" colors={calmGlassColors}>
+      {children}
+    </ThemeScope>
+  );
 }
 
 /**

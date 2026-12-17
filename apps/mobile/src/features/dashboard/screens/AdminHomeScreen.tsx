@@ -641,7 +641,6 @@ export function AdminHomeScreen() {
                     range={range}
                     selectedDate={selectedDate}
                     weekWorking={mineWeekWorking}
-                    markedDate={calmOpen.reveal?.markedDate ?? null}
                   />
                 </CalmOpenWeekPage>
               ) : (
@@ -651,7 +650,6 @@ export function AdminHomeScreen() {
                   selectedDate={selectedDate}
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
-                  markedDate={calmRevealed ? (calmOpen.reveal?.markedDate ?? null) : null}
                   calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
                 />
               ),
