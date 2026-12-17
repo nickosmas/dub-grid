@@ -257,7 +257,7 @@ describe("getFeaturedMeScheduleSegment", () => {
       todayDate,
     });
 
-    expect(result.status).toBe("away");
+    expect(result.status).toBe("absence");
     expect(result.item?.date).toBe("2026-05-19");
   });
 
@@ -289,6 +289,29 @@ describe("getFeaturedMeScheduleSegment", () => {
       todayDate,
     });
     expect(tonightNotYet.status).toBe("upcoming");
+  });
+
+  it("ends last night's shift at its end minute, whatever the seconds", () => {
+    const lastNight: ScheduleEntryLike = {
+      employeeId: "emp-1",
+      employeeName: "Jordan Lee",
+      date: "2026-05-13",
+      shiftName: "Night Shift",
+      startTime: "23:00:00",
+      endTime: "07:00:00",
+      absenceTypeId: null,
+    };
+    const at = (currentTime: string) =>
+      getFeaturedMeScheduleSegment({
+        currentTime,
+        entries: [lastNight],
+        rangeStartDate: "2026-05-10",
+        selectedDate: todayDate,
+        todayDate,
+      }).status;
+    expect(at("06:59")).toBe("active");
+    expect(at("07:00")).not.toBe("active");
+    expect(at("07:00:00")).not.toBe("active");
   });
 
   it("does not call a finished shift upcoming when browsing an earlier day", () => {

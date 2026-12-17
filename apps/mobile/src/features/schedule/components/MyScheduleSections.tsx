@@ -14,6 +14,7 @@ import {
   heroStatusLabel,
   showsHeroStatus,
   type HeroStatus,
+  type ShownHeroStatus,
 } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
@@ -412,7 +413,7 @@ export function HeroStatusBadge({
   status,
   inverse = false,
 }: {
-  status: HeroStatus;
+  status: ShownHeroStatus;
   /** On the blue card rather than a white one. */
   inverse?: boolean;
 }) {
@@ -427,12 +428,9 @@ export function HeroStatusBadge({
   const dot =
     status === "active"
       ? [styles.meHeroBadgeDotActive, sf?.dotActive]
-      : status === "away"
-        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
-        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
+      : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
   // On a white card the word takes its dot's color, so the state reads at a glance.
-  const tone =
-    status === "active" ? sf?.statusActive : status === "away" ? sf?.badgeText : sf?.statusUpcoming;
+  const tone = status === "active" ? sf?.statusActive : sf?.statusUpcoming;
   const label = heroStatusLabel(status);
 
   return (
@@ -836,16 +834,14 @@ export function MeHeroCard({
     ? []
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
-  const heroStatus: HeroStatus | null =
-    status === "empty" || !showsHeroStatus(status) ? null : status;
+  const heroStatus: ShownHeroStatus | null = showsHeroStatus(status) ? status : null;
   // The header above names the week's dates, so the tile keeps the weekday.
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
-  // An absence is one fact: the "Away" badge already says the kind, so the
-  // card leads with the absence's own name and skips the "Absence" eyebrow
-  // and pill that restated it as three lines.
+  // An absence is one fact: the card leads with the absence's own name, with
+  // no status line and no "Absence" eyebrow or pill restating it.
   const isAbsenceHero = visibleTypeChip?.kind === "absence";
   const typeChip = isAbsenceHero ? null : visibleTypeChip;
   // Part of the shift called off: the scheduled time as worked and absent stretches.
@@ -925,7 +921,7 @@ export function MeHeroCard({
         now: currentTime,
       })
     : [];
-  const getListedSegmentStatus = (segment: MobileScheduleEntrySegment): HeroStatus | null => {
+  const getListedSegmentStatus = (segment: MobileScheduleEntrySegment): ShownHeroStatus | null => {
     const index = splitSegments.indexOf(segment);
     const found = index >= 0 ? splitStatuses[index] : undefined;
     if (!found) return null;

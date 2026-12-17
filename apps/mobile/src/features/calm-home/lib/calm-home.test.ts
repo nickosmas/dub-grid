@@ -68,10 +68,92 @@ describe("buildCalmHome", () => {
     });
   });
 
-  it("leaves Home as it is on a day with a shift, before, during and after it", () => {
-    for (const currentTime of ["05:00", "09:30", "20:00"]) {
+  it("leaves Home as it is on a day with a shift, before it and while it runs", () => {
+    for (const currentTime of ["05:00", "09:30", "14:29"]) {
       expect(calm([shift(TODAY)], { currentTime })).toBeNull();
     }
+  });
+
+  it("is calm once today's last shift has ended, from its end minute", () => {
+    const days = [shift(TODAY, "07:00:00", "15:30:00"), absence("2026-12-11", "Off")];
+    expect(calm(days, { currentTime: "15:29" })).toBeNull();
+    const done = calm(days, { currentTime: "15:30" });
+    expect(done).toMatchObject({
+      headline: "You're done for today",
+      line: "Your shift ended at 3:30 PM",
+      scene: "other",
+      isWeekEmpty: false,
+    });
+    expect(done?.headlines).toEqual(
+      expect.arrayContaining([
+        "That's a wrap for today",
+        "Shift done, the rest of the day is yours",
+      ]),
+    );
+    expect(done?.headlines?.every((line) => !line.includes("!"))).toBe(true);
+  });
+
+  it("never names the next absence as the next shift once work is done", () => {
+    const days = [
+      shift(TODAY, "07:00:00", "15:30:00"),
+      absence("2026-12-11", "Off"),
+      shift("2026-12-12", "07:00:00", "15:30:00"),
+    ];
+    expect(calm(days, { currentTime: "15:58" })?.next).toEqual({
+      label: "Next shift",
+      when: "Saturday, 7:00 AM",
+      date: "2026-12-12",
+    });
+    expect(
+      calm([shift(TODAY, "07:00:00", "15:30:00"), absence("2026-12-11", "Off")], {
+        currentTime: "15:58",
+      })?.next,
+    ).toBeNull();
+  });
+
+  it("says tonight once the evening comes", () => {
+    expect(calm([shift(TODAY)], { currentTime: "20:00" })?.headline).toBe(
+      "You're done for tonight",
+    );
+  });
+
+  it("keeps the shift card while a second shift later today is still to come", () => {
+    const split = shift(TODAY, "07:00:00", "11:00:00");
+    const segments = [
+      { shiftId: 1, jobId: 1, shiftName: "Day", startTime: "07:00:00", endTime: "11:00:00" },
+      { shiftId: 2, jobId: 1, shiftName: "Evening", startTime: "17:00:00", endTime: "21:00:00" },
+    ];
+    const twoShifts = {
+      ...split,
+      presentation: { ...split.presentation, endTime: "21:00:00", segments },
+    } as unknown as MobileScheduleEntry;
+    expect(calm([twoShifts], { currentTime: "12:00" })).toBeNull();
+    expect(calm([twoShifts], { currentTime: "20:59" })).toBeNull();
+    expect(calm([twoShifts], { currentTime: "21:00" })).toMatchObject({
+      headline: "You're done for tonight",
+      line: "Your last shift ended at 9:00 PM",
+    });
+  });
+
+  it("keeps an overnight shift's card until its real end the next morning", () => {
+    const tonight = shift(TODAY, "23:00:00", "07:00:00");
+    expect(calm([tonight], { currentTime: "23:30" })).toBeNull();
+    expect(calm([tonight], { currentTime: "22:00" })).toBeNull();
+    const nextMorning = { todayDate: "2026-12-11" };
+    expect(calm([tonight], { ...nextMorning, currentTime: "06:59" })).toBeNull();
+    expect(calm([tonight], { ...nextMorning, currentTime: "07:00" })).not.toBeNull();
+  });
+
+  it("wishes the holiday once the day's work is done", () => {
+    vi.mocked(holidaysOn).mockReturnValueOnce([
+      { id: "christmas", enjoy: "Enjoy a merry little Christmas!" } as ReturnType<
+        typeof holidaysOn
+      >[number],
+    ]);
+    expect(calm([shift(TODAY)], { currentTime: "15:00" })).toMatchObject({
+      headline: "Enjoy a merry little Christmas!",
+      accent: "christmas",
+    });
   });
 
   it("leaves Home as it is until last night's shift ends", () => {

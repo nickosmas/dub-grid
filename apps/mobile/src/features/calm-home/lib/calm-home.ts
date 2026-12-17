@@ -8,6 +8,8 @@ import {
   formatScheduleTimeValue,
   getFeaturedMeScheduleSegment,
   getScheduleEntryAbsenceTypeId,
+  getScheduleEntryEndTime,
+  getScheduleEntrySegments,
   getScheduleEntryStartTime,
   getScheduleEntryTitle,
   getScheduleRangeForDate,
@@ -15,7 +17,7 @@ import {
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
-import { absenceHeadline, leftEarlyHeadline, type Headline } from "./headline";
+import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
 import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
 import { sceneFor } from "./scene";
@@ -183,6 +185,24 @@ const isWorked = (entry: MobileScheduleEntry | undefined): entry is MobileSchedu
   entry != null && getScheduleEntryAbsenceTypeId(entry) == null;
 
 /**
+ * When the last of a day's shifts ends, "HH:MM", once every one of them has
+ * set hours that end that same day; null while any runs past midnight or has
+ * no set end, since those keep the day's work going.
+ */
+export function lastShiftEnd(entry: MobileScheduleEntry): string | null {
+  const segments = getScheduleEntrySegments(entry);
+  if (segments.length === 0) return null;
+  let last: string | null = null;
+  for (const segment of segments) {
+    const start = (segment.startTime ?? getScheduleEntryStartTime(entry))?.slice(0, 5);
+    const end = (segment.endTime ?? getScheduleEntryEndTime(entry))?.slice(0, 5);
+    if (!start || !end || end <= start) return null;
+    if (last == null || end > last) last = end;
+  }
+  return last;
+}
+
+/**
  * The calm Home for right now, or null when there's work today, or a shift
  * from last night still running, and Home shows as usual.
  */
@@ -225,7 +245,10 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
       isWeekEmpty: false,
     };
   }
-  if (isWorked(today) && !missing) return null;
+  // Once today's last shift has ended, the rest of the day is free (owner, 2026-12-16).
+  const workEnd = isWorked(today) && !missing ? lastShiftEnd(today) : null;
+  const workDone = workEnd != null && currentTime >= workEnd;
+  if (isWorked(today) && !missing && !workDone) return null;
 
   // Someone who left early takes no more work that day.
   const nextStart = findNextShiftStart(
@@ -242,6 +265,16 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
   if (missing?.kind === "left" && (missing === missingToday || isNight(currentTime))) {
     const said = leftEarlyHeadline(missing.name, formatScheduleTimeValue(missing.time));
     return { ...calm(said, currentTime), next, isWeekEmpty };
+  }
+  if (workDone) {
+    const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
+    const said = workDoneHeadline({
+      endedAt: formatScheduleTimeValue(workEnd),
+      shifts: getScheduleEntrySegments(today!).length,
+      holiday,
+    });
+    const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+    return { ...calm(said, currentTime), next, isWeekEmpty, accent };
   }
   if (input.away) {
     const { returnDate } = input.away;

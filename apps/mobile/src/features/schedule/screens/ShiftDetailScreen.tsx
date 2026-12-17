@@ -50,6 +50,7 @@ import {
   getSegmentHeroStatuses,
   showsHeroStatus,
   type HeroStatus,
+  type ShownHeroStatus,
 } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { requestHomePick } from "../lib/home-pick";
@@ -2401,7 +2402,7 @@ function ShiftEntrySegmentList({
 }: {
   entry: MobileScheduleEntry;
   /** A shift's own On duty or Upcoming above its name; its bar runs while on duty. */
-  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => HeroStatus | null;
+  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => ShownHeroStatus | null;
   /** The org's date and time: each shift of the day counts down to its own start. */
   now?: { date: string; time: string };
   /** A shift's own Drop shift | Swap, under its lines. */
