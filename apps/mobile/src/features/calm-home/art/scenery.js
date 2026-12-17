@@ -4929,6 +4929,12 @@ picture = function (type, season, time, v, bare, age = FULL) {
   const put = u.k === "-" ? null : q[u.k];
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
+  // The highest thing going on in the sky, which the page keeps clear of its words.
+  const disc = x.night ? 23 : x.sunPos[2];
+  const focus = Math.min(
+    x.sunHidden ? Infinity : x.sunPos[1] - disc - 12,
+    ...(x.keep || []).map((b) => b[1]),
+  );
   let s = heavens(x, id);
   const dr0 = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
   // Where the subject stands: the ground there holds it up (see SUP).
@@ -4963,6 +4969,7 @@ picture = function (type, season, time, v, bare, age = FULL) {
     name: nm[0].toUpperCase() + nm.slice(1),
     of: list.length,
     warm: WARM.has(o.t),
+    focus: Number.isFinite(focus) ? Math.round(focus) : undefined,
   };
 };
 TERR.falls.h = ["falls"];

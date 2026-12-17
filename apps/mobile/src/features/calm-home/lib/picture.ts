@@ -9,6 +9,8 @@ export type CalmPicture = {
   name: string;
   /** A warm place, where no snow falls, the holiday's own included. */
   warm: boolean;
+  /** Outdoors, where the highest thing going on in the sky begins. */
+  focus: number | null;
 };
 
 // Motion on the canvas comes from CSS classes and transform origins, which a
@@ -34,5 +36,6 @@ export function calmPicture(
     top: drawn.top,
     name: drawn.name,
     warm: drawn.warm === true,
+    focus: drawn.focus ?? null,
   };
 }
