@@ -1,5 +1,6 @@
 import { lightColorTokens } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
+import { calmGlassColors } from "../../../shared/theme/tokens";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
   calmDark,
@@ -8,12 +9,24 @@ import {
   deepenTop,
   groundUnderOpenWeek,
   groundUnderWords,
+  mixHex,
   OPEN_SHADE,
   pictureInk,
   sceneFor,
   seasonOf,
   type CalmScene,
 } from "./scene";
+
+/** A token, solid or `rgba(...)`, as it shows over a solid color. */
+function over(color: string, under: string): string {
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(color);
+  if (!rgba) return color;
+  const hex = `#${rgba
+    .slice(1, 4)
+    .map((v) => Number(v).toString(16).padStart(2, "0"))
+    .join("")}`;
+  return mixHex(under, hex, Number(rgba[4]));
+}
 
 const KINDS: CalmScene[] = [
   "vacation",
@@ -181,14 +194,41 @@ describe("the words over each picture", () => {
     },
   );
 
-  // The open week's cards follow the app's theme over every sky (owner,
-  // 2026-12-16): a light card stands out from the day, evening and night
-  // skies by its fill alone, as every fill does on a card (1.1:1).
-  it.each([...tops.values()])(
-    "keep the open week's light cards apart from $top at $time in the light theme",
-    ({ top }) => {
-      for (const ground of groundUnderWords(top, null).slice(4))
-        expect(contrast(lightColorTokens.surface, ground)).toBeGreaterThanOrEqual(1.1);
+  // The open week's cards (owner, 2026-12-16, option E): over a deep sky,
+  // where the words are light, smoky glass with white words; over a pale one
+  // the light theme's card. Each reads to AA and stands out from the sky by
+  // its fill or its edge (1.1:1 light, 1.2:1 dark).
+  it.each(
+    [...tops.values()].flatMap((entry) => [false, true].map((isDark) => ({ ...entry, isDark }))),
+  )(
+    "keep the open week's cards readable and apart over $top at $time, dark $isDark",
+    ({ top, time, isDark }) => {
+      const dark = calmDark(isDark, time, top);
+      const drawn = deepenTop(top, dark);
+      const grounds = isDark ? groundUnderOpenWeek(drawn) : groundUnderWords(drawn, null).slice(4);
+      const apart = isDark ? 1.2 : 1.1;
+      if (!pictureInk(drawn, dark).isLight) {
+        for (const ground of grounds)
+          expect(contrast(lightColorTokens.surface, ground)).toBeGreaterThanOrEqual(apart);
+        return;
+      }
+      const glass = (token: keyof typeof calmGlassColors, under: string) =>
+        over(calmGlassColors[token], under);
+      for (const ground of grounds) {
+        const card = glass("surface", ground);
+        for (const ink of [
+          "textPrimary",
+          "textSecondary",
+          "textMuted",
+          "textSubtle",
+          "brandLight",
+        ] as const)
+          expect(contrast(glass(ink, card), card)).toBeGreaterThanOrEqual(4.5);
+        const edge = glass("cardBorder", card);
+        expect(Math.max(contrast(card, ground), contrast(edge, ground))).toBeGreaterThanOrEqual(
+          apart,
+        );
+      }
     },
   );
 

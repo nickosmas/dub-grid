@@ -615,9 +615,14 @@ one it names.
   2026-12-13 round 5's usual week view). No day in that week is marked on
   a phone, since the Upcoming card above already names it; only the open
   iPhone Duo marks the day its pane shows. The week's cards, mine and
-  Team's, follow the app's theme over every sky, light cards in light
-  mode, and only the sky changes with the hour (owner, 2026-12-16,
-  replacing 2026-12-14's day mark and dark cards over a deep sky). The week grows up out of the pill
+  Team's, are smoky glass over a deep sky, wherever the page's words are
+  light: navy at 30% with a thin white edge, white words and pale blue
+  labels, so they take on the sky instead of glaring; over a pale sky they
+  stay the app's theme's cards. Each reads to AA and stands out from the
+  sky as every fill does (`scene.test.ts`; owner, 2026-12-16, replacing
+  2026-12-14's day mark and dark cards over a deep sky). Design: "Calm week
+  cards over the night sky" canvas, option E
+  (https://claude.ai/artifact/YTtZTbzKUa7cCGmy2hSDQc). The week grows up out of the pill
   and folds back down into it, and simply appears with Reduce Motion on
   (owner, 2026-12-15). Who's working lives in the week
   view, never beside the pill, and the picture ends above the pill over its
