@@ -62,7 +62,12 @@ export function CalmPill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: tone.fill, borderColor: tone.edge },
+        // Liquid Glass draws its own rim; an outline around it showed as a
+        // second edge at the rounded ends (owner, 2026-12-17).
+        !HAS_LIQUID_GLASS && [
+          styles.pillEdge,
+          { backgroundColor: tone.fill, borderColor: tone.edge },
+        ],
         pressed && styles.pillPressed,
       ]}
     >
@@ -88,8 +93,10 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: CALM_PILL_HEIGHT,
     borderRadius: mobileRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
+  },
+  pillEdge: {
+    borderWidth: StyleSheet.hairlineWidth,
   },
   row: {
     flex: 1,
