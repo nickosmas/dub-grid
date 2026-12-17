@@ -70,12 +70,33 @@ vi.mock("../hooks/usePrefetchAdjacentHomeWeeks", () => ({
 // and for which period.
 vi.mock("../components/MyHomeSections", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../components/MyHomeSections")>()),
-  MyHomeSections: ({ range }: { range: { startDate: string; endDate: string } }) => (
-    <div>
-      my-home-sections
-      <span data-testid="my-home-range">{`${range.startDate}..${range.endDate}`}</span>
-    </div>
-  ),
+  MyHomeSections: ({
+    range,
+    calm,
+  }: {
+    range: { startDate: string; endDate: string };
+    calm?: {
+      week?: unknown;
+      team?: unknown;
+      chrome: {
+        onOpenWeek: (date: string | null) => void;
+        viewSwitch?: { onChange: (value: string) => void };
+      };
+    } | null;
+  }) =>
+    calm ? (
+      // The calm page itself has its own tests: here only which of its three it is.
+      <div>
+        {calm.week ? "calm-week" : calm.team ? "calm-team" : "calm-page"}
+        <button onClick={() => calm.chrome.onOpenWeek(null)}>Up next</button>
+        <button onClick={() => calm.chrome.viewSwitch?.onChange("team")}>calm Team</button>
+      </div>
+    ) : (
+      <div>
+        my-home-sections
+        <span data-testid="my-home-range">{`${range.startDate}..${range.endDate}`}</span>
+      </div>
+    ),
 }));
 
 // useManualRefresh is exercised by its own unit tests — here we only need
@@ -246,7 +267,37 @@ describe("AdminHomeScreen", () => {
     view.rerender(<AdminHomeScreen />);
 
     // My schedule draws the calm page, where the switch is left out.
-    expect(screen.getByText("my-home-sections")).toBeInTheDocument();
+    expect(screen.getByText("calm-page")).toBeInTheDocument();
+    expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
+  });
+
+  it("keeps Team over the calm picture when it is chosen from the opened week", () => {
+    useBootstrap.mockReturnValue({
+      isLoading: false,
+      data: makeBootstrapData({ effectiveRole: "admin", focusAreaIds: [1], departmentIds: [] }),
+    });
+    useAdminDashboard.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: EMPTY_DASHBOARD_DATA,
+    });
+    calmHome = {
+      headline: "That's a wrap for today",
+      headlines: ["That's a wrap for today"],
+      line: null,
+      scene: "other",
+      next: null,
+      isWeekEmpty: false,
+    } as unknown as CalmHome;
+    render(<AdminHomeScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Up next" }));
+    expect(screen.getByText("calm-week")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "calm Team" }));
+
+    // The same sentence, sky and switch as Team from the calm page, never the blue Home.
+    expect(screen.getByText("calm-team")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-sky")).toBeInTheDocument();
     expect(screen.queryByText("Pickup · Casey Lee")).not.toBeInTheDocument();
   });
 

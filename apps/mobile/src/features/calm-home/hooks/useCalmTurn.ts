@@ -27,10 +27,10 @@ export function useCalmTurn(kind: "calm" | "week" | "team", week: ReactNode) {
   const pillTop = useRef<number | null>(null);
   const weekTop = useRef(0);
 
-  const [last, setLast] = useState({ kind, isFolding: false, hasPill: true });
+  const [last, setLast] = useState({ kind, from: kind, isFolding: false, hasPill: true });
   if (last.kind !== kind) {
     const folds = enabled && kind === "calm" && last.kind === "week";
-    setLast({ kind, isFolding: folds, hasPill: !folds });
+    setLast({ kind, from: last.kind, isFolding: folds, hasPill: !folds });
   }
   const isFolding = last.isFolding && kind === "calm";
   const lastWeek = useRef<ReactNode>(null);
@@ -103,6 +103,8 @@ export function useCalmTurn(kind: "calm" | "week" | "team", week: ReactNode) {
     foldingTop: isFolding ? weekTop.current : null,
     travel,
     weekStyle,
+    /** The week comes back from Team, which already has the picture soft behind it. */
+    isFromTeam: kind === "week" && last.from === "team",
     hasPill: last.hasPill,
     /** The week's place in the page. */
     onWeekLayout: (event: LayoutChangeEvent) => {

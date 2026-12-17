@@ -307,9 +307,10 @@ export function AdminHomeScreen() {
   const calmRevealed = isRevealedWeek(calmOpen.reveal, range.startDate);
   const calm =
     canBeCalm && contentState.kind === "ready" && !calmRevealed ? calmDecision.calm : null;
-  // The opened week keeps the calm page it came from: its sentence and sky.
+  // The opened week keeps the calm page it came from: its sentence and sky,
+  // and so does Team chosen from it, as Team from the calm page does.
   const openCalm =
-    canBeCalm && view === "mine" && contentState.kind === "ready" && calmRevealed
+    canBeCalm && contentState.kind === "ready" && calmRevealed
       ? (calmOpen.reveal?.calm ?? null)
       : null;
   const calmLook = calm ?? openCalm;
@@ -638,7 +639,7 @@ export function AdminHomeScreen() {
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
                   calm={
-                    openCalm
+                    openCalm && view === "mine"
                       ? {
                           calm: openCalm,
                           sky: calmSky,
@@ -660,7 +661,7 @@ export function AdminHomeScreen() {
               ),
             },
           ]
-        : calm
+        : calmLook
           ? [
               {
                 key: "calm",
@@ -673,7 +674,7 @@ export function AdminHomeScreen() {
                     selectedDate={selectedDate}
                     weekWorking={mineWeekWorking}
                     calm={{
-                      calm,
+                      calm: calmLook,
                       sky: calmSky,
                       chrome: calmChrome,
                       team: teamSections.map((section) => (

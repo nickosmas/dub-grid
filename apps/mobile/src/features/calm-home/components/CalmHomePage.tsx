@@ -265,9 +265,13 @@ export function CalmHomePage<Value extends string>({
               turn.weekStyle,
             ]}
           >
-            <WeekRows isLoading={kind === "week" && (chrome.week.loading ?? false)}>
-              <CardsOverSky sky={sky}>{turn.week}</CardsOverSky>
-            </WeekRows>
+            <Animated.View
+              entering={turn.isFromTeam ? riseIn(d(mobileMotion.duration.base)) : undefined}
+            >
+              <WeekRows isLoading={kind === "week" && (chrome.week.loading ?? false)}>
+                <CardsOverSky sky={sky}>{turn.week}</CardsOverSky>
+              </WeekRows>
+            </Animated.View>
           </Animated.View>
         ) : null}
       </View>
