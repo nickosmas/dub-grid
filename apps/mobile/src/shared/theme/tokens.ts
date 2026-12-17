@@ -383,6 +383,31 @@ export const darkMobileColors = {
 } as const;
 export type MobileColors = Record<keyof typeof mobileColors, string>;
 /**
+ * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
+ * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with
+ * a thin white edge, white words and pale blue labels, drawn over the dark
+ * theme so every card takes its dark branches. `calm-glass.test.ts` holds it
+ * to AA and the edge rule over every sky.
+ */
+export const calmGlassColors: MobileColors = {
+  ...darkMobileColors,
+  surface: "rgba(10, 15, 30, 0.3)",
+  sidebarBackground: "rgba(10, 15, 30, 0.3)",
+  cardBorder: "rgba(255, 255, 255, 0.2)",
+  border: "rgba(255, 255, 255, 0.2)",
+  borderSubtle: "rgba(255, 255, 255, 0.16)",
+  textPrimary: "#FFFFFF",
+  textSecondary: "rgba(255, 255, 255, 0.9)",
+  textMuted: "rgba(255, 255, 255, 0.82)",
+  textSubtle: "rgba(255, 255, 255, 0.82)",
+  brandLight: "#C2D6FF",
+  surfaceSecondary: "rgba(255, 255, 255, 0.14)",
+  surfaceMuted: "rgba(255, 255, 255, 0.14)",
+  controlNeutralBg: "rgba(255, 255, 255, 0.14)",
+  controlNeutralBorder: "rgba(255, 255, 255, 0.2)",
+  selectedRowBg: "rgba(255, 255, 255, 0.12)",
+};
+/**
  * Named layout slots (section gap, card gap).
  *
  * The screen gutter is `SCREEN_GUTTER` in `components/screen-layout`, not

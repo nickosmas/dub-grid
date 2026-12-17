@@ -1,9 +1,8 @@
 import { lightColorTokens } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
-import { calmCardColors } from "./cards";
+import { calmGlassColors } from "../../../shared/theme/tokens";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
-  calmCardTint,
   calmDark,
   contrast,
   deepenMarkup,
@@ -195,10 +194,10 @@ describe("the words over each picture", () => {
     },
   );
 
-  // The open week's cards (owner, 2026-12-16, option D): the sky's own
-  // color a few steps lighter. Every word and label reads to AA, the card
-  // stands out from the sky behind it and a chip or rule from the card
-  // (1.1:1 light, 1.2:1 dark).
+  // The open week's cards (owner, 2026-12-16, option E): over a deep sky,
+  // where the words are light, smoky glass with white words; over a pale one
+  // the light theme's card. Each reads to AA and stands out from the sky by
+  // its fill or its edge (1.1:1 light, 1.2:1 dark).
   it.each(
     [...tops.values()].flatMap((entry) => [false, true].map((isDark) => ({ ...entry, isDark }))),
   )(
@@ -208,15 +207,28 @@ describe("the words over each picture", () => {
       const drawn = deepenTop(top, dark);
       const grounds = isDark ? groundUnderOpenWeek(drawn) : groundUnderWords(drawn, null).slice(4);
       const apart = isDark ? 1.2 : 1.1;
-      const tint = calmCardTint(drawn, dark);
-      const colors = calmCardColors(tint);
-      const card = colors.surface;
-      const label = tint.lightInk ? colors.brandLight : colors.brand;
-      for (const ink of [colors.textPrimary, colors.textSecondary, colors.textSubtle, label])
-        expect(contrast(over(ink, card), card)).toBeGreaterThanOrEqual(4.5);
-      for (const ground of grounds) expect(contrast(card, ground)).toBeGreaterThanOrEqual(apart);
-      for (const fill of [colors.surfaceSecondary, colors.borderSubtle])
-        expect(contrast(over(fill, card), card)).toBeGreaterThanOrEqual(apart);
+      if (!pictureInk(drawn, dark).isLight) {
+        for (const ground of grounds)
+          expect(contrast(lightColorTokens.surface, ground)).toBeGreaterThanOrEqual(apart);
+        return;
+      }
+      const glass = (token: keyof typeof calmGlassColors, under: string) =>
+        over(calmGlassColors[token], under);
+      for (const ground of grounds) {
+        const card = glass("surface", ground);
+        for (const ink of [
+          "textPrimary",
+          "textSecondary",
+          "textMuted",
+          "textSubtle",
+          "brandLight",
+        ] as const)
+          expect(contrast(glass(ink, card), card)).toBeGreaterThanOrEqual(4.5);
+        const edge = glass("cardBorder", card);
+        expect(Math.max(contrast(card, ground), contrast(edge, ground))).toBeGreaterThanOrEqual(
+          apart,
+        );
+      }
     },
   );
 

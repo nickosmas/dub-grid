@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { HolidayId } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +24,7 @@ import { fadeIn, riseIn } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
+  calmGlassColors,
   mobileHomeGlass,
   mobileMotion,
   mobileSpace,
@@ -33,14 +34,13 @@ import {
 import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/HomeGlassHeader";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
-import { calmCardColors } from "../lib/cards";
 import type { CalmHome } from "../lib/calm-home";
 import { useCalmMarks } from "../lib/foot";
 import { foldIntoPill, growFromPill } from "../lib/pill-motion";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
-import { CALM_BUTTON, calmCardTint } from "../lib/scene";
+import { CALM_BUTTON } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
 import { CALM_PILL_HEIGHT, CalmPill } from "./CalmPill";
 import { FitLines } from "../../../shared/components/FitLines";
@@ -235,14 +235,14 @@ export function CalmOpenWeekPage<Value extends string>({
 }
 
 /**
- * The week's cards take the sky's own color a few steps lighter, with words
- * that read on it (owner, 2026-12-16).
+ * Over a deep sky (light words on it) the week's cards are smoky glass that
+ * takes on the sky's color; over a pale one they keep the app's theme (owner,
+ * 2026-12-16).
  */
 function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
-  const tint = useMemo(() => calmCardTint(sky.art.top, sky.dark), [sky.art.top, sky.dark]);
-  const colors = useMemo(() => calmCardColors(tint), [tint]);
+  if (!sky.ink.isLight) return <>{children}</>;
   return (
-    <ThemeScope theme={tint.lightInk ? "dark" : "light"} colors={colors}>
+    <ThemeScope theme="dark" colors={calmGlassColors}>
       {children}
     </ThemeScope>
   );
