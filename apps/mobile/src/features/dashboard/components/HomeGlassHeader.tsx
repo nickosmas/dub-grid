@@ -1,7 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ComponentProps } from "react";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import Animated from "react-native-reanimated";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
@@ -47,6 +49,14 @@ type WeekProps = {
   } | null;
   shiftCount: number;
   loading?: boolean;
+};
+
+type AnimatedViewProps = ComponentProps<typeof Animated.View>;
+
+/** How the week's parts change in place, on a page that stays while its week turns. */
+export type WeekMotion = Pick<AnimatedViewProps, "entering" | "exiting" | "layout"> & {
+  buttonEntering: AnimatedViewProps["entering"];
+  buttonExiting: AnimatedViewProps["exiting"];
 };
 
 type StepProps = {
@@ -117,7 +127,8 @@ export function HomeGlassWeek({
   shiftCount,
   loading = false,
   steps,
-}: WeekProps & { steps?: StepProps }) {
+  motion,
+}: WeekProps & { steps?: StepProps; motion?: WeekMotion }) {
   const heading = getWeekHeading(range, todayDate);
   // With no shifts the week has no hours to show, only its dates.
   const shownHours = shiftCount > 0 || hours !== 0 ? hours : null;
@@ -141,108 +152,125 @@ export function HomeGlassWeek({
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
   const openCoverage = coveragePercent != null ? coverage?.onOpen : undefined;
   const ink = useLightInk();
+  const swap = motion ? { entering: motion.entering, exiting: motion.exiting } : null;
+  const kind = figure ? "figure" : "dates";
 
   return (
     <View>
-      <WashInk initial="blue" style={styles.weekLabelRow}>
-        {(tone) => (
-          <>
-            <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
-              {weekLabel}
-            </Text>
-            {loading ? (
-              <ActivityIndicator
-                accessibilityLabel="Loading week"
-                color={ink.secondaryColor(tone)}
-                size="small"
-                testID="period-loading"
-              />
-            ) : null}
-          </>
-        )}
-      </WashInk>
+      <Animated.View key={motion ? `label-${weekLabel}` : "label"} {...swap}>
+        <WashInk initial="blue" style={styles.weekLabelRow}>
+          {(tone) => (
+            <>
+              <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+                {weekLabel}
+              </Text>
+              {loading ? (
+                <ActivityIndicator
+                  accessibilityLabel="Loading week"
+                  color={ink.secondaryColor(tone)}
+                  size="small"
+                  testID="period-loading"
+                />
+              ) : null}
+            </>
+          )}
+        </WashInk>
+      </Animated.View>
       <View style={styles.figureRow}>
-        {figure ? (
+        <Animated.View key={kind} {...swap} style={figure ? undefined : styles.figureSpacer}>
+          {figure ? (
+            <WashInk initial="blue">
+              {(tone) => (
+                <Pressable
+                  accessibilityHint={openCoverage ? "Opens coverage by area" : undefined}
+                  accessibilityRole={openCoverage ? "button" : undefined}
+                  disabled={!openCoverage}
+                  onPress={openCoverage}
+                >
+                  <Text
+                    accessibilityLabel={figure.label}
+                    fit="fixed"
+                    style={[styles.figure, ink.primary(tone)]}
+                  >
+                    {figure.whole}
+                    <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                      {figure.rest}
+                    </Text>
+                  </Text>
+                </Pressable>
+              )}
+            </WashInk>
+          ) : (
+            // Nothing to measure: the dates take the figure's place beside the arrows.
+            <WashInk initial="blue">
+              {(tone) => (
+                <Text fit="fixed" numberOfLines={1} style={[styles.dates, ink.primary(tone)]}>
+                  {caption}
+                </Text>
+              )}
+            </WashInk>
+          )}
+        </Animated.View>
+        {steps ? (
+          <Animated.View layout={motion?.layout}>
+            <WashInk initial="blue" style={styles.steps}>
+              {(tone) => (
+                <>
+                  <ChromeIconButton
+                    accessibilityLabel="Previous week"
+                    onPress={steps.onPreviousWeek}
+                    onTint={tone !== "light"}
+                  >
+                    <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
+                  </ChromeIconButton>
+                  {heading.isThisWeek ? null : (
+                    // The way this week lies: back from a later week, forward from
+                    // an earlier one. Ionicons draws only the clockwise arrow.
+                    <Animated.View
+                      entering={motion?.buttonEntering}
+                      exiting={motion?.buttonExiting}
+                    >
+                      <ChromeIconButton
+                        accessibilityLabel="Today"
+                        onPress={steps.onToday}
+                        onTint={tone !== "light"}
+                      >
+                        <Ionicons
+                          color={ink.glyph(tone)}
+                          name="refresh-outline"
+                          size={18}
+                          style={range.startDate > todayDate ? styles.mirrored : undefined}
+                        />
+                      </ChromeIconButton>
+                    </Animated.View>
+                  )}
+                  <Animated.View layout={motion?.layout}>
+                    <ChromeIconButton
+                      accessibilityLabel="Next week"
+                      onPress={steps.onNextWeek}
+                      onTint={tone !== "light"}
+                    >
+                      <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
+                    </ChromeIconButton>
+                  </Animated.View>
+                </>
+              )}
+            </WashInk>
+          </Animated.View>
+        ) : null}
+      </View>
+      {figure ? (
+        <Animated.View {...swap}>
           <WashInk initial="blue">
             {(tone) => (
-              <Pressable
-                accessibilityHint={openCoverage ? "Opens coverage by area" : undefined}
-                accessibilityRole={openCoverage ? "button" : undefined}
-                disabled={!openCoverage}
-                onPress={openCoverage}
-              >
-                <Text
-                  accessibilityLabel={figure.label}
-                  fit="fixed"
-                  style={[styles.figure, ink.primary(tone)]}
-                >
-                  {figure.whole}
-                  <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
-                    {figure.rest}
-                  </Text>
+              <Pressable accessible={false} disabled={!openCoverage} onPress={openCoverage}>
+                <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
+                  {caption}
                 </Text>
               </Pressable>
             )}
           </WashInk>
-        ) : (
-          // Nothing to measure: the dates take the figure's place beside the arrows.
-          <WashInk initial="blue" style={styles.figureSpacer}>
-            {(tone) => (
-              <Text fit="fixed" numberOfLines={1} style={[styles.dates, ink.primary(tone)]}>
-                {caption}
-              </Text>
-            )}
-          </WashInk>
-        )}
-        {steps ? (
-          <WashInk initial="blue" style={styles.steps}>
-            {(tone) => (
-              <>
-                <ChromeIconButton
-                  accessibilityLabel="Previous week"
-                  onPress={steps.onPreviousWeek}
-                  onTint={tone !== "light"}
-                >
-                  <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
-                </ChromeIconButton>
-                {heading.isThisWeek ? null : (
-                  // The way this week lies: back from a later week, forward from
-                  // an earlier one. Ionicons draws only the clockwise arrow.
-                  <ChromeIconButton
-                    accessibilityLabel="Today"
-                    onPress={steps.onToday}
-                    onTint={tone !== "light"}
-                  >
-                    <Ionicons
-                      color={ink.glyph(tone)}
-                      name="refresh-outline"
-                      size={18}
-                      style={range.startDate > todayDate ? styles.mirrored : undefined}
-                    />
-                  </ChromeIconButton>
-                )}
-                <ChromeIconButton
-                  accessibilityLabel="Next week"
-                  onPress={steps.onNextWeek}
-                  onTint={tone !== "light"}
-                >
-                  <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
-                </ChromeIconButton>
-              </>
-            )}
-          </WashInk>
-        ) : null}
-      </View>
-      {figure ? (
-        <WashInk initial="blue">
-          {(tone) => (
-            <Pressable accessible={false} disabled={!openCoverage} onPress={openCoverage}>
-              <Text fit="fixed" style={[styles.caption, ink.secondary(tone)]}>
-                {caption}
-              </Text>
-            </Pressable>
-          )}
-        </WashInk>
+        </Animated.View>
       ) : null}
     </View>
   );

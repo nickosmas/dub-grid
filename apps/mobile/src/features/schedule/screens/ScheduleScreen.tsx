@@ -49,7 +49,6 @@ import {
   CalmHomeGround,
   keepCalmScroll,
   CalmHomePage,
-  CalmOpenWeekPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
@@ -2120,10 +2119,11 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           },
     },
   };
-  const calmPage = calm ? (
+  // One page for both, so the top holds still as the week opens and folds.
+  const calmPage = calmLook ? (
     <CalmHomePage
-      calm={calm}
-      chrome={calmChrome}
+      calm={calmLook}
+      chrome={openCalm ? { ...calmChrome, onFold: calmOpen.close } : calmChrome}
       notices={
         <>
           <ScheduleChangesLine />
@@ -2131,15 +2131,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         </>
       }
       sky={calmSky}
+      week={openCalm ? dayBody : undefined}
     />
-  ) : openCalm ? (
-    <CalmOpenWeekPage
-      calm={openCalm}
-      chrome={{ ...calmChrome, onFold: calmOpen.close }}
-      sky={calmSky}
-    >
-      {dayBody}
-    </CalmOpenWeekPage>
   ) : null;
 
   const listScreenBody = (

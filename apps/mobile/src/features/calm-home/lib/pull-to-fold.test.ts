@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PULL_TRAVEL, choosePull, foldsOnRelease, pulledBy } from "./pull-to-fold";
+import { choosePull, foldsOnRelease, pulledBy } from "./pull-to-fold";
 
 describe("pulling the opened week down to fold it", () => {
   it("takes only a downward drag that starts at the top of the page", () => {
@@ -12,9 +12,14 @@ describe("pulling the opened week down to fold it", () => {
   });
 
   it("follows the finger down, never past either end", () => {
-    expect(pulledBy(-20)).toBe(0);
-    expect(pulledBy(PULL_TRAVEL / 2)).toBe(0.5);
-    expect(pulledBy(PULL_TRAVEL * 2)).toBe(1);
+    expect(pulledBy(-20, 400)).toBe(0);
+    expect(pulledBy(200, 400)).toBe(0.5);
+    expect(pulledBy(800, 400)).toBe(1);
+  });
+
+  it("carries on from where the week was taken", () => {
+    expect(pulledBy(100, 400, 0.5)).toBe(0.75);
+    expect(pulledBy(-100, 400, 0.5)).toBe(0.25);
   });
 
   it("folds past a fifth of the way or on a quick flick, and otherwise springs back", () => {

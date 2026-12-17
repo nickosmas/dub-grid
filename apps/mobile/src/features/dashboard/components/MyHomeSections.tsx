@@ -74,7 +74,7 @@ export function MyHomeSections({
   /** On a phone, a day with no work in it is the calm page instead. */
   calm?: Pick<
     ComponentProps<typeof CalmHomePage<string>>,
-    "calm" | "sky" | "chrome" | "team"
+    "calm" | "sky" | "chrome" | "team" | "week"
   > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {

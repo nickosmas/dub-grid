@@ -39,7 +39,6 @@ import { useAdminDashboard } from "../hooks/useAdminDashboard";
 import {
   CalmHomeGround,
   keepCalmScroll,
-  CalmOpenWeekPage,
   calmInkHeight,
 } from "../../calm-home/components/CalmHomePage";
 import { useCalmHome } from "../../calm-home/hooks/useCalmHome";
@@ -629,29 +628,34 @@ export function AdminHomeScreen() {
             {
               // The calm page draws its own top, where every other page sits
               // under the header: a new key, so neither slides into the other's
-              // place and stops there.
-              key: calm ? "calm" : openCalm ? "calm-open" : "mine",
-              node: openCalm ? (
-                <CalmOpenWeekPage
-                  calm={openCalm}
-                  chrome={{ ...calmChrome, onFold: calmOpen.close }}
-                  sky={calmSky}
-                >
-                  <MyHomeSections
-                    data={mine}
-                    range={range}
-                    selectedDate={selectedDate}
-                    weekWorking={mineWeekWorking}
-                  />
-                </CalmOpenWeekPage>
-              ) : (
+              // place and stops there. The opened week is that same page.
+              key: calmLook ? "calm" : "mine",
+              node: (
                 <MyHomeSections
                   data={mine}
                   range={range}
                   selectedDate={selectedDate}
                   split={homeSplit.split ? homeSplit : undefined}
                   weekWorking={mineWeekWorking}
-                  calm={calm ? { calm, sky: calmSky, chrome: calmChrome } : null}
+                  calm={
+                    openCalm
+                      ? {
+                          calm: openCalm,
+                          sky: calmSky,
+                          chrome: { ...calmChrome, onFold: calmOpen.close },
+                          week: (
+                            <MyHomeSections
+                              data={mine}
+                              range={range}
+                              selectedDate={selectedDate}
+                              weekWorking={mineWeekWorking}
+                            />
+                          ),
+                        }
+                      : calm
+                        ? { calm, sky: calmSky, chrome: calmChrome }
+                        : null
+                  }
                 />
               ),
             },

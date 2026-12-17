@@ -34,22 +34,18 @@ function windowMark() {
  * The window coordinates one calm page measures and its picture reads: where
  * its foot begins (the picture ends above it, so the pill never covers what is
  * going on in it), where the page opens up under the words and the switch,
- * where the header ends (`header`) or a notice under it (`notices`), which the
- * picture leaves plain, where the switch last stood, and where the pill last
- * was, which the opened week grows out of and folds back into. `scrolled` and
- * `pulled` are the page's scroll and how far, 0 to 1, a finger has pulled the
- * opened week back down.
+ * and where the header ends (`header`) or a notice under it (`notices`), which
+ * the picture leaves plain. `scrolled` is the page's scroll, and `turn` how far,
+ * 0 to 1, the page has turned from its picture to cards over it.
  */
 export function createCalmMarks() {
   return {
     foot: windowMark(),
     open: windowMark(),
-    pill: windowMark(),
     header: windowMark(),
     notices: windowMark(),
-    switch: windowMark(),
     scrolled: makeMutable(0),
-    pulled: makeMutable(0),
+    turn: makeMutable(0),
   };
 }
 

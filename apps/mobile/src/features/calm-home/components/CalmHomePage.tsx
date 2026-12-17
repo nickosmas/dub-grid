@@ -3,8 +3,8 @@ import type { HolidayId } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
-  useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -19,7 +19,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
+import Animated, { FadeOut, LinearTransition, ZoomIn, ZoomOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChromeButtonGroundProvider,
@@ -50,15 +50,20 @@ import {
   mobileSpacing,
   mobileTextWeighted,
 } from "../../../shared/theme/tokens";
-import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/HomeGlassHeader";
+import {
+  HomeGlassWeek,
+  type HomeViewSwitch,
+  type WeekMotion,
+} from "../../dashboard/components/HomeGlassHeader";
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
+import { useCalmTurn } from "../hooks/useCalmTurn";
 import { usePullToFold } from "../hooks/usePullToFold";
 import { CALM_DISABLED } from "../lib/calm-disabled";
 import type { CalmHome } from "../lib/calm-home";
 import { homeMarks, useCalmMarks } from "../lib/foot";
 import { sceneTone } from "../lib/scene-tone";
-import { foldIntoPill, growFromPill, slideFrom } from "../lib/pill-motion";
+import { TURN_SPRING } from "../lib/turn";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
 import { calmPillWords, isCalmPillWeek } from "../lib/pill-words";
@@ -118,8 +123,10 @@ export function CalmHomeGround({
  * 2026-12-13). `CalmHomeGround` goes behind the `Screen` it sits in.
  *
  * Team on such a day is this same page with the team's week under the switch
- * (owner, 2026-12-11). One page for both, so switching keeps the top in place
- * and the switch's thumb slides rather than the whole top being drawn anew.
+ * (owner, 2026-12-11), and so is the week the pill opens, over the same picture
+ * gone soft, with two ways back: a chevron by the bell (owner, 2026-12-14) and
+ * pulling the week down from the top (owner, 2026-12-17). One page for all
+ * three, so the top holds still and only what changes under it moves.
  */
 export function CalmHomePage<Value extends string>({
   calm,
@@ -127,6 +134,7 @@ export function CalmHomePage<Value extends string>({
   chrome,
   notices,
   team,
+  week: openWeek,
 }: {
   calm: CalmHome;
   sky: CalmSky;
@@ -135,9 +143,14 @@ export function CalmHomePage<Value extends string>({
   notices: ReactNode;
   /** The team's cards for the week on screen, when Team is chosen. */
   team?: ReactNode;
+  /** The week the pill opened: its own sections, as the usual Home draws them. */
+  week?: ReactNode;
 }) {
   const { minHeight, pull } = useCalmPageHeight();
   const { d } = useMotionPreference();
+  const kind = openWeek != null ? "week" : team != null ? "team" : "calm";
+  const turn = useCalmTurn(kind, openWeek);
+  const gesture = usePullToFold(kind === "week" ? (chrome.onFold ?? null) : null, turn.travel);
   const { todayDate, onOpenWeek, week } = chrome;
   const pill: { label: string; detail?: string | null } | null = !isCalmPillWeek(
     week.range,
@@ -152,6 +165,7 @@ export function CalmHomePage<Value extends string>({
   const open = useRef<View>(null);
   const foot = useRef<View>(null);
   const noticesRef = useRef<View>(null);
+  const pillHeight = useRef(CALM_PILL_HEIGHT);
   const marks = useCalmMarks();
   // Cleared as the page goes, never after the next one has measured itself.
   useLayoutEffect(
@@ -163,79 +177,101 @@ export function CalmHomePage<Value extends string>({
     [marks],
   );
 
-  if (team != null) {
-    return (
-      <View style={[styles.front, { minHeight }]}>
-        <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-        <Animated.View
-          key="team"
-          entering={riseIn(d(mobileMotion.duration.base))}
-          style={styles.open}
-        >
-          <WeekRows isLoading={chrome.week.loading ?? false}>
-            <CardsOverSky sky={sky}>
-              <View style={styles.cards}>{team}</View>
-            </CardsOverSky>
-          </WeekRows>
-        </Animated.View>
-      </View>
-    );
-  }
-
   return (
-    <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-      <Animated.View
-        key="mine"
-        entering={fadeIn(d(mobileMotion.duration.base))}
-        style={styles.rest}
+    <GestureDetector gesture={gesture}>
+      <View
+        collapsable={false}
+        onLayout={(event) => turn.onPageLayout(event, pillHeight.current)}
+        style={[
+          styles.front,
+          kind === "calm" ? { minHeight: minHeight + pull, marginBottom: -pull } : { minHeight },
+        ]}
       >
-        {notices ? (
-          <View
-            ref={noticesRef}
-            onLayout={(event) => {
-              // The sections may draw nothing, and then the header alone holds the cover.
-              if (event.nativeEvent.layout.height === 0) marks.notices.set(null);
-              else measureBottom(noticesRef, marks.notices.set);
-            }}
-            style={styles.notices}
+        <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+        {kind === "team" ? (
+          <Animated.View
+            key="team"
+            entering={riseIn(d(mobileMotion.duration.base))}
+            style={styles.open}
           >
-            <CardsOverSky sky={sky}>{notices}</CardsOverSky>
-          </View>
+            <WeekRows isLoading={chrome.week.loading ?? false}>
+              <CardsOverSky sky={sky}>
+                <View style={styles.cards}>{team}</View>
+              </CardsOverSky>
+            </WeekRows>
+          </Animated.View>
         ) : null}
-        {/* Where the page is open: the picture centers what goes on in it here. */}
-        <View
-          ref={open}
-          onLayout={() =>
-            open.current?.measureInWindow((_x, y) => marks.open.set(Number.isFinite(y) ? y : null))
-          }
-          style={styles.foot}
-        >
-          {/* Held in place without the pill, so the picture ends where it does on this week. */}
-          <View
-            ref={foot}
-            onLayout={() =>
-              foot.current?.measureInWindow((_x, y) =>
-                marks.foot.set(Number.isFinite(y) ? y : null),
-              )
-            }
-            style={pillStyles.place}
+        {kind === "calm" ? (
+          <Animated.View
+            key="mine"
+            exiting={FadeOut.duration(d(mobileMotion.duration.instant))}
+            style={styles.rest}
           >
-            {pill ? (
-              <CalmPill
-                {...pill}
-                tone={sky.pill}
-                onPress={() => {
-                  // The opened week grows out of the pill, and folds back into it.
-                  marks.pill.set(marks.foot.get());
-                  onOpenWeek(calm.next?.date ?? null);
+            {notices ? (
+              <Animated.View
+                ref={noticesRef}
+                entering={fadeIn(d(mobileMotion.duration.base))}
+                onLayout={(event) => {
+                  // The sections may draw nothing, and then the header alone holds the cover.
+                  if (event.nativeEvent.layout.height === 0) marks.notices.set(null);
+                  else measureBottom(noticesRef, marks.notices.set);
                 }}
-              />
+                style={styles.notices}
+              >
+                <CardsOverSky sky={sky}>{notices}</CardsOverSky>
+              </Animated.View>
             ) : null}
-          </View>
-        </View>
-      </Animated.View>
-    </View>
+            {/* Where the page is open: the picture centers what goes on in it here. */}
+            <View
+              ref={open}
+              onLayout={() =>
+                open.current?.measureInWindow((_x, y) =>
+                  marks.open.set(Number.isFinite(y) ? y : null),
+                )
+              }
+              style={styles.foot}
+            >
+              {/* Held in place without the pill, so the picture ends where it does on this week. */}
+              <View
+                ref={foot}
+                onLayout={(event) => {
+                  pillHeight.current = event.nativeEvent.layout.height;
+                  foot.current?.measureInWindow((_x, y) =>
+                    marks.foot.set(Number.isFinite(y) ? y : null),
+                  );
+                }}
+                style={pillStyles.place}
+              >
+                {pill && turn.hasPill ? (
+                  <CalmPill
+                    {...pill}
+                    tone={sky.pill}
+                    onPress={() => onOpenWeek(calm.next?.date ?? null)}
+                  />
+                ) : null}
+              </View>
+            </View>
+          </Animated.View>
+        ) : null}
+        {turn.week != null ? (
+          <Animated.View
+            key="week"
+            onLayout={turn.onWeekLayout}
+            pointerEvents={turn.foldingTop == null ? "auto" : "none"}
+            style={[
+              styles.open,
+              styles.fromTop,
+              turn.foldingTop != null && [styles.folding, { top: turn.foldingTop }],
+              turn.weekStyle,
+            ]}
+          >
+            <WeekRows isLoading={kind === "week" && (chrome.week.loading ?? false)}>
+              <CardsOverSky sky={sky}>{turn.week}</CardsOverSky>
+            </WeekRows>
+          </Animated.View>
+        ) : null}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -243,52 +279,6 @@ export function CalmHomePage<Value extends string>({
 function measureBottom(ref: RefObject<View | null>, set: (bottom: number | null) => void) {
   ref.current?.measureInWindow((_x, y, _width, height) =>
     set(Number.isFinite(y + height) ? y + height : null),
-  );
-}
-
-/**
- * The week the pill opened, over the calm page's own picture gone soft, its
- * sentence still on top: the usual week's cards under it, and two ways back,
- * a chevron by the bell (owner, 2026-12-14) and pulling the week down from the
- * top (owner, 2026-12-17).
- */
-export function CalmOpenWeekPage<Value extends string>({
-  calm,
-  sky,
-  chrome,
-  children,
-}: {
-  calm: CalmHome;
-  sky: CalmSky;
-  chrome: CalmPageChrome<Value> & { onFold: () => void };
-  /** The week's own sections, as the usual Home draws them. */
-  children: ReactNode;
-}) {
-  const { minHeight } = useCalmPageHeight();
-  const { d } = useMotionPreference();
-  const marks = useCalmMarks();
-  const pillTop = marks.pill.get();
-  const { gesture, style: pullStyle } = usePullToFold(chrome.onFold);
-  useEffect(() => {
-    marks.scrolled.value = 0;
-  }, [marks]);
-  return (
-    <GestureDetector gesture={gesture}>
-      <View collapsable={false} style={[styles.front, { minHeight }]}>
-        <CalmHeader calm={calm} chrome={chrome} sky={sky} />
-        <Animated.View
-          entering={growFromPill(pillTop, d(mobileMotion.duration.slow))}
-          exiting={foldIntoPill(pillTop, d(mobileMotion.duration.base))}
-          style={[styles.open, styles.fromTop]}
-        >
-          <WeekRows isLoading={chrome.week.loading ?? false}>
-            <Animated.View style={pullStyle}>
-              <CardsOverSky sky={sky}>{children}</CardsOverSky>
-            </Animated.View>
-          </WeekRows>
-        </Animated.View>
-      </View>
-    </GestureDetector>
   );
 }
 
@@ -360,11 +350,25 @@ function CalmHeader<Value extends string>({
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, week, onFold } = chrome;
   const dealt = dealSaid(calm, sky.deal);
-  const { d } = useMotionPreference();
   const marks = useCalmMarks();
   const header = useRef<View>(null);
-  const switchRef = useRef<View>(null);
-  const lastSwitchTop = marks.switch.get();
+  const { d, enabled } = useMotionPreference();
+  // What changes in the top does so with the page's turn: figures cross over in
+  // place, and what sits under them slides rather than jumps.
+  const motion = useMemo<WeekMotion>(
+    () => ({
+      // One figure goes before the next comes, never both in one place.
+      entering: fadeIn(d(mobileMotion.duration.base)).delay(d(mobileMotion.duration.instant)),
+      exiting: FadeOut.duration(d(mobileMotion.duration.instant)),
+      // Grown rather than faded, which Liquid Glass doesn't always come through.
+      buttonEntering: ZoomIn.duration(d(mobileMotion.duration.base)),
+      buttonExiting: ZoomOut.duration(d(mobileMotion.duration.fast)),
+      layout: enabled
+        ? LinearTransition.springify(TURN_SPRING.duration).dampingRatio(TURN_SPRING.dampingRatio)
+        : undefined,
+    }),
+    [d, enabled],
+  );
   const buttons = sky.isSolid ? CALM_BUTTON_SOLID : CALM_BUTTON;
   useTabBarFollowsScene(focused ? sky.tone : null);
   return (
@@ -407,38 +411,31 @@ function CalmHeader<Value extends string>({
               <Ionicons color={sky.ink.primary} name="notifications" size={19} />
             </ChromeIconButton>
             {onFold ? (
-              <ChromeIconButton
-                accessibilityLabel="Hide your week"
-                onPress={onFold}
-                onTint={sky.ink.isLight}
-              >
-                <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
-              </ChromeIconButton>
+              <Animated.View entering={motion.buttonEntering} exiting={motion.buttonExiting}>
+                <ChromeIconButton
+                  accessibilityLabel="Hide your week"
+                  onPress={onFold}
+                  onTint={sky.ink.isLight}
+                >
+                  <Ionicons color={sky.ink.primary} name="chevron-down" size={19} />
+                </ChromeIconButton>
+              </Animated.View>
             ) : null}
           </View>
         </View>
-        <Animated.View entering={fadeIn(d(mobileMotion.duration.base))} style={styles.week}>
+        <Animated.View layout={motion.layout} style={styles.week}>
           <WashInkFixed ink={sky.ink} tone={sky.ink.isLight ? "blue" : "light"}>
             {onFold ? (
               // Open, the week tells its hours as on every scheduled week.
-              <HomeGlassWeek {...week} coverage={null} />
+              <HomeGlassWeek {...week} coverage={null} motion={motion} />
             ) : (
               // Team keeps its coverage figure; My schedule has none to show.
-              <HomeGlassWeek {...week} hours={0} shiftCount={0} />
+              <HomeGlassWeek {...week} hours={0} motion={motion} shiftCount={0} />
             )}
           </WashInkFixed>
         </Animated.View>
         {viewSwitch && !calm.isUnpublished ? (
-          <Animated.View
-            ref={switchRef}
-            entering={slideFrom(lastSwitchTop, d(mobileMotion.duration.slow))}
-            onLayout={() =>
-              switchRef.current?.measureInWindow((_x, y) =>
-                marks.switch.set(Number.isFinite(y) ? y : null),
-              )
-            }
-            style={styles.viewSwitch}
-          >
+          <Animated.View layout={motion.layout} style={styles.viewSwitch}>
             <SegmentedControl
               accessibilityLabel="Home view"
               fixedLabels
@@ -505,6 +502,13 @@ const styles = StyleSheet.create({
   },
   fromTop: {
     transformOrigin: "top",
+  },
+  // Out of the flow on its way down, over the calm page coming back under it.
+  folding: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    marginTop: 0,
   },
   open: {
     gap: mobileSpace["2xl"],

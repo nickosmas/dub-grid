@@ -38,6 +38,7 @@ type NoopAnimation = Record<string, (...args: unknown[]) => NoopAnimation>;
 const NOOP_ANIMATION_METHODS = [
   "build",
   "damping",
+  "dampingRatio",
   "delay",
   "duration",
   "easing",
