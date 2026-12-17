@@ -1,8 +1,8 @@
-import { getAvatarTone } from "@dubgrid/design-tokens";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { FaceStack } from "../../../shared/components/FaceStack";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -182,37 +182,35 @@ export function WhoIsWorkingRow({
           {count}
         </Text>
       </View>
-      <WorkingFaces people={people} />
+      <WorkingFaces ground={mobileColors.surface} people={people} />
       <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
     </PressableRow>
   );
 }
 
-/** The first faces of who's working, stacked. */
-export function WorkingFaces({ people }: { people: readonly WorkingPerson[] }) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+/**
+ * The first faces of who's working, as the shift card stacks them. Give
+ * `ground` when they sit on a solid fill; on glass they stand apart.
+ */
+export function WorkingFaces({
+  people,
+  size = FACE_SIZE,
+  ground,
+}: {
+  people: readonly WorkingPerson[];
+  size?: number;
+  ground?: string;
+}) {
   return (
-    <View style={styles.faces}>
-      {people.slice(0, STACK_FACES).map((person, index) => {
-        const tone = getAvatarTone(person.employeeId, isDark, person.employeeAvatarColor);
-        return (
-          <View
-            key={person.employeeId}
-            style={[
-              styles.face,
-              index > 0 && styles.faceOverlap,
-              { backgroundColor: tone.backgroundColor, zIndex: STACK_FACES - index },
-            ]}
-          >
-            <Text fit="fixed" style={[styles.faceText, { color: tone.textColor }]}>
-              {getInitials(person.employeeName)}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
+    <FaceStack
+      faces={people.slice(0, STACK_FACES).map((person) => ({
+        id: person.employeeId,
+        initials: getInitials(person.employeeName),
+        avatarColor: person.employeeAvatarColor,
+      }))}
+      ground={ground}
+      size={size}
+    />
   );
 }
 
@@ -247,25 +245,6 @@ const createStyles = (mobileColors: MobileColors) =>
     whoTitle: {
       ...mobileTextWeighted("rowTitle", "semibold"),
       color: mobileColors.textPrimary,
-    },
-    faces: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    face: {
-      width: FACE_SIZE,
-      height: FACE_SIZE,
-      borderRadius: FACE_SIZE / 2,
-      borderWidth: 2,
-      borderColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    faceOverlap: {
-      marginLeft: -FACE_SIZE / 3,
-    },
-    faceText: {
-      ...mobileTextWeighted("caption", "semibold"),
     },
     whoDetail: {
       ...mobileText.body,

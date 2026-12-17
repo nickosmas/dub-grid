@@ -16,6 +16,8 @@ import type { CalmPillTone } from "../lib/scene";
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
 export const CALM_PILL_HEIGHT = 48;
+/** Faces in the pill: the shift card's, sized to leave the pill room around them. */
+export const CALM_PILL_FACE_SIZE = 28;
 
 /**
  * The one thing at a calm page's foot, just above the tab bar: see-through

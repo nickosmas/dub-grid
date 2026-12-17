@@ -51,13 +51,6 @@ export const ME_HERO_AVATAR_SIZE = 36;
  * the 1.1:1 fill floor by choice, so its border draws the edge.
  */
 export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
-// A ring wide enough that a face tucked behind the next one reads apart from it.
-export const ME_HERO_AVATAR_RING = 2;
-export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
-// Each face tucks behind the one before it; past this much overlap its
-// centered initials ran into that face's edge ("KD" touching "MS").
-const ME_HERO_AVATAR_SPACING = 32;
-export const ME_HERO_AVATAR_FRAME_OVERLAP = ME_HERO_AVATAR_SPACING - ME_HERO_AVATAR_FRAME_SIZE;
 // The hero's corners curve around the same centres as the date tile's: card
 // radius = padding + tile radius. The Working with block shares the tile's
 // radius, so when it is last it sits on the padding with no margin below.
@@ -434,45 +427,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileOnAccent.secondary,
       flexShrink: 1,
-    },
-    meHeroAvatarStack: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexShrink: 0,
-    },
-    meHeroCollaboratorAvatarFrame: {
-      width: ME_HERO_AVATAR_FRAME_SIZE,
-      height: ME_HERO_AVATAR_FRAME_SIZE,
-      borderRadius: ME_HERO_AVATAR_FRAME_SIZE / 2,
-      padding: ME_HERO_AVATAR_RING,
-    },
-    meHeroCollaboratorAvatarFrameOverlap: {
-      marginLeft: ME_HERO_AVATAR_FRAME_OVERLAP,
-    },
-    meHeroCollaboratorAvatar: {
-      width: ME_HERO_AVATAR_SIZE,
-      height: ME_HERO_AVATAR_SIZE,
-      borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    meHeroCollaboratorAvatarText: {
-      ...mobileAvatarText(ME_HERO_AVATAR_SIZE),
-    },
-    meHeroCollaboratorOverflow: {
-      width: ME_HERO_AVATAR_SIZE,
-      height: ME_HERO_AVATAR_SIZE,
-      borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      borderWidth: 1,
-      // White on the gray Working with box, so "+3" reads apart from it.
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    meHeroCollaboratorOverflowText: {
-      ...mobileText.bodyStrong,
-      color: mobileColors.textSecondary,
     },
     meSectionBlock: {
       gap: 12,
