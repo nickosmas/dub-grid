@@ -695,6 +695,14 @@ one it names.
   The day page and a calm week show the season of the day they're about,
   never today's.
   Design: "Calmer absences on the phone" canvas.
+- On every calm page the drawing sits centered in the open space under the
+  words, never behind them (owner, 2026-12-16): Home, a calm week, a day
+  page and Team measure where their words end and where the foot begins,
+  and the picture moves down to center what goes on in it between them: a
+  room's drawing, or outdoors everything from the sun, the moon or what flies
+  down to the ground things stand on, with their shadows. Only plain near
+  ground passes behind the foot, and the ground runs on from where the
+  picture is cut.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 

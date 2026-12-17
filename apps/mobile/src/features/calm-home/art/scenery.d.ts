@@ -13,6 +13,8 @@ export type DrawnPicture = {
   of: number;
   /** A warm place (the desert, a beach, palms), where no snow falls. */
   warm?: boolean;
+  /** Outdoors, where the highest thing going on in the sky begins: the sun, the moon, what flies. */
+  focus?: number;
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
