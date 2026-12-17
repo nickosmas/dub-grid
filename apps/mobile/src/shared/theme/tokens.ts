@@ -231,10 +231,11 @@ const MOBILE_LIGHT = {
   hoursShadeText: "#1E3A8A",
   hoursShadeStrongText: "#FFFFFF",
   /**
-   * A day off's dashed outline, 3:1 on the card (owner, 2026-12-17): the
-   * shared border drew it at 1.45:1 in dark, which a phone shows as nothing.
+   * A day off's dashed outline: one blue from the shades' family in every
+   * theme, 3:1 on the card (owner, 2026-12-17). The shared border drew it at
+   * 1.45:1 in dark, which a phone shows as nothing. Matches the web's.
    */
-  hoursOffEdge: "#949494",
+  hoursOffEdge: "#6B8FEF",
   textSubtle: "#5E6B80",
   placeholderText: "#6B7789",
 } as const;
@@ -303,7 +304,7 @@ const MOBILE_DARK = {
   hoursShade4: "#2F6FE0",
   hoursShadeText: "#DBE6FD",
   hoursShadeStrongText: "#FFFFFF",
-  hoursOffEdge: "#68686E",
+  hoursOffEdge: "#6B8FEF",
   placeholderText: "#8E8E96",
 } as const;
 
@@ -402,7 +403,7 @@ export const calmGlassColors: MobileColors = {
   cardBorder: "rgba(255, 255, 255, 0.2)",
   border: "rgba(255, 255, 255, 0.2)",
   borderSubtle: "rgba(255, 255, 255, 0.16)",
-  hoursOffEdge: "rgba(255, 255, 255, 0.45)",
+  hoursOffEdge: "#6B8FEF",
   textPrimary: "#FFFFFF",
   textSecondary: "rgba(255, 255, 255, 0.9)",
   textMuted: "rgba(255, 255, 255, 0.82)",
