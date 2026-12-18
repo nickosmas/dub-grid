@@ -125,7 +125,6 @@ import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
-import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
 import {
   addDaysToIsoDate,
   addMonthsToIsoDate,
@@ -622,20 +621,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const refetchSchedule = scheduleQuery.refetch;
   const refetchMeTeamSchedule = meTeamScheduleQuery.refetch;
   const refetchRequests = requestsQuery.refetch;
-  const refetchTeamRequests = teamRequestsQuery.refetch;
-  const canLoadTeamRequests = canLoadSchedule && isTeamScope;
-  const handleShiftRequestsRealtimeChange = useCallback(() => {
-    if (canLoadRequests) {
-      void refetchRequests();
-    }
-    if (canLoadTeamRequests) {
-      void refetchTeamRequests();
-    }
-  }, [canLoadRequests, canLoadTeamRequests, refetchRequests, refetchTeamRequests]);
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg.id ?? null,
-    onChange: handleShiftRequestsRealtimeChange,
-  });
   const refetchScreenContent = useCallback(async () => {
     const refreshes: Array<Promise<unknown>> = [refetchBootstrap()];
 

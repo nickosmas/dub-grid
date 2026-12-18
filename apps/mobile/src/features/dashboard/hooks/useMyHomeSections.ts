@@ -7,7 +7,6 @@ import {
   mobileQueryKeys,
 } from "../../../shared/lib/mobile-query-keys";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
-import { useMobileShiftRequestsRealtime } from "../../shift-requests/hooks/useMobileShiftRequestsRealtime";
 import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { useMyScheduleQuery } from "./useMyScheduleQuery";
 import { showsPastDayChanges } from "../../schedule/lib/past-day-changes";
@@ -60,14 +59,6 @@ export function useMyHomeSections({
       ...(canViewTeam ? [refetchTeam()] : []),
     ]);
   }, [canViewTeam, isOn, refetchRequests, refetchSchedule, refetchTeam]);
-
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg?.id ?? null,
-    disabled: !isOn,
-    onChange: () => {
-      void refetchRequests();
-    },
-  });
 
   const { pendingAction, runRequestAction, confirmationModal } = useShiftRequestActionFlow({
     accessToken,
