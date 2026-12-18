@@ -16,6 +16,8 @@ import type { CalmPillTone } from "../lib/scene";
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
 export const CALM_PILL_HEIGHT = 48;
+/** Faces in the pill: the shift card's, sized to leave the pill room around them. */
+export const CALM_PILL_FACE_SIZE = 28;
 
 /**
  * The one thing at a calm page's foot, just above the tab bar: see-through
@@ -62,7 +64,12 @@ export function CalmPill({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: tone.fill, borderColor: tone.edge },
+        // Liquid Glass draws its own rim; an outline around it showed as a
+        // second edge at the rounded ends (owner, 2026-12-17).
+        !HAS_LIQUID_GLASS && [
+          styles.pillEdge,
+          { backgroundColor: tone.fill, borderColor: tone.edge },
+        ],
         pressed && styles.pillPressed,
       ]}
     >
@@ -88,8 +95,10 @@ const styles = StyleSheet.create({
   pill: {
     minHeight: CALM_PILL_HEIGHT,
     borderRadius: mobileRadii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
+  },
+  pillEdge: {
+    borderWidth: StyleSheet.hairlineWidth,
   },
   row: {
     flex: 1,

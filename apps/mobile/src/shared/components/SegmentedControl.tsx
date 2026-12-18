@@ -123,6 +123,7 @@ export function SegmentedControl<Value extends string>({
   const isDark = resolvedTheme === "dark";
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const edgeless = track === "tint" || track === "pale";
   const { enabled: motionEnabled, d } = useMotionPreference();
 
   // Each segment reports its own position and width.
@@ -242,6 +243,7 @@ export function SegmentedControl<Value extends string>({
         track === "background" && styles.trackBackground,
         track === "tint" && styles.trackTint,
         track === "pale" && styles.trackPale,
+        edgeless && styles.trackEdgeless,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -259,6 +261,7 @@ export function SegmentedControl<Value extends string>({
           track === "tint" && styles.thumbTint,
           track === "plain" && styles.thumbPlain,
           track === "pale" && styles.thumbPale,
+          edgeless && styles.thumbEdgeless,
           thumbStyle,
         ]}
       />
@@ -393,6 +396,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     thumbPale: {
       backgroundColor: mobileHomeGlass.pale.thumb,
+    },
+    // On Home's picture the track's outline hugged the thumb's rounded ends as
+    // a second edge (owner, 2026-12-17). Its fill alone draws the track there,
+    // as iOS draws its own; the outline's width goes to the inset, so the
+    // control keeps its size.
+    trackEdgeless: {
+      borderWidth: 0,
+      padding: TRACK_PADDING + 1,
+    },
+    thumbEdgeless: {
+      top: TRACK_PADDING + 1,
+      bottom: TRACK_PADDING + 1,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
