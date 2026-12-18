@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../shared/components/Button";
 import { GradientBackdrop } from "../../../shared/components/GradientBackdrop";
 import { Text } from "../../../shared/components/Text";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
+import { fadeIn, fadeOut } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileSpace, mobileText, type MobileColors } from "../../../shared/theme/tokens";
+import {
+  mobileMotion,
+  mobileSpace,
+  mobileText,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
 import { useTurnOnNotifications } from "../hooks/useTurnOnNotifications";
@@ -115,8 +121,8 @@ function NotificationsStepScreen({
   return (
     <Animated.View
       accessibilityViewIsModal
-      entering={motionEnabled ? FadeIn.duration(200) : undefined}
-      exiting={motionEnabled ? FadeOut.duration(200) : undefined}
+      entering={motionEnabled ? fadeIn(mobileMotion.duration.base) : undefined}
+      exiting={motionEnabled ? fadeOut(mobileMotion.duration.base) : undefined}
       style={[StyleSheet.absoluteFill, styles.root]}
     >
       <StatusBar style={isDark ? "light" : "dark"} />

@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:32d442c1f119cb140d0db2d9ead5caab32df1aab31246cfc152ad321e94aa0da"
+      "evidenceFingerprint": "sha256:f5527801628cb01750977150d7f5e41e7cd3231c6015424ad2f8807919ea88a0"
     },
     {
       "id": "alerts",
@@ -1621,7 +1621,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f088991db1690ca9c7615fdc96d3b1f6e96346ac8aa4657860cd7aa9faa80849"
+      "evidenceFingerprint": "sha256:0656ef7b781d2dd5c896121396113f5c4c91a7616c59d4ed8e05d2b6edc4f697"
     },
     {
       "id": "privacy-controls",
@@ -2126,7 +2126,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:00f6bc077317122eff39aeca356b390777d65ca7ee28a67fa97c2bc9447923c2"
+      "evidenceFingerprint": "sha256:bcdbfeb44f7700763e4b7010aac6c1bb74ad8ea3ab638bd764cb8a9bc243ed43"
     },
     {
       "id": "integrations-exports",
