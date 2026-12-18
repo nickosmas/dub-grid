@@ -3,7 +3,7 @@ import { holidaysOn } from "@dubgrid/domain";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
-import { CalmPill } from "../../calm-home/components/CalmPill";
+import { CALM_PILL_FACE_SIZE, CalmPill } from "../../calm-home/components/CalmPill";
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
 import { freeDay } from "../../calm-home/lib/calm-day";
 import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day";
@@ -57,7 +57,7 @@ export function FreeDayPage({
       pill={(tone) =>
         people.length > 0 ? (
           <CalmPill
-            accessory={<WorkingFaces people={people} />}
+            accessory={<WorkingFaces people={people} size={CALM_PILL_FACE_SIZE} />}
             detail={`${people.length} ${people.length === 1 ? "person" : "people"}`}
             label={date < todayDate ? "Who worked" : "Who's working"}
             tone={tone}

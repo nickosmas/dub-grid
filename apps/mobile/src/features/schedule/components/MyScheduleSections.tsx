@@ -22,6 +22,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
+import { FaceStack } from "../../../shared/components/FaceStack";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { router } from "expo-router";
@@ -39,7 +40,6 @@ import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
 import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
-import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -112,7 +112,11 @@ import type {
   MobileScheduleEntrySegment,
   MobileShiftRequest,
 } from "@dubgrid/contracts";
-import { createHeroSurfaceStyles, createStyles } from "../screens/scheduleScreenStyles";
+import {
+  createHeroSurfaceStyles,
+  createStyles,
+  ME_HERO_AVATAR_SIZE,
+} from "../screens/scheduleScreenStyles";
 import {
   getOpenShiftAbsenceTypeId,
   getOpenShiftFocusAreaName,
@@ -612,13 +616,14 @@ function MeHeroShiftmates({
   const visibleEntries = entries.slice(0, 3);
   const overflowCount = entries.length - visibleEntries.length;
 
+  const ground = surface
+    ? surfaceStyles.collaborators.backgroundColor
+    : isDark
+      ? HERO_COLLABORATOR_BACKGROUND_DARK
+      : HERO_COLLABORATOR_BACKGROUND_LIGHT;
   const collaboratorBackground = surface
     ? surfaceStyles.collaborators
-    : {
-        backgroundColor: isDark
-          ? HERO_COLLABORATOR_BACKGROUND_DARK
-          : HERO_COLLABORATOR_BACKGROUND_LIGHT,
-      };
+    : { backgroundColor: ground };
 
   return (
     <View
@@ -643,53 +648,16 @@ function MeHeroShiftmates({
           Working with
         </Text>
       </View>
-      <View style={styles.meHeroAvatarStack}>
-        {visibleEntries.map((entry, index) => {
-          const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-
-          return (
-            <View
-              key={`${entry.employeeId}-${entry.date}`}
-              style={[
-                styles.meHeroCollaboratorAvatarFrame,
-                collaboratorBackground,
-                index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
-                // The first person reads whole; each next face tucks behind.
-                { zIndex: visibleEntries.length - index },
-              ]}
-            >
-              <View
-                style={[
-                  styles.meHeroCollaboratorAvatar,
-                  { backgroundColor: avatarTone.backgroundColor },
-                ]}
-              >
-                <Text
-                  fit="fixed"
-                  style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
-                >
-                  {getInitials(entry.employeeName)}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-        {overflowCount > 0 ? (
-          <View
-            style={[
-              styles.meHeroCollaboratorAvatarFrame,
-              collaboratorBackground,
-              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
-            ]}
-          >
-            <View style={styles.meHeroCollaboratorOverflow}>
-              <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
-                +{overflowCount}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </View>
+      <FaceStack
+        faces={visibleEntries.map((entry) => ({
+          id: entry.employeeId,
+          initials: getInitials(entry.employeeName),
+          avatarColor: entry.employeeAvatarColor,
+        }))}
+        ground={ground}
+        overflowCount={overflowCount}
+        size={ME_HERO_AVATAR_SIZE}
+      />
     </View>
   );
 }
