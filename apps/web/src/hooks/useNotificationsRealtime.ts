@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { subscribeToTableChanges, userTopic } from "@dubgrid/realtime-core";
-import * as Sentry from "@/lib/sentry";
+import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { queryKeys } from "@/lib/query-keys";
 import { getBrowserSupabaseClient } from "@/features/account/client";
 
@@ -39,8 +39,8 @@ function acquireNotificationsSubscription(userId: string, listener: Listener): (
       [{ table: "notifications", topic: userTopic(userId), onEvent: notifyAll }],
       {
         onReconnectAfterError: notifyAll,
-        onError: (error) => {
-          Sentry.captureException(error);
+        onError: (error, consecutiveErrorCount) => {
+          reportRealtimeError(error, consecutiveErrorCount, "notifications");
         },
       },
     );
