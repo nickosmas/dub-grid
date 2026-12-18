@@ -11,6 +11,7 @@ import {
   withoutChangeDetails,
   type ScheduleChangeRow,
 } from "@/lib/db/publish-history";
+import { withNewAdditionFlags } from "./_lib/new-additions";
 
 const querySchema = z.object({
   orgId: z.guid(),
@@ -136,8 +137,11 @@ export async function GET(req: NextRequest) {
         publishedAt: row.published_at,
       };
     });
+    // Show on grid hands one of these to the grid, which must tell a
+    // period's first publication from later additions to it.
+    const flagged = await withNewAdditionFlags(auth.serviceClient, auth.orgId, entries);
     return NextResponse.json({
-      entries: showChangeDetails ? entries : withoutChangeDetails(entries),
+      entries: showChangeDetails ? flagged : withoutChangeDetails(flagged),
     });
   } catch (error) {
     return apiErrorResponse(error, "We couldn't load publish history. Refresh and try again.");

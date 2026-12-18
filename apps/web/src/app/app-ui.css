@@ -2035,6 +2035,29 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   --card-shadow-filter: drop-shadow(0 0 9px rgba(0, 0, 0, 0.6))
     drop-shadow(0 0 18px rgba(0, 0, 0, 0.5));
 }
+/* Hours squares on Home's Team view: darker is a longer day (up to 4, 8,
+   10, then more hours), red from the day a week's limit breaks. Each number
+   clears AA on its square. */
+:root {
+  --dg-color-hours-1: #e3ebfd;
+  --dg-color-hours-2: #bfd1fa;
+  --dg-color-hours-3: #8eaef5;
+  --dg-color-hours-4: #3f6fe6;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #1e3a8a;
+  --dg-color-hours-over: #fbd3d4;
+  /* A day off's dashed outline: one blue in both themes, 3:1 on the card. */
+  --dg-color-hours-off: #6b8fef;
+}
+.dark {
+  --dg-color-hours-1: #1b2a4a;
+  --dg-color-hours-2: #24407a;
+  --dg-color-hours-3: #2f5bb8;
+  --dg-color-hours-4: #2f6fe0;
+  --dg-color-hours-4-text: #ffffff;
+  --dg-color-hours-text: #dbe6fd;
+  --dg-color-hours-over: #4a1c1e;
+}
 /* What a change became, marked in Before and After: clears 1.1:1 on the
    card in light and 1.2:1 in dark, with AA text. */
 :root {
@@ -2450,6 +2473,80 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   font-size: var(--dg-fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.dg-activity-fold-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.dg-activity-fold-list[data-folded="true"] {
+  gap: 2px;
+}
+.dg-activity-fold-list[data-nested="true"] {
+  padding: 6px 0 8px 22px;
+}
+.dg-activity-fold-list[data-nested="true"][data-folded="false"] {
+  gap: 10px;
+}
+.dg-activity-fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--dg-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.dg-activity-fold:hover {
+  background: var(--dg-color-row-alt);
+}
+.dg-activity-fold:focus-visible {
+  outline: 2px solid var(--dg-color-border-focus);
+  outline-offset: -2px;
+}
+.dg-activity-fold-chevron {
+  flex: none;
+  color: var(--dg-color-text-muted);
+  transition: transform 150ms ease;
+}
+.dg-activity-fold[aria-expanded="true"] .dg-activity-fold-chevron {
+  transform: rotate(90deg);
+}
+.dg-activity-fold-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dg-activity-fold-date {
+  flex: none;
+  width: 92px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dg-activity-fold-line {
+  flex: 1;
+  min-width: 0;
+}
+.dg-activity-fold-line .dg-activity-line {
+  margin-top: 0;
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-body);
+}
+.dg-activity-day[data-folded="false"] {
+  padding-bottom: 8px;
+}
+.dg-activity-day[data-folded="false"] > .dg-activity-day-card {
+  margin-left: 22px;
 }
 .dg-activity-day-tag {
   flex: none;
@@ -4026,7 +4123,7 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin-top: 20px;
 }
 .dg-auth-selector-description {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   color: var(--dg-color-text-secondary);
   font-size: var(--dg-fs-body);
   font-weight: 500;
@@ -4135,10 +4232,11 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin-top: 16px;
   text-align: center;
 }
+/* Sign out beside the way forward: peers, so equal width side by side. */
 .dg-auth-gate-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .dg-password-input {
   position: relative;
@@ -4173,30 +4271,47 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   align-items: center;
   overflow: hidden;
+  padding: 0 16px;
   border: 1.5px solid var(--dg-color-brand);
   border-radius: var(--dg-radius-md);
   background: var(--dg-color-field);
+  font-size: var(--dg-fs-body);
+  cursor: text;
 }
 .dg-subdomain-field__control--error {
   border-color: var(--dg-color-danger);
 }
-.dg-subdomain-field__input {
+.dg-subdomain-field__sizer {
+  display: inline-grid;
+  flex: 0 1 auto;
   min-width: 0;
-  flex: 1;
-  padding: 14px 14px 14px 16px;
+}
+.dg-subdomain-field__mirror,
+.dg-subdomain-field__input {
+  grid-area: 1 / 1;
+  padding: 14px 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.dg-subdomain-field__mirror {
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre;
+}
+.dg-subdomain-field__input {
+  /* Zero contributes nothing to the track, so the mirror alone sizes it. */
+  width: 0;
+  min-width: 100%;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body);
 }
 .dg-subdomain-field__suffix {
-  flex-shrink: 0;
-  padding: 14px 16px;
-  border-left: 1px solid var(--dg-color-border-light);
-  background: var(--dg-color-surface);
-  color: var(--dg-color-text-subtle);
-  font-size: var(--dg-fs-body);
+  flex: none;
+  padding: 14px 0;
+  color: var(--dg-color-text-primary);
+  font-weight: 700;
   white-space: nowrap;
 }
 .dg-subdomain-field__hint {
@@ -4206,6 +4321,158 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 }
 .dg-subdomain-field__hint--error {
   color: var(--dg-color-danger);
+}
+.dg-org-choices {
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--dg-color-border-light);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-field);
+}
+/* Five and a half rows: the cut row says the list scrolls, and the card
+   never grows past the fold however many organizations there are. */
+.dg-org-choices--scroll {
+  max-height: 380px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dg-org-choices__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-org-choices__filter {
+  margin-bottom: 10px;
+}
+.dg-org-choices__empty {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+.dg-org-choices__show-all {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-top: 1px solid var(--dg-color-border-light);
+  background: transparent;
+  color: var(--dg-color-brand);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dg-org-choices__show-all:hover {
+  background: var(--dg-color-surface-hover);
+}
+.dg-org-choices__show-all:focus-visible {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: -2px;
+}
+.dg-org-choices__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+}
+.dg-org-choices__row + .dg-org-choices__row {
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-org-choices__choose {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 6px 12px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dg-org-choices__row:has(.dg-org-choices__choose:hover) {
+  background: var(--dg-color-surface-hover);
+}
+.dg-org-choices__choose:focus-visible {
+  outline: 2px solid var(--dg-color-brand);
+  outline-offset: -2px;
+}
+.dg-org-choices__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-org-choices__domain {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-org-choices__forget {
+  flex: none;
+}
+.dg-domain-help__places {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-domain-help__place {
+  display: flex;
+  gap: 12px;
+}
+.dg-domain-help__step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--dg-color-surface-hover);
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-label);
+  font-weight: 600;
+}
+.dg-domain-help__place-title {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 600;
+}
+.dg-domain-help__email {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dg-color-border-light);
+}
+.dg-domain-help__email .dg-subdomain-field__hint {
+  margin: 0;
+}
+.dg-domain-help__aside {
+  margin-top: 12px;
+}
+.dg-domain-help__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .dg-password-strength {
   margin-top: 8px;
@@ -5389,4 +5656,370 @@ html:has(.dg-own-scroll) .dg-header-gutter {
    would sit over the days it lists. */
 .dg-activity-details-modal .dg-scroll-overflow-cue {
   display: none;
+}
+
+/* Onboarding: the wizard shell, its steps, and the one-page orientations. */
+.dg-onb-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--dg-color-onboarding-shell-bg);
+  font-family: var(--font-sans);
+}
+.dg-onb-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 16px 24px;
+}
+.dg-onb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.dg-onb-stepper {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+.dg-onb-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 24px 48px;
+}
+.dg-onb-body--center {
+  align-items: center;
+}
+.dg-onb-content {
+  width: 100%;
+}
+.dg-onb-step {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.dg-onb-step--wide {
+  max-width: 720px;
+}
+.dg-onb-step-header {
+  margin-bottom: 24px;
+}
+.dg-onb-title {
+  margin: 0 0 8px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-section-title);
+  font-weight: var(--dg-type-page-title-weight);
+  letter-spacing: -0.02em;
+}
+.dg-onb-description {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body);
+  line-height: 1.6;
+}
+.dg-onb-step-content {
+  margin-bottom: 32px;
+}
+.dg-onb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dg-onb-nav--end {
+  justify-content: flex-end;
+}
+.dg-onb-hero {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+.dg-onb-hero-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+.dg-onb-hero-title {
+  margin: 0 0 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-page-title-small-desktop);
+  font-weight: var(--dg-type-page-title-weight);
+  letter-spacing: -0.03em;
+}
+.dg-onb-hero-lede {
+  max-width: 420px;
+  margin: 0 auto 36px;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-title);
+  line-height: 1.6;
+}
+.dg-onb-hero-action {
+  width: 100%;
+  max-width: 320px;
+}
+.dg-onb-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+  text-align: left;
+}
+.dg-onb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.dg-onb-hero .dg-onb-list {
+  margin-bottom: 36px;
+}
+.dg-onb-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+}
+.dg-onb-card-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--dg-radius-sm);
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+}
+.dg-onb-card-body {
+  min-width: 0;
+  flex: 1;
+}
+.dg-onb-card-title {
+  margin-bottom: 2px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body-sm);
+  font-weight: 700;
+}
+.dg-onb-card-desc {
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.4;
+}
+.dg-onb-done-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  background: var(--dg-color-success);
+  color: var(--dg-color-text-inverse);
+  animation: dg-onb-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes dg-onb-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.dg-onb-section {
+  margin-bottom: 32px;
+}
+.dg-onb-section-header {
+  margin-bottom: 16px;
+}
+.dg-onb-section-title {
+  margin: 0 0 4px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.dg-onb-section-desc {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.5;
+}
+.dg-onb-section-body {
+  padding: 20px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-xl);
+  background: var(--dg-color-surface);
+}
+.dg-onb-requirement {
+  margin: 12px 0 0;
+  color: var(--dg-color-warning-text);
+  font-size: var(--dg-fs-label);
+  text-align: center;
+}
+.dg-onb-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.dg-onb-invite-count {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body-sm);
+}
+.dg-onb-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+/* A <button> never wraps, but this one holds a paragraph and a grid sample
+   that must shrink with the column (F-100). */
+.dg-onb-mode {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: var(--dg-radius-md);
+  background: var(--dg-color-surface);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+.dg-onb-mode.is-active {
+  border: 2px solid var(--dg-color-brand);
+  background: var(--dg-color-brand-bg);
+}
+.dg-onb-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dg-onb-radio {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--dg-color-border-strong);
+  border-radius: 50%;
+}
+.dg-onb-mode.is-active .dg-onb-radio {
+  border-color: var(--dg-color-brand);
+}
+.dg-onb-mode.is-active .dg-onb-radio::after {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dg-color-brand);
+  content: "";
+}
+.dg-onb-mode-title {
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 700;
+}
+.dg-onb-mode-desc {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-label);
+  line-height: 1.5;
+}
+.dg-onb-qr {
+  flex-shrink: 0;
+  width: 88px;
+  height: 88px;
+  padding: 6px;
+  border-radius: var(--dg-radius-sm);
+  /* A QR code reads dark on light in either theme. */
+  background: #fff;
+  color: #000;
+}
+@media (max-width: 600px) {
+  .dg-onb-cards,
+  .dg-onb-modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Publish-state brackets over the day columns, on the section label's line
+   (owner, 2026-12-13). */
+.dg-grid-section-label--brackets {
+  overflow: hidden;
+  margin: 0 1px;
+}
+.dg-grid-section-label__name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 0;
+  padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--dg-color-bg);
+}
+.dg-publish-bracket {
+  position: relative;
+  min-width: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dg-publish-bracket__line {
+  position: absolute;
+  top: 10px;
+  height: 1px;
+}
+.dg-publish-bracket__tick {
+  position: absolute;
+  top: 10px;
+  height: 6px;
+  border-left: 1px solid var(--dg-color-border-strong);
+}
+.dg-publish-bracket__label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--dg-color-bg);
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-caption);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.dg-publish-bracket__text[data-hidden="true"] {
+  position: absolute;
+  visibility: hidden;
+}
+@media print {
+  .dg-publish-bracket {
+    display: none;
+  }
 }

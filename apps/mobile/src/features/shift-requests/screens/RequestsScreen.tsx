@@ -1,6 +1,10 @@
 import { resolveJobChipTone } from "@dubgrid/design-tokens";
 import { useFoldEntering } from "../../../shared/layout/FoldFade";
 import {
+  announceShiftRequestSent,
+  sentRequestFromAction,
+} from "../../notifications/lib/request-sent-signal";
+import {
   compareBySoonestShift,
   DEFAULT_ORGANIZATION_LABELS,
   describeAwaitingRecipient,
@@ -85,7 +89,6 @@ import {
 } from "../../../shared/hooks/useOptimisticMutation";
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
-  mobileBorderColorFromText,
   mobileDarkenTone,
   mobileRadii,
   mobileSpacing,
@@ -96,7 +99,6 @@ import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeM
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { isOnSchedule } from "../../auth/hooks/employmentStatus";
-import { useMobileShiftRequestsRealtime } from "../hooks/useMobileShiftRequestsRealtime";
 import {
   type MobileRequestActionFeedback,
   getMobileRequestActionFeedback,
@@ -525,10 +527,6 @@ export default function RequestsScreen({
     requestsQuery,
   ]);
   const manualRefresh = useManualRefresh(refreshRequests);
-  useMobileShiftRequestsRealtime({
-    orgId: bootstrapQuery.data?.currentOrg.id ?? null,
-    onChange: refreshRequests,
-  });
   const requestActionMutation = useOptimisticMutation({
     mutationFn: async (input: {
       requestId: string;
@@ -565,7 +563,14 @@ export default function RequestsScreen({
     },
     announceOnSuccess: (data, variables) =>
       getMobileRequestActionSuccessToast(variables.body, data, variables.requestType).title ?? null,
-    onSuccess: async () => {
+    onSuccess: async (data, variables) => {
+      const sent = sentRequestFromAction(
+        variables.body,
+        data,
+        requestsQuery.data?.requests.find((request) => request.id === variables.requestId)
+          ?.requesterShiftDate,
+      );
+      if (sent) announceShiftRequestSent(sent);
       // The user's own availability view is derived from schedule cells the
       // server rewrites on approval, so it has to come from the server.
       if (linkedEmployeeId && !canViewAllRequests) {
@@ -2223,8 +2228,6 @@ function JobPill({
   const accessibilityLabel = chip.eyebrowLabel
     ? `${chip.eyebrowLabel} ${chip.label}${isMentored ? " mentored assignment" : ""}`
     : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
-  const pillBorderColor =
-    chip.kind === "general" ? mobileBorderColorFromText(chip.textColor) : chip.borderColor;
 
   return (
     <View
@@ -2232,10 +2235,7 @@ function JobPill({
       style={[
         styles.jobPill,
         compact && styles.jobPillCompact,
-        {
-          backgroundColor: chip.backgroundColor,
-          borderColor: pillBorderColor,
-        },
+        { backgroundColor: chip.backgroundColor },
       ]}
     >
       {chip.eyebrowLabel ? (
@@ -2245,12 +2245,7 @@ function JobPill({
           </Text>
           <Text fit="compact" style={[styles.jobPillValueText, { color: chip.textColor }]}>
             {chip.label}
-            {isMentored ? (
-              <Text style={[styles.jobPillMentoredText, { color: chip.textColor }]}>
-                {" "}
-                (Mentored)
-              </Text>
-            ) : null}
+            {isMentored ? <Text style={{ color: chip.textColor }}> (Mentored)</Text> : null}
           </Text>
         </View>
       ) : (

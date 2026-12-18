@@ -1,9 +1,10 @@
 import { Stack, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import { FitLines } from "../../../shared/components/FitLines";
 import { Screen } from "../../../shared/components/Screen";
 import { getScreenBottomPadding } from "../../../shared/components/screen-layout";
 import { Text } from "../../../shared/components/Text";
@@ -12,22 +13,17 @@ import { mobileHomeGlass, mobileSpace, mobileTextWeighted } from "../../../share
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import { getCurrentTimeValue } from "../../schedule/lib/scheduleScreenHelpers";
 import { useCalmSky } from "../hooks/useCalmSky";
+import { useAccessToken } from "../../auth/hooks/useAccessToken";
+import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { dealSaid } from "../lib/absence-words";
 import type { CalmDay } from "../lib/calm-day";
+import { CalmMarksContext, createCalmMarks, useCalmMarks } from "../lib/foot";
+import { addressHeadline } from "../lib/headline";
+import type { CalmPillTone } from "../lib/scene";
 import { CalmBackdrop } from "./CalmBackdrop";
+import { useCalmPageHeight } from "./CalmHomePage";
 
-/**
- * A day with no work in it, as its own page: what the day is over the calm
- * Home's picture, with whatever there is to do about it at the foot.
- */
-export function CalmDayPage({
-  date,
-  day,
-  timeZone,
-  refreshing,
-  onRefresh,
-  foot,
-  inTabs = false,
-}: {
+type CalmDayPageProps = {
   date: string;
   day: CalmDay;
   timeZone: string | null | undefined;
@@ -37,21 +33,67 @@ export function CalmDayPage({
   inTabs?: boolean;
   /** Given the color of text set straight on the picture. */
   foot: (ink: string) => ReactNode;
-}) {
+  /** The see-through pill under the foot, just above the tab bar, such as who's working. */
+  pill?: (tone: CalmPillTone) => ReactNode;
+};
+
+/**
+ * A day with no work in it, as its own page: what the day is over the calm
+ * Home's picture, with whatever there is to do about it at the foot. It keeps
+ * its own marks, so where its foot lies never moves Home's picture, still
+ * mounted under it.
+ */
+export function CalmDayPage(props: CalmDayPageProps) {
+  const [marks] = useState(createCalmMarks);
+  return (
+    <CalmMarksContext.Provider value={marks}>
+      <CalmDayPageBody {...props} />
+    </CalmMarksContext.Provider>
+  );
+}
+
+function CalmDayPageBody({
+  date,
+  day,
+  timeZone,
+  refreshing,
+  onRefresh,
+  foot,
+  pill,
+  inTabs = false,
+}: CalmDayPageProps) {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const bottomPaddingMode = inTabs ? "tabbed" : "stack";
+  const tabbed = useCalmPageHeight();
   const minHeight =
     height - Math.max(insets.top, 8) - getScreenBottomPadding(bottomPaddingMode, insets.bottom);
+  // In a tab the foot reaches into the bottom padding, so the pill sits just
+  // above the tab bar, as Home's does.
+  const pull = inTabs ? tabbed.pull : 0;
+  const marks = useCalmMarks();
+  const wordsRef = useRef<View>(null);
+  const footRef = useRef<View>(null);
+  useEffect(
+    () => () => {
+      marks.foot.set(null);
+      marks.open.set(null);
+    },
+    [marks],
+  );
   const now = useRealtimeNow();
+  const firstName = useFirstName();
   const sky = useCalmSky({
     scene: day.scene,
+    seasonDate: date,
     now,
     timeZone,
     todayDate: getIsoDateInTimeZone(now, timeZone),
     currentTime: getCurrentTimeValue(now, timeZone),
   });
+  const dealt = dealSaid(day, sky.deal);
+  const pillNode = pill?.(sky.pill);
   return (
     <>
       <Stack.Screen
@@ -65,30 +107,63 @@ export function CalmDayPage({
       {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
       <Screen
         bottomPaddingMode={bottomPaddingMode}
-        pageBackground={<CalmBackdrop sky={sky} />}
+        pageBackground={<CalmBackdrop centered sky={sky} />}
         refreshing={refreshing}
         refreshTint={sky.ink.primary}
         onRefresh={onRefresh}
       >
-        <View style={[styles.page, { minHeight }]} testID="calm-day">
-          <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
-            {formatHomeDateLine(date)}
-          </Text>
-          <Text
-            accessibilityRole="header"
-            allowFontScaling={false}
-            style={[styles.headline, { color: sky.ink.primary }]}
+        <View
+          style={[styles.page, { minHeight: minHeight + pull, marginBottom: -pull }]}
+          testID="calm-day"
+        >
+          {/* Where the page opens up: the picture centers what goes on in it under here. */}
+          <View
+            ref={wordsRef}
+            onLayout={() =>
+              wordsRef.current?.measureInWindow((_x, y, _width, wordsHeight) =>
+                marks.open.set(Number.isFinite(y + wordsHeight) ? y + wordsHeight : null),
+              )
+            }
           >
-            {day.headline}
-          </Text>
-          {day.line ? (
-            <Text style={[styles.line, { color: sky.ink.secondary }]}>{day.line}</Text>
-          ) : null}
-          <View style={styles.foot}>{foot(sky.ink.primary)}</View>
+            <Text fit="fixed" style={[styles.eyebrow, { color: sky.ink.secondary }]}>
+              {formatHomeDateLine(date)}
+            </Text>
+            <FitLines
+              accessibilityRole="header"
+              allowFontScaling={false}
+              maxLines={2}
+              style={[styles.headline, { color: sky.ink.primary }]}
+            >
+              {addressHeadline(dealt.headline, firstName)}
+            </FitLines>
+            {dealt.line ? (
+              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
+            ) : null}
+          </View>
+          <View style={styles.foot}>
+            {/* The picture ends above what sits at the foot, so nothing there covers it. */}
+            <View
+              ref={footRef}
+              style={styles.footItems}
+              onLayout={() =>
+                footRef.current?.measureInWindow((_x, y) =>
+                  marks.foot.set(Number.isFinite(y) ? y : null),
+                )
+              }
+            >
+              {foot(sky.ink.primary)}
+              {pillNode}
+            </View>
+          </View>
         </View>
       </Screen>
     </>
   );
+}
+
+function useFirstName(): string | null {
+  const bootstrap = useBootstrap(useAccessToken()).data;
+  return bootstrap?.user?.firstName || bootstrap?.linkedEmployee?.firstName || null;
 }
 
 const styles = StyleSheet.create({
@@ -96,19 +171,20 @@ const styles = StyleSheet.create({
     // Clear of the navigation bar, which floats over the picture.
     paddingTop: mobileSpace["5xl"] * 2 + mobileSpace["2xl"],
   },
-  eyebrow: mobileHomeGlass.type.eyebrow,
+  eyebrow: mobileHomeGlass.type.date,
   headline: {
     ...mobileHomeGlass.type.headline,
-    marginTop: mobileSpace.sm,
   },
   line: {
     ...mobileTextWeighted("bodyStrong", "regular"),
-    marginTop: mobileSpace.md,
+    marginTop: mobileSpace.xs,
   },
   foot: {
     flexGrow: 1,
     justifyContent: "flex-end",
-    gap: mobileSpace.lg,
     paddingTop: mobileSpace["5xl"],
+  },
+  footItems: {
+    gap: mobileSpace.lg,
   },
 });

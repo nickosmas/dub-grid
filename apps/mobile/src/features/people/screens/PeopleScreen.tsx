@@ -746,6 +746,7 @@ export default function PeopleScreen() {
             avatarColor={managementUser.avatarColor}
             isLast={isLast}
             name={getManagementUserName(managementUser)}
+            isSelf={isSelf}
             navigable
             orgRole={managementUser.orgRole}
             selected={split ? managementUser.employeeId === shownPersonId : undefined}
@@ -795,6 +796,7 @@ export default function PeopleScreen() {
           avatarColor={person.avatarColor}
           isLast={isLast}
           name={getFullName(person)}
+          isSelf={isSelf}
           navigable
           orgRole={person.orgRole}
           staffStatus={statusForViewer(person, canManageEmployees) ?? undefined}
@@ -1304,6 +1306,7 @@ function PersonRow({
   avatarSeed,
   avatarColor,
   name,
+  isSelf = false,
   navigable,
   orgRole,
   staffStatus,
@@ -1318,6 +1321,8 @@ function PersonRow({
   /** Their stored color in this organization; the seed picks one without it. */
   avatarColor?: number | null;
   name: string;
+  /** Your own row reads "Name (You)", as the web's lists do. */
+  isSelf?: boolean;
   navigable: boolean;
   orgRole: MobileOrgRole;
   /** A staff record's status; a pill names it unless they're Active. */
@@ -1363,7 +1368,7 @@ function PersonRow({
   return (
     <View style={!isLast && styles.personRowDivider}>
       <PressableRow
-        accessibilityLabel={name}
+        accessibilityLabel={isSelf ? `${name} (You)` : name}
         selected={selected}
         disabled={!navigable}
         onPress={onPress}
@@ -1387,9 +1392,13 @@ function PersonRow({
               so neither is cut short. */}
           <View style={styles.personNameRow}>
             <View style={styles.personNameGroup}>
-              <Text numberOfLines={2} style={styles.personName}>
-                {name}
-              </Text>
+              <View style={styles.personNameText}>
+                <Text numberOfLines={2} style={styles.personName}>
+                  {name}
+                </Text>
+                {/* Never truncated, so it stays when the name doesn't fit. */}
+                {isSelf ? <Text style={styles.personYou}>(You)</Text> : null}
+              </View>
               {/* The star alone names an Admin or Super Admin, leaving the row's
                   room for their status (owner, 2026-10-31). */}
               <AccessInsignia orgRole={orgRole} />
@@ -1525,6 +1534,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.cardTitle,
       color: mobileColors.textPrimary,
       flexShrink: 1,
+    },
+    personNameText: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexShrink: 1,
+      gap: 4,
+      minWidth: 0,
+    },
+    personYou: {
+      ...mobileText.cardTitle,
+      color: mobileColors.textSecondary,
+      flexShrink: 0,
     },
     personSubtitle: {
       ...mobileText.body,

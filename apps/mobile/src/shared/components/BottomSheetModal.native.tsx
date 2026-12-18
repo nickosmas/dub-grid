@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentProps } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   Keyboard,
   type LayoutChangeEvent,
@@ -24,6 +32,7 @@ import { BarAction } from "./SheetBarAction";
 import {
   BottomSheetModal as DrawnBottomSheetModal,
   InsideSheetContext,
+  MeasuringSheetContext,
   SheetHeader as DrawnSheetHeader,
   type BottomSheetModalProps,
 } from "./BottomSheetModalDrawn";
@@ -44,6 +53,8 @@ const SCROLL_BODY_MAX_SHARE = 0.62;
  */
 const SHEET_CHROME_ALLOWANCE = 300;
 const MIN_SCROLL_BODY = 120;
+/** The longest a first open waits for its hidden copy to be measured. */
+const MEASURE_WAIT_MS = 300;
 
 /** The keyboard's height while it is up, else 0. */
 function useKeyboardHeight() {
@@ -116,6 +127,7 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
     setSizes((current) => (current[part] === rounded ? current : { ...current, [part]: rounded }));
   };
   const androidResizableRef = useRef<boolean | null>(null);
+  const [measureTimedOut, setMeasureTimedOut] = useState(false);
 
   const gate = props.presentationKind === "gate";
   if (props.backdrop === "cover" || (gate && !IS_IOS)) {
@@ -155,101 +167,166 @@ export function BottomSheetModal(props: BottomSheetModalProps) {
   // it shows.
   if (!visible) androidResizableRef.current = null;
   else if (androidResizableRef.current === null) androidResizableRef.current = overflows;
+  // A detent sheet's content only lays out once it is presented, so its first
+  // open guessed a height and corrected it mid-presentation, and iOS restarted
+  // the slide: it showed, vanished and showed again. The first open lays out a
+  // hidden copy first and presents at the measured height. A wide screen's
+  // form sheet has a width only the sheet knows, so it keeps the guess.
+  const measuringFirst =
+    visible && IS_IOS && resizable && !wide && sizes.content === 0 && !measureTimedOut;
+
+  const closeValue: SheetClose = {
+    onClose: lifted.onCancel ? () => void lifted.onCancel?.(undefined as never) : onDismiss,
+    disabled: dismissDisabled,
+    label: props.accessibilityLabel ?? "Close",
+    primary: lifted.primary,
+    secondary: lifted.secondary,
+    needsCloseButton: hasUnsavedChanges,
+    gate,
+  };
+  const headerContent = header ?? (IS_IOS || lifted.primary ? <SheetHeader title="" /> : null);
+  const bodyPadding = [styles.body, !barFooter && { paddingBottom: bottomInset + mobileSpace.lg }];
 
   return (
-    <BottomSheet
-      // The grouped page colour, as a system sheet holding a list has: its
-      // groups and cards are white on it, with no outline.
-      backgroundStyle={{ backgroundColor: mobileColors.background }}
-      // No grabber on a gate: nothing but its own buttons closes it.
-      handleComponent={gate ? null : undefined}
-      enableDynamicSizing={!resizable}
-      // The native sheet closes itself on a swipe, scrim tap or Android back and
-      // only then reports it, so a guard's Keep editing would leave `visible`
-      // true with no sheet on screen. With unsaved changes those exits are off
-      // and the close button and Cancel ask instead, as `FullPageSheet` does.
-      enablePanDownToClose={!dismissDisabled && !hasUnsavedChanges}
-      index={visible ? 0 : -1}
-      onClose={() => {
-        if (visibleRef.current) onDismiss();
-      }}
-      snapPoints={snapPoints}
-    >
-      <InsideSheetContext.Provider value>
-        <SheetCloseContext.Provider
-          value={{
-            onClose: lifted.onCancel ? () => void lifted.onCancel?.(undefined as never) : onDismiss,
-            disabled: dismissDisabled,
-            label: props.accessibilityLabel ?? "Close",
-            primary: lifted.primary,
-            secondary: lifted.secondary,
-            needsCloseButton: hasUnsavedChanges,
-            gate,
-          }}
-        >
-          {/* A sheet sized to its content lays React Native out without a set
+    <>
+      {measuringFirst ? (
+        <MeasureFirst onTimeout={() => setMeasureTimedOut(true)} width={windowWidth}>
+          <InsideSheetContext.Provider value>
+            <SheetCloseContext.Provider value={closeValue}>
+              <View onLayout={(event) => measure("header", event.nativeEvent.layout.height)}>
+                {headerContent}
+              </View>
+              <View
+                onLayout={(event) => measure("content", event.nativeEvent.layout.height)}
+                style={bodyPadding}
+              >
+                {children}
+              </View>
+              {barFooter ? (
+                <View
+                  onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
+                  style={styles.footer}
+                >
+                  {barFooter}
+                </View>
+              ) : null}
+            </SheetCloseContext.Provider>
+          </InsideSheetContext.Provider>
+        </MeasureFirst>
+      ) : null}
+      <BottomSheet
+        // The grouped page colour, as a system sheet holding a list has: its
+        // groups and cards are white on it, with no outline.
+        backgroundStyle={{ backgroundColor: mobileColors.background }}
+        // No grabber on a gate: nothing but its own buttons closes it.
+        handleComponent={gate ? null : undefined}
+        enableDynamicSizing={!resizable}
+        // The native sheet closes itself on a swipe, scrim tap or Android back and
+        // only then reports it, so a guard's Keep editing would leave `visible`
+        // true with no sheet on screen. With unsaved changes those exits are off
+        // and the close button and Cancel ask instead, as `FullPageSheet` does.
+        enablePanDownToClose={!dismissDisabled && !hasUnsavedChanges}
+        index={visible && !measuringFirst ? 0 : -1}
+        onClose={() => {
+          if (visibleRef.current) onDismiss();
+        }}
+        snapPoints={snapPoints}
+      >
+        <InsideSheetContext.Provider value>
+          <SheetCloseContext.Provider value={closeValue}>
+            {/* A sheet sized to its content lays React Native out without a set
             width, so text in a row never wraps. SwiftUI fits a content-sized
             sheet's page to iOS 26's floating sheet, scaled from the screen's
             width and pinned to its leading edge, so the page is the screen's
             width: anything narrower left the difference as a wider right
             margin (measured on iOS 27). A detent sheet passes its own width on. */}
-          <BottomSheetView
-            style={[
-              styles.sheet,
-              !wide && !resizable && { width: windowWidth },
-              resizable && styles.sheetFill,
-            ]}
-          >
-            <View
-              onLayout={(event) => measure("header", event.nativeEvent.layout.height)}
-              style={styles.measured}
+            <BottomSheetView
+              style={[
+                styles.sheet,
+                !wide && !resizable && { width: windowWidth },
+                resizable && styles.sheetFill,
+              ]}
             >
-              {header ?? (IS_IOS || lifted.primary ? <SheetHeader title="" /> : null)}
-            </View>
-            {scrollable ? (
-              <BottomSheetScrollView
-                automaticallyAdjustKeyboardInsets
-                contentContainerStyle={[
-                  styles.body,
-                  !barFooter && { paddingBottom: bottomInset + mobileSpace.lg },
-                ]}
-                keyboardShouldPersistTaps="handled"
-                onContentSizeChange={(_width, height) => measure("content", height)}
-                // With nothing below it, the list runs on under the home
-                // indicator, as a system sheet's does, rather than stopping
-                // on a hard line above the system's bottom inset.
-                style={[
-                  resizable ? styles.scrollFill : { maxHeight: scrollBodyMaxHeight },
-                  !barFooter && { marginBottom: -bottomInset },
-                ]}
-              >
-                {children}
-              </BottomSheetScrollView>
-            ) : (
               <View
-                onLayout={(event) => measure("content", event.nativeEvent.layout.height)}
-                style={[styles.body, styles.measured]}
+                onLayout={(event) => measure("header", event.nativeEvent.layout.height)}
+                style={styles.measured}
               >
-                {children}
+                {headerContent}
               </View>
-            )}
-            {barFooter ? (
-              <View
-                onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
-                style={[
-                  styles.footer,
-                  styles.measured,
-                  { borderTopColor: mobileColors.borderSubtle },
-                ]}
-              >
-                {barFooter}
-              </View>
-            ) : null}
-            {overlay}
-          </BottomSheetView>
-        </SheetCloseContext.Provider>
-      </InsideSheetContext.Provider>
-    </BottomSheet>
+              {scrollable ? (
+                <BottomSheetScrollView
+                  automaticallyAdjustKeyboardInsets
+                  contentContainerStyle={bodyPadding}
+                  keyboardShouldPersistTaps="handled"
+                  onContentSizeChange={(_width, height) => measure("content", height)}
+                  // With nothing below it, the list runs on under the home
+                  // indicator, as a system sheet's does, rather than stopping
+                  // on a hard line above the system's bottom inset.
+                  style={[
+                    resizable ? styles.scrollFill : { maxHeight: scrollBodyMaxHeight },
+                    !barFooter && { marginBottom: -bottomInset },
+                  ]}
+                >
+                  {children}
+                </BottomSheetScrollView>
+              ) : (
+                <View
+                  onLayout={(event) => measure("content", event.nativeEvent.layout.height)}
+                  style={[styles.body, styles.measured]}
+                >
+                  {children}
+                </View>
+              )}
+              {barFooter ? (
+                <View
+                  onLayout={(event) => measure("footer", event.nativeEvent.layout.height)}
+                  style={[
+                    styles.footer,
+                    styles.measured,
+                    { borderTopColor: mobileColors.borderSubtle },
+                  ]}
+                >
+                  {barFooter}
+                </View>
+              ) : null}
+              {overlay}
+            </BottomSheetView>
+          </SheetCloseContext.Provider>
+        </InsideSheetContext.Provider>
+      </BottomSheet>
+    </>
+  );
+}
+
+/**
+ * Lays a sheet's parts out off screen, hidden from touch and assistive tech,
+ * so the sheet can open at their height. Gives up after a moment, so a sheet
+ * whose parts never report a size still opens, at the guessed height.
+ */
+function MeasureFirst({
+  width,
+  onTimeout,
+  children,
+}: {
+  width: number;
+  onTimeout: () => void;
+  children: ReactNode;
+}) {
+  const onTimeoutRef = useRef(onTimeout);
+  onTimeoutRef.current = onTimeout;
+  useEffect(() => {
+    const timer = setTimeout(() => onTimeoutRef.current(), MEASURE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={[styles.measureFirst, { width }]}
+    >
+      <MeasuringSheetContext.Provider value>{children}</MeasuringSheetContext.Provider>
+    </View>
   );
 }
 
@@ -403,6 +480,12 @@ const styles = StyleSheet.create({
   // the height the sheet then takes.
   measured: {
     flexShrink: 0,
+  },
+  measureFirst: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    opacity: 0,
   },
   // Equal leading and trailing columns keep the title on the sheet's centre
   // line whatever the two sides hold.

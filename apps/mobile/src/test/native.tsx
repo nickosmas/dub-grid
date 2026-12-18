@@ -267,8 +267,13 @@ export function createReactNativeModule(
       return React.createElement("div", pickDomProps(props), children as ReactType.ReactNode);
     },
   );
-  const Text = ({ children, ...props }: Record<string, any>) =>
-    React.createElement("span", pickDomProps(props), children as ReactType.ReactNode);
+  // A pressable span (an inline link) takes a click, as a nested native Text does.
+  const Text = ({ children, onPress, ...props }: Record<string, any>) =>
+    React.createElement(
+      "span",
+      { ...pickDomProps(props), onClick: onPress as (() => void) | undefined },
+      children as ReactType.ReactNode,
+    );
   const ScrollView = React.forwardRef<{ scrollTo: typeof screenScrollToMock }, Record<string, any>>(
     ({ children, onMomentumScrollEnd, ...props }, ref) => {
       React.useImperativeHandle(
@@ -333,7 +338,7 @@ export function createReactNativeModule(
   // forwardRef so `Animated.createAnimatedComponent(Pressable)` can hand it a
   // ref without React warning about a function component receiving one.
   const Pressable = React.forwardRef<HTMLButtonElement, Record<string, any>>(function Pressable(
-    { children, onPress, onPressIn, onPressOut, disabled, ...props },
+    { children, onPress, onPressIn, onPressOut, onLongPress, disabled, ...props },
     ref,
   ) {
     return React.createElement(
@@ -347,6 +352,8 @@ export function createReactNativeModule(
         // animation and its haptic both fire on press-in, not on press.
         onMouseDown: disabled ? undefined : (onPressIn as (() => void) | undefined),
         onMouseUp: disabled ? undefined : (onPressOut as (() => void) | undefined),
+        // A touch and hold is the DOM's context menu, so tests fire `contextMenu`.
+        onContextMenu: disabled ? undefined : (onLongPress as (() => void) | undefined),
         ...pickDomProps(props),
       },
       // React Native also takes a function of the press state.
@@ -619,6 +626,7 @@ export function createScreenModule(React: ReactModule) {
       title,
       subtitle,
       stickyHeader,
+      pageBackground,
       renderOverlay,
       footer,
       scrollViewRef,
@@ -629,6 +637,7 @@ export function createScreenModule(React: ReactModule) {
       title?: string;
       subtitle?: string;
       stickyHeader?: ReactType.ReactNode;
+      pageBackground?: ReactType.ReactNode;
       renderOverlay?: (options: { stickyHeaderHeight: number }) => ReactType.ReactNode;
       footer?: ReactType.ReactNode;
       scrollViewRef?: { current: unknown } | null;
@@ -663,6 +672,7 @@ export function createScreenModule(React: ReactModule) {
                 })
             : undefined,
         },
+        pageBackground ?? null,
         title ? React.createElement("h1", {}, title) : null,
         subtitle ? React.createElement("p", {}, subtitle) : null,
         stickyHeader ?? null,

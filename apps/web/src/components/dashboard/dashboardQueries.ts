@@ -4,6 +4,7 @@ import type { AccountPermissionsResponse } from "@/features/account/client";
 import type { OrganizationBootstrap } from "@/features/organization/client";
 import type { Permissions } from "@/features/permissions/client";
 import {
+  fetchDayStaffingNeeds,
   fetchPublishHistory,
   fetchPublishedDateRanges,
   fetchRecentPublishHistory,
@@ -19,7 +20,6 @@ import { addDays, formatDateKey } from "@/lib/utils";
 import type { PublishChange, PublishHistoryEntryWithName, ShiftMap } from "@/types";
 import { mergeCellPublishChanges } from "@/lib/shift-change-web";
 
-import { dashboardInvitationsQueryOptions } from "./useDashboardInvitations";
 import { dashboardScheduleNotesQueryOptions } from "./useDashboardScheduleNotes";
 
 /**
@@ -145,6 +145,18 @@ export function dashboardShiftsQueryOptions(input: {
 type PublishedRange = Awaited<ReturnType<typeof fetchPublishedDateRanges>>[number];
 
 /** A failure reads as nothing published rather than holding the dashboard back. */
+/**
+ * Open shifts added from Day, as published, which the Short card and coverage
+ * count beside the requirements. Under the schedule's own key, so the
+ * schedule's invalidation refreshes it.
+ */
+export function dashboardStaffingNeedsQueryOptions(orgId: string, window: DateWindow) {
+  return queryOptions({
+    queryKey: queryKeys.shifts.needs(orgId, window.start, window.end, false),
+    queryFn: () => fetchDayStaffingNeeds(orgId, window.start, window.end),
+  });
+}
+
 export function dashboardPublishedRangesQueryOptions(orgId: string, window: DateWindow) {
   return queryOptions<PublishedRange[]>({
     queryKey: [...dashboardKey(orgId), "publishedRanges", window.start, window.end],
@@ -237,6 +249,8 @@ export interface DashboardPeriodQueryInput {
   orgId: string;
   isScheduler: boolean;
   canReadPublishHistory: boolean;
+  /** A manager's Home counts open shifts added from Day; a staff Home doesn't read them. */
+  readsStaffingNeeds: boolean;
   windows: DashboardWindows;
   assignmentLabelMap: Map<number, string>;
   absenceTypeMap: Map<number, string>;
@@ -289,6 +303,12 @@ export async function loadDashboardPeriod(
       ...dashboardShiftRequestsQueryOptions(orgId, windows.period, assignmentLabelMap),
       ...stale,
     }),
+    input.readsStaffingNeeds
+      ? queryClient.ensureQueryData({
+          ...dashboardStaffingNeedsQueryOptions(orgId, windows.publishedRanges),
+          ...stale,
+        })
+      : null,
     input.canReadPublishHistory
       ? queryClient.ensureQueryData({
           ...dashboardPublishHistoryQueryOptions(orgId, windows.period),
@@ -369,8 +389,5 @@ export function primeDashboardQueries(
   if (isUserDashboardMode) return;
   if (permissions.canViewDashboardAnalytics) {
     void queryClient.prefetchQuery(dashboardPublishHistoryQueryOptions(orgId, windows.period));
-  }
-  if (permissions.canManageEmployees) {
-    void queryClient.prefetchQuery(dashboardInvitationsQueryOptions(orgId));
   }
 }

@@ -40,6 +40,7 @@ export * from "./requests-assembly";
 export * from "./hours-assembly";
 export * from "./work-limits";
 export * from "./request-work-limits";
+export * from "./week-day-hours";
 export * from "./person-words";
 export * from "./pay-period";
 export * from "./date-formatter";
@@ -251,7 +252,7 @@ export function getFeaturedMeScheduleSegment(input: {
     if (firstAbsence) {
       return {
         item: firstAbsence,
-        status: "away",
+        status: "absence",
       };
     }
 
@@ -273,19 +274,22 @@ export function getFeaturedMeScheduleSegment(input: {
     // entries called tonight's 22:00 shift active at 02:00 (twenty hours
     // early) and never saw last night's shift still running.
     const yesterday = addDaysToIsoDate(input.todayDate, -1);
+    // To the minute: "07:00" read against "07:00:00" kept a shift on duty at its end.
+    const minuteOf = (time: string | null) => (getSortableTime(time) ?? "").slice(0, 5);
+    const nowMinute = input.currentTime.slice(0, 5);
     const activeItem =
       selectedDayItems.find((item) => {
         if (getScheduleEntryAbsenceTypeId(item.entry) != null) return false;
         const times = segmentTimes(item);
         if (!isTimeWithinRange(times.start, times.end, input.currentTime)) return false;
-        return !isOvernight(times) || input.currentTime >= (getSortableTime(times.start) ?? "");
+        return !isOvernight(times) || nowMinute >= minuteOf(times.start);
       }) ??
       items.find((item) => {
         if (item.date !== yesterday || getScheduleEntryAbsenceTypeId(item.entry) != null) {
           return false;
         }
         const times = segmentTimes(item);
-        return isOvernight(times) && input.currentTime < (getSortableTime(times.end) ?? "");
+        return isOvernight(times) && nowMinute < minuteOf(times.end);
       }) ??
       null;
 
@@ -320,7 +324,7 @@ export function getFeaturedMeScheduleSegment(input: {
     if (awayTodayItem) {
       return {
         item: awayTodayItem,
-        status: "away",
+        status: "absence",
       };
     }
 
@@ -330,7 +334,7 @@ export function getFeaturedMeScheduleSegment(input: {
       return {
         item: nextItem,
         status:
-          getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "away" : aheadStatus(nextItem),
+          getScheduleEntryAbsenceTypeId(nextItem.entry) != null ? "absence" : aheadStatus(nextItem),
       };
     }
 
@@ -356,7 +360,7 @@ export function getFeaturedMeScheduleSegment(input: {
       item: selectedDayItem,
       status:
         getScheduleEntryAbsenceTypeId(selectedDayItem.entry) != null
-          ? "away"
+          ? "absence"
           : selectedDayItem.date > input.todayDate
             ? aheadStatus(selectedDayItem)
             : "scheduled",
@@ -372,7 +376,7 @@ export function getFeaturedMeScheduleSegment(input: {
       item: nextItem,
       status:
         getScheduleEntryAbsenceTypeId(nextItem.entry) != null
-          ? "away"
+          ? "absence"
           : nextItem.date.localeCompare(input.todayDate) > 0
             ? aheadStatus(nextItem)
             : "scheduled",

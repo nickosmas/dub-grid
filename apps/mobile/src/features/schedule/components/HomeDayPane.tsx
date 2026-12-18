@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { hasPendingRequestOn } from "../lib/pending-request-days";
+import { findPendingRequestOn } from "../lib/pending-request-days";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
 import {
@@ -63,7 +63,6 @@ export function HomeDayPane({
   teamEntries,
   onOpenEntry,
   showPastChanges = false,
-  pendingRequestDays,
   needs,
 }: {
   date: string;
@@ -77,8 +76,6 @@ export function HomeDayPane({
   onOpenEntry: (entry: MobileScheduleEntry) => void;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
-  /** Shifts with a waiting request on them, from `pendingRequestDays`; read with `hasPendingRequestOn`. */
-  pendingRequestDays?: ReadonlySet<string>;
   /** The requests and open shifts the day's sections read; null until they load. */
   needs: HomeNeedsInput | null;
 }) {
@@ -119,16 +116,12 @@ export function HomeDayPane({
                   featuredItem={item}
                   shiftmates={NO_SHIFTMATES}
                   showPastChanges={showPastChanges}
-                  hasPendingRequest={
-                    pendingRequestDays
-                      ? hasPendingRequestOn(
-                          pendingRequestDays,
-                          item.entry.employeeId,
-                          item.date,
-                          item.segment,
-                        )
-                      : false
-                  }
+                  pendingRequest={findPendingRequestOn(
+                    needs?.requests ?? [],
+                    item.entry.employeeId,
+                    item.date,
+                    item.segment,
+                  )}
                   surface
                   status={status}
                   timing={getHeroTiming(

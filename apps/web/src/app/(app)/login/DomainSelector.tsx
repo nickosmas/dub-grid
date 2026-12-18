@@ -12,19 +12,29 @@ import { DubGridStackedLockup } from "@/components/Logo";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { PageShell, Card } from "@/components/auth/AuthCard";
 import { SubdomainField } from "@/components/auth/SubdomainField";
-import Modal from "@/components/Modal";
 
 import { withThemeParam } from "@/lib/theme-preference";
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 import { getWebAuthRecoveryMessage } from "@/lib/auth-recovery";
 import { ORG_NOT_FOUND_MESSAGE, ORG_NOT_FOUND_PARAM } from "./constants";
-import { GotItFooter, useClientHost } from "./shared";
+import { useClientHost } from "./shared";
+import { DomainHelpModal } from "./DomainHelpModal";
+import { OrganizationChoices } from "./OrganizationChoices";
+import { forgetOrganization, type RecentOrganization } from "@/lib/recent-organizations";
 
 // Shorter than the default: this is a pre-flight check standing between the
 // user and the sign-in form, so it should give up early and let them retry.
 const VALIDATE_DOMAIN_TIMEOUT_MS = 8_000;
 
-export default function DomainSelector() {
+export default function DomainSelector({
+  recentOrganizations = [],
+}: {
+  recentOrganizations?: RecentOrganization[];
+}) {
+  const [recents, setRecents] = useState(recentOrganizations);
+  // A browser that has signed in before opens on its organizations; the field
+  // is one step away under "Use another organization".
+  const [choosing, setChoosing] = useState(recentOrganizations.length > 0);
   const [slug, setSlug] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -135,6 +145,10 @@ export default function DomainSelector() {
       }
     }
 
+    goToOrganization(normalized);
+  }
+
+  function goToOrganization(organizationSlug: string) {
     const { protocol, port } = window.location;
     const portStr = getValidPort(port);
     // The org name is deliberately NOT forwarded: the subdomain's /login
@@ -146,9 +160,16 @@ export default function DomainSelector() {
     // theme over explicitly — otherwise the sign-in page resolves whatever that
     // origin happens to remember and the theme visibly flips mid-flow.
     window.location.href = withThemeParam(
-      `${protocol}//${normalized}.${baseDomain}${portStr}/login?verified=1`,
+      `${protocol}//${organizationSlug}.${baseDomain}${portStr}/login?verified=1`,
       theme,
     );
+  }
+
+  function forget(organizationSlug: string) {
+    forgetOrganization(organizationSlug);
+    const next = recents.filter((org) => org.slug !== organizationSlug);
+    setRecents(next);
+    if (next.length === 0) setChoosing(false);
   }
 
   return (
@@ -164,57 +185,89 @@ export default function DomainSelector() {
             <DubGridStackedLockup />
           </Link>
 
-          <p className="dg-auth-selector-description">
-            Enter your organization&apos;s domain to sign in.
-          </p>
+          <h1 className="dg-auth-heading dg-auth-page-heading">Sign in</h1>
+          {choosing ? (
+            <>
+              <p className="dg-auth-selector-description">
+                {recents.length === 1
+                  ? "Continue to your organization."
+                  : "Choose your organization."}
+              </p>
+              <div className="dg-auth-form--narrow">
+                <OrganizationChoices
+                  organizations={recents}
+                  baseDomain={baseDomain}
+                  onChoose={goToOrganization}
+                  onForget={forget}
+                />
+                <div className="dg-auth-selector-actions">
+                  <Button
+                    type="button"
+                    onClick={() => setChoosing(false)}
+                    className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
+                  >
+                    Use another organization
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="dg-auth-selector-description">Enter your organization&apos;s domain.</p>
 
-          <Form onSubmit={handleContinue} className="dg-auth-form--narrow">
-            <SubdomainField
-              value={slug}
-              onChange={(v) => {
-                setSlug(v);
-                setError("");
-              }}
-              baseDomain={baseDomain}
-              error={error || null}
-              autoFocus
-              disabled={loading}
-            />
+              <Form onSubmit={handleContinue} className="dg-auth-form--narrow">
+                <SubdomainField
+                  value={slug}
+                  onChange={(v) => {
+                    setSlug(v);
+                    setError("");
+                  }}
+                  baseDomain={baseDomain}
+                  error={error || null}
+                  autoFocus
+                  disabled={loading}
+                />
 
-            <div className="dg-auth-selector-actions">
-              <Button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
-              >
-                Need help finding your domain?
-              </Button>
-              <button type="submit" disabled={loading} className="dg-btn dg-btn-primary dg-btn-lg">
-                <ButtonLoading
-                  loading={loading}
-                  spinnerColor="var(--color-text-inverse)"
-                  spinnerSize={20}
-                >
-                  Continue
-                </ButtonLoading>
-              </button>
-            </div>
-          </Form>
+                <div className="dg-auth-selector-actions">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="dg-btn dg-btn-primary dg-btn-lg dg-auth-submit"
+                  >
+                    <ButtonLoading
+                      loading={loading}
+                      spinnerColor="var(--color-text-inverse)"
+                      spinnerSize={20}
+                    >
+                      Continue
+                    </ButtonLoading>
+                  </button>
+                  <Button
+                    type="button"
+                    onClick={() => setShowHelp(true)}
+                    className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
+                  >
+                    Need help finding your domain?
+                  </Button>
+                  {recents.length > 0 && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setChoosing(true);
+                        setError("");
+                      }}
+                      className="dg-auth-link dg-auth-link--subtle dg-auth-help-link"
+                    >
+                      Back to your organizations
+                    </Button>
+                  )}
+                </div>
+              </Form>
+            </>
+          )}
         </Card>
 
-        {showHelp && (
-          <Modal
-            title="How to find your domain"
-            onClose={() => setShowHelp(false)}
-            footer={<GotItFooter onClose={() => setShowHelp(false)} />}
-          >
-            <p className="dg-auth-modal-copy">
-              Your organization&apos;s domain is the address you use for DubGrid, such as{" "}
-              <strong>yourorg</strong>.{baseDomain}. Enter the first part. If you don&apos;t know
-              it, contact your organization administrator.
-            </p>
-          </Modal>
-        )}
+        {showHelp && <DomainHelpModal baseDomain={baseDomain} onClose={() => setShowHelp(false)} />}
       </PageShell>
     </PublicRoute>
   );

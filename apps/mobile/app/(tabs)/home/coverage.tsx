@@ -1,30 +1,36 @@
-import { useState } from "react";
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
+import { Stack } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { Screen } from "../../../src/shared/components/Screen";
 import { StatusBanner } from "../../../src/shared/components/StatusBanner";
 import { EmptyStateCard } from "../../../src/shared/components/EmptyStateCard";
 import {
-  FilterSheet,
-  SelectionRow,
-  SelectionSection,
-} from "../../../src/shared/components/FilterSheet";
-import { CoverageSectionRow } from "../../../src/features/dashboard/components/CoverageSectionRow";
+  CoverageAreaCard,
+  sortAreasWorstFirst,
+} from "../../../src/features/dashboard/components/CoverageAreaCard";
 import { DashboardListSkeleton } from "../../../src/features/dashboard/components/DashboardSkeleton";
-import { DashboardRowList } from "../../../src/features/dashboard/components/DashboardRowList";
-import { DashboardListSection } from "../../../src/features/dashboard/components/DashboardListSection";
-import { HeaderFilterAction } from "../../../src/shared/navigation/HeaderFilterAction";
+import { Text } from "../../../src/shared/components/Text";
+import { useMobileColors } from "../../../src/shared/providers/ThemeModeProvider";
 import { useExpandedDashboardQuery } from "../../../src/features/dashboard/hooks/useExpandedDashboardQuery";
 import { useManualRefresh } from "../../../src/shared/hooks/useManualRefresh";
 import { useMobileContentState } from "../../../src/shared/hooks/useMobileContentState";
-import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { mobileSpace, mobileSpacing, mobileText } from "../../../src/shared/theme/tokens";
 
+/** Coverage by the organization's word for its areas: one card per area, worst first, a cell per day of the week. */
 export default function CoverageExpandedScreen() {
-  const { dashboardQuery, bootstrapQuery } = useExpandedDashboardQuery();
-  // Drilling in from Home used to lose pull-to-refresh entirely: these routes
-  // share Home's cached query, so the only way to refresh was to back out.
+  const { dashboardQuery, bootstrapQuery, heading } = useExpandedDashboardQuery();
+  const mobileColors = useMobileColors();
   const manualRefresh = useManualRefresh(() => dashboardQuery.refetch());
-  const [focusAreaFilter, setFocusAreaFilter] = useState<number | "all">("all");
-  const [isFilterVisible, setIsFilterVisible] = useState(false);
-
+  const title = (
+    <Stack.Screen
+      options={{
+        title: `Coverage by ${singularLabelNoun(
+          bootstrapQuery.data?.currentOrg?.labels?.focusArea ??
+            DEFAULT_ORGANIZATION_LABELS.focusArea,
+        ).toLowerCase()}`,
+      }}
+    />
+  );
   const contentState = useMobileContentState({
     hasData: dashboardQuery.data !== undefined,
     isLoading: dashboardQuery.isLoading || bootstrapQuery.isLoading,
@@ -33,9 +39,8 @@ export default function CoverageExpandedScreen() {
 
   if (contentState.kind === "loading") {
     return (
-      // A skeleton stands in for content; it must not scroll, and there is
-      // nothing to pull-to-refresh while the thing is still loading.
       <Screen bottomPaddingMode="tabbed" scrollEnabled={false}>
+        {title}
         {contentState.showSkeleton ? <DashboardListSkeleton variant="meter" /> : null}
       </Screen>
     );
@@ -44,6 +49,7 @@ export default function CoverageExpandedScreen() {
   if (contentState.kind === "error") {
     return (
       <Screen bottomPaddingMode="tabbed">
+        {title}
         <StatusBanner
           actionLabel="Try again"
           body={contentState.message}
@@ -62,23 +68,9 @@ export default function CoverageExpandedScreen() {
     return null;
   }
 
-  const sections = dashboardQuery.data.coverageBySection;
-  const focusAreaLabel =
-    bootstrapQuery.data?.currentOrg.labels?.focusArea ?? DEFAULT_ORGANIZATION_LABELS.focusArea;
-  const filtered =
-    focusAreaFilter === "all"
-      ? sections
-      : sections.filter((section) => section.focusAreaId === focusAreaFilter);
-  const activeFilterCount = focusAreaFilter === "all" ? 0 : 1;
-  // The list leads with the worst covered; the filter follows Settings order.
-  const focusAreaRank = new Map(
-    (bootstrapQuery.data?.focusAreas ?? []).map((area, index) => [area.id, index]),
-  );
-  const filterSections = [...sections].sort(
-    (left, right) =>
-      (focusAreaRank.get(left.focusAreaId) ?? Number.MAX_SAFE_INTEGER) -
-      (focusAreaRank.get(right.focusAreaId) ?? Number.MAX_SAFE_INTEGER),
-  );
+  const sections = sortAreasWorstFirst(dashboardQuery.data.coverageBySection);
+  const filled = sections.reduce((sum, section) => sum + section.filledTotal, 0);
+  const required = sections.reduce((sum, section) => sum + section.requiredTotal, 0);
 
   return (
     <Screen
@@ -86,62 +78,43 @@ export default function CoverageExpandedScreen() {
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
-      <FilterSheet
-        clearDisabled={activeFilterCount === 0}
-        title={`Filter by ${focusAreaLabel.toLowerCase()}`}
-        onClearAll={() => setFocusAreaFilter("all")}
-        onDismiss={() => setIsFilterVisible(false)}
-        onDone={() => setIsFilterVisible(false)}
-        visible={isFilterVisible}
-      >
-        <SelectionSection label={focusAreaLabel}>
-          <SelectionRow
-            label={`All ${focusAreaLabel.toLowerCase()}`}
-            onPress={() => setFocusAreaFilter("all")}
-            selected={focusAreaFilter === "all"}
-          />
-          {filterSections.map((section) => (
-            <SelectionRow
-              key={section.focusAreaId}
-              label={section.focusAreaName}
-              onPress={() => setFocusAreaFilter(section.focusAreaId)}
-              selected={focusAreaFilter === section.focusAreaId}
-            />
-          ))}
-        </SelectionSection>
-      </FilterSheet>
-
-      <HeaderFilterAction
-        accessibilityLabel="Filter coverage"
-        activeCount={activeFilterCount}
-        onPress={() => setIsFilterVisible(true)}
-      />
-
-      {filtered.length === 0 ? (
+      {title}
+      {sections.length === 0 ? (
         dashboardQuery.data.metrics.coverageWindow === "unpublished" ? (
           <EmptyStateCard
-            body="Coverage shows here once this period is published."
+            body="Coverage shows here once this week is published."
             scene="not-published"
             title="Not published yet"
           />
         ) : (
           <EmptyStateCard
-            body="Coverage shows here once staffing needs are set and the period is published."
+            body="Coverage shows here once staffing needs are set and the week is published."
             scene="coverage-empty"
             title="No coverage to track yet"
           />
         )
       ) : (
-        <DashboardListSection
-          caption={`${filtered.length} ${filtered.length === 1 ? "section" : "sections"}`}
-        >
-          <DashboardRowList
-            items={filtered}
-            keyExtractor={(section) => String(section.focusAreaId)}
-            renderItem={(section) => <CoverageSectionRow section={section} />}
-          />
-        </DashboardListSection>
+        <View style={styles.cards}>
+          <Text style={[styles.caption, { color: mobileColors.textSecondary }]}>
+            {`${heading.dates} · ${filled} of ${required} shifts staffed`}
+          </Text>
+          {sections.map((section) => (
+            <CoverageAreaCard key={section.focusAreaId} section={section} />
+          ))}
+        </View>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  cards: {
+    gap: mobileSpacing.sectionGap,
+    paddingTop: mobileSpace.md,
+  },
+  caption: {
+    ...mobileText.meta,
+    paddingHorizontal: mobileSpace.lg,
+    marginBottom: -mobileSpace.md,
+  },
+});

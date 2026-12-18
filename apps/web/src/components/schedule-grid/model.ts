@@ -7,6 +7,7 @@ import type React from "react";
 
 import { formatDateKey } from "@/lib/utils";
 import { orderAwayAllPeriod } from "./awayAllPeriod";
+import type { PublishStateRun } from "@/lib/publish-day-states";
 import { isOnScheduleGrid, type AwayRange } from "./awayRuns";
 import type { ScheduleNoteMark } from "./noteDots";
 import type {
@@ -95,6 +96,8 @@ export interface ScheduleGridAccessors {
     shiftKey: string | null | undefined,
   ) => ShiftRequestResultLines | null;
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  /** Whether the highlighted publish was the day's first: its shifts are ringed, not tagged. */
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   absenceTypeIdForKey?: (empId: string, date: Date) => number | null;
   activeRequestForKey?: (empId: string, date: Date) => ActiveShiftRequestSummary | null;
@@ -105,12 +108,14 @@ export interface ScheduleGridAccessors {
 export interface ScheduleGridOptions {
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  changesScrollKey?: string;
   isCellInteractive: boolean;
   canDragShifts: boolean;
   shiftDisplayMode: ShiftDisplayMode;
   showShiftDetailHoverCards: boolean;
   showPublishDiffOverlay: boolean;
-  showAudit: boolean;
+  unpublishedDateKeys: readonly string[];
+  publishStateRuns: readonly PublishStateRun[];
 }
 
 export interface ScheduleGridSectionModel {
@@ -259,13 +264,17 @@ export interface BuildScheduleGridModelInput {
   activeFocusArea?: number | null;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  /** Changes when highlighted changes should be scrolled to again. */
+  changesScrollKey?: string;
   isCellInteractive?: boolean;
   canDragShifts?: boolean;
   shiftDisplayMode?: ShiftDisplayMode;
   showShiftDetailHoverCards?: boolean;
   useCompactRoleCertificationLabels?: boolean;
   showPublishDiffOverlay?: boolean;
-  showAudit?: boolean;
+  /** Days on screen no publish has covered (see `publish-day-states`). */
+  unpublishedDateKeys?: readonly string[];
+  publishStateRuns?: readonly PublishStateRun[];
   accessors: ScheduleGridAccessors;
 }
 
@@ -274,6 +283,9 @@ export interface BuildScheduleGridModelInput {
 function cellNeedsLayoutStack(args: { draftKind: DraftKind }): boolean {
   return !!args.draftKind && args.draftKind !== "deleted";
 }
+
+const NO_DATE_KEYS: readonly string[] = [];
+const NO_RUNS: readonly PublishStateRun[] = [];
 
 export function buildScheduleGridModel({
   filteredEmployees: filteredEmployeesInput,
@@ -304,13 +316,15 @@ export function buildScheduleGridModel({
   activeFocusArea = null,
   highlightEmpIds,
   highlightScrollKey,
+  changesScrollKey,
   isCellInteractive = true,
   canDragShifts = isCellInteractive,
   shiftDisplayMode = "code",
   showShiftDetailHoverCards = true,
   useCompactRoleCertificationLabels = false,
   showPublishDiffOverlay,
-  showAudit = false,
+  unpublishedDateKeys = NO_DATE_KEYS,
+  publishStateRuns = NO_RUNS,
   accessors,
 }: BuildScheduleGridModelInput): ScheduleGridModel {
   const allDates = spanWeeks === 2 ? [...week1, ...week2] : week1;
@@ -536,12 +550,14 @@ export function buildScheduleGridModel({
     options: {
       highlightEmpIds,
       highlightScrollKey,
+      changesScrollKey,
       isCellInteractive,
       canDragShifts,
       shiftDisplayMode,
       showShiftDetailHoverCards,
       showPublishDiffOverlay: showPublishDiffOverlay ?? false,
-      showAudit,
+      unpublishedDateKeys,
+      publishStateRuns,
     },
     hasOpenShifts: openShifts.length > 0,
     hasStackedCellContent,

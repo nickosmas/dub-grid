@@ -1,12 +1,19 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
+import { holidaysOn } from "@dubgrid/domain";
+import { router } from "expo-router";
 import { useMemo } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
+import { CALM_PILL_FACE_SIZE, CalmPill } from "../../calm-home/components/CalmPill";
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
 import { freeDay } from "../../calm-home/lib/calm-day";
 import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day";
-import { HomeNeedsSections, WhoIsWorkingRow } from "./HomeNeedsSections";
+import { HomeNeedsSections, WorkingFaces } from "./HomeNeedsSections";
 
-/** A day of yours with nothing scheduled, on a phone. */
+/**
+ * A day of yours with nothing scheduled, on a phone. Who worked or is working
+ * is the see-through pill at its foot, just above the tab bar, as Home's next
+ * shift is (owner, 2026-12-15).
+ */
 export function FreeDayPage({
   date,
   todayDate,
@@ -29,6 +36,7 @@ export function FreeDayPage({
     todayDate,
     isPublished: weekEntries.length + teamEntries.length > 0,
     away,
+    holiday: date >= todayDate ? (holidaysOn(date, needs.timeZone)[0] ?? null) : null,
   });
   return (
     <CalmDayPage
@@ -36,25 +44,27 @@ export function FreeDayPage({
       date={date}
       day={day}
       foot={(ink) => (
-        <>
-          <HomeNeedsSections
-            linkedEmployeeId={needs.viewerId}
-            needs={dayNeeds}
-            now={needs.now}
-            openShiftsTitle="Open shifts you can pick up"
-            timeZone={needs.timeZone}
-            titleColor={ink}
-            todayDate={todayDate}
-          />
-          {people.length > 0 ? (
-            <WhoIsWorkingRow
-              date={date}
-              people={people}
-              title={date < todayDate ? "Who worked" : "Who's working"}
-            />
-          ) : null}
-        </>
+        <HomeNeedsSections
+          linkedEmployeeId={needs.viewerId}
+          needs={dayNeeds}
+          now={needs.now}
+          openShiftsTitle="Open shifts you can pick up"
+          timeZone={needs.timeZone}
+          titleColor={ink}
+          todayDate={todayDate}
+        />
       )}
+      pill={(tone) =>
+        people.length > 0 ? (
+          <CalmPill
+            accessory={<WorkingFaces people={people} size={CALM_PILL_FACE_SIZE} />}
+            detail={`${people.length} ${people.length === 1 ? "person" : "people"}`}
+            label={date < todayDate ? "Who worked" : "Who's working"}
+            tone={tone}
+            onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
+          />
+        ) : null
+      }
       timeZone={needs.timeZone}
     />
   );

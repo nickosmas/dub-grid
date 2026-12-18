@@ -25,6 +25,12 @@ describe("awayRunChips", () => {
   it("draws nothing for a bar with no changes", () => {
     expect(awayRunChips([])).toEqual([]);
   });
+
+  it("names no change on a day never published", () => {
+    expect(
+      awayRunChips([{ ...day("2026-12-20", "new"), firstDraft: true }, day("2026-12-19", "new")]),
+    ).toEqual([{ kind: "new", text: "New" }]);
+  });
 });
 
 describe("describeAwayRunChanges", () => {
@@ -35,6 +41,15 @@ describe("describeAwayRunChanges", () => {
         published: [day("2026-11-25", "modified")],
       }),
     ).toBe("2 days removed, not published yet; 1 day changed, published");
+  });
+
+  it("says only that a first draft isn't published yet", () => {
+    expect(
+      describeAwayRunChanges({
+        draft: [{ ...day("2026-12-20", "new"), firstDraft: true }],
+        published: [],
+      }),
+    ).toBe("not published yet");
   });
 
   it("is silent without changes", () => {

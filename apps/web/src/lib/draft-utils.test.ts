@@ -6,6 +6,7 @@ import {
   countDraftEntryChanges,
   countShiftsAddedToPublishedCell,
   countShiftsAddedToPublishedEntry,
+  draftDateKeys,
   publishableDateRange,
 } from "./draft-utils";
 
@@ -165,6 +166,21 @@ describe("computeDraftBreakdown", () => {
     expect(breakdown.totalChanges).toBe(2);
   });
 
+  it("counts only the days asked for", () => {
+    const breakdown = computeDraftBreakdown(
+      {
+        "emp_2026-12-19": baseEntry,
+        "emp_2026-12-20": { ...baseEntry, draftKind: "new" },
+      },
+      { "emp_2026-12-21": [{ indicatorTypeId: 1, status: "draft" }] },
+      undefined,
+      (dateKey) => dateKey < "2026-12-20",
+    );
+    expect(breakdown.newShifts).toBe(1);
+    expect(breakdown.newNotes).toBe(0);
+    expect(breakdown.totalChanges).toBe(1);
+  });
+
   it("still reports a replaced shift as an edit", () => {
     const replaced: ShiftMap[string] = {
       ...baseEntry,
@@ -225,5 +241,24 @@ describe("publishableDateRange", () => {
     const range = publishableDateRange(window, "2026-12-09");
     expect(computeDraftBreakdown(shifts, {}, window).totalChanges).toBe(2);
     expect(computeDraftBreakdown(shifts, {}, range).totalChanges).toBe(1);
+  });
+});
+
+describe("draftDateKeys", () => {
+  it("collects days holding a shift, absence or note draft", () => {
+    const shifts = {
+      "e1_2026-12-14": { draftKind: "new" },
+      "e1_2026-12-15": { draftKind: null },
+      "e2_2026-12-16": { draftKind: "deleted" },
+    } as unknown as Parameters<typeof draftDateKeys>[0];
+    const notes = {
+      "e1_2026-12-17_3": [{ status: "draft_deleted" as const }],
+      "e1_2026-12-18": [{ status: "published" as const }],
+    };
+    expect([...draftDateKeys(shifts, notes)].sort()).toEqual([
+      "2026-12-14",
+      "2026-12-16",
+      "2026-12-17",
+    ]);
   });
 });

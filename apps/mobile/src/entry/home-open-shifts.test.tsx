@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createReactNativeModule,
@@ -21,7 +21,13 @@ vi.mock("react-native-safe-area-context", async () =>
 );
 
 vi.mock("../features/dashboard/hooks/useExpandedDashboardQuery", () => ({
-  useExpandedDashboardQuery,
+  useExpandedDashboardQuery: () => ({
+    heading: { title: "This week", dates: "May 10 - 16", isThisWeek: true },
+    todayDate: "2026-05-11",
+    range: { startDate: "2026-05-10", endDate: "2026-05-16" },
+    timeZone: null,
+    ...useExpandedDashboardQuery(),
+  }),
 }));
 
 let OpenShiftsExpandedScreen: (typeof import("../../app/(tabs)/home/open-shifts"))["default"];
@@ -39,7 +45,12 @@ function makeShift(overrides: Record<string, unknown> = {}) {
     needed: 1,
     urgency: "high",
     state: { kind: "open", segments: [] },
-    presentation: { label: "D", segments: [], startTime: "07:00:00", endTime: "15:00:00" },
+    presentation: {
+      label: "D · N",
+      segments: [{ shiftName: "Day Shift", jobName: "Nurse", startTime: null, endTime: null }],
+      startTime: "07:00:00",
+      endTime: "15:00:00",
+    },
     canVolunteer: true,
     volunteerBlockReason: null,
     ...overrides,
@@ -80,7 +91,7 @@ describe("OpenShiftsExpandedScreen", () => {
 
     render(<OpenShiftsExpandedScreen />);
 
-    expect(screen.getByText("Couldn't load open shifts")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load short shifts")).toBeInTheDocument();
   });
 
   it("shows the empty state when there are no open shifts", () => {
@@ -114,16 +125,17 @@ describe("OpenShiftsExpandedScreen", () => {
     expect(screen.getByText("Not published yet")).toBeInTheDocument();
   });
 
-  it("filters shifts by urgency via the filter sheet", () => {
+  it("lists the week's short shifts by day, with how many each needs", () => {
     useExpandedDashboardQuery.mockReturnValue({
       dashboardQuery: {
         isLoading: false,
         isError: false,
         data: {
           openShifts: [
-            makeShift({ id: "shift-1", focusAreaName: "ICU", urgency: "high" }),
-            makeShift({ id: "shift-2", focusAreaName: "Med-Surg", urgency: "low" }),
+            makeShift({ id: "shift-2", date: "2026-05-14", focusAreaName: "Med-Surg", needed: 2 }),
+            makeShift({ id: "shift-1", date: "2026-05-12", focusAreaName: "ICU" }),
           ],
+          metrics: { coverageWindow: "published" },
         },
       },
       bootstrapQuery: { isLoading: false, data: {} },
@@ -131,15 +143,13 @@ describe("OpenShiftsExpandedScreen", () => {
 
     render(<OpenShiftsExpandedScreen />);
 
-    expect(screen.getByText("ICU")).toBeInTheDocument();
-    expect(screen.getByText("Med-Surg")).toBeInTheDocument();
-    expect(screen.getByText("2 shifts")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Filter open shifts"));
-    fireEvent.click(screen.getByText("High"));
-    fireEvent.click(screen.getByText("Done"));
-
-    expect(screen.queryByText("Med-Surg")).not.toBeInTheDocument();
-    expect(screen.getByText("1 shift")).toBeInTheDocument();
+    expect(
+      screen.getByText("3 staff needed · May 10 - 16. Tap a shift to offer it to someone."),
+    ).toBeInTheDocument();
+    const rows = screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"));
+    expect(rows).toEqual([
+      "Tue 12, Day Shift · Nurse, 7:00 AM - 3:00 PM · ICU, 1 needed",
+      "Thu 14, Day Shift · Nurse, 7:00 AM - 3:00 PM · Med-Surg, 2 needed",
+    ]);
   });
 });

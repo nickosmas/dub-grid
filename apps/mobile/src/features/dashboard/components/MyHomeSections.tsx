@@ -1,5 +1,5 @@
 import { PUSHED_BY_FOLD_PARAM } from "../../../shared/layout/fold-rule";
-import { hasPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
+import { findPendingRequestOn, pendingRequestDays } from "../../schedule/lib/pending-request-days";
 import { useMemo, type ComponentProps } from "react";
 import { CalmHomePage } from "../../calm-home/components/CalmHomePage";
 import { StyleSheet, View } from "react-native";
@@ -38,6 +38,20 @@ import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
 import { showsWeekCard } from "../../schedule/lib/home-day";
 import { openHomeDay } from "../../schedule/lib/open-home-day";
 
+function myShiftRequestSections(data: MyHomeSectionsData, now: Date) {
+  return buildMeShiftRequestSections({
+    linkedEmployeeId: data.linkedEmployeeId,
+    requests: data.requests,
+    now,
+    timeZone: data.timeZone,
+  });
+}
+
+/** Open shifts to pick up or claims waiting: what the calm page's Open shifts pill opens. */
+export function hasMyOpenShifts(data: MyHomeSectionsData, now: Date): boolean {
+  return data.openShifts.length + myShiftRequestSections(data, now).openShiftRequests.length > 0;
+}
+
 /**
  * The staff Home's personal sections on the admin Home: swaps asked of them,
  * the shift now or next, every gap in the team with Claim where they can
@@ -60,7 +74,7 @@ export function MyHomeSections({
   /** On a phone, a day with no work in it is the calm page instead. */
   calm?: Pick<
     ComponentProps<typeof CalmHomePage<string>>,
-    "calm" | "sky" | "chrome" | "onOpenShift"
+    "calm" | "sky" | "chrome" | "team"
   > | null;
   /** Set in a split view: a tapped day shows beside the list, which then needs no hero card. */
   split?: {
@@ -103,14 +117,8 @@ export function MyHomeSections({
   );
   const pendingDays = useMemo(() => pendingRequestDays(data.requests), [data.requests]);
   const { coverRequests, openShiftRequests } = useMemo(
-    () =>
-      buildMeShiftRequestSections({
-        linkedEmployeeId,
-        requests: data.requests,
-        now,
-        timeZone,
-      }),
-    [data.requests, linkedEmployeeId, now, timeZone],
+    () => myShiftRequestSections(data, now),
+    [data, now],
   );
   const weekDays = useMemo(
     () => buildScheduleWeekDays(range, selectedDate, timeZone, now),
@@ -206,12 +214,6 @@ export function MyHomeSections({
             {coverRequestsSection}
           </>
         }
-        openShifts={
-          data.openShifts.length + openShiftRequests.length > 0 ? openShiftsSection : null
-        }
-        week={hasScheduledDay ? weekSection : null}
-        weekDays={weekDays}
-        working={weekWorking}
       />
     );
   }
@@ -238,15 +240,15 @@ export function MyHomeSections({
           weekDays={weekDays}
           status={hero.status}
           showPastChanges={data.showPastChanges}
-          hasPendingRequest={
+          pendingRequest={
             hero.item
-              ? hasPendingRequestOn(
-                  pendingDays,
+              ? findPendingRequestOn(
+                  data.requests,
                   hero.item.entry.employeeId,
                   hero.item.date,
                   hero.item.segment,
                 )
-              : false
+              : null
           }
           surface
           heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}

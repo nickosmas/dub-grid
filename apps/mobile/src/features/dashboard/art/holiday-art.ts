@@ -1,4 +1,5 @@
 import type { HolidayArt, HolidayId } from "@dubgrid/domain";
+import { FULL, moonLit, moonPath, moonShows } from "../../calm-home/art/moon";
 
 // Every drawing sits in the calm picture's 390 x 844 frame. Home's keep to
 // x 228-386, y 140-336, beside the greeting and hours, never under them. The
@@ -113,13 +114,21 @@ const oak = (f: string, vein: string) =>
   on(f, `<path d="M0-16V16" stroke="${vein}" stroke-width="1.6"/>`);
 const bat = (f: string, edge?: string) =>
   `<path d="M0 0C-3-4-6-4-8-2C-10-6-15-8-20-6C-17-4-16-1-16 2C-13 0-10 1-8 3C-6 1-3 1 0 4C3 1 6 1 8 3C10 1 13 0 16 2C16-1 17-4 20-6C15-8 10-6 8-2C6-4 3-4 0 0Z" fill="${f}"${edged(edge, 1.4)}/>`;
-const fullMoon = (x: number, y: number, r: number, f: string, mark: string) =>
-  glow(x, y, r * 1.4, f, 0.16) +
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>` +
-  on(
-    f,
-    `<circle cx="${n(x - r * 0.3)}" cy="${n(y - r * 0.22)}" r="${n(r * 0.17)}" fill="${mark}"/><circle cx="${n(x + r * 0.3)}" cy="${n(y + r * 0.3)}" r="${n(r * 0.12)}" fill="${mark}"/>`,
+// The night's moon in its phase, lit on the right while it waxes; none near new.
+const moon = (x: number, y: number, r: number, f: string, mark: string, age: number) => {
+  if (!moonShows(age)) return "";
+  const lit = moonLit(age);
+  return (
+    glow(x, y, r * 1.4, f, n(0.16 * (0.4 + 0.6 * lit))) +
+    `<path transform="translate(${x} ${y})" d="${moonPath(age, r)}" fill="${f}"/>` +
+    (lit > 0.9
+      ? on(
+          f,
+          `<circle cx="${n(x - r * 0.3)}" cy="${n(y - r * 0.22)}" r="${n(r * 0.17)}" fill="${mark}"/><circle cx="${n(x + r * 0.3)}" cy="${n(y + r * 0.3)}" r="${n(r * 0.12)}" fill="${mark}"/>`,
+        )
+      : "")
   );
+};
 const snowflake = (f: string, edge?: string) => {
   const arms = (color: string, extra: number) =>
     [0, 60, 120]
@@ -908,7 +917,7 @@ const campfire = (wood: string, flame: string, core: string) =>
   `<circle cx="-12" cy="-44" r="1.8" fill="${flame}"/><circle cx="10" cy="-54" r="1.4" fill="${flame}"/><circle cx="2" cy="-64" r="1.2" fill="${flame}"/>`;
 
 /** A second drawing for each day, so Home deals one or the other as it opens. */
-const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
+const HOME_MORE: Partial<Record<HolidayArt, (night: boolean, age: number) => string>> = {
   valentines_day: () =>
     at(314, 252, 1.6, envelope(CREAM, "#E8608A", "#D8305E"), -8) +
     at(258, 186, 0.55, heart("#FFC2D6")) +
@@ -922,22 +931,24 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
     coin(364, 326, GOLD, "#2E2A26") +
     at(258, 196, 0.6, shamrock(CREAM), -16) +
     at(372, 196, 0.5, shamrock("#C8F0D4"), 16),
-  spring: () =>
+  // Butterflies are out by day only.
+  spring: (night) =>
     ground(310, 324, 52) +
     at(290, 268, 1.2, tulip("#FFD3E6", "#C8F5D6")) +
     at(318, 260, 1.35, tulip(GOLD, "#C8F5D6")) +
     at(346, 270, 1.15, tulip("#FFB6D3", "#C8F5D6")) +
-    at(262, 186, 0.9, butterfly(GOLD, CREAM)) +
-    at(372, 178, 0.6, butterfly("#FFD3E6", CREAM)),
+    (night
+      ? ""
+      : at(262, 186, 0.9, butterfly(GOLD, CREAM)) + at(372, 178, 0.6, butterfly("#FFD3E6", CREAM))),
   easter: () =>
     ground(312, 326, 52) +
     at(298, 284, 0.9, egg("#FFE7A0", "#D0558E", "#3E8FC0"), -14) +
     at(326, 280, 0.9, egg("#BFE7FF", "#7A52C0", "#D0558E"), 12) +
     at(312, 300, 1.3, basket("#F0D2AE", "#9A6A3A")) +
     at(368, 300, 1, chick(GOLD, "#F08A2A", "#3A2450")),
-  summer: (night) =>
+  summer: (night, age) =>
     night
-      ? fullMoon(352, 180, 20, "#FFF3D6", "#D2B880") +
+      ? moon(352, 180, 20, "#FFF3D6", "#D2B880", age) +
         glow(300, 290, 46, GOLD, 0.22) +
         ground(300, 322, 44) +
         at(300, 300, 1.25, campfire("#F2D2B0", "#FFE6B0", "#E8701A")) +
@@ -970,9 +981,9 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
     at(276, 190, 1.1, oak("#FFB86B", "#8E3414"), 30) +
     at(368, 190, 0.8, maple("#FFC8A0", "#8E3414"), -20) +
     at(250, 300, 0.7, oak("#F2D07A", "#946414"), -40),
-  halloween: (night) =>
+  halloween: (night, age) =>
     night
-      ? fullMoon(344, 192, 24, "#FFE6B0", "#C8964E") +
+      ? moon(344, 192, 24, "#FFE6B0", "#C8964E", age) +
         ground(296, 326, 50) +
         at(296, 304, 1.5, witchHat("#B9A2E8", "#4A2A7A", GOLD), -4) +
         at(262, 180, 0.7, bat("#FFE6B0"), -8) +
@@ -1040,7 +1051,7 @@ const HOME_MORE: Partial<Record<HolidayArt, (night: boolean) => string>> = {
 };
 
 /** Home: the drawing beside the greeting, over the holiday's own colors. */
-const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
+const HOME_ART: Record<HolidayArt, (night: boolean, age: number) => string> = {
   new_years_day: (night) =>
     ground(320, 328, 52) +
     at(320, 280, 1.3, deskCalendar(CREAM, "#FF8A94", "#3A2C8C"), 4) +
@@ -1087,9 +1098,9 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
     at(326, 300, 0.8, egg("#BFE7FF", "#7A52C0", "#D0558E"), -12) +
     at(374, 296, 0.55, tulip("#FFD6E8", "#C8F5D6")) +
     at(236, 316, 0.42, tulip(GOLD, "#C8F5D6")),
-  summer: (night) =>
+  summer: (night, age) =>
     night
-      ? fullMoon(318, 214, 28, "#FFF3D6", "#D2B880") +
+      ? moon(318, 214, 28, "#FFF3D6", "#D2B880", age) +
         star4(258, 176, 5, CREAM) +
         star4(376, 288, 4, CREAM) +
         [
@@ -1130,9 +1141,9 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
     at(264, 272, 1.0, maple("#FFD37A", "#A05A16"), -30) +
     at(360, 292, 0.85, maple("#FFC8A0", "#8E3414"), 50) +
     at(298, 314, 0.6, oak("#F2D07A", "#946414"), -20),
-  halloween: (night) =>
+  halloween: (night, age) =>
     (night
-      ? fullMoon(344, 192, 26, "#FFE6B0", "#C8964E") +
+      ? moon(344, 192, 26, "#FFE6B0", "#C8964E", age) +
         at(290, 172, 0.8, bat("#FFE6B0"), -10) +
         at(370, 244, 0.6, bat("#FFE6B0"), 12) +
         at(268, 266, 1, ghost(CREAM, "#2A1440"), -8)
@@ -1166,9 +1177,9 @@ const HOME_ART: Record<HolidayArt, (night: boolean) => string> = {
     at(252, 194, 0.6, snowflake("#CDEBFF")) +
     at(370, 296, 0.6, snowflake(CREAM)) +
     star4(380, 248, 4, CREAM),
-  christmas_eve: (night) =>
+  christmas_eve: (night, age) =>
     night
-      ? fullMoon(320, 224, 48, "#FFF3D6", "#D2B880") +
+      ? moon(320, 224, 48, "#FFF3D6", "#D2B880", age) +
         on("#FFF3D6", at(281, 232, 0.66, sleigh("#1E2A4A", "#D8303A"))) +
         star5(256, 172, 7, GOLD) +
         star4(374, 296, 4.4, CREAM) +
@@ -1305,27 +1316,38 @@ const GLYPHS: Record<string, [number, string]> = {
   R: [6, "M0 10V0H3.5C6.5 0 6.5 5.4 3.5 5.4H0M3 5.4L6 10"],
 };
 const newYearBanner = (y: number, banner: string, ink: string) => {
-  let x = 104;
-  const letters = [..."HAPPY NEW YEAR"]
-    .map((c) => {
-      if (c === " ") {
-        x += 5;
-        return "";
-      }
-      const [w, d] = GLYPHS[c];
-      const g = `<path d="${d}" transform="translate(${x} ${y - 5})" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-      x += w + 3;
-      return g;
+  const words = "HAPPY NEW YEAR".split(" ");
+  const gap = 3;
+  const space = 8;
+  const wide = (w: string) =>
+    [...w].reduce((sum, c) => sum + GLYPHS[c][0], 0) + gap * (w.length - 1);
+  const width = words.reduce((sum, w) => sum + wide(w), 0) + space * (words.length - 1);
+  // The cloth runs from its notch (x 92 on average) to x 230; the words sit in its middle.
+  let x = (92 + 230) / 2 - width / 2;
+  const letters = words
+    .map((w) => {
+      const drawn = [...w]
+        .map((c) => {
+          const [cw, d] = GLYPHS[c];
+          const g = `<path d="${d}" transform="translate(${x} ${y - 5})" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+          x += cw + gap;
+          return g;
+        })
+        .join("");
+      x += space - gap;
+      return drawn;
     })
     .join("");
   return (
-    `<path d="M222 ${y}H254" stroke="${INK}" stroke-width="1.2"/>` +
-    `<path d="M86 ${y - 12}H222V${y + 12}H86L98 ${y}Z" fill="${banner}" stroke="${INK}" stroke-width="1.2"/>` +
+    `<path d="M230 ${y}H258" stroke="${INK}" stroke-width="1.2"/>` +
+    `<path d="M80 ${y - 12}H230V${y + 12}H80L92 ${y}Z" fill="${banner}" stroke="${INK}" stroke-width="1.2"/>` +
     on(banner, letters) +
-    at(270, y - 1, 1, jet("#5A6478"))
+    at(276, y - 1, 1, jet("#5A6478"))
   );
 };
-const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
+// Things that fly by day stay out of the night sky, and snow never falls on a warm
+// place (owner, 2026-12-14: nature makes sense).
+const CALM_ART: Record<HolidayId, (night: boolean, warm: boolean) => string> = {
   new_years_day: (night) =>
     night
       ? firework(96, 396, 38, "#FFC24A", "#FFF6E0") +
@@ -1348,9 +1370,11 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       ["#D8305E", "#F06A96"],
       INK,
     ),
-  st_patricks_day: () =>
-    kite(110, 384, 1.25, "#2FA35E", "#FFFFFF", INK) +
-    kite(300, 404, 0.9, "#F2C14A", "#1F8A4C", INK),
+  st_patricks_day: (night) =>
+    night
+      ? ""
+      : kite(110, 384, 1.25, "#2FA35E", "#FFFFFF", INK) +
+        kite(300, 404, 0.9, "#F2C14A", "#1F8A4C", INK),
   spring: () =>
     (
       [
@@ -1367,28 +1391,32 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
           `<ellipse cx="${x}" cy="${y}" rx="5.4" ry="8.4" transform="rotate(${r} ${x} ${y})" fill="#F7A8C8" stroke="#A8406E" stroke-width="1.2"/>`,
       )
       .join(""),
-  easter: () =>
-    (
-      [
-        [72, 400, 1, "#F2B828"],
-        [104, 380, 0.9, "#E8709E"],
-        [92, 432, 0.8, "#5AB4E0"],
-        [318, 392, 0.95, "#9C7AD8"],
-        [346, 418, 0.8, "#6CBE58"],
-      ] as const
-    )
-      .map(([x, y, sc, f]) => at(x, y, sc, balloon(f, INK)))
-      .join(""),
-  summer: () =>
-    (
-      [
-        [96, 400, 1, "#F2A23A"],
-        [300, 384, 0.8, "#4F86D9"],
-        [222, 440, 0.65, "#E2416E"],
-      ] as const
-    )
-      .map(([x, y, s, f]) => at(x, y, s, butterfly(f, INK)))
-      .join(""),
+  easter: (night) =>
+    night
+      ? ""
+      : (
+          [
+            [72, 400, 1, "#F2B828"],
+            [104, 380, 0.9, "#E8709E"],
+            [92, 432, 0.8, "#5AB4E0"],
+            [318, 392, 0.95, "#9C7AD8"],
+            [346, 418, 0.8, "#6CBE58"],
+          ] as const
+        )
+          .map(([x, y, sc, f]) => at(x, y, sc, balloon(f, INK)))
+          .join(""),
+  summer: (night) =>
+    night
+      ? ""
+      : (
+          [
+            [96, 400, 1, "#F2A23A"],
+            [300, 384, 0.8, "#4F86D9"],
+            [222, 440, 0.65, "#E2416E"],
+          ] as const
+        )
+          .map(([x, y, s, f]) => at(x, y, s, butterfly(f, INK)))
+          .join(""),
   independence_day: (night) => {
     if (night) {
       return (
@@ -1409,10 +1437,12 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       })
       .join("");
   },
-  labor_day: () =>
-    at(96, 398, 1.15, hotAirBalloon(["#C8323A", PALE], "#7A5236")) +
-    at(292, 380, 0.8, hotAirBalloon(["#2A4A9A", PALE], "#7A5236")) +
-    at(356, 432, 0.5, hotAirBalloon(["#E9A93A", "#C8323A"], "#7A5236")),
+  labor_day: (night) =>
+    night
+      ? ""
+      : at(96, 398, 1.15, hotAirBalloon(["#C8323A", PALE], "#7A5236")) +
+        at(292, 380, 0.8, hotAirBalloon(["#2A4A9A", PALE], "#7A5236")) +
+        at(356, 432, 0.5, hotAirBalloon(["#E9A93A", "#C8323A"], "#7A5236")),
   fall: () =>
     (
       [
@@ -1482,19 +1512,21 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
         .join("")
     );
   },
-  winter: () =>
-    (
-      [
-        [80, 384, 0.7],
-        [170, 420, 0.5],
-        [256, 396, 0.8],
-        [330, 440, 0.55],
-        [120, 454, 0.45],
-      ] as const
-    )
-      .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
-      .join(""),
-  christmas_eve: (night) =>
+  winter: (_night, warm) =>
+    warm
+      ? ""
+      : (
+          [
+            [80, 384, 0.7],
+            [170, 420, 0.5],
+            [256, 396, 0.8],
+            [330, 440, 0.55],
+            [120, 454, 0.45],
+          ] as const
+        )
+          .map(([x, y, s]) => at(x, y, s, snowflake("#FFFFFF", "#4A6A8A")))
+          .join(""),
+  christmas_eve: (night, warm) =>
     night
       ? at(112, 400, 1, sleigh("#1E2A4A", "#E8303A"), -8) +
         star5(226, 352, 8, "#F2C14A", "#6A4A0A") +
@@ -1502,27 +1534,31 @@ const CALM_ART: Record<HolidayId, (night: boolean) => string> = {
       : glow(200, 398, 46, "#FFE9A8", 0.4) +
         `<path class="glow" d="M200 344L205 393L254 398L205 403L200 452L195 403L146 398L195 393Z" fill="#F2C14A" opacity="0.6"/>` +
         star5(200, 398, 22, "#F2C14A", "#6A4A0A") +
-        (
-          [
-            [60, 372, 0.3],
-            [118, 440, 0.24],
-            [300, 376, 0.3],
-            [352, 444, 0.26],
-            [260, 456, 0.2],
-          ] as const
+        (warm
+          ? []
+          : ([
+              [60, 372, 0.3],
+              [118, 440, 0.24],
+              [300, 376, 0.3],
+              [352, 444, 0.26],
+              [260, 456, 0.2],
+            ] as const)
         )
           .map(([x, y, sc]) => at(x, y, sc, snowflake("#FFFFFF", "#4A6A8A")))
           .join(""),
-  christmas: () =>
-    at(110, 392, 1.2, cardinal("#C8202E", "#2A0A10"), -6) +
-    at(176, 420, 0.9, cardinal("#C8202E", "#2A0A10"), 4) +
-    (
-      [
-        [300, 382, 0.6],
-        [350, 438, 0.42],
-        [252, 450, 0.34],
-        [44, 446, 0.4],
-      ] as const
+  christmas: (night, warm) =>
+    (night
+      ? ""
+      : at(110, 392, 1.2, cardinal("#C8202E", "#2A0A10"), -6) +
+        at(176, 420, 0.9, cardinal("#C8202E", "#2A0A10"), 4)) +
+    (warm
+      ? []
+      : ([
+          [300, 382, 0.6],
+          [350, 438, 0.42],
+          [252, 450, 0.34],
+          [44, 446, 0.4],
+        ] as const)
     )
       .map(([x, y, sc]) => at(x, y, sc, snowflake("#FFFFFF", "#4A6A8A")))
       .join(""),
@@ -1565,16 +1601,30 @@ export function homeHolidayArtCount(art: HolidayArt): number {
 /**
  * Home's drawing for a day, as a whole `<svg>`; null where a day has none.
  * `pick` chooses among the day's drawings (any number; it wraps), and
- * fireworks, moons, the sleigh and the witch show only at `night`.
+ * fireworks, moons, the sleigh and the witch show only at `night`. `age` is
+ * the moon's (days since new, `moonAge`), full when left out.
  */
-export function homeHolidayArt(art: HolidayArt, night = false, pick = 0): string | null {
-  const drawings = [HOME_ART[art], HOME_MORE[art]].filter((d) => d !== undefined);
-  const inner = drawings[Math.abs(Math.floor(pick)) % drawings.length](night);
+export function homeHolidayArt(
+  art: HolidayArt,
+  night = false,
+  pick = 0,
+  age: number = FULL,
+): string | null {
+  // Santa's sleigh crosses a moon nearly full; on any other night Christmas Eve
+  // keeps its snowy cottage.
+  const sleighless = art === "christmas_eve" && night && moonLit(age) < 0.75;
+  const drawings = (sleighless ? [HOME_MORE[art]] : [HOME_ART[art], HOME_MORE[art]]).filter(
+    (d) => d !== undefined,
+  );
+  const inner = drawings[Math.abs(Math.floor(pick)) % drawings.length](night, age);
   return inner ? frame(inner) : null;
 }
 
-/** A holiday's touch on the calm picture's open sky; null where it has none. */
-export function calmHolidayArt(holiday: HolidayId, night = false): string | null {
-  const inner = CALM_ART[holiday](night);
+/**
+ * A holiday's touch on the calm picture's open sky; null where it has none.
+ * `warm` is a picture of a warm place, where no snow falls.
+ */
+export function calmHolidayArt(holiday: HolidayId, night = false, warm = false): string | null {
+  const inner = CALM_ART[holiday](night, warm);
   return inner ? frame(edgedForAnySky(inner)) : null;
 }

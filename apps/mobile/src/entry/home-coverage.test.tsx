@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createReactNativeModule,
@@ -21,7 +21,13 @@ vi.mock("react-native-safe-area-context", async () =>
 );
 
 vi.mock("../features/dashboard/hooks/useExpandedDashboardQuery", () => ({
-  useExpandedDashboardQuery,
+  useExpandedDashboardQuery: () => ({
+    heading: { title: "This week", dates: "May 10 - 16", isThisWeek: true },
+    todayDate: "2026-05-11",
+    range: { startDate: "2026-05-10", endDate: "2026-05-16" },
+    timeZone: null,
+    ...useExpandedDashboardQuery(),
+  }),
 }));
 
 let CoverageExpandedScreen: (typeof import("../../app/(tabs)/home/coverage"))["default"];
@@ -110,36 +116,38 @@ describe("CoverageExpandedScreen", () => {
     expect(screen.queryByText("No coverage to track yet")).not.toBeInTheDocument();
   });
 
-  it("filters sections by focus area via the filter sheet", () => {
+  it("lists each area worst first, with the week's staffing above", () => {
     useExpandedDashboardQuery.mockReturnValue({
       dashboardQuery: {
         isLoading: false,
         isError: false,
         data: {
           coverageBySection: [
-            makeSection({ focusAreaId: 1, focusAreaName: "ICU" }),
-            makeSection({ focusAreaId: 2, focusAreaName: "Med-Surg" }),
+            makeSection({
+              focusAreaId: 1,
+              focusAreaName: "ICU",
+              openSlots: 0,
+              filledTotal: 10,
+              pct: 100,
+            }),
+            makeSection({
+              focusAreaId: 2,
+              focusAreaName: "Med-Surg",
+              openSlots: 3,
+              filledTotal: 7,
+              pct: 70,
+            }),
           ],
+          metrics: { coverageWindow: "published" },
         },
       },
-      bootstrapQuery: {
-        isLoading: false,
-        data: { currentOrg: { labels: { focusArea: "Wings" } } },
-      },
+      bootstrapQuery: { isLoading: false, data: { currentOrg: { labels: {} } } },
     });
 
     render(<CoverageExpandedScreen />);
 
-    expect(screen.getByText("ICU")).toBeInTheDocument();
-    expect(screen.getByText("Med-Surg")).toBeInTheDocument();
-    expect(screen.getByText("2 sections")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText("Filter coverage"));
-    const medSurgOptions = screen.getAllByText("Med-Surg");
-    fireEvent.click(medSurgOptions[0]);
-    fireEvent.click(screen.getByText("Done"));
-
-    expect(screen.queryByText("ICU")).not.toBeInTheDocument();
-    expect(screen.getByText("1 section")).toBeInTheDocument();
+    expect(screen.getByText("May 10 - 16 · 17 of 20 shifts staffed")).toBeInTheDocument();
+    const areas = screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"));
+    expect(areas).toEqual(["Med-Surg, 3 short", "ICU, Fully staffed"]);
   });
 });

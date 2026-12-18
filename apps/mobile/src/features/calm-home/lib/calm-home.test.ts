@@ -58,17 +58,154 @@ describe("buildCalmHome", () => {
   it("says a day off and the next shift", () => {
     expect(calm([absence(TODAY, "Off"), shift("2026-12-11")])).toEqual({
       headline: "Enjoy your day off!",
-      line: null,
+      headlines: expect.arrayContaining(["Today is all yours", "A day just for you"]),
+      line: "Off",
+      lines: expect.arrayContaining(["Off"]),
       scene: "off",
+      accent: undefined,
       next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
       isWeekEmpty: false,
     });
   });
 
-  it("leaves Home as it is on a day with a shift, before, during and after it", () => {
-    for (const currentTime of ["05:00", "09:30", "20:00"]) {
+  it("leaves Home as it is on a day with a shift, before it and while it runs", () => {
+    for (const currentTime of ["05:00", "09:30", "14:29"]) {
       expect(calm([shift(TODAY)], { currentTime })).toBeNull();
     }
+  });
+
+  it("is calm once today's last shift has ended, from its end minute", () => {
+    const days = [shift(TODAY, "07:00:00", "15:30:00"), shift("2026-12-11")];
+    expect(calm(days, { currentTime: "15:29" })).toBeNull();
+    const done = calm(days, { currentTime: "15:30" });
+    expect(done).toMatchObject({
+      headline: "You're done for today",
+      line: "Your shift ended at 3:30 PM",
+      scene: "other",
+      isWeekEmpty: false,
+    });
+    expect(done?.headlines).toEqual(
+      expect.arrayContaining([
+        "That's a wrap for today",
+        "Shift done, the rest of the day is yours",
+      ]),
+    );
+    expect(done?.headlines?.every((line) => !line.includes("!"))).toBe(true);
+  });
+
+  it("never names the next absence as the next shift once work is done", () => {
+    const days = [
+      shift(TODAY, "07:00:00", "15:30:00"),
+      absence("2026-12-11", "Off"),
+      shift("2026-12-12", "07:00:00", "15:30:00"),
+    ];
+    expect(calm(days, { currentTime: "15:58" })?.next).toEqual({
+      label: "Next shift",
+      when: "Saturday, 7:00 AM",
+      date: "2026-12-12",
+    });
+    expect(
+      calm([shift(TODAY, "07:00:00", "15:30:00"), absence("2026-12-11", "Off")], {
+        currentTime: "15:58",
+      })?.next,
+    ).toBeNull();
+  });
+
+  it("looks ahead to tomorrow's day off once work is done, naming it with its date", () => {
+    const done = calm([shift(TODAY, "07:00:00", "15:30:00"), absence("2026-12-11", "Off")], {
+      currentTime: "15:58",
+    });
+    expect(done).toMatchObject({
+      headline: "A day to yourself tomorrow",
+      line: "Off · Fri, Dec 11",
+      scene: "off",
+      next: null,
+    });
+    expect(done?.headlines).toEqual(expect.arrayContaining(["Your day off is tomorrow"]));
+    expect(done?.headlines?.some((line) => line.startsWith("Off"))).toBe(false);
+    expect(done?.lines?.every((line) => line === "Off · Fri, Dec 11")).toBe(true);
+  });
+
+  it("counts down to a vacation three days out once work is done", () => {
+    const days = [
+      shift(TODAY, "07:00:00", "15:30:00"),
+      absence("2026-12-13", "Vacation"),
+      absence("2026-12-14", "Vacation"),
+      absence("2026-12-15", "Vacation"),
+      shift("2026-12-16"),
+    ];
+    const done = calm(days, { currentTime: "15:58" });
+    expect(done?.headline).toBe("Vacation starts Sunday");
+    expect(done?.headlines).toEqual(expect.arrayContaining(["3 days until your vacation"]));
+    expect(done?.line).toBe("Vacation · Dec 13 - 15");
+    expect(done?.next).toMatchObject({ date: "2026-12-16" });
+  });
+
+  it("keeps a sick day ahead plain once work is done", () => {
+    const done = calm([shift(TODAY, "07:00:00", "15:30:00"), absence("2026-12-11", "Sick")], {
+      currentTime: "15:58",
+    });
+    expect(done?.headlines).toEqual([
+      "You're out tomorrow",
+      "No shift tomorrow",
+      "You're off tomorrow",
+    ]);
+  });
+
+  it("says the work's done when the next thing is a shift tomorrow", () => {
+    const done = calm([shift(TODAY, "07:00:00", "15:30:00"), shift("2026-12-11")], {
+      currentTime: "15:58",
+    });
+    expect(done).toMatchObject({
+      headline: "You're done for today",
+      line: "Your shift ended at 3:30 PM",
+      next: { label: "Next shift", when: "Tomorrow, 7:00 AM", date: "2026-12-11" },
+    });
+  });
+
+  it("says tonight once the evening comes", () => {
+    expect(calm([shift(TODAY)], { currentTime: "20:00" })?.headline).toBe(
+      "You're done for tonight",
+    );
+  });
+
+  it("keeps the shift card while a second shift later today is still to come", () => {
+    const split = shift(TODAY, "07:00:00", "11:00:00");
+    const segments = [
+      { shiftId: 1, jobId: 1, shiftName: "Day", startTime: "07:00:00", endTime: "11:00:00" },
+      { shiftId: 2, jobId: 1, shiftName: "Evening", startTime: "17:00:00", endTime: "21:00:00" },
+    ];
+    const twoShifts = {
+      ...split,
+      presentation: { ...split.presentation, endTime: "21:00:00", segments },
+    } as unknown as MobileScheduleEntry;
+    expect(calm([twoShifts], { currentTime: "12:00" })).toBeNull();
+    expect(calm([twoShifts], { currentTime: "20:59" })).toBeNull();
+    expect(calm([twoShifts], { currentTime: "21:00" })).toMatchObject({
+      headline: "You're done for tonight",
+      line: "Your last shift ended at 9:00 PM",
+    });
+  });
+
+  it("keeps an overnight shift's card until its real end the next morning", () => {
+    const tonight = shift(TODAY, "23:00:00", "07:00:00");
+    expect(calm([tonight], { currentTime: "23:30" })).toBeNull();
+    expect(calm([tonight], { currentTime: "22:00" })).toBeNull();
+    const nextMorning = { todayDate: "2026-12-11" };
+    expect(calm([tonight], { ...nextMorning, currentTime: "06:59" })).toBeNull();
+    expect(calm([tonight], { ...nextMorning, currentTime: "07:00" })).not.toBeNull();
+  });
+
+  it("wishes the holiday once the day's work is done", () => {
+    vi.mocked(holidaysOn).mockReturnValueOnce([
+      { id: "christmas", enjoy: "Enjoy a merry little Christmas!" } as ReturnType<
+        typeof holidaysOn
+      >[number],
+    ]);
+    expect(calm([shift(TODAY)], { currentTime: "15:00" })).toMatchObject({
+      headline: "Enjoy a merry little Christmas!",
+      accent: "christmas",
+    });
   });
 
   it("leaves Home as it is until last night's shift ends", () => {
@@ -81,7 +218,7 @@ describe("buildCalmHome", () => {
     const off = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
     expect(calm(off.map((date) => absence(date, "Vacation")))).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: "Dec 10 - 13",
+      line: "Vacation · Dec 10 - 13",
     });
     expect(calm(off.map((date) => absence(date, "PTO")))?.headline).toBe(
       "You're off through Sunday",
@@ -89,7 +226,7 @@ describe("buildCalmHome", () => {
   });
 
   it("shows no dates for one day of an absence before another begins", () => {
-    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBeNull();
+    expect(calm([absence(TODAY, "Vacation"), absence("2026-12-11", "Off")])?.line).toBe("Vacation");
   });
 
   it("claims no end for an absence that goes past what was read", () => {
@@ -129,13 +266,13 @@ describe("buildCalmHome", () => {
       requesterShiftDate: TODAY,
     } as MobileShiftRequest;
     expect(calm([absence(TODAY, "Vacation")], { requests: [calloff] })).toMatchObject({
-      headline: "You're off today",
-      line: "Vacation. Your call-off was approved.",
+      headline: "No shift today",
+      line: "Vacation · Called off",
       scene: "other",
     });
     expect(calm([], { requests: [calloff] })).toMatchObject({
       headline: "No shift today",
-      line: "Your call-off was approved.",
+      line: "Called off",
     });
   });
 
@@ -155,7 +292,7 @@ describe("buildCalmHome", () => {
     it("goes calm once they leave early, with no more shifts that day", () => {
       expect(calm([leftEarly], { currentTime: "10:30" })).toBeNull();
       expect(calm([leftEarly, shift("2026-12-12")], { currentTime: "11:00" })).toMatchObject({
-        headline: "Take care today",
+        headline: "No more shifts today",
         line: "Sick from 11:00 AM",
         next: { when: "Saturday, 7:00 AM" },
       });
@@ -180,7 +317,7 @@ describe("buildCalmHome", () => {
       const lastNight = { ...tonight, date: "2026-12-09" };
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "01:00" })).toBeNull();
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "02:30" })).toMatchObject({
-        headline: "Take care tonight",
+        headline: "No more shifts tonight",
         line: "Sick from 2:00 AM",
       });
       expect(calm([lastNight, absence(TODAY, "Off")], { currentTime: "09:00" })?.headline).toBe(
@@ -208,7 +345,7 @@ describe("buildCalmHome", () => {
         endTime: "00:00",
       });
       expect(calm([evening], { currentTime: "19:00" })).toBeNull();
-      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("Take care tonight");
+      expect(calm([evening], { currentTime: "20:30" })?.headline).toBe("No more shifts tonight");
     });
 
     it("stays the usual Home when it has no times", () => {
@@ -227,16 +364,17 @@ describe("buildCalmHome", () => {
 
   it("says a week with nothing in it, and a day with nothing in a busier one", () => {
     expect(calm([])).toMatchObject({
-      headline: "No shifts this week",
+      headline: "No shifts yet",
       line: "Your shifts show here once they're published.",
       isWeekEmpty: true,
+      isUnpublished: true,
     });
     expect(calm([shift("2026-12-21")])).toMatchObject({
-      line: null,
+      line: "Unscheduled",
       next: { when: "Mon, Dec 21, 7:00 AM" },
     });
     expect(calm([shift("2026-12-08")])).toMatchObject({
-      headline: "You're free today",
+      headline: "You have the whole day free",
       next: null,
       isWeekEmpty: false,
     });
@@ -244,7 +382,7 @@ describe("buildCalmHome", () => {
 
   it("doesn't count a removed shift", () => {
     const removed = { ...shift(TODAY), change: { kind: "deleted" } } as MobileScheduleEntry;
-    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You're free today");
+    expect(calm([removed, shift("2026-12-12")])?.headline).toBe("You have the whole day free");
   });
 });
 
@@ -276,21 +414,19 @@ describe("formatShiftWhen", () => {
       });
     });
 
-    it("wishes care through it on a sick day, where that reads well", async () => {
+    it("says a sick day plainly, holiday or not", async () => {
       await on("2026-12-25");
       expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])).toMatchObject({
-        headline: "Take care this Christmas",
+        headline: "You're out today",
         scene: "sick",
       });
       expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.accent).toBeUndefined();
-      await on("2027-07-04");
-      expect(calm([absence(TODAY, "Sick"), shift("2026-12-11")])?.headline).toBe("Take care today");
     });
 
     it("stays quiet for grief and a call-off", async () => {
       await on("2026-12-25");
       expect(calm([absence(TODAY, "Bereavement"), shift("2026-12-11")])?.headline).toBe(
-        "Take the time you need",
+        "You're off today",
       );
       const calloff = {
         type: "calloff",

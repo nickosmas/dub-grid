@@ -292,11 +292,12 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
     ruleLabel: "Day shift",
     timeRange: "9:00 AM - 5:00 PM",
     urgency: "low",
+    scheduled: 0,
+    required: 1,
   };
 
   const baseProps: DashboardContentProps = {
     activeEmployees: [employee, coworker],
-    activityItems: [],
     allShifts: makeShiftMap(todayKey),
     assignmentById,
     assignmentLabelMap: new Map([[assignment.id, assignment.label]]),
@@ -325,7 +326,6 @@ function makeProps(overrides: Partial<DashboardContentProps> = {}): DashboardCon
     isMobile: false,
     isTablet: false,
     jobs: [],
-    onExpandPanel: vi.fn(),
     openShifts: [openShift],
     org,
     otAlerts: [],
@@ -1884,7 +1884,8 @@ describe("UserDashboard", () => {
         team={<section data-testid="team-sections">Team</section>}
         teamFigure={{
           value: "94",
-          caption: "3 open gaps",
+          caption: "47 of 50 staff scheduled",
+          short: "3 short",
           setupHref: null,
           label: "Team coverage 94 percent",
         }}
@@ -1899,7 +1900,12 @@ describe("UserDashboard", () => {
     );
     expect(within(figures).getByText("Your hours")).toBeInTheDocument();
     expect(within(figures).getByLabelText("Team coverage 94 percent")).toBeInTheDocument();
-    expect(within(figures).getByText("3 open gaps")).toBeInTheDocument();
+    expect(within(figures).getByText("47 of 50 staff scheduled")).toBeInTheDocument();
+    expect(within(figures).getByRole("link", { name: "3 short" })).toHaveAttribute(
+      "href",
+      "#team-short",
+    );
+    expect(screen.getByTestId("user-dashboard-team-heading")).toHaveTextContent("Your team");
   });
 
   it("shows only the team to a manager with nothing scheduled or no staff profile (61d)", () => {

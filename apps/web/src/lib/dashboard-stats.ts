@@ -26,6 +26,7 @@ import {
   getIsoDateInTimeZone,
   getScheduleWeekStartDate,
   computeShiftSegmentHours,
+  formatScheduleTimeRange,
   type ShiftDay,
   hasShiftStartedAtTimeRanges,
   parseLocalDateKey,
@@ -45,6 +46,8 @@ export interface EmployeeHours {
   empId: string;
   totalHours: number;
   dailyHours: Record<string, number>;
+  /** Days in the period they work, hours or not: a shiftless job is a day worked with none. */
+  workedDates?: readonly string[];
   isOvertime: boolean;
   overtimeHours: number;
 }
@@ -98,36 +101,19 @@ export interface OpenShift {
   assignmentLabel: string;
   focusAreaName: string;
   timeRange: string;
+  /** Staff short: required less scheduled. */
   needed: number;
+  /** Staff scheduled into the shift, counted the coverage way. */
+  scheduled: number;
+  /** Staff the shift needs that day. */
+  required: number;
   urgency: "high" | "medium" | "low";
-}
-
-export type ActivityIconVariant = "success" | "danger" | "warning" | "neutral";
-export type ActivityIconKind = "publish" | "pickup" | "swap" | "calloff" | "user_signup";
-
-export interface ActivityItem {
-  id: string;
-  type: string;
-  iconKind: ActivityIconKind;
-  iconVariant: ActivityIconVariant;
-  description: string;
-  highlight: string;
-  timestamp: string;
-  relativeTime: string;
-  href: string;
 }
 
 // ─── Private Helpers ────────────────────────────────────
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SHORT_DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-function formatTime12h(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  const ampm = h >= 12 ? "pm" : "am";
-  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  return m ? `${hour12}:${String(m).padStart(2, "0")}${ampm}` : `${hour12}${ampm}`;
-}
 
 function parseShiftKey(key: string): { empId: string; dateKey: string } {
   const idx = key.indexOf("_");
@@ -226,8 +212,11 @@ export function computeEmployeeWeeklyHours(
   };
 
   const dailyHours: Record<string, number> = {};
+  const workedDates: string[] = [];
   let totalHours = 0;
   for (const dateKey of weekDateKeys) {
+    const entry = shifts[`${empId}_${dateKey}`];
+    if (entry && !entry.isDelete && entry.assignmentIds.length > 0) workedDates.push(dateKey);
     dailyHours[dateKey] = hoursOn(dateKey);
     totalHours += dailyHours[dateKey];
   }
@@ -249,6 +238,7 @@ export function computeEmployeeWeeklyHours(
     empId,
     totalHours: Math.round(totalHours * 10) / 10,
     dailyHours,
+    workedDates,
     isOvertime: overtimeHours > 0,
     overtimeHours: Math.round(overtimeHours * 10) / 10,
   };
@@ -561,10 +551,9 @@ export function computeOpenShifts(
 
     const urgency: OpenShift["urgency"] = classifyOpenShiftUrgency(gap.date, today);
 
-    let timeRange = "";
-    if (sc.defaultStartTime && sc.defaultEndTime) {
-      timeRange = `${formatTime12h(sc.defaultStartTime)} - ${formatTime12h(sc.defaultEndTime)}`;
-    }
+    const timeRange =
+      formatScheduleTimeRange(sc.defaultStartTime ?? null, sc.defaultEndTime ?? null, dateKey) ??
+      "";
 
     const label =
       gap.shiftCategoryName !== "Uncategorized"
@@ -585,6 +574,8 @@ export function computeOpenShifts(
       focusAreaName: gap.focusAreaName,
       timeRange,
       needed,
+      scheduled: gap.status.actual,
+      required: gap.status.required,
       urgency,
     });
   }
@@ -593,88 +584,5 @@ export function computeOpenShifts(
     const urgencyOrder = { high: 0, medium: 1, low: 2 };
     const diff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
     return diff !== 0 ? diff : a.date.getTime() - b.date.getTime();
-  });
-}
-
-// ─── Activity Feed ──────────────────────────────────────
-
-function relativeTimeString(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  if (diffMs < 0) return "Upcoming";
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins} min ago`;
-  const diffHrs = Math.floor(diffMins / 60);
-  if (diffHrs < 24) return `${diffHrs} hr ago`;
-  const diffDays = Math.floor(diffHrs / 24);
-  if (diffDays === 1) return "Yesterday";
-  return `${diffDays} days ago`;
-}
-
-export function buildActivityFeed(
-  publishHistory: Array<PublishHistoryEntry | PublishHistoryEntryWithName>,
-  shiftRequests: ShiftRequest[],
-  invitations: Invitation[],
-  maxItems = 8,
-  /** Who is looking: their own publishes and requests say "You". */
-  viewer: { userId: string | null; empId: string | null } | null = null,
-): ActivityItem[] {
-  const events = buildDashboardActivity({
-    publishes: publishHistory.map((entry) => ({
-      id: entry.id,
-      publishedAt: entry.publishedAt,
-      publishedBy: entry.publishedBy,
-      publisherName: ("publishedByName" in entry && entry.publishedByName) || null,
-      changes: entry.changes,
-      changeCount: entry.changeCount,
-      startDate: entry.startDate,
-    })),
-    requests: shiftRequests,
-    signups: invitations.map((invitation) => ({
-      id: invitation.id,
-      acceptedAt: invitation.acceptedAt,
-      email: invitation.email,
-      role: invitation.roleToAssign,
-    })),
-    viewer,
-    maxItems,
-  });
-
-  return events.map((event): ActivityItem => {
-    const base = {
-      id: event.id,
-      type: event.type,
-      description: event.description,
-      timestamp: event.timestamp,
-      relativeTime: relativeTimeString(new Date(event.timestamp)),
-    };
-    if (event.type === "publish") {
-      return {
-        ...base,
-        iconKind: "publish",
-        iconVariant: "success",
-        highlight: summarizePublishChanges(event.source.changes, event.source.changeCount),
-        href: `/schedule?date=${event.source.startDate}`,
-      };
-    }
-    if (event.type === "request") {
-      const req = event.source;
-      return {
-        ...base,
-        iconKind: req.type === "pickup" ? "pickup" : req.type === "calloff" ? "calloff" : "swap",
-        iconVariant:
-          req.status === "open" ? "warning" : req.status === "approved" ? "success" : "neutral",
-        highlight: req.requesterShiftDate,
-        href: `/schedule?date=${req.requesterShiftDate}`,
-      };
-    }
-    return {
-      ...base,
-      iconKind: "user_signup",
-      iconVariant: "success",
-      highlight: "",
-      href: "/people",
-    };
   });
 }

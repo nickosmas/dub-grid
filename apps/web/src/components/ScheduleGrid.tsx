@@ -236,11 +236,23 @@ import {
   type ShiftDiffTimeRange,
 } from "@/lib/shift-diff-badges";
 import {
+  cellMarksPublishChange,
+  publishedNewIsStale,
   resolveShiftChangeTags,
   shiftTagDetail as tagDetail,
   withPublishStates,
   type ShiftChangeTags,
+  type ShiftTag,
 } from "@/lib/shift-change-tags";
+import { formatDayRun, type PublishStateRun } from "@/lib/publish-day-states";
+import { PublishStateBracket } from "@/components/schedule-grid/PublishStateBracket";
+
+const SECTION_LABEL_STYLE = {
+  fontSize: "var(--dg-fs-section-title)",
+  fontWeight: 600,
+  color: "var(--dg-color-text-primary)",
+  padding: "2px 0 12px",
+} as const;
 
 interface LegacyScheduleGridProps {
   filteredEmployees: Employee[];
@@ -272,6 +284,8 @@ interface LegacyScheduleGridProps {
   dayOffAbsenceTypeId?: number | null;
   highlightEmpIds?: Set<string>;
   highlightScrollKey?: string;
+  /** A new value scrolls the first cell Highlight changes marks into view. */
+  changesScrollKey?: string;
   focusAreas: FocusArea[];
   departments: Department[];
   assignments: AssignmentDefinition[];
@@ -309,6 +323,10 @@ interface LegacyScheduleGridProps {
   } | null;
   draftKindForKey?: (empId: string, date: Date) => DraftKind;
   showPublishDiffOverlay?: boolean;
+  /** Days on screen no publish has covered: their drafts have nothing to compare with. */
+  unpublishedDateKeys?: readonly string[];
+  /** Runs of days in one publish state, bracketed over the day columns. */
+  publishStateRuns?: readonly PublishStateRun[];
   publishedLabelForKey?: (empId: string, date: Date) => string | null;
   publishedAssignmentIdsForKey?: (empId: string, date: Date) => number[];
   publishedAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
@@ -331,14 +349,13 @@ interface LegacyScheduleGridProps {
   ) => ShiftRequestResultLines | null;
   /** Shifts that left this person on this day, given away or called off. */
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   /** Set of cell keys (empId_date) that were recently published since user's last view */
   /** Purely informational: who else currently has each cell open. Never blocks. */
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
   /** Each cell editor's stored avatar color by account id. */
   avatarColorByUserId?: ReadonlyMap<string, number>;
-  /** When true, show who created each shift below the cell */
-  showAudit?: boolean;
-  /** Returns the creator's first name for compact grid display */
+  /** Names who made a cell's draft, or null when it's the viewer's own or no draft. */
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   /** Called when mouse enters a cell (for copy-paste hover tracking) */
   onCellHover?: (cellId: GridCellId) => void;
@@ -449,6 +466,10 @@ interface SectionBlockProps {
   } | null;
   draftKindForKey?: (empId: string, date: Date) => DraftKind;
   showPublishDiffOverlay?: boolean;
+  /** Days on screen no publish has covered: their drafts have nothing to compare with. */
+  unpublishedDateKeys?: readonly string[];
+  /** Runs of days in one publish state, bracketed over the day columns. */
+  publishStateRuns?: readonly PublishStateRun[];
   publishedLabelForKey?: (empId: string, date: Date) => string | null;
   publishedAssignmentIdsForKey?: (empId: string, date: Date) => number[];
   publishedAbsenceTypeIdForKey?: (empId: string, date: Date) => number | null;
@@ -470,13 +491,13 @@ interface SectionBlockProps {
   ) => ShiftRequestResultLines | null;
   /** Shifts that left this person on this day, given away or called off. */
   departedShiftsFor?: (empId: string, dateKey: string) => DepartedShiftEntry[];
+  firstPublishedForKey?: (empId: string, date: Date) => boolean;
   certifications: NamedItem[];
   orgRoles: NamedItem[];
   /** Purely informational: who else currently has each cell open. Never blocks. */
   cellEditors?: Map<string, { userId: string; userName: string; avatarColor?: number | null }>;
   /** Each cell editor's stored avatar color by account id. */
   avatarColorByUserId?: ReadonlyMap<string, number>;
-  showAudit?: boolean;
   createdByNameForKey?: (empId: string, date: Date) => string | null;
   onCellHover?: (cellId: GridCellId) => void;
   onCellContextMenu?: (
@@ -621,6 +642,11 @@ function ActiveCellOutline({
 
 const EMPTY_ID_SET = new Set<number>();
 
+/** The grid rings a published New in green and draws it no chip (owner, 2026-12-14). */
+function gridDrawsChip(tag: ShiftTag | null | undefined): tag is ShiftTag {
+  return !!tag && !(tag.source === "publish" && tag.word === "New");
+}
+
 const ESTIMATED_SECTION_CHROME_PX = 120;
 const ESTIMATED_ROW_PX = 52;
 
@@ -629,6 +655,34 @@ const ESTIMATED_ROW_PX = 52;
  * a scroll down soon after the first screen does not find the rest still
  * missing. Returns a cancel.
  */
+const CHANGES_SCROLL_WAIT_MS = 4000;
+
+/**
+ * Scrolls a grid row or cell into view clear of the page header, the toolbar,
+ * its section's sticky label and date row, and the sticky name column. The
+ * margins are set only on the element scrolled to: on every row they took a
+ * section-wide custom property to feed. A target already in full view stays
+ * put when asked, rather than being pulled to the middle.
+ */
+function scrollGridTargetIntoView(
+  target: HTMLElement,
+  { centerOnlyWhenHidden = false }: { centerOnlyWhenHidden?: boolean } = {},
+): void {
+  const stickyGroup = target
+    .closest('[role="grid"]')
+    ?.querySelector<HTMLElement>(".dg-grid-sticky-group");
+  const stickyRect = stickyGroup?.getBoundingClientRect();
+  target.style.scrollMarginTop = `calc(var(--dg-app-shell-header-height, 56px) + var(--dg-schedule-chrome-height, 0px) + ${stickyRect ? stickyRect.height : 80}px)`;
+  target.style.scrollMarginLeft = "var(--dg-grid-name-col-current, 0px)";
+  const rect = target.getBoundingClientRect();
+  const inView = rect.top >= (stickyRect?.bottom ?? 0) && rect.bottom <= window.innerHeight;
+  target.scrollIntoView({
+    block: centerOnlyWhenHidden && inView ? "nearest" : "center",
+    inline: "nearest",
+    behavior: "smooth",
+  });
+}
+
 function whenIdle(callback: () => void): () => void {
   if (typeof window.requestIdleCallback === "function") {
     const handle = window.requestIdleCallback(callback, { timeout: 300 });
@@ -775,6 +829,7 @@ const CELL_READ_KEYS = new Set<keyof SectionBlockProps>([
   "publishedMetadataForKey",
   "requestResultForShift",
   "departedShiftsFor",
+  "firstPublishedForKey",
   "createdByNameForKey",
   "absenceTypeIdForKey",
   "activeRequestForKey",
@@ -790,6 +845,8 @@ const CONTENT_COMPARED_KEYS = new Set<keyof SectionBlockProps>([
   "exclusiveCodeIds",
   "openShifts",
   "awayAllPeriod",
+  "unpublishedDateKeys",
+  "publishStateRuns",
 ]);
 
 /** Everything a section's cell reads from those props, in the arguments it reads it with. */
@@ -832,6 +889,7 @@ function readSectionCell(props: SectionBlockProps, empId: string, date: Date): u
     publisherName(publishedMetadata?.publishedBy),
     segments.map((segment) => props.requestResultForShift?.(empId, segment.shiftKey)),
     props.departedShiftsFor?.(empId, formatDateKey(date)),
+    props.firstPublishedForKey?.(empId, date),
     props.createdByNameForKey?.(empId, date),
     props.absenceTypeIdForKey?.(empId, date),
     props.activeRequestForKey?.(empId, date),
@@ -918,6 +976,8 @@ const SectionBlock = memo(function SectionBlock({
   getPublishedCustomShiftTimes,
   draftKindForKey,
   showPublishDiffOverlay,
+  unpublishedDateKeys,
+  publishStateRuns,
   publishedLabelForKey,
   publishedAssignmentIdsForKey,
   publishedAbsenceTypeIdForKey,
@@ -929,11 +989,11 @@ const SectionBlock = memo(function SectionBlock({
   publishedMetadataForKey,
   requestResultForShift,
   departedShiftsFor,
+  firstPublishedForKey,
   certifications,
   orgRoles,
   cellEditors,
   avatarColorByUserId,
-  showAudit,
   createdByNameForKey,
   onCellHover,
   onCellContextMenu,
@@ -971,6 +1031,7 @@ const SectionBlock = memo(function SectionBlock({
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const stickyGroupRef = useRef<HTMLDivElement>(null);
   const headerScrollerRef = useRef<HTMLDivElement>(null);
+  const bracketScrollerRef = useRef<HTMLDivElement>(null);
   const cardBodyRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -1016,6 +1077,7 @@ const SectionBlock = memo(function SectionBlock({
     if (!body || !header || fitToContainer) return;
     const sync = () => {
       header.scrollLeft = body.scrollLeft;
+      if (bracketScrollerRef.current) bracketScrollerRef.current.scrollLeft = body.scrollLeft;
     };
     // Reading scrollLeft lays the page out. In a frame callback that is the
     // layout the frame does anyway, not an extra one forced during the commit.
@@ -1025,7 +1087,7 @@ const SectionBlock = memo(function SectionBlock({
       window.cancelAnimationFrame(frame);
       body.removeEventListener("scroll", sync);
     };
-  }, [fitToContainer, weekDates.length]);
+  }, [fitToContainer, weekDates.length, publishStateRuns?.length]);
 
   // Pill text shrinks to fit its pill rather than being cut. Every render
   // refits, so newly mounted rows, a resized day column and new data are
@@ -1499,11 +1561,18 @@ const SectionBlock = memo(function SectionBlock({
     const draftKind = draftKindForKey?.(empId, date) ?? null;
     const publishDiff = showPublishDiffOverlay ? (publishDiffForKey?.(empId, date) ?? null) : null;
     const isPastDay = isPastDateKey(dateKey, todayKey);
-    // A first publication is the baseline, and a past day's shift being new
-    // means nothing, to Admins too (2026-12-01).
+    // A first publication is the baseline, and a shift new on a day already
+    // past when published means nothing, to Admins too (2026-12-01).
     const isPubDiff =
       publishDiff &&
-      (publishDiff.kind !== "new" || (publishDiff.isNewAddition !== false && !isPastDay))
+      (publishDiff.kind !== "new" ||
+        (publishDiff.isNewAddition !== false &&
+          !publishedNewIsStale({
+            date: dateKey,
+            isPastDay,
+            publishedAt: publishDiff.publishedAt,
+            timeZone,
+          })))
         ? publishDiff
         : null;
     const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
@@ -1551,6 +1620,9 @@ const SectionBlock = memo(function SectionBlock({
           : {}),
         publishChange: isPubDiff ? withPublishStates(isPubDiff, segmentOf) : null,
         isPastDay,
+        // A day no publish has covered has nothing to compare with: its drafts
+        // keep their dashed outline but say no New (owner, 2026-12-13).
+        draftNewOnEmptyDay: !unpublishedDateKeys?.includes(dateKey),
         dayOffAbsenceTypeId,
       });
     }
@@ -1750,17 +1822,43 @@ const SectionBlock = memo(function SectionBlock({
       <div ref={stickyGroupRef} className="dg-grid-sticky-group">
         {/* Section label. Its gap down to the card is padding, not margin, so
             rows cannot scroll through the space while the group is stuck. */}
-        <div
-          className="dg-grid-section-label"
-          style={{
-            fontSize: "var(--dg-fs-section-title)",
-            fontWeight: 600,
-            color: "var(--dg-color-text-primary)",
-            padding: "2px 0 12px",
-          }}
-        >
-          {sectionName}
-        </div>
+        {publishStateRuns && publishStateRuns.length > 0 ? (
+          // The brackets share the label's line and the date row's columns,
+          // scrolling with them; the label stays over the name column.
+          <div
+            ref={bracketScrollerRef}
+            className="dg-grid-section-label dg-grid-section-label--brackets"
+            style={SECTION_LABEL_STYLE}
+          >
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: gridTemplate,
+                width: "var(--dg-grid-body-width, 100%)",
+                alignItems: "center",
+              }}
+            >
+              <div className="dg-grid-section-label__name">{sectionName}</div>
+              {publishStateRuns.map((run) => (
+                <PublishStateBracket
+                  key={run.start}
+                  run={run}
+                  dateRange={
+                    formatDayRun(
+                      weekDates
+                        .slice(run.start, run.start + run.length)
+                        .map((date) => formatDateKey(date)),
+                    ) ?? ""
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="dg-grid-section-label" style={SECTION_LABEL_STYLE}>
+            {sectionName}
+          </div>
+        )}
 
         {/* Header cap: the top of the card, carrying the date row. */}
         <div
@@ -2304,7 +2402,10 @@ const SectionBlock = memo(function SectionBlock({
                   published: [],
                 };
                 const { draft, published } = describeDayChanges(emp.id, weekDates[index]);
-                if (draft) entry.draft.push(draft);
+                if (draft) {
+                  const firstDraft = !!unpublishedDateKeys?.includes(draft.dateKey);
+                  entry.draft.push(firstDraft ? { ...draft, firstDraft } : draft);
+                }
                 if (published) entry.published.push(published);
                 rowAwayRunChanges.set(runDay.runIndex, entry);
               });
@@ -2333,6 +2434,7 @@ const SectionBlock = memo(function SectionBlock({
                       draftKindForKey,
                       publishDiffForKey,
                       showPublishDiffOverlay,
+                      firstPublishedForKey,
                       activeRequestForKey,
                       hasAbsenceType: (absenceTypeId) => !!absenceTypeMap?.has(absenceTypeId),
                     },
@@ -2342,11 +2444,16 @@ const SectionBlock = memo(function SectionBlock({
               const grownCellHeights = new Set<string>();
               const rowCellGrows = weekDates.map(() => false);
               for (const [index, date] of weekDates.entries()) {
-                if (rowAbsenceTypeIds[index] != null || rowAwayDays?.runs[index]) continue;
-                const labels = rowShiftLabels[index]?.split("/") ?? [];
+                if (rowAwayDays?.runs[index]) continue;
+                const wholeDayAbsenceTypeId = rowAbsenceTypeIds[index] ?? null;
                 // A rest-of-day absence (item 45) is one more pill, after the shifts,
-                // and so is each removed shift's ghost.
-                const ghostCount = ghostCountForCell(emp.id, date, null);
+                // and so is each removed shift's ghost, beside a whole-day absence too.
+                const ghostCount = ghostCountForCell(emp.id, date, wholeDayAbsenceTypeId);
+                if (wholeDayAbsenceTypeId != null && ghostCount === 0) continue;
+                const labels =
+                  wholeDayAbsenceTypeId != null
+                    ? [rowShiftLabels[index] ?? ""]
+                    : (rowShiftLabels[index]?.split("/") ?? []);
                 const pillCount =
                   labels.length +
                   (restOfDayAbsenceTypeIdForKey?.(emp.id, date) != null ? 1 : 0) +
@@ -2359,9 +2466,11 @@ const SectionBlock = memo(function SectionBlock({
                 const ids = assignmentIdsForKey?.(emp.id, date) ?? [];
                 const content = {
                   isNameMode,
-                  hasSecondary: labels.some(
-                    (label, i) => !!getDisplayPartsByIdOrLabel(label, ids[i]).secondaryLabel,
-                  ),
+                  hasSecondary:
+                    wholeDayAbsenceTypeId == null &&
+                    labels.some(
+                      (label, i) => !!getDisplayPartsByIdOrLabel(label, ids[i]).secondaryLabel,
+                    ),
                   hasTime,
                   hasNotes:
                     (noteMarksForKey?.(emp.id, date, sectionFocusArea?.id) ?? []).length > 0,
@@ -2374,8 +2483,9 @@ const SectionBlock = memo(function SectionBlock({
                         ? pillCount
                         : 1,
                       chips:
-                        (changeTagsForCell(emp.id, date, null)?.pills.filter((pill) => pill.tag)
-                          .length ?? 0) + ghostCount,
+                        (changeTagsForCell(emp.id, date, wholeDayAbsenceTypeId)?.pills.filter(
+                          (pill) => gridDrawsChip(pill.tag),
+                        ).length ?? 0) + ghostCount,
                     }),
                   );
                 } else if (singleShiftNeedsRoom(content)) {
@@ -2613,7 +2723,7 @@ const SectionBlock = memo(function SectionBlock({
                             )
                           : null;
                         const auditName = createdByNameForKey?.(emp.id, date) ?? null;
-                        const shouldShowAuthorName = !!auditName && (showAudit || !!draftKind);
+                        const shouldShowAuthorName = !!auditName && !!draftKind;
                         const shouldComputeDraftDiff = !!draftKind && draftKind !== "deleted";
                         const showsDraftBadge = cellShowsDraftDiffBadge({ draftKind });
                         const currentAbsenceTypeId = rowAbsenceTypeIds[index];
@@ -2888,6 +2998,20 @@ const SectionBlock = memo(function SectionBlock({
                         // A past day is finished (53b): it opens for a correction,
                         // and nothing moves into or out of it.
                         const isPastDay = isPastDateKey(dateKey, todayKey);
+                        // What the green ring says, for a screen reader.
+                        const announcesNew =
+                          !!showPublishDiffOverlay &&
+                          (!!firstPublishedForKey?.(emp.id, date) ||
+                            !!changeTagsForCell(emp.id, date, currentAbsenceTypeId)?.pills.some(
+                              (pill) => pill.tag?.source === "publish" && pill.tag.word === "New",
+                            ));
+                        // Highlight changes scrolls to the first cell it marks.
+                        const marksPublishChange =
+                          !!showPublishDiffOverlay &&
+                          (!!firstPublishedForKey?.(emp.id, date) ||
+                            cellMarksPublishChange(
+                              changeTagsForCell(emp.id, date, currentAbsenceTypeId),
+                            ));
                         const correction = isPastDay ? corrections?.get(cellKey) : undefined;
                         const correctionGutter = correction ? CORRECTION_MARK_GUTTER : null;
                         const correctionChange =
@@ -2985,7 +3109,7 @@ const SectionBlock = memo(function SectionBlock({
                               awayRunDay
                                 ? `${getEmployeeDisplayName(emp)}, Away on ${formatReturnDate(dateKey, { weekday: true })}`
                                 : shiftLabel && shiftLabel !== "OFF"
-                                  ? `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: ${restOfDayAbsenceName && absenceFirst && absenceLayout?.time ? `${restOfDayAbsenceName} ${absenceLayout.time}, then ${shiftLabel}` : `${shiftLabel}${restOfDayAbsenceName ? (absenceLayout?.time ? `, then ${restOfDayAbsenceName} ${absenceLayout.time}` : `, then ${restOfDayAbsenceName} for part of the day`) : ""}`}${isBulkSelected ? ", selected for removal" : ""}`
+                                  ? `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: ${restOfDayAbsenceName && absenceFirst && absenceLayout?.time ? `${restOfDayAbsenceName} ${absenceLayout.time}, then ${shiftLabel}` : `${shiftLabel}${restOfDayAbsenceName ? (absenceLayout?.time ? `, then ${restOfDayAbsenceName} ${absenceLayout.time}` : `, then ${restOfDayAbsenceName} for part of the day`) : ""}`}${announcesNew ? ", new" : ""}${isBulkSelected ? ", selected for removal" : ""}`
                                   : `${getEmployeeDisplayName(emp)}, ${DAY_LABELS[date.getDay()]} ${date.getDate()}: empty`
                             }
                             aria-selected={bulkDeleteMode ? isBulkSelected : undefined}
@@ -2993,6 +3117,7 @@ const SectionBlock = memo(function SectionBlock({
                             data-emp-id={emp.id}
                             data-date-key={dateKey}
                             data-section-id={sectionId}
+                            data-change-mark={marksPublishChange ? "true" : undefined}
                             data-interactive={isDayInteractive ? "true" : "false"}
                             data-peer-editing={hasPeerEditor ? "true" : "false"}
                             // A claimer's outline fills the day, so no "+" is drawn over it.
@@ -3269,11 +3394,17 @@ const SectionBlock = memo(function SectionBlock({
                                     // page client normally filters it already,
                                     // but keep the grid safe for direct callers
                                     // and historical test fixtures as well.
-                                    // A past day's shift being new means
-                                    // nothing, to Admins too (2026-12-01).
+                                    // A shift new on a day already past when
+                                    // published means nothing (2026-12-01).
                                     const isMeaningfulPublishNew =
                                       publishDiff?.kind !== "new" ||
-                                      (publishDiff.isNewAddition !== false && !isPastDay);
+                                      (publishDiff.isNewAddition !== false &&
+                                        !publishedNewIsStale({
+                                          date: dateKey,
+                                          isPastDay,
+                                          publishedAt: publishDiff.publishedAt,
+                                          timeZone,
+                                        }));
                                     const isPubDiff =
                                       showsPublishDiff && isMeaningfulPublishNew
                                         ? publishDiff
@@ -3392,7 +3523,7 @@ const SectionBlock = memo(function SectionBlock({
                                       const pill = cellChangeTags?.pills[pillIndex];
                                       const tag = pill?.tag;
                                       const detail = tagDetail(pill);
-                                      return tag
+                                      return gridDrawsChip(tag)
                                         ? {
                                             source: tag.source,
                                             kind: tag.tone === "given" ? "given" : tag.tone,
@@ -3450,10 +3581,19 @@ const SectionBlock = memo(function SectionBlock({
                                             })),
                                         ]
                                       : hoverDetailEntries;
+                                    // A day's first publication put every shift and absence out new:
+                                    // each is ringed green, never tagged (owner, 2026-12-14 and
+                                    // 2026-12-15). The page leaves out a day that had passed when it
+                                    // was published.
+                                    const firstPublished =
+                                      !!showPublishDiffOverlay &&
+                                      !!firstPublishedForKey?.(emp.id, date);
                                     const ringOf = (pillIndex: number): ShiftDiffBorderKind => {
                                       const tag = cellChangeTags?.pills[pillIndex]?.tag;
-                                      if (!tag || tag.source !== "publish") return null;
-                                      return tag.tone === "new" ? "new" : "modified";
+                                      if (tag?.source === "publish") {
+                                        return tag.tone === "new" ? "new" : "modified";
+                                      }
+                                      return firstPublished && !tag ? "new" : null;
                                     };
                                     // A shift that left the day is drawn where it was, crossed out, so the
                                     // shift beside it never carries its tag.
@@ -4155,19 +4295,40 @@ const SectionBlock = memo(function SectionBlock({
                                               }}
                                             >
                                               {labels.map((label, li) => {
-                                                const style = getStyleByIdOrLabel(
+                                                // A whole-day absence beside a removed shift keeps
+                                                // its own stripes, as it has when alone.
+                                                const absenceLi =
+                                                  cellAbsenceType != null && labels.length === 1
+                                                    ? cellAbsenceType
+                                                    : null;
+                                                const shiftStyle = getStyleByIdOrLabel(
                                                   label,
                                                   cellCodeIds[li],
                                                 );
-                                                const darkPillStyleLi = isDarkTheme
-                                                  ? toDarkPillColors(style.color)
+                                                const style = absenceLi
+                                                  ? {
+                                                      ...shiftStyle,
+                                                      color: absenceLi.color,
+                                                      text: absenceLi.text,
+                                                    }
+                                                  : shiftStyle;
+                                                const absenceStripesLi = absenceLi
+                                                  ? resolveAbsenceStripes(style.color, isDarkTheme)
                                                   : null;
+                                                const darkPillStyleLi =
+                                                  isDarkTheme && !absenceStripesLi
+                                                    ? toDarkPillColors(style.color)
+                                                    : null;
                                                 const effectiveColorLi =
-                                                  darkPillStyleLi?.bg ?? style.color;
+                                                  absenceStripesLi?.stripeA ??
+                                                  darkPillStyleLi?.bg ??
+                                                  style.color;
                                                 const effectiveTextLi =
-                                                  darkPillStyleLi?.text ?? style.text;
+                                                  absenceStripesLi?.text ??
+                                                  darkPillStyleLi?.text ??
+                                                  style.text;
                                                 const codeEntryLi =
-                                                  cellCodeIds[li] != null
+                                                  !absenceLi && cellCodeIds[li] != null
                                                     ? assignmentById.get(cellCodeIds[li])
                                                     : undefined;
                                                 const isCross =
@@ -4175,10 +4336,12 @@ const SectionBlock = memo(function SectionBlock({
                                                   codeEntryLi?.focusAreaId != null &&
                                                   sectionFocusArea != null &&
                                                   codeEntryLi.focusAreaId !== sectionFocusArea.id;
-                                                const displayParts = getDisplayPartsByIdOrLabel(
-                                                  label,
-                                                  cellCodeIds[li],
-                                                );
+                                                const displayParts = absenceLi
+                                                  ? { primaryLabel: label, secondaryLabel: null }
+                                                  : getDisplayPartsByIdOrLabel(
+                                                      label,
+                                                      cellCodeIds[li],
+                                                    );
                                                 const crossHomeFaLi = isCross
                                                   ? focusAreas.find(
                                                       (fa) => fa.id === codeEntryLi!.focusAreaId,
@@ -4291,12 +4454,20 @@ const SectionBlock = memo(function SectionBlock({
                                                   <div
                                                     key={li}
                                                     data-shift-pill="multi"
+                                                    data-absence-pill={
+                                                      absenceLi ? "true" : undefined
+                                                    }
                                                     style={{
                                                       order: shiftOrder(li),
                                                       flex: 1,
-                                                      background: multiUsesShiftColor
-                                                        ? effectiveColorLi
-                                                        : "var(--dg-color-surface)",
+                                                      background: !multiUsesShiftColor
+                                                        ? "var(--dg-color-surface)"
+                                                        : absenceStripesLi
+                                                          ? absenceStripeCss(
+                                                              absenceStripesLi.stripeA,
+                                                              absenceStripesLi.stripeB,
+                                                            )
+                                                          : effectiveColorLi,
                                                       ...seamBorders(pillBorder, pillSeam),
                                                       ...gapBefore(
                                                         shiftOrder(li),
@@ -4328,8 +4499,14 @@ const SectionBlock = memo(function SectionBlock({
                                                       fontWeight: 600,
                                                       position: "relative",
                                                       // The pill above otherwise paints over the
-                                                      // raised chip in the gap between them.
-                                                      zIndex: pillBadge ? 2 : 1,
+                                                      // raised chip in the gap between them, and
+                                                      // the pill below over a ring's bottom edge.
+                                                      zIndex: pillBadge
+                                                        ? 3
+                                                        : publishRingStatus === "new" ||
+                                                            publishRingStatus === "modified"
+                                                          ? 2
+                                                          : 1,
                                                       cursor: "pointer",
                                                       textDecoration:
                                                         draftKind === "deleted"
@@ -4650,7 +4827,11 @@ const SectionBlock = memo(function SectionBlock({
                                                           : "var(--dg-fs-title)",
                                                         fontWeight: 600,
                                                         position: "relative",
-                                                        zIndex: restOfDayPillBadge ? 2 : 1,
+                                                        zIndex: restOfDayPillBadge
+                                                          ? 3
+                                                          : restOfDayRingKind
+                                                            ? 2
+                                                            : 1,
                                                         cursor: "pointer",
                                                         textDecoration:
                                                           draftKind === "deleted"
@@ -5321,6 +5502,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   dayOffAbsenceTypeId = null,
   highlightEmpIds,
   highlightScrollKey,
+  changesScrollKey,
   focusAreas,
   departments,
   assignments,
@@ -5338,6 +5520,8 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   getPublishedCustomShiftTimes,
   draftKindForKey,
   showPublishDiffOverlay,
+  unpublishedDateKeys,
+  publishStateRuns,
   publishedLabelForKey,
   publishedAssignmentIdsForKey,
   publishedAbsenceTypeIdForKey,
@@ -5349,9 +5533,9 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
   publishedMetadataForKey,
   requestResultForShift,
   departedShiftsFor,
+  firstPublishedForKey,
   cellEditors,
   avatarColorByUserId,
-  showAudit,
   createdByNameForKey,
   onCellHover,
   onCellContextMenu,
@@ -5687,6 +5871,32 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
     return whenIdle(() => setGridMount((mount) => nextGridMount(mount, sectionCount)));
   }, [gridMount, containerWidth, sectionCount]);
 
+  // Highlight changes brings its first marked cell into view once the
+  // highlighted days have loaded. A key that marks nothing stops waiting
+  // after a few seconds, so a later edit never scrolls the page on its own.
+  const [scrolledChangesKey, setScrolledChangesKey] = useState<string | undefined>();
+  // Turning the highlight off forgets the scroll, so turning it on scrolls again.
+  if (!changesScrollKey && scrolledChangesKey !== undefined) setScrolledChangesKey(undefined);
+  const changesScrollPending = !!changesScrollKey && scrolledChangesKey !== changesScrollKey;
+  if (changesScrollPending && gridMount !== "all") setGridMount("all");
+  useEffect(() => {
+    if (!changesScrollKey) return;
+    const timer = window.setTimeout(
+      () => setScrolledChangesKey(changesScrollKey),
+      CHANGES_SCROLL_WAIT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [changesScrollKey]);
+  useEffect(() => {
+    if (!changesScrollPending) return;
+    const firstMarkedCell = containerRef.current?.querySelector<HTMLElement>(
+      '[data-change-mark="true"]',
+    );
+    if (!firstMarkedCell) return;
+    setScrolledChangesKey(changesScrollKey);
+    scrollGridTargetIntoView(firstMarkedCell, { centerOnlyWhenHidden: true });
+  });
+
   useEffect(() => {
     if (!highlightScrollKey || !hasHighlightedSearch) return;
 
@@ -5694,20 +5904,7 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
       const firstHighlightedRow = containerRef.current?.querySelector<HTMLElement>(
         '[data-search-highlight="true"]',
       );
-      if (!firstHighlightedRow) return;
-      // Keep the row clear of the page header, the toolbar and its section's
-      // sticky label and date row. Set only on the row being scrolled to: as a
-      // margin on every row it took a section-wide custom property to feed.
-      const stickyGroup = firstHighlightedRow
-        .closest('[role="grid"]')
-        ?.querySelector<HTMLElement>(".dg-grid-sticky-group");
-      const stickyHeight = stickyGroup ? stickyGroup.getBoundingClientRect().height : 80;
-      firstHighlightedRow.style.scrollMarginTop = `calc(var(--dg-app-shell-header-height, 56px) + var(--dg-schedule-chrome-height, 0px) + ${stickyHeight}px)`;
-      firstHighlightedRow.scrollIntoView({
-        block: "center",
-        inline: "nearest",
-        behavior: "smooth",
-      });
+      if (firstHighlightedRow) scrollGridTargetIntoView(firstHighlightedRow);
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -5825,6 +6022,8 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     getPublishedCustomShiftTimes={getPublishedCustomShiftTimes}
                     draftKindForKey={draftKindForKey}
                     showPublishDiffOverlay={showPublishDiffOverlay}
+                    unpublishedDateKeys={unpublishedDateKeys}
+                    publishStateRuns={publishStateRuns}
                     publishedLabelForKey={publishedLabelForKey}
                     publishedAssignmentIdsForKey={publishedAssignmentIdsForKey}
                     publishedAbsenceTypeIdForKey={publishedAbsenceTypeIdForKey}
@@ -5836,11 +6035,11 @@ const LegacyScheduleGrid = memo(function LegacyScheduleGrid({
                     publishedMetadataForKey={publishedMetadataForKey}
                     requestResultForShift={requestResultForShift}
                     departedShiftsFor={departedShiftsFor}
+                    firstPublishedForKey={firstPublishedForKey}
                     certifications={certifications}
                     orgRoles={orgRoles}
                     cellEditors={cellEditors}
                     avatarColorByUserId={avatarColorByUserId}
-                    showAudit={showAudit}
                     createdByNameForKey={createdByNameForKey}
                     onCellHover={onCellHover}
                     onCellContextMenu={onCellContextMenu}
@@ -6064,6 +6263,7 @@ const ScheduleGrid = memo(function ScheduleGrid({
           dayOffAbsenceTypeId={model.dayOffAbsenceTypeId}
           highlightEmpIds={model.options.highlightEmpIds}
           highlightScrollKey={model.options.highlightScrollKey}
+          changesScrollKey={model.options.changesScrollKey}
           focusAreas={model.focusAreas}
           departments={model.departmentList}
           assignments={model.assignments}
@@ -6082,6 +6282,8 @@ const ScheduleGrid = memo(function ScheduleGrid({
           getPublishedCustomShiftTimes={model.accessors.getPublishedCustomShiftTimes}
           draftKindForKey={model.accessors.draftKindForKey}
           showPublishDiffOverlay={model.options.showPublishDiffOverlay}
+          unpublishedDateKeys={model.options.unpublishedDateKeys}
+          publishStateRuns={model.options.publishStateRuns}
           publishedLabelForKey={model.accessors.publishedLabelForKey}
           publishedAssignmentIdsForKey={model.accessors.publishedAssignmentIdsForKey}
           publishedAbsenceTypeIdForKey={model.accessors.publishedAbsenceTypeIdForKey}
@@ -6095,9 +6297,9 @@ const ScheduleGrid = memo(function ScheduleGrid({
           publishedMetadataForKey={model.accessors.publishedMetadataForKey}
           requestResultForShift={model.accessors.requestResultForShift}
           departedShiftsFor={model.accessors.departedShiftsFor}
+          firstPublishedForKey={model.accessors.firstPublishedForKey}
           cellEditors={model.cellEditors}
           avatarColorByUserId={model.avatarColorByUserId}
-          showAudit={model.options.showAudit}
           createdByNameForKey={model.accessors.createdByNameForKey}
           onCellHover={handleCellHover}
           onCellContextMenu={handleLegacyContextMenu}

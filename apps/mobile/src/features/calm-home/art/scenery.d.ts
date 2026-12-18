@@ -11,17 +11,26 @@ export type DrawnPicture = {
   name: string;
   /** How many pictures this kind of day deals at this season and hour. */
   of: number;
+  /** A warm place (the desert, a beach, palms), where no snow falls. */
+  warm?: boolean;
+  /** Outdoors, where the highest thing going on in the sky begins: the sun, the moon, what flies. */
+  focus?: number;
 };
 
 export type DealtPlace = { t?: string; j?: string; win?: number; a?: string; room?: string };
 
-/** The `deal`-th picture of a kind of day; `bare` leaves out what is going on, keeping the place. */
+/**
+ * The `deal`-th picture of a kind of day; `bare` leaves out what is going on,
+ * keeping the place. `moonAge` (days since new, from `moonAge`) sets the
+ * night's moon; full when left out.
+ */
 export function picture(
   kind: PictureKind,
   season: PictureSeason,
   time: PictureTime,
   deal: number,
   bare?: boolean,
+  moonAge?: number,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */

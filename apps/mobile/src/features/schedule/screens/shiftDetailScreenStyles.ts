@@ -126,6 +126,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: "100%",
       gap: mobileSpace.md,
     },
+    detailWhereWhen: {
+      gap: mobileSpace.sm,
+    },
     // Parts a two-shift day's header from its shifts, as the Published line's rule does.
     detailHeaderRule: {
       borderTopWidth: 1,
@@ -187,10 +190,11 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textMuted,
       textDecorationLine: "line-through",
     },
+    // The time row's own gap, so every row's text starts in one column.
     detailInfoRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: mobileSpace.md,
+      gap: mobileSpace.sm,
     },
     // A tinted, fill-only tile with a hue per row, so the card scans by colour
     // the way the profile rows do. Its bordered predecessor was dropped when
@@ -208,9 +212,9 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.label,
       color: mobileColors.textMuted,
     },
-    // Home's shift card: the focus area in the row title's size, quieter.
+    // Home's shift card: the focus area at body size, quieter than the time.
     detailInfoValue: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileColors.textSecondary,
     },
     detailNoteGroups: {
@@ -274,13 +278,18 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       borderCurve: "continuous",
       borderWidth: 1,
       borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
+      // A calendar leaf, as on Home: the card's own fill, the weekday in brand blue.
+      backgroundColor: mobileColors.surface,
       alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: mobileSpace.sm,
       paddingVertical: mobileSpace.xs,
     },
     detailDateWeekday: {
+      ...mobileText.micro,
+      color: isDark ? mobileColors.brandLight : mobileColors.brand,
+    },
+    detailDateYear: {
       ...mobileText.micro,
       color: mobileColors.textSecondary,
     },
@@ -293,10 +302,10 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       color: mobileColors.textSubtle,
       paddingTop: mobileSpace.xs,
     },
+    // A tinted fill with no outline, as Home draws the same tag.
     detailJobChip: {
       alignSelf: "flex-start",
       borderRadius: mobileRadius.md,
-      borderWidth: 1,
       paddingHorizontal: mobileSpace.md,
       paddingVertical: mobileSpace.xs,
     },
@@ -318,27 +327,20 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       ...mobileText.micro,
     },
     detailJobChipText: {
-      ...mobileText.badge,
-      textTransform: "uppercase",
-    },
-    detailJobChipMentoredText: {
-      textTransform: "none",
+      ...mobileTextWeighted("meta", "semibold"),
     },
     // The nested variant inherits the value text's metrics; this inline one is
     // a sibling of the label, so it has to state them or it falls back to the
     // system default size and sits off the label's baseline.
     detailJobChipMentoredInlineText: {
-      ...mobileTextWeighted("badge", "medium"),
-      textTransform: "none",
+      ...mobileTextWeighted("meta", "medium"),
     },
     detailJobChipValueText: {
-      ...mobileTextWeighted("badge", "semibold"),
+      ...mobileTextWeighted("meta", "semibold"),
     },
     mentoredPill: {
       alignSelf: "flex-start",
       borderRadius: mobileRadius.md,
-      borderWidth: 1,
-      borderColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.surfaceSecondary,
       minHeight: 28,
       justifyContent: "center",

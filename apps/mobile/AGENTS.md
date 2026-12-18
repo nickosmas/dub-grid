@@ -85,12 +85,42 @@ surface, front or backend, by design — these are admin/config-heavy
 workflows that reasonably stay desktop-only. Don't treat their absence as
 a gap to fill; confirm with the user before adding any of them to mobile.
 
+## App links and saved passwords (spans mobile + web)
+
+The app claims `www.dubgrid.com`, the only DubGrid host that serves without a
+redirect (the apex 307s at Vercel): `ios.associatedDomains` (`applinks:` and
+`webcredentials:`) and an Android `autoVerify` intent filter in `app.json`,
+answered by the web's `/.well-known/apple-app-site-association` and
+`/.well-known/assetlinks.json` (`apps/web/src/lib/app-links.ts`). Only two
+links open the app: `/accept-invite` and `/auth/verify?type=recovery`. The
+`webcredentials` and `get_login_creds` entries let iOS and Android offer
+passwords saved in Safari or Chrome.
+
+- `app/+native-intent.tsx` maps an incoming link with `parseIncomingLink`
+  (`src/features/links/lib/incoming-link.ts`). An invite goes to `/invite`, which
+  saves the invite's organization through `saveLastOrg` (so sign-in opens on it)
+  and the invitee's first name, which the tour reads through
+  `useInvitedFirstName()` (`src/features/onboarding/lib/invited-first-name.ts`:
+  at once when the link opened this launch, else from SecureStore, null while
+  it loads; forgotten once a session exists), then opens the invite page in the in-app browser, since only the web
+  creates the account. Never hand that URL to `Linking.openURL`: the OS gives it
+  straight back to the app.
+- A DubGrid page the app doesn't have opens in the in-app browser; any other
+  URL passes through to Expo Router untouched.
+- `dubgridmobile://accept-invite?...` and `dubgridmobile://auth/verify?...` reach
+  the same routes, which is how a simulator tests them before the web is live.
+- Changing `associatedDomains` or `intentFilters` needs a native rebuild
+  (`expo prebuild`); a Metro reload does not apply them.
+
 ## Password Reset (spans mobile + email templates)
 
 Mobile resets in-app rather than opening the web page. The flow is
 `resetPasswordForEmail` → a 6-digit code from the email → `verifyOtp({ type:
-"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No deep link and
-no `additional_redirect_urls` entry is involved.
+"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No
+`additional_redirect_urls` entry is involved. When the email's link opens the
+app (see App links below), the screen gets the link's `tokenHash` and runs
+`verifyOtp({ token_hash, type: "recovery" })` in place of the code step, on the
+same ephemeral client.
 
 - **Use `createEphemeralSupabaseClient()` for every call in this flow.**
   `verifyOtp` returns a real session; on the persistent client it lands in
@@ -242,10 +272,13 @@ screen's view, such as `SegmentedControl` with counts, stay shared.
 - Prefer the cross-platform `autoComplete` hint on editable fields. Do not pair
   it with `textContentType`: React Native gives the iOS-only prop precedence,
   which makes the autofill contract differ by platform.
-- When a conditional auth field should receive focus as it mounts, use its
-  native `autoFocus` prop. Do not call `focus()` in the same tick as changing
-  the auth stage; iOS can preserve the prior text metrics and draw the
-  placeholder at the wrong size until the user types.
+- When a conditional auth field should receive focus as it mounts, key its
+  stage so it mounts fresh and call `focus()` one `requestAnimationFrame`
+  after mount, never in the same tick as changing the stage: iOS can preserve
+  the prior text metrics and draw the placeholder at the wrong size until the
+  user types. Not `autoFocus` on a field with a keyboard Done bar: the bar
+  (`InputAccessoryView`) finds its field once, when it mounts, and never shows
+  for a field already focused by then, nor for a field in a reused view.
 - `<Screen>`'s keyboard insetting costs a visible jump on an iOS
   `headerLargeTitle` screen: RN writes `contentInset`/`contentOffset` when the
   keyboard opens, UIKit re-evaluates the large title, and it collapses under

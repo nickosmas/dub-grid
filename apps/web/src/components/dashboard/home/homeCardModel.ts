@@ -1,4 +1,5 @@
 import { addDaysToIsoDate, formatScheduleSpan } from "@dubgrid/schedule-core";
+import { describeScheduledOfRequired, describeShort, type CoverageCounts } from "../team/teamModel";
 import type { RequestCellMark } from "@/lib/request-marks";
 import type { HomeWaitingMark, HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
@@ -69,36 +70,54 @@ export function toHomeWaitingMark(
 
 /** The manager card's second figure: the team's coverage beside Your hours (61d). */
 export interface HomeTeamFigure {
-  /** "94", or null when coverage isn't set up. */
+  /** "98", or null when there is nothing to measure yet. */
   value: string | null;
-  /** "3 open gaps", "No open gaps", or "Not set up". */
+  /** "338 of 344 staff scheduled", "Not published yet", or "Not set up". */
   caption: string;
+  /** "6 short", the Short card's total, or "Every shift staffed"; null with nothing measured. */
+  short: string | null;
   /** Where to set coverage up, for someone who can. */
   setupHref: string | null;
   label: string;
 }
 
+/**
+ * The period's coverage as counts, from the same day-by-day tally the
+ * Coverage by area card shows, so the two never disagree (2026-12-14).
+ * `counts` is null while the period isn't published. Short is what the
+ * Short card it opens still lists, never days already past.
+ */
 export function describeHomeTeamFigure(input: {
-  coveragePct: number | null;
+  counts: CoverageCounts | null;
+  shortAhead: number;
   hasRequirements: boolean;
-  openGapCount: number;
   canManageCoverage: boolean;
 }): HomeTeamFigure {
-  if (!input.hasRequirements || input.coveragePct == null) {
+  if (!input.hasRequirements) {
     return {
       value: null,
       caption: "Not set up",
+      short: null,
       setupHref: input.canManageCoverage ? "/settings?section=schedule-coverage" : null,
       label: "Team coverage is not set up",
     };
   }
-  const value = String(Math.round(input.coveragePct));
-  const gaps = input.openGapCount;
+  if (!input.counts || input.counts.pct == null) {
+    return {
+      value: null,
+      caption: "Not published yet",
+      short: null,
+      setupHref: null,
+      label: "Team coverage shows once the period is published",
+    };
+  }
+  const value = String(input.counts.pct);
   return {
     value,
-    caption: gaps === 0 ? "No open gaps" : `${gaps} open ${gaps === 1 ? "gap" : "gaps"}`,
+    caption: describeScheduledOfRequired(input.counts),
+    short: describeShort(input.shortAhead),
     setupHref: null,
-    label: `Team coverage ${value} percent`,
+    label: `Team coverage ${value} percent, ${describeScheduledOfRequired(input.counts)}, ${describeShort(input.shortAhead)}`,
   };
 }
 

@@ -6,7 +6,7 @@ import type { OrganizationBootstrap } from "@/features/organization/client";
 import { buildPerms } from "@/features/permissions";
 import { queryKeys } from "@/lib/query-keys";
 
-import { fetchShifts } from "@/features/schedule/client";
+import { fetchDayStaffingNeeds, fetchShifts } from "@/features/schedule/client";
 
 import { dashboardWindows, loadDashboardPeriod, primeDashboardQueries } from "./dashboardQueries";
 
@@ -17,6 +17,7 @@ vi.mock("@/features/schedule/client", () => ({
   fetchRecentPublishHistory: vi.fn(async () => []),
   fetchShiftRequests: vi.fn(async () => []),
   fetchScheduleNotes: vi.fn(async () => []),
+  fetchDayStaffingNeeds: vi.fn(async () => []),
 }));
 vi.mock("@/features/organization/client", () => ({
   fetchOrganizationInvitations: vi.fn(async () => []),
@@ -127,7 +128,7 @@ describe("primeDashboardQueries", () => {
     vi.clearAllMocks();
   });
 
-  it("starts an admin's default week under editor keys, with history and invitations", () => {
+  it("starts an admin's default week under editor keys, with history, and never invitations", () => {
     primeDashboardQueries(queryClient, {
       bootstrap: bootstrap(),
       access: access("admin"),
@@ -152,7 +153,7 @@ describe("primeDashboardQueries", () => {
       "2026-10-11",
       "2026-10-17",
     ]);
-    expect(keys).toContainEqual([...queryKeys.org.invitations(ORG_ID)]);
+    expect(keys).not.toContainEqual([...queryKeys.org.invitations(ORG_ID)]);
     expect(keys).toContainEqual([
       ...queryKeys.shifts.all(ORG_ID),
       "scheduleNotes",
@@ -229,10 +230,11 @@ describe("primeDashboardQueries", () => {
 
 describe("loadDashboardPeriod", () => {
   let queryClient: QueryClient;
-  const input = (canReadPublishHistory: boolean) => ({
+  const input = (canReadPublishHistory: boolean, readsStaffingNeeds = false) => ({
     orgId: ORG_ID,
     isScheduler: false,
     canReadPublishHistory,
+    readsStaffingNeeds,
     assignmentLabelMap: new Map<number, string>(),
     absenceTypeMap: new Map<number, string>(),
     labelsKey: "|",
@@ -281,6 +283,19 @@ describe("loadDashboardPeriod", () => {
         .getAll()
         .every((query) => query.state.data !== undefined),
     ).toBe(true);
+  });
+
+  it("loads the open shifts added from Day with a manager's period, so Short switches with it", async () => {
+    await loadDashboardPeriod(queryClient, input(false, true));
+    expect(fetchDayStaffingNeeds).toHaveBeenCalledWith(ORG_ID, "2026-10-04", "2026-10-31");
+    expect(primedKeys(queryClient)).toContainEqual(
+      queryKeys.shifts.needs(ORG_ID, "2026-10-04", "2026-10-31", false),
+    );
+
+    queryClient.clear();
+    vi.mocked(fetchDayStaffingNeeds).mockClear();
+    await loadDashboardPeriod(queryClient, input(false));
+    expect(fetchDayStaffingNeeds).not.toHaveBeenCalled();
   });
 
   it("reuses a period already loaded and settles when a request fails", async () => {

@@ -42,6 +42,18 @@ export const PUBLIC_IDENTITY_OPERATIONS = {
     limits: ["source", "target"],
     reason: "A live invitation is required before account state can be returned.",
   },
+  domainReminder: {
+    source: "apps/web/src/app/api/domain-reminder/route.ts",
+    disclosure: "generic",
+    limits: ["source", "target", "surge"],
+    reason: "Every address gets the same answer; only the inbox learns its organizations.",
+  },
+  mobileDomainReminder: {
+    source: "apps/web/src/features/mobile/server/routes/auth-domain-reminder.ts",
+    disclosure: "generic",
+    limits: ["source", "target", "surge"],
+    reason: "The native domain reminder shares the web route's handler and its answer.",
+  },
   organizationDiscovery: {
     source: "apps/web/src/app/api/validate-domain/route.ts",
     disclosure: "intentional-discovery",

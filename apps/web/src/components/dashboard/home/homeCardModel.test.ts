@@ -81,57 +81,62 @@ describe("toHomeWaitingMark", () => {
 });
 
 describe("describeHomeTeamFigure", () => {
-  it("shows the coverage percent and open gaps", () => {
+  it("shows coverage with the counts behind it", () => {
     expect(
       describeHomeTeamFigure({
-        coveragePct: 93.6,
+        counts: { scheduled: 338, required: 344, short: 8, pct: 98 },
+        shortAhead: 6,
         hasRequirements: true,
-        openGapCount: 3,
         canManageCoverage: false,
       }),
     ).toEqual({
-      value: "94",
-      caption: "3 open gaps",
+      value: "98",
+      caption: "338 of 344 staff scheduled",
+      short: "6 short",
       setupHref: null,
-      label: "Team coverage 94 percent",
+      label: "Team coverage 98 percent, 338 of 344 staff scheduled, 6 short",
     });
     expect(
       describeHomeTeamFigure({
-        coveragePct: 100,
+        counts: { scheduled: 20, required: 20, short: 0, pct: 100 },
+        shortAhead: 0,
         hasRequirements: true,
-        openGapCount: 1,
         canManageCoverage: false,
-      }).caption,
-    ).toBe("1 open gap");
+      }).short,
+    ).toBe("Every shift staffed");
+  });
+
+  it("waits for a publish before measuring", () => {
     expect(
       describeHomeTeamFigure({
-        coveragePct: 100,
+        counts: null,
+        shortAhead: 0,
         hasRequirements: true,
-        openGapCount: 0,
-        canManageCoverage: false,
-      }).caption,
-    ).toBe("No open gaps");
+        canManageCoverage: true,
+      }),
+    ).toMatchObject({ value: null, caption: "Not published yet", short: null, setupHref: null });
   });
 
   it("says coverage isn't set up, with a link for someone who can set it up", () => {
     expect(
       describeHomeTeamFigure({
-        coveragePct: null,
+        counts: null,
+        shortAhead: 0,
         hasRequirements: false,
-        openGapCount: 0,
         canManageCoverage: true,
       }),
     ).toEqual({
       value: null,
       caption: "Not set up",
+      short: null,
       setupHref: "/settings?section=schedule-coverage",
       label: "Team coverage is not set up",
     });
     expect(
       describeHomeTeamFigure({
-        coveragePct: null,
+        counts: null,
+        shortAhead: 0,
         hasRequirements: false,
-        openGapCount: 0,
         canManageCoverage: false,
       }).setupHref,
     ).toBeNull();

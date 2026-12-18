@@ -19,6 +19,8 @@ const delegatedMobileAuthorization =
   /\b(?:requireMobileAuth|requireMobileSensitiveActionAuth|requireMobileStepUpSession|requireManagementAccessActor|requireManagementRosterActor)\s*\(/;
 
 const INDEPENDENT_ROUTE_IMPLEMENTATIONS: Record<string, string> = {
+  "auth-domain-reminder":
+    "Public domain reminder gives every address the same answer under layered distributed rate limits.",
   "auth-login": "Public credential exchange with organization membership reconciliation.",
   "auth-organization": "Public organization discovery returns no authenticated tenant data.",
   "auth-recovery-request":

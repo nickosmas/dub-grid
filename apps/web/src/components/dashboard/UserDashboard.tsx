@@ -1104,6 +1104,34 @@ export default function UserDashboard(props: DashboardContentProps) {
       renderAskActions={renderAskActions}
     />
   );
+  // A manager's own requests stay on the Home; open shifts are their team's
+  // Short card, not a list to claim from (2026-12-14).
+  const managerLists = team ? (
+    <HomeStaffLists
+      stacked={stackLayout}
+      lists={{ ...staffListsModel, open: [] }}
+      renderOpenAction={() => null}
+      renderAskActions={renderAskActions}
+    />
+  ) : null;
+  const teamHeading = (
+    <h2
+      data-testid="user-dashboard-team-heading"
+      className="dg-tabular-nums"
+      style={{
+        color: "var(--dg-color-text-primary)",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "8px 0 -4px",
+      }}
+    >
+      Your team
+      <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
+        {` · ${teamPeriodName}`}
+        {teamPeriodName === teamPeriodDates ? null : ` · ${teamPeriodDates}`}
+      </span>
+    </h2>
+  );
   // What waits on you opens the Home: a manager's queue, or teammates' asks.
   const needsYouFirst = team ? (
     needsYou
@@ -1265,10 +1293,18 @@ export default function UserDashboard(props: DashboardContentProps) {
     </>
   ) : (
     <>
-      {needsYouFirst}
       {changesNotice}
+      {needsYouFirst}
       {dayEmptyState ?? shiftCard}
-      {team ?? staffLists}
+      {team ? (
+        <>
+          {managerLists}
+          {teamHeading}
+          {team}
+        </>
+      ) : (
+        staffLists
+      )}
     </>
   );
 

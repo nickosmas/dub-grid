@@ -1,5 +1,6 @@
 // The calm Home's pictures, drawn as SVG markup. Authored on the "Calmer absences on the
 // phone" design canvas and kept as the canvas has it, so the two stay one drawing.
+import { FULL, moonLit, moonPath, moonShows } from "./moon";
 // ---- colour and drawing helpers
 const mix = (a, b, t) =>
   "#" +
@@ -68,6 +69,64 @@ const E = (x, y, a, b, f, o) =>
   `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(a)}" ry="${f1(b)}" fill="${f}"${o != null ? ` opacity="${o}"` : ""}/>`;
 const R = (x, y, w, h, r, f, o) =>
   `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="${f}"${o != null ? ` opacity="${o}"` : ""}/>`;
+// A shape that holds others up (a wall under its roof, the ground under a figure): it
+// must stand out from what lies behind it, or what it holds seems to float.
+// `shape-contrast.test.ts` holds every marked shape to that.
+const SUP = (inner) => `<g data-support="">${inner}</g>`;
+// The rim drawn round a support where its fill alone would sink into what's behind it.
+// A white fence vanishes in snow, and so would a snowman before it: winter's is weathered wood.
+const fence = (x) => (x.ice ? mix(x.c.trunk, x.c.white, 0.3) : x.c.white);
+const LUM = new Map();
+const lum = (h) => {
+  if (LUM.has(h)) return LUM.get(h);
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  LUM.set(h, l);
+  return l;
+};
+const ratio = (a, b) => {
+  const [lo, hi] = [lum(a), lum(b)].sort((p, q) => p - q);
+  return (hi + 0.05) / (lo + 0.05);
+};
+// How the dark theme deepens the sky (calmDark in lib/scene.ts): toward what, by stop.
+const DEEP = {
+  day: ["#1A3F9C", [0.86, 0.72, 0.5]],
+  night: ["#0A0F1E", [0.6, 0.5, 0.4]],
+  dawn: ["#2B2363", [0.82, 0.66, 0.44]],
+  evening: ["#2B2363", [0.82, 0.66, 0.44]],
+};
+// The sky low down, where buildings stand, in both themes.
+const skyBehind = (x) => {
+  const sk = x.sk || SKY[x.time],
+    [deep, by] = DEEP[x.time];
+  const low = [sk[1], sk[2], mix(sk[1], deep, by[1]), mix(sk[2], deep, by[2])];
+  // A low sun sits behind the rooftops at dawn and dusk.
+  return x.night ? low : [...low, x.sun];
+};
+// A wall's color, nudged lighter or darker only as far as it takes to stand out from
+// everything behind it (owner, 2026-12-13: no outlines on buildings).
+const STOOD = new Map();
+const standOut = (c, behind, bar = 1.4, toward = ["#FFFFFF", "#0B0F22"]) => {
+  const key = `${c}|${behind.join()}|${bar}|${toward.join()}`;
+  if (!STOOD.has(key)) STOOD.set(key, nudge(c, behind, bar, toward));
+  return STOOD.get(key);
+};
+const nudge = (c, behind, bar, toward) => {
+  const worst = (h) => Math.min(...behind.map((b) => ratio(h, b)));
+  if (worst(c) >= bar) return c;
+  let best = c;
+  for (let t = 0.025; t <= 0.9; t += 0.025) {
+    for (const to of toward) {
+      const h = mix(c, to, t);
+      if (worst(h) >= bar) return h;
+      if (worst(h) > worst(best)) best = h;
+    }
+  }
+  return best;
+};
 const at = (x, y, s, inner, cls) =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${cls ? `<g class="${cls}">${inner}</g>` : inner}</g>`;
 const flip = (inner) => `<g transform="translate(390 0) scale(-1 1)">${inner}</g>`;
@@ -142,11 +201,18 @@ const MUL = {
     [158, 166, 216],
   ],
 };
-const setting = (time, seed) => {
+// Evening light warms grass without draining its green: the land's pink cast turns a
+// green toward khaki, which reads as dry ground (owner, 2026-12-14).
+const GREEN = new Set(["leafL", "leaf", "leafD", "pine", "pineD"]);
+const DUSK_GREEN = [222, 214, 214];
+const setting = (time, seed, grass = true) => {
   const m = MUL[time],
     r = rand(seed + 11),
     c = {};
-  for (const k in C) c[k] = m ? mul(C[k], m[LAND.has(k) ? 0 : 1]) : C[k];
+  for (const k in C)
+    c[k] = m
+      ? mul(C[k], grass && time === "evening" && GREEN.has(k) ? DUSK_GREEN : m[LAND.has(k) ? 0 : 1])
+      : C[k];
   if (time === "night") {
     c.snow = mul(C.snow, [112, 132, 196]);
     c.trunk = mul(C.trunk, [100, 105, 170]);
@@ -185,7 +251,9 @@ const stars = (x) => {
   ).join("");
 };
 const moon = (x, mx, my, s = 1) =>
-  at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun));
+  moonShows(x.moonAge)
+    ? at(mx, my, s, O(0, 0, 46, x.sun, 0.07) + P(moonPath(x.moonAge, 23), x.sun))
+    : "";
 const sunAt = (x, sx, sy, r = 32) =>
   x.night
     ? stars(x) + moon(x, sx, sy, r / 30)
@@ -249,6 +317,7 @@ const T = {
     R(40, 0, 10, 14, 0, x.c.cream) +
     "</g>",
   boat: (x) =>
+    L("M2-58V-4", x.c.trunk, 2.6) +
     P("M0-52V-6H-28Z", x.c.white) +
     P("M4-42V-6H24Z", x.c.peach) +
     P("M-34-3H32L24 11H-24Z", x.c.coral),
@@ -349,16 +418,20 @@ const T = {
     P("M-40 6L46-22L2 22L-4 10Z", x.c.white) +
     P("M-4 10L46-22L-12 8L-8 26Z", x.c.slateL) +
     P("M2 22L-4 10L-8 26Z", x.c.slate),
-  snowman: (x) =>
-    O(0, -26, 27, x.c.snow) +
-    O(0, -66, 20, x.c.snow) +
-    R(-17, -96, 34, 6, 3, x.c.ink) +
-    R(-11, -114, 22, 20, 4, x.c.ink) +
-    O(-6, -69, 2.2, "#2C3A60") +
-    O(7, -69, 2.2, "#2C3A60") +
-    P("M0-65L18-61L0-59Z", x.c.coral) +
-    L("M-16-49C-6-43 8-43 17-49", x.c.berry, 7) +
-    R(6, -48, 9, 24, 4, x.c.berry),
+  snowman: (x) => {
+    // Never ringed: snow reads pale, white by day and blue-white under the moon.
+    const snow = x.night ? "#DCE4F5" : "#FFFFFF";
+    return (
+      SUP(O(0, -26, 27, snow) + O(0, -66, 20, snow)) +
+      R(-17, -96, 34, 6, 3, x.c.ink) +
+      R(-11, -114, 22, 20, 4, x.c.ink) +
+      O(-6, -69, 2.2, "#2C3A60") +
+      O(7, -69, 2.2, "#2C3A60") +
+      P("M0-65L18-61L0-59Z", x.c.coral) +
+      L("M-16-49C-6-43 8-43 17-49", x.c.berry, 7) +
+      R(6, -48, 9, 24, 4, x.c.berry)
+    );
+  },
   gift: (x, a, b) =>
     R(-22, -34, 44, 34, 4, a || x.c.teal) +
     R(-26, -42, 52, 12, 4, a || x.c.teal) +
@@ -454,7 +527,7 @@ const T = {
     ) +
     P("M-70-4C-50 0-30-2-4-4C-6 2-10 4-16 4H-58C-65 4-69 2-70-4Z", x.c.slateL) +
     O(-44, -24, 3.4, "#22305A") +
-    L("M-26-58C-28-74-40-78-46-70M-26-58C-24-76-12-80-6-72", x.c.seaL, 4),
+    L("M-26-49C-28-65-40-69-46-61M-26-49C-24-67-12-71-6-63", x.c.white, 4, 0.85),
   duckF: (x) =>
     E(0, -6, 40, 12, x.c.coral) +
     E(0, -9, 24, 5, x.c.sea) +
@@ -491,6 +564,9 @@ const T = {
     return (
       L("M22-8C40-14 40-32 34-38", k, 8) +
       P("M-18 0C-20-30-8-44 4-44C18-44 26-22 24 0Z", k) +
+      L("M-12-22V-3M0-22V-3", mix(k, "#5A3A2A", 0.22), 6.5) +
+      R(-18, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
+      R(-6, -4.5, 11, 4.5, 1.5, mix(k, "#5A3A2A", 0.22)) +
       O(-4, -54, 19, k) +
       E(-20, -52, 7, 15, x.c.trunk) +
       E(13, -52, 7, 15, x.c.trunk) +
@@ -732,31 +808,51 @@ const rain = (x, n = 30, low = 633) => {
   }
   return L(d, x.night ? "#8FA6DC" : x.c.slate, 2, 0.55);
 };
-const town = (x, base, cols) => {
-  const r = rand(x.seed + 31);
+// `behind`: what the town stands in front of, besides the sky.
+const town = (x, base, cols, behind = []) => {
+  const r = rand(x.seed + 31),
+    lit = rand(x.seed + 97);
   let s = "",
     px = -12;
   while (px < 400) {
     const w = 30 + r() * 26,
       h = 34 + r() * 56,
       c = cols[Math.floor(r() * cols.length)];
-    s += R(px, base - h, w, h + 300, 2, c);
+    // In winter a wall parts from the snow, and the snowman before it, as well as the sky.
+    const wall = standOut(c, [...skyBehind(x), ...behind, ...(x.ice ? ["#FFFFFF"] : [])]);
+    s += SUP(R(px, base - h, w, h + 300, 2, wall));
+    const top = base - h,
+      cx = px + w / 2;
+    // in winter the snow lies on the roofs as it does on the ground
     s +=
       r() < 0.6
         ? P(
-            `M${f1(px - 3)} ${f1(base - h + 1)}L${f1(px + w / 2)} ${f1(base - h - 20)}L${f1(px + w + 3)} ${f1(base - h + 1)}Z`,
+            `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}Z`,
             x.c.coral,
-          )
-        : "";
-    for (let j = 0; j < 2; j++)
-      s += R(
-        px + w * 0.24 + j * w * 0.34,
-        base - h + 14,
-        7,
-        10,
-        1.5,
-        x.night || x.time === "evening" ? x.glow : x.c.cream,
-      );
+          ) +
+          (x.ice
+            ? P(
+                `M${f1(px - 3)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 20)}L${f1(px + w + 3)} ${f1(top + 1)}L${f1(px + w - 4)} ${f1(top + 1)}L${f1(cx)} ${f1(top - 13)}L${f1(px + 4)} ${f1(top + 1)}Z`,
+                x.c.snow,
+              )
+            : "")
+        : x.ice
+          ? R(px, top - 3, w, 6, 3, x.c.snow)
+          : "";
+    // A window on every floor the house has above the ground, spread across its width;
+    // after dark some rooms are lit and some aren't.
+    const across = w >= 44 ? 3 : 2,
+      gap = (w - across * 7) / (across + 1);
+    for (let y = top + 14; y + 10 <= base - 6; y += 20)
+      for (let j = 0; j < across; j++)
+        s += R(
+          px + gap + j * (7 + gap),
+          y,
+          7,
+          10,
+          1.5,
+          x.lit ? (lit() < 0.65 ? x.glow : mix(wall, "#141A33", 0.35)) : x.c.cream,
+        );
     px += w + 2;
   }
   return s;
@@ -816,15 +912,19 @@ const YEAR = {
     crown: ["#7DB98A", "#8CC48F", "#6DAE84"],
   },
   fall: {
-    leafL: "#F2E0B4",
-    leaf: "#E6C888",
-    leafD: "#CDA468",
+    // Autumn grass stays green, only duller and warmer; the color is in the trees.
+    // Tan ground reads as a desert (owner, 2026-12-14).
+    leafL: "#D6E4B2",
+    leaf: "#B6D09A",
+    leafD: "#96B784",
     crown: ["#E29A58", "#D8754C", "#E9BF5E"],
   },
   winter: {
-    leafL: "#F3F7FD",
-    leaf: "#E2EBF7",
-    leafD: "#C3D3EB",
+    // Snow on the ground lies a shade bluer than snow itself, so a snowman,
+    // a roof's snow or a white wall reads against it as it does outdoors.
+    leafL: "#D6E1F2",
+    leaf: "#C8D5EC",
+    leafD: "#B2C3E2",
     crown: ["#DDE6F3"],
     sea: "#A9C6DC",
     seaD: "#82A6C9",
@@ -861,7 +961,8 @@ function world(season, time, seed, wet, flipped) {
   ["crownA", "crownB", "crownC"].forEach((k, i) => {
     C[k] = cr[i % cr.length];
   });
-  const x = setting(time, seed);
+  // Winter's ground is snow, which keeps the evening's lilac.
+  const x = setting(time, seed, season !== "winter");
   for (const k in keep) C[k] = keep[k];
   const p = time === "day" ? SUNS.day[season] : SUNS[time];
   const jr = rand(seed + 901),
@@ -926,6 +1027,7 @@ let heavens = function (x, id) {
 // the sun or moon on the water, straight below it
 const glint = (x, y0, y1) => {
   if (x.wet === "rain" || x.wet === "snow" || x.frozen || x.sunHidden) return "";
+  if (x.night && !moonShows(x.moonAge)) return "";
   let s = "";
   for (let i = 0, y = y0; y < y1; i++, y += 15)
     s += E(
@@ -1561,9 +1663,9 @@ const TERR = {
       shade(x, 92, 618, 44) +
       at(92, 618, 1.2, T.barn(x)) +
       P(ridge(x.r, 616, 6, 3), x.c.leaf) +
-      [0, 1, 2, 3, 4, 5, 6].map((i) => R(8 + i * 62, 628, 7, 30, 3, x.c.white)).join("") +
-      R(-10, 634, 420, 5, 2.5, x.c.white) +
-      R(-10, 646, 420, 5, 2.5, x.c.white) +
+      [0, 1, 2, 3, 4, 5, 6].map((i) => R(8 + i * 62, 628, 7, 30, 3, fence(x))).join("") +
+      R(-10, 634, 420, 5, 2.5, fence(x)) +
+      R(-10, 646, 420, 5, 2.5, fence(x)) +
       P(ridge(x.r, 662, 4, 3), x.c.leaf) +
       g,
   },
@@ -1621,7 +1723,7 @@ const TERR = {
     draw: (x, w, g, a) =>
       a +
       P(ridge(x.r, 540, 14, 3), x.c.slateL) +
-      town(x, 620, [x.c.peach, x.c.slateL, x.c.cream, x.c.rose]) +
+      town(x, 620, [x.c.peach, x.c.slateL, x.c.cream, x.c.rose], [x.c.slateL]) +
       P(ridge(x.r, 632, 5, 3), x.c.leaf) +
       row(x, T.tree(x, 1), [
         [22, 656, 1],
@@ -1654,9 +1756,10 @@ const TERR = {
     a: [200, 380, 0.8],
     draw: (x, w, g, a) =>
       a +
-      P("M-30 620L110 400L200 520L300 430L420 620Z", x.c.slateL) +
+      P("M-30 620L110 400L200 520L300 430L420 620V860H-30Z", x.c.slateL) +
       P("M110 400L146 448L120 440L104 462L80 442Z", x.c.snow) +
-      P("M-10 520C100 560 260 640 400 660V860H-10Z", x.c.leaf) +
+      // The slope everyone stands on starts in front of the mountain, never against a pale sky.
+      P("M-10 584C100 600 260 640 400 660V860H-10Z", x.c.leaf) +
       row(x, T.pine(x), [
         [24, 548, 1.2],
         [60, 562, 0.9],
@@ -1689,7 +1792,10 @@ const TERR = {
           .map((i) =>
             P(
               `M${195 + i * 15} 566L${195 + i * 66 - 20} 860H${195 + i * 66 + 20}L${195 + i * 15 + 4} 566Z`,
-              x.c[k[(i + 6) % k.length]],
+              // Under the moon the rows dim with the land around them.
+              x.night
+                ? mix(x.c[k[(i + 6) % k.length]], x.c.leafL, 0.55)
+                : x.c[k[(i + 6) % k.length]],
             ),
           )
           .join("")
@@ -1731,9 +1837,9 @@ const TERR = {
       at(330, 636, 2, T.tree(x, 0)) +
       at(44, 620, 1.2, T.tree(x, 1)) +
       Array.from({ length: 14 }, (_, i) =>
-        P(`M${i * 30 - 8} 640V604L${i * 30 + 3} 594L${i * 30 + 14} 604V640Z`, x.c.white),
+        P(`M${i * 30 - 8} 640V604L${i * 30 + 3} 594L${i * 30 + 14} 604V640Z`, fence(x)),
       ).join("") +
-      R(-10, 612, 420, 6, 3, x.c.white) +
+      R(-10, 612, 420, 6, 3, fence(x)) +
       P(ridge(x.r, 634, 4, 3), x.c.leaf) +
       (x.ice
         ? ""
@@ -1898,12 +2004,19 @@ const SUBJ = {
     on: ["grass", "sand"],
     s: "pufw",
     t: "dyen",
-    d: (x, px, py, s) =>
-      shade(x, px - 40, py, 14) +
-      shade(x, px + 50, py, 24) +
-      L(`M${px - 24} ${py - 38}Q${px + 10} ${py - 14} ${px + 42} ${py - 32}`, x.c.berry, 2) +
-      at(px - 40, py, 1.15, man(x, { arms: [[14, -33]] })) +
-      at(px + 50, py, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`),
+    // on an arched deck each stands where the deck is under them; the dog by its outer paw,
+    // where the deck is lower
+    d: (x, px, py, s) => {
+      const my = x.floor ? x.floor(px - 40) : py,
+        dy = x.floor ? x.floor(px + 60) : py;
+      return (
+        shade(x, px - 40, my, 14) +
+        shade(x, px + 50, dy, 24) +
+        L(`M${px - 24} ${my - 38}Q${px + 10} ${dy - 14} ${px + 42} ${dy - 32}`, x.c.berry, 2) +
+        at(px - 40, my, 1.15, man(x, { arms: [[14, -33]] })) +
+        at(px + 50, dy, 0.72, `<g transform="scale(-1 1)">${T.dog(x)}</g>`)
+      );
+    },
   },
   reader: {
     n: "a bench and a book",
@@ -2925,6 +3038,7 @@ let hand = function (type, season, time) {
 const weatherFor = (type, season, u, v, seed) => {
   if (u && u.rain) return "rain";
   const r = rand(seed + 101)();
+  if (u && u.dry) return r < 0.55 ? "clear" : "clouds";
   if (DECK[type].quiet) return r < 0.5 ? "clear" : "clouds";
   if (season === "winter") return r < 0.4 ? "snow" : r < 0.7 ? "clouds" : "clear";
   if (DECK[type].gentle) return r < 0.4 ? "rain" : r < 0.75 ? "mist" : "clouds";
@@ -3074,25 +3188,20 @@ const deckOf = (x, id, y, col, o) => {
       E(-40 + i * 140 + r() * 40, y + r() * 30, 150 + r() * 40, 54 + r() * 14, `url(#${id}${i})`);
   return s;
 };
+// The moon in its phase for the day; near new there is none, and its glow
+// grows with how much of it is lit.
 const moonAt = (x, mx, my) => {
-  const k = x.seed % 3,
+  if (!moonShows(x.moonAge)) return "";
+  const lit = moonLit(x.moonAge),
     sky = x.sk[1];
   return (
-    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, 0.22) +
-    (k === 0
-      ? at(mx, my, 1, P("M6-23A24 24 0 1 0 23 8A19 19 0 0 1 6-23Z", x.sun))
-      : k === 1
-        ? O(mx, my, 23, x.sun) +
-          O(mx - 8, my - 6, 4, sky, 0.14) +
-          O(mx + 7, my + 5, 5.5, sky, 0.12) +
-          O(mx + 4, my - 11, 2.6, sky, 0.12)
-        : at(
-            mx,
-            my,
-            1,
-            P("M0-23A23 23 0 0 0 0 23A34 34 0 0 1 0-23Z", x.sun) +
-              P("M0-23A23 23 0 0 0 0 23Z", x.sun),
-          ))
+    halo("m" + (x.hid || x.seed), mx, my, 66, x.sun, f1(22 * (0.4 + 0.6 * lit)) / 100) +
+    at(mx, my, 1, P(moonPath(x.moonAge, 23), x.sun)) +
+    (lit > 0.9
+      ? O(mx - 8, my - 6, 4, sky, 0.14) +
+        O(mx + 7, my + 5, 5.5, sky, 0.12) +
+        O(mx + 4, my - 11, 2.6, sky, 0.12)
+      : "")
   );
 };
 // The cloud deck across a wet sky, low then high, by the hour.
@@ -3264,10 +3373,10 @@ Object.assign(T, {
     return (
       L("M-44-6V4M44-6V4", x.c.trunk, 7) +
       R(-50, -118, 100, 104, 30, d) +
+      R(-24, -84, 48, 38, 12, mix(c, "#FFFFFF", 0.45)) +
       R(-44, -52, 88, 44, 14, c) +
       R(-62, -72, 28, 68, 14, c) +
-      R(34, -72, 28, 68, 14, c) +
-      R(-24, -84, 48, 38, 12, mix(c, "#FFFFFF", 0.45))
+      R(34, -72, 28, 68, 14, c)
     );
   },
   teapot: (x, c) =>
@@ -3389,32 +3498,42 @@ Object.assign(TERR, {
     draw: (x, w, g, a) => {
       const r = rand(x.seed + 7);
       let s = "";
-      const wall = (c, lo, hi, base, win) => {
+      const lit = rand(x.seed + 97);
+      const wall = (c, lo, hi, base, back) => {
         let p = -14;
         while (p < 400) {
           const q = 32 + r() * 30,
-            h = lo + r() * (hi - lo);
-          s += R(p, base - h, q, h + 80, 3, c);
-          if (win)
-            for (let i = 0; i < Math.floor(h / 18) - 1; i++)
-              for (let j = 0; j < Math.floor(q / 13) - 1; j++) {
-                if (r() < 0.6)
-                  s += R(
-                    p + 8 + j * 12,
-                    base - h + 10 + i * 17,
-                    6,
-                    8,
-                    1,
-                    x.night || x.time === "evening" ? (r() < 0.55 ? x.glow : x.c.slate) : x.c.snow,
-                    0.9,
-                  );
-              }
+            h = lo + r() * (hi - lo),
+            fill = standOut(
+              c,
+              back ? skyBehind(x) : [...skyBehind(x), standOut(x.c.slateL, skyBehind(x))],
+            );
+          s += SUP(R(p, base - h, q, h + 80, 3, fill));
+          // Windows on every floor and across the width, as towers have; after dark
+          // some offices are lit and the rest are dark.
+          const across = Math.max(2, Math.floor((q - 6) / 12)),
+            gap = (q - across * 6) / (across + 1);
+          for (let y = base - h + 10; y + 8 <= base - 4; y += 17)
+            for (let j = 0; j < across; j++)
+              s += R(
+                p + gap + j * (6 + gap),
+                y,
+                6,
+                8,
+                1,
+                x.lit
+                  ? lit() < (back ? 0.4 : 0.55)
+                    ? x.glow
+                    : mix(fill, "#141A33", 0.35)
+                  : mix(fill, x.c.snow, 0.6),
+                0.9,
+              );
           p += q + 3;
         }
       };
       // Low enough that birds and balloons fly over the towers, never behind them.
-      wall(x.c.slateL, 70, 138, 590, false);
-      wall(x.c.slate, 40, 120, 594, true);
+      wall(x.c.slateL, 70, 138, 590, true);
+      wall(x.c.slate, 40, 120, 594, false);
       return (
         a +
         s +
@@ -3515,7 +3634,7 @@ Object.assign(TERR, {
     n: "a footbridge",
     h: ["bridge"],
     s: "pufw",
-    g: [195, 616, 0.95],
+    g: [195, 622, 0.95],
     a: [200, 390, 0.9],
     draw: (x, w, g, a) =>
       a +
@@ -3531,13 +3650,13 @@ Object.assign(TERR, {
         "M176 598C196 606 170 620 162 640C150 680 100 760 90 860H310C296 760 240 690 228 640C222 616 226 604 206 598Z",
         x.water,
       ) +
-      L("M92 648Q195 586 298 648", x.c.brown, 13) +
+      L("M92 640Q195 612 298 640", x.c.brown, 11) +
       g +
-      L("M96 626Q195 560 294 626", x.c.trunk, 4.4) +
+      L("M96 610Q195 582 294 610", x.c.trunk, 4.4) +
       [104, 128, 158, 195, 232, 262, 286]
         .map((q) => {
           const t = (q - 92) / 206,
-            y = 648 - 124 * t * (1 - t);
+            y = 640 - 56 * t * (1 - t);
           return L(`M${q} ${f1(y)}V${f1(y - 30)}`, x.c.trunk, 4);
         })
         .join("") +
@@ -3556,10 +3675,12 @@ Object.assign(TERR, {
     a: [220, 390, 0.9],
     draw: (x, w, g, a) => {
       const w2 = x.night || x.time === "evening" ? x.glow : x.c.seaL;
+      // The hill behind the town parts from the sky, and the town from the hill.
+      const hill = standOut(x.c.slateL, skyBehind(x), 1.35);
       return (
         a +
-        P(ridge(x.r, 556, 14, 3), x.c.slateL) +
-        town(x, 606, [x.c.slateL, x.c.lilac, x.c.gray]) +
+        P(ridge(x.r, 556, 14, 3), hill) +
+        town(x, 606, [x.c.slateL, x.c.lilac, x.c.gray], [hill]) +
         at(292, 588, 0.9, T.smoke(x), "bob") +
         R(278, 588, 26, 70, 2, x.c.brown) +
         R(274, 584, 34, 9, 2, x.c.trunk) +
@@ -3740,7 +3861,11 @@ Object.assign(TERR, {
         P(ridge(x.r, 610, 12, 3), x.c.leafL) +
         P(ridge(x.r, 654, 8, 3), x.c.leaf) +
         P("M344 870C358 760 356 640 352 560C350 480 354 420 364 360H420V870Z", x.c.trunk) +
-        P("M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z", x.c.trunk) +
+        // The branch the owl sits on parts from the sky by its fill alone.
+        P(
+          "M366 556C326 520 250 530 140 508C240 512 320 504 364 520Z",
+          standOut(x.c.trunk, skyBehind(x)),
+        ) +
         L("M260 520C240 502 226 494 206 486M182 513C166 526 150 532 130 534", x.c.trunk, 4.4) +
         (x.ice
           ? L(
@@ -4028,7 +4153,13 @@ Object.assign(SUBJ, {
     on: ["lawn", "porch"],
     s: "p",
     t: "dyen",
-    d: (x, px, py, s) => at(px - 20, py, s * 1.5, T.tulips(x)) + at(px + 64, py, s, T.can(x)),
+    // on the porch they grow in a planter box, not out of the boards
+    d: (x, px, py, s) =>
+      (x.deck
+        ? at(px - 20, py - 14 * s, s * 1.5, T.tulips(x)) +
+          R(px - 20 - 54 * s, py - 24 * s, 108 * s, 24 * s, 3, x.c.brown) +
+          R(px - 20 - 58 * s, py - 28 * s, 116 * s, 7 * s, 2, mix(x.c.brown, "#3A2A2A", 0.2))
+        : at(px - 20, py, s * 1.5, T.tulips(x))) + at(px + 64, py, s, T.can(x)),
   },
   crab: {
     n: "a crab",
@@ -4235,8 +4366,9 @@ size("fox", 0.75);
 for (const [j, l] of Object.entries({
   sheep: ["farm", "hills", "meadow"],
   lambs: ["farm", "hills", "meadow"],
-  pinelights: ["village", "cabin", "hills", "woods", "city"],
-  lights: ["village", "garden", "hills", "meadow", "cabin"],
+  // lights hang where someone lives to switch them on
+  pinelights: ["village", "cabin", "city"],
+  lights: ["village", "garden", "meadow", "cabin"],
   bunting: ["village", "garden", "hills", "meadow", "city"],
   sunflowers: ["farm", "meadow", "garden", "orchard"],
   doe: ["meadow", "hills", "woods", "river"],
@@ -4248,7 +4380,21 @@ for (const [j, l] of Object.entries({
   swing: ["meadow", "hills"],
   sapling: ["meadow", "hills", "garden", "river"],
   leaves: ["garden", "orchard", "city"],
-  cart: ["city", "village", "garden", "meadow", "beach"],
+  cart: ["city", "village", "beach"],
+  // a kite needs open ground, clear of trees
+  kite: [
+    "beach",
+    "cabin",
+    "city",
+    "dunes",
+    "farm",
+    "garden",
+    "hills",
+    "meadow",
+    "palms",
+    "river",
+    "village",
+  ],
   hikers: ["hills", "woods", "river", "desert", "meadow"],
   fireflies: [
     "meadow",
@@ -4729,7 +4875,7 @@ hand = function (type, season, time) {
   return out;
 };
 let M = 0;
-picture = function (type, season, time, v, bare) {
+picture = function (type, season, time, v, bare, age = FULL) {
   const list = hand(type, season, time),
     i = v % list.length,
     o = list[i],
@@ -4742,7 +4888,7 @@ picture = function (type, season, time, v, bare) {
     id = "p" + ++M;
   if (o.win != null) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false),
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age }),
       bloom =
         type === "bereave" && (season === "fall" || season === "summer") ? "vase" : BLOOM[season];
     return {
@@ -4754,7 +4900,7 @@ picture = function (type, season, time, v, bare) {
   }
   if (o.room) {
     const wet = weatherFor(type, season, null, v, seed),
-      x = world(season, time, seed, wet, false);
+      x = Object.assign(world(season, time, seed, wet, false), { moonAge: age });
     x.sk = SKY[time];
     const q = inside(x, type),
       rm = ROOMS[o.room];
@@ -4775,13 +4921,27 @@ picture = function (type, season, time, v, bare) {
     flipped = seed % 2 === 1 && o.t !== "fields",
     wet = weatherAt(o.t, weatherFor(type, season, u, v, seed)),
     x = world(season, time, seed, wet, flipped);
+  x.moonAge = age;
   atSea(x, q);
   x.hid = id;
+  x.deck = q.h.includes("porch");
+  x.floor = q.floor;
   const put = u.k === "-" ? null : q[u.k];
   if (!bare) clearSky(x, [u.sky && put && u.sky(...put), q.sky && q.sky(x)], flipped);
   x.sunHidden = !!q.hides && x.sunPos[1] > q.hides(x.sx);
+  // The highest thing going on in the sky, which the page keeps clear of its words.
+  const disc = x.night ? 23 : x.sunPos[2];
+  const focus = Math.min(
+    x.sunHidden ? Infinity : x.sunPos[1] - disc - 12,
+    ...(x.keep || []).map((b) => b[1]),
+  );
   let s = heavens(x, id);
-  const dr = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
+  const dr0 = put && !bare ? u.d(x, ...put) : (put && u.d(x, ...put), "");
+  // Where the subject stands: the ground there holds it up (see SUP).
+  const dr =
+    dr0 && u.k === "g"
+      ? `<rect data-stands="" x="${put[0]}" y="${put[1]}" width="0" height="0"/>${dr0}`
+      : dr0;
   // Fireflies and balloons are near, in front of the land rather than behind it.
   const over = o.j === "fireflies" || o.j === "balloons";
   let land = q.draw(
@@ -4803,15 +4963,92 @@ picture = function (type, season, time, v, bare) {
   )
     s += leavesFalling(x);
   const nm = [q.n, u.n].filter(Boolean).join(", with ");
-  return { svg: s, top: x.sk, name: nm[0].toUpperCase() + nm.slice(1), of: list.length };
+  return {
+    svg: s,
+    top: x.sk,
+    name: nm[0].toUpperCase() + nm.slice(1),
+    of: list.length,
+    warm: WARM.has(o.t),
+    focus: Number.isFinite(focus) ? Math.round(focus) : undefined,
+  };
 };
 TERR.falls.h = ["falls"];
 SUBJ.heron.on = ["fresh", "falls"];
 // a heron wades at the edge; the mountain lake is deep from its near shore
 SUBJ.heron.in = ["pond", "falls"];
+// Where feet rest on the footbridge's gently arched deck, at a point across it.
+TERR.bridge.floor = (X) => {
+  const t = (X - 92) / 206;
+  return 636 - 56 * t * (1 - t);
+};
+// Each thing is out at the hours it would be: people and their outings by day and into the
+// evening, grazing flocks home by night, and the creatures that come out at night.
+for (const [j, t] of Object.entries({
+  skater: "ye",
+  sled: "ye",
+  skier: "ye",
+  kite: "ye",
+  picnic: "ye",
+  reader: "ye",
+  cart: "ye",
+  parasol: "ye",
+  castle: "ye",
+  leaves: "ye",
+  lemonade: "ye",
+  dragonfly: "ye",
+  butterflies: "y",
+  sheep: "dye",
+  dogwalk: "dye",
+  bike: "dye",
+  surf: "dye",
+  whale: "dye",
+  heron: "dye",
+  gifts: "dye",
+  hare: "den",
+}))
+  SUBJ[j].t = t;
+// nobody naps outdoors in the snow
+SUBJ.catnap.s = "puf";
+// Outings and small flying things are out only in fair weather.
+for (const j of [
+  "reader",
+  "dogwalk",
+  "dock",
+  "picnic",
+  "kite",
+  "cart",
+  "parasol",
+  "castle",
+  "lemonade",
+  "hikers",
+  "angler",
+  "balloons",
+  "bunting",
+  "fireflies",
+  "butterflies",
+  "dragonfly",
+  "catnap",
+  "catsits",
+])
+  SUBJ[j].dry = 1;
 SUBJ.sail.on = ["sea", "lake"];
 SUBJ.skater.on = ["pond", "lake"];
 SUBJ.ducks.on = ["fresh", "falls"];
+// Geese fly between lakes and fields, never over the desert.
+SUBJ.geese.on = [
+  "grass",
+  "woods",
+  "town",
+  "fresh",
+  "falls",
+  "sea",
+  "sand",
+  "rows",
+  "sky",
+  "slope",
+  "bridge",
+  "roof",
+];
 // ---- the weather suits the place
 const WARM = new Set(["desert", "dunes", "beach", "palms", "shells"]);
 const weatherAt = (t, wet) => {

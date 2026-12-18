@@ -21,7 +21,9 @@ describe("OrganizationBootstrapRecovery", () => {
       render(<OrganizationBootstrapRecovery automaticallyRetry={false} onRetry={onRetry} />);
 
       expect(screen.getByRole("heading", { name: "Getting things ready" })).toBeInTheDocument();
-      expect(screen.getByText("This usually takes a few seconds.")).toBeInTheDocument();
+      expect(
+        screen.getByText("This usually takes a few seconds. If it doesn\u2019t, try again."),
+      ).toBeInTheDocument();
 
       expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();

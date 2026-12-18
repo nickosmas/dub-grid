@@ -6,7 +6,7 @@ import {
   HERO_INVERSE_CHIP_FILL,
 } from "../../features/schedule/lib/heroCardTheme";
 import { createNumericBadgeToneStyles } from "../components/NumericBadge";
-import { darkMobileColors, mobileColors, mobileElevation } from "./tokens";
+import { darkMobileColors, mobileColors, mobileElevation, mobileHomeGlass } from "./tokens";
 import { createHeroSurfaceStyles } from "../../features/schedule/screens/scheduleScreenStyles";
 
 /** WCAG 2.1 relative luminance. */
@@ -294,6 +294,27 @@ describe("brand-tinted ground contrast", () => {
   }
 });
 
+describe("Working with on the shift card", () => {
+  // Off-white in light by the owner's choice (2026-12-16), under the fill
+  // floor, so there the edge is the border's job, on the card and on the box.
+  // Dark keeps a fill that clears the floor on its own.
+  for (const [theme, colors, isDark] of [
+    ["light", mobileColors, false],
+    ["dark", darkMobileColors, true],
+  ] as const) {
+    it(`draws the ${theme} box's edge`, () => {
+      const box = createHeroSurfaceStyles(colors, isDark).collaborators;
+      if (isDark) {
+        expect(contrastRatio(box.backgroundColor, colors.surface)).toBeGreaterThanOrEqual(1.2);
+        return;
+      }
+      expect(contrastRatio(box.borderColor, colors.surface)).toBeGreaterThanOrEqual(1.2);
+      expect(contrastRatio(box.borderColor, box.backgroundColor)).toBeGreaterThanOrEqual(1.1);
+      expect(contrastRatio(box.backgroundColor, colors.surface)).toBeGreaterThan(1);
+    });
+  }
+});
+
 describe("shift progress track", () => {
   // Dark mode drew the track in surfaceSecondary, the card's own #1C1C1E, so
   // only the green fill showed (owner, 2026-12-05).
@@ -366,4 +387,53 @@ describe("colors stay visible where they sit", () => {
       }
     });
   }
+});
+
+describe("the Hours squares", () => {
+  const SHADES = ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const;
+  for (const [theme, colors, fillFloor] of [
+    ["light", mobileColors, 1.1],
+    ["dark", darkMobileColors, 1.2],
+  ] as const) {
+    it(`shows the lightest ${theme} shade on the card`, () => {
+      expect(contrastRatio(colors.hoursShade1, colors.surface)).toBeGreaterThanOrEqual(fillFloor);
+    });
+
+    it(`tells each ${theme} shade from the next`, () => {
+      for (let index = 1; index < SHADES.length; index += 1) {
+        expect(
+          contrastRatio(colors[SHADES[index]], colors[SHADES[index - 1]]),
+          SHADES[index],
+        ).toBeGreaterThanOrEqual(1.25);
+      }
+    });
+
+    // A dashed outline is all a day off has, so it clears the 3:1 an outline
+    // needs to be seen, not the fill floor (owner, 2026-12-17).
+    it(`outlines a ${theme} day off at 3:1 on the card`, () => {
+      expect(contrastRatio(colors.hoursOffEdge, colors.surface)).toBeGreaterThanOrEqual(3);
+    });
+
+    it(`reads each ${theme} square's hours`, () => {
+      for (const shade of SHADES) {
+        const ink = shade === "hoursShade4" ? colors.hoursShadeStrongText : colors.hoursShadeText;
+        expect(contrastRatio(ink, colors[shade]), shade).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});
+
+describe("Home's switch thumb in the dark theme", () => {
+  const { thumb, thumbLabel, gradient } = mobileHomeGlass.dark;
+
+  it("is solid, so no picture shows through the chosen label", () => {
+    expect(thumb).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  it("holds its label to AA and stands out from Home's dark top", () => {
+    expect(contrastRatio(thumbLabel, thumb)).toBeGreaterThanOrEqual(4.5);
+    for (const ground of gradient.slice(0, 3)) {
+      expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.2);
+    }
+  });
 });

@@ -64,7 +64,7 @@ test.describe("role variance: limited admin route entry contract", () => {
       {
         path: "/dashboard",
         finalUrl: /\/dashboard$/,
-        marker: (p) => p.getByText("Overtime watch"),
+        marker: (p) => p.getByTestId("team-coverage"),
       },
       { path: "/schedule", finalUrl: /\/schedule$/, marker: (p) => p.getByRole("grid") },
       {
@@ -74,7 +74,7 @@ test.describe("role variance: limited admin route entry contract", () => {
         marker: (p) => p.locator("tbody tr").first(),
       },
       // No canViewReports: Reports sends the admin back to the dashboard.
-      { path: "/reports", finalUrl: /\/dashboard$/, marker: (p) => p.getByText("Overtime watch") },
+      { path: "/reports", finalUrl: /\/dashboard$/, marker: (p) => p.getByTestId("team-coverage") },
       // No settings view permission: Settings sends the admin to their profile.
       {
         path: "/settings",

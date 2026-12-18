@@ -2,13 +2,8 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { toPublishedShiftMap } from "@/lib/schedule-cells";
-import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchDayStaffingNeeds } from "@/features/schedule/client";
 import { publishedDatedNeeds } from "@/lib/day-staffing-needs";
-import { queryKeys } from "@/lib/query-keys";
-import dynamic from "next/dynamic";
-import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
 import { useAuth } from "@/components/AuthProvider";
 import { useShiftRequests, useMediaQuery, MOBILE, TABLET } from "@/hooks";
 
@@ -47,7 +42,6 @@ import {
   computeWeeklyStats,
   computeCoverageBySection,
   computeOpenShifts,
-  buildActivityFeed,
 } from "@/lib/dashboard-stats";
 import { hasEffectiveCoverageRequirements } from "@dubgrid/schedule-core";
 import { getScheduleStartForSpan, realignTwoWeekScheduleStart } from "@/lib/schedule-view";
@@ -59,6 +53,7 @@ import {
   dashboardPublishedRangesQueryOptions,
   dashboardRecentChangesQueryOptions,
   dashboardShiftsQueryOptions,
+  dashboardStaffingNeedsQueryOptions,
   dashboardWindows,
   isDashboardScheduler,
   loadDashboardPeriod,
@@ -69,36 +64,16 @@ export type ViewMode = "week" | "2weeks" | "month";
 
 import { formatCompactRangeLabel, type PeriodRange } from "@/lib/period-presets";
 import UserDashboard from "./UserDashboard";
-import AdminDashboard from "./AdminDashboard";
-import SuperAdminDashboard from "./SuperAdminDashboard";
+import TeamSections from "./team/TeamSections";
+import { coverageCounts } from "./team/teamModel";
 import { describeHomeTeamFigure } from "./home/homeCardModel";
 import { EmptyState } from "@/components/EmptyState";
 import DashboardChecklist from "./DashboardChecklist";
 import ProgressBar from "@/components/ProgressBar";
 import DashboardLoading, { dashboardFrameStyles } from "./DashboardLoading";
-import { useDashboardInvitations } from "./useDashboardInvitations";
 import { useDashboardScheduleNotes } from "./useDashboardScheduleNotes";
 import { compareJobsByQualificationSeniority } from "@/lib/assignable-shifts";
 import { isRegularStaffSystemJob } from "@/lib/system-jobs";
-const ExpandedCoverage = dynamic(() => import("./expanded/ExpandedCoverage"), {
-  ssr: false,
-  loading: LazyProgressFallback,
-});
-const ExpandedOpenShifts = dynamic(() => import("./expanded/ExpandedOpenShifts"), {
-  ssr: false,
-  loading: LazyProgressFallback,
-});
-const ExpandedStaffHours = dynamic(() => import("./expanded/ExpandedStaffHours"), {
-  ssr: false,
-  loading: LazyProgressFallback,
-});
-const ExpandedActivity = dynamic(() => import("./expanded/ExpandedActivity"), {
-  ssr: false,
-  loading: LazyProgressFallback,
-});
-
-type ExpandedPanel = "coverage" | "openShifts" | "staffHours" | "activity" | null;
-
 export type DashboardRoleVariant = "user" | "admin" | "super-admin";
 
 const NO_SHIFTS: ShiftMap = {};
@@ -267,25 +242,6 @@ export default function DashboardView({
   const dashboardRoleVariant = getDashboardRoleVariant(permissions);
   const isUserDashboardMode = dashboardRoleVariant === "user";
 
-  // ─── Expanded panel state ─────────────────────────────
-  const [expandedPanel, setExpandedPanel] = useState<ExpandedPanel>(null);
-  const closeExpanded = useCallback(() => setExpandedPanel(null), []);
-  const handleExpandPanel = useCallback(
-    (panel: string) => setExpandedPanel(panel as ExpandedPanel),
-    [],
-  );
-
-  // The expanded panels below render on sectionCoverage and the like,
-  // which are stubbed empty in user mode (see those useMemos). UserDashboard
-  // never opens one, but a panel left open from before a mid-session switch
-  // into user mode (e.g. an admin toggling "View as a User") would otherwise
-  // keep rendering on that now-empty data instead of closing.
-  useEffect(() => {
-    if (isUserDashboardMode) {
-      setExpandedPanel(null);
-    }
-  }, [isUserDashboardMode]);
-
   // ─── View mode + period navigation ─────────────────────
   // The Home's card switches between 2 Weeks and Month (61f).
   const [viewMode, setViewMode] = useState<ViewMode>("2weeks");
@@ -396,13 +352,6 @@ export default function DashboardView({
     [allAssignmentDefinitions, assignments],
   );
 
-  // Only members who can manage staff may list invitations (the API enforces
-  // the same rule), so don't request them for other management-tier viewers.
-  const invitations = useDashboardInvitations(
-    orgId,
-    !isUserDashboardMode && permissions.canManageEmployees,
-  );
-
   const windows = useMemo(
     // Every role's Home looks ahead from today for its shift card (61d).
     () => dashboardWindows({ todayKey, isUserDashboardMode: true, periodStart, periodDays }),
@@ -432,14 +381,7 @@ export default function DashboardView({
   );
   // Added open shifts as published (item 64b): the dashboard counts what staff see.
   const staffingNeedsQuery = useQuery({
-    queryKey: queryKeys.shifts.needs(
-      orgId,
-      windows.publishedRanges.start,
-      windows.publishedRanges.end,
-      false,
-    ),
-    queryFn: () =>
-      fetchDayStaffingNeeds(orgId, windows.publishedRanges.start, windows.publishedRanges.end),
+    ...dashboardStaffingNeedsQueryOptions(orgId, windows.publishedRanges),
     enabled: !isUserDashboardMode,
   });
   const datedNeeds = useMemo(
@@ -474,6 +416,7 @@ export default function DashboardView({
       orgId,
       isScheduler,
       canReadPublishHistory,
+      readsStaffingNeeds: !isUserDashboardMode,
       assignmentLabelMap,
       absenceTypeMap,
       labelsKey,
@@ -489,6 +432,7 @@ export default function DashboardView({
       assignmentLabelMap,
       canReadPublishHistory,
       isScheduler,
+      isUserDashboardMode,
       labelsKey,
       orgId,
       todayKey,
@@ -552,7 +496,6 @@ export default function DashboardView({
     { startDate: periodStartKey, endDate: periodEndKey },
     { includeAllStatuses: true },
   );
-  const activityRequests = shiftRequests.allRequests;
 
   // ─── Filter shifts by period ─────────────────────────────
   const currentPeriodShifts = useMemo(
@@ -866,45 +809,6 @@ export default function DashboardView({
     shiftRequests.requests,
   ]);
 
-  // Period-scoped for the Activity Feed, matching mobile's date-bounded
-  // accepted_at filter. `invitations` itself stays the full org-wide,
-  // unbounded fetch (react-query cache shared with People/Members pages,
-  // which need the complete list), so this only filters the feed's input.
-  const periodScopedInvitations = useMemo(
-    () =>
-      invitations.filter((invitation) => {
-        if (!invitation.acceptedAt) return false;
-        const acceptedDateKey = formatDateKey(new Date(invitation.acceptedAt));
-        return acceptedDateKey >= periodStartKey && acceptedDateKey <= periodEndKey;
-      }),
-    [invitations, periodStartKey, periodEndKey],
-  );
-
-  // Activity feed — admin/super-admin only (activity expanded panel).
-  const activityItems = useMemo(
-    () =>
-      isUserDashboardMode
-        ? []
-        : buildActivityFeed(
-            activityPublishHistory,
-            activityRequests,
-            periodScopedInvitations,
-            100,
-            {
-              userId: authUser?.id ?? null,
-              empId: currentEmpId,
-            },
-          ),
-    [
-      isUserDashboardMode,
-      activityPublishHistory,
-      activityRequests,
-      periodScopedInvitations,
-      authUser?.id,
-      currentEmpId,
-    ],
-  );
-
   // ─── Draft counts ──────────────────────────────────────
   const { draftNewCount, draftModifiedCount, draftDeletedCount } = useMemo(() => {
     let newCount = 0;
@@ -925,10 +829,6 @@ export default function DashboardView({
     };
   }, [currentPeriodShifts]);
 
-  const openShiftSlotCount = openShifts.reduce((total, shift) => total + shift.needed, 0);
-  // Only true when this user can actually act on an incomplete org setup
-  // checklist — gates the DashboardGreeting "let's get you set up" copy so
-  // it never shows to a non-admin, or an admin with nothing left to set up.
   const isCoverageUnpublished = publishedWindowState === "unpublished";
 
   // ─── Render ─────────────────────────────────────────────
@@ -988,7 +888,6 @@ export default function DashboardView({
     viewerHours,
     jobRankById,
     prevHours,
-    activityItems,
     publishedWindowState,
     overtimeThreshold,
     shiftRequests,
@@ -1003,7 +902,6 @@ export default function DashboardView({
     indicatorTypes,
     isMobile,
     isTablet,
-    onExpandPanel: handleExpandPanel,
     onPrevPeriod: handlePrev,
     onNextPeriod: handleNext,
     onThisPeriod: handleToday,
@@ -1015,23 +913,18 @@ export default function DashboardView({
   // (owner, 2026-12-01, item 61d).
   // What waits on a manager opens the Home; the rest of the team follows
   // their own week (owner, 2026-12-06).
-  const teamSections =
-    dashboardRoleVariant === "super-admin" ? (
-      <SuperAdminDashboard {...contentProps} teamPart="rest" />
-    ) : dashboardRoleVariant === "admin" ? (
-      <AdminDashboard {...contentProps} teamPart="rest" />
-    ) : null;
-  const teamNeedsYou =
-    dashboardRoleVariant === "super-admin" ? (
-      <SuperAdminDashboard {...contentProps} teamPart="needs-you" />
-    ) : dashboardRoleVariant === "admin" ? (
-      <AdminDashboard {...contentProps} teamPart="needs-you" />
-    ) : null;
-  const teamFigure = teamSections
+  const teamRole = dashboardRoleVariant === "user" ? null : dashboardRoleVariant;
+  const teamSections = teamRole ? (
+    <TeamSections {...contentProps} role={teamRole} part="rest" />
+  ) : null;
+  const teamNeedsYou = teamRole ? (
+    <TeamSections {...contentProps} role={teamRole} part="needs-you" />
+  ) : null;
+  const teamFigure = teamRole
     ? describeHomeTeamFigure({
-        coveragePct: isCoverageUnpublished ? null : (periodStats.coverage?.pct ?? null),
+        counts: isCoverageUnpublished ? null : coverageCounts(sectionCoverage),
+        shortAhead: openShifts.reduce((sum, shift) => sum + shift.needed, 0),
         hasRequirements: hasCoverageRequirements,
-        openGapCount: openShiftSlotCount,
         canManageCoverage: permissions.canManageCoverageRequirements,
       })
     : null;
@@ -1104,41 +997,6 @@ export default function DashboardView({
           team={teamSections}
           teamFigure={teamFigure}
         />
-
-        {/* ─── Expanded Panels (admin dashboards) ───── */}
-        {expandedPanel === "coverage" && (
-          <ExpandedCoverage
-            sections={sectionCoverage}
-            focusAreaLabel={org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea}
-            hasRequirements={hasCoverageRequirements}
-            publishedWindowState={publishedWindowState}
-            onClose={closeExpanded}
-          />
-        )}
-        {expandedPanel === "openShifts" && (
-          <ExpandedOpenShifts
-            openShifts={openShifts}
-            publishedWindowState={publishedWindowState}
-            focusAreaLabel={org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea}
-            focusAreas={focusAreas}
-            onClose={closeExpanded}
-          />
-        )}
-        {expandedPanel === "staffHours" && (
-          <ExpandedStaffHours
-            currentHours={currentHours}
-            prevHours={prevHours}
-            employees={activeEmployees}
-            focusAreas={focusAreas}
-            canNavigateToDetailsPage={permissions.canManageEmployees}
-            otThreshold={overtimeThreshold}
-            focusAreaLabel={org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea}
-            onClose={closeExpanded}
-          />
-        )}
-        {expandedPanel === "activity" && (
-          <ExpandedActivity items={activityItems} onClose={closeExpanded} />
-        )}
       </div>
     </div>
   );

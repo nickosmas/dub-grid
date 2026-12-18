@@ -202,21 +202,73 @@ export function pictureInk(top: readonly string[] | string, dark: CalmDark | nul
   };
 }
 
-/** The pill at the foot: white in the light theme, the dark theme's own glass in the dark. */
-export const CALM_PILL = {
-  light: {
-    fill: "rgba(255, 255, 255, 0.94)",
-    edge: "rgba(255, 255, 255, 0)",
-    primary: "#18213A",
-    secondary: "#4A5674",
-  },
-  dark: {
-    fill: "rgba(28, 28, 31, 0.92)",
-    edge: "rgba(255, 255, 255, 0.12)",
-    primary: "#F1F1F3",
-    secondary: "#A1A1AA",
-  },
+/**
+ * Under the calm page's round buttons: a frost under white glyphs on a deep
+ * sky, a faint ink tint with an edge under dark ones on a pale sky, so the
+ * bell and the week's arrows show as buttons on every picture.
+ */
+export const CALM_BUTTON = {
+  onDeep: { fill: "rgba(255, 255, 255, 0.2)", edge: "rgba(255, 255, 255, 0.38)" },
+  onPale: { fill: "rgba(24, 33, 58, 0.1)", edge: "rgba(24, 33, 58, 0.22)" },
 } as const;
+
+export type CalmPillTone = {
+  /** Light words, as on a deep sky. */
+  isLight: boolean;
+  fill: string;
+  edge: string;
+  primary: string;
+  secondary: string;
+};
+
+/** Each frost the pill may take, the buttons' own first, then veils that hold its words up. */
+const PILL_FROSTS = {
+  light: [
+    CALM_BUTTON.onDeep.fill,
+    "rgba(14, 20, 38, 0.3)",
+    "rgba(14, 20, 38, 0.45)",
+    "rgba(14, 20, 38, 0.6)",
+  ],
+  dark: [
+    CALM_BUTTON.onPale.fill,
+    "rgba(255, 255, 255, 0.35)",
+    "rgba(255, 255, 255, 0.5)",
+    "rgba(255, 255, 255, 0.65)",
+  ],
+} as const;
+
+/** An "rgba()" laid over "#RRGGBB". */
+export function overHex(rgba: string, ground: string): string {
+  const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number) as [number, number, number, number];
+  const hex = `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  return mixHex(ground, hex, a);
+}
+
+/**
+ * The pill at the foot, see-through like the round buttons: their frost and
+ * edge, and words in the ink that reads over the ground it sits on (in the
+ * dark theme always light). Where the buttons' frost leaves the words under
+ * AA, a stronger veil of the same family holds them up.
+ */
+export function calmPillTone(ground: readonly string[], isDarkTheme: boolean): CalmPillTone {
+  const weakest = (ink: string, frost: string) =>
+    Math.min(...ground.map((color) => contrast(ink, overHex(frost, color))));
+  const isLight =
+    isDarkTheme ||
+    weakest(LIGHT_INK.primary, CALM_BUTTON.onDeep.fill) >
+      weakest(DARK_INK.primary, CALM_BUTTON.onPale.fill);
+  const ink = isLight ? LIGHT_INK : DARK_INK;
+  const frosts = PILL_FROSTS[isLight ? "light" : "dark"];
+  const fill =
+    frosts.find((frost) => weakest(ink.primary, frost) >= 4.5) ?? frosts[frosts.length - 1];
+  return {
+    isLight,
+    fill,
+    edge: CALM_BUTTON[isLight ? "onDeep" : "onPale"].edge,
+    primary: ink.primary,
+    secondary: ink.secondary.find((color) => weakest(color, fill) >= 4.5) ?? ink.primary,
+  };
+}
 
 export const SCENE_WIDTH = 390;
 export const SCENE_HEIGHT = 844;

@@ -16,8 +16,8 @@ const base = {
 };
 
 describe("getHeroStatus", () => {
-  it("reads an absence as away on any day", () => {
-    expect(getHeroStatus({ ...base, isAbsence: true, now: "10:00" })).toBe("away");
+  it("reads an absence as an absence on any day, never Away", () => {
+    expect(getHeroStatus({ ...base, isAbsence: true, now: "10:00" })).toBe("absence");
   });
 
   it("reads other days by the date", () => {
@@ -40,16 +40,15 @@ describe("heroStatusLabel", () => {
   it("names each status", () => {
     expect(heroStatusLabel("active")).toBe("On duty");
     expect(heroStatusLabel("upcoming")).toBe("Upcoming");
-    expect(heroStatusLabel("scheduled")).toBe("Scheduled");
-    expect(heroStatusLabel("away")).toBe("Away");
   });
 });
 
 describe("showsHeroStatus", () => {
-  it("shows only Upcoming, On duty and Away", () => {
+  it("shows only Upcoming and On duty; an absence carries no status line", () => {
     expect(showsHeroStatus("upcoming")).toBe(true);
     expect(showsHeroStatus("active")).toBe(true);
-    expect(showsHeroStatus("away")).toBe(true);
+    expect(showsHeroStatus("absence")).toBe(false);
+    expect(showsHeroStatus("empty")).toBe(false);
     expect(showsHeroStatus("scheduled")).toBe(false);
   });
 });
@@ -126,7 +125,7 @@ describe("getMeHeroHeading", () => {
 
   it("says neither next nor now for a later shift or an absence", () => {
     expect(getMeHeroHeading("scheduled", true)).toBe("Your schedule");
-    expect(getMeHeroHeading("away", true)).toBe("Your schedule");
+    expect(getMeHeroHeading("absence", true)).toBe("Your schedule");
   });
 
   it("leaves the empty state without a heading", () => {

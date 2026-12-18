@@ -1,4 +1,6 @@
+import { lightColorTokens } from "@dubgrid/design-tokens";
 import { describe, expect, it } from "vitest";
+import { calmGlassColors } from "../../../shared/theme/tokens";
 import { WET_DECK, hand, picture, type PictureSeason, type PictureTime } from "../art/scenery";
 import {
   calmDark,
@@ -7,12 +9,24 @@ import {
   deepenTop,
   groundUnderOpenWeek,
   groundUnderWords,
+  mixHex,
   OPEN_SHADE,
   pictureInk,
   sceneFor,
   seasonOf,
   type CalmScene,
 } from "./scene";
+
+/** A token, solid or `rgba(...)`, as it shows over a solid color. */
+function over(color: string, under: string): string {
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(color);
+  if (!rgba) return color;
+  const hex = `#${rgba
+    .slice(1, 4)
+    .map((v) => Number(v).toString(16).padStart(2, "0"))
+    .join("")}`;
+  return mixHex(under, hex, Number(rgba[4]));
+}
 
 const KINDS: CalmScene[] = [
   "vacation",
@@ -62,7 +76,8 @@ describe("seasonOf", () => {
   });
 });
 
-describe("the pictures", () => {
+// Each test walks the whole library, which a loaded pre-push run can take past the default limit.
+describe("the pictures", { timeout: 120_000 }, () => {
   it("never snows in summer, nor blooms in winter", () => {
     for (const { kind, time } of EVERY) {
       const count = hand(kind, "summer", time).length;
@@ -99,6 +114,19 @@ describe("the pictures", () => {
       for (const dealt of hand(kind, season, time)) {
         if (dealt.j === "heron") expect(["pond", "falls"]).toContain(dealt.t);
         if (dealt.j === "leaves") expect(["garden", "orchard", "city"]).toContain(dealt.t);
+      }
+    }
+  });
+
+  it("shows each thing only at an hour it would be out", () => {
+    const night = ["skater", "sled", "kite", "picnic", "sheep", "dogwalk", "whale", "heron"];
+    const dawn = ["skater", "kite", "picnic", "reader", "cart", "parasol", "butterflies"];
+    for (const { kind, season, time } of EVERY) {
+      for (const dealt of hand(kind, season, time)) {
+        if (time === "night") expect(night).not.toContain(dealt.j);
+        if (time === "dawn") expect(dawn).not.toContain(dealt.j);
+        if (dealt.j === "pinelights") expect(["village", "cabin", "city"]).toContain(dealt.t);
+        if (dealt.j === "kite") expect(["woods", "orchard"]).not.toContain(dealt.t);
       }
     }
   });
@@ -162,6 +190,46 @@ describe("the words over each picture", () => {
       if (time === "day" && typeof top !== "string") {
         const [r, , b] = [1, 3, 5].map((at) => parseInt(foot.slice(at, at + 2), 16));
         expect(b - r).toBeGreaterThan(20);
+      }
+    },
+  );
+
+  // The open week's cards (owner, 2026-12-16, option E): over a deep sky,
+  // where the words are light, smoky glass with white words; over a pale one
+  // the light theme's card. Each reads to AA and stands out from the sky by
+  // its fill or its edge (1.1:1 light, 1.2:1 dark).
+  it.each(
+    [...tops.values()].flatMap((entry) => [false, true].map((isDark) => ({ ...entry, isDark }))),
+  )(
+    "keep the open week's cards readable and apart over $top at $time, dark $isDark",
+    ({ top, time, isDark }) => {
+      const dark = calmDark(isDark, time, top);
+      const drawn = deepenTop(top, dark);
+      const grounds = isDark ? groundUnderOpenWeek(drawn) : groundUnderWords(drawn, null).slice(4);
+      const apart = isDark ? 1.2 : 1.1;
+      if (!pictureInk(drawn, dark).isLight) {
+        for (const ground of grounds)
+          expect(contrast(lightColorTokens.surface, ground)).toBeGreaterThanOrEqual(apart);
+        return;
+      }
+      const glass = (token: keyof typeof calmGlassColors, under: string) =>
+        over(calmGlassColors[token], under);
+      for (const ground of grounds) {
+        const card = glass("surface", ground);
+        for (const ink of [
+          "textPrimary",
+          "textSecondary",
+          "textMuted",
+          "textSubtle",
+          "brandLight",
+        ] as const)
+          expect(contrast(glass(ink, card), card)).toBeGreaterThanOrEqual(4.5);
+        // A day off's dashed outline in Hours is all that marks it.
+        expect(contrast(glass("hoursOffEdge", card), card)).toBeGreaterThanOrEqual(3);
+        const edge = glass("cardBorder", card);
+        expect(Math.max(contrast(card, ground), contrast(edge, ground))).toBeGreaterThanOrEqual(
+          apart,
+        );
       }
     },
   );

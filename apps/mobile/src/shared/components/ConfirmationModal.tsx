@@ -23,6 +23,7 @@ import { createIconControlStyle } from "./icon-control-style";
 import { registerModalPresentation } from "../lib/modal-presentation";
 import { hapticImpact } from "../lib/haptics";
 import { useAsyncAction } from "../hooks/useAsyncAction";
+import { fadeIn, fadeOut } from "../motion/entrance";
 import { useMotionPreference } from "../motion/useMotionPreference";
 import {
   mobileControl,
@@ -181,7 +182,7 @@ export function ConfirmationModal({
     () => getConfirmationIconColors(confirmTone, mobileColors),
     [confirmTone, mobileColors],
   );
-  const { timing } = useMotionPreference();
+  const { d, timing } = useMotionPreference();
 
   // The popup latches the confirm itself rather than leaving it to `Button`,
   // because the busy state has a second job here: a pending confirmation must
@@ -323,7 +324,17 @@ export function ConfirmationModal({
 
   if (presentation === "inline") {
     if (!visible) return null;
-    return <View style={StyleSheet.absoluteFill}>{surface}</View>;
+    // The Modal fades its own window in and out; inline, the backdrop does it
+    // here, or it would snap on under the card's entrance and vanish at once.
+    return (
+      <Animated.View
+        entering={fadeIn(d(mobileMotion.duration.fast))}
+        exiting={fadeOut(d(mobileMotion.duration.fast))}
+        style={StyleSheet.absoluteFill}
+      >
+        {surface}
+      </Animated.View>
+    );
   }
 
   return (

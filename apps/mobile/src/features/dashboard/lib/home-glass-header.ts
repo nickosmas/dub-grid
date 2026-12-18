@@ -8,11 +8,11 @@ import { getScheduleEntryAbsenceTypeId, isDeletedScheduleHistory } from "@dubgri
 
 export { pickHomeGreeting, splitHoursFigure } from "@dubgrid/domain";
 
-// The phone's header sets these lines as uppercase eyebrows; the wording is shared with web.
+// The wording is shared with web; the phone sets it in sentence case (owner, 2026-12-13).
 
-/** Today as the line above the greeting: "MONDAY, NOV 30". */
+/** Today as the line above the greeting: "Monday, Nov 30". */
 export function formatHomeDateLine(isoDate: string): string {
-  return formatDateLine(isoDate).toUpperCase();
+  return formatDateLine(isoDate);
 }
 
 /**
@@ -26,14 +26,14 @@ export function countScheduledShifts(entries: ReadonlyArray<MobileScheduleEntry>
 }
 
 /**
- * The line under the hours: "4 SHIFTS · NOV 29 - DEC 5". An empty week shows
+ * The line under the hours: "4 shifts · Nov 29 - Dec 5". An empty week shows
  * only its dates; the empty card below already says nothing is scheduled.
  */
 export function formatHomeWeekCaption(shiftCount: number, dates: string): string {
-  return formatWeekCaption(shiftCount, dates).toUpperCase();
+  return formatWeekCaption(shiftCount, dates);
 }
 
-/** The Team view's line under coverage: "3 OPEN GAPS · NOV 29 - DEC 5". */
+/** The Team view's line under coverage: "4 staff needed · Nov 29 - Dec 5". */
 export function formatHomeCoverageCaption(openGaps: number, dates: string): string {
-  return formatCoverageCaption(openGaps, dates).toUpperCase();
+  return formatCoverageCaption(openGaps, dates);
 }

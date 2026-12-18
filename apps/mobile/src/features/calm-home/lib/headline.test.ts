@@ -8,18 +8,18 @@ const run = (names: string[], dates: string | null = "Dec 10 - 13") =>
 
 describe("absenceHeadline", () => {
   it.each([
-    ["Off", "Enjoy your day off!", null],
-    ["Vacation", "Enjoy your vacation!", null],
+    ["Off", "Enjoy your day off!", "Off"],
+    ["Vacation", "Enjoy your vacation!", "Vacation"],
     ["Thanksgiving", "Enjoy your holiday!", "Thanksgiving"],
     ["Paid Time Off", "You're off today", "Paid Time Off"],
-    ["Sick", "Take care today", "Sick"],
-    ["Bereavement", "Take the time you need", "Bereavement"],
+    ["Sick", "You're out today", "Sick"],
+    ["Bereavement", "You're off today", "Bereavement"],
     ["FMLA", "You're on leave", "FMLA"],
-    ["Jury Duty", "You have jury duty today", null],
-    ["Training", "You're in training today", null],
+    ["Jury Duty", "You have jury duty today", "Jury Duty"],
+    ["Training", "You're in training today", "Training"],
     ["CME", "No shift today", "CME"],
     ["Volunteer Day", "No shift today", "Volunteer Day"],
-    ["", "You're free today", null],
+    ["", "You have the whole day free", "Unscheduled"],
   ])("reads %s", (name, headline, line) => {
     expect(today(name)).toMatchObject({ headline, line });
   });
@@ -27,7 +27,8 @@ describe("absenceHeadline", () => {
   it("speaks for several days", () => {
     expect(run(["Off", "Off"])).toMatchObject({
       headline: "Enjoy your days off!",
-      line: "Dec 10 - 13",
+      headlines: expect.arrayContaining(["All yours through Sunday", "You're off through Sunday"]),
+      line: "Off · Dec 10 - 13",
     });
     expect(run(["PTO", "PTO"])).toMatchObject({
       headline: "You're off through Sunday",
@@ -35,7 +36,7 @@ describe("absenceHeadline", () => {
     });
     expect(run(["Vacation", "Off"], null)).toMatchObject({
       headline: "Enjoy your vacation!",
-      line: null,
+      line: "Vacation",
     });
   });
 
@@ -48,23 +49,24 @@ describe("absenceHeadline", () => {
 
   it("never says Enjoy about a shift someone called off", () => {
     expect(today("Vacation", true)).toMatchObject({
-      headline: "You're off today",
-      line: "Vacation. Your call-off was approved.",
+      headline: "No shift today",
+      line: "Vacation · Called off",
     });
     expect(today("Sick", true)).toMatchObject({
-      headline: "Take care today",
-      line: "Sick. Your call-off was approved.",
+      headline: "You're out today",
+      line: "Sick · Called off",
     });
     expect(today("", true)).toMatchObject({
       headline: "No shift today",
-      line: "Your call-off was approved.",
+      line: "Called off",
     });
   });
 
   it("uses an exclamation mark only for Enjoy", () => {
     for (const name of ["Off", "Vacation", "Holiday", "PTO", "Sick", "FMLA", "X", ""]) {
-      const { headline } = today(name);
-      expect(headline.endsWith("!")).toBe(headline.startsWith("Enjoy"));
+      for (const headline of today(name).headlines ?? []) {
+        expect(headline.endsWith("!")).toBe(headline.startsWith("Enjoy"));
+      }
     }
   });
 });
@@ -72,20 +74,20 @@ describe("absenceHeadline", () => {
 describe("leftEarlyHeadline", () => {
   it("names the absence and when it started", () => {
     expect(leftEarlyHeadline("Sick", "11:00 AM")).toEqual({
-      headline: "Take care today",
+      headline: "No more shifts today",
       line: "Sick from 11:00 AM",
       reading: "sick",
     });
     expect(leftEarlyHeadline("Personal", "11:00 AM").headline).toBe("You're done for today");
     expect(leftEarlyHeadline("Blue Day", "11:00 AM").headline).toBe("No more shifts today");
-    expect(leftEarlyHeadline("Funeral", "11:00 AM").headline).toBe("Take the time you need");
+    expect(leftEarlyHeadline("Funeral", "11:00 AM").headline).toBe("No more shifts today");
   });
 });
 
 describe("addressHeadline", () => {
-  it("ends with the name, keeping the headline's own mark", () => {
+  it("names someone only in a wish", () => {
     expect(addressHeadline("Enjoy your vacation!", "Nico")).toBe("Enjoy your vacation, Nico!");
-    expect(addressHeadline("You're free today", "Nico")).toBe("You're free today, Nico");
+    expect(addressHeadline("That week is all yours", "Nico")).toBe("That week is all yours");
   });
 
   it("stands alone with no name", () => {

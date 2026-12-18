@@ -10,12 +10,8 @@ import {
   seasonOf,
 } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
+import { SHAPE_BAR as BAR } from "../../calm-home/art/shape-contrast";
 import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
-
-// Every shape stands out from what lies behind it, in both themes: the owner's
-// "every element visible" (2026-12-11), held well above the 1.1 / 1.2 floor
-// for fills, since a drawing's details are small.
-const BAR = 1.5;
 
 type Paint = { color: string; opacity: number; on: string | null; label: string };
 type Shape = { paints: Paint[]; label: string };
@@ -126,6 +122,18 @@ describe("Home's holiday drawings", () => {
     }
   });
 
+  it("keeps butterflies out of the night", () => {
+    // A butterfly's wings: the one shape no other drawing shares.
+    const BUTTERFLY = "M0 0C-6-12-20-14-18-2";
+    expect(homeHolidayArt("spring", false, 1)).toContain(BUTTERFLY);
+    for (const [art] of HOME_ARTS) {
+      for (const pick of [0, 1]) {
+        expect(homeHolidayArt(art, true, pick) ?? "", art).not.toContain(BUTTERFLY);
+      }
+    }
+    for (const [id] of DAYS) expect(calmHolidayArt(id, true) ?? "", id).not.toContain(BUTTERFLY);
+  });
+
   it.each(
     HOME_ARTS.flatMap(([art, look]) =>
       [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),
@@ -203,5 +211,25 @@ describe("the calm page's holiday touches", () => {
     for (const id of ["independence_day", "new_years_eve"] as const) {
       expect(calmHolidayArt(id, true), id).toContain("data-firework");
     }
+  });
+
+  it("keeps things that fly by day out of the night sky", () => {
+    // Kites, hot-air and party balloons, and butterflies are by day only.
+    for (const id of ["st_patricks_day", "easter", "summer", "labor_day"] as const) {
+      expect(calmHolidayArt(id), id).not.toBeNull();
+      expect(calmHolidayArt(id, true), id).toBeNull();
+    }
+    // Cardinals roost at night; the snow keeps falling.
+    expect(calmHolidayArt("christmas")).toContain("#C8202E");
+    expect(calmHolidayArt("christmas", true)).not.toContain("#C8202E");
+    expect(calmHolidayArt("christmas", true)).toContain("#4A6A8A");
+  });
+
+  it("lets no snow fall over a warm place", () => {
+    for (const id of ["winter", "christmas", "christmas_eve"] as const) {
+      expect(calmHolidayArt(id), id).toContain("#4A6A8A");
+      expect(calmHolidayArt(id, false, true) ?? "", id).not.toContain("#4A6A8A");
+    }
+    expect(calmHolidayArt("christmas", false, true)).toContain("#C8202E");
   });
 });

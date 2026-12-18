@@ -18,6 +18,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getMobileNavigationTheme } from "@dubgrid/design-tokens";
 import { MobileRealtimeProvider } from "../src/features/auth/providers/MobileRealtimeProvider";
+import { NotificationsReaskSheet } from "../src/features/notifications/components/NotificationsReaskSheet";
 import { markMobileAuthRuntimeStarted } from "../src/features/auth/lib/auth-entry-measurement";
 import { ConsentGate } from "../src/features/consent/components/ConsentGate";
 import { ConsentRecordSync } from "../src/features/consent/components/ConsentRecordSync";
@@ -134,6 +135,10 @@ function RootLayoutContent({
                                     options={{ headerShown: false }}
                                   />
                                   <Stack.Screen
+                                    name="invite"
+                                    options={{ headerShown: false, animation: "fade" }}
+                                  />
+                                  <Stack.Screen
                                     name="(auth)/onboarding"
                                     options={{ headerShown: false, animation: "fade" }}
                                   />
@@ -192,6 +197,10 @@ function RootLayoutContent({
                                     )}
                                   />
                                 </Stack>
+                                {/* Here rather than in the tabs: a request is
+                                often sent from Shift detail, pushed above them,
+                                and a sheet hosted under it stays hidden. */}
+                                <NotificationsReaskSheet />
                               </StartupSplashGate>
                             </TwoFactorReenrollGate>
                           </TermsGate>

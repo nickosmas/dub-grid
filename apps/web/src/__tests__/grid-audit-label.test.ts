@@ -17,7 +17,7 @@ function makeShiftMap(overrides: Partial<ShiftMap[string]>, key = "emp-1_2024-01
 }
 
 describe("resolveGridAuditLabel", () => {
-  it("returns Me when the current user last touched the cell", () => {
+  it("names nobody on the viewer's own draft", () => {
     expect(
       resolveGridAuditLabel({
         cellKey: "emp-1_2024-01-15",
@@ -28,10 +28,10 @@ describe("resolveGridAuditLabel", () => {
         auditNames: new Map([["user-1", "Alex Admin"]]),
         currentUserId: "user-1",
       }),
-    ).toBe("Me");
+    ).toBeNull();
   });
 
-  it("prefers updatedBy over createdBy for compact author labels", () => {
+  it("names whoever last edited someone else's draft", () => {
     expect(
       resolveGridAuditLabel({
         cellKey: "emp-1_2024-01-15",
@@ -48,29 +48,25 @@ describe("resolveGridAuditLabel", () => {
     ).toBe("R. RN");
   });
 
-  it("falls back to publish history when the shift row is gone after publish", () => {
+  it("falls back to the creator when nobody edited it since", () => {
     expect(
       resolveGridAuditLabel({
         cellKey: "emp-1_2024-01-15",
-        shifts: {},
-        publishChangesMap: new Map([["emp-1_2024-01-15", { updatedBy: "user-2" }]]),
-        auditNames: new Map([["user-2", "Jordan Example"]]),
-        currentUserId: "user-1",
-      }),
-    ).toBe("J. Example");
-  });
-
-  it("falls back to the publisher when publish history has no updatedBy", () => {
-    expect(
-      resolveGridAuditLabel({
-        cellKey: "emp-1_2024-01-15",
-        shifts: {},
-        publishChangesMap: new Map([
-          ["emp-1_2024-01-15", { updatedBy: null, publishedBy: "user-3" }],
-        ]),
+        shifts: makeShiftMap({ createdBy: "user-3" }),
         auditNames: new Map([["user-3", "Morgan Example"]]),
         currentUserId: "user-1",
       }),
     ).toBe("M. Example");
+  });
+
+  it("names nobody for a cell with no row", () => {
+    expect(
+      resolveGridAuditLabel({
+        cellKey: "emp-1_2024-01-15",
+        shifts: {},
+        auditNames: new Map([["user-2", "Jordan Example"]]),
+        currentUserId: "user-1",
+      }),
+    ).toBeNull();
   });
 });

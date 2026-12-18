@@ -1,25 +1,31 @@
 import type { Holiday } from "@dubgrid/domain";
-import { isHappyReading, normalizeAbsenceName, readAbsenceName } from "./absence-name";
+import { readAbsenceName } from "./absence-name";
 import type { AbsenceReading } from "./absence-name";
+import { absenceDetails, absenceKind, calmLines } from "./absence-words";
 
 export type Headline = {
+  /** The plainest of `headlines`. */
   headline: string;
+  /** Every sentence that may be dealt, one each time the page opens. */
+  headlines?: readonly string[];
+  /** The plainest headline's quiet line. */
   line: string | null;
+  /** The quiet line under each of `headlines`, which says what that sentence doesn't. */
+  lines?: ReadonlyArray<string | null>;
   reading: AbsenceReading;
 };
 
-const isLight = (reading: AbsenceReading) => isHappyReading(reading) || reading === "plain";
-
-/** Says a headline to someone: "Enjoy your vacation, Nico!" */
+/**
+ * Says a wish to someone: "Enjoy your vacation, Nico!". Only a wish takes the
+ * name; on a plain statement every visit it reads stilted.
+ */
 export function addressHeadline(headline: string, firstName: string | null): string {
   const name = firstName?.trim();
-  if (!name) return headline;
-  return headline.endsWith("!") ? `${headline.slice(0, -1)}, ${name}!` : `${headline}, ${name}`;
+  if (!name || !headline.endsWith("!")) return headline;
+  return `${headline.slice(0, -1)}, ${name}!`;
 }
 
-const IN_SERVICE = /training|orientation|inservice|in service/;
-
-/** The headline for an absence that keeps someone off all day, or for several days. */
+/** Today's headline for an absence that keeps someone off all day, or for several days. */
 export function absenceHeadline({
   names,
   until,
@@ -38,65 +44,34 @@ export function absenceHeadline({
   holiday?: Pick<Holiday, "enjoy" | "gentle"> | null;
 }): Headline {
   const name = names[0] ?? "";
-  const reading = readAbsenceName(name);
-  const isRun = until != null;
-  const readings = names.map(readAbsenceName);
-  const through = until ? `through ${until}` : "today";
-  const noShift = isRun ? `No shifts ${through}` : "No shift today";
-  const off = `You're off ${through}`;
-  // A day among them that isn't happy keeps the whole headline quiet.
-  const enjoy = (what: string) =>
-    !calledOff && readings.every(isLight) ? `Enjoy your ${what}!` : calledOff ? off : noShift;
-
-  const headlines: Record<AbsenceReading, string> = {
-    none: calledOff || isRun ? noShift : "You're free today",
-    unknown: noShift,
-    bereavement: "Take the time you need",
-    leave: "You're on leave",
-    sick: isRun ? "Take care" : "Take care today",
-    jury: isRun ? "You have jury duty" : "You have jury duty today",
-    training: IN_SERVICE.test(normalizeAbsenceName(name))
-      ? `You're in training${isRun ? "" : " today"}`
-      : noShift,
-    plain: readings.every(isLight) ? off : noShift,
-    vacation: enjoy("vacation"),
-    holiday: enjoy("holiday"),
-    off: enjoy(isRun ? "days off" : "day off"),
+  const kind = absenceKind(names, calledOff);
+  const headlines = calmLines({
+    kind,
+    frame: "present",
+    span: until ? { unit: "run", until } : { unit: "day" },
+    holiday,
+  });
+  const lines = absenceDetails({
+    names: name ? [{ name, dates }] : [],
+    sentences: headlines,
+    calledOff,
+  });
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line: lines[0] ?? null,
+    lines,
+    reading: readAbsenceName(name),
   };
-  const headline = onHoliday(headlines[reading], reading, holiday);
-  const saysIt =
-    (reading === "off" && headline.startsWith("Enjoy")) ||
-    (normalizeAbsenceName(name) !== "" &&
-      normalizeAbsenceName(headline).includes(normalizeAbsenceName(name)));
-  const shownName = saysIt ? null : name;
-  const line = calledOff
-    ? [shownName, "Your call-off was approved."].filter(Boolean).join(". ")
-    : [shownName, dates].filter(Boolean).join(" · ");
-  return { headline, line: line || null, reading };
-}
-
-/**
- * A happy day, or a free one, says the holiday instead ("Enjoy a merry little Christmas!"),
- * and a sick day wishes care through it; every other day stays as it reads.
- */
-function onHoliday(
-  headline: string,
-  reading: AbsenceReading,
-  holiday: Pick<Holiday, "enjoy" | "gentle"> | null,
-): string {
-  if (!holiday) return headline;
-  if (headline.startsWith("Enjoy") || headline === "You're free today") return holiday.enjoy;
-  if (reading === "sick" && holiday.gentle) return `Take care ${holiday.gentle}`;
-  return headline;
 }
 
 /** The headline once someone has left a shift early, for the absence that covers the rest. */
 export function leftEarlyHeadline(name: string, from: string): Headline {
   const reading = readAbsenceName(name);
   const headlines: Partial<Record<AbsenceReading, string>> = {
-    bereavement: "Take the time you need",
+    bereavement: "No more shifts today",
     leave: "You're on leave",
-    sick: "Take care today",
+    sick: "No more shifts today",
     jury: "You have jury duty today",
     training: "You're in training today",
     unknown: "No more shifts today",
@@ -106,5 +81,42 @@ export function leftEarlyHeadline(name: string, from: string): Headline {
     headline: headlines[reading] ?? "You're done for today",
     line: `${name} from ${from}`,
     reading,
+  };
+}
+
+/**
+ * Every sentence for the rest of a day whose work is done: a free today, in
+ * its voice, with a holiday's wish when today is one.
+ */
+const WORK_DONE = [
+  "You're done for today",
+  "That's a wrap for today",
+  "Shift done, the rest of the day is yours",
+  "All done for today",
+  "Off the clock for today",
+  "Your work today is done",
+  "The rest of today is yours",
+];
+
+/** The headline once today's last shift has ended. */
+export function workDoneHeadline({
+  endedAt,
+  shifts,
+  holiday = null,
+}: {
+  /** When the last shift ended, "3:30 PM". */
+  endedAt: string;
+  /** How many shifts today held. */
+  shifts: number;
+  holiday?: Pick<Holiday, "enjoy"> | null;
+}): Headline {
+  const headlines = holiday ? [holiday.enjoy] : WORK_DONE;
+  const line = `Your ${shifts > 1 ? "last shift" : "shift"} ended at ${endedAt}`;
+  return {
+    headline: headlines[0]!,
+    headlines,
+    line,
+    lines: headlines.map(() => line),
+    reading: "none",
   };
 }

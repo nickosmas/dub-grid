@@ -167,7 +167,6 @@ function collectThinInteractiveOverrides(): string[] {
 
 const documentedMicroTextCounts = {
   "app/globals.css": 1,
-  "components/dashboard/DonutChart.tsx": 1,
   "components/schedule-grid/badges.tsx": 1,
 };
 
@@ -180,7 +179,6 @@ const documentedUppercaseStyleCounts = {
   "components/PillTimeEditor.tsx": 2,
   "components/ScheduleOperationModal.tsx": 1,
   "components/ShiftEditPanel.tsx": 1,
-  "components/dashboard/expanded/ExpandedCoverage.tsx": 1,
   "components/gridmaster/AllUsersView.tsx": 2,
   "components/gridmaster/GridmasterAccountsView.tsx": 2,
   "components/gridmaster/GridmasterDashboard.tsx": 2,
@@ -544,8 +542,8 @@ describe("productive typography contract", () => {
       "components/EditEmployeePanel.tsx",
       "components/PermissionsEditor.tsx",
       "components/ShiftEditPanel.tsx",
-      "components/dashboard/ActionQueueCard.tsx",
-      "components/dashboard/CoverageBySectionCard.tsx",
+      "components/dashboard/team/CoverageByAreaCard.tsx",
+      "components/dashboard/team/TeamParts.tsx",
       "components/activity/ActivityLogParts.tsx",
       "components/profile/SessionList.tsx",
       "components/settings/Coverage.tsx",

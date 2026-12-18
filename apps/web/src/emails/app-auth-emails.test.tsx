@@ -11,6 +11,7 @@ import { LoginEmailChangedEmail } from "./LoginEmailChangedEmail";
 import { NotificationEmail } from "./NotificationEmail";
 import { SignInMovedEmail } from "./SignInMovedEmail";
 import { TwoFactorResetEmail } from "./TwoFactorResetEmail";
+import { DomainReminderEmail } from "./DomainReminderEmail";
 import { SUPABASE_AUTH_TEMPLATES } from "./auth/supabase-templates";
 import { dispatchNotificationEvent } from "@/features/notifications/server/events";
 import { sendNotification } from "@/features/notifications/server/sender";
@@ -135,6 +136,18 @@ const APP_AUTH_EMAILS: AppAuthEmail[] = [
     Component: TwoFactorResetEmail as ComponentType<never>,
     props: { logoUrl },
     notice: true,
+  },
+  {
+    name: "domain reminder",
+    Component: DomainReminderEmail as ComponentType<never>,
+    props: {
+      organizations: [
+        { name: "Calm Haven", domain: "calmhaven", url: "https://calmhaven.dubgrid.com" },
+        { name: "Maple Grove Care", domain: "maplegrove", url: "https://maplegrove.dubgrid.com" },
+      ],
+      logoUrl,
+    },
+    notice: false,
   },
 ];
 

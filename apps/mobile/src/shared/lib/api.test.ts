@@ -702,7 +702,10 @@ describe("mobileApiRequest", () => {
 
     async function registerOnIos(response: Record<string, unknown>) {
       vi.resetModules();
-      vi.doMock("react-native", () => ({ Platform: { OS: "ios" } }));
+      vi.doMock("react-native", () => ({
+        Platform: { OS: "ios" },
+        AppState: { currentState: "active", addEventListener: () => ({ remove() {} }) },
+      }));
       vi.doMock("./local-storage", () => ({
         getStoredValue: (...args: unknown[]) => getStoredValue(...args),
         setStoredValue: (...args: unknown[]) => setStoredValue(...args),

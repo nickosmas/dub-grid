@@ -95,7 +95,7 @@ in progress.
 - **60** - Scheduling by hand, publishing and approving a request warn, without blocking, when someone goes past 5 days in a row, 5 days in a week or 40 hours.
 - **61** - The web Home follows the phone's: a floating card with the greeting, the week's hours and the week day by day, beside a shift card with everything the shift detail holds; managers see their own week and their team's on one screen; a 2 Weeks | Month switch shows the month as the open iPhone Duo does.
 - **62** - A published change to your shifts is news: Home says "Your schedule changed" once, What changed shows each day Before and After, and shifts carry no change tags.
-- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and pending work is counted beside Dashboard on web.
+- **63** - Alerts say what happened: a grouped list with no actions, filters, search or archive; the bell counts what's new, and nothing counts pending work.
 - **64** - Day on the Schedule: a timeline of who works one day across every area, read only except that schedulers add open shifts.
 - **65** - A shift is one thing, and so is its change: every shift keeps a lasting key, and a change is recorded per shift instead of per day.
 - **66** - On the phone, Home on a day off is one calm page: a sentence read from the absence's name over a picture of the sky, with the next shift and the week a tap away.
@@ -168,6 +168,13 @@ one it names.
   who published (both on by default); the server enforces it. Anyone who edits
   or publishes always sees both. A schedule-change alert never names the
   publisher.
+- A name appears on the grid only where something is changing (owner,
+  2026-12-14, retiring the Authors tool). A draft someone else made names its
+  author at the cell's foot, online or not; the viewer's own drafts carry no
+  name. After a publish, the publish brackets and Highlight changes name the
+  publisher or approver, and the banner names the publisher when it covers
+  one publish. The shift panel always tells editors who added and last
+  changed a shift.
 - Change tags read the same on the grid, the hover card and the shift panel
   (owner, 2026-12-08). Seven words: New, Changed, Removed, Picked up,
   Swapped, Given away (gray) and Called off. A tag sits on the shift it
@@ -179,11 +186,45 @@ one it names.
   dashed outline and outranks a published change; in the shift panel a draft
   on a day that had nothing carries no chip, since it is the only thing
   there; the grid and hover card keep New to tell additions from edits
-  (owner, 2026-12-08). Past days drop New and Picked up. In the hover card and panel a shift carries no chip when a line
+  (owner, 2026-12-08). On the grid a published New is only a green ring,
+  never a chip (owner, 2026-12-14). In Highlight changes a day drops New and Picked up only when it had
+  already passed when the change was published; one that has passed since
+  keeps them, so the grid shows everything its banner counts (2026-12-15).
+  In the hover card and panel a shift carries no chip when a line
   under it says what happened: a request banner, or a "Changed from" box
   under each changed shift, replacing the day's "Was". Before and After uses
   the same words and colors (New in green, Removed in red). Design:
   "Schedule change tags" canvas.
+- A chip names a change only where something was published to compare with
+  (owner, 2026-12-13). A draft on a day no publish has covered keeps its
+  green dashed outline but carries no New, on the grid, the hover card and
+  an Away bar; the draft banner counts published days only and otherwise
+  reads "Not published yet", naming the days staff can't see. When the days
+  on screen differ in publish state, a thin bracket over each run of days
+  (not each week), on the section label's line, says what staff see; it
+  fades where its days carry on past the view and shows only its icon when
+  too narrow. Design: "Change badges from the ground up" canvas.
+- Highlight changes always shows what a publish put out (owner, 2026-12-14):
+  a period's first publication rings each of its shifts and absences green,
+  the day off included, with no chip, and the banner counts them as new, so
+  Show on grid never lands on a bare grid (absences too, owner, 2026-12-15).
+  Turning it on, Show on grid, and moving to another period with it on
+  scroll the grid to the first marked cell when it's out of view (owner,
+  2026-12-15).
+  A ringed absence keeps its own pill rather than joining a run's bar. Its
+  schedule notes stay unmarked. The
+  banner dates the publish where the organization is ("Published Dec 13,
+  3:40 PM by you", or "Last published ..." across several), never "1 day
+  ago". A removed shift drawn beside a whole-day absence grows its row, and
+  the absence keeps its own stripes, color and name there.
+- A bracket earns its place (owner, 2026-12-14). Not published yet covers
+  only a run holding a draft; empty unpublished days get none, so staff
+  never see a bracket. Published names when and who: "Published Dec 12,
+  3:40 PM · Maria Lopez"; "Republished ..." when every day had gone out
+  before, with the first publish on hover; "Last published ..." when the
+  run's days went out at different times or some for the first time, with
+  each publish's days on hover. With Highlight changes it reads "First
+  published ..." the same way.
 
 ### Staffing and Auto-build (items 47, 48, 49, 58)
 
@@ -306,7 +347,7 @@ one it names.
   is down, and nothing shows a rainbow. Nothing hangs on nothing: a thing
   rests on the ground with a shadow, hangs from the edge of the frame, or
   flies (owner, 2026-12-12).
-- The calm page says the holiday on a happy or free day ("Enjoy a merry
+- The calm page says the holiday on a happy day or a free today ("Enjoy a merry
   little Christmas, Nico!") with a touch of its own in the picture's open
   sky, things that fly or drift rather than strings (jets trailing red,
   white and blue on the Fourth and fireworks after dark, hot-air balloons
@@ -318,15 +359,22 @@ one it names.
   banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
   leaves out its own plane or walk so the two never collide. It never sits
-  over a room's wall, wishes care through it on a sick day ("Take care this
-  Christmas"), and stays as it was for grief, a call-off and every other
-  reading.
+  over a room's wall, and stays as it was for a sick day, grief, a
+  call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
   `useFitLines` on the web), never `adjustsFontSizeToFit`. Every shape of
   every drawing stands out from what lies behind it, on every sky at every
   hour in both themes (`holiday-art.test.ts`). Design: "Holidays
   on Home" canvas.
+- In the calm pictures nothing floats on nothing (owner, 2026-12-13): what
+  holds other shapes up (a wall under its roof and windows, the ground a
+  figure stands on, a branch a bird sits on) clears 1.3:1 against what lies
+  behind it, in both themes, by its fill alone; no shape gets a rim or
+  outline, a snowman included (white by day on bluer snow, pale blue-white
+  under the moon), and depth that holds nothing up keeps its soft look
+  (`shape-contrast.test.ts`, which also fails on any stroked filled shape). A tall house or tower has a window on every
+  floor across its width, some lit after dark.
 
 ### Alerts (item 63)
 
@@ -341,13 +389,11 @@ one it names.
   publish's days, departments), a line stops at three, and a shift change
   that opens to Before and After shows no line; the email keeps every item
   (2026-12-05).
-- Two counts, two jobs: the bell counts what's new and clears when opened;
-  pending work is counted beside Dashboard on web and drops only when
-  answered. Managers count requests to approve, urgent open shifts and
-  unpublished changes; staff count only swaps waiting on their answer
-  (2026-12-05).
-- Tab bar items never carry a count badge, on any platform (owner,
-  2026-12-06, replacing 63d's Home tab badge).
+- The bell counts what's new and clears when opened. Nothing counts pending
+  work: Dashboard on web carries no count (owner, 2026-12-14, replacing
+  63c's count beside Dashboard), and tab bar items never carry a count
+  badge, on any platform (owner, 2026-12-06, replacing 63d's Home tab
+  badge). Pending work shows in Needs you on the page itself.
 
 ### Schedule changes (item 62)
 
@@ -378,7 +424,8 @@ one it names.
   stays the editors' tool. Design: "Schedule changes, from first principles"
   canvas.
 - A period's first publication is where a later change starts from, never a
-  change (2026-12-05).
+  change, in What changed, alerts and Home (2026-12-05); only Highlight
+  changes rings it (2026-12-14).
 
 ### Changes per shift (item 65)
 
@@ -414,7 +461,9 @@ one it names.
   clears the 1.1:1 / 1.2:1 visibility rule. Settings, status, access and
   billing read as a Setting | Before | After table named by its section.
   The popup is one scroll with no By or Affected boxes, zero tallies or
-  empty boxes. "Show automatic updates" (on by default) hides what the
+  empty boxes. A level of more than three people or days starts folded:
+  each person as one row with their count, each day as one row with its
+  shifts and tag, opened one at a time (owner, 2026-12-14). "Show automatic updates" (on by default) hides what the
   system did on its own, whose runs group across one category.
   Design: "Activity Log redesign" canvas.
 
@@ -543,36 +592,145 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence ending in their name in
-  the greeting's place ("Enjoy your vacation, Nico!"), and at the foot a
+  owner, 2026-12-10): a large sentence in the greeting's place,
+  their name only in a wish ("Enjoy your vacation, Nico!", but "That week
+  is all yours" alone, since a name on every statement reads stilted;
+  owner, 2026-12-12), and at the foot a
   one-line pill naming the next shift's day and time. Its label is dealt like
   the picture, the next each time Home opens, from a set for how far off the
   shift is: tomorrow "See you tomorrow", "Up next", "Coming up"; later "Coming
   up", "Up next", "Next on your schedule". No label says "back" (owner,
   2026-12-11). "See you tomorrow" leaves only the time; arriving late it reads
-  "Your shift" (owner, 2026-12-11, option A, one line). The pill opens that shift's card under the sentence, then
-  the week's hours, arrows and days, over the same picture; a down arrow or
-  the Home tab goes back (owner, 2026-12-10). The wording and picture come from reading the absence's
+  "Your shift" (owner, 2026-12-11, option A, one line). Every Home week
+  reads the same top down: today's date and the bell, the sentence with a
+  line only when it adds something, then the week's name, its range (its
+  hours on a scheduled week) and the arrows, then My schedule | Team,
+  left out on a week not published yet or one nobody works, where Team
+  gives way to yours (owner, 2026-12-13); the bell and the arrows are round
+  buttons with a fill of their own on every sky; no capitals. The foot holds only the pill, which opens the week holding the
+  next shift over the calm page's own sky, the sentence still on top, the
+  sky darkening under the week's cards in the dark theme but never to
+  black; a chevron-down button under the bell folds it back to the calm
+  page, as the Home tab and Back do (owner, 2026-12-14, replacing
+  2026-12-13 round 5's usual week view). No day in that week is marked on
+  a phone, since the Upcoming card above already names it; only the open
+  iPhone Duo marks the day its pane shows. The week's cards, mine and
+  Team's, are smoky glass over a deep sky, wherever the page's words are
+  light: navy at 30% with a thin white edge, white words and pale blue
+  labels, so they take on the sky instead of glaring; over a pale sky they
+  stay the app's theme's cards. Each reads to AA and stands out from the
+  sky as every fill does (`scene.test.ts`; owner, 2026-12-16, replacing the
+  same day's sky-tinted cards, option D, and 2026-12-14's day mark and dark
+  cards over a deep sky). Design: "Calm week
+  cards over the night sky" canvas, option E
+  (https://claude.ai/artifact/YTtZTbzKUa7cCGmy2hSDQc). The week grows up out of the pill
+  and folds back down into it, and simply appears with Reduce Motion on
+  (owner, 2026-12-15). Who's working lives in the week
+  view, never beside the pill, and the picture ends above the pill over its
+  own ground (owner, 2026-12-13). On the sky, My schedule | Team raises its
+  chosen segment as every segmented control does, light and dark (owner,
+  2026-12-15). The pill shows only on the
+  week holding today, since on a past or later week it would read as that
+  week's; there the foot keeps its place, empty. It is see-through like the
+  round buttons (their frost and edge, Liquid Glass on iOS 26), its words in
+  the ink that reads over the ground under it, with a stronger veil of the
+  same family only where the frost can't hold them to AA
+  (`calm-pill.test.ts`; owner, 2026-12-13). The wording and picture come from reading the absence's
   _name_ and whether it was called off, is several days, or began mid-shift;
   it is never asked in Settings. An unknown name says "No shift today", and
   "Enjoy..." (the only lines with "!") never shows for a call-off or beside a
   day that isn't a happy one. An absence keeps its real name after its type is
   archived. The picture is a place that suits the kind of day, in the season
   and at the hour where the organization is, from its time zone (never snow
-  in summer); the app never asks for a location. Each time Home opens it
+  in summer); the app never asks for a location. Its nature makes sense
+  (owner, 2026-12-14): grazing animals stand on grass, or snow in winter;
+  grass stays green from spring to fall at every hour of daylight; sand only
+  at a beach, the dunes or a desert meant to be one; things live, bloom and
+  fly in their own season and hour, the holiday touches too, and no snow
+  falls on a warm place (`nature.test.ts`). The moon shows its real phase
+  for the day, lit on the right as it waxes and none within a day of new;
+  Santa's sleigh crosses only a nearly full moon, and any other Christmas Eve
+  night keeps the snowy cottage (`moon.test.ts`). Each time Home opens it
   deals the next place, never on a timer, and the words take a dark or light
   ink that reads over that picture (owner, 2026-12-11). In the dark theme the
   words and every control are the dark theme's own, and the sky itself
   deepens so a day still reads as day: deep blue overhead, sun and land lit
   (owner, 2026-12-11); under the open week it darkens but never to black. A
   manager's Team keeps the same sentence, sky and switch on a day off, the
-  team's week under the switch (owner, 2026-12-11). The open iPhone Duo keeps
+  team's week under the switch (owner, 2026-12-11), its cards over that same
+  sky as the opened week's are, never on the page's gray (owner, 2026-12-15). The open iPhone Duo keeps
   its split.
   Any day off in your week, past or ahead, opens on the same calm page: an
-  absence by its name and dates, an unscheduled day as "You're free" over
-  what that day offers. A past week has no shift card, only its days
+  absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
+  scheduled yet, never promised free ("Nothing scheduled on Saturday
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
+  what that day offers. On that day page, who worked or is working is the
+  see-through pill at its foot, just above the tab bar, never a card
+  (owner, 2026-12-15); Home's foot has the next shift's pill and a day
+  page's has Who's working, so the two never meet. A day page leaves for
+  Home once the organization's day turns over, open across midnight or
+  back from the background, so a new day never opens on yesterday's page
+  (owner, 2026-12-15). A past week has no shift card, only its days
   (owner, 2026-12-10).
+  A week on Home with none of your shifts, nothing scheduled or only
+  absences, past, current or ahead, is the same calm page about that week:
+  "Nothing scheduled next week yet", "You had last week free", "Enjoy your
+  vacation!", "You were on vacation that week", in the past tense once it
+  has passed and with "Enjoy" only for a happy week ahead; the week's dates
+  and arrows sit on a card at the foot (owner, 2026-12-12). An empty week
+  not known to be published (this week or ahead, with no shift of yours
+  after it) promises nothing: it reads "No shifts yet" with "Your shifts
+  show here once they're published." (owner, 2026-12-12).
+  The calm page never leads with an absence's raw name (owner, 2026-12-12).
+  It reads the name for the kind of time off (a regular day off, vacation,
+  PTO or personal, a holiday, sick, bereavement, leave, jury duty,
+  training) and says something warm in that time frame's own voice, one
+  line dealt per visit like the picture from several per kind and frame,
+  so the page rarely repeats itself (owner, 2026-12-12): looking back ("You had the day to
+  yourself", "Hope the rest did you good"), in the moment ("Enjoy your
+  vacation!"), or looking ahead ("Vacation starts Friday", "3 days until
+  your time off", "Coming up: a long weekend"). Light time off and free days carry a
+  little humor ("The couch has been notified", "Snooze button privileges
+  unlocked", "Plot twist: no shifts today", "Order in the court", "Brain
+  gains in progress"), and an unpublished week says its schedule is
+  "still cooking"; sickness, grief, leave and an unknown name never joke
+  (owner, 2026-12-12). A week holding today is the moment. Sick and
+  bereavement days are said briefly and plainly, never naming the
+  sickness or the loss and never counseling: "You're out today", "You
+  were off that week", "No shift on Thursday" (owner, 2026-12-12).
+  Call-offs are never cheered, and an unknown name stays neutral. Under
+  the sentence a quiet line always names the absence as the organization
+  spells it, with its days ("Vacation · Dec 14 - 18", "Sick · Called off"),
+  even when the sentence says it too, and time with nothing on it reads
+  "Unscheduled" (owner, 2026-12-13).
+  The day page and a calm week show the season of the day they're about,
+  never today's.
   Design: "Calmer absences on the phone" canvas.
+- On every calm page the drawing sits centered in the open space under the
+  words, never behind them (owner, 2026-12-16): Home, a calm week, a day
+  page and Team measure where their words end and where the foot begins,
+  and the picture moves down to center what goes on in it between them: a
+  room's drawing, or outdoors everything from the sun, the moon or what flies
+  down to the ground things stand on, with their shadows. Only plain near
+  ground passes behind the foot, and the ground runs on from where the
+  picture is cut.
+- Away is only the staff status (owner, 2026-12-16). No status line says Away
+  because of an absence: a day off, vacation, sick or any other absence card
+  names its absence and carries no status line; On duty and Upcoming stay.
+- Calm once the day's work is done (owner, 2026-12-16): Home on a phone (My
+  schedule, and a manager's own view) turns to the calm page once today's
+  last shift has ended, at its end minute where the organization is, live
+  and on return to the foreground. A second shift later today keeps the
+  card until it ends; a shift crossing midnight ends at its real end the next
+  morning. When the next thing on the schedule is an absence, the sentence
+  looks ahead to it in its kind's own voice, dealt per visit ("Your day off
+  is tomorrow", "Vacation starts Friday", "3 days until your time off"; sick,
+  bereavement and leave plain), never leading with its raw name, and the
+  quiet line names it with its date ("Off · Thu, Dec 17"). When the next
+  thing is a shift or nothing, it belongs to the free today ("That's a wrap
+  for today", "Shift done, the rest of the day is yours"), its quiet line
+  says when the shift ended, and a holiday's "Enjoy ...!" wins. The pill
+  names the next actual shift, never an absence.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
@@ -597,7 +755,7 @@ one it names.
   "Nothing needs you {day}" and the row. A week with none of your shifts
   covers the week in the pane, or is one empty state when nothing needs you;
   no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed page, and an empty week shows Who's working under its empty
+  as a pushed page, Who's working its foot's pill, and an empty week shows Who's working under its empty
   state (owner, 2026-12-08). Design: "Working that day" canvas.
 
 ### Platform and security
