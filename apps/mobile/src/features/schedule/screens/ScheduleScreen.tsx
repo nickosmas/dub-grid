@@ -604,6 +604,9 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     placeholderData: (previousData, previousQuery) =>
       keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
+  // A failed refetch keeps the requests already shown: only a first load
+  // that failed is an error, or one late answer hid every card and toasted.
+  const requestsError = requestsQuery.data === undefined ? requestsQuery.error : null;
   // The team's view marks each shift that has a waiting request on it. It
   // never holds the page: the badges come in when the requests do.
   const teamRequestsQuery = useQuery({
@@ -1034,7 +1037,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const homeWeekEmpty =
     homeSplit.split !== null &&
     scheduleQuery.data !== undefined &&
-    (meNeedsInput !== null || Boolean(requestsQuery.error)) &&
+    (meNeedsInput !== null || Boolean(requestsError)) &&
     isHomeWeekEmpty({
       entries: activeEntries,
       weekNeeds: meNeedsInput
@@ -1790,7 +1793,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
         });
       }}
       requests={meRequestSections.coverRequests}
-      requestsError={requestsQuery.error}
+      requestsError={requestsError}
       todayDate={todayDate}
     />
   );
@@ -1825,7 +1828,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       onSeeAll={() => router.push("/(tabs)/requests")}
       openShifts={meOpenShifts}
       requests={meRequestSections.openShiftRequests}
-      requestsError={requestsQuery.error}
+      requestsError={requestsError}
       scheduleEntries={scheduleEntries}
       timeZone={timeZone}
       openShiftVisibility={openShiftVisibility}
@@ -1943,9 +1946,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               surface
               heading={getMeHeroHeading(
                 meHeroState.status,
-                !isMeScheduleEmpty &&
-                  !requestsQuery.error &&
-                  meRequestSections.coverRequests.length > 0,
+                !isMeScheduleEmpty && !requestsError && meRequestSections.coverRequests.length > 0,
               )}
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined

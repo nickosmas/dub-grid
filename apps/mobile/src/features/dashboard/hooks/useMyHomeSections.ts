@@ -115,7 +115,9 @@ export function useMyHomeSections({
     requests: requestsQuery.data?.requests ?? [],
     /** Open shifts with `canVolunteer` worked out for this person. */
     openShifts: requestsQuery.data?.openShifts ?? [],
-    requestsError: requestsQuery.error,
+    // A failed refetch keeps the requests already shown; only a first load
+    // that failed is an error.
+    requestsError: requestsQuery.data === undefined ? requestsQuery.error : null,
     scheduleResponse: scheduleQuery.data,
     refetch,
     pendingAction,
