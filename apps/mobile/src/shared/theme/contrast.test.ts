@@ -436,4 +436,10 @@ describe("Home's switch thumb in the dark theme", () => {
       expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.2);
     }
   });
+
+  it("stands out from the calm page's deep skies, the lightest included", () => {
+    for (const ground of ["#172142", "#253257", "#3D4E7E"]) {
+      expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.4);
+    }
+  });
 });

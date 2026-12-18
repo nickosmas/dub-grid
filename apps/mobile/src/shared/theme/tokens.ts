@@ -333,9 +333,10 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.3, 0.56, 0.8, 1],
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
-    // Solid, as iOS draws a dark segmented control's thumb: a see-through one
-    // let the calm Home's picture show through the chosen label.
-    thumb: "#52525B",
+    // Solid, so no picture shows through the chosen label, and a blue taken
+    // from the sky rather than the theme's gray (owner, 2026-12-18): it
+    // stands out from every deep sky Home's top and the calm page sit on.
+    thumb: "#5468AE",
     thumbLabel: "#FFFFFF",
   },
   /**
