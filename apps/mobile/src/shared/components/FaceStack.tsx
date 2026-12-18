@@ -14,6 +14,9 @@ export type Face = {
 
 // A ring wide enough that a face tucked behind the next one reads apart from it.
 const RING = 2;
+// On glass the gap is the glass itself, which reads wider than a ring of the
+// card's own color, so it is half as wide (owner, 2026-12-17).
+const GLASS_GAP = 1;
 // Faces sit this share of a face apart, center to center; past this much
 // overlap the centered initials ran into the next face's edge.
 const SPACING = 32 / 36;
@@ -117,7 +120,7 @@ function CutCircle({ color, size, spacing }: { color: string; size: number; spac
       <Defs>
         <Mask height={size} id={id} maskUnits="userSpaceOnUse" width={size} x={0} y={0}>
           <Rect fill="#fff" height={size} width={size} />
-          <Circle cx={r - spacing} cy={r} fill="#000" r={r + RING} />
+          <Circle cx={r - spacing} cy={r} fill="#000" r={r + GLASS_GAP} />
         </Mask>
       </Defs>
       <Circle cx={r} cy={r} fill={color} mask={`url(#${id})`} r={r} />

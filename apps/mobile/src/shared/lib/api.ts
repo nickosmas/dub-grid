@@ -100,6 +100,7 @@ import { getMobileEnvConfig } from "./env";
 import { reportServerReached } from "./network-state-source";
 import { isAppUpdateRequiredError, reportAppUpdateRequired } from "./app-update";
 import { getStoredValue, setStoredValue } from "./local-storage";
+import { startForegroundDeadline } from "./foreground-deadline";
 
 type SupabaseSessionLike = {
   access_token: string;
@@ -271,10 +272,10 @@ async function mobileRequest<T>(
     callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
   }
   let timedOut = false;
-  let timeoutId: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+  const stopDeadline = startForegroundDeadline(MOBILE_REQUEST_TIMEOUT_MS, () => {
     timedOut = true;
     timeoutController.abort();
-  }, MOBILE_REQUEST_TIMEOUT_MS);
+  });
 
   try {
     return await createJsonApiRequest({
@@ -315,10 +316,7 @@ async function mobileRequest<T>(
       );
     }
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
+    stopDeadline();
   }
 }
 
