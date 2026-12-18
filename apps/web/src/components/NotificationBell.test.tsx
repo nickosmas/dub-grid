@@ -167,7 +167,7 @@ describe("NotificationBell rows", () => {
     const column = message.parentElement as HTMLElement;
     expect(column.style.whiteSpace).toBe("normal");
     expect(column.style.overflowWrap).toBe("anywhere");
-    expect(column.style.minWidth).toBe("0");
+    expect(column.style.minWidth).toBe("0px");
     expect(message.style.webkitLineClamp).toBe("3");
   });
 

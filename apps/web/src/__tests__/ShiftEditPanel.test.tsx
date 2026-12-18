@@ -1481,7 +1481,7 @@ describe("ShiftEditPanel", () => {
         '[data-shift-edit-card="1"]',
       ) as HTMLElement | null;
 
-      expect(firstCard).toHaveStyle({
+      expect(firstCard?.style).toMatchObject({
         borderStyle: "solid",
         borderWidth: "1.5px",
       });
