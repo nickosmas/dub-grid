@@ -238,7 +238,19 @@ export function useShiftRequests(
       return undefined;
     }
 
-    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
+    // Keep the previous `now` unless the tick drops a request: a new value
+    // re-renders the whole host page (the Schedule) every 30 seconds (F-170).
+    // Time only removes requests from the active set, so equal counts mean
+    // the same set.
+    const interval = window.setInterval(() => {
+      const next = Date.now();
+      setNow((previous) =>
+        resolveActiveShiftRequests(requests, new Date(previous), timeZone).length ===
+        resolveActiveShiftRequests(requests, new Date(next), timeZone).length
+          ? previous
+          : next,
+      );
+    }, 30_000);
     return () => {
       window.clearInterval(interval);
     };
