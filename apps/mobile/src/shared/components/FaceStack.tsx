@@ -1,7 +1,9 @@
 import { getAvatarTone } from "@dubgrid/design-tokens";
+import { useId } from "react";
 import { StyleSheet, View } from "react-native";
+import Svg, { Circle, Defs, Mask, Rect } from "react-native-svg";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
-import { mobileAvatarText, mobileSpace, mobileText } from "../theme/tokens";
+import { mobileAvatarText, mobileText } from "../theme/tokens";
 import { Text } from "./Text";
 
 export type Face = {
@@ -20,8 +22,9 @@ const SPACING = 32 / 36;
  * The first faces of a group, the first on top. On a solid `ground` each
  * face wears a ring of that color, so where faces overlap the ring reads as a
  * clean cut of the face behind (owner, 2026-12-05, "Overlapping avatars").
- * On glass there is no one color for a ring to match, so faces stand apart
- * with no ring (owner, 2026-12-17).
+ * On glass there is no one color for a ring to match, so each face is cut
+ * where the one before it covers it, and the glass shows through the gap
+ * (owner, 2026-12-17).
  */
 export function FaceStack({
   faces,
@@ -37,7 +40,8 @@ export function FaceStack({
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const frame = ground ? size + RING * 2 : size;
-  const overlap = ground ? Math.round(size * SPACING) - frame : mobileSpace.xs;
+  const spacing = Math.round(size * SPACING);
+  const overlap = spacing - frame;
   const frameStyle = {
     width: frame,
     height: frame,
@@ -60,7 +64,16 @@ export function FaceStack({
               { zIndex: faces.length - index },
             ]}
           >
-            <View style={[styles.face, faceStyle, { backgroundColor: tone.backgroundColor }]}>
+            <View
+              style={[
+                styles.face,
+                faceStyle,
+                (ground || index === 0) && { backgroundColor: tone.backgroundColor },
+              ]}
+            >
+              {ground || index === 0 ? null : (
+                <CutCircle color={tone.backgroundColor} size={size} spacing={spacing} />
+              )}
               <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
                 {face.initials}
               </Text>
@@ -92,6 +105,23 @@ export function FaceStack({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** A face's circle with a bite where the face in front of it sits, plus a ring's gap. */
+function CutCircle({ color, size, spacing }: { color: string; size: number; spacing: number }) {
+  const id = `face-cut-${useId().replace(/:/g, "")}`;
+  const r = size / 2;
+  return (
+    <Svg height={size} style={StyleSheet.absoluteFill} width={size}>
+      <Defs>
+        <Mask height={size} id={id} maskUnits="userSpaceOnUse" width={size} x={0} y={0}>
+          <Rect fill="#fff" height={size} width={size} />
+          <Circle cx={r - spacing} cy={r} fill="#000" r={r + RING} />
+        </Mask>
+      </Defs>
+      <Circle cx={r} cy={r} fill={color} mask={`url(#${id})`} r={r} />
+    </Svg>
   );
 }
 
