@@ -548,6 +548,26 @@ describe("middleware: Content-Security-Policy", () => {
     expect(connectSrc).toContain("https://maps.googleapis.com");
     expect(connectSrc).toContain("https://places.googleapis.com");
   });
+
+  it("allows the realtime heartbeat worker, which is built from a blob: URL", async () => {
+    mockSessionWithClaims({
+      platform_role: "none",
+      org_role: "user",
+      org_id: "org-1",
+      org_slug: "acme",
+      sub: "user-1",
+    });
+    const req = makeNextRequest("http://acme.localhost:3000/schedule", {
+      host: "acme.localhost:3000",
+    });
+    const res = await runMiddleware(req);
+    const csp = (res as { headers: Headers }).headers.get("Content-Security-Policy") ?? "";
+    const workerSrc = csp
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith("worker-src"));
+    expect(workerSrc?.split(/\s+/)).toEqual(["worker-src", "'self'", "blob:"]);
+  });
 });
 
 describe("middleware: route guards", () => {

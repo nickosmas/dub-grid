@@ -23,6 +23,13 @@ export const supabase = new Proxy({} as ReturnType<typeof createBrowserClient>, 
         clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
         {
           auth: { lock: authNavigatorLock },
+          // Send the realtime heartbeat from a Web Worker. Browsers throttle
+          // timers in a background tab (Chrome to once a minute after five
+          // minutes hidden), so the 25s heartbeat goes out late, the socket is
+          // dropped and every channel reports a CHANNEL_ERROR on wake. A
+          // worker's messages still reach the page on time. Needs the
+          // `worker-src blob:` the CSP in proxy.ts allows.
+          realtime: { worker: true },
           cookieOptions: authCookieOptions(
             typeof window === "undefined" ? "https:" : window.location.protocol,
           ),

@@ -8,7 +8,7 @@ import {
   subscribeToTableChanges,
   type RealtimeChangePayload,
 } from "@dubgrid/realtime-core";
-import * as Sentry from "@/lib/sentry";
+import { reportRealtimeError } from "@/lib/realtime-error-reporting";
 import { broadcastInvalidation } from "@/lib/cache-broadcast";
 import { queryKeys } from "@/lib/query-keys";
 import { uniqueKeys } from "@/lib/realtime-invalidation";
@@ -314,8 +314,8 @@ export function useGridmasterRealtimeInvalidation({
         onReconnectAfterError: () => {
           void queryClient.invalidateQueries({ queryKey: queryKeys.gridmaster.all() });
         },
-        onError: (error) => {
-          Sentry.captureException(error);
+        onError: (error, consecutiveErrorCount) => {
+          reportRealtimeError(error, consecutiveErrorCount, "gridmaster");
         },
       },
     );
