@@ -635,7 +635,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Why it matters:** The effects depend on the whole `org` object, which is new after any `organizations` change (a settings save, a billing sync). Presence flickers and `draft_changed` messages sent during the rejoin are lost, since a refetch follows only an error. Also a 30s `now` tick in `useShiftRequests.ts:226` re-renders the whole Schedule page whenever a same-day request exists, on top of F-136's tick.
 **Suggested fix:** Depend on `org?.id`; keep the request tick inside the components that show relative time.
 **Resolution:**
-**Fixed 2026-12-18:** confirmed in code: both Schedule channel effects listed the whole `org` object as a dependency (`SchedulePageClient.tsx`), and the 30-second tick set new state each time. Fixed on fix/schedule-channel-rejoin: both effects key on `org.id`, and the tick keeps the previous `now` unless a request drops out of the active set. `useShiftRequests.test.tsx` counts renders and fails on the old hook (5 against 4).
+**Fixed 2026-12-18:** confirmed in code: both Schedule channel effects listed the whole `org` object as a dependency (`SchedulePageClient.tsx`), and the 30-second tick set new state each time. Fixed on fix/schedule-channel-rejoin (#1257): both effects key on `org.id`, and the tick keeps the previous `now` unless a request drops out of the active set. `useShiftRequests.test.tsx` counts renders and fails on the old hook (5 against 4).
 
 ### F-171 [P2] closed - Publish and discard read every cell in the period, snapshots and segments included, to count three numbers, and stop silently at 1,000 rows
 
