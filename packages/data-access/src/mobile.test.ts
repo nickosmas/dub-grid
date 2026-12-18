@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  fetchMobileAbsenceTypeRows,
   fetchMobileFocusAreaRowsInDepartmentOrder,
   fetchMobileManagementRosterRows,
   fetchMobileNotificationsPage,
@@ -766,5 +767,29 @@ describe("fetchMobileFocusAreaRowsInDepartmentOrder", () => {
       "Visiting Nursing",
     ]);
     expect(rows[0]).toEqual({ id: 1, name: "Skilled Nursing", department_id: 10 });
+  });
+});
+
+describe("fetchMobileAbsenceTypeRows", () => {
+  function absenceTypesClient() {
+    const query = {
+      select: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      is: vi.fn(() => query),
+      order: vi.fn(async () => ({ data: [], error: null })),
+    };
+    return { query, client: { from: () => query } as unknown as SupabaseClient };
+  }
+
+  it("leaves archived types out of what can be chosen", async () => {
+    const { query, client } = absenceTypesClient();
+    await fetchMobileAbsenceTypeRows(client, "org-1");
+    expect(query.is).toHaveBeenCalledWith("archived_at", null);
+  });
+
+  it("keeps them for naming a day already given one", async () => {
+    const { query, client } = absenceTypesClient();
+    await fetchMobileAbsenceTypeRows(client, "org-1", { includeArchived: true });
+    expect(query.is).not.toHaveBeenCalled();
   });
 });

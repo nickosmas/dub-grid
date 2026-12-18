@@ -112,6 +112,8 @@ const DELEGATED_SERVICE_HELPERS: Record<string, string> = {
     "Reads the organization name for an invitation the calling route has already authorized.",
   "apps/web/src/lib/analytics.ts":
     "Called after organization authorization with an effective org ID.",
+  "apps/web/src/features/account/server/domain-reminder.ts":
+    "Runs past the generic answer of a rate-limited public route; calls only the service-role lookup of the address's own organizations, to email that address.",
   "apps/web/src/lib/api-auth.ts": "Owns verified request and live Gridmaster authorization.",
   "apps/web/src/lib/auth/revocation.ts":
     "Internal revocation helper writes the token cutoff first, then deletes only the verified session or user's tracked rows.",

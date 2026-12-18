@@ -1,3 +1,4 @@
+import { dateFormatter } from "./date-formatter";
 import type { TimeRange, MobileScheduleRange } from "./types";
 
 export function parseIsoDate(value: string): Date {
@@ -77,7 +78,7 @@ function formatIsoDateUtc(value: Date): string {
 }
 
 export function formatCompactScheduleDate(value: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return dateFormatter({
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -89,7 +90,7 @@ export function getCompactScheduleDateParts(value: string): {
   weekdayLabel: string;
   dayLabel: string;
 } {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateFormatter({
     weekday: "short",
     day: "numeric",
     timeZone: "UTC",
@@ -239,7 +240,7 @@ export function getScheduleMonthHeadings(
   }
   return dates.map((date, index) => {
     if (index > 0 && dates[index - 1]?.slice(0, 7) === date.slice(0, 7)) return null;
-    return new Intl.DateTimeFormat("en-US", {
+    return dateFormatter({
       month: "long",
       ...(isScheduleDateFar(date, todayDate) ? { year: "numeric" as const } : {}),
       timeZone: "UTC",
@@ -290,7 +291,7 @@ function getDatePartsInTimeZone(
   value: Date,
   timeZone?: string | null,
 ): { year: number; month: number; day: number } {
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = dateFormatter({
     timeZone: timeZone ?? "UTC",
     year: "numeric",
     month: "2-digit",
@@ -314,7 +315,7 @@ export function getIsoDateInTimeZone(value: Date, timeZone?: string | null): str
 }
 
 export function getCurrentTimeValueInTimeZone(value: Date, timeZone?: string | null): string {
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = dateFormatter({
     timeZone: timeZone ?? "UTC",
     hour: "2-digit",
     minute: "2-digit",
@@ -516,7 +517,7 @@ export function formatPublishedAt(
     return null;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return dateFormatter({
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -548,10 +549,9 @@ export function formatDate(
   options: Intl.DateTimeFormatOptions,
   _timeZone?: string | null,
 ): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    ...options,
-  }).format(parseIsoDate(value));
+  return dateFormatter({ ...options, timeZone: options.timeZone ?? "UTC" }).format(
+    parseIsoDate(value),
+  );
 }
 
 export function getScheduleRange(

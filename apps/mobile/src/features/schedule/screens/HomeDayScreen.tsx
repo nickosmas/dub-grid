@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import {
   formatCompactScheduleDate,
   getIsoDateInTimeZone,
+  getScheduleEntryAbsenceTypeId,
   getScheduleRangeForDate,
 } from "@dubgrid/schedule-core";
 import { Screen } from "../../../shared/components/Screen";
@@ -13,10 +14,12 @@ import { useSplitLayout } from "../../../shared/layout/SplitView";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useMyHomeSections } from "../../dashboard/hooks/useMyHomeSections";
 import { HomeDayPane } from "../components/HomeDayPane";
-import type { HomeNeedsInput } from "../lib/home-day";
+import { AbsenceDayPage } from "../components/AbsenceDayPage";
+import { FreeDayPage } from "../components/FreeDayPage";
+import { homeDayItems, type HomeNeedsInput } from "../lib/home-day";
 import { requestHomePick } from "../lib/home-pick";
-import { pendingRequestDays } from "../lib/pending-request-days";
 import { getCurrentTimeValue } from "../lib/scheduleScreenHelpers";
+import { useLeaveOnNewDay } from "../lib/useLeaveOnNewDay";
 
 /**
  * One day of Home's week on a phone: what the open iPhone Duo shows beside
@@ -39,7 +42,10 @@ export function HomeDayScreen() {
   const range = useMemo(() => getScheduleRangeForDate(date), [date]);
   const mine = useMyHomeSections({ accessToken, range, enabled: true });
   const todayDate = getIsoDateInTimeZone(now, mine.timeZone);
-  const pendingDays = useMemo(() => pendingRequestDays(mine.requests), [mine.requests]);
+  useLeaveOnNewDay(
+    mine.timeZone,
+    useCallback(() => router.dismissTo("/(tabs)/home"), []),
+  );
   const needs = useMemo<HomeNeedsInput | null>(
     () =>
       mine.isResolved
@@ -69,6 +75,27 @@ export function HomeDayScreen() {
       },
     });
 
+  if (needs && !split) {
+    const items = homeDayItems(mine.entries, date);
+    const entry = items[0]?.entry;
+    if (!entry) {
+      return (
+        <FreeDayPage
+          date={date}
+          needs={needs}
+          teamEntries={mine.teamEntries}
+          todayDate={todayDate}
+          weekEntries={mine.entries}
+        />
+      );
+    }
+    if (getScheduleEntryAbsenceTypeId(entry) != null) {
+      return (
+        <AbsenceDayPage inTabs entry={entry} requests={mine.requests} timeZone={mine.timeZone} />
+      );
+    }
+  }
+
   return (
     <>
       <Stack.Screen options={{ title: formatCompactScheduleDate(date) }} />
@@ -78,7 +105,6 @@ export function HomeDayScreen() {
           date={date}
           entries={mine.entries}
           needs={needs}
-          pendingRequestDays={pendingDays}
           showPastChanges={mine.showPastChanges}
           teamEntries={mine.teamEntries}
           todayDate={todayDate}

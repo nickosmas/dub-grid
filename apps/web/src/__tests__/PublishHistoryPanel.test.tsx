@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ExpandedChangesGrouped } from "@/components/PublishHistoryPanel";
+import { ExpandedChangesGrouped, publisherLabel } from "@/components/PublishHistoryPanel";
 
 describe("ExpandedChangesGrouped", () => {
   it("uses the supplied directory name for a removed employee's historical change", () => {
@@ -94,5 +94,14 @@ describe("ExpandedChangesGrouped", () => {
     );
 
     expect(screen.getByText(/D\/Sick/)).toBeInTheDocument();
+  });
+});
+
+describe("publisherLabel", () => {
+  it("names the viewer's own publish You and anyone else's by name", () => {
+    const entry = { publishedBy: "user-1", publishedByName: "Nico Kosmas" };
+    expect(publisherLabel(entry, "user-1")).toBe("You");
+    expect(publisherLabel(entry, "user-2")).toBe("Nico Kosmas");
+    expect(publisherLabel({ publishedBy: null, publishedByName: null }, null)).toBeNull();
   });
 });

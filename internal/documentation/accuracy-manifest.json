@@ -99,7 +99,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c3bba92be5401162ab7ba665f3f5c0acc20acaf7d3371ba398af35f854710b82"
+      "evidenceFingerprint": "sha256:e2cb3f90fff72f47b7949bdcf8492cbd922eac39640a2d4dbb57b1f7b858a77d"
     },
     {
       "id": "introduction",
@@ -162,7 +162,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:40741fa8f0921c23a25a63db38d52e3245b5977f31566faedcc06885616bf8b7"
+      "evidenceFingerprint": "sha256:7631e61a9d68f2df2fce02a36116c2fc6c02b5053b695e97c058a13f900768ee"
     },
     {
       "id": "quickstart",
@@ -211,6 +211,7 @@
             "apps/web/src/app/(app)/login/OrgLogin.tsx",
             "apps/web/src/components/profile/MFAVerify.tsx",
             "apps/web/src/components/onboarding/OnboardingWizard.tsx",
+            "apps/web/src/components/onboarding/steps/WelcomeStep.tsx",
             "apps/web/src/components/onboarding/steps/IdentityStep.tsx",
             "apps/web/src/components/onboarding/steps/StructureStep.tsx",
             "apps/web/src/components/onboarding/steps/ScheduleStep.tsx",
@@ -229,7 +230,7 @@
             "apps/web/src/emails/InviteEmail.test.tsx",
             "packages/domain/src/password.test.ts",
             "apps/web/src/app/api/invitations/register/route.test.ts",
-            "apps/web/src/__tests__/CompletionStep.test.tsx",
+            "apps/web/src/__tests__/OnboardingFinish.test.tsx",
             "apps/web/src/__tests__/TrialWelcomeModal.test.tsx",
             "apps/web/src/__tests__/Toolbar.test.tsx",
             "apps/web/src/__tests__/DraftBanner.test.tsx"
@@ -238,7 +239,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ba513286e3e5ac64205c24e57faf79f4554037556b941a83171e7432630c2e81"
+      "evidenceFingerprint": "sha256:3496fea69e20601fdd93541fe47995f4b9ff633e6a916b99ffc73155ca5b2a36"
     },
     {
       "id": "onboarding",
@@ -259,17 +260,18 @@
       "surfaceIds": [
         "web:/onboarding",
         "web:/accept-terms",
-        "mobile:screen:/(auth)/onboarding:all"
+        "mobile:screen:/(auth)/onboarding:all",
+        "mobile:screen:/invite:all"
       ],
       "sections": [
         {
           "id": "setup",
           "claims": [
-            "accept invitations on the web; the app has no invitation screen",
+            "accept invitations on the web; on an iPhone the link opens the app, which shows the web page in its browser and then signs in on that organization",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
-            "Setup in progress and Organization unavailable screens with Check again",
-            "skippable welcome tour; Admin overview",
+            "Setup in progress, not in an organization, and Organization unavailable screens with Check again",
+            "one-page web welcome with Go to Dashboard; Admin and Super Admin pages; skippable app tour",
             "web header tabs by permission and the alerts bell",
             "app tabs by role and the notifications prompt"
           ],
@@ -288,13 +290,20 @@
             "apps/web/src/components/onboarding/SetupPendingScreen.tsx",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.tsx",
             "apps/web/src/components/onboarding/OnboardingWizard.tsx",
+            "apps/web/src/components/onboarding/steps/StaffWelcomeStep.tsx",
+            "apps/web/src/components/onboarding/steps/OrientationStep.tsx",
+            "apps/web/src/app/(app)/onboarding/page.tsx",
             "apps/web/src/components/onboarding/onboarding-decision.ts",
             "apps/web/src/components/Header.tsx",
             "apps/mobile/src/features/auth/screens/LoginScreen.tsx",
             "apps/mobile/src/features/auth/hooks/useTabsGate.tsx",
             "apps/mobile/app/(tabs)/_layout.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/web/src/app/(app)/forgot-password/page.tsx"
+            "apps/web/src/app/(app)/forgot-password/page.tsx",
+            "apps/mobile/src/features/links/screens/InviteLinkScreen.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.ts",
+            "apps/web/src/lib/app-links.ts"
           ],
           "testFiles": [
             "apps/web/src/app/(app)/accept-invite/page.test.tsx",
@@ -302,15 +311,18 @@
             "packages/domain/src/password.test.ts",
             "apps/web/src/app/api/invitations/register/route.test.ts",
             "apps/web/src/components/onboarding/onboarding-decision.test.ts",
+            "apps/web/src/__tests__/OnboardingFinish.test.tsx",
             "apps/web/src/app/(app)/billing-required/OrganizationGateScreen.test.tsx",
             "apps/web/src/__tests__/Header.test.tsx",
-            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx"
+            "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
+            "apps/mobile/src/features/links/lib/invite-link.test.ts",
+            "apps/mobile/src/features/links/lib/incoming-link.test.ts"
           ],
           "runtimeScenarios": [],
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:2da26fdc70aa79364123d50681a19143f7cc1bec8ddf8623a105fa8d123acfc5"
+      "evidenceFingerprint": "sha256:ffa401f586f3a161eb9277a69cc3f02e48440765308115df48810d0f97f5a63d"
     },
     {
       "id": "schedule-grid",
@@ -390,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:30d64c684cff338abce4fd3e9ec8e6ece841879c208b9c7981b0c1526d19433b"
+      "evidenceFingerprint": "sha256:3c56918d471f3bb81edd2172f991bbd66604e571f5bac3d6ed9199ad30dfeb4a"
     },
     {
       "id": "draft-publish",
@@ -448,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:dd99b6f1f1008f21e85597173eac2e9d6317b759ee21101c1191e039e0c0d3e8"
+      "evidenceFingerprint": "sha256:2d0f400ae41e27e788be5fad0a896cad10b6cf95169b6d77ed491b5b87798145"
     },
     {
       "id": "recurring-shifts",
@@ -503,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1022935931bfacdb7f732051826465a32d2b3f6985279a80d17fdbf9aff96053"
+      "evidenceFingerprint": "sha256:d839d3b207a1ca06b757fe8a80e05cc40e9fb9933401772085a13496381cbc84"
     },
     {
       "id": "realtime",
@@ -550,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:050769bf5d030b3efc44237b053e200a9f7e8d6865e40ab361d58444fb1a9795"
+      "evidenceFingerprint": "sha256:b27fc0deaf86a5ac79918b51867ec19ff8cb69006f3867c24bd753c901d66118"
     },
     {
       "id": "shift-requests",
@@ -626,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:49f0e0447ce98da120714d7cb8501c747fff84cdc301a1e65397f99ba0f3acde"
+      "evidenceFingerprint": "sha256:8afa609c22d5f01c4ff5bc0b095552abeec55e3616647ef544403d0334691e43"
     },
     {
       "id": "dashboard",
@@ -649,7 +661,6 @@
         "web:/dashboard",
         "mobile:layout:/(tabs)/home:all",
         "mobile:screen:/(tabs)/home:all",
-        "mobile:screen:/(tabs)/home/activity:all",
         "mobile:screen:/(tabs)/home/coverage:all",
         "mobile:screen:/(tabs)/home/day:all",
         "mobile:screen:/(tabs)/home/open-shifts:all",
@@ -672,13 +683,12 @@
             "apps/web/src/components/dashboard/DashboardView.tsx",
             "apps/web/src/components/dashboard/home/HomeSideCard.tsx",
             "apps/web/src/components/dashboard/home/homeCardModel.ts",
-            "apps/web/src/components/dashboard/SuperAdminDashboard.tsx",
-            "apps/web/src/components/dashboard/AdminDashboard.tsx",
+            "apps/web/src/components/dashboard/team/TeamHoursCard.tsx",
+            "apps/web/src/components/dashboard/team/TeamSections.tsx",
             "apps/web/src/components/dashboard/UserDashboard.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx",
-            "apps/web/src/components/dashboard/OpenShiftsCard.tsx",
-            "apps/web/src/components/dashboard/ActivityFeed.tsx",
-            "apps/web/src/components/dashboard/ActionQueueCard.tsx",
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx",
+            "apps/web/src/components/dashboard/team/ShortShiftsCard.tsx",
+            "apps/web/src/components/dashboard/team/TeamNeedsYouCard.tsx",
             "apps/web/src/app/(app)/dashboard/DashboardPageContent.tsx",
             "apps/web/src/components/Header.tsx",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.tsx",
@@ -689,9 +699,9 @@
             "apps/mobile/src/features/schedule/components/WeekNavigatorHeader.tsx"
           ],
           "testFiles": [
-            "apps/web/src/components/dashboard/__tests__/AdminDashboard.test.tsx",
+            "apps/web/src/components/dashboard/__tests__/DashboardEmptyStates.test.tsx",
             "apps/web/src/components/dashboard/home/homeCardModel.test.ts",
-            "apps/web/src/components/dashboard/__tests__/SuperAdminDashboard.test.tsx",
+            "apps/web/src/components/dashboard/team/teamModel.test.ts",
             "apps/web/src/components/dashboard/__tests__/UserDashboard.test.tsx",
             "apps/mobile/src/features/dashboard/screens/AdminHomeScreen.test.tsx",
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
@@ -701,7 +711,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:838fe162a66059bbfe912750bd0361ad30cb53330b5e39f3b43a053fcd71e80a"
+      "evidenceFingerprint": "sha256:e740427f1d0e92c0515d178de27d076099665e46f6566562583edf20df0008f5"
     },
     {
       "id": "roster",
@@ -775,7 +785,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:37e5f59d8d0de4cbd673ef387de8816498fe6f468fa0c6e0f588232d0b943b10"
+      "evidenceFingerprint": "sha256:53bb9be5a243cc3078089030c52e2620094ad24123e7c68140af8b360b1629ea"
     },
     {
       "id": "person-detail",
@@ -919,7 +929,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:7be4c29b8b34f06cd18f16a7c8039e2d8381aac768eb6927162a2592c3f4388e"
+      "evidenceFingerprint": "sha256:51c59462a1c3a5063c66409307bc840ba7f3911a0fb05c5f7abb465971b534b6"
     },
     {
       "id": "organization",
@@ -975,7 +985,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0b7a2a5a93f33b13ff5dc68d07f339410fc8357ffac63e75c4dafd6781e9ad97"
+      "evidenceFingerprint": "sha256:106d56a51f794b6d5f35b1036cbdb34ad5ab22d35f0181f8db722b55ec85f1b4"
     },
     {
       "id": "coverage",
@@ -1016,7 +1026,7 @@
             "apps/web/src/components/CoveragePanel.tsx",
             "apps/web/src/components/Toolbar.tsx",
             "apps/web/src/components/ScheduleGrid.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx",
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx",
             "apps/web/src/components/settings/ScheduleRules.tsx"
           ],
           "testFiles": [
@@ -1028,7 +1038,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:02b95281364031bfb6e6937030cb71e5d3cda645b5e62d946b841b7d12f6afcc"
+      "evidenceFingerprint": "sha256:d5220147d9156ed464710dcdd9d581287c24d738228b394accc284b03639648b"
     },
     {
       "id": "terminology",
@@ -1066,7 +1076,7 @@
             "apps/web/src/lib/db/mappers.ts",
             "apps/web/src/components/settings/DepartmentsSettings.tsx",
             "apps/web/src/components/settings/Jobs.tsx",
-            "apps/web/src/components/dashboard/CoverageBySectionCard.tsx"
+            "apps/web/src/components/dashboard/team/CoverageByAreaCard.tsx"
           ],
           "testFiles": [
             "apps/web/src/components/settings/__tests__/nav-config.test.tsx",
@@ -1078,7 +1088,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:fc34f6d3148afd2306757ba0b07caa4975bfcbd62ec3f982ae26d9657db7d5aa"
+      "evidenceFingerprint": "sha256:43b2609a181d857001fa258fac77811f6a6b73711eb2cf64d6d670b4ebe02fcd"
     },
     {
       "id": "roles",
@@ -1246,7 +1256,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:cc297e04bbee0ec03ad167f4267560cf45e303efabaffc652cacb6ee7b9c312d"
+      "evidenceFingerprint": "sha256:a29cc144faf43bc373244e50037b448233d39d86ab39cad24640278816c7e004"
     },
     {
       "id": "mobile-navigation",
@@ -1297,7 +1307,8 @@
             "apps/mobile/src/features/auth/screens/NetworkConnectionRecoveryScreen.tsx",
             "apps/mobile/src/features/auth/components/TwoFactorReenrollGate.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.tsx",
-            "apps/mobile/src/features/onboarding/components/NotificationReasons.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsReaskSheet.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.tsx",
             "apps/mobile/src/features/consent/components/TermsGate.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.tsx",
@@ -1320,6 +1331,7 @@
             "apps/mobile/src/features/auth/hooks/useTabsGate.test.tsx",
             "apps/mobile/src/features/auth/screens/LoginScreen.test.tsx",
             "apps/mobile/src/features/onboarding/screens/OnboardingScreen.test.tsx",
+            "apps/mobile/src/features/notifications/components/NotificationsStep.test.tsx",
             "apps/mobile/src/features/consent/components/ConsentGate.test.tsx",
             "apps/mobile/src/shared/providers/AppLockProvider.test.tsx",
             "apps/mobile/src/features/profile/screens/ProfileScreen.test.tsx"
@@ -1332,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9866170491f1c34ede136038c8121315b14a252b45c508a6f4b10483eb6c4126"
+      "evidenceFingerprint": "sha256:f5527801628cb01750977150d7f5e41e7cd3231c6015424ad2f8807919ea88a0"
     },
     {
       "id": "alerts",
@@ -1452,7 +1464,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4fd62bae92509731c94866d6e4d2caa48c3dd4cb0a9258892b42a2a51a245f42"
+      "evidenceFingerprint": "sha256:b40a8e3ed2d3b6fca7a1f97ba274b485f7352fefa4642beab2f3498eb0742e10"
     },
     {
       "id": "profile",
@@ -1530,7 +1542,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f71970b515090227f95a48afd6f8112e1dfc53d45ecef2ad5d18781011a236eb"
+      "evidenceFingerprint": "sha256:1928d2c1e44d17a4a6fb7d0f73abcaa400ab7771ac6ba333c031da52a2559219"
     },
     {
       "id": "security-sessions",
@@ -1568,7 +1580,7 @@
             "sessions list, sign out one, others or everywhere; app devices; inactivity prompt",
             "new sign-in and two-factor emails; administrator email change notices",
             "app lock",
-            "forgot password on web by link and in the app by code; signs out everywhere; rate limit message"
+            "forgot password on web by link and in the app by code, or by the email's link on an iPhone; signs out everywhere; rate limit message"
           ],
           "sourceFiles": [
             "packages/domain/src/password.ts",
@@ -1609,7 +1621,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3ee0c83ea439c43cc9c83685ef4b31947055777dd27f6322265ccc7fd25c201a"
+      "evidenceFingerprint": "sha256:0656ef7b781d2dd5c896121396113f5c4c91a7616c59d4ed8e05d2b6edc4f697"
     },
     {
       "id": "privacy-controls",
@@ -1845,7 +1857,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:35c160953d8e1069d9d7af5b2f7f820ffa56c2f4ecc6eee02cdca82b74470312"
+      "evidenceFingerprint": "sha256:3dfeadaf3bfafce4209e3bf516e6ac84bbc39767b1f9ace5e2797f2da4e699a6"
     },
     {
       "id": "departments-focus-areas",
@@ -1898,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:481283e2095e121fcae95dc7f48475519779412d01468f8be44753daa878709b"
+      "evidenceFingerprint": "sha256:4b994fee5596fd67d76a2e2a50b3e84115d392b2fbe3f4c3bbd2eb7b365c49e5"
     },
     {
       "id": "shifts-jobs-absences",
@@ -1956,7 +1968,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cdac401ffa0043892cd0e8687332fa07f18be48f39d91d1a5b17f5b0ac0cd085"
+      "evidenceFingerprint": "sha256:bfd744003ef015ea967aed3e3ae81eaafe2e753a70093d6e59101d8704832bf8"
     },
     {
       "id": "schedule-tools",
@@ -1982,7 +1994,7 @@
             "import previous schedule creates drafts in the current period",
             "Auto Fill is separate and fills empty slots from recurring schedules",
             "Bulk Delete Entries is desktop week-view-only and creates deletion drafts",
-            "print options, schedule CSV export, Authors, and Publish History are management tools"
+            "print options, schedule CSV export, draft author names, and Publish History are management tools"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/schedule/SchedulePageClient.tsx",
@@ -2008,7 +2020,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:2743d981ead6c84375742c47c232f27d40dbefacdbf4e0e30c590cab44cdbf29"
+      "evidenceFingerprint": "sha256:8f5ab569d47a82837f115ae647e306e1915f7c7c5229d3cdff846d473773e0dc"
     },
     {
       "id": "coverage-open-shifts",
@@ -2059,7 +2071,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:9a4509dca710c29cff82ab3b63d2384d9a1ba408f129d4650bd7aa059dbebca0"
+      "evidenceFingerprint": "sha256:fc252cf7c907cad14f7ba45961a3c1908bd7a1df65e8e73f163fc9f83e0b39e0"
     },
     {
       "id": "mobile-schedule",
@@ -2114,7 +2126,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:8b6863af7589a0ae39a1d36e5b77350d5b6c72b0b91d9a2a4edfae7af5724d1e"
+      "evidenceFingerprint": "sha256:bcdbfeb44f7700763e4b7010aac6c1bb74ad8ea3ab638bd764cb8a9bc243ed43"
     },
     {
       "id": "integrations-exports",
@@ -2172,7 +2184,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a8c94146763498ce2beb1006b0da30a8c5e08cdf1aaf258acb1ec90749ee7da2"
+      "evidenceFingerprint": "sha256:aa5967246508bb71b1ed2c6fd4ae1a4d0a9f8f56ca86c13bb2fc7d927e884cdb"
     }
   ],
   "surfaceExclusions": [

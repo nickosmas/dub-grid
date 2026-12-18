@@ -50,10 +50,60 @@ describe("GET /api/invitations/lookup", () => {
     const res = await GET(request());
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
+      firstName: null,
       orgName: "Acme",
       orgSlug: "acme",
       expiresAt: "2026-09-28T22:04:00.000Z",
     });
+  });
+
+  it("gives the invitee's first name, and nothing more of them, for a live invitation", async () => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        expires_at: "2026-09-28T22:04:00.000Z",
+        org_id: "org-1",
+        employee_id: null,
+        first_name: "  Aisha ",
+        organizations: { name: "Acme", slug: "acme" },
+      },
+      error: null,
+    });
+    const body = await (await GET(request())).json();
+    expect(body.firstName).toBe("Aisha");
+    expect(Object.keys(body).sort()).toEqual(["expiresAt", "firstName", "orgName", "orgSlug"]);
+    expect(serviceFrom).not.toHaveBeenCalledWith("employees");
+  });
+
+  it("prefers the person's record, read within the invitation's organization", async () => {
+    const eqCalls: unknown[][] = [];
+    serviceFrom.mockImplementation((table: string) => {
+      const q = makeQuery();
+      if (table === "employees") {
+        q.eq = (...args: unknown[]) => {
+          eqCalls.push(args);
+          return q;
+        };
+      }
+      return q;
+    });
+    maybeSingle
+      .mockResolvedValueOnce({
+        data: {
+          expires_at: "2026-09-28T22:04:00.000Z",
+          org_id: "org-1",
+          employee_id: "emp-1",
+          first_name: "Ayesha",
+          organizations: { name: "Acme", slug: "acme" },
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({ data: { first_name: "Aisha" }, error: null });
+    const body = await (await GET(request())).json();
+    expect(body.firstName).toBe("Aisha");
+    expect(eqCalls).toEqual([
+      ["id", "emp-1"],
+      ["org_id", "org-1"],
+    ]);
   });
 
   // Every dead response is the same two fields: nothing, the deadline

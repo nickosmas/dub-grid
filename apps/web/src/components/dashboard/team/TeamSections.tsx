@@ -1,0 +1,178 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { CalendarCheck } from "lucide-react";
+import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
+import {
+  DEFAULT_ORGANIZATION_LABELS,
+  shiftDisplayNamesById,
+  singularLabelNoun,
+} from "@dubgrid/domain";
+import type { ShiftRecordLookups } from "@/lib/shift-records";
+import { formatDateKey, getEmployeeDisplayName } from "@/lib/utils";
+import type { ShiftRequest } from "@/types";
+import type { DashboardContentProps } from "../DashboardContentProps";
+import { describeHomePeriod } from "../home/homeCardModel";
+import CoverageByAreaCard from "./CoverageByAreaCard";
+import ShortShiftsCard, { UPCOMING_SHORT_TITLE } from "./ShortShiftsCard";
+import TeamHoursCard from "./TeamHoursCard";
+import TeamNeedsYouCard from "./TeamNeedsYouCard";
+import { type DayDetail, buildDayDetails } from "./teamDayModel";
+import { FootLink } from "./TeamParts";
+import {
+  formatLastPublished,
+  hoursByWeek,
+  periodWeekStarts,
+  requestShiftName,
+  teamSectionTitle,
+} from "./teamModel";
+
+export type TeamRole = "super-admin" | "admin";
+
+/**
+ * A manager's team on the Home (61d, rethought 2026-12-14): Needs you at the
+ * top of the page, then Coverage by area, Short and Hours for the period on
+ * screen, each naming its own period, and when it was last published.
+ */
+export default function TeamSections({
+  role,
+  part,
+  ...props
+}: DashboardContentProps & { role: TeamRole; part: "needs-you" | "rest" }) {
+  const { org, permissions, focusAreas, periodDates, viewMode } = props;
+  const isSuperAdmin = role === "super-admin";
+  const canAnswer = isSuperAdmin || permissions.canApproveShiftRequests;
+  const showCoverage = isSuperAdmin || permissions.canViewSchedule;
+  const timeZone = org.timezone ?? null;
+  const todayKey = getIsoDateInTimeZone(new Date(), timeZone);
+  const dateKeys = useMemo(() => periodDates.map(formatDateKey), [periodDates]);
+  const startKey = dateKeys[0] ?? todayKey;
+  const endKey = dateKeys[dateKeys.length - 1] ?? todayKey;
+  const periodName = describeHomePeriod(viewMode, startKey, endKey, todayKey);
+  const coverageTitle = `Coverage by ${singularLabelNoun(
+    org.focusAreaLabel || DEFAULT_ORGANIZATION_LABELS.focusArea,
+  ).toLowerCase()}`;
+
+  const shiftLabelById = useMemo(
+    () => shiftDisplayNamesById(props.shiftCategories, focusAreas),
+    [props.shiftCategories, focusAreas],
+  );
+  const areaNameById = useMemo(
+    () => new Map(focusAreas.map((area) => [area.id, area.name])),
+    [focusAreas],
+  );
+  const nameById = useMemo(
+    () => new Map(props.employees.map((emp) => [emp.id, getEmployeeDisplayName(emp)])),
+    [props.employees],
+  );
+  const shiftNameOf = useCallback(
+    (request: ShiftRequest) => requestShiftName(request, props.assignmentNameMap, shiftLabelById),
+    [props.assignmentNameMap, shiftLabelById],
+  );
+  const areaNameOf = useCallback(
+    (id: number | null) => (id == null ? null : (areaNameById.get(id) ?? null)),
+    [areaNameById],
+  );
+  const hours = useMemo(
+    () => hoursByWeek(props.currentHours, dateKeys),
+    [props.currentHours, dateKeys],
+  );
+
+  const weekStarts = useMemo(() => periodWeekStarts(dateKeys), [dateKeys]);
+  const lookups = useMemo<ShiftRecordLookups>(
+    () => ({
+      assignmentById: props.assignmentById,
+      shiftById: new Map(props.shiftCategories.map((shift) => [shift.id, shift])),
+      jobById: new Map(props.jobs.map((job) => [job.id, job])),
+      focusAreaById: new Map(focusAreas.map((area) => [area.id, area])),
+      absenceById: props.absenceTypeById,
+    }),
+    [props.assignmentById, props.shiftCategories, props.jobs, props.absenceTypeById, focusAreas],
+  );
+  const detailsOf = useMemo(() => {
+    const weekDates = weekStarts.flatMap((start) =>
+      Array.from({ length: 7 }, (_, offset) => addDaysToIsoDate(start, offset)),
+    );
+    const cache = new Map<string, ReadonlyMap<string, DayDetail>>();
+    return (empId: string) => {
+      let details = cache.get(empId);
+      if (!details) {
+        details = buildDayDetails(empId, props.allShifts, weekDates, lookups, timeZone);
+        cache.set(empId, details);
+      }
+      return details;
+    };
+  }, [weekStarts, props.allShifts, lookups, timeZone]);
+
+  if (part === "needs-you") {
+    return (
+      <TeamNeedsYouCard
+        requests={canAnswer ? props.shiftRequests.pendingApproval : []}
+        draftTotal={props.draftNewCount + props.draftModifiedCount + props.draftDeletedCount}
+        orgId={org.id}
+        currentEmpId={props.currentEmpId}
+        shiftNameOf={shiftNameOf}
+        areaNameOf={areaNameOf}
+        onResolve={canAnswer ? props.shiftRequests.resolve : undefined}
+      />
+    );
+  }
+
+  const published = props.publishHistory
+    ? formatLastPublished(
+        props.publishHistory.publishedAt,
+        props.publishHistory.publishedByName,
+        timeZone,
+      )
+    : null;
+
+  return (
+    <>
+      {showCoverage ? (
+        <CoverageByAreaCard
+          title={coverageTitle}
+          sections={props.sectionCoverage}
+          dateKeys={dateKeys}
+          todayKey={todayKey}
+          hasRequirements={props.hasCoverageRequirements}
+          canManageCoverage={permissions.canManageCoverageRequirements}
+          publishedWindowState={props.publishedWindowState}
+        />
+      ) : null}
+      <ShortShiftsCard
+        title={UPCOMING_SHORT_TITLE}
+        openShifts={props.openShifts}
+        todayKey={todayKey}
+        publishedWindowState={props.publishedWindowState}
+        hasRequirements={props.hasCoverageRequirements}
+      />
+      <TeamHoursCard
+        title={teamSectionTitle("Hours", periodName)}
+        rows={hours}
+        weekStarts={weekStarts}
+        nameOf={(empId) => nameById.get(empId) ?? "Someone"}
+        detailsOf={detailsOf}
+      />
+      {published ? (
+        <div
+          data-testid="team-published"
+          className="dg-tabular-nums"
+          style={{
+            alignItems: "center",
+            color: "var(--dg-color-text-muted)",
+            display: "flex",
+            fontSize: 13,
+            gap: 8,
+            padding: "0 2px",
+          }}
+        >
+          <CalendarCheck size={15} aria-hidden style={{ color: "var(--dg-color-success)" }} />
+          <span style={{ flex: 1, minWidth: 0 }}>{published}</span>
+          {isSuperAdmin ? (
+            <FootLink href="/settings?section=org-activity">Activity log</FootLink>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}

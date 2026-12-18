@@ -25,13 +25,13 @@ import {
  * screen behind the card renders the same rows.
  */
 type DashboardRowVariant =
-  /** ActionQueueCard: two stacked lines, a chevron. */
+  /** A Needs you row: two stacked lines, a chevron. */
   | "text"
-  /** CoverageSectionRow: label row above a 6pt progress track. */
+  /** A coverage row: label row above a 6pt progress track. */
   | "meter"
-  /** StaffHoursCard: two lines, a figure with its label, a chevron. */
+  /** An hours row: two lines, a figure with its label. */
   | "figure"
-  /** ActivityFeedCard: a typed line over a description, nothing at the end. */
+  /** A list row: a typed line over a description, nothing at the end. */
   | "feed";
 
 function DashboardRow({ variant }: { variant: DashboardRowVariant }) {
@@ -213,7 +213,7 @@ export function DashboardListSkeleton({
 
   return (
     <SkeletonGroup style={styles.expandedPage}>
-      <SkeletonLine style={styles.expandedCaption} variant="meta" width={72} />
+      <SkeletonLine variant="body" width={96} />
       <View style={styles.expandedSurface}>
         {skeletonRows(rowCount, (index) => (
           <View key={`expanded-row-${index}`}>
@@ -325,11 +325,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     // `DashboardListSection`'s group, caption and surface.
     expandedPage: {
-      gap: mobileSpace.sm,
-      paddingTop: mobileSpace.md,
-    },
-    expandedCaption: {
-      marginHorizontal: mobileSpace.lg,
+      gap: mobileSpace.lg,
     },
     expandedSurface: {
       backgroundColor: mobileColors.surface,

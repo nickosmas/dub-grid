@@ -9,13 +9,38 @@ import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/note
 import type { IndicatorType } from "@/types";
 import { scheduleNoteMarksLabel } from "../dashboardScheduleNotes";
 import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
+import { useFitLines } from "./useFitLines";
 import type { HomeWeekRow, HomeWeekRowTone } from "./homeWeekRows";
 
 /** Wide enough for the longest period name, "Dec 27, 2026 - Jan 2, 2027", beside Today and the arrows. */
 export const HOME_SIDE_CARD_WIDTH = 384;
 
 export type HomeViewMode = "week" | "2weeks" | "month";
+
+/** "338 of 344 staff scheduled · 6 short", the short count opening the Short card. */
+function TeamCounts({ team, lead = true }: { team: HomeTeamFigure; lead?: boolean }) {
+  return (
+    <span className="dg-tabular-nums">
+      {lead ? " · " : ""}
+      <a href={`#${TEAM_COVERAGE_ID}`} style={{ color: "inherit", textDecoration: "none" }}>
+        {team.caption}
+      </a>
+      {team.short ? (
+        <>
+          {" · "}
+          <a
+            href={`#${TEAM_SHORT_ID}`}
+            style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}
+          >
+            {team.short}
+          </a>
+        </>
+      ) : null}
+    </span>
+  );
+}
 
 /** Managers' way to the Schedule's Day view on today (item 64a). */
 function WorkingTodayLink() {
@@ -549,6 +574,11 @@ function Figure({
 
 /** Below 1024px the card is a band across the top, like the phone's header (61e). */
 function HomeBand(props: HomeSideCardProps) {
+  const bandGreetingRef = useFitLines<HTMLHeadingElement>(
+    `${props.greeting} ${props.name ?? ""}`,
+    2,
+    30,
+  );
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
   const strip = useRef<HTMLUListElement>(null);
   const todayKey = props.rows.find((row) => row.isToday)?.key;
@@ -585,16 +615,23 @@ function HomeBand(props: HomeSideCardProps) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
           <h1
+            ref={bandGreetingRef}
             style={{
-              fontSize: 24,
+              fontSize: "calc(24px * var(--fit-scale, 1))",
               fontWeight: 600,
-              lineHeight: "30px",
+              lineHeight: "calc(30px * var(--fit-scale, 1))",
               margin: "2px 0 0",
               overflowWrap: "anywhere",
             }}
           >
             {props.greeting}
-            {props.name ? ` ${props.name}` : ""}
+            {props.name ? (
+              <>
+                {" "}
+                <br data-fit-break="" />
+                {props.name}
+              </>
+            ) : null}
           </h1>
         </div>
         <div style={{ display: "flex", flexShrink: 0, gap: 6 }}>
@@ -646,7 +683,7 @@ function HomeBand(props: HomeSideCardProps) {
                     Set up
                   </Link>
                 ) : (
-                  "Not set up"
+                  props.team.caption
                 )}
               </div>
             </div>
@@ -658,7 +695,7 @@ function HomeBand(props: HomeSideCardProps) {
         >
           {props.team ? `${props.periodLabel} · ` : ""}
           {props.caption}
-          {props.team ? ` · ${props.team.caption}` : ""}
+          {props.team?.value != null ? <TeamCounts team={props.team} /> : null}
         </div>
         {props.team ? <WorkingTodayLink /> : null}
         {props.isCurrentPeriod ? null : (
@@ -790,6 +827,11 @@ export default function HomeSideCard(props: HomeSideCardProps) {
 const TODAY_PEEK_PX = 36;
 
 function HomeFloatingCard(props: HomeSideCardProps) {
+  const greetingRef = useFitLines<HTMLHeadingElement>(
+    `${props.greeting}\n${props.name ?? ""}`,
+    2,
+    props.stacked ? 30 : 38,
+  );
   const wash = props.isDark ? WASH_DARK : WASH_LIGHT;
   const listRef = useRef<HTMLUListElement>(null);
   const firstRowKey = props.rows[0]?.key;
@@ -837,20 +879,24 @@ function HomeFloatingCard(props: HomeSideCardProps) {
     >
       <div style={{ color: INK_MUTED, fontSize: 13, fontWeight: 500 }}>{props.dateLine}</div>
       <h1
+        ref={greetingRef}
         style={{
           // Narrow screens get the phone header's size, so the greeting never
-          // pushes the page wider than the window.
-          fontSize: props.stacked ? 24 : 32,
+          // pushes the page wider than the window. One line when it fits, the
+          // name on its own line when not, never past two: a long greeting or
+          // name shrinks both together.
+          fontSize: `calc(${props.stacked ? 24 : 32}px * var(--fit-scale, 1))`,
           fontWeight: 600,
           letterSpacing: "-0.01em",
-          lineHeight: props.stacked ? "30px" : "38px",
+          lineHeight: `calc(${props.stacked ? 30 : 38}px * var(--fit-scale, 1))`,
           margin: "4px 0 0",
         }}
       >
         {props.greeting}
         {props.name ? (
           <>
-            <br />
+            {" "}
+            <br data-fit-break="" />
             {props.name}
           </>
         ) : null}
@@ -981,6 +1027,8 @@ function HomeFloatingCard(props: HomeSideCardProps) {
                 >
                   Set up
                 </Link>
+              ) : props.team.value != null ? (
+                <TeamCounts team={props.team} lead={false} />
               ) : (
                 props.team.caption
               )}

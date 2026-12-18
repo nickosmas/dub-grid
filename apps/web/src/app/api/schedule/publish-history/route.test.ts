@@ -7,6 +7,7 @@ const publishHistoryRange = vi.fn();
 const publishHistoryOrder = vi.fn();
 const publishHistoryEq = vi.fn();
 const profilesIn = vi.fn();
+const priorPeriodsLimit = vi.fn();
 
 const fetchHiddenStaffIds = vi.fn(async (..._args: unknown[]) => new Set<string>());
 vi.mock("@/app/api/shared/permissions", () => ({
@@ -47,8 +48,18 @@ function createServiceClient() {
     }),
   };
 
+  // The page reads select-eq-order-range; the first-publication lookup
+  // reads select-eq-lte-gte-lt-order-limit.
+  const priorQuery = {
+    lte: () => priorQuery,
+    gte: () => priorQuery,
+    lt: () => priorQuery,
+    order: () => priorQuery,
+    limit: priorPeriodsLimit,
+  };
   publishHistoryEq.mockReturnValue({
     order: publishHistoryOrder,
+    lte: () => priorQuery,
   });
   publishHistoryOrder.mockReturnValue({
     range: publishHistoryRange,
@@ -89,6 +100,7 @@ describe("GET /api/schedule/publish-history", () => {
       ],
       error: null,
     });
+    priorPeriodsLimit.mockResolvedValue({ data: [], error: null });
     profilesIn.mockResolvedValue({
       data: [
         {
@@ -196,12 +208,36 @@ describe("GET /api/schedule/publish-history", () => {
             fromCustomEnd: null,
             toCustomStart: null,
             toCustomEnd: null,
+            isNewAddition: false,
           },
         ],
         noteChanges: [],
         publishedAt: "2026-05-06T17:00:00.000Z",
       },
     ]);
+  });
+
+  it("tells a period's first publication from a later addition, as Show on grid needs", async () => {
+    requireOrgPermissions.mockResolvedValue({
+      serviceClient: createServiceClient(),
+      orgId: ORG_ID,
+      actor: { id: "user-1" },
+      permissions: { canViewSchedule: true },
+      userClient: {},
+      scheduleVisibility: { showChangeDetails: true, showPublisher: true, showAbsenceNames: true },
+    });
+    const first = await (await GET(makeRequest({ orgId: ORG_ID }))).json();
+    expect(first.entries[0].changes[0].isNewAddition).toBe(false);
+
+    // An older publish on another page already covered May 4.
+    priorPeriodsLimit.mockResolvedValueOnce({
+      data: [
+        { start_date: "2026-05-03", end_date: "2026-05-09", published_at: "2026-05-01T12:00:00Z" },
+      ],
+      error: null,
+    });
+    const later = await (await GET(makeRequest({ orgId: ORG_ID }))).json();
+    expect(later.entries[0].changes[0].isNewAddition).toBe(true);
   });
 
   it("returns a note-only publish as a note change rather than an empty entry", async () => {

@@ -33,6 +33,8 @@ const PUBLIC_OR_SYSTEM_ROUTE_ALLOWLIST: Record<string, string> = {
     "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/sandbox-cleanup/route.ts": "System job authenticated by CRON_SECRET.",
   "apps/web/src/app/api/cron/trial-expiry/route.ts": "System job authenticated by CRON_SECRET.",
+  "apps/web/src/app/api/domain-reminder/route.ts":
+    "Public domain reminder with CSRF, enumeration resistance, and layered rate limits.",
   "apps/web/src/app/api/health/route.ts": "Public liveness probe that returns no tenant data.",
   "apps/web/src/app/api/invitations/accept-while-locked-out/route.ts":
     "The live invitation token is the credential, for someone no organization lets sign in; CSRF and rate limits apply.",

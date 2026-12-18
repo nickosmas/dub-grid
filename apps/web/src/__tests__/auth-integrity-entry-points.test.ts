@@ -35,6 +35,7 @@ const BROWSER_MUTATION_ROUTES = [
   "apps/web/src/app/api/auth/start-trial/route.ts",
   "apps/web/src/app/api/auth/track-session/route.ts",
   "apps/web/src/app/api/consent/route.ts",
+  "apps/web/src/app/api/domain-reminder/route.ts",
   "apps/web/src/app/api/employees/check-email/route.ts",
   "apps/web/src/app/api/employees/check-phone/route.ts",
   "apps/web/src/app/api/employees/identity/route.ts",

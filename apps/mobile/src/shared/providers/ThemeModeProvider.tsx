@@ -113,3 +113,28 @@ export function useMobileColors(): MobileColors {
 export function useIsDarkMode(): boolean {
   return useContext(ThemeModeContext).resolvedTheme === "dark";
 }
+
+/**
+ * Draws a subtree in one theme whatever the app's, optionally with its own
+ * colors: the calm week's cards over a deep sky are smoky glass.
+ */
+export function ThemeScope({
+  theme,
+  colors,
+  children,
+}: PropsWithChildren<{ theme: ResolvedTheme; colors?: MobileColors }>) {
+  const outer = useContext(ThemeModeContext);
+  const value = useMemo<ThemeModeContextValue>(
+    () => ({ ...outer, resolvedTheme: theme }),
+    [outer, theme],
+  );
+  return (
+    <ThemeModeContext.Provider value={value}>
+      <MobileColorsContext.Provider
+        value={colors ?? (theme === "dark" ? darkMobileColors : mobileColors)}
+      >
+        {children}
+      </MobileColorsContext.Provider>
+    </ThemeModeContext.Provider>
+  );
+}

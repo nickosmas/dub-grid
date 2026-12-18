@@ -2,12 +2,54 @@ import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@
 import { compareBySoonestShift, isRequestNeedingYou } from "@dubgrid/domain";
 import {
   buildAvailableOpenShiftFeed,
+  buildUpcomingMeScheduleItems,
   getScheduleEntryAbsenceTypeId,
   hasShiftRequestStarted,
   isDeletedScheduleHistory,
   type AvailableShiftFeedItem,
+  type MeScheduleSegmentItem,
   type OpenShiftFeedVisibilityMode,
 } from "@dubgrid/schedule-core";
+import { getScheduleEntrySegmentChange } from "./scheduleScreenChips";
+
+/** What's yours that day, a removed shift left out. */
+export function homeDayItems(
+  entries: readonly MobileScheduleEntry[],
+  date: string,
+): MeScheduleSegmentItem[] {
+  return buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: date }).filter(
+    (item) =>
+      item.date === date &&
+      !isDeletedScheduleHistory(item.entry) &&
+      getScheduleEntrySegmentChange(item.entry, item.segment)?.kind !== "deleted",
+  );
+}
+
+/**
+ * Whether the one shift at the top of a week's page says anything the days
+ * under it don't. Another week's picks no day of its own once it's past, and
+ * has nothing but absences to lead with when it holds no shift ahead.
+ */
+export function showsWeekCard({
+  range,
+  todayDate,
+  featured,
+  hasItems,
+}: {
+  range: { startDate: string; endDate: string };
+  todayDate: string;
+  featured: MeScheduleSegmentItem | null;
+  /** Without any, the card is the week's empty state. */
+  hasItems: boolean;
+}): boolean {
+  if (!hasItems) return true;
+  if (range.endDate < todayDate) return false;
+  return (
+    range.startDate <= todayDate ||
+    featured == null ||
+    getScheduleEntryAbsenceTypeId(featured.entry) == null
+  );
+}
 
 /** Everyone working that day but the viewer, once each. */
 export function workingThatDay(
@@ -41,6 +83,25 @@ export function workingThatWeek(
     if (!people.has(entry.employeeId)) people.set(entry.employeeId, entry);
   }
   return [...people.values()];
+}
+
+/**
+ * My schedule | Team offers the team's week only when someone works in it,
+ * you included: a week with no shift for anyone hides it, past, current or
+ * ahead, published or not (owner, 2026-12-13). Until both weeks are known,
+ * or when the team's week can't be read, it stays.
+ */
+export function offersTeamView({
+  entries,
+  teamEntries,
+  known,
+}: {
+  entries: readonly MobileScheduleEntry[];
+  teamEntries: readonly MobileScheduleEntry[];
+  known: boolean;
+}): boolean {
+  if (!known) return true;
+  return workingThatWeek(entries, null).length > 0 || workingThatWeek(teamEntries, null).length > 0;
 }
 
 export type HomeNeedsInput = {

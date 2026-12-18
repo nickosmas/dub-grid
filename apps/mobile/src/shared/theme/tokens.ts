@@ -220,6 +220,22 @@ const MOBILE_LIGHT = {
   dangerSoft: "#FEE2E2",
   inputBackgroundError: "#FEE2E2",
   brandSoft: "#DBEAFE",
+  /**
+   * The Team view's Hours squares: darker for a longer day (up to 4, 8, 10,
+   * then more hours), each holding its number to AA. Matches the web's.
+   */
+  hoursShade1: "#E3EBFD",
+  hoursShade2: "#BFD1FA",
+  hoursShade3: "#8EAEF5",
+  hoursShade4: "#3F6FE6",
+  hoursShadeText: "#1E3A8A",
+  hoursShadeStrongText: "#FFFFFF",
+  /**
+   * A day off's dashed outline: one blue from the shades' family in every
+   * theme, 3:1 on the card (owner, 2026-12-17). The shared border drew it at
+   * 1.45:1 in dark, which a phone shows as nothing. Matches the web's.
+   */
+  hoursOffEdge: "#6B8FEF",
   textSubtle: "#5E6B80",
   placeholderText: "#6B7789",
 } as const;
@@ -282,6 +298,13 @@ const MOBILE_DARK = {
   dangerSoft: "#4A1F1F",
   inputBackgroundError: "#4A1F1F",
   brandSoft: "#1B2E4E",
+  hoursShade1: "#1B2A4A",
+  hoursShade2: "#24407A",
+  hoursShade3: "#2F5BB8",
+  hoursShade4: "#2F6FE0",
+  hoursShadeText: "#DBE6FD",
+  hoursShadeStrongText: "#FFFFFF",
+  hoursOffEdge: "#6B8FEF",
   placeholderText: "#8E8E96",
 } as const;
 
@@ -310,14 +333,35 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.3, 0.56, 0.8, 1],
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
-    thumb: "rgba(255, 255, 255, 0.2)",
+    // Solid, as iOS draws a dark segmented control's thumb: a see-through one
+    // let the calm Home's picture show through the chosen label.
+    thumb: "#52525B",
     thumbLabel: "#FFFFFF",
   },
-  /** Type on the glass top: spaced-caps labels, the two-line greeting, the hours figure. */
+  /**
+   * A segmented control on the calm Home's pale sky: the round buttons'
+   * darker see-through fill as its track, so the white thumb stands out as
+   * chosen (owner, 2026-12-15; a white track lost it).
+   */
+  pale: {
+    track: "rgba(24, 33, 58, 0.1)",
+    trackEdge: "rgba(24, 33, 58, 0.22)",
+    thumb: "#FFFFFF",
+  },
+  /** Type on Home's top, all in sentence case: today, the week's name, the greeting, the hours. */
   type: {
-    eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 12, lineHeight: 16, letterSpacing: 1.7 },
+    date: { fontFamily: "Inter_500Medium", fontSize: 15, lineHeight: 20 },
+    eyebrow: { fontFamily: "Inter_600SemiBold", fontSize: 14, lineHeight: 18 },
+    /** The week's dates where it has no hours to show, beside its arrows. */
+    dates: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+    caption: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+    /** The calm Home's one sentence, on a day with no work in it. */
+    headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
+    /** The week's hours, large, with a faint "h" (owner, 2026-12-13). */
     figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
+    /** The time on the notifications step's lock screen. */
+    clock: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
   },
   /** The light text on the blue: headline, labels a step quieter, the faint decimal. */
   text: "#FFFFFF",
@@ -345,6 +389,32 @@ export const darkMobileColors = {
   ...MOBILE_DARK,
 } as const;
 export type MobileColors = Record<keyof typeof mobileColors, string>;
+/**
+ * The week's cards over a deep calm sky (owner, 2026-12-16, option E of the
+ * "Calm week cards over the night sky" canvas): smoky glass, navy at 30% with
+ * a thin white edge, white words and pale blue labels, drawn over the dark
+ * theme so every card takes its dark branches. `calm-glass.test.ts` holds it
+ * to AA and the edge rule over every sky.
+ */
+export const calmGlassColors: MobileColors = {
+  ...darkMobileColors,
+  surface: "rgba(10, 15, 30, 0.3)",
+  sidebarBackground: "rgba(10, 15, 30, 0.3)",
+  cardBorder: "rgba(255, 255, 255, 0.2)",
+  border: "rgba(255, 255, 255, 0.2)",
+  borderSubtle: "rgba(255, 255, 255, 0.16)",
+  hoursOffEdge: "#6B8FEF",
+  textPrimary: "#FFFFFF",
+  textSecondary: "rgba(255, 255, 255, 0.9)",
+  textMuted: "rgba(255, 255, 255, 0.82)",
+  textSubtle: "rgba(255, 255, 255, 0.82)",
+  brandLight: "#C2D6FF",
+  surfaceSecondary: "rgba(255, 255, 255, 0.14)",
+  surfaceMuted: "rgba(255, 255, 255, 0.14)",
+  controlNeutralBg: "rgba(255, 255, 255, 0.14)",
+  controlNeutralBorder: "rgba(255, 255, 255, 0.2)",
+  selectedRowBg: "rgba(255, 255, 255, 0.12)",
+};
 /**
  * Named layout slots (section gap, card gap).
  *

@@ -46,7 +46,7 @@ import {
   capitalizeFirst,
   DEFAULT_ORGANIZATION_LABELS,
   formatHomeDateLine,
-  getHomeGreeting,
+  pickHomeGreeting,
   singularLabelNoun,
   splitHoursFigure,
 } from "@dubgrid/domain";
@@ -242,6 +242,19 @@ export default function UserDashboard(props: DashboardContentProps) {
   // Managers keep a past day's edits and removals; staff see none (owner, #806).
   const showPastChanges = team != null;
   const nowMinutes = hhmmToMinutes(getCurrentTimeValueInTimeZone(now, timeZone));
+  // Drawn once per visit, as on the phone, so the greeting holds still.
+  const [greetingDraw] = useState(Math.random);
+  const greetingHour = Math.floor(nowMinutes / 60);
+  const homeGreeting = useMemo(
+    () =>
+      pickHomeGreeting({
+        isoDate: todayKey,
+        hour: greetingHour,
+        timeZone,
+        random: () => greetingDraw,
+      }).greeting,
+    [greetingDraw, greetingHour, timeZone, todayKey],
+  );
   const periodStartKey = periodDates[0] ? formatDateKey(periodDates[0]) : "";
   const periodEndKey = periodDates[periodDates.length - 1]
     ? formatDateKey(periodDates[periodDates.length - 1])
@@ -1091,6 +1104,34 @@ export default function UserDashboard(props: DashboardContentProps) {
       renderAskActions={renderAskActions}
     />
   );
+  // A manager's own requests stay on the Home; open shifts are their team's
+  // Short card, not a list to claim from (2026-12-14).
+  const managerLists = team ? (
+    <HomeStaffLists
+      stacked={stackLayout}
+      lists={{ ...staffListsModel, open: [] }}
+      renderOpenAction={() => null}
+      renderAskActions={renderAskActions}
+    />
+  ) : null;
+  const teamHeading = (
+    <h2
+      data-testid="user-dashboard-team-heading"
+      className="dg-tabular-nums"
+      style={{
+        color: "var(--dg-color-text-primary)",
+        fontSize: 17,
+        fontWeight: 600,
+        margin: "8px 0 -4px",
+      }}
+    >
+      Your team
+      <span style={{ color: "var(--dg-color-text-muted)", fontWeight: 500 }}>
+        {` · ${teamPeriodName}`}
+        {teamPeriodName === teamPeriodDates ? null : ` · ${teamPeriodDates}`}
+      </span>
+    </h2>
+  );
   // What waits on you opens the Home: a manager's queue, or teammates' asks.
   const needsYouFirst = team ? (
     needsYou
@@ -1145,7 +1186,7 @@ export default function UserDashboard(props: DashboardContentProps) {
   const sideCard = (
     <HomeSideCard
       dateLine={formatHomeDateLine(todayKey, "long")}
-      greeting={getHomeGreeting(Math.floor(nowMinutes / 60))}
+      greeting={homeGreeting}
       name={greetingName}
       periodLabel={describeHomePeriod(
         viewMode,
@@ -1252,10 +1293,18 @@ export default function UserDashboard(props: DashboardContentProps) {
     </>
   ) : (
     <>
-      {needsYouFirst}
       {changesNotice}
+      {needsYouFirst}
       {dayEmptyState ?? shiftCard}
-      {team ?? staffLists}
+      {team ? (
+        <>
+          {managerLists}
+          {teamHeading}
+          {team}
+        </>
+      ) : (
+        staffLists
+      )}
     </>
   );
 

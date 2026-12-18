@@ -848,7 +848,9 @@ export const config = {
   // .xml exemption would take any future .xml route out of the auth check too.
   // The Open Graph and Twitter image routes have no extension at all, so they
   // are named the same way; link-preview crawlers fetch them anonymously.
+  // `.well-known` holds the app's domain files, which Apple and Google fetch
+  // anonymously and refuse behind a redirect.
   matcher: [
-    "/((?!_next|favicon\\.ico|sitemap\\.xml$|opengraph-image$|twitter-image$|api|monitoring|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|css|js|woff2?|ttf|eot|txt)$).*)",
+    "/((?!_next|\\.well-known/|favicon\\.ico|sitemap\\.xml$|opengraph-image$|twitter-image$|api|monitoring|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|css|js|woff2?|ttf|eot|txt)$).*)",
   ],
 };

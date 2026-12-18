@@ -2,8 +2,10 @@ import type { MobileOpenShift, MobileScheduleEntry, MobileShiftRequest } from "@
 import { describe, expect, it } from "vitest";
 import {
   workingThatWeek,
+  offersTeamView,
   homeNeeds,
   isHomeWeekEmpty,
+  showsWeekCard,
   workingThatDay,
   type HomeNeedsInput,
 } from "./home-day";
@@ -179,5 +181,62 @@ describe("isHomeWeekEmpty", () => {
 
   it("keeps the split while you have a shift that week", () => {
     expect(isHomeWeekEmpty({ entries: [entry("me", "2026-11-12")], weekNeeds: none })).toBe(false);
+  });
+});
+
+describe("showsWeekCard", () => {
+  const TODAY = "2026-12-10";
+  const item = (absenceTypeId: number | null) =>
+    ({
+      entry: { state: { kind: absenceTypeId ? "absence" : "worked", absenceTypeId } },
+    }) as unknown as NonNullable<Parameters<typeof showsWeekCard>[0]["featured"]>;
+  const shows = (
+    startDate: string,
+    endDate: string,
+    absenceTypeId: number | null,
+    hasItems = true,
+  ) =>
+    showsWeekCard({
+      range: { startDate, endDate },
+      todayDate: TODAY,
+      featured: hasItems ? item(absenceTypeId) : null,
+      hasItems,
+    });
+
+  it("leaves a past week to its days", () => {
+    expect(shows("2026-11-29", "2026-12-05", null)).toBe(false);
+    expect(shows("2026-11-29", "2026-12-05", 4)).toBe(false);
+  });
+
+  it("leads a week ahead with a shift, never an absence", () => {
+    expect(shows("2026-12-13", "2026-12-19", null)).toBe(true);
+    expect(shows("2026-12-13", "2026-12-19", 4)).toBe(false);
+  });
+
+  it("keeps this week's card, and any empty week's", () => {
+    expect(shows("2026-12-06", "2026-12-12", 4)).toBe(true);
+    expect(shows("2026-11-29", "2026-12-05", null, false)).toBe(true);
+  });
+});
+
+describe("offersTeamView", () => {
+  const absent = (id: string) =>
+    entry(id, "2026-11-10", { absenceTypeId: 4 } as Partial<MobileScheduleEntry>);
+  it("offers Team while anyone, you included, works that week", () => {
+    expect(
+      offersTeamView({ entries: [], teamEntries: [entry("ana", "2026-11-10")], known: true }),
+    ).toBe(true);
+    expect(
+      offersTeamView({ entries: [entry("me", "2026-11-10")], teamEntries: [], known: true }),
+    ).toBe(true);
+  });
+  it("hides it when nobody works, absences alone included", () => {
+    expect(offersTeamView({ entries: [], teamEntries: [], known: true })).toBe(false);
+    expect(
+      offersTeamView({ entries: [absent("me")], teamEntries: [absent("ana")], known: true }),
+    ).toBe(false);
+  });
+  it("keeps it until the week is known", () => {
+    expect(offersTeamView({ entries: [], teamEntries: [], known: false })).toBe(true);
   });
 });

@@ -38,7 +38,6 @@ import { buildRowAbsenceRuns } from "@/components/schedule-grid/absenceRuns";
 import {
   formatCorrectionLabel,
   formatPublishedMetadata,
-  formatRelativePublishTime,
 } from "@/components/schedule-grid/gridHelpers";
 import { approvedDayOutcome } from "@/lib/approved-request-outcome";
 import MonthView from "@/components/MonthView";
@@ -61,6 +60,7 @@ import {
   ScheduleSessionWarning,
 } from "./_components/ScheduleSessionDialogs";
 import { resolveGridAuditLabel } from "./_lib/grid-audit-label";
+import { publishBannerHeadline } from "./_lib/publish-banner-headline";
 import {
   buildGridCalloffOpenShiftsFromRequests,
   countPendingVolunteerRequestsForCoverageGap,
@@ -243,6 +243,13 @@ import {
   checkCrossDateOverlaps,
   checkSameDayOverlaps,
 } from "@/lib/schedule-logic";
+import {
+  buildPublishStateRuns,
+  dayPublishStatus,
+  formatDayRun,
+  formatPublishStamp,
+  type PublishStateDay,
+} from "@/lib/publish-day-states";
 import type { TimeRange } from "@/lib/schedule-logic";
 import {
   buildShiftDisplayParts,
@@ -260,6 +267,8 @@ import {
   groupPublishesByPeriod,
   onlyOwnPublishChanges,
   ownChangedDays,
+  publishMarksAnything,
+  ringsFirstPublication,
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
 import {
@@ -313,6 +322,7 @@ import {
   computeDraftBreakdown,
   computeOutOfWindowDraftGroups,
   describeKeptStatusDrafts,
+  draftDateKeys,
   extractDateKeyFromCellKey,
   statusDraftEmpIds,
   countShiftsAddedToPublishedCell,
@@ -366,7 +376,6 @@ import {
   mergeDraftChangedBroadcastPayload,
   readDraftChangedBroadcast,
 } from "./_lib/draft-broadcast";
-import { shouldRenderScheduleAuthorNames } from "./_lib/editor-visibility";
 import {
   canJoinScheduleDraftsChannel,
   getScheduleChannelName,
@@ -1498,8 +1507,6 @@ function SchedulerContent({
   const [showSessionEndedDialog, setShowSessionEndedDialog] = useState(false);
   const isScheduleEditor = canEditShifts || canEditNotes;
 
-  // Audit mode: toggle to show who created each shift under grid cells
-  const [showAudit, setShowAudit] = useState(false);
   const profileNameCache = useRef<Map<string, string>>(new Map());
   const [auditInfo, setAuditInfo] = useState<{
     createdByName: string | null;
@@ -2214,15 +2221,9 @@ function SchedulerContent({
     clearScheduleOperation,
     canMutateCells: guardActiveSession,
   });
-  const canRenderAuthorNames = shouldRenderScheduleAuthorNames({
-    showAudit,
-    onlineUsers,
-    currentUserId: authUser?.id ?? currentUser?.id ?? null,
-  });
-
   // Resolve audit metadata (created/updated by names) when the edit panel opens.
   useEffect(() => {
-    if (!editPanel || !canRenderAuthorNames) {
+    if (!editPanel || !canEditShifts) {
       setAuditInfo(null);
       return;
     }
@@ -2259,19 +2260,17 @@ function SchedulerContent({
     return () => {
       cancelled = true;
     };
-  }, [canRenderAuthorNames, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
+  }, [canEditShifts, editPanel, shifts, resolveUserName, authUser?.id, currentUser?.id]);
 
-  // Batch-fetch profile names for shift creators (audit mode) and publishers (publish tooltips).
+  // Batch-fetch profile names for draft authors and publishers (publish tooltips).
   const [auditNames, setAuditNames] = useState<Map<string, string>>(new Map());
   const needsAuditNames =
     publishHistory.length > 0 ||
     corrections.size > 0 ||
     publishedDateRanges.some((range) => !!range.publishedBy) ||
-    (canRenderAuthorNames &&
-      (showAudit ||
-        Object.values(shifts).some(
-          (entry) => entry.isDraft && (!!entry.updatedBy || !!entry.createdBy),
-        )));
+    Object.values(shifts).some(
+      (entry) => entry.isDraft && (!!entry.updatedBy || !!entry.createdBy),
+    );
   useEffect(() => {
     if (!needsAuditNames) return;
     // Collect unique creator/updater UUIDs not yet in the cache
@@ -2504,13 +2503,14 @@ function SchedulerContent({
     }
     if (!publishChangesMap) return counts;
     for (const change of publishChangesMap.values()) {
-      // A period's first publication has no prior published schedule for the
-      // viewer to compare against. Only later additions are meaningful "New"
-      // changes; the API marks initial-publication entries explicitly, and the
-      // grid paints nothing for them, so they must not be counted either (they
-      // used to fall through and read as "edited").
+      // A period's first publication is counted as the grid rings it.
       if (change.kind === "new") {
-        if (change.isNewAddition !== false) counts.newShifts += 1;
+        if (
+          change.isNewAddition !== false ||
+          ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+        ) {
+          counts.newShifts += 1;
+        }
         continue;
       }
       if (change.kind === "deleted") {
@@ -2527,7 +2527,7 @@ function SchedulerContent({
       else counts.modifiedShifts += 1;
     }
     return counts;
-  }, [publishChangesMap, publishNoteChangesMap]);
+  }, [publishChangesMap, publishNoteChangesMap, orgTimeZone]);
 
   // Whether "Highlight Changes" can actually put anything on screen. Two ways
   // it cannot, and both used to render the control anyway — it flipped state
@@ -2564,21 +2564,16 @@ function SchedulerContent({
     [auditNames, authUser?.id, currentUser?.id],
   );
 
-  // Lookup function for grid cells: returns "F. LastName" for compact display.
-  // Shows who last touched each cell (updatedBy, falling back to createdBy).
-  // Also resolves from publish history changes for cells whose rows are gone after publish.
+  // "F. LastName" for a draft someone else made; the grid shows it on draft cells only.
   const createdByNameForKey = useCallback(
-    (empId: string, date: Date): string | null => {
-      const key = `${empId}_${formatDateKey(date)}`;
-      return resolveGridAuditLabel({
-        cellKey: key,
+    (empId: string, date: Date): string | null =>
+      resolveGridAuditLabel({
+        cellKey: `${empId}_${formatDateKey(date)}`,
         shifts,
-        publishChangesMap,
         auditNames,
         currentUserId: authUser?.id ?? currentUser?.id ?? null,
-      });
-    },
-    [shifts, publishChangesMap, auditNames, authUser?.id, currentUser?.id],
+      }),
+    [shifts, auditNames, authUser?.id, currentUser?.id],
   );
 
   const closeEditPanel = useCallback(() => {
@@ -3375,6 +3370,42 @@ function SchedulerContent({
     () => buildPublishedDateSet(publishedDateRanges),
     [publishedDateRanges],
   );
+  // A draft on a day no publish has covered has nothing to compare with, so
+  // the banner counts changes only on published days and names the rest.
+  const unpublishedWindowDateKeys = useMemo(() => {
+    if (publicationRangeState.status !== "loaded") return [];
+    const keys: string[] = [];
+    const end = publishWindowDateRange.endDateKey;
+    for (
+      let date = parseLocalDateKey(publishWindowDateRange.startDateKey);
+      formatDateKey(date) <= end;
+      date = addDays(date, 1)
+    ) {
+      const key = formatDateKey(date);
+      if (!publishedDateSet.has(key)) keys.push(key);
+    }
+    return keys;
+  }, [publicationRangeState.status, publishWindowDateRange, publishedDateSet]);
+  const bannerBreakdown = useMemo(
+    () =>
+      unpublishedWindowDateKeys.length === 0
+        ? draftBreakdown
+        : computeDraftBreakdown(shifts, notes, publishWindowDateRange, (dateKey) =>
+            publishedDateSet.has(dateKey),
+          ),
+    [
+      draftBreakdown,
+      notes,
+      publishWindowDateRange,
+      publishedDateSet,
+      shifts,
+      unpublishedWindowDateKeys,
+    ],
+  );
+  const unpublishedBannerNote =
+    unpublishedWindowDateKeys.length === 0
+      ? null
+      : `Staff can't see ${formatDayRun(unpublishedWindowDateKeys) ?? "some of these days"} until you publish.`;
   const loadedPublishedWindowState = useMemo(
     () => getLoadedPublishedWindowState(publicationRangeState, dates),
     [dates, publicationRangeState],
@@ -4558,8 +4589,15 @@ function SchedulerContent({
     showPublishDiff,
   ]);
 
-  // Add open shifts in Day (item 64b): an area's day needs more people than it has.
-  const [addOpenShiftsAreaId, setAddOpenShiftsAreaId] = useState<number | null>(null);
+  // Add open shifts (item 64b): an area's day needs more people than it has.
+  const [addOpenShiftsTo, setAddOpenShiftsTo] = useState<{
+    focusAreaId: number;
+    dateKey: string;
+  } | null>(null);
+  const startAddingOpenShifts = useCallback(
+    (focusAreaId: number, dateKey: string) => setAddOpenShiftsTo({ focusAreaId, dateKey }),
+    [],
+  );
   const [pendingOpenShiftRemoval, setPendingOpenShiftRemoval] =
     useState<PendingOpenShiftRemoval | null>(null);
   const [removingOpenShift, setRemovingOpenShift] = useState(false);
@@ -4677,7 +4715,7 @@ function SchedulerContent({
     ],
   );
 
-  /** How much of each open shift was added in Day, so Remove can take it back. */
+  /** How much of each open shift a scheduler added, so Remove can take it back. */
   const openShiftAdditions = useMemo(() => {
     if (!canEditShifts) return undefined;
     const needByKey = new Map(
@@ -4714,7 +4752,7 @@ function SchedulerContent({
       openShiftAdditions?.size
         ? gridOpenShifts.map((openShift) => ({
             ...openShift,
-            addedInDay: openShiftAdditions.get(openShift.id) ?? 0,
+            addedCount: openShiftAdditions.get(openShift.id) ?? 0,
           }))
         : gridOpenShifts,
     [gridOpenShifts, openShiftAdditions],
@@ -4747,25 +4785,26 @@ function SchedulerContent({
 
   const handleAddOpenShifts = useCallback(
     async (shiftId: number, jobId: number, count: number) => {
-      if (!org?.id || !dayViewKey || addOpenShiftsAreaId == null) return;
-      const target = { focusAreaId: addOpenShiftsAreaId, shiftId, jobId };
-      const bases = openShiftBases(target, dayViewKey);
+      if (!org?.id || !addOpenShiftsTo) return;
+      const { focusAreaId, dateKey } = addOpenShiftsTo;
+      const target = { focusAreaId, shiftId, jobId };
+      const bases = openShiftBases(target, dateKey);
       try {
         await addOpenShifts(
           org.id,
-          { ...target, date: dayViewKey },
+          { ...target, date: dateKey },
           bases.draft,
           bases.published,
           count,
         );
         await refreshStaffingNeeds();
-        setAddOpenShiftsAreaId(null);
+        setAddOpenShiftsTo(null);
         toast.success(count === 1 ? "Open shift added" : `${count} open shifts added`);
       } catch (error) {
         toast.error(formatClientErrorMessage(error, "The open shifts weren't added. Try again."));
       }
     },
-    [addOpenShiftsAreaId, dayViewKey, openShiftBases, org?.id, refreshStaffingNeeds],
+    [addOpenShiftsTo, openShiftBases, org?.id, refreshStaffingNeeds],
   );
 
   const confirmRemoveOpenShift = useCallback(async () => {
@@ -5038,11 +5077,24 @@ function SchedulerContent({
     (empId: string, date: Date): HighlightedPublishChange | null => {
       if (!showPublishDiff || !publishChangesMap) return null;
       const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`) ?? null;
-      // Initial publication is the baseline, not an addition. Keep its audit
-      // record, but do not turn every populated cell into a green "New" chip.
+      // Initial publication is the baseline, not an addition: it has nothing
+      // to compare with, so the grid rings it (below) instead of tagging it.
       return change?.kind === "new" && change.isNewAddition === false ? null : change;
     },
     [showPublishDiff, publishChangesMap],
+  );
+
+  const firstPublishedForKey = useCallback(
+    (empId: string, date: Date): boolean => {
+      if (!showPublishDiff || !publishChangesMap) return false;
+      const change = publishChangesMap.get(`${empId}_${formatDateKey(date)}`);
+      return (
+        change?.kind === "new" &&
+        change.isNewAddition === false &&
+        ringsFirstPublication(change, change.publishedAt, orgTimeZone)
+      );
+    },
+    [showPublishDiff, publishChangesMap, orgTimeZone],
   );
 
   // Regular shift hover cards need publication context too. This deliberately
@@ -7903,6 +7955,48 @@ function SchedulerContent({
     [assignments, jobs, shiftCategories],
   );
 
+  // Confirmations have room to name what they act on in full (shift, job and
+  // absence), never the grid's codes.
+  const spellOutCellParts = useCallback(
+    (assignmentIds: number[], absenceTypeId: number | null | undefined, fallback: string) => {
+      const parts = assignmentIds.map(
+        (id) => spellOutAssignment(id) ?? assignmentLabelMap.get(id) ?? "?",
+      );
+      if (absenceTypeId != null) {
+        parts.push(
+          absenceTypeObjectMap.get(absenceTypeId)?.name ??
+            absenceTypeMap.get(absenceTypeId) ??
+            "Absence",
+        );
+      }
+      return parts.length > 0 ? parts.join(" / ") : fallback;
+    },
+    [absenceTypeMap, absenceTypeObjectMap, assignmentLabelMap, spellOutAssignment],
+  );
+
+  const spellOutCellForKey = useCallback(
+    (empId: string, date: Date, fallback: string): string => {
+      const entry = shifts[`${empId}_${formatDateKey(date)}`];
+      if (!entry || entry.isDelete) return fallback;
+      return spellOutCellParts(
+        entry.assignmentIds,
+        entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null,
+        fallback,
+      );
+    },
+    [shifts, spellOutCellParts],
+  );
+
+  const spellOutInput = useCallback(
+    (input: ScheduleCellInput): string =>
+      spellOutCellParts(
+        resolveInputSnapshot(input).assignmentIds,
+        input.absenceTypeId,
+        getInputLabel(input),
+      ),
+    [getInputLabel, resolveInputSnapshot, spellOutCellParts],
+  );
+
   // The staffing list has room to name every shift's job, even jobs the grid
   // hides, and to spell out absences rather than show their codes.
   const staffingAssignmentLabelById = useMemo(() => {
@@ -9377,6 +9471,7 @@ function SchedulerContent({
       draftKindForKey,
       publishDiffForKey: publishDiffKindForKey,
       showPublishDiffOverlay: showPublishDiff,
+      firstPublishedForKey,
       activeRequestForKey,
       hasAbsenceType: (absenceTypeId) => absenceTypeObjectMap.has(absenceTypeId),
     });
@@ -9398,6 +9493,7 @@ function SchedulerContent({
     canEditShifts,
     draftKindForKey,
     editPanel,
+    firstPublishedForKey,
     isMobile,
     publishDiffKindForKey,
     segmentsForKey,
@@ -9450,6 +9546,58 @@ function SchedulerContent({
     [applyShiftDeleteUpdates, applyShiftWriteBatch, buildShiftDeleteUpdate, setShift],
   );
 
+  // Each day on screen as staff know it, for the brackets over the grid and
+  // for which drafts have a published day to compare with (owner, 2026-12-13).
+  const highlightSince = useMemo(() => {
+    if (!showPublishDiff || highlightPublishHistory.length === 0) return null;
+    return highlightPublishHistory.reduce(
+      (oldest, entry) =>
+        Date.parse(entry.publishedAt) < Date.parse(oldest) ? entry.publishedAt : oldest,
+      highlightPublishHistory[0].publishedAt,
+    );
+  }, [highlightPublishHistory, showPublishDiff]);
+  // Turning on Highlight changes, picking a publish or moving to another
+  // period brings its first change into view (owner, 2026-12-15).
+  const highlightChangesScrollKey = showPublishDiff
+    ? `${highlightPublishHistory.map((entry) => entry.id).join(",")}@${formatDateKey(weekStart)}/${spanWeeks}`
+    : undefined;
+  const draftDays = useMemo(() => draftDateKeys(shifts, notes), [notes, shifts]);
+  const gridPublishStates = useMemo(() => {
+    const dates = spanWeeks === "month" ? [] : spanWeeks === 2 ? [...week1, ...week2] : week1;
+    const first = dates[0];
+    const last = dates.at(-1);
+    if (!first || !last || publicationRangeState.status !== "loaded") {
+      return { unpublishedDateKeys: [], runs: [] };
+    }
+    const dayOf = (date: Date): PublishStateDay => {
+      const dateKey = formatDateKey(date);
+      return {
+        dateKey,
+        status: dayPublishStatus(dateKey, publicationRangeState.ranges, highlightSince),
+        hasDraft: draftDays.has(dateKey),
+      };
+    };
+    const days = dates.map(dayOf);
+    return {
+      unpublishedDateKeys: days
+        .filter((day) => day.status.state === "unpublished")
+        .map((day) => day.dateKey),
+      runs: buildPublishStateRuns(days, dayOf(addDays(first, -1)), dayOf(addDays(last, 1)), {
+        timeZone: orgTimeZone,
+        nameOf: actorNameOf,
+      }),
+    };
+  }, [
+    actorNameOf,
+    draftDays,
+    highlightSince,
+    orgTimeZone,
+    publicationRangeState,
+    spanWeeks,
+    week1,
+    week2,
+  ]);
+
   const scheduleGridModel = useMemo(
     () =>
       buildScheduleGridModel({
@@ -9485,12 +9633,14 @@ function SchedulerContent({
         activeFocusArea,
         highlightEmpIds: searchMatchedEmployeeIds,
         highlightScrollKey: normalizedStaffSearch || undefined,
+        changesScrollKey: highlightChangesScrollKey,
         isCellInteractive: canEditShifts || canEditNotes || !!currentEmpId,
         canDragShifts: canEditShifts,
         shiftDisplayMode: org?.shiftDisplayMode ?? "code",
         showShiftDetailHoverCards: org?.showShiftDetailHoverCards ?? true,
         showPublishDiffOverlay: showPublishDiff,
-        showAudit,
+        unpublishedDateKeys: gridPublishStates.unpublishedDateKeys,
+        publishStateRuns: gridPublishStates.runs,
         accessors: {
           shiftForKey,
           assignmentIdsForKey,
@@ -9512,7 +9662,8 @@ function SchedulerContent({
           publishedMetadataForKey,
           requestResultForShift,
           departedShiftsFor,
-          createdByNameForKey: canRenderAuthorNames ? createdByNameForKey : undefined,
+          firstPublishedForKey,
+          createdByNameForKey,
           absenceTypeIdForKey,
           activeRequestForKey,
           canOpenCell,
@@ -9547,12 +9698,13 @@ function SchedulerContent({
       activeFocusArea,
       searchMatchedEmployeeIds,
       normalizedStaffSearch,
+      highlightChangesScrollKey,
       canEditShifts,
       canEditNotes,
       currentEmpId,
       org?.shiftDisplayMode,
       showPublishDiff,
-      showAudit,
+      gridPublishStates,
       shiftForKey,
       assignmentIdsForKey,
       segmentsForKey,
@@ -9573,7 +9725,7 @@ function SchedulerContent({
       publishedMetadataForKey,
       requestResultForShift,
       departedShiftsFor,
-      canRenderAuthorNames,
+      firstPublishedForKey,
       createdByNameForKey,
       absenceTypeIdForKey,
       activeRequestForKey,
@@ -9915,6 +10067,8 @@ function SchedulerContent({
       onToggleBulkDeleteCell:
         isBulkDeleteMode && !isSessionEnded ? handleToggleBulkDeleteCell : undefined,
       onClaimOpenShift: isSessionEnded ? undefined : handleOpenShiftClick,
+      onAddOpenShift:
+        canEditShifts && !isSessionEnded && !isBulkDeleteMode ? startAddingOpenShifts : undefined,
     }),
     [
       handleGridCellActivate,
@@ -9929,6 +10083,7 @@ function SchedulerContent({
       getDateFromCellId,
       handleToggleBulkDeleteCell,
       handleOpenShiftClick,
+      startAddingOpenShifts,
     ],
   );
 
@@ -10166,7 +10321,8 @@ function SchedulerContent({
                 onCancel={openDiscardConfirm}
                 isPublishing={isPublishing}
                 isCanceling={cancelingMode !== null}
-                breakdown={draftBreakdown}
+                breakdown={bannerBreakdown}
+                unpublishedNote={unpublishedBannerNote}
                 canPublish={canPublishSchedule}
                 publishBlockedReason={
                   periodPassed
@@ -10295,7 +10451,13 @@ function SchedulerContent({
                     <BannerIcon tone="info" icon={CalendarCheck} />
                     <span style={{ fontWeight: 600 }}>
                       {latest
-                        ? `Published ${formatRelativePublishTime(latest.publishedAt)}`
+                        ? publishBannerHeadline({
+                            latest,
+                            countsEveryPublish: seesOrgPublishChanges,
+                            publishCount: inWindowPublishes.length,
+                            formatStamp: (iso) => formatPublishStamp(iso, orgTimeZone),
+                            nameOf: actorNameOf,
+                          })
                         : `${approvedRequestsText} since you last looked`}
                     </span>
                     {/* The counts are the key: each kind is named, counted
@@ -10477,10 +10639,6 @@ function SchedulerContent({
                     />
                   ) : null
                 }
-                showAudit={showAudit}
-                onAuditToggle={
-                  canEditShifts && !isMobile ? () => setShowAudit((prev) => !prev) : undefined
-                }
                 requestsBadgeCount={shiftRequests.badgeCount}
                 onRequestsToggle={() => {
                   setRequestBoardFocusId(null);
@@ -10583,7 +10741,11 @@ function SchedulerContent({
                 compact={isMobile}
                 showHoverCards={org?.showShiftDetailHoverCards ?? true}
                 openShiftAdditions={openShiftAdditions}
-                onAddOpenShifts={canAddOpenShifts ? setAddOpenShiftsAreaId : undefined}
+                onAddOpenShifts={
+                  canAddOpenShifts
+                    ? (areaId) => startAddingOpenShifts(areaId, formatDateKey(dayViewDate))
+                    : undefined
+                }
                 onRemoveOpenShift={
                   canAddOpenShifts
                     ? (target) => askToRemoveOpenShift(target, formatDateKey(dayViewDate))
@@ -10595,24 +10757,26 @@ function SchedulerContent({
               />
             )}
 
-            {addOpenShiftsAreaId != null && dayViewDate ? (
+            {addOpenShiftsTo ? (
               <AddOpenShiftsDialog
-                areaName={focusAreas.find((area) => area.id === addOpenShiftsAreaId)?.name ?? ""}
-                dateLabel={dayViewDate.toLocaleDateString("en-US", {
+                areaName={
+                  focusAreas.find((area) => area.id === addOpenShiftsTo.focusAreaId)?.name ?? ""
+                }
+                dateLabel={parseLocalDateKey(addOpenShiftsTo.dateKey).toLocaleDateString("en-US", {
                   weekday: "long",
                   month: "long",
                   day: "numeric",
                 })}
-                options={openShiftOptionsFor(addOpenShiftsAreaId, formatDateKey(dayViewDate))}
+                options={openShiftOptionsFor(addOpenShiftsTo.focusAreaId, addOpenShiftsTo.dateKey)}
                 staffSee={
                   org?.openShiftVisibility?.coverageGap === "hidden"
                     ? "never"
-                    : publishedDateSet.has(formatDateKey(dayViewDate))
+                    : publishedDateSet.has(addOpenShiftsTo.dateKey)
                       ? "now"
                       : "whenPublished"
                 }
                 onAdd={handleAddOpenShifts}
-                onClose={() => setAddOpenShiftsAreaId(null)}
+                onClose={() => setAddOpenShiftsTo(null)}
               />
             ) : null}
 
@@ -10718,7 +10882,7 @@ function SchedulerContent({
             {pendingClearShift && (
               <ConfirmDialog
                 icon={Trash2}
-                title={`Remove "${pendingClearShift.shiftLabel}" on ${formatDate(pendingClearShift.date)}?`}
+                title={`Remove "${spellOutCellForKey(pendingClearShift.empId, pendingClearShift.date, pendingClearShift.shiftLabel)}" on ${formatDate(pendingClearShift.date)}?`}
                 confirmLabel="Remove"
                 variant="danger"
                 onConfirm={() => {
@@ -11075,7 +11239,7 @@ function SchedulerContent({
             {pendingPasteOver && (
               <ConfirmDialog
                 icon={Replace}
-                title={`Replace "${pendingPasteOver.existingLabel}" with "${getInputLabel(pendingPasteOver.pasteEntry)}"?`}
+                title={`Replace "${spellOutCellForKey(pendingPasteOver.empId, pendingPasteOver.date, pendingPasteOver.existingLabel)}" with "${spellOutInput(pendingPasteOver.pasteEntry)}"?`}
                 confirmLabel="Replace"
                 variant="warning"
                 onConfirm={() => {
@@ -11284,7 +11448,7 @@ function SchedulerContent({
                   : [];
               }}
               isStale={editSessionDraft?.isStale ?? false}
-              auditInfo={canEditShifts && canRenderAuthorNames ? auditInfo : undefined}
+              auditInfo={canEditShifts ? auditInfo : undefined}
               overlapWarnings={overnightOverlapWarnings}
               enforceConflicts={org?.enforceConflictPrevention ?? false}
               defaultShiftEnabled={org?.defaultShiftEnabled ?? true}
@@ -11761,7 +11925,7 @@ function SchedulerContent({
                   }),
                 );
                 setPublishHistory([entry]);
-                setShowPublishDiff(true);
+                setShowPublishDiff(publishMarksAnything(entry, orgTimeZone));
                 setShowPublishHistory(false);
                 // Bring the banner back with the overlay — it carries the
                 // legend and the only control that turns the overlay off.

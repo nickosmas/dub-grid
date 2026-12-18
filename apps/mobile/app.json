@@ -51,6 +51,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.dubgrid.mobile",
+      "associatedDomains": ["applinks:www.dubgrid.com", "webcredentials:www.dubgrid.com"],
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -148,7 +149,18 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "com.google.android.gms.permission.AD_ID"
       ],
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "www.dubgrid.com", "path": "/accept-invite" },
+            { "scheme": "https", "host": "www.dubgrid.com", "path": "/auth/verify" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "experiments": {
       "autolinkingModuleResolution": true

@@ -39,6 +39,7 @@ import {
   mobileShiftRequestHistoryResponseSchema,
   mobileShiftSwapOptionsResponseSchema,
   mobileUpdateShiftRequestResponseSchema,
+  invitationLookupResponseSchema,
   mobileOrganizationLookupResponseSchema,
   mobileOrgStatusResponseSchema,
   mobileTermsAcceptanceResponseSchema,
@@ -99,6 +100,7 @@ import { getMobileEnvConfig } from "./env";
 import { reportServerReached } from "./network-state-source";
 import { isAppUpdateRequiredError, reportAppUpdateRequired } from "./app-update";
 import { getStoredValue, setStoredValue } from "./local-storage";
+import { startForegroundDeadline } from "./foreground-deadline";
 
 type SupabaseSessionLike = {
   access_token: string;
@@ -270,10 +272,10 @@ async function mobileRequest<T>(
     callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
   }
   let timedOut = false;
-  let timeoutId: ReturnType<typeof setTimeout> | null = setTimeout(() => {
+  const stopDeadline = startForegroundDeadline(MOBILE_REQUEST_TIMEOUT_MS, () => {
     timedOut = true;
     timeoutController.abort();
-  }, MOBILE_REQUEST_TIMEOUT_MS);
+  });
 
   try {
     return await createJsonApiRequest({
@@ -314,10 +316,7 @@ async function mobileRequest<T>(
       );
     }
     callerSignal?.removeEventListener("abort", abortFromCaller);
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
+    stopDeadline();
   }
 }
 
@@ -768,6 +767,15 @@ export function lookupOrganization(orgSlug: string) {
   );
 }
 
+/** A live invitation's organization and invitee's first name; throws for a dead token. */
+export function lookupInvitation(token: string) {
+  return mobilePublicApiRequest(
+    `/api/invitations/lookup?token=${encodeURIComponent(token)}`,
+    { method: "GET" },
+    (value) => invitationLookupResponseSchema.parse(value),
+  );
+}
+
 export function loginToOrganization(input: {
   orgSlug: string;
   email: string;
@@ -794,6 +802,24 @@ export function requestPasswordRecovery(email: string): Promise<{ success: true 
         (value as { success?: unknown }).success !== true
       ) {
         throw new Error("We couldn't complete that. Try again.");
+      }
+      return { success: true as const };
+    },
+  );
+}
+
+/** Same answer for every address; only the inbox learns its organizations. */
+export function requestDomainReminder(email: string): Promise<{ success: true }> {
+  return mobilePublicApiRequest(
+    "/api/mobile/v1/auth/domain-reminder",
+    { method: "POST", body: JSON.stringify({ email }) },
+    (value) => {
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        (value as { success?: unknown }).success !== true
+      ) {
+        throw new Error("We couldn't send that email. Try again.");
       }
       return { success: true as const };
     },

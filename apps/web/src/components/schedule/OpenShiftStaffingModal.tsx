@@ -23,7 +23,7 @@ interface OpenShiftStaffingModalProps {
   candidates: OpenShiftStaffingCandidate[];
   dateLabel: string;
   needed: number;
-  /** Where the open shift comes from: added in Day, the coverage requirements or a call-off. */
+  /** Where the open shift comes from: a scheduler, the coverage requirements or a call-off. */
   source?: string;
   currentEmployeeId?: string | null;
   isSubmitting?: boolean;

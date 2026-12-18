@@ -46,10 +46,11 @@ const UPCOMING_SPLIT_ROW_RADIUS = mobileRadii.card - UPCOMING_SPLIT_INSET;
  * outline (owner, 2026-12-05, the "Overlapping avatars" canvas).
  */
 export const ME_HERO_AVATAR_SIZE = 36;
-export const ME_HERO_AVATAR_RING = 1;
-export const ME_HERO_AVATAR_FRAME_SIZE = ME_HERO_AVATAR_SIZE + ME_HERO_AVATAR_RING * 2;
-const ME_HERO_AVATAR_SPACING = 28;
-export const ME_HERO_AVATAR_FRAME_OVERLAP = ME_HERO_AVATAR_SPACING - ME_HERO_AVATAR_FRAME_SIZE;
+/**
+ * Working with on the white card, off-white (owner, 2026-12-16): lighter than
+ * the 1.1:1 fill floor by choice, so its border draws the edge.
+ */
+export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
 // The hero's corners curve around the same centres as the date tile's: card
 // radius = padding + tile radius. The Working with block shares the tile's
 // radius, so when it is last it sits on the padding with no margin below.
@@ -237,6 +238,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.label,
       color: mobileColors.textInverse,
       textTransform: "uppercase",
+      letterSpacing: 0.6,
     },
     // Compact beside the title (owner, 2026-12-01); the detail's tile matches.
     meHeroDateTile: {
@@ -296,8 +298,10 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexWrap: "wrap",
       gap: mobileSpace.sm,
     },
+    // Regular weight: the time under it is the row that stands out, and three
+    // semibold lines in a row read as one flat block.
     meHeroAreaLabel: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileOnAccent.secondary,
     },
     meHeroAreaRow: {
@@ -380,7 +384,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexShrink: 1,
     },
     meHeroProgressLabel: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileOnAccent.secondary,
       flexShrink: 0,
     },
@@ -420,48 +424,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       gap: mobileSpace.sm,
     },
     meHeroCollaboratorLabel: {
-      ...mobileText.rowTitle,
+      ...mobileText.body,
       color: mobileOnAccent.secondary,
       flexShrink: 1,
-    },
-    meHeroAvatarStack: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexShrink: 0,
-    },
-    meHeroCollaboratorAvatarFrame: {
-      width: ME_HERO_AVATAR_FRAME_SIZE,
-      height: ME_HERO_AVATAR_FRAME_SIZE,
-      borderRadius: ME_HERO_AVATAR_FRAME_SIZE / 2,
-      padding: ME_HERO_AVATAR_RING,
-    },
-    meHeroCollaboratorAvatarFrameOverlap: {
-      marginLeft: ME_HERO_AVATAR_FRAME_OVERLAP,
-    },
-    meHeroCollaboratorAvatar: {
-      width: ME_HERO_AVATAR_SIZE,
-      height: ME_HERO_AVATAR_SIZE,
-      borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    meHeroCollaboratorAvatarText: {
-      ...mobileAvatarText(ME_HERO_AVATAR_SIZE),
-    },
-    meHeroCollaboratorOverflow: {
-      width: ME_HERO_AVATAR_SIZE,
-      height: ME_HERO_AVATAR_SIZE,
-      borderRadius: ME_HERO_AVATAR_SIZE / 2,
-      borderWidth: 1,
-      // White on the gray Working with box, so "+3" reads apart from it.
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    meHeroCollaboratorOverflowText: {
-      ...mobileText.bodyStrong,
-      color: mobileColors.textSecondary,
     },
     meSectionBlock: {
       gap: 12,
@@ -530,6 +495,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     upcomingUnscheduledRowSplit: {
       minHeight: 0,
       paddingVertical: 0,
+      paddingLeft: 0,
     },
     upcomingShiftRowSplit: {
       minHeight: 0,
@@ -587,11 +553,14 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderRadius: mobileRadii.control,
       overflow: "hidden",
     },
+    // Inset as a shift row's text is (its padding less the bleed), so
+    // "Unscheduled" starts in the same column as the shift names.
     upcomingUnscheduledRow: {
       minHeight: 132,
       justifyContent: "center",
       gap: 4,
       paddingVertical: mobileSpace.lg,
+      paddingLeft: mobileSpace.md - mobileSpace.sm,
     },
     upcomingWhatChanged: {
       alignSelf: "stretch",
@@ -628,11 +597,13 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       minWidth: 0,
       gap: mobileSpace.sm,
     },
-    // Title over time, not beside it. Tighter than `upcomingShiftCopy`'s gap so
-    // the two read as one heading block, with the focus area and type pill
-    // spaced further below.
+    // Name, time and area stacked tight as one block, the job tag and notes
+    // spaced below. Stacked rather than side by side: beside the name, the time
+    // never gave width back, and at a raised OS text size the name broke
+    // mid-word ("Visitin / g Nursin / g").
+    // No gap: the lines' own leading keeps them apart.
     upcomingShiftHeading: {
-      gap: 4,
+      gap: 0,
     },
     upcomingShiftTitleMeta: {
       flex: 1,
@@ -647,21 +618,18 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileTextWeighted("cardTitle", "bold"),
       color: mobileColors.textPrimary,
     },
-    // Regular weight so the focus area reads as detail under the bold shift
-    // name rather than as a second heading, as it does on the Requests card.
+    // An absence's own time, standing in for a shift's line.
     upcomingShiftArea: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
-    upcomingShiftTime: {
-      alignSelf: "flex-start",
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    // Smaller and lighter than upcomingShiftTitle (17px) — the time is
-    // secondary to the shift name, not competing with it for attention.
+    // The time sits right under the name: it is what a week is read for.
     upcomingShiftTimeText: {
+      ...mobileText.body,
+      color: mobileColors.textSecondary,
+    },
+    // Where, the quietest line, under the time.
+    upcomingShiftFocusArea: {
       ...mobileText.meta,
       color: mobileColors.textSubtle,
     },
@@ -1184,16 +1152,21 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
       borderColor: mobileColors.cardBorder,
     },
     badgeText: { color: mobileColors.textSecondary },
+    // The status word in its dot's color (owner, 2026-12-16).
+    statusUpcoming: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
+    statusActive: { color: mobileColors.successText },
     dotActive: { backgroundColor: "#22C55E" },
     dotScheduled: { backgroundColor: mobileColors.brandLight },
     dotMuted: { backgroundColor: mobileColors.textSubtle },
+    // A calendar leaf: the card's own white with a hairline, the weekday in brand blue.
     dateTile: {
       borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: mobileColors.surface,
     },
-    dateWeekday: { color: mobileColors.textSecondary },
+    dateWeekday: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
+    muted: { color: mobileColors.textSubtle },
     // The neutral control fill: a track is a control, and it held only the
     // green fill when it shared the card's gray (2026-12-05).
     progressTrack: {
@@ -1202,6 +1175,6 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     rule: { borderTopColor: mobileColors.borderSubtle },
     collaborators: {
       borderColor: mobileColors.borderSubtle,
-      backgroundColor: mobileColors.surfaceSecondary,
+      backgroundColor: isDark ? mobileColors.surfaceSecondary : HERO_MATES_FILL_LIGHT,
     },
   });

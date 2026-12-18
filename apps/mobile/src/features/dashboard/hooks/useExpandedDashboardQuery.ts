@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { getIsoDateInTimeZone, getScheduleRangeForDate } from "@dubgrid/schedule-core";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { getWeekHeading } from "../../schedule/lib/week-range-label";
 import { useAdminDashboard } from "./useAdminDashboard";
 
 function toWeekOf(value: string | string[] | undefined): string | null {
@@ -12,7 +13,7 @@ function toWeekOf(value: string | string[] | undefined): string | null {
 
 /**
  * Shared data source for the full-page expanded dashboard routes
- * (coverage/open-shifts/staff-hours/activity/pending-approvals). Recomputes
+ * (coverage/open-shifts/staff-hours/pending-approvals). Recomputes
  * the exact same week AdminHomeScreen showed (its first day passed as the
  * `weekOf` route param) so useAdminDashboard's query key matches and
  * react-query serves it straight from cache — no extra network round trip when
@@ -25,11 +26,11 @@ export function useExpandedDashboardQuery() {
   const { accessToken } = useSessionState();
   const bootstrapQuery = useBootstrap(accessToken);
   const timeZone = bootstrapQuery.data?.currentOrg?.timezone ?? null;
-  const range = useMemo(
-    () => getScheduleRangeForDate(weekOf ?? getIsoDateInTimeZone(new Date(), timeZone)),
-    [timeZone, weekOf],
-  );
+  const todayDate = getIsoDateInTimeZone(new Date(), timeZone);
+  const range = useMemo(() => getScheduleRangeForDate(weekOf ?? todayDate), [todayDate, weekOf]);
   const dashboardQuery = useAdminDashboard(accessToken, range);
+  // The drill-in names the week it shows, and no other.
+  const heading = getWeekHeading(range, todayDate);
 
-  return { dashboardQuery, bootstrapQuery };
+  return { dashboardQuery, bootstrapQuery, range, todayDate, timeZone, heading };
 }

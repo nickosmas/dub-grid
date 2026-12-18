@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { hasPendingRequestOn } from "../lib/pending-request-days";
+import { findPendingRequestOn } from "../lib/pending-request-days";
 import { StyleSheet, View } from "react-native";
 import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
 import {
@@ -7,7 +7,6 @@ import {
   getScheduleEntryAbsenceTypeId,
   getScheduleEntryEndTime,
   getScheduleEntryStartTime,
-  isDeletedScheduleHistory,
   type MeScheduleSegmentItem,
   type NextShiftStart,
 } from "@dubgrid/schedule-core";
@@ -19,6 +18,7 @@ import { Text } from "../../../shared/components/Text";
 import {
   workingThatWeek,
   hasHomeNeeds,
+  homeDayItems,
   homeNeeds,
   workingThatDay,
   type HomeNeeds,
@@ -36,7 +36,6 @@ import {
 } from "../../../shared/theme/tokens";
 import {
   getMeHeroShiftmates,
-  getScheduleEntrySegmentChange,
   getScheduleItemShiftName,
   getScheduleItemTypeChip,
 } from "../lib/scheduleScreenChips";
@@ -64,7 +63,6 @@ export function HomeDayPane({
   teamEntries,
   onOpenEntry,
   showPastChanges = false,
-  pendingRequestDays,
   needs,
 }: {
   date: string;
@@ -78,8 +76,6 @@ export function HomeDayPane({
   onOpenEntry: (entry: MobileScheduleEntry) => void;
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
-  /** Shifts with a waiting request on them, from `pendingRequestDays`; read with `hasPendingRequestOn`. */
-  pendingRequestDays?: ReadonlySet<string>;
   /** The requests and open shifts the day's sections read; null until they load. */
   needs: HomeNeedsInput | null;
 }) {
@@ -87,16 +83,7 @@ export function HomeDayPane({
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const nextShift = useMyNextShift();
 
-  const items = useMemo(
-    () =>
-      buildUpcomingMeScheduleItems({ entries, featuredItem: null, selectedDate: date }).filter(
-        (item) =>
-          item.date === date &&
-          !isDeletedScheduleHistory(item.entry) &&
-          getScheduleEntrySegmentChange(item.entry, item.segment)?.kind !== "deleted",
-      ),
-    [entries, date],
-  );
+  const items = useMemo(() => homeDayItems(entries, date), [entries, date]);
   const viewerId = needs?.viewerId ?? entries[0]?.employeeId ?? null;
   const dayNeeds = useMemo(() => (needs ? homeNeeds(needs, date, date) : NO_NEEDS), [needs, date]);
   const offDayPeople = useMemo(
@@ -129,16 +116,12 @@ export function HomeDayPane({
                   featuredItem={item}
                   shiftmates={NO_SHIFTMATES}
                   showPastChanges={showPastChanges}
-                  hasPendingRequest={
-                    pendingRequestDays
-                      ? hasPendingRequestOn(
-                          pendingRequestDays,
-                          item.entry.employeeId,
-                          item.date,
-                          item.segment,
-                        )
-                      : false
-                  }
+                  pendingRequest={findPendingRequestOn(
+                    needs?.requests ?? [],
+                    item.entry.employeeId,
+                    item.date,
+                    item.segment,
+                  )}
                   surface
                   status={status}
                   timing={getHeroTiming(

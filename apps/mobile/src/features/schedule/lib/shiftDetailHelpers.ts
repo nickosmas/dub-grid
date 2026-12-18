@@ -3,7 +3,7 @@ import type {
   MobileScheduleEntrySegment,
   MobileShiftRequest,
 } from "@dubgrid/contracts";
-import { compareShiftmates } from "@dubgrid/schedule-core";
+import { compareShiftmates, dateFormatter } from "@dubgrid/schedule-core";
 import {
   doScheduleEntrySegmentsShareShiftAndFocusArea,
   getScheduleEntryAbsenceTypeId,
@@ -79,7 +79,7 @@ export function readParam(value: string | string[] | undefined): string | null {
 }
 
 export function formatShiftDate(value: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return dateFormatter({
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -117,7 +117,7 @@ export function getDateRange(startDate: string, endDate: string): string[] {
 
 export function formatWeekRangeLabel(startDate: string): string {
   const formatRangeDate = (value: string) =>
-    new Intl.DateTimeFormat("en-US", {
+    dateFormatter({
       month: "short",
       day: "numeric",
       timeZone: "UTC",
@@ -333,7 +333,7 @@ export function getCurrentDateTimeParts(timeZone?: string | null): {
   dateKey: string;
   timeKey: string;
 } {
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = dateFormatter({
     timeZone: timeZone ?? "UTC",
     year: "numeric",
     month: "2-digit",

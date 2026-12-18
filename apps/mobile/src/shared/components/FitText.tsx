@@ -26,9 +26,11 @@ export function resolveFitScale(
   if (naturalWidth == null || slotWidth == null || naturalWidth <= 0 || slotWidth <= 0) {
     return currentScale;
   }
-  // Half a point of tolerance: layout rounds to the pixel grid, and a label
-  // that measures a hair wider than its slot is not truncated.
-  if (naturalWidth * currentScale <= slotWidth + 0.5) return currentScale;
+  // A label a tenth of a point wider than its slot is truncated, so at full
+  // size it gets no slack. Once shrunk it gets half a point: its slot hugs its
+  // own text, and chasing that text's rounding would never settle.
+  const slack = currentScale < 1 ? 0.5 : 0;
+  if (naturalWidth * currentScale <= slotWidth + slack) return currentScale;
   return Math.min(currentScale, Math.max(MIN_FIT_SCALE, slotWidth / naturalWidth));
 }
 
@@ -55,6 +57,13 @@ type FitTextProps = Omit<TextProps, "style" | "numberOfLines" | "children"> & {
   containerWidth?: number;
   /** Where the label sits in a wider slot: centred, as on a button, or at the start, as a line of a card. */
   align?: "center" | "start";
+  /**
+   * The label's slot is the rest of its row, not the width of its own text, so
+   * the fit follows that width both ways. For a label beside one that changes,
+   * as a shift's time beside its countdown: a slot that hugs the text cannot
+   * tell a width half a point too small from its own rounding.
+   */
+  fill?: boolean;
 };
 
 export function FitText(props: FitTextProps) {
@@ -66,7 +75,14 @@ export function FitText(props: FitTextProps) {
   return <FittedText key={`${props.children}|${readFontSize(props.style) ?? ""}`} {...props} />;
 }
 
-function FittedText({ style, containerWidth, align, children, ...props }: FitTextProps) {
+function FittedText({
+  style,
+  containerWidth,
+  align,
+  fill = false,
+  children,
+  ...props
+}: FitTextProps) {
   const [scale, setScale] = useState(1);
   const naturalWidth = useRef<number | null>(null);
   const slotWidth = useRef<number | null>(null);
@@ -77,13 +93,14 @@ function FittedText({ style, containerWidth, align, children, ...props }: FitTex
   const lineHeight = readLineHeight(style);
 
   const apply = useCallback(() => {
-    const next = resolveFitScale(naturalWidth.current, slotWidth.current, scaleRef.current);
-    if (next < scaleRef.current) {
+    const from = fill ? 1 : scaleRef.current;
+    const next = resolveFitScale(naturalWidth.current, slotWidth.current, from);
+    if (fill ? next !== scaleRef.current : next < scaleRef.current) {
       scaleRef.current = next;
       shrunkAtWidth.current = containerWidth ?? null;
       setScale(next);
     }
-  }, [containerWidth]);
+  }, [containerWidth, fill]);
 
   const onSlotLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -133,7 +150,10 @@ function FittedText({ style, containerWidth, align, children, ...props }: FitTex
       : null;
 
   return (
-    <View onLayout={onSlotLayout} style={[styles.slot, align === "start" && styles.slotStart]}>
+    <View
+      onLayout={onSlotLayout}
+      style={[styles.slot, align === "start" && styles.slotStart, fill && styles.slotFill]}
+    >
       <Text {...props} fit={props.fit ?? "compact"} style={[style, scaledStyle]}>
         {children}
       </Text>
@@ -160,6 +180,9 @@ const styles = StyleSheet.create({
   },
   slotStart: {
     alignItems: "flex-start",
+  },
+  slotFill: {
+    flex: 1,
   },
   // Wide enough that the copy inside never truncates, invisible, and out of
   // the slot's own layout so it cannot hold the slot open.

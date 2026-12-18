@@ -1,3 +1,4 @@
+import { dateFormatter } from "./date-formatter";
 import { formatScheduleTimeRange } from "./dates";
 import {
   shiftChangeMarks,
@@ -125,7 +126,7 @@ export function selectScheduleChangesSince<
 }
 
 function publishedDay(value: string, timeZone?: string | null): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return dateFormatter({
     month: "short",
     day: "numeric",
     timeZone: timeZone ?? "UTC",

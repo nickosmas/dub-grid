@@ -8,8 +8,9 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
+import type { HolidayLook } from "@dubgrid/domain";
 import { useIsDarkMode } from "../providers/ThemeModeProvider";
-import { mobileHomeGlass } from "../theme/tokens";
+import { homeWash } from "../theme/home-wash";
 
 /** What a piece of text sits on: Home's blue, or the light the wash fades into. */
 export type WashTone = "blue" | "light";
@@ -21,6 +22,8 @@ type WashInkValue = {
   height: number;
   /** How far down the wash, as a fraction, the blue gives way to light. */
   turn: number;
+  /** One tone throughout, on a ground that isn't the wash. */
+  fixed?: WashTone;
 };
 
 const WashInkContext = createContext<WashInkValue | null>(null);
@@ -65,27 +68,39 @@ export function washTurn(
   return 1;
 }
 
-const LIGHT_TURN = washTurn(
-  mobileHomeGlass.light.gradient,
-  mobileHomeGlass.light.gradientLocations,
-);
+function lightTurn(look: HolidayLook | null | undefined): number {
+  const wash = homeWash(look, false);
+  return washTurn(wash.colors, wash.locations);
+}
 
 /**
  * Wraps a page drawn on Home's blue wash (`HomeGlassWash`), fixed from the top
  * of the window down `height` points. Text under it that asks `useWashInk`
  * turns white over the blue and dark over the light as the page scrolls. In
- * dark mode the wash stays dark all the way down, so nothing changes.
+ * dark mode the wash stays dark all the way down, so nothing changes. `look`
+ * is the holiday's, when the wash wears one.
  */
-export function WashInkProvider({ height, children }: { height: number; children: ReactNode }) {
+export function WashInkProvider({
+  height,
+  look,
+  turn,
+  children,
+}: {
+  height: number;
+  look?: HolidayLook | null;
+  /** Where the ground turns light, as a fraction of `height`, when it isn't the wash's own. */
+  turn?: number;
+  children: ReactNode;
+}) {
   const isDark = useIsDarkMode();
   const tick = useSharedValue(0);
   // A new window size (rotation, the Duo folding) moves everything on the wash.
   useEffect(() => {
     tick.value += 1;
-  }, [height, isDark, tick]);
+  }, [height, isDark, look, turn, tick]);
   const value = useMemo(
-    () => (isDark || height <= 0 ? null : { tick, height, turn: LIGHT_TURN }),
-    [isDark, height, tick],
+    () => (isDark || height <= 0 ? null : { tick, height, turn: turn ?? lightTurn(look) }),
+    [isDark, height, look, turn, tick],
   );
   return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }
@@ -96,6 +111,13 @@ export function WashInkProvider({ height, children }: { height: number; children
  */
 export function WashInkOff({ children }: { children: ReactNode }) {
   return <WashInkContext.Provider value={null}>{children}</WashInkContext.Provider>;
+}
+
+/** One tone for everything inside, on a picture that keeps its colors as the page scrolls. */
+export function WashInkFixed({ tone, children }: { tone: WashTone; children: ReactNode }) {
+  const tick = useSharedValue(0);
+  const value = useMemo(() => ({ tick, height: 0, turn: 1, fixed: tone }), [tick, tone]);
+  return <WashInkContext.Provider value={value}>{children}</WashInkContext.Provider>;
 }
 
 /** The counter a scroll view under the wash bumps as it scrolls, or null off the wash. */
@@ -134,7 +156,7 @@ export function useWashInk(initial: WashTone) {
 
   return {
     ref,
-    tone: wash == null ? null : tone,
+    tone: wash == null ? null : (wash.fixed ?? tone),
     onLayout: () => {
       if (tick) tick.value += 1;
     },

@@ -33,7 +33,12 @@ vi.mock("expo-router", () => ({
     replace: routerReplace,
   },
   useLocalSearchParams,
+  useIsFocused: () => true,
+  Stack: { Screen: () => null },
 }));
+
+vi.mock("expo-status-bar", () => ({ StatusBar: () => null }));
+vi.mock("../../calm-home/components/CalmBackdrop", () => ({ CalmBackdrop: () => null }));
 
 vi.mock("../../../shared/components/Screen", async () => createScreenModule(await import("react")));
 
@@ -518,7 +523,7 @@ describe("ShiftDetailScreen", () => {
     expect(detailCardText).toBeDefined();
     expect(detailCardText!.indexOf("Day Shift")).toBeLessThan(detailCardText!.indexOf("Mentor"));
     expect(detailCardText!.indexOf("Mentor")).toBeLessThan(detailCardText!.indexOf("ICU"));
-    // The focus area comes before the time.
+    // The focus area comes before the time, as on Home's card.
     expect(detailCardText!.indexOf("ICU")).toBeLessThan(
       detailCardText!.indexOf("7:00 AM - 3:00 PM"),
     );
@@ -1479,11 +1484,11 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getAllByTestId("shift-request-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("pending-request-banner")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Drop Day Shift" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Drop Evening Shift" })).not.toBeInTheDocument();
     const card = screen.getByTestId("shift-detail-card").textContent ?? "";
-    expect(card.indexOf("Evening Shift")).toBeLessThan(card.indexOf("Pickup request"));
+    expect(card.indexOf("Evening Shift")).toBeLessThan(card.indexOf("Offered for pickup"));
   });
 
   it("shows no change pill on an edited double shift's segments", () => {
@@ -1758,7 +1763,7 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
   });
 
-  it("names the absence type in a compact pill under the Absence heading", () => {
+  it("shows your own absence as a calm day, with none of a shift's details", () => {
     useQuery.mockImplementation(() => ({
       data: {
         entries: [
@@ -1807,14 +1812,11 @@ describe("ShiftDetailScreen", () => {
     expect(screen.queryByText("Working with")).not.toBeInTheDocument();
     expect(screen.queryByText("Shift actions unavailable")).not.toBeInTheDocument();
     expect(screen.queryByText("Custom times unavailable")).not.toBeInTheDocument();
-    expect(screen.getByText("Absence")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-day")).toBeInTheDocument();
     expect(screen.getByText("Off Day")).toBeInTheDocument();
-    expect(screen.getByLabelText("Absence Off Day")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Shift new")).not.toBeInTheDocument();
-    // The pill names the absence type; "Absence" is the main heading above it,
-    // not the pill's own text.
-    expect(screen.getByLabelText("Absence Off Day")).toHaveTextContent("Off Day");
-    expect(screen.getByLabelText("Absence Off Day")).not.toHaveTextContent("Absence");
+    expect(screen.queryByText(/Published/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Absence")).not.toBeInTheDocument();
+    expect(screen.queryByText("Away")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "View previous shift" })).not.toBeInTheDocument();
     expect(screen.queryByText(/drop or swap/i)).not.toBeInTheDocument();
   });
@@ -2407,15 +2409,17 @@ describe("ShiftDetailScreen", () => {
     render(<ShiftDetailScreen />);
 
     // The request closes the shift's card in place of Drop shift and Swap.
-    expect(screen.getByTestId("shift-request-row")).toHaveTextContent(
-      "Pickup requestWaiting for a manager",
+    expect(screen.getByTestId("pending-request-banner")).toHaveTextContent(
+      "Offered for pickupWaiting for a manager",
     );
     expect(screen.queryByText("You already asked about this shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Drop shift")).not.toBeInTheDocument();
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
     expect(screen.queryByText(/can't be dropped or swapped/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("link", { name: "Pickup request. Waiting for a manager" }));
+    fireEvent.click(
+      screen.getByRole("link", { name: "Offered for pickup. Waiting for a manager" }),
+    );
     expect(routerPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/requests/[id]",
       params: { id: "request-1" },
@@ -2451,7 +2455,7 @@ describe("ShiftDetailScreen", () => {
 
     render(<ShiftDetailScreen />);
 
-    expect(screen.getByTestId("shift-request-row")).toHaveTextContent(
+    expect(screen.getByTestId("pending-request-banner")).toHaveTextContent(
       "Waiting for someone to pick it up",
     );
     expect(screen.queryByRole("button", { name: "Cancel request" })).not.toBeInTheDocument();

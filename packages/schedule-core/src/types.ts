@@ -116,7 +116,7 @@ export type MobileScheduleShiftGroup = {
   entries: MobileScheduleEntry[];
 };
 
-export type MeScheduleSegmentStatus = "active" | "upcoming" | "scheduled" | "away" | "empty";
+export type MeScheduleSegmentStatus = "active" | "upcoming" | "scheduled" | "absence" | "empty";
 
 export type MeScheduleSegmentItem = {
   key: string;

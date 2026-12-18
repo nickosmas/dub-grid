@@ -2,6 +2,7 @@ import {
   alignSegmentsToBefore,
   cellStateToChangeDay,
   describeShiftChange,
+  getIsoDateInTimeZone,
   unclaimedBeforeIndices,
   type ShiftChangeItem,
   type ShiftChangeItemInput,
@@ -379,6 +380,32 @@ export function resolveShiftChangeTags(input: ResolveShiftChangeTagsInput): Shif
   return result;
 }
 
+/**
+ * Whether a published New means nothing: its day had already passed when it
+ * was published. A day that has passed since keeps the New its publish gave
+ * it, so Highlight changes shows everything the publish it counts did.
+ */
+/** Whether a cell's tags hold a published change, the kind Highlight changes marks. */
+export function cellMarksPublishChange(tags: ShiftChangeTags | null): boolean {
+  if (!tags) return false;
+  return (
+    tags.pills.some((pill) => pill.tag?.source === "publish") ||
+    tags.removed.some((ghost) => ghost.tag.source === "publish") ||
+    tags.cellRemoved?.source === "publish"
+  );
+}
+
+export function publishedNewIsStale(args: {
+  date: string;
+  isPastDay: boolean;
+  publishedAt?: string | null;
+  timeZone?: string | null;
+}): boolean {
+  if (!args.isPastDay) return false;
+  if (!args.publishedAt) return true;
+  return args.date < getIsoDateInTimeZone(new Date(args.publishedAt), args.timeZone);
+}
+
 function applyPublish(
   result: ShiftChangeTags,
   change: PublishChange,
@@ -386,7 +413,12 @@ function applyPublish(
   input: ResolveShiftChangeTagsInput,
   args: Pick<ResolveShiftChangeTagsInput, "date" | "timeZone">,
 ): void {
-  const past = input.isPastDay ?? false;
+  const past = publishedNewIsStale({
+    date: input.date,
+    isPastDay: input.isPastDay ?? false,
+    publishedAt: "publishedAt" in change ? String(change.publishedAt) : null,
+    timeZone: input.timeZone,
+  });
   const keep = (shiftTag: ShiftTag) => !(past && shiftTag.tone === "new");
 
   if (change.detailsHidden) {

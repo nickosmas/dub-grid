@@ -85,12 +85,42 @@ surface, front or backend, by design — these are admin/config-heavy
 workflows that reasonably stay desktop-only. Don't treat their absence as
 a gap to fill; confirm with the user before adding any of them to mobile.
 
+## App links and saved passwords (spans mobile + web)
+
+The app claims `www.dubgrid.com`, the only DubGrid host that serves without a
+redirect (the apex 307s at Vercel): `ios.associatedDomains` (`applinks:` and
+`webcredentials:`) and an Android `autoVerify` intent filter in `app.json`,
+answered by the web's `/.well-known/apple-app-site-association` and
+`/.well-known/assetlinks.json` (`apps/web/src/lib/app-links.ts`). Only two
+links open the app: `/accept-invite` and `/auth/verify?type=recovery`. The
+`webcredentials` and `get_login_creds` entries let iOS and Android offer
+passwords saved in Safari or Chrome.
+
+- `app/+native-intent.tsx` maps an incoming link with `parseIncomingLink`
+  (`src/features/links/lib/incoming-link.ts`). An invite goes to `/invite`, which
+  saves the invite's organization through `saveLastOrg` (so sign-in opens on it)
+  and the invitee's first name, which the tour reads through
+  `useInvitedFirstName()` (`src/features/onboarding/lib/invited-first-name.ts`:
+  at once when the link opened this launch, else from SecureStore, null while
+  it loads; forgotten once a session exists), then opens the invite page in the in-app browser, since only the web
+  creates the account. Never hand that URL to `Linking.openURL`: the OS gives it
+  straight back to the app.
+- A DubGrid page the app doesn't have opens in the in-app browser; any other
+  URL passes through to Expo Router untouched.
+- `dubgridmobile://accept-invite?...` and `dubgridmobile://auth/verify?...` reach
+  the same routes, which is how a simulator tests them before the web is live.
+- Changing `associatedDomains` or `intentFilters` needs a native rebuild
+  (`expo prebuild`); a Metro reload does not apply them.
+
 ## Password Reset (spans mobile + email templates)
 
 Mobile resets in-app rather than opening the web page. The flow is
 `resetPasswordForEmail` → a 6-digit code from the email → `verifyOtp({ type:
-"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No deep link and
-no `additional_redirect_urls` entry is involved.
+"recovery" })` → `updateUser` → `signOut({ scope: "global" })`. No
+`additional_redirect_urls` entry is involved. When the email's link opens the
+app (see App links below), the screen gets the link's `tokenHash` and runs
+`verifyOtp({ token_hash, type: "recovery" })` in place of the code step, on the
+same ephemeral client.
 
 - **Use `createEphemeralSupabaseClient()` for every call in this flow.**
   `verifyOtp` returns a real session; on the persistent client it lands in
@@ -242,10 +272,13 @@ screen's view, such as `SegmentedControl` with counts, stay shared.
 - Prefer the cross-platform `autoComplete` hint on editable fields. Do not pair
   it with `textContentType`: React Native gives the iOS-only prop precedence,
   which makes the autofill contract differ by platform.
-- When a conditional auth field should receive focus as it mounts, use its
-  native `autoFocus` prop. Do not call `focus()` in the same tick as changing
-  the auth stage; iOS can preserve the prior text metrics and draw the
-  placeholder at the wrong size until the user types.
+- When a conditional auth field should receive focus as it mounts, key its
+  stage so it mounts fresh and call `focus()` one `requestAnimationFrame`
+  after mount, never in the same tick as changing the stage: iOS can preserve
+  the prior text metrics and draw the placeholder at the wrong size until the
+  user types. Not `autoFocus` on a field with a keyboard Done bar: the bar
+  (`InputAccessoryView`) finds its field once, when it mounts, and never shows
+  for a field already focused by then, nor for a field in a reused view.
 - `<Screen>`'s keyboard insetting costs a visible jump on an iOS
   `headerLargeTitle` screen: RN writes `contentInset`/`contentOffset` when the
   keyboard opens, UIKit re-evaluates the large title, and it collapses under
@@ -715,6 +748,27 @@ withTiming(1, timing("emphasized", 200)) }))` throws `timing is not a function
 - **iOS scales on press; Android does not.** Material's ripple _is_ the state
   layer, and scaling on top of it reads as a rendering bug. `usePressAnimation`
   already handles this — don't add a scale on Android.
+- **Animate `opacity` and `transform`, not layout.** `package.json` turns on
+  Reanimated's `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` and
+  `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS`, so those props reach the screen
+  every frame, straight from the UI thread. Without them Reanimated skipped
+  its frame whenever React was committing, which is exactly while a page
+  fills in, and every entrance stuttered. `width`, `height`, `top` and the
+  like still relayout and stall the same way: lay a view out at its final size
+  and animate a transform instead (`AnimatedMeterFill` scales from its left
+  edge). Changing either flag needs `pod install` and a native rebuild.
+- **Transformed `Pressable`s and the synchronous path.** Fabric's touch
+  system doesn't see transforms applied synchronously, so a `Pressable` whose
+  own transform animates can fire `onPressIn` and drop `onPress` (Reanimated
+  issue 10121). Our press scale comes from one hook, `usePressAnimation`
+  (`Button`, `Chip`, the header buttons, the appearance options), and a
+  scaled `Button` was checked to fire `onPress` on a Release build. A new
+  transformed pressable uses that hook, or puts its scale on a child view.
+- **Entrances come from `shared/motion/entrance.ts`.** `riseIn` is a short
+  8pt rise on the standard ease-out for content arriving; `fadeIn` is for
+  content replacing content. Reanimated's own `FadeInDown` drops 25pt on an
+  ease-in-out and reads as content falling into place. No layout transition
+  or `exiting` on list rows: they slid every row when one above it grew.
 - **There is no SVG or blur dependency, deliberately.** `react-native-svg` is a
   native module whose `src/utils/fetchData.ts` imports `buffer` without
   declaring it, so Metro fails to resolve it; `expo-blur` is iOS-only anyway
@@ -776,3 +830,18 @@ withTiming(1, timing("emphasized", 200)) }))` throws `timing is not a function
 - UI, navigation, or state changes: `npm --workspace @dubgrid/mobile run test`.
 - TypeScript or shared-package changes: `npm --workspace @dubgrid/mobile run type-check`.
 - Mobile API contract changes: `npm run test:mobile` + relevant web mobile API tests.
+- A change to navigation, a sheet, a gesture or an animation: record it and read
+  the frames, since one wrong frame is invisible in a still.
+  `xcrun simctl io <udid> recordVideo --codec=h264 x.mov`, stop it with Ctrl-C,
+  then tile the frames with
+  `ffmpeg -i x.mov -vf "scale=150:-1,tile=16x18" -fps_mode passthrough -frames:v 1 x.jpg`.
+  - Go in and come back every way out: the back button, the edge swipe, the
+    sheet's own close and its swipe down.
+  - Look for an old screen returning for a frame, a blank frame, a jump when the
+    finger lifts, and content that shifts after it arrives.
+  - Repeat in dark mode and with Reduce Motion on.
+  - A development build shows what happens but not how fast it is: never quote a
+    frame rate from one.
+- A render and a Reanimated or `Animated` value never reach the screen together.
+  Nothing may look right only when both land in the same frame: give content a
+  place that stays correct whichever comes first (`useSwipeTrack`).

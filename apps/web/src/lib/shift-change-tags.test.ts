@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ShiftChangeResolvers } from "@dubgrid/schedule-core";
 import type { PublishChange, ScheduleCellState } from "@/types";
-import { resolveShiftChangeTags, type ShiftChangeTags } from "./shift-change-tags";
+import {
+  cellMarksPublishChange,
+  resolveShiftChangeTags,
+  type ShiftChangeTags,
+} from "./shift-change-tags";
 
 const DATE = "2026-12-09";
 
@@ -622,6 +626,36 @@ describe("resolveShiftChangeTags, the day off", () => {
     expect(tags.removed).toEqual([]);
   });
 
+  it("keeps New on a day that has passed since its publish", () => {
+    const after = worked([
+      { shift: 1, key: "a" },
+      { shift: 2, key: "b" },
+    ]);
+    const tags = resolve(after, {
+      isPastDay: true,
+      timeZone: "America/Los_Angeles",
+      dayOffAbsenceTypeId: OFF,
+      publishChange: {
+        ...published(absent(OFF), after),
+        publishedAt: "2026-12-10T01:44:00.000Z",
+      } as PublishChange,
+    });
+    expect(words(tags)).toEqual(["New", "New"]);
+  });
+
+  it("drops New on a day that had already passed when it was published", () => {
+    const after = worked([{ shift: 1, key: "a" }]);
+    const tags = resolve(after, {
+      isPastDay: true,
+      timeZone: "America/Los_Angeles",
+      publishChange: {
+        ...published(null, after),
+        publishedAt: "2026-12-11T18:00:00.000Z",
+      } as PublishChange,
+    });
+    expect(words(tags)).toEqual([null]);
+  });
+
   it("draws no ghost for a draft that schedules someone on their day off", () => {
     const tags = resolve(worked([{ shift: 1, key: "a" }]), {
       dayOffAbsenceTypeId: OFF,
@@ -644,5 +678,57 @@ describe("resolveShiftChangeTags, the day off", () => {
       publishChange: published(absent(5), worked([{ shift: 1, key: "a" }])),
     });
     expect(ghosts(tags)).toEqual([expect.stringMatching(/^Removed: Sick/)]);
+  });
+});
+
+describe("cellMarksPublishChange", () => {
+  const publishTag = {
+    word: "Changed",
+    tone: "changed",
+    source: "publish",
+    fromRequest: false,
+  } as const;
+  const draftTag = { ...publishTag, source: "draft" } as const;
+  const ghost = (tag: typeof publishTag | typeof draftTag) =>
+    ({
+      item: {},
+      tag,
+      shiftKey: null,
+      pairKey: "absence:1",
+    }) as unknown as ShiftChangeTags["removed"][number];
+
+  it("counts a published change on a shift, a removed shift or the whole cell", () => {
+    expect(
+      cellMarksPublishChange({
+        pills: [{ tag: publishTag }],
+        removed: [],
+        cellRemoved: null,
+      } as unknown as ShiftChangeTags),
+    ).toBe(true);
+    expect(
+      cellMarksPublishChange({
+        pills: [],
+        removed: [ghost(publishTag)],
+        cellRemoved: null,
+      } as unknown as ShiftChangeTags),
+    ).toBe(true);
+    expect(
+      cellMarksPublishChange({
+        pills: [],
+        removed: [],
+        cellRemoved: publishTag,
+      } as unknown as ShiftChangeTags),
+    ).toBe(true);
+  });
+
+  it("leaves out drafts and cells with nothing tagged", () => {
+    expect(cellMarksPublishChange(null)).toBe(false);
+    expect(
+      cellMarksPublishChange({
+        pills: [{ tag: draftTag }, { tag: null }],
+        removed: [ghost(draftTag)],
+        cellRemoved: draftTag,
+      } as unknown as ShiftChangeTags),
+    ).toBe(false);
   });
 });

@@ -1,13 +1,20 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { PendingRequestBadge } from "./PendingRequestBadge";
-import { hasPendingRequestOn } from "../lib/pending-request-days";
-import { formatDayShiftSummary } from "../lib/dayShiftSummary";
+import {
+  describePendingRequestBanner,
+  hasPendingRequestOn,
+  type PendingBannerRequest,
+} from "../lib/pending-request-days";
+import { formatDayShiftSummary, formatShiftHours } from "../lib/dayShiftSummary";
+import { PendingRequestBanner } from "./RequestResultBanner";
+import { getScheduleEntryEndTime, getScheduleEntryStartTime } from "@dubgrid/schedule-core";
 import { ScheduleNoteLabels } from "../../../shared/components/ScheduleNoteLabels";
 import {
   getSegmentHeroStatuses,
   heroStatusLabel,
   showsHeroStatus,
   type HeroStatus,
+  type ShownHeroStatus,
 } from "../lib/hero-status";
 import { getMeWeekEmptyCopy } from "../lib/me-week-empty";
 import { scheduleNotesForRow, scheduleNotesForSegment } from "../lib/scheduleNotes";
@@ -15,6 +22,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
+import { FaceStack } from "../../../shared/components/FaceStack";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { router } from "expo-router";
@@ -30,8 +38,8 @@ import type {
 } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import { AbsenceMark } from "./AbsenceMark";
 import { CallOffBar } from "./CallOffBar";
+import { HeroCountdown } from "./HeroCountdown";
 import { SplitShiftSegmentList } from "./SplitShift";
-import { getAvatarTone } from "@dubgrid/design-tokens";
 import { pushClientFriendlyErrorToast } from "../../../shared/lib/errors";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { useToast } from "../../../shared/providers/ToastProvider";
@@ -73,6 +81,7 @@ import { HeroCardBackdrop } from "./HeroCardBackdrop";
 import {
   getSegmentStartTime,
   getSegmentEndTime,
+  formatShiftmateNames,
   getHeroTiming,
   type HeroTiming,
 } from "../lib/scheduleScreenHelpers";
@@ -103,7 +112,11 @@ import type {
   MobileScheduleEntrySegment,
   MobileShiftRequest,
 } from "@dubgrid/contracts";
-import { createHeroSurfaceStyles, createStyles } from "../screens/scheduleScreenStyles";
+import {
+  createHeroSurfaceStyles,
+  createStyles,
+  ME_HERO_AVATAR_SIZE,
+} from "../screens/scheduleScreenStyles";
 import {
   getOpenShiftAbsenceTypeId,
   getOpenShiftFocusAreaName,
@@ -305,22 +318,26 @@ function MeSectionHeader({
   );
 }
 
-/**
- * A shift card's time, its countdown or time left, and the progress bar while
- * it runs: Home's shift card and the shift's detail draw the same row.
- */
-
 /** A request's page, or an open shift's: both live under Requests. */
 function openRequestOrOpenShift(id: string) {
   router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
 }
 
+/**
+ * A shift card's time on one line with its countdown at the end ("Starts in
+ * 6h 5m", "3h 10m left"), and the progress bar while it runs: Home's shift
+ * card and the shift's detail draw the same row (owner, 2026-12-16). With no
+ * countdown, as for a past shift, its length stands there instead.
+ */
 export function HeroTimeAndProgress({
   timeRange,
+  hours = null,
   timing,
   surface = false,
 }: {
   timeRange: string | null;
+  /** The shift's length, as "8.5h". */
+  hours?: string | null;
   timing: HeroTiming | null;
   /** On a white card, as on Home and in the detail; otherwise the blue card. */
   surface?: boolean;
@@ -342,13 +359,15 @@ export function HeroTimeAndProgress({
           <View style={styles.meHeroTimeRow}>
             <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
             {/* One line always: a long range shrinks to fit beside its countdown. */}
-            <FitText align="start" style={[styles.meHeroTimeText, sf?.primary]}>
+            <FitText align="start" fill style={[styles.meHeroTimeText, sf?.primary]}>
               {timeRange}
             </FitText>
           </View>
           {timing ? (
-            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.secondary]}>
-              {timing.label}
+            <HeroCountdown inverse={!surface} timing={timing} />
+          ) : hours ? (
+            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.muted]}>
+              {hours}
             </Text>
           ) : null}
         </View>
@@ -390,12 +409,15 @@ export function HeroProgressBar({
   );
 }
 
-/** A shift card's status line, as Home's shift card draws it: on a white card, or on blue. */
+/**
+ * A shift card's status line, as Home's shift card draws it: on a white card,
+ * or on blue. Just the word; the countdown ends the time row below it.
+ */
 export function HeroStatusBadge({
   status,
   inverse = false,
 }: {
-  status: HeroStatus;
+  status: ShownHeroStatus;
   /** On the blue card rather than a white one. */
   inverse?: boolean;
 }) {
@@ -410,16 +432,17 @@ export function HeroStatusBadge({
   const dot =
     status === "active"
       ? [styles.meHeroBadgeDotActive, sf?.dotActive]
-      : status === "away"
-        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
-        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
+      : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
+  // On a white card the word takes its dot's color, so the state reads at a glance.
+  const tone = status === "active" ? sf?.statusActive : sf?.statusUpcoming;
+  const label = heroStatusLabel(status);
 
   return (
-    <View style={styles.meHeroBadgeRow}>
+    <View accessibilityLabel={label} accessible style={styles.meHeroBadgeRow}>
       <View style={styles.meHeroBadge}>
         <View style={[styles.meHeroBadgeDot, dot]} />
-        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
-          {heroStatusLabel(status)}
+        <Text fit="compact" numberOfLines={1} style={[styles.meHeroBadgeText, tone]}>
+          {label}
         </Text>
       </View>
     </View>
@@ -592,79 +615,49 @@ function MeHeroShiftmates({
 
   const visibleEntries = entries.slice(0, 3);
   const overflowCount = entries.length - visibleEntries.length;
+
+  const ground = surface
+    ? surfaceStyles.collaborators.backgroundColor
+    : isDark
+      ? HERO_COLLABORATOR_BACKGROUND_DARK
+      : HERO_COLLABORATOR_BACKGROUND_LIGHT;
   const collaboratorBackground = surface
     ? surfaceStyles.collaborators
-    : {
-        backgroundColor: isDark
-          ? HERO_COLLABORATOR_BACKGROUND_DARK
-          : HERO_COLLABORATOR_BACKGROUND_LIGHT,
-      };
+    : { backgroundColor: ground };
 
   return (
     <View
+      accessibilityLabel={`Working with ${formatShiftmateNames(
+        entries.map((entry) => entry.employeeName ?? ""),
+      )}`}
+      accessible
       style={[
         styles.meHeroCollaborators,
         collaboratorBackground,
         isLast && styles.meHeroCollaboratorsLast,
       ]}
+      testID="me-hero-shiftmates"
     >
       <View style={styles.meHeroCollaboratorLabelRow}>
         <Ionicons
           color={surface ? mobileColors.textSecondary : mobileOnAccent.tertiary}
           name="people-outline"
-          size={22}
+          size={HERO_ROW_ICON_SIZE}
         />
-        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.secondary]}>
+        <Text style={[styles.meHeroCollaboratorLabel, surface && surfaceStyles.primary]}>
           Working with
         </Text>
       </View>
-      <View style={styles.meHeroAvatarStack}>
-        {visibleEntries.map((entry, index) => {
-          const avatarTone = getAvatarTone(entry.employeeId, isDark, entry.employeeAvatarColor);
-
-          return (
-            <View
-              key={`${entry.employeeId}-${entry.date}`}
-              style={[
-                styles.meHeroCollaboratorAvatarFrame,
-                collaboratorBackground,
-                index > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
-                // The first person reads whole; each next face tucks behind.
-                { zIndex: visibleEntries.length - index },
-              ]}
-            >
-              <View
-                style={[
-                  styles.meHeroCollaboratorAvatar,
-                  { backgroundColor: avatarTone.backgroundColor },
-                ]}
-              >
-                <Text
-                  fit="fixed"
-                  style={[styles.meHeroCollaboratorAvatarText, { color: avatarTone.textColor }]}
-                >
-                  {getInitials(entry.employeeName)}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-        {overflowCount > 0 ? (
-          <View
-            style={[
-              styles.meHeroCollaboratorAvatarFrame,
-              collaboratorBackground,
-              visibleEntries.length > 0 && styles.meHeroCollaboratorAvatarFrameOverlap,
-            ]}
-          >
-            <View style={styles.meHeroCollaboratorOverflow}>
-              <Text fit="fixed" style={styles.meHeroCollaboratorOverflowText}>
-                +{overflowCount}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </View>
+      <FaceStack
+        faces={visibleEntries.map((entry) => ({
+          id: entry.employeeId,
+          initials: getInitials(entry.employeeName),
+          avatarColor: entry.employeeAvatarColor,
+        }))}
+        ground={ground}
+        overflowCount={overflowCount}
+        size={ME_HERO_AVATAR_SIZE}
+      />
     </View>
   );
 }
@@ -699,6 +692,46 @@ export function getSegmentScheduleNotes(
   return scheduleNotesForSegment(entry.indicators, segments, Math.max(index, 0));
 }
 
+/** What My schedule says of a week with no shift of yours to show. */
+export function MeWeekEmpty({
+  currentDate,
+  hasWeekItems = false,
+  weekDays,
+  tinted = false,
+}: {
+  currentDate: string;
+  hasWeekItems?: boolean;
+  weekDays?: readonly MobileScheduleWeekDay[];
+  /** On a colored ground, such as Home's blue wash. */
+  tinted?: boolean;
+}) {
+  // Late in a week that had shifts, "nothing scheduled this week" sat over
+  // a list of them; what is true is that nothing more is coming.
+  const empty = getMeWeekEmptyCopy({
+    weekDates: weekDays?.map((day) => day.date) ?? [],
+    today: currentDate,
+    hasWeekItems,
+  });
+  return (
+    <View testID="me-empty-schedule-state">
+      <EmptyStateCard
+        scene={empty.scene}
+        sceneTinted={tinted}
+        sceneWeek={
+          weekDays && weekDays.length === 7
+            ? {
+                letters: weekDays.map((day) => day.weekdayLabel.charAt(0)),
+                todayIndex: empty.todayIndex,
+              }
+            : undefined
+        }
+        title={empty.title}
+        body={empty.body}
+      />
+    </View>
+  );
+}
+
 // Every context row on the hero (focus area, time, notes) leads with one
 // icon, all one size so the rows' text starts in one column.
 const HERO_ROW_ICON_SIZE = 20;
@@ -718,7 +751,7 @@ export function MeHeroCard({
   surface = false,
   showPastChanges = false,
   heading = null,
-  hasPendingRequest = false,
+  pendingRequest = null,
 }: {
   currentDate: string;
   currentTime: string;
@@ -740,8 +773,8 @@ export function MeHeroCard({
    * as its own section rather than one more thing to answer.
    */
   heading?: string | null;
-  /** The featured day's shift has a waiting request on it. */
-  hasPendingRequest?: boolean;
+  /** The waiting request on the featured shift, from `findPendingRequestOn`; it opens its page. */
+  pendingRequest?: PendingBannerRequest | null;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -755,31 +788,13 @@ export function MeHeroCard({
   const rowIconColor = surface ? mobileColors.textSecondary : mobileOnAccent.secondary;
 
   if (!featuredItem) {
-    // Late in a week that had shifts, "nothing scheduled this week" sat over
-    // a list of them; what is true is that nothing more is coming.
-    const weekDates = weekDays?.map((day) => day.date) ?? [];
-    const empty = getMeWeekEmptyCopy({
-      weekDates,
-      today: currentDate,
-      hasWeekItems: !!hasWeekItems,
-    });
     return (
-      <View style={styles.meSectionBlock} testID="me-empty-schedule-state">
-        <EmptyStateCard
-          scene={empty.scene}
-          sceneTinted={surface}
-          sceneWeek={
-            weekDays && weekDays.length === 7
-              ? {
-                  letters: weekDays.map((day) => day.weekdayLabel.charAt(0)),
-                  todayIndex: empty.todayIndex,
-                }
-              : undefined
-          }
-          title={empty.title}
-          body={empty.body}
-        />
-      </View>
+      <MeWeekEmpty
+        currentDate={currentDate}
+        hasWeekItems={hasWeekItems}
+        tinted={surface}
+        weekDays={weekDays}
+      />
     );
   }
   // The hero stands for the whole day, halves included, so it lists every note.
@@ -787,23 +802,14 @@ export function MeHeroCard({
     ? []
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
-  const badgeLabel = !showsHeroStatus(status)
-    ? null
-    : status === "active"
-      ? "On duty"
-      : status === "away"
-        ? "Away"
-        : status === "upcoming"
-          ? "Upcoming"
-          : "Scheduled";
+  const heroStatus: ShownHeroStatus | null = showsHeroStatus(status) ? status : null;
   // The header above names the week's dates, so the tile keeps the weekday.
   const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
   const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
-  // An absence is one fact: the "Away" badge already says the kind, so the
-  // card leads with the absence's own name and skips the "Absence" eyebrow
-  // and pill that restated it as three lines.
+  // An absence is one fact: the card leads with the absence's own name, with
+  // no status line and no "Absence" eyebrow or pill restating it.
   const isAbsenceHero = visibleTypeChip?.kind === "absence";
   const typeChip = isAbsenceHero ? null : visibleTypeChip;
   // Part of the shift called off: the scheduled time as worked and absent stretches.
@@ -817,7 +823,9 @@ export function MeHeroCard({
       : buildRestOfDayAbsenceChip(mobileColors, isDark, featuredItem.entry);
   const heroTitle = isAbsenceHero ? visibleTypeChip.label : shiftName;
   const shouldShowShiftName = isAbsenceHero || shouldShowMePrimaryTitle(shiftName, typeChip);
-  const timeRange = getScheduleItemTimeRange(featuredItem, { namesDays: true });
+  // Plain times beside the date tile, which says the day, so the countdown fits
+  // beside them on one line (owner, 2026-12-16).
+  const timeRange = getScheduleItemTimeRange(featuredItem);
   const splitSegments = featuredItem ? getSplitShiftSegmentsForEntry(featuredItem.entry) : [];
   const splitShiftCount = splitSegments.length;
   const focusAreaName = getScheduleItemFocusArea(featuredItem);
@@ -836,13 +844,6 @@ export function MeHeroCard({
   const daySummary = isSplitDay
     ? formatDayShiftSummary(featuredItem.entry.date, splitSegments)
     : null;
-  const badgeDotStyle =
-    status === "active"
-      ? [styles.meHeroBadgeDotActive, sf?.dotActive]
-      : status === "away" || status === "empty"
-        ? [styles.meHeroBadgeDotMuted, sf?.dotMuted]
-        : [styles.meHeroBadgeDotScheduled, sf?.dotScheduled];
-
   const rolePills =
     typeChip || heroRestOfDayChip ? (
       <View style={styles.meHeroRoleRow}>
@@ -860,15 +861,20 @@ export function MeHeroCard({
     ) : featuredItem.segment.isMentored ? (
       <MentoredPill />
     ) : null;
-  const statusBadge = badgeLabel ? (
-    <View style={styles.meHeroBadgeRow}>
-      <View style={styles.meHeroBadge}>
-        <View style={[styles.meHeroBadgeDot, badgeDotStyle]} />
-        <Text fit="compact" style={[styles.meHeroBadgeText, sf?.badgeText]}>
-          {badgeLabel}
-        </Text>
-      </View>
-    </View>
+  const statusBadge = heroStatus ? <HeroStatusBadge inverse={inverse} status={heroStatus} /> : null;
+  const heroHours =
+    isAbsenceHero || heroCallOff
+      ? null
+      : formatShiftHours(
+          getSegmentStartTime(featuredItem.segment) ??
+            getScheduleEntryStartTime(featuredItem.entry),
+          getSegmentEndTime(featuredItem.segment) ?? getScheduleEntryEndTime(featuredItem.entry),
+        );
+  const pendingBanner = pendingRequest ? (
+    <PendingRequestBanner
+      banner={describePendingRequestBanner(pendingRequest, featuredItem.entry.employeeId)}
+      onPress={() => openRequestOrOpenShift(pendingRequest.id)}
+    />
   ) : null;
   // Two shifts each carry their own status, so the card says which is on
   // duty: the featured shift keeps the card's, the others get theirs.
@@ -883,7 +889,7 @@ export function MeHeroCard({
         now: currentTime,
       })
     : [];
-  const getListedSegmentStatus = (segment: MobileScheduleEntrySegment): HeroStatus | null => {
+  const getListedSegmentStatus = (segment: MobileScheduleEntrySegment): ShownHeroStatus | null => {
     const index = splitSegments.indexOf(segment);
     const found = index >= 0 ? splitStatuses[index] : undefined;
     if (!found) return null;
@@ -892,7 +898,7 @@ export function MeHeroCard({
   };
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {(badgeLabel && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
+      {(heroStatus && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
         <View style={styles.meHeroHeader}>
           <View style={styles.meHeroHeaderCopy}>
             {isSplitDay ? null : statusBadge}
@@ -907,7 +913,6 @@ export function MeHeroCard({
             {!isSplitDay && shouldShowShiftName ? (
               <View style={styles.meHeroTitleRow}>
                 <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
-                {hasPendingRequest ? <PendingRequestBadge /> : null}
               </View>
             ) : null}
             {isSplitDay ? null : rolePills}
@@ -933,7 +938,6 @@ export function MeHeroCard({
           {statusBadge}
           <View style={styles.meHeroTitleRow}>
             <Text style={[styles.meHeroShiftTitle, sf?.primary]}>{shiftName}</Text>
-            {hasPendingRequest ? <PendingRequestBadge /> : null}
           </View>
           {rolePills}
         </View>
@@ -948,7 +952,12 @@ export function MeHeroCard({
               </Text>
             </View>
           ) : null}
-          <HeroTimeAndProgress surface={surface} timeRange={timeRange} timing={timing} />
+          <HeroTimeAndProgress
+            hours={heroHours}
+            surface={surface}
+            timeRange={timeRange}
+            timing={timing}
+          />
           {heroCallOff ? (
             <CallOffBar live={timing?.progress != null} stretches={heroCallOff} />
           ) : null}
@@ -973,6 +982,7 @@ export function MeHeroCard({
           />
         </View>
       ) : null}
+      {pendingBanner}
       <MeHeroShiftmates
         entries={shiftmates}
         isLast={heroSplitSegments.segments.length === 0}
@@ -981,7 +991,6 @@ export function MeHeroCard({
       {heroSplitSegments.segments.length > 0 ? (
         <SplitShiftSegmentList
           dashedDividers
-          date={featuredItem?.entry.date ?? null}
           inverse={inverse}
           leadingDivider
           renderSegmentChip={(segment) => (
@@ -998,7 +1007,7 @@ export function MeHeroCard({
               <HeroStatusBadge inverse={!surface} status={segmentStatus} />
             ) : null;
           }}
-          getSegmentTimingLabel={(segment) =>
+          getSegmentCountdown={(segment) =>
             getHeroTiming(
               featuredItem.entry,
               getSegmentStartTime(segment),
@@ -1006,7 +1015,10 @@ export function MeHeroCard({
               "scheduled",
               currentDate,
               currentTime,
-            )?.label ?? null
+            )
+          }
+          getSegmentTimingLabel={(segment) =>
+            formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
           }
           segmentLabelTotalCount={splitShiftCount}
           segments={heroSplitSegments.segments}
@@ -1125,7 +1137,13 @@ export function UpcomingShiftsSection({
           const content = (pressed: boolean) => (
             <>
               {group.date === highlightedDate || pressed ? (
-                <View pointerEvents="none" style={styles.upcomingDateGroupPicked} />
+                <View
+                  pointerEvents="none"
+                  style={styles.upcomingDateGroupPicked}
+                  testID={
+                    group.date === highlightedDate ? `upcoming-marked-${group.date}` : undefined
+                  }
+                />
               ) : null}
               {groupIndex > 0 && !(inSplit && besidePick) ? (
                 <View
@@ -1218,12 +1236,7 @@ export function UpcomingShiftsSection({
                                 inSplit && styles.upcomingShiftCopySplit,
                               ]}
                             >
-                              {/* Title and time stack rather than sitting in two
-                              columns. Side by side, the time never gave width
-                              back, so at a raised OS text size the name was
-                              squeezed into a column narrow enough to break
-                              mid-word ("Visitin / g Nursin / g"). */}
-                              {shouldShowShiftName || timeRange ? (
+                              {shouldShowShiftName || timeRange || focusAreaName ? (
                                 <View style={styles.upcomingShiftHeading}>
                                   {shouldShowShiftName ? (
                                     <View style={styles.upcomingShiftTitleMeta}>
@@ -1244,6 +1257,22 @@ export function UpcomingShiftsSection({
                                       ) : null}
                                     </View>
                                   ) : null}
+                                  {timeRange ? (
+                                    <Text
+                                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                      style={styles.upcomingShiftTimeText}
+                                    >
+                                      {timeRange}
+                                    </Text>
+                                  ) : null}
+                                  {focusAreaName ? (
+                                    <Text
+                                      maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                      style={styles.upcomingShiftFocusArea}
+                                    >
+                                      {focusAreaName}
+                                    </Text>
+                                  ) : null}
                                 </View>
                               ) : null}
                               <MeTypePill
@@ -1251,24 +1280,6 @@ export function UpcomingShiftsSection({
                                 compact
                                 isMentored={item.segment.isMentored === true}
                               />
-                              {focusAreaName ? (
-                                <Text
-                                  maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                  style={styles.upcomingShiftArea}
-                                >
-                                  {focusAreaName}
-                                </Text>
-                              ) : null}
-                              {timeRange ? (
-                                <View style={styles.upcomingShiftTime}>
-                                  <Text
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={styles.upcomingShiftTimeText}
-                                  >
-                                    {timeRange}
-                                  </Text>
-                                </View>
-                              ) : null}
                               <ScheduleNoteLabels
                                 notes={getSegmentScheduleNotes(item.entry, item.segment)}
                               />

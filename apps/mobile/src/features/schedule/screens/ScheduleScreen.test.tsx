@@ -6,6 +6,7 @@ import {
   createScreenModule,
 } from "../../../test/native";
 import { capturedPanGestures } from "../../../test/gesture-handler-stub";
+import { NEXT_SHIFT_LABELS } from "../../calm-home/lib/pill-words";
 
 const useMutation = vi.fn();
 const useQuery = vi.fn();
@@ -55,6 +56,11 @@ vi.mock("expo-router", () => ({
     setParams: vi.fn(),
   },
   useIsFocused: () => true,
+  useNavigation: () => ({
+    isFocused: () => true,
+    getParent: () => undefined,
+    addListener: () => () => {},
+  }),
   useLocalSearchParams: () => useLocalSearchParams(),
   // The split's bar, which holds only the alerts bell in the side column.
   Stack: Object.assign(() => null, {
@@ -263,6 +269,18 @@ function withRestOfDaySick(entry: ReturnType<typeof createScheduleEntry>) {
     },
   };
 }
+
+/** The next-shift pill, whichever label Home dealt it this time. */
+function nextShiftPill(detail = ".+"): RegExp {
+  return new RegExp(`^(${NEXT_SHIFT_LABELS.join("|")}), ${detail}$`);
+}
+
+// The sentence is dealt each time Home opens; any of these says the day is free.
+// A week with nothing published promises nothing: its schedule is still cooking.
+const UNPUBLISHED_WEEK =
+  /^(No shifts yet|Your schedule is still cooking|This schedule is still in the oven|Shifts are still simmering|The schedule is still brewing)$/;
+const FREE_TODAY =
+  /^(You have the whole day free|Today is all yours|Nothing on your schedule today|Today is wide open|Your day, your way|Your time is your own today|Today's agenda: whatever you like|Plot twist: no shifts today)$/;
 
 describe("ScheduleScreen", () => {
   let mutationSpy: any;
@@ -570,7 +588,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByText("On duty")).toBeInTheDocument();
-    expect(screen.getByText("Working with")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Working with /)).toBeInTheDocument();
     expect(screen.getByText("BS")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mentor").length).toBeGreaterThan(0);
@@ -615,9 +633,9 @@ describe("ScheduleScreen", () => {
     // No "Your week" heading: the glass header names the week, with its hours
     // as the big figure and the shifts and dates under them.
     expect(screen.getByLabelText("Your week")).toBeInTheDocument();
-    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(screen.getByText("This week")).toBeInTheDocument();
     expect(screen.getByLabelText("24 hours scheduled")).toBeInTheDocument();
-    expect(screen.getByText(/^\d+ SHIFTS? · APR 12 - 18$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d+ shifts? · Apr 12 - 18$/)).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-date-2026-04-16")).toBeInTheDocument();
     expect(screen.getByTestId("upcoming-today-row-2026-04-16")).toBeInTheDocument();
     // Your week's Friday, and the cover request's ticket on the same day.
@@ -706,31 +724,155 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByLabelText("Float")).toBeNull();
   });
 
-  it("shows only the no-schedule state when nothing is scheduled this week", () => {
+  it("shows the calm page with no week when nothing is scheduled this week", () => {
     meScheduleEntries = [];
+    openShifts = [];
+    shiftRequests = [];
 
     render(<HomeScheduleScreen />);
 
-    const emptyState = screen.getByTestId("me-empty-schedule-state");
-
-    expect(within(emptyState).getByText("Nothing scheduled for you this week")).toBeInTheDocument();
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
+    expect(screen.getByText("Your shifts show here once they're published.")).toBeInTheDocument();
     expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
     expect(screen.queryByText("Needs your response")).not.toBeInTheDocument();
-    expect(screen.queryByText("Open shifts")).not.toBeInTheDocument();
-    expect(within(emptyState).queryByText("No Shift")).not.toBeInTheDocument();
-    expect(within(emptyState).queryByText("Nothing scheduled")).not.toBeInTheDocument();
-    expect(
-      within(emptyState).queryByText("No current or upcoming shift is scheduled."),
-    ).not.toBeInTheDocument();
-    expect(emptyState).not.toHaveTextContent("Published shifts for this week will appear here.");
-    expect(emptyState).not.toHaveTextContent(
-      "Published jobs for this selected week will appear here.",
-    );
     expect(screen.queryByText("Your week")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
   });
 
-  it("shows only the no-schedule state when the week holds nothing but a removed shift", () => {
+  it("opens the week holding the next shift over the calm sky, no day marked, and folds back", () => {
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    openShifts = [];
+    shiftRequests = [];
+
+    render(<HomeScheduleScreen />);
+
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
+    expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
+
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+    expect(screen.getByTestId("calm-sky")).toBeInTheDocument();
+    expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
+    expect(screen.getByLabelText("8 hours scheduled")).toBeInTheDocument();
+    expect(screen.queryByTestId("upcoming-marked-2026-04-18")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Hide your week"));
+
+    expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-hero-card")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
+  });
+
+  it("shows another week with none of your work in it as a calm page about that week", () => {
+    openShifts = [];
+    shiftRequests = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.getByText("On duty")).toBeInTheDocument();
+
+    meScheduleEntries = [];
+    fireEvent.click(screen.getAllByLabelText("Previous week")[0]!);
+    rerender(<HomeScheduleScreen />);
+
+    expect(
+      screen.getByText(
+        /^(You had last week free|You had last week to yourself|Nothing was on your schedule last week)/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Last week")).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Previous week")).toBeInTheDocument();
+  });
+
+  it("promises nothing of an empty week nobody has published, with no empty card or zero hours", () => {
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    openShifts = [];
+    shiftRequests = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+
+    meScheduleEntries = [];
+    fireEvent.click(screen.getByLabelText("Next week"));
+    rerender(<HomeScheduleScreen />);
+
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
+    // Nothing there to open, so the page closes over its picture, not a bare sky.
+    expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-sky")).not.toBeInTheDocument();
+  });
+
+  it("decides the calm page before drawing Home, never the usual page first", () => {
+    // Sunday: Saturday night's shift may run into today, so the days ahead decide.
+    vi.setSystemTime(new Date("2026-04-19T16:00:00.000Z"));
+    meScheduleEntries = [];
+    openShifts = [];
+    shiftRequests = [];
+    const base = useQuery.getMockImplementation()!;
+    let aheadLoaded = false;
+    useQuery.mockImplementation((options: { queryKey: unknown[] }) => {
+      const { queryKey } = options;
+      const isDaysAhead =
+        queryKey[2] === "mine" && typeof queryKey[5] === "string" && queryKey[5] > "2026-05-01";
+      if (isDaysAhead && !aheadLoaded) {
+        return {
+          data: undefined,
+          error: null,
+          isFetching: true,
+          isLoading: true,
+          refetch: vi.fn(),
+        };
+      }
+      return base(options);
+    });
+
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+    expect(screen.queryByText(UNPUBLISHED_WEEK)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+
+    aheadLoaded = true;
+    rerender(<HomeScheduleScreen />);
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
+    expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
+  });
+
+  it("names the week with its dates and arrows under the sentence, and keeps only the next shift at the foot", () => {
+    openShifts = [];
+    shiftRequests = [];
+
+    // Free today with a shift ahead: the week under the sentence, the pill at the foot.
+    meScheduleEntries = [createScheduleEntry({ date: "2026-04-18" })];
+    const { unmount } = render(<HomeScheduleScreen />);
+    expect(screen.getByText("This week")).toBeInTheDocument();
+    expect(screen.getByText("Apr 12 - 18")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Previous week")).toHaveLength(1);
+    expect(screen.getAllByLabelText("Next week")).toHaveLength(1);
+    expect(screen.queryByLabelText("Today")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM"))).toBeInTheDocument();
+    expect(screen.queryByTestId("calm-week-card")).not.toBeInTheDocument();
+    unmount();
+
+    // Nothing this week: who's working lives in the week view, never beside the pill.
+    meScheduleEntries = [];
+    const { rerender } = render(<HomeScheduleScreen />);
+    expect(screen.queryByText("Who's working this week")).not.toBeInTheDocument();
+    expect(screen.getByText("Apr 12 - 18")).toBeInTheDocument();
+
+    // Another week: its name and range, with the way back to this one.
+    fireEvent.click(screen.getByLabelText("Next week"));
+    rerender(<HomeScheduleScreen />);
+    expect(screen.getByText("Next week")).toBeInTheDocument();
+    expect(screen.getByText("Apr 19 - 25")).toBeInTheDocument();
+    expect(screen.getByLabelText("Today")).toBeInTheDocument();
+  });
+
+  it("shows the calm page with no week when the week holds nothing but a removed shift", () => {
     meScheduleEntries = [
       createScheduleEntry({
         change: {
@@ -753,7 +895,7 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByTestId("me-empty-schedule-state")).toBeInTheDocument();
+    expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
     expect(screen.queryByText("Your week")).not.toBeInTheDocument();
     expect(screen.queryByText("Unscheduled")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Previous shift:/)).toBeNull();
@@ -914,7 +1056,8 @@ describe("ScheduleScreen", () => {
     // Each shift shows by its own name, never "Shift 1" or "Shift 2".
     expect(screen.queryByText(/^Shift \d$/)).toBeNull();
     expect(screen.queryByLabelText(/^Shift \d/)).toBeNull();
-    expect(heroCard).toHaveTextContent("Starting in 3h");
+    // Each shift's countdown is on its own status line.
+    expect(within(heroCard).getByLabelText("Starts in 3h")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Evening Shift").length).toBeGreaterThan(0);
     expect(within(heroCard).getByLabelText("Job Lead mentored assignment")).toBeInTheDocument();
@@ -933,7 +1076,7 @@ describe("ScheduleScreen", () => {
     expect(heroText.indexOf("Upcoming")).toBeLessThan(heroText.indexOf("Evening Shift"));
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();
     expect(screen.getByText("Desk Shift")).toBeInTheDocument();
-    expect(heroCard).toHaveTextContent("Working with");
+    expect(within(heroCard).getByLabelText(/^Working with /)).toBeInTheDocument();
     expect(heroCard).toHaveTextContent("BS");
     expect(heroCard).not.toHaveTextContent("EP");
     expect(heroCard.textContent?.indexOf("Working with") ?? Number.MAX_SAFE_INTEGER).toBeLessThan(
@@ -1235,7 +1378,7 @@ describe("ScheduleScreen", () => {
     render(<HomeScheduleScreen />);
 
     expect(screen.getByText("Upcoming")).toBeInTheDocument();
-    expect(screen.getByText("Starting in 2h")).toBeInTheDocument();
+    expect(screen.getByLabelText("Starts in 2h")).toBeInTheDocument();
     expect(screen.getByLabelText("Thu, Apr 16")).toBeInTheDocument();
     expect(screen.getAllByText("Day Shift").length).toBeGreaterThan(0);
     expect(screen.queryByText("On duty")).not.toBeInTheDocument();
@@ -1549,7 +1692,9 @@ describe("ScheduleScreen", () => {
     // Thursday the 16th is today: Tuesday's shift is done, Friday's is ahead
     // (on its row and as the next shift in the hero).
     expect(screen.queryAllByLabelText("Shift new")).toHaveLength(0);
-    expect(within(screen.getByTestId("me-hero-card")).queryByLabelText("Shift new")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: nextShiftPill("(Tomorrow, )?7:00 AM") }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the team schedule free of Was lines", () => {
@@ -1661,8 +1806,8 @@ describe("ScheduleScreen", () => {
     shiftRequests = [];
 
     render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
-    expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).toBeNull();
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
@@ -1711,6 +1856,7 @@ describe("ScheduleScreen", () => {
     shiftRequests = [];
 
     render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
@@ -1806,6 +1952,7 @@ describe("ScheduleScreen", () => {
     shiftRequests = [];
 
     render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
     const todayRow = screen.getByTestId("upcoming-today-row-2026-04-16");
     expect(within(todayRow).getByText("Unscheduled")).toBeInTheDocument();
@@ -1867,6 +2014,7 @@ describe("ScheduleScreen", () => {
     shiftRequests = [];
 
     render(<HomeScheduleScreen />);
+    fireEvent.click(screen.getByLabelText(nextShiftPill()));
 
     const todayRow = within(screen.getByTestId("upcoming-today-row-2026-04-16"));
     expect(todayRow.queryAllByLabelText(/Previous shift:/)).toHaveLength(0);
@@ -2087,13 +2235,13 @@ describe("ScheduleScreen", () => {
 
     render(<HomeScheduleScreen />);
 
-    expect(screen.getByText("3h left")).toBeInTheDocument();
+    expect(screen.getByLabelText("3h left")).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
 
-    expect(screen.getByText("2h 59m left")).toBeInTheDocument();
+    expect(screen.getByLabelText("2h 59m left")).toBeInTheDocument();
   });
 
   it("does not poll schedule content on a foreground timer", () => {

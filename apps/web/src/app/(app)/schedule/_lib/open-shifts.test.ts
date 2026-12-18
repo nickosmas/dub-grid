@@ -530,9 +530,11 @@ describe("openShiftSourceText", () => {
 
   it("tells an added open shift from one the coverage requirements ask for", () => {
     expect(openShiftSourceText(gap, 0)).toBe("From coverage requirements");
-    expect(openShiftSourceText(gap, 1)).toBe("1 added in Day, 2 from coverage requirements");
-    expect(openShiftSourceText(gap, 3)).toBe("Added in Day");
-    expect(openShiftSourceText({ source: "coverage_gap" }, 1)).toBe("Added in Day");
+    expect(openShiftSourceText(gap, 1)).toBe(
+      "1 added by a scheduler, 2 from coverage requirements",
+    );
+    expect(openShiftSourceText(gap, 3)).toBe("Added by a scheduler");
+    expect(openShiftSourceText({ source: "coverage_gap" }, 1)).toBe("Added by a scheduler");
   });
 
   it("names who called off", () => {

@@ -18,24 +18,20 @@ export default function HomeLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
         name="coverage"
-        options={createDetailStackOptions(mobileColors, "Coverage", LARGE)}
+        options={createDetailStackOptions(mobileColors, "Coverage by area", LARGE)}
       />
       <Stack.Screen
         name="open-shifts"
-        options={createDetailStackOptions(mobileColors, "Open shifts", LARGE)}
+        options={createDetailStackOptions(mobileColors, "Upcoming short shifts", LARGE)}
       />
       <Stack.Screen
         name="staff-hours"
-        options={createDetailStackOptions(mobileColors, "Overtime watch", LARGE)}
-      />
-      <Stack.Screen
-        name="activity"
-        options={createDetailStackOptions(mobileColors, "Recent activity", LARGE)}
+        options={createDetailStackOptions(mobileColors, "Hours this week", LARGE)}
       />
       <Stack.Screen name="day" options={createDetailStackOptions(mobileColors, "")} />
       <Stack.Screen
         name="pending-approvals"
-        options={createDetailStackOptions(mobileColors, "Pending approvals", LARGE)}
+        options={createDetailStackOptions(mobileColors, "Needs you", LARGE)}
       />
     </Stack>
   );

@@ -16,6 +16,9 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../../../shared/components/Text";
 import { Button } from "../../../shared/components/Button";
 import { AuthField } from "../components/AuthField";
+import { DomainHelpSheet } from "../components/DomainHelp";
+import { OrganizationChoices } from "../components/OrganizationChoices";
+import { CODE_LENGTH, CodeBoxes } from "../components/CodeBoxes";
 import { InlineError } from "../../../shared/components/InlineError";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { AuthActions, AuthShell } from "../components/AuthShell";
@@ -41,8 +44,14 @@ import { queryClient } from "../../../shared/lib/query-client";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { rememberSignInPassword } from "../../../shared/lib/biometric-step-up";
 import { getInlineErrorMessageOrToast } from "../../../shared/lib/errors";
-import { getMobileEnvConfig } from "../../../shared/lib/env";
-import { loadLastOrg, saveLastOrg } from "../../../shared/lib/session";
+import {
+  forgetRememberedOrg,
+  loadLastOrg,
+  loadRememberedOrgs,
+  saveLastOrg,
+  type RememberedOrg,
+  type StoredLastOrg,
+} from "../../../shared/lib/session";
 import { markHasSeenOnboarding } from "../hooks/useHasSeenOnboarding";
 import { getSupabaseClient } from "../../../shared/lib/supabase";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
@@ -72,19 +81,6 @@ function isValidEmail(value: string): boolean {
   return EMAIL_REGEX.test(value.trim());
 }
 
-function getOrgSuffixLabel(apiBaseUrl: string) {
-  try {
-    const hostname = new URL(apiBaseUrl).hostname.replace(/^www\./, "");
-    if (hostname && hostname !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
-      return `.${hostname}`;
-    }
-  } catch {
-    // Fall back to a generic suffix below.
-  }
-
-  return ".dubgrid.com";
-}
-
 export default function LoginScreen() {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
@@ -95,23 +91,48 @@ export default function LoginScreen() {
   const postLoginDestination = resolvePostLoginDestination(next);
   const isConsentDecisionPending = useIsConsentDecisionPending();
   const recheckConsentDecision = useRecheckConsentDecision();
+  const orgInputRef = useRef<TextInput>(null);
+  const emailInputRef = useRef<TextInput>(null);
   const passwordInputRef = useRef<TextInput>(null);
   const mfaInputRef = useRef<TextInput>(null);
-  // One bar serves every stage's field: the keyboard covers the stage's submit
-  // button here, so each field gets a visible way out even when its own return
-  // key could also dismiss it.
-  const { inputAccessoryViewID, keyboardDoneAccessory } = useKeyboardDoneAccessory({
-    always: true,
-  });
+  // The keyboard covers each stage's submit button, so every field gets a Done
+  // bar even when its own return key could also dismiss it. A bar looks for its
+  // field once, when it reaches the screen, and a field already focused by then
+  // never shows it. So each field has its own bar, rendered after it, and the
+  // stage focuses its first field a frame after mounting rather than through
+  // autoFocus, once the bar is attached.
+  const orgDone = useKeyboardDoneAccessory({ always: true });
+  const emailDone = useKeyboardDoneAccessory({ always: true });
+  const passwordDone = useKeyboardDoneAccessory({ always: true });
+  const codeDone = useKeyboardDoneAccessory({ always: true });
   const [orgSlug, setOrgSlug] = useState("");
   const [orgName, setOrgName] = useState<string | null>(null);
   // True only while a remembered organization's name is still being fetched,
   // which is the one window where we don't yet know what to call it.
   const [isResolvingOrgName, setIsResolvingOrgName] = useState(false);
   const [stage, setStage] = useState<Stage>("organization");
+  // The organization is remembered only once a sign-in succeeds, so arriving
+  // with one means this phone has signed in before: the one case that says
+  // Welcome back. Someone who just typed it is signing in to it.
+  const [openedFromRememberedOrg, setOpenedFromRememberedOrg] = useState(false);
   // Until the remembered organization is read from the device, the stage stays
-  // blank: showing the subdomain form first flashed it on every return visit.
+  // blank: showing the organization step first flashed it on every return visit.
   const [checkingRememberedOrg, setCheckingRememberedOrg] = useState(true);
+  // Each stage opens with its first field focused, a frame after it mounts so
+  // the field's Done bar is attached first. The stage mounts only once the
+  // privacy choice is settled, so the keyboard never rises under the consent
+  // sheet.
+  useEffect(() => {
+    if (checkingRememberedOrg) return;
+    const field =
+      stage === "organization"
+        ? orgInputRef
+        : stage === "credentials"
+          ? emailInputRef
+          : mfaInputRef;
+    const frame = requestAnimationFrame(() => field.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [stage, checkingRememberedOrg]);
   const rememberedOrgLookupRef = useRef(0);
   const [slowRememberedOrg, setSlowRememberedOrg] = useState(false);
   const [email, setEmail] = useState("");
@@ -120,7 +141,11 @@ export default function LoginScreen() {
   const [pendingMfaLogin, setPendingMfaLogin] = useState<PendingMfaLogin | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showOrgHelp, setShowOrgHelp] = useState(false);
+  const [domainHelpOpen, setDomainHelpOpen] = useState(false);
+  // The organizations this phone has signed in to. With two or more the
+  // organization step opens on them; the field is one step away.
+  const [remembered, setRemembered] = useState<RememberedOrg[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const [orgLoading, setOrgLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [slowSubmission, setSlowSubmission] = useState(false);
@@ -128,8 +153,49 @@ export default function LoginScreen() {
   const signInHandoffPending = useSignInHandoffPending();
   const releaseSignInHandoffRef = useRef<(() => void) | null>(null);
   const { pushToast } = useToast();
-  const { apiBaseUrl } = getMobileEnvConfig();
-  const orgSuffix = getOrgSuffixLabel(apiBaseUrl);
+
+  /**
+   * Opens a remembered organization's sign-in at once; the server checks the
+   * organization on sign-in, so the lookup only confirms its name. If it fails
+   * before a sign-in starts, the slug stays in the field for a retry.
+   */
+  async function openStoredOrganization(storedOrg: StoredLastOrg, isMounted = () => true) {
+    const lookupId = ++rememberedOrgLookupRef.current;
+    const isCurrentLookup = () => isMounted() && lookupId === rememberedOrgLookupRef.current;
+    setOrgSlug(storedOrg.slug);
+    setOrgName(storedOrg.name);
+    setIsResolvingOrgName(!storedOrg.name);
+    setOpenedFromRememberedOrg(storedOrg.signedIn);
+    setError(null);
+    setStage("credentials");
+    try {
+      const result = await lookupOrganization(storedOrg.slug);
+      if (!isCurrentLookup()) return;
+      setOrgName(result.organization.name);
+      setOrgSlug(result.organization.slug);
+      await saveLastOrg({ ...result.organization, signedIn: storedOrg.signedIn });
+    } catch (organizationError) {
+      if (!isCurrentLookup()) return;
+      const nextError = getInlineErrorMessageOrToast(pushToast, {
+        error: organizationError,
+        fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
+        preferInlineNetworkError: true,
+      });
+      setError(nextError);
+      setChoosing(false);
+      setStage("organization");
+    } finally {
+      if (isCurrentLookup()) setIsResolvingOrgName(false);
+    }
+  }
+
+  async function forgetOrganization(slug: string) {
+    const remaining = await forgetRememberedOrg(slug).catch(() =>
+      remembered.filter((org) => org.slug !== slug),
+    );
+    setRemembered(remaining);
+    if (remaining.length === 0) setChoosing(false);
+  }
 
   useEffect(() => {
     if (!submitting && !orgLoading) {
@@ -159,43 +225,26 @@ export default function LoginScreen() {
     let active = true;
 
     void (async () => {
-      const storedOrg = await loadLastOrg().catch(() => null);
+      const [storedOrg, rememberedOrgs] = await Promise.all([
+        loadLastOrg().catch(() => null),
+        loadRememberedOrgs().catch(() => []),
+      ]);
       if (!active) return;
+      setRemembered(rememberedOrgs);
+      // An invite link's organization opens its sign-in even when the phone
+      // knows others: that is where the link was going.
+      if (rememberedOrgs.length >= 2 && storedOrg?.signedIn !== false) {
+        setChoosing(true);
+        setCheckingRememberedOrg(false);
+        return;
+      }
       if (!storedOrg) {
         setCheckingRememberedOrg(false);
         return;
       }
 
-      // A remembered organization is convenience, not proof that the
-      // organization remains available. The credential form shows at once and
-      // Sign in works straight away, since the server checks the organization
-      // on sign-in; the lookup only confirms its name. If it fails before a
-      // sign-in starts, the slug stays in the subdomain field for a retry.
-      const lookupId = ++rememberedOrgLookupRef.current;
-      const isCurrentLookup = () => active && lookupId === rememberedOrgLookupRef.current;
-      setOrgSlug(storedOrg.slug);
-      setOrgName(storedOrg.name);
-      setIsResolvingOrgName(!storedOrg.name);
-      setStage("credentials");
       setCheckingRememberedOrg(false);
-      try {
-        const result = await lookupOrganization(storedOrg.slug);
-        if (!isCurrentLookup()) return;
-        setOrgName(result.organization.name);
-        setOrgSlug(result.organization.slug);
-        await saveLastOrg(result.organization);
-      } catch (organizationError) {
-        if (!isCurrentLookup()) return;
-        const nextError = getInlineErrorMessageOrToast(pushToast, {
-          error: organizationError,
-          fallbackMessage: "We couldn't find that organization. Check the domain and try again.",
-          preferInlineNetworkError: true,
-        });
-        setError(nextError);
-        setStage("organization");
-      } finally {
-        if (isCurrentLookup()) setIsResolvingOrgName(false);
-      }
+      await openStoredOrganization(storedOrg, () => active);
     })();
 
     return () => {
@@ -329,9 +378,9 @@ export default function LoginScreen() {
 
     try {
       const result = await lookupOrganization(normalizedSlug);
-      await saveLastOrg(result.organization);
       setOrgSlug(result.organization.slug);
       setOrgName(result.organization.name);
+      setOpenedFromRememberedOrg(false);
       setStage("credentials");
     } catch (organizationError) {
       const nextError = getInlineErrorMessageOrToast(pushToast, {
@@ -349,7 +398,7 @@ export default function LoginScreen() {
     if (submitting || !orgSlug || !email || !password) return;
 
     // The sign-in answers for the organization now, so a late lookup result
-    // must not pull the screen back to the subdomain form under it.
+    // must not pull the screen back to the organization step under it.
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
     setSubmitting(true);
@@ -369,7 +418,6 @@ export default function LoginScreen() {
         setMfaCode("");
         setPassword("");
         setStage("mfa");
-        setTimeout(() => mfaInputRef.current?.focus(), 0);
         return;
       }
 
@@ -428,8 +476,8 @@ export default function LoginScreen() {
     }
   }
 
-  async function handleMfaVerify() {
-    if (submitting || !pendingMfaLogin || mfaCode.length !== 6) return;
+  async function handleMfaVerify(code: string) {
+    if (submitting || !pendingMfaLogin || code.length !== CODE_LENGTH) return;
 
     setSubmitting(true);
     setError(null);
@@ -439,7 +487,7 @@ export default function LoginScreen() {
         verifyMobileTotpFactor({
           session: pendingMfaLogin.session,
           factorId: pendingMfaLogin.mfa.factorId,
-          code: mfaCode,
+          code,
         }),
       );
 
@@ -466,7 +514,9 @@ export default function LoginScreen() {
     // what the user types next.
     rememberedOrgLookupRef.current += 1;
     setIsResolvingOrgName(false);
+    setChoosing(remembered.length >= 2);
     setStage("organization");
+    setOpenedFromRememberedOrg(false);
     setError(null);
     setPendingMfaLogin(null);
     setMfaCode("");
@@ -475,10 +525,10 @@ export default function LoginScreen() {
     setOrgName(null);
   }
 
-  // "Continue to" always names the organization in full. The subdomain form is
-  // a last resort for when no name is coming, and must never flash ahead of a
-  // name that is still on its way, so the line stays blank while we're still
-  // finding out. `styles.subtitle` reserves its height so nothing shifts.
+  // "Continue to" names the organization in full. Its domain is a last resort for
+  // when no name is coming, and must never flash ahead of a name that is still
+  // on its way, so the line stays blank while we're still finding out.
+  // `styles.subtitle` reserves its height so nothing shifts.
   const orgSubtitle = orgName ? (
     <>
       Continue to{" "}
@@ -489,14 +539,60 @@ export default function LoginScreen() {
     </>
   ) : isResolvingOrgName ? null : (
     <>
-      Signing in at{" "}
+      Continue to{" "}
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitleStrong}>
         {orgSlug}
-        {orgSuffix}
       </Text>
       .
     </>
   );
+
+  // As the web reads it. Welcome back only for a phone that has signed in
+  // before; the subtitle then names the organization instead.
+  const credentialsTitle = openedFromRememberedOrg
+    ? "Welcome back!"
+    : orgName
+      ? `Sign in to ${orgName}`
+      : "Sign in";
+
+  // The web's sign-in line, linking the same pages. Shown on both steps, as
+  // the web shows it on both of its pages: a remembered phone signs in from
+  // the credentials step without passing the organization step.
+  const termsLine = (
+    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.termsText}>
+      By continuing, you agree to DubGrid&apos;s{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().terms, mobileColors)}
+      >
+        Terms of Service
+      </Text>{" "}
+      and{" "}
+      <Text
+        accessibilityRole="link"
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={styles.termsLink}
+        onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
+      >
+        Privacy Policy
+      </Text>
+      .
+    </Text>
+  );
+
+  const backToOrganizations =
+    remembered.length > 0 ? (
+      <Button
+        label="Back to your organizations"
+        onPress={() => {
+          setError(null);
+          setChoosing(true);
+        }}
+        tone="link"
+      />
+    ) : null;
 
   // `__DEV__` is a Metro/RN global that isn't defined outside the app
   // runtime (e.g. under vitest), so guard the lookup rather than reference
@@ -520,12 +616,11 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthShell
-      footer={keyboardDoneAccessory}
-      onBrandLongPress={isDevBuild ? () => void handleDevResetFirstRun() : undefined}
-    >
+    <AuthShell onBrandLongPress={isDevBuild ? () => void handleDevResetFirstRun() : undefined}>
+      {/* Keyed so each stage mounts fresh: the stages share a shape, and a reused
+          Done bar never attaches to the next stage's field. */}
       {checkingRememberedOrg ? (
-        <View style={styles.stage}>
+        <View key="checking" style={styles.stage}>
           {slowRememberedOrg ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -536,8 +631,44 @@ export default function LoginScreen() {
             </Text>
           ) : null}
         </View>
+      ) : stage === "organization" && choosing ? (
+        <View key="choosing" style={styles.stage}>
+          <View style={styles.header}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
+              Sign in
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
+              {remembered.length === 1
+                ? "Continue to your organization."
+                : "Choose your organization."}
+            </Text>
+          </View>
+
+          <OrganizationChoices
+            organizations={remembered}
+            onChoose={(org) => {
+              setChoosing(false);
+              void openStoredOrganization({ ...org, signedIn: true });
+            }}
+            onForget={(slug) => void forgetOrganization(slug)}
+          />
+
+          <View style={styles.actions}>
+            <AuthActions>
+              <Button
+                label="Use another organization"
+                onPress={() => {
+                  setError(null);
+                  setChoosing(false);
+                }}
+                tone="link"
+              />
+            </AuthActions>
+            {termsLine}
+          </View>
+        </View>
       ) : stage === "organization" ? (
-        <View style={styles.stage}>
+        <View key="organization" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
               Sign in
@@ -549,14 +680,16 @@ export default function LoginScreen() {
 
           <View style={styles.fields}>
             <AuthField
-              accessibilityLabel="Organization"
+              accessibilityLabel="Domain"
               autoCapitalize="none"
+              // Not a credential: without this iOS offers saved passwords here.
+              autoComplete="off"
               autoCorrect={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={orgDone.inputAccessoryViewID}
               placeholder="yourorg"
+              ref={orgInputRef}
               returnKeyType="go"
-              suffix={orgSuffix}
               value={orgSlug}
               onChangeText={(value) => {
                 setOrgSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
@@ -564,21 +697,9 @@ export default function LoginScreen() {
               }}
               onSubmitEditing={() => handleOrganizationContinue()}
             />
+            {orgDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
-            {showOrgHelp ? (
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperText}>
-                Your organization&apos;s domain is the address you use for DubGrid, such as{" "}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg{orgSuffix}
-                </Text>
-                . Enter the first part,{" "}
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.helperStrong}>
-                  yourorg
-                </Text>
-                .
-              </Text>
-            ) : null}
           </View>
 
           <View style={styles.actions}>
@@ -593,16 +714,11 @@ export default function LoginScreen() {
               }
             >
               <Button
-                expanded={showOrgHelp}
                 label="Need help with your domain?"
-                onPress={() => setShowOrgHelp((current) => !current)}
+                onPress={() => setDomainHelpOpen(true)}
                 tone="link"
               />
-              <Button
-                label="Privacy policy"
-                onPress={() => void openInAppBrowser(getLegalUrls().privacy, mobileColors)}
-                tone="link"
-              />
+              {backToOrganizations}
             </AuthActions>
             {orgLoading ? (
               <Text
@@ -615,36 +731,41 @@ export default function LoginScreen() {
                   : "Checking your organization"}
               </Text>
             ) : null}
+            {termsLine}
           </View>
+          <DomainHelpSheet visible={domainHelpOpen} onDismiss={() => setDomainHelpOpen(false)} />
         </View>
       ) : stage === "credentials" ? (
-        <View style={styles.stage}>
+        <View key="credentials" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
-              Welcome back!
+              {credentialsTitle}
             </Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.subtitle}>
-              {orgSubtitle}
+              {openedFromRememberedOrg ? orgSubtitle : "Enter your email and password."}
             </Text>
           </View>
 
           <View style={styles.fields}>
             <AuthField
               accessibilityLabel="Email"
-              autoComplete="email"
-              autoFocus
+              // The account name a saved password is filed under (iOS
+              // `username`, Android's username hint), so both offer it.
+              autoComplete="username"
               autoCapitalize="none"
               autoCorrect={false}
               blurOnSubmit={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={emailDone.inputAccessoryViewID}
               keyboardType="email-address"
               placeholder="Email"
+              ref={emailInputRef}
               returnKeyType="next"
               value={email}
               onChangeText={setEmail}
               onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
+            {emailDone.keyboardDoneAccessory}
 
             <AuthField
               accessibilityLabel="Password"
@@ -652,7 +773,7 @@ export default function LoginScreen() {
               autoComplete="current-password"
               autoCorrect={false}
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
+              inputAccessoryViewID={passwordDone.inputAccessoryViewID}
               placeholder="Password"
               ref={passwordInputRef}
               returnKeyType="done"
@@ -672,6 +793,7 @@ export default function LoginScreen() {
               onChangeText={setPassword}
               onSubmitEditing={() => handleLogin()}
             />
+            {passwordDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
           </View>
@@ -710,10 +832,11 @@ export default function LoginScreen() {
                 Signing in is taking longer than usual. We’re still working in the background.
               </Text>
             ) : null}
+            {termsLine}
           </View>
         </View>
       ) : (
-        <View style={styles.stage}>
+        <View key="mfa" style={styles.stage}>
           <View style={styles.header}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>
               Two-factor authentication
@@ -724,25 +847,21 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.fields}>
-            <AuthField
+            <CodeBoxes
               accessibilityLabel="Verification code"
-              autoComplete="one-time-code"
               hasError={Boolean(error)}
-              inputAccessoryViewID={inputAccessoryViewID}
-              inputMode="numeric"
-              keyboardType="number-pad"
-              maxLength={6}
-              placeholder="000000"
+              inputAccessoryViewID={codeDone.inputAccessoryViewID}
               ref={mfaInputRef}
-              returnKeyType="done"
               value={mfaCode}
-              variant="code"
-              onChangeText={(value) => {
-                setMfaCode(value.replace(/\D/g, "").slice(0, 6));
+              onChangeCode={(code) => {
+                if (submitting) return;
+                setMfaCode(code);
                 setError(null);
+                // Verifies on the sixth digit, typed, pasted or autofilled.
+                if (code.length === CODE_LENGTH) void handleMfaVerify(code);
               }}
-              onSubmitEditing={() => handleMfaVerify()}
             />
+            {codeDone.keyboardDoneAccessory}
 
             {error ? <InlineError message={error} /> : null}
           </View>
@@ -750,12 +869,12 @@ export default function LoginScreen() {
           <View style={styles.actions}>
             <AuthActions
               primaryAction={
-                <Button
-                  disabled={submitting || mfaCode.length !== 6}
-                  label="Verify and sign in"
-                  loading={submitting}
-                  onPress={() => handleMfaVerify()}
-                />
+                // A whole code at rest means a connection failure kept it (a
+                // wrong one clears), and with no sixth digit left to type this
+                // sends it again.
+                mfaCode.length === CODE_LENGTH && !submitting ? (
+                  <Button label="Try again" onPress={() => handleMfaVerify(mfaCode)} />
+                ) : undefined
               }
             >
               <Button
@@ -776,6 +895,14 @@ export default function LoginScreen() {
                 style={styles.progressText}
               >
                 Verification is taking longer than usual. We’re still working in the background.
+              </Text>
+            ) : submitting ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={styles.progressText}
+              >
+                Checking your code
               </Text>
             ) : null}
           </View>
@@ -822,15 +949,14 @@ const createStyles = (mobileColors: MobileColors) =>
     actions: {
       gap: 16,
     },
-    // A footer under the field, as iOS sets a grouped field's explanation.
-    helperText: {
-      ...mobileText.meta,
+    termsText: {
+      ...mobileText.caption,
       color: mobileColors.textMuted,
-      paddingHorizontal: mobileSpace.lg,
+      textAlign: "center",
     },
-    helperStrong: {
-      ...mobileTextWeighted("meta", "bold"),
-      color: mobileColors.textPrimary,
+    termsLink: {
+      ...mobileTextWeighted("caption", "semibold"),
+      color: mobileColors.brand,
     },
     progressText: {
       ...mobileText.body,

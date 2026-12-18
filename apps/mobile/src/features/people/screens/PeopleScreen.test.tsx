@@ -427,6 +427,11 @@ describe("PeopleScreen", () => {
     fireEvent.click(screen.getByText("Administrative Teams"));
     fireEvent.click(screen.getByText("Done"));
 
+    // Your own row reads "Name (You)", as the web's lists do; nobody else's.
+    expect(screen.getAllByText("(You)")).toHaveLength(1);
+    expect(screen.getByLabelText("Mina Diaz (You)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ava Cole")).toBeInTheDocument();
+
     fireEvent.click(screen.getByText("Mina Diaz"));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/profile");
 

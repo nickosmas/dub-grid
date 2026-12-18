@@ -13,6 +13,8 @@ import {
   buildHeroSummary,
   classifyDashboardDraftChange,
   computeStaffHoursForPeriod,
+  computeTeamHoursForRange,
+  findLastPublished,
   loadMobileDashboardPayload,
   summarizeDashboardDraftComparisons,
   summarizeDashboardDraftChanges,
@@ -1284,5 +1286,126 @@ describe("cross-platform coverage parity", () => {
     expect(webTotals.totalFilled).toBe(2.5); // 1 + 0.5 + 1, capped nowhere since required=3
     expect(payload.metrics.coveragePct).toBe(webTotals.pct);
     expect(payload.coverageBySection).toEqual(buildCoverageSectionsResponse(webByFocusArea));
+  });
+});
+
+describe("computeTeamHoursForRange", () => {
+  const categories = new Map<number, DashboardShiftCategoryRow>([
+    [10, { id: 10, start_time: "07:00", end_time: "15:00", break_minutes: null }],
+  ]);
+  const range = { startDate: "2026-12-13", endDate: "2026-12-19" };
+  const row = (empId: string, date: string, first = "Dana"): DashboardScheduleCellRow => ({
+    emp_id: empId,
+    date,
+    focus_area_id: 1,
+    state: {
+      kind: "worked",
+      segments: [{ shiftId: 10, jobId: 0 }],
+      customStartTime: null,
+      customEndTime: null,
+    },
+    employees: { id: empId, first_name: first, last_name: "Brooks" },
+  });
+
+  it("lists everyone who works, busiest first, with their days", () => {
+    const rows = [
+      row("emp-a", "2026-12-14", "Ann"),
+      row("emp-b", "2026-12-14"),
+      row("emp-b", "2026-12-15"),
+      row("emp-b", "2026-12-16"),
+    ];
+    expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 24,
+        daysWorked: 3,
+        dailyHours: [0, 8, 8, 8, 0, 0, 0],
+        dailyWorked: [false, true, true, true, false, false, false],
+      },
+      {
+        employeeId: "emp-a",
+        employeeName: "Ann Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
+      },
+    ]);
+  });
+
+  it("counts no day outside the range and no absence", () => {
+    const absent: DashboardScheduleCellRow = {
+      ...row("emp-b", "2026-12-17"),
+      state: { kind: "absent", absenceTypeId: 1 } as unknown as DashboardScheduleCellRow["state"],
+    };
+    const rows = [row("emp-b", "2026-12-12"), row("emp-b", "2026-12-14"), absent];
+    expect(computeTeamHoursForRange(rows, categories, range)).toEqual([
+      {
+        employeeId: "emp-b",
+        employeeName: "Dana Brooks",
+        totalHours: 8,
+        daysWorked: 1,
+        dailyHours: [0, 8, 0, 0, 0, 0, 0],
+        dailyWorked: [false, true, false, false, false, false, false],
+      },
+    ]);
+  });
+
+  it("marks a shiftless job's day as worked, with no hours", () => {
+    const office: DashboardScheduleCellRow = {
+      ...row("emp-b", "2026-12-13"),
+      state: {
+        kind: "worked",
+        segments: [{ shiftId: null, jobId: 33 }],
+        customStartTime: null,
+        customEndTime: null,
+      } as unknown as DashboardScheduleCellRow["state"],
+    };
+    const [entry] = computeTeamHoursForRange(
+      [office, row("emp-b", "2026-12-15")],
+      categories,
+      range,
+    );
+    expect(entry).toMatchObject({
+      totalHours: 8,
+      daysWorked: 2,
+      dailyHours: [0, 0, 8, 0, 0, 0, 0],
+      dailyWorked: [true, false, true, false, false, false, false],
+    });
+  });
+});
+
+describe("findLastPublished", () => {
+  const publish = (at: string, by: string | null): DashboardPublishHistoryRow => ({
+    published_by: by,
+    start_date: "2026-12-13",
+    end_date: "2026-12-19",
+    published_at: at,
+    change_count: 0,
+    changes: [],
+  });
+  const names = new Map([
+    ["p-1", "Nico Kosmas"],
+    ["p-2", "Sam Lee"],
+  ]);
+
+  it("names the latest publish and its publisher", () => {
+    const rows = [
+      publish("2026-12-10T09:00:00.000Z", "p-1"),
+      publish("2026-12-11T15:00:00.000Z", "p-2"),
+    ];
+    expect(findLastPublished(rows, names, true)).toEqual({
+      publishedAt: "2026-12-11T15:00:00.000Z",
+      publisherName: "Sam Lee",
+    });
+  });
+
+  it("hides the publisher where the organization hides it, and is null with no publish", () => {
+    expect(findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, false)).toEqual({
+      publishedAt: "2026-12-10T09:00:00.000Z",
+      publisherName: null,
+    });
+    expect(findLastPublished([], names, true)).toBeNull();
   });
 });

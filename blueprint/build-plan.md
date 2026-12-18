@@ -1503,3 +1503,8 @@
         kept shift is green), the grid's change tags and the phone's change
         chips pair shifts by key, and one end-to-end check covers the owner's
         case. Publish History, activity, alerts and email keep reading days.
+- [x] 66. **A calm Home on a day off** - on a phone, My schedule on a day with
+      no work in it is one sentence over a picture of the sky, with the next
+      shift and the week a tap away; the words and picture come from reading
+      the absence's name, so it works for any organization with nothing to
+      set up (owner, 2026-12-10). No migration.

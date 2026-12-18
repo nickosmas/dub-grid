@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:2cbbf0eb81e719d90b28ea1514e4db74f87df708962a1e6238ff95f4ed236718",
+  "sourceDigest": "sha256:a72492771ffc41a88d9b6b1c5f103715261bd066496bd6d40dd3a21561fe283e",
   "webRoutes": [
     {
       "id": "web:/",
@@ -426,17 +426,6 @@
       }
     },
     {
-      "id": "mobile:screen:/(tabs)/home/activity:all",
-      "routerPath": "/(tabs)/home/activity",
-      "urlPattern": "/home/activity",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/home/activity.tsx"
-      }
-    },
-    {
       "id": "mobile:screen:/(tabs)/home/coverage:all",
       "routerPath": "/(tabs)/home/coverage",
       "urlPattern": "/home/coverage",
@@ -759,6 +748,17 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/alerts/index.tsx"
+      }
+    },
+    {
+      "id": "mobile:screen:/invite:all",
+      "routerPath": "/invite",
+      "urlPattern": "/invite",
+      "kind": "screen",
+      "platform": "all",
+      "dynamicParameters": [],
+      "source": {
+        "path": "apps/mobile/app/invite.tsx"
       }
     },
     {
@@ -1160,6 +1160,24 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/organizations/invitations/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/apple-app-site-association",
+      "method": "GET",
+      "path": "/.well-known/apple-app-site-association",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/apple-app-site-association/route.ts"
+      }
+    },
+    {
+      "id": "http:GET:/.well-known/assetlinks.json",
+      "method": "GET",
+      "path": "/.well-known/assetlinks.json",
+      "scope": "well-known",
+      "source": {
+        "path": "apps/web/src/app/.well-known/assetlinks.json/route.ts"
       }
     },
     {
@@ -1901,15 +1919,6 @@
       }
     },
     {
-      "id": "http:GET:/api/needs-you",
-      "method": "GET",
-      "path": "/api/needs-you",
-      "scope": "api",
-      "source": {
-        "path": "apps/web/src/app/api/needs-you/route.ts"
-      }
-    },
-    {
       "id": "http:GET:/api/notifications",
       "method": "GET",
       "path": "/api/notifications",
@@ -2636,6 +2645,15 @@
       }
     },
     {
+      "id": "http:POST:/api/domain-reminder",
+      "method": "POST",
+      "path": "/api/domain-reminder",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/domain-reminder/route.ts"
+      }
+    },
+    {
       "id": "http:POST:/api/employees/check-email",
       "method": "POST",
       "path": "/api/employees/check-email",
@@ -2894,6 +2912,18 @@
       "scope": "api",
       "source": {
         "path": "apps/web/src/app/api/invitations/register/route.ts"
+      }
+    },
+    {
+      "id": "http:POST:/api/mobile/v1/auth/domain-reminder",
+      "method": "POST",
+      "path": "/api/mobile/v1/auth/domain-reminder",
+      "scope": "api",
+      "source": {
+        "path": "apps/web/src/app/api/mobile/v1/auth/domain-reminder/route.ts"
+      },
+      "implementationSource": {
+        "path": "apps/web/src/features/mobile/server/routes/auth-domain-reminder.ts"
       }
     },
     {
@@ -5813,6 +5843,26 @@
       "source": {
         "path": "supabase/migrations/171_open_shifts_live_on_save.sql"
       }
+    },
+    {
+      "id": "migration:172_publish_open_shifts_as_shown.sql",
+      "version": "172",
+      "name": "publish_open_shifts_as_shown",
+      "file": "172_publish_open_shifts_as_shown.sql",
+      "sha256": "f5bbfd573bdd9f0ac668b06140a2ddb5280fb6bafe9b8917799af2143cd596b7",
+      "source": {
+        "path": "supabase/migrations/172_publish_open_shifts_as_shown.sql"
+      }
+    },
+    {
+      "id": "migration:173_sign_in_organizations_for_email.sql",
+      "version": "173",
+      "name": "sign_in_organizations_for_email",
+      "file": "173_sign_in_organizations_for_email.sql",
+      "sha256": "d63188df777b35f9ee42ef9022514ba5c34770de7e69296980e89661f051c523",
+      "source": {
+        "path": "supabase/migrations/173_sign_in_organizations_for_email.sql"
+      }
     }
   ],
   "rlsTables": [
@@ -6497,6 +6547,50 @@
         }
       ],
       "exampleFiles": []
+    },
+    {
+      "id": "env:ANDROID_APP_CERT_SHA256",
+      "name": "ANDROID_APP_CERT_SHA256",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:APPLE_TEAM_ID",
+      "name": "APPLE_TEAM_ID",
+      "scopes": [
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "server-config",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.server.ts"
+        }
+      ],
+      "usages": [
+        {
+          "path": "apps/web/src/lib/app-links.ts"
+        }
+      ],
+      "exampleFiles": [
+        "apps/web/.env.example"
+      ]
     },
     {
       "id": "env:AUTH_ENTRY_MEASUREMENT",
@@ -7234,6 +7328,26 @@
           "path": "apps/web/next.config.ts"
         }
       ],
+      "exampleFiles": [
+        ".env.example",
+        "apps/web/.env.example"
+      ]
+    },
+    {
+      "id": "env:NEXT_PUBLIC_MOBILE_APP_URL",
+      "name": "NEXT_PUBLIC_MOBILE_APP_URL",
+      "scopes": [
+        "provider",
+        "web-server"
+      ],
+      "declaration": "optional",
+      "exposure": "public",
+      "declarations": [
+        {
+          "path": "apps/web/src/lib/env.ts"
+        }
+      ],
+      "usages": [],
       "exampleFiles": [
         ".env.example",
         "apps/web/.env.example"

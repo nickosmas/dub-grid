@@ -38,6 +38,10 @@ async function probeDb(): Promise<boolean> {
 const reachable = await probeDb();
 
 const MIGRATION = readFileSync(migrationPath("171_open_shifts_live_on_save.sql"), "utf8");
+const PUBLISH_AS_SHOWN = readFileSync(
+  migrationPath("172_publish_open_shifts_as_shown.sql"),
+  "utf8",
+);
 
 // Publish writes every schedule table.
 const LOCKED_TABLES = [
@@ -284,6 +288,28 @@ describe.skipIf(!reachable)("171 open shifts live on save", () => {
     expect((await read(editor())).rows).toMatchObject([{ needed: 1, draft_needed: 4 }]);
     await discard();
     expect((await read(editor())).rows).toMatchObject([{ needed: 1, draft_needed: null }]);
+  });
+
+  it("publishes what editors see once the day's drafts are undone", async () => {
+    await db.query(PUBLISH_AS_SHOWN);
+    await draftSomeone();
+    await add(1, 3, 0);
+    expect((await read(editor())).rows).toMatchObject([{ needed: 1, draft_needed: 4 }]);
+
+    // Undone one at a time, which leaves the needs alone.
+    await db.query(
+      `DELETE FROM public.schedule_cell_snapshots AS draft USING public.schedule_cells AS cell
+        WHERE draft.cell_id = cell.id AND cell.org_id = $1 AND cell.date = $2::date
+          AND draft.snapshot_kind = 'draft'`,
+      [fx.orgId, day],
+    );
+    const published = await as(
+      editor(),
+      `SELECT public.publish_schedule($1, $2::date, $2::date, $3)`,
+      [fx.orgId, day, fx.superAdmin],
+    );
+    expect(published.error).toBeNull();
+    expect((await read(staff())).rows).toMatchObject([{ needed: 1, draft_needed: null }]);
   });
 
   it("removes at once", async () => {

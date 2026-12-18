@@ -1,12 +1,11 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { announceShiftRequestSent } from "../../notifications/lib/request-sent-signal";
 import {
-  hasPendingRequestOn,
+  describePendingRequestBanner,
+  findPendingRequestOn,
   isRequestShift,
-  pendingRequestDays,
   type RequestShift,
 } from "../lib/pending-request-days";
-import { ShiftRequestRow } from "../components/ShiftRequestRow";
-import { PendingRequestBadge } from "../components/PendingRequestBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -40,15 +39,18 @@ import {
   getSegmentEndTime,
   getSegmentStartTime,
 } from "../lib/scheduleScreenHelpers";
-import { formatDayShiftSummary } from "../lib/dayShiftSummary";
-import { departedShiftLinesForEntry, requestResultLinesForEntry } from "../lib/requestResultLines";
-import { RequestResultBanner } from "../components/RequestResultBanner";
+import { formatDayShiftSummary, formatShiftHours } from "../lib/dayShiftSummary";
+import { RequestResultDetailRows } from "../components/RequestResultDetailRows";
+import { AbsenceDayPage } from "../components/AbsenceDayPage";
+import { requestResultLinesForEntry } from "../lib/requestResultLines";
+import { PendingRequestBanner, RequestResultBanner } from "../components/RequestResultBanner";
 import { PublishedFooter } from "../components/PublishedFooter";
 import {
   getHeroStatus,
   getSegmentHeroStatuses,
   showsHeroStatus,
   type HeroStatus,
+  type ShownHeroStatus,
 } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { requestHomePick } from "../lib/home-pick";
@@ -105,7 +107,6 @@ import {
 import { useToast } from "../../../shared/providers/ToastProvider";
 import {
   MAX_FONT_SCALE,
-  mobileBorderColorFromText,
   mobileDarkenTone,
   mobileRadii,
   mobileText,
@@ -191,6 +192,13 @@ import {
 } from "../lib/scheduleScreenChips";
 import { getShiftRequestAvailability } from "../lib/shiftRequestAvailability";
 import {
+  DetailJobPill,
+  ShiftmateRow,
+  buildSegmentJobChip,
+  getEntryJobChip,
+  MentoredPill,
+} from "../components/ShiftmateRow";
+import {
   ACTION_SEGMENT_OPTION_RADIUS,
   ACTION_SEGMENT_PANEL_PADDING,
   ACTION_SEGMENT_PANEL_RADIUS,
@@ -210,63 +218,6 @@ const ACTIVE_SHIFT_REQUEST_STATUSES = new Set<MobileShiftRequest["status"]>([
   "open",
   "pending_approval",
 ]);
-type EyebrowDisplay = "inside" | "outside";
-
-function getEntryJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  entry: MobileScheduleEntry,
-): JobChip | null {
-  if (getScheduleEntryAbsenceTypeId(entry) != null) {
-    return buildAbsenceChip(mobileColors, isDark, getScheduleEntryTitle(entry), entry.presentation);
-  }
-
-  const primarySegment = getScheduleEntrySegments(entry)[0] ?? null;
-
-  if (isGeneralDetailSegment(primarySegment)) {
-    return null;
-  }
-
-  const segment = getScheduleEntrySegments(entry).find((item) => item.jobName) ?? null;
-  const label = segment?.jobName?.trim() ?? "";
-
-  if (!label) {
-    return null;
-  }
-
-  return buildJobChip(mobileColors, isDark, label, segment);
-}
-
-function buildSegmentJobChip(
-  mobileColors: MobileColors,
-  isDark: boolean,
-  segment: MobileScheduleEntrySegment,
-): JobChip | null {
-  if (isGeneralDetailSegment(segment)) {
-    return null;
-  }
-
-  const label = segment.jobName?.trim() ?? "";
-
-  if (!label) {
-    return null;
-  }
-
-  return buildJobChip(mobileColors, isDark, label, segment);
-}
-
-function MentoredPill() {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-
-  return (
-    <View accessibilityLabel="Mentored assignment" style={styles.mentoredPill}>
-      <Text fit="compact" style={styles.mentoredPillText}>
-        Mentored
-      </Text>
-    </View>
-  );
-}
 
 export type ShiftDetailTarget = {
   employeeId: string;
@@ -471,6 +422,13 @@ export default function ShiftDetailScreen({
     // its own native window, and a toast lands in the root window behind it
     // where nobody sees it. The error renders in the sheet's footer instead.
     onSuccess: async (data, variables) => {
+      if (!data.autoApproved) {
+        announceShiftRequestSent({
+          kind: variables.type,
+          date: variables.requesterShiftDate,
+          targeted: variables.targetEmpId != null,
+        });
+      }
       pushToast({
         tone: "success",
         ...describeShiftRequestSubmitted(
@@ -544,14 +502,15 @@ export default function ShiftDetailScreen({
   const requestableShiftCount = shiftEntry ? getActionSegmentOptions(shiftEntry).length : 0;
   const openShiftRequest = (requestId: string) =>
     router.push({ pathname: "/(tabs)/requests/[id]", params: { id: requestId } });
-  const hasPendingRequest = useMemo(
+  const othersPendingRequest = useMemo(
     () =>
-      shiftEntry != null &&
-      hasPendingRequestOn(
-        pendingRequestDays(requestsQuery.data?.requests ?? []),
-        shiftEntry.employeeId,
-        shiftEntry.date,
-      ),
+      shiftEntry == null
+        ? null
+        : findPendingRequestOn(
+            requestsQuery.data?.requests ?? [],
+            shiftEntry.employeeId,
+            shiftEntry.date,
+          ),
     [requestsQuery.data?.requests, shiftEntry],
   );
   const isCheckingExistingRequests = shouldCheckExistingRequests && requestsQuery.isLoading;
@@ -851,6 +810,10 @@ export default function ShiftDetailScreen({
           todayDateKey,
           getCurrentDateTimeParts(timeZone).timeKey,
         )
+      : null;
+  const detailHours =
+    shiftEntry && getScheduleEntryAbsenceTypeId(shiftEntry) == null
+      ? formatShiftHours(getScheduleEntryStartTime(shiftEntry), getScheduleEntryEndTime(shiftEntry))
       : null;
   const shiftSegments = shiftEntry ? getScheduleEntrySegments(shiftEntry) : [];
   const actionSegmentOptions = shiftEntry ? getActionSegmentOptions(shiftEntry) : [];
@@ -1484,6 +1447,26 @@ export default function ShiftDetailScreen({
       ) : null}
     </View>
   );
+  // Your own whole-day absence has none of a shift's details to show.
+  if (
+    !embedded &&
+    isOwnShift &&
+    shiftEntry &&
+    contentState.kind !== "loading" &&
+    contentState.kind !== "error" &&
+    getScheduleEntryAbsenceTypeId(shiftEntry) != null &&
+    !isDeletedScheduleHistory(shiftEntry)
+  ) {
+    return (
+      <AbsenceDayPage
+        entry={shiftEntry}
+        refreshing={manualRefresh.isRefreshing}
+        requests={requestsQuery.data?.requests ?? []}
+        timeZone={timeZone}
+        onRefresh={manualRefresh.refresh}
+      />
+    );
+  }
   return (
     <Screen
       bottomPaddingMode="stack"
@@ -1551,8 +1534,6 @@ export default function ShiftDetailScreen({
                         >
                           {detailCardTitle}
                         </Text>
-                        {/* Your own request has its row at the card's end. */}
-                        {hasPendingRequest && !isOwnShift ? <PendingRequestBadge /> : null}
                       </View>
                     ) : null}
                     {hasSplitShift && daySummary ? (
@@ -1597,9 +1578,9 @@ export default function ShiftDetailScreen({
                           const request = requestOnShift(segment);
                           if (request) {
                             return (
-                              <ShiftRequestRow
+                              <PendingRequestBanner
+                                banner={describePendingRequestBanner(request, linkedEmployeeId)}
                                 onPress={() => openShiftRequest(request.id)}
-                                request={request}
                               />
                             );
                           }
@@ -1656,23 +1637,33 @@ export default function ShiftDetailScreen({
                   variant="detail"
                 />
               ) : null}
-              {!hasMultipleSegments && focusAreaName ? (
-                <DetailInfoRow
-                  iconName="location-outline"
-                  label={focusAreaFieldLabel}
-                  tone="green"
-                  value={focusAreaName}
-                />
-              ) : null}
-              {!hasMultipleSegments && heroTimeRange ? (
-                // Home's shift card's own row: the time, its countdown or time
-                // left, and the progress bar while it runs.
-                <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
-                  <HeroTimeAndProgress surface timeRange={heroTimeRange} timing={detailTiming} />
+              {!hasMultipleSegments && (focusAreaName || heroTimeRange || detailCallOff) ? (
+                // Where and when sit together, spaced as on Home's shift card.
+                <View style={styles.detailWhereWhen}>
+                  {focusAreaName ? (
+                    <DetailInfoRow
+                      iconName="location-outline"
+                      label={focusAreaFieldLabel}
+                      tone="green"
+                      value={focusAreaName}
+                    />
+                  ) : null}
+                  {heroTimeRange ? (
+                    // Home's shift card's own row: the time with its countdown,
+                    // and the progress bar while it runs.
+                    <View accessibilityLabel={`Shift time ${heroTimeRange}`}>
+                      <HeroTimeAndProgress
+                        hours={detailCallOff ? null : detailHours}
+                        surface
+                        timeRange={heroTimeRange}
+                        timing={detailTiming}
+                      />
+                    </View>
+                  ) : null}
+                  {detailCallOff ? (
+                    <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
+                  ) : null}
                 </View>
-              ) : null}
-              {!hasMultipleSegments && detailCallOff ? (
-                <CallOffBar live={detailTiming?.progress != null} stretches={detailCallOff} />
               ) : null}
               {restOfDayChip && !detailCallOff ? (
                 <DetailInfoRow
@@ -1748,12 +1739,19 @@ export default function ShiftDetailScreen({
             {/* Your request closes the card of the shift it is about; on a
                 double it sits in that shift's own section instead. */}
             {!hasSplitShift && activeShiftRequests[0] ? (
-              <ShiftRequestRow
+              <PendingRequestBanner
+                banner={describePendingRequestBanner(activeShiftRequests[0], linkedEmployeeId)}
                 onPress={() => openShiftRequest(activeShiftRequests[0].id)}
-                request={activeShiftRequests[0]}
               />
             ) : null}
-            {shiftEntry?.publishedAt ? (
+            {/* Someone else's shift: the request waiting on it, as its people see it. */}
+            {!isOwnShift && othersPendingRequest ? (
+              <PendingRequestBanner
+                banner={describePendingRequestBanner(othersPendingRequest, linkedEmployeeId)}
+                onPress={() => openShiftRequest(othersPendingRequest.id)}
+              />
+            ) : null}
+            {shiftEntry?.publishedAt && getScheduleEntryAbsenceTypeId(shiftEntry) == null ? (
               <PublishedFooter
                 publishedAt={shiftEntry.publishedAt}
                 publishedByName={shiftEntry.publishedByName}
@@ -1774,6 +1772,9 @@ export default function ShiftDetailScreen({
                 <View style={styles.shiftmatesList}>
                   {shiftmates.map((entry, index) => (
                     <ShiftmateRow
+                      renderSegmentList={(entry) => (
+                        <ShiftEntrySegmentList entry={entry} variant="supporting" />
+                      )}
                       key={`${entry.employeeId}-${entry.date}`}
                       entry={entry}
                       groupFocusAreaName={focusAreaName}
@@ -1846,7 +1847,8 @@ function getPickupTargetDetailLabel(
 
 function DetailDateTile({ date, todayDate }: { date: string; todayDate: string }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const dateParts = getScheduleDateTileParts(date, todayDate);
 
   return (
@@ -1858,7 +1860,7 @@ function DetailDateTile({ date, todayDate }: { date: string; todayDate: string }
         {dateParts.dayLabel}
       </Text>
       {dateParts.yearLabel ? (
-        <Text fit="fixed" style={styles.detailDateWeekday}>
+        <Text fit="fixed" style={styles.detailDateYear}>
           {dateParts.yearLabel}
         </Text>
       ) : null}
@@ -1981,57 +1983,6 @@ function ScheduleNotesDetailRow({ entry }: { entry: MobileScheduleEntry }) {
  * How a shift came to its person through an approved request, under that
  * shift, and each shift the day lost through one, crossed out with how.
  */
-function RequestResultDetailRows({
-  entry,
-  timeZone,
-  showResults,
-}: {
-  entry: MobileScheduleEntry;
-  timeZone?: string;
-  /** A day of two shifts tells each result under its own shift instead. */
-  showResults: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const results =
-    showResults && !isDeletedScheduleHistory(entry)
-      ? requestResultLinesForEntry(entry, timeZone)
-      : [];
-  const departed = departedShiftLinesForEntry(entry, timeZone);
-  return (
-    <>
-      {results.map((line) => (
-        <RequestResultBanner key={line.key} result={line.lines} />
-      ))}
-      {departed.map((line) => {
-        const detail = [line.display.jobName, line.display.focusAreaName]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <View key={line.key} style={styles.departedShift} testID="shift-detail-departed-shift">
-            <View accessible accessibilityLabel={`${line.display.label}, no longer yours`}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftName}>
-                {line.display.label}
-              </Text>
-              {detail ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
-                  {detail}
-                </Text>
-              ) : null}
-              {line.display.timeLabel ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.departedShiftLine}>
-                  {line.display.timeLabel}
-                </Text>
-              ) : null}
-            </View>
-            <RequestResultBanner result={line.lines} testID="shift-detail-departed-result" />
-          </View>
-        );
-      })}
-    </>
-  );
-}
-
 function DetailInfoRow({
   iconName,
   label,
@@ -2110,91 +2061,6 @@ function ActionSegmentSelector({
   );
 }
 
-function DetailJobPill({
-  chip,
-  eyebrowDisplay = "inside",
-  isMentored = false,
-  prominent = false,
-}: {
-  chip: JobChip | null;
-  eyebrowDisplay?: EyebrowDisplay;
-  isMentored?: boolean;
-  prominent?: boolean;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-
-  if (!chip) {
-    return isMentored ? <MentoredPill /> : null;
-  }
-
-  const accessibilityLabel = chip.eyebrowLabel
-    ? `${chip.eyebrowLabel} ${chip.label}${isMentored ? " mentored assignment" : ""}`
-    : `Job ${chip.label}${isMentored ? " mentored assignment" : ""}`;
-  const shouldRenderEyebrowInsidePill = eyebrowDisplay === "inside" && chip.eyebrowLabel;
-  const shouldRenderSingleLinePill = !chip.eyebrowLabel || eyebrowDisplay === "outside";
-  const chipBorderColor =
-    chip.kind === "general" ? mobileBorderColorFromText(chip.textColor) : chip.borderColor;
-
-  return (
-    <View
-      accessibilityLabel={accessibilityLabel}
-      style={[
-        styles.detailJobChip,
-        prominent && styles.detailHeaderNameChip,
-        {
-          backgroundColor: chip.backgroundColor,
-          borderColor: chipBorderColor,
-        },
-      ]}
-    >
-      {shouldRenderSingleLinePill ? (
-        <View style={styles.detailJobChipInlineTextRow}>
-          <Text
-            fit="compact"
-            style={[
-              styles.detailJobChipText,
-              prominent && styles.detailHeroTitle,
-              prominent && styles.detailHeaderName,
-              { color: chip.textColor },
-            ]}
-          >
-            {chip.label}
-          </Text>
-          {isMentored ? (
-            <Text
-              fit="compact"
-              style={[styles.detailJobChipMentoredInlineText, { color: chip.textColor }]}
-            >
-              (Mentored)
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        <View style={styles.detailJobChipTextStack}>
-          {shouldRenderEyebrowInsidePill ? (
-            <Text
-              fit="compact"
-              style={[styles.detailJobChipEyebrowText, { color: chip.textColor }]}
-            >
-              {chip.eyebrowLabel}
-            </Text>
-          ) : null}
-          <Text fit="compact" style={[styles.detailJobChipValueText, { color: chip.textColor }]}>
-            {chip.label}
-            {isMentored ? (
-              <Text style={[styles.detailJobChipMentoredText, { color: chip.textColor }]}>
-                {" "}
-                (Mentored)
-              </Text>
-            ) : null}
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
 function ShiftmateSegmentGroups({
   groups,
   linkedEmployeeId,
@@ -2228,6 +2094,9 @@ function ShiftmateSegmentGroups({
             <View style={styles.shiftmatesList}>
               {group.entries.map(({ entry, segment }, index) => (
                 <ShiftmateRow
+                  renderSegmentList={(entry) => (
+                    <ShiftEntrySegmentList entry={entry} variant="supporting" />
+                  )}
                   key={`${group.key}-${entry.employeeId}-${index}`}
                   entry={entry}
                   groupFocusAreaName={null}
@@ -2243,86 +2112,6 @@ function ShiftmateSegmentGroups({
           )}
         </View>
       ))}
-    </View>
-  );
-}
-
-function ShiftmateRow({
-  entry,
-  groupFocusAreaName,
-  groupTimeRange,
-  isFirst,
-  linkedEmployeeId,
-  matchedSegment,
-}: {
-  entry: MobileScheduleEntry;
-  groupFocusAreaName: string | null;
-  groupTimeRange: string | null;
-  isFirst: boolean;
-  linkedEmployeeId: string | null;
-  matchedSegment?: MobileScheduleEntrySegment | null;
-}) {
-  const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
-  const { resolvedTheme } = useThemeMode();
-  const stackJobPill = useWindowDimensions().fontScale > 1;
-  const avatarTone = getAvatarTone(
-    entry.employeeId,
-    resolvedTheme === "dark",
-    entry.employeeAvatarColor,
-  );
-  const displayName = entry.employeeId === linkedEmployeeId ? "You" : entry.employeeName;
-  const jobChip = matchedSegment
-    ? buildSegmentJobChip(mobileColors, resolvedTheme === "dark", matchedSegment)
-    : getEntryJobChip(mobileColors, resolvedTheme === "dark", entry);
-  const entryTimeRange = matchedSegment
-    ? getScheduleEntrySegmentTimeRange(matchedSegment)
-    : getScheduleEntryTimeRange(entry);
-  const entryFocusAreaName = matchedSegment
-    ? getMobileScheduleEntrySegmentFocusAreaName(entry, matchedSegment)
-    : getMobileScheduleEntryDisplayFocusAreaName(entry);
-  const segments = getScheduleEntrySegments(entry);
-  const shouldShowSegments = !matchedSegment && segments.length > 1;
-  const isMentored = matchedSegment
-    ? matchedSegment.isMentored === true
-    : hasMentoredSegments(segments);
-  const metaItems = [
-    entryFocusAreaName && entryFocusAreaName !== groupFocusAreaName ? entryFocusAreaName : null,
-    entryTimeRange && entryTimeRange !== groupTimeRange ? entryTimeRange : null,
-  ].filter(Boolean);
-
-  return (
-    <View style={[styles.shiftmateRow, !isFirst && styles.shiftmateRowBorder]}>
-      <View
-        style={[
-          styles.shiftmateAvatar,
-          {
-            backgroundColor: avatarTone.backgroundColor,
-            borderColor: avatarTone.borderColor,
-          },
-        ]}
-      >
-        <Text fit="fixed" style={[styles.shiftmateAvatarText, { color: avatarTone.textColor }]}>
-          {getInitials(entry.employeeName)}
-        </Text>
-      </View>
-      <View style={styles.shiftmateContent}>
-        {/* At a raised text size the pill moves under the name, the same
-            way the Schedule tab's team rows do, so neither squeezes the other. */}
-        <View style={[styles.shiftmateHeader, stackJobPill && styles.shiftmateHeaderStacked]}>
-          <Text style={styles.shiftmateName}>{displayName}</Text>
-          {jobChip || isMentored ? (
-            <View style={[styles.shiftmateChipRow, stackJobPill && styles.shiftmateChipRowStacked]}>
-              <DetailJobPill chip={jobChip} eyebrowDisplay="outside" isMentored={isMentored} />
-            </View>
-          ) : null}
-        </View>
-        {shouldShowSegments ? (
-          <ShiftEntrySegmentList entry={entry} variant="supporting" />
-        ) : metaItems.length > 0 ? (
-          <Text style={styles.shiftmateMeta}>{metaItems.join(" · ")}</Text>
-        ) : null}
-      </View>
     </View>
   );
 }
@@ -2613,7 +2402,7 @@ function ShiftEntrySegmentList({
 }: {
   entry: MobileScheduleEntry;
   /** A shift's own On duty or Upcoming above its name; its bar runs while on duty. */
-  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => HeroStatus | null;
+  getSegmentStatus?: (segment: MobileScheduleEntrySegment, index: number) => ShownHeroStatus | null;
   /** The org's date and time: each shift of the day counts down to its own start. */
   now?: { date: string; time: string };
   /** A shift's own Drop shift | Swap, under its lines. */
@@ -2632,18 +2421,8 @@ function ShiftEntrySegmentList({
     <SplitShiftSegmentList
       dashedDividers={variant === "detail"}
       date={entry.date}
-      getSegmentTimingLabel={
-        now
-          ? (segment) =>
-              getHeroTiming(
-                entry,
-                getSegmentStartTime(segment),
-                getSegmentEndTime(segment),
-                "scheduled",
-                now.date,
-                now.time,
-              )?.label ?? null
-          : undefined
+      getSegmentTimingLabel={(segment) =>
+        formatShiftHours(getSegmentStartTime(segment), getSegmentEndTime(segment))
       }
       renderSegmentChip={(segment) => (
         <DetailJobPill
@@ -2654,6 +2433,19 @@ function ShiftEntrySegmentList({
       renderSegmentHeader={(segment, index) => {
         const status = getSegmentStatus?.(segment, index) ?? null;
         return status ? <HeroStatusBadge status={status} /> : null;
+      }}
+      getSegmentCountdown={(segment, index) => {
+        const status = getSegmentStatus?.(segment, index) ?? null;
+        return now && status
+          ? getHeroTiming(
+              entry,
+              getSegmentStartTime(segment),
+              getSegmentEndTime(segment),
+              status,
+              now.date,
+              now.time,
+            )
+          : null;
       }}
       renderSegmentFooter={(segment, index) => {
         const stretches = getSegmentCallOff(entry, segment);

@@ -65,6 +65,14 @@ export const mobileOrganizationLookupResponseSchema = z.object({
   organization: mobileOrganizationSchema,
 });
 
+/** `GET /api/invitations/lookup`, which answers only for a live invitation. */
+export const invitationLookupResponseSchema = z.object({
+  firstName: z.string().nullable().optional(),
+  orgName: z.string().nullable(),
+  orgSlug: z.string().nullable(),
+  expiresAt: z.string().nullable(),
+});
+
 export const mobileAuthSessionSchema = z.object({
   accessToken: z.string().min(1),
   refreshToken: z.string().min(1),
@@ -930,6 +938,28 @@ export const mobileDashboardStaffHoursEntrySchema = z.object({
   focusAreaName: z.string().nullable().default(null),
 });
 
+// Everyone scheduled in the week, busiest first: the Team view's Hours card
+// sets each against the 40-hour mark, with the days they work.
+export const mobileDashboardTeamHoursEntrySchema = z.object({
+  employeeId: z.guid(),
+  employeeName: z.string(),
+  totalHours: z.number(),
+  daysWorked: z.number().int().nonnegative(),
+  // Each day's hours from the range's first day on, 0 for a day off. Older
+  // servers send none.
+  dailyHours: z.array(z.number().nonnegative()).default([]),
+  // Each day, whether they work it: a shiftless job carries no hours but is a
+  // day worked. Older servers send none; then a day with hours is worked.
+  dailyWorked: z.array(z.boolean()).default([]),
+});
+
+// The latest publish that touched the week. The name is null where the
+// organization hides the publisher from this viewer.
+export const mobileDashboardLastPublishedSchema = z.object({
+  publishedAt: z.string(),
+  publisherName: z.string().nullable(),
+});
+
 // Simplified port of web's DashboardHero: a headline/description summary plus
 // a handful of top-line metrics. Coverage and open gaps use the shared
 // coverage-engine path; draft information stays separate because it is only
@@ -985,6 +1015,9 @@ export const mobileDashboardResponseSchema = z.object({
   openShifts: z.array(mobileOpenShiftSchema),
   activity: z.array(mobileDashboardActivityItemSchema),
   staffHours: z.array(mobileDashboardStaffHoursEntrySchema),
+  // Defaulted so an app keeps parsing a server that predates them.
+  teamHours: z.array(mobileDashboardTeamHoursEntrySchema).default([]),
+  lastPublished: mobileDashboardLastPublishedSchema.nullable().default(null),
   actionQueue: z.array(mobileShiftRequestSchema),
 });
 

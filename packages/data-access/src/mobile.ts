@@ -821,16 +821,20 @@ export async function fetchMobileAssignmentSeedRows(
   };
 }
 
+/** The active types, or with `includeArchived` every one a schedule day may still name. */
 export async function fetchMobileAbsenceTypeRows(
   serviceClient: SupabaseClient,
   orgId: string,
+  { includeArchived = false }: { includeArchived?: boolean } = {},
 ): Promise<MobileAbsenceTypeRow[]> {
-  const { data, error } = await serviceClient
+  const query = serviceClient
     .from("absence_types")
     .select("id, label, name, color, border_color, text_color")
-    .eq("org_id", orgId)
-    .is("archived_at", null)
-    .order("label", { ascending: true });
+    .eq("org_id", orgId);
+  const { data, error } = await (includeArchived ? query : query.is("archived_at", null)).order(
+    "label",
+    { ascending: true },
+  );
 
   if (error) throw error;
 
