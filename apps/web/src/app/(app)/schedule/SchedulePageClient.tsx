@@ -2754,12 +2754,15 @@ function SchedulerContent({
 
   // Subscribe to real-time schedule broadcasts so other tabs/users see
   // published and draft changes immediately without a manual refresh.
-  // Depends only on [org] — all callbacks read from refs so the channel
-  // is never torn down due to permission/user/callback reference changes.
+  // Keyed on the organization's id, not the `org` object: a settings save or
+  // billing sync replaces that object, and rejoining would flicker presence
+  // and drop `draft_changed` messages sent meanwhile (F-170). Callbacks read
+  // from refs so permission, user or callback changes never tear it down.
+  const realtimeOrgId = org?.id ?? null;
   useEffect(() => {
-    if (!org) return;
+    if (!realtimeOrgId) return;
 
-    const channelName = getScheduleChannelName(org.id);
+    const channelName = getScheduleChannelName(realtimeOrgId);
     // Both flags belong to this effect run, not to the component. They were
     // briefly refs, which meant a later run reset the flag an earlier run's
     // pending async setup was about to check: the stale run then built a second
@@ -2807,7 +2810,7 @@ function SchedulerContent({
           try {
             await refetchVisibleFirstRef.current();
             await refetchPublishedRangesRef.current();
-            const history = await fetchRecentPublishHistory(org.id, lastViewedRef.current);
+            const history = await fetchRecentPublishHistory(realtimeOrgId, lastViewedRef.current);
             setPublishHistory(history);
           } catch (err) {
             Sentry.captureException(err);
@@ -2959,7 +2962,7 @@ function SchedulerContent({
     clearPresenceState,
     createBrowserRealtimeChannel,
     flushPendingBroadcasts,
-    org,
+    realtimeOrgId,
     resetPendingBroadcasts,
     removeBrowserRealtimeChannel,
     announceEditingCell,
@@ -2972,9 +2975,9 @@ function SchedulerContent({
   // the shared channel above.
   const joinsDraftsChannel = canJoinScheduleDraftsChannel({ canEditShifts, canEditNotes });
   useEffect(() => {
-    if (!org || !joinsDraftsChannel) return;
+    if (!realtimeOrgId || !joinsDraftsChannel) return;
 
-    const channelName = getScheduleDraftsChannelName(org.id);
+    const channelName = getScheduleDraftsChannelName(realtimeOrgId);
     let disposed = false;
     let hadError = false;
     let channel: ReturnType<typeof createBrowserRealtimeChannel> | null = null;
@@ -3057,7 +3060,7 @@ function SchedulerContent({
     createBrowserRealtimeChannel,
     flushPendingDraftBroadcasts,
     joinsDraftsChannel,
-    org,
+    realtimeOrgId,
     removeBrowserRealtimeChannel,
     resetPendingDraftBroadcasts,
   ]);
