@@ -12,6 +12,7 @@ import { Button } from "../../../shared/components/Button";
 import { Text } from "../../../shared/components/Text";
 import { hapticSelection } from "../../../shared/lib/haptics";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
+import { DisclosureChevron } from "../../../shared/motion/DisclosureChevron";
 import { HAS_NATIVE_DATE_CALENDAR, NativeDateCalendar } from "./NativeDateCalendar";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
@@ -259,11 +260,7 @@ export function ReturnDateField({
         <Text fit="compact" style={[styles.fieldValue, !value && styles.fieldPlaceholder]}>
           {shown}
         </Text>
-        <Ionicons
-          color={mobileColors.textSubtle}
-          name={open ? "chevron-up" : "chevron-down"}
-          size={18}
-        />
+        <DisclosureChevron color={mobileColors.textSubtle} open={open} size={18} />
       </Pressable>
       {open ? (
         <>

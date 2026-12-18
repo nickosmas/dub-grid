@@ -11,6 +11,9 @@ import { mobileEasingCurve } from "../../../shared/theme/tokens";
 export const PILL_GROW_FROM = 0.9;
 
 const GROW = Easing.bezier(...mobileEasingCurve("standard"));
+// Leaving accelerates away, as the growing week decelerated in: the same
+// curve run backwards would ease out into the pill and read as a stall.
+const FOLD = Easing.bezier(...mobileEasingCurve("standardAccelerate"));
 
 /**
  * Where the week starts as it grows out of the pill: moved down to the pill's
@@ -62,7 +65,7 @@ export function foldIntoPill(pillTop: number | null, durationMs: number) {
       };
     }
     const end = pillStart(pillTop, values.currentGlobalOriginY);
-    const timing = { duration: durationMs, easing: GROW };
+    const timing = { duration: durationMs, easing: FOLD };
     return {
       initialValues: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
       animations: {
