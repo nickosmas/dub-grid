@@ -524,7 +524,7 @@ The approver list's one `shift_request_draft_cells` call per awaiting request is
 **Why it matters:** A token near expiry is refreshed (a Supabase Auth round trip plus the access-token hook) before any org read starts, so the first page after idle pays both in series. F-129's "nothing left to overlap" considered only verification. Size unmeasured.
 **Suggested fix:** Start the org and policy reads from `decodeJwt` of the cookie token alongside `getSession()`, and use them only if the verified `sub` and `org_id` match.
 **Resolution:**
-**Measured 2026-12-18, now open:** the serial order is confirmed in code: `proxy.ts:368` awaits `supabase.auth.getSession()` (which refreshes a token within 90 s of expiry) before the org reads start at `:726`. On a warm token it costs 0.2 ms locally (`mw_session`, `PERF_TIMING=1`). A refresh adds one Supabase Auth round trip plus the access-token hook in series; a production Auth round trip measured 50 to 140 ms from California. That is the first page after an idle hour, once per user, so it stays P3.
+**Measured 2026-12-18, now open:** the serial order is confirmed in code: `proxy.ts:371` awaits `supabase.auth.getSession()` (which refreshes a token within 90 s of expiry) before the org reads start at `:728`. On a warm token it costs 0.2 ms locally (`mw_session`, `PERF_TIMING=1`). A refresh adds one Supabase Auth round trip plus the access-token hook in series; a production Auth round trip measured 50 to 140 ms from California. That is the first page after an idle hour, once per user, so it stays P3.
 
 ### F-160 [P3] closed - A two-factor sign-in makes two or three redundant `getUser` round trips
 
