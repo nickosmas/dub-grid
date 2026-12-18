@@ -107,7 +107,7 @@ describe("NoteDots corner dots", () => {
     expect(dots(container)).toHaveLength(1);
     expect(dot.dataset.noteMark).toBe("published");
     expect(dot).toHaveStyle({ background: "#ff2600" });
-    expect(dot.style.boxShadow).toBe("inset 0 0 0 1px #0e5c66");
+    expect(dot.style.boxShadow).toBe("rgb(14, 92, 102) 0px 0px 0px 1px inset");
   });
 
   it("draws two notes as two dots and no count", () => {
@@ -158,7 +158,7 @@ describe("NoteDots corner dots", () => {
     for (const dot of all) {
       expect(dot.style.width).toBe(`${NOTE_DOT_SIZE}px`);
       expect(dot.style.height).toBe(`${NOTE_DOT_SIZE}px`);
-      expect(dot.style.boxShadow).toMatch(/^inset /);
+      expect(dot.style.boxShadow).toMatch(/(^inset | inset$)/);
     }
   });
 
@@ -166,13 +166,15 @@ describe("NoteDots corner dots", () => {
     const draft: ScheduleNoteMark[] = [{ indicatorTypeId: 1, state: "draft_added" }];
     const light = render(<NoteDots marks={draft} indicatorTypes={types} rimColor="#000" />);
     const [lightDot] = dots(light.container);
-    expect(lightDot.style.background).toBe("transparent");
-    expect(lightDot.style.boxShadow).toBe("inset 0 0 0 1.75px #ff2600");
+    expect(lightDot.style.backgroundColor).toBe("transparent");
+    expect(lightDot.style.boxShadow).toBe("rgb(255, 38, 0) 0px 0px 0px 1.75px inset");
     expect(light.getByLabelText("Readings · Added, not published")).toBeInTheDocument();
     light.unmount();
 
     const dark = render(<NoteDots marks={draft} indicatorTypes={types} isDark />);
-    expect(dots(dark.container)[0].style.boxShadow).toBe("inset 0 0 0 1.75px #ff7d66");
+    expect(dots(dark.container)[0].style.boxShadow).toBe(
+      "rgb(255, 125, 102) 0px 0px 0px 1.75px inset",
+    );
   });
 
   it("rings a note the last publish added in the publish green", () => {
@@ -184,7 +186,7 @@ describe("NoteDots corner dots", () => {
     );
     const [dot] = dots(container);
     expect(dot).toHaveStyle({ background: "#ff2600" });
-    expect(dot.style.boxShadow).toBe("inset 0 0 0 1.75px rgba(22, 163, 74, 0.94)");
+    expect(dot.style.boxShadow).toBe("rgba(22, 163, 74, 0.94) 0px 0px 0px 1.75px inset");
     expect(getByLabelText("Readings · Added in the last publish")).toBeInTheDocument();
   });
 

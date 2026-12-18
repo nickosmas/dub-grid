@@ -338,7 +338,7 @@ describe("ReportsPageContent", () => {
     const currentWeekOptionLabel = getCurrentWeekOptionLabel();
     const payPeriodOptionLabel = getCurrentPayPeriodOptionLabel("2026-04-19");
 
-    expect(await screen.findByRole("heading", { name: "Reports" })).toHaveStyle({
+    expect((await screen.findByRole("heading", { name: "Reports" })).style).toMatchObject({
       fontSize: "var(--dg-type-page-title-size)",
       fontWeight: "700",
     });
@@ -383,7 +383,7 @@ describe("ReportsPageContent", () => {
       .map((element) => element.closest("tr"))
       .find(Boolean);
     expect(blakeRow).toBeTruthy();
-    expect(blakeRow!).toHaveStyle({
+    expect(blakeRow!.style).toMatchObject({
       background: "var(--dg-color-bg-secondary)",
     });
     expect(screen.getAllByText("Scheduled hours").length).toBeGreaterThan(1);
@@ -591,8 +591,8 @@ describe("ReportsPageContent", () => {
 
     expect(focusTarget).toHaveClass("dg-input");
     expect(peopleTarget).toHaveClass("dg-input");
-    expect(focusTarget).toHaveStyle({ minHeight: "var(--dg-toolbar-h)" });
-    expect(peopleTarget).toHaveStyle({ minHeight: "var(--dg-toolbar-h)" });
+    expect(focusTarget.style).toMatchObject({ minHeight: "var(--dg-toolbar-h)" });
+    expect(peopleTarget.style).toMatchObject({ minHeight: "var(--dg-toolbar-h)" });
 
     fireEvent.click(focusTarget);
     await waitFor(() => {

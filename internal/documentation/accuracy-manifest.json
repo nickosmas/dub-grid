@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3c56918d471f3bb81edd2172f991bbd66604e571f5bac3d6ed9199ad30dfeb4a"
+      "evidenceFingerprint": "sha256:e3f29609b8da0302ad3dca21e2e4a62008e7232d76a52fdc57195db52f3eec7d"
     },
     {
       "id": "draft-publish",
@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:d839d3b207a1ca06b757fe8a80e05cc40e9fb9933401772085a13496381cbc84"
+      "evidenceFingerprint": "sha256:7466696bd8d4592b3dabc30ef6234ebc611bf6a970d20fd8663334cde4f0fc02"
     },
     {
       "id": "realtime",
@@ -785,7 +785,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:53bb9be5a243cc3078089030c52e2620094ad24123e7c68140af8b360b1629ea"
+      "evidenceFingerprint": "sha256:3585ea055a4f1e97ecd14372f5a87171747d578d1654cacd0d157e4b284384a2"
     },
     {
       "id": "person-detail",
@@ -1412,7 +1412,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:955b3ad8b14acca4f3a5d716ca312929b42161c3c64e95a921c3d3b64cda8408"
+      "evidenceFingerprint": "sha256:972b365f6a08be6cff7f99900f0b7d2b1d5cc53e423ffb339f80b749fb09f8c3"
     },
     {
       "id": "reports",
@@ -1464,7 +1464,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:b40a8e3ed2d3b6fca7a1f97ba274b485f7352fefa4642beab2f3498eb0742e10"
+      "evidenceFingerprint": "sha256:97d23fb1ce3886404e65d2bfcaf5303a93086726ddffa81ee5c178fff8088e99"
     },
     {
       "id": "profile",
@@ -1792,7 +1792,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:01e7e92bfe4c200628788cfd75b1ad6fb05b638d74625074dba46bf628bf6e4e"
+      "evidenceFingerprint": "sha256:ab52be9b6b5345c4afd34eeff8a28c372a7079f1766d1ff9592b3851919e6f98"
     },
     {
       "id": "organization-activity-controls",
@@ -1910,7 +1910,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4b994fee5596fd67d76a2e2a50b3e84115d392b2fbe3f4c3bbd2eb7b365c49e5"
+      "evidenceFingerprint": "sha256:f581fb659dffca5db1c00572a623f61fd71deb148fd61227f4706b1049503537"
     },
     {
       "id": "shifts-jobs-absences",
@@ -2020,7 +2020,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:8f5ab569d47a82837f115ae647e306e1915f7c7c5229d3cdff846d473773e0dc"
+      "evidenceFingerprint": "sha256:c74011fbcbc1088a1e269d73c5d956ae049b067683f7dd419e47c56f8b283796"
     },
     {
       "id": "coverage-open-shifts",

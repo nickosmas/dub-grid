@@ -19,7 +19,14 @@ function box(style: Partial<CSSStyleDeclaration> = {}) {
   } as CSSStyleDeclaration;
 }
 
+// jsdom 31 computes an unset box-shadow as "currentcolor none" rather than
+// the browser's "none", which would make every element read as painted.
+const BROWSER_SHADOW_DEFAULT = "* { box-shadow: none; }";
+
 function el(html: string): HTMLElement {
+  const sheet = document.createElement("style");
+  sheet.textContent = BROWSER_SHADOW_DEFAULT;
+  document.head.replaceChildren(sheet);
   const root = document.createElement("div");
   root.innerHTML = html;
   document.body.replaceChildren(root);
