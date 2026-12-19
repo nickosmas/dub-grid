@@ -75,6 +75,7 @@ import { SkeletonCardSurface, SkeletonLine } from "../../../shared/components/sk
 import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { CardRowListSkeleton } from "../../../shared/components/skeleton/CardRowListSkeleton";
 import { ShiftDetailSkeleton } from "../components/ShiftDetailSkeleton";
+import { ScheduleDateTile } from "../components/ScheduleDateTile";
 import { useSkeletonGate } from "../../../shared/hooks/useSkeletonGate";
 import { AbsenceMark } from "../components/AbsenceMark";
 import { CallOffBar } from "../components/CallOffBar";
@@ -1558,7 +1559,7 @@ export default function ShiftDetailScreen({
                   </View>
                 </View>
               </View>
-              <DetailDateTile date={shiftEntry.date} todayDate={todayDateKey} />
+              <ScheduleDateTile date={shiftEntry.date} todayDate={todayDateKey} />
             </View>
 
             <View style={styles.detailInfoStack}>
@@ -1843,29 +1844,6 @@ function getPickupTargetDetailLabel(
   entry: MobileScheduleEntry,
 ) {
   return getAbsenceTypeLabelForEntry(absenceTypes, entry);
-}
-
-function DetailDateTile({ date, todayDate }: { date: string; todayDate: string }) {
-  const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
-  const dateParts = getScheduleDateTileParts(date, todayDate);
-
-  return (
-    <View accessibilityLabel={dateParts.accessibilityLabel} style={styles.detailDateTile}>
-      <Text fit="fixed" style={styles.detailDateWeekday}>
-        {dateParts.topLabel}
-      </Text>
-      <Text fit="fixed" style={styles.detailDateDay}>
-        {dateParts.dayLabel}
-      </Text>
-      {dateParts.yearLabel ? (
-        <Text fit="fixed" style={styles.detailDateYear}>
-          {dateParts.yearLabel}
-        </Text>
-      ) : null}
-    </View>
-  );
 }
 
 function DetailHeaderJobPill({

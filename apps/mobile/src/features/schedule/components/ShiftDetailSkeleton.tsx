@@ -17,6 +17,7 @@ import {
   mobileSpace,
 } from "../../../shared/theme/tokens";
 import { createStyles as createShiftDetailStyles } from "../screens/shiftDetailScreenStyles";
+import { SCHEDULE_DATE_TILE_FRAME } from "./ScheduleDateTile";
 
 /**
  * A single shift's detail page.
@@ -80,7 +81,7 @@ export function ShiftDetailSkeleton({
               ))}
             </View>
           </View>
-          <View style={detailStyles.detailDateTile}>
+          <View style={styles.dateTile}>
             <SkeletonLine variant="label" width={28} />
             <SkeletonLine variant="heroMetric" width={24} />
           </View>
@@ -118,10 +119,15 @@ export function ShiftDetailSkeleton({
   );
 }
 
-const createStyles = (_mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     page: {
       gap: mobileSpacing.sectionGap,
+    },
+    dateTile: {
+      ...SCHEDULE_DATE_TILE_FRAME,
+      borderColor: mobileColors.border,
+      backgroundColor: mobileColors.surface,
     },
     action: {
       flex: 1,

@@ -17,7 +17,10 @@ import {
 } from "../../../shared/theme/tokens";
 import { getScreenGutter } from "../../../shared/components/screen-layout";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
-import { SCHEDULE_DATE_TILE_MIN_WIDTH } from "../components/ScheduleDateTile";
+import {
+  SCHEDULE_DATE_TILE_MIN_WIDTH,
+  SCHEDULE_DATE_TILE_RADIUS,
+} from "../components/ScheduleDateTile";
 
 /**
  * Fixed pixel geometry shared by the screen and its stylesheet.
@@ -56,7 +59,7 @@ export const HERO_MATES_FILL_LIGHT = "#F8F9FB";
 // radius, so when it is last it sits on the padding with no margin below.
 // All of them take iOS's continuous corner curve (Android draws round ones).
 const ME_HERO_PADDING = mobileSpace.lg;
-const ME_HERO_DATE_TILE_RADIUS = mobileRadius.md;
+const ME_HERO_DATE_TILE_RADIUS = SCHEDULE_DATE_TILE_RADIUS;
 const ME_HERO_CARD_RADIUS = ME_HERO_PADDING + ME_HERO_DATE_TILE_RADIUS;
 /**
  * Height of every control in the header row — the week chevrons, Today and the
@@ -239,27 +242,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       color: mobileColors.textInverse,
       textTransform: "uppercase",
       letterSpacing: 0.6,
-    },
-    // Compact beside the title (owner, 2026-12-01); the detail's tile matches.
-    meHeroDateTile: {
-      minWidth: 40,
-      borderRadius: ME_HERO_DATE_TILE_RADIUS,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: mobileOnAccent.hairline,
-      backgroundColor: mobileOnAccent.fill,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: mobileSpace.sm,
-      paddingVertical: mobileSpace.xs,
-    },
-    meHeroDateWeekday: {
-      ...mobileText.micro,
-      color: mobileOnAccent.tertiary,
-    },
-    meHeroDateDay: {
-      ...mobileText.sectionTitle,
-      color: mobileColors.textInverse,
     },
     meHeroTitle: {
       flexShrink: 1,
@@ -1158,12 +1140,6 @@ export const createHeroSurfaceStyles = (mobileColors: MobileColors, isDark: bool
     dotActive: { backgroundColor: "#22C55E" },
     dotScheduled: { backgroundColor: mobileColors.brandLight },
     dotMuted: { backgroundColor: mobileColors.textSubtle },
-    // A calendar leaf: the card's own white with a hairline, the weekday in brand blue.
-    dateTile: {
-      borderColor: mobileColors.border,
-      backgroundColor: mobileColors.surface,
-    },
-    dateWeekday: { color: isDark ? mobileColors.brandLight : mobileColors.brand },
     primary: { color: mobileColors.textPrimary },
     secondary: { color: mobileColors.textSecondary },
     muted: { color: mobileColors.textSubtle },
