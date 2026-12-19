@@ -23,10 +23,10 @@ const WEEK_WIDTH = SQUARE * 7 + SQUARE_GAP * 6 + 12 + FIGURE_WIDTH;
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"] as const;
 const SHADES = [1, 2, 3, 4] as const;
 
-function squareLook(day: DayHours): CSSProperties {
+function squareLook(day: DayHours, detail: DayDetail | undefined): CSSProperties {
   if (day.hours == null) return { visibility: "hidden" };
   if (!day.worked) return { border: "1.5px dashed var(--dg-color-hours-off)" };
-  if (day.limit) {
+  if (day.limit || detail?.rowLimit) {
     return {
       background: "var(--dg-color-hours-over)",
       border: "1.5px solid var(--dg-color-danger)",
@@ -60,25 +60,22 @@ const SQUARE_STYLE: CSSProperties = {
  */
 function DaySquare({
   day,
-  week,
   name,
   detail,
 }: {
   day: DayHours;
-  week: WeekHours;
   name: string;
   detail: DayDetail | undefined;
 }) {
   const label = day.hours ? Math.round(day.hours * 10) / 10 : null;
   if (day.hours == null)
-    return <span aria-hidden style={{ ...SQUARE_STYLE, ...squareLook(day) }} />;
+    return <span aria-hidden style={{ ...SQUARE_STYLE, ...squareLook(day, detail) }} />;
   return (
     <DaySquareLink
       name={name}
       day={day}
-      week={week}
       detail={detail}
-      style={{ ...SQUARE_STYLE, ...squareLook(day) }}
+      style={{ ...SQUARE_STYLE, ...squareLook(day, detail) }}
     >
       {label}
     </DaySquareLink>
@@ -103,13 +100,7 @@ function WeekFigure({
     >
       <span style={{ display: "flex", gap: SQUARE_GAP }}>
         {week.daily.map((day) => (
-          <DaySquare
-            key={day.date}
-            day={day}
-            week={week}
-            name={name}
-            detail={details.get(day.date)}
-          />
+          <DaySquare key={day.date} day={day} name={name} detail={details.get(day.date)} />
         ))}
       </span>
       <span
@@ -387,15 +378,20 @@ export default function TeamHoursCard({
   weekStarts,
   nameOf,
   detailsOf,
+  todayKey,
 }: {
   title: string;
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
   detailsOf: DetailsOf;
+  todayKey: string;
 }) {
   const [allOpen, setAllOpen] = useState(false);
-  const findings = useMemo(() => findHoursIssues(rows, detailsOf), [rows, detailsOf]);
+  const findings = useMemo(
+    () => findHoursIssues(rows, detailsOf, todayKey),
+    [rows, detailsOf, todayKey],
+  );
   if (rows.length === 0) return null;
   const shown = rows.slice(0, SHOWN);
   const pastLimit = rows.filter((row) => row.pastLimit).length;
@@ -411,7 +407,11 @@ export default function TeamHoursCard({
       testId="team-hours"
       bodyStyle={{ padding: "12px 18px 4px" }}
     >
-      <NeedsALook findings={findings.slice(0, FINDINGS_SHOWN)} nameOf={nameOf} />
+      <NeedsALook
+        findings={findings.slice(0, FINDINGS_SHOWN)}
+        total={findings.length}
+        nameOf={nameOf}
+      />
       <div className="dg-no-scrollbar" style={{ overflowX: "auto" }}>
         <div
           style={{
@@ -429,7 +429,7 @@ export default function TeamHoursCard({
       </CardFoot>
       {allOpen ? (
         <TeamPanel title={title} subtitle={note} onClose={() => setAllOpen(false)}>
-          <NeedsALook findings={findings} nameOf={nameOf} />
+          <NeedsALook findings={findings} total={findings.length} nameOf={nameOf} />
           <HoursList rows={rows} nameOf={nameOf} detailsOf={detailsOf} />
         </TeamPanel>
       ) : null}

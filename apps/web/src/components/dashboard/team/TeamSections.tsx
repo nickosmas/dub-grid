@@ -152,6 +152,7 @@ export default function TeamSections({
         weekStarts={weekStarts}
         nameOf={(empId) => nameById.get(empId) ?? "Someone"}
         detailsOf={detailsOf}
+        todayKey={todayKey}
       />
       {published ? (
         <div

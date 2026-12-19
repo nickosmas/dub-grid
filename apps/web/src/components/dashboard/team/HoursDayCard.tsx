@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import { Clock, Moon, TriangleAlert } from "lucide-react";
+import { Clock, Moon, Timer, TriangleAlert } from "lucide-react";
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import type { DayHours, WeekHours } from "./teamModel";
+import type { DayHours } from "./teamModel";
 import { formatShortHours } from "./teamModel";
 import {
   type DayDetail,
   type HoursFinding,
-  SHORT_REST_HOURS,
   describeDayLimit,
+  describeRestLine,
+  describeRowLimit,
+  describeStretchLine,
   formatDayName,
   isShortRest,
 } from "./teamDayModel";
@@ -20,19 +22,17 @@ export function scheduleDayHref(date: string): string {
   return `/schedule?view=day&date=${date}`;
 }
 
-/** What a day's square says to a screen reader: the day, its work, its hours and why it is red. */
-export function describeDaySquare(
-  day: DayHours,
-  week: WeekHours,
-  detail: DayDetail | undefined,
-): string {
+/** What a day's square says to a screen reader: the day, its work, its hours and what needs a look. */
+export function describeDaySquare(day: DayHours, detail: DayDetail | undefined): string {
   const work = detail?.shifts.map((shift) => shift.name).join(" and ");
   return [
     formatDayName(day.date),
     work || detail?.absence || (day.worked ? "Worked" : "Off"),
     day.hours ? formatShortHours(day.hours) : day.worked ? "no set hours" : null,
-    describeDayLimit(day, week),
-    isShortRest(detail) ? `${formatShortHours(detail?.restBefore ?? 0)} rest before` : null,
+    describeDayLimit(day),
+    describeRowLimit(detail),
+    describeStretchLine(detail),
+    isShortRest(detail) ? describeRestLine(detail) : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -69,16 +69,17 @@ function Fact({
 function DayCardBody({
   name,
   day,
-  week,
   detail,
 }: {
   name: string;
   day: DayHours;
-  week: WeekHours;
   detail: DayDetail | undefined;
 }) {
-  const limit = describeDayLimit(day, week);
-  const shortRest = isShortRest(detail);
+  const limits = [describeDayLimit(day), describeRowLimit(detail)].filter(
+    (line): line is string => line != null,
+  );
+  const stretch = describeStretchLine(detail);
+  const rest = describeRestLine(detail);
   const hasShifts = detail != null && detail.shifts.length > 0;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 12 }}>
@@ -139,14 +140,19 @@ function DayCardBody({
               ? `No set hours this day, ${formatShortHours(day.soFar)} in the week so far`
               : `${formatShortHours(day.soFar)} in the week so far`}
         </Fact>
-        {limit ? (
-          <Fact icon={<TriangleAlert size={14} />} tone="danger">
-            {limit}
+        {limits.map((line) => (
+          <Fact key={line} icon={<TriangleAlert size={14} />} tone="danger">
+            {line}
+          </Fact>
+        ))}
+        {stretch ? (
+          <Fact icon={<Timer size={14} />} tone="warning">
+            {stretch}
           </Fact>
         ) : null}
-        {detail?.restBefore != null && detail.restWords ? (
-          <Fact icon={<Moon size={14} />} tone={shortRest ? "warning" : undefined}>
-            {`${formatShortHours(detail.restBefore)} rest before${shortRest ? `, under ${SHORT_REST_HOURS}h` : ""}: ${detail.restWords.ended}.`}
+        {rest ? (
+          <Fact icon={<Moon size={14} />} tone={isShortRest(detail) ? "warning" : undefined}>
+            {rest}
           </Fact>
         ) : null}
       </div>
@@ -158,14 +164,12 @@ function DayCardBody({
 export function DaySquareLink({
   name,
   day,
-  week,
   detail,
   children,
   style,
 }: {
   name: string;
   day: DayHours;
-  week: WeekHours;
   detail: DayDetail | undefined;
   children: ReactNode;
   style: CSSProperties;
@@ -177,7 +181,7 @@ export function DaySquareLink({
       <Link
         ref={anchor}
         href={scheduleDayHref(day.date)}
-        aria-label={describeDaySquare(day, week, detail)}
+        aria-label={describeDaySquare(day, detail)}
         className="dg-tabular-nums"
         data-testid="hours-day"
         onMouseEnter={() => setIsOpen(true)}
@@ -209,19 +213,28 @@ export function DaySquareLink({
             width: 280,
           }}
         >
-          <DayCardBody name={name} day={day} week={week} detail={detail} />
+          <DayCardBody name={name} day={day} detail={detail} />
         </PopoverContent>
       ) : null}
     </Popover>
   );
 }
 
-/** The period's broken limits and short turnarounds, worst first, each opening its day. */
+const FINDING_LOOK: Record<HoursFinding["kind"], { tone: "red" | "amber"; icon: ReactNode }> = {
+  week: { tone: "red", icon: <TriangleAlert size={17} /> },
+  row: { tone: "red", icon: <TriangleAlert size={17} /> },
+  stretch: { tone: "amber", icon: <Timer size={17} /> },
+  "short-rest": { tone: "amber", icon: <Moon size={17} /> },
+};
+
+/** What needs a look from today on, soonest first, each opening its day; the heading counts them all. */
 export function NeedsALook({
   findings,
+  total,
   nameOf,
 }: {
   findings: readonly HoursFinding[];
+  total: number;
   nameOf: (empId: string) => string;
 }) {
   if (findings.length === 0) return null;
@@ -230,24 +243,26 @@ export function NeedsALook({
       <h3
         style={{
           color: "var(--dg-color-text-subtle)",
+          display: "flex",
           fontSize: 12,
           fontWeight: 600,
+          gap: 6,
           margin: "0 0 2px",
         }}
       >
         Needs a look
+        <span className="dg-tabular-nums" style={{ fontWeight: 500 }}>
+          {total}
+        </span>
       </h3>
       <RowList>
         {findings.map((finding) => {
           const name = nameOf(finding.empId);
+          const look = FINDING_LOOK[finding.kind];
           return (
             <TileRow
               key={`${finding.empId}-${finding.kind}-${finding.date}`}
-              lead={
-                <IconTile tone={finding.kind === "limit" ? "red" : "amber"}>
-                  {finding.kind === "limit" ? <TriangleAlert size={17} /> : <Moon size={17} />}
-                </IconTile>
-              }
+              lead={<IconTile tone={look.tone}>{look.icon}</IconTile>}
               title={
                 <>
                   {name}
