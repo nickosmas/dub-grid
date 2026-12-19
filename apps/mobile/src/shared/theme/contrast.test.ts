@@ -389,6 +389,32 @@ describe("colors stay visible where they sit", () => {
   }
 });
 
+/**
+ * Today's red is the bright system red (owner, 2026-12-19), held to WCAG's 3:1
+ * for bold numerals and marks rather than 4.5:1: it only marks a semibold day
+ * number that reads on its own.
+ */
+const TODAY_MARK = 3;
+
+describe("today in red", () => {
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+  ] as const) {
+    it(`reads ${theme} today's red date on the card, the page and a gray panel at 3:1`, () => {
+      for (const ground of [colors.surface, colors.background, colors.surfaceSecondary]) {
+        expect(contrastRatio(colors.todayText, ground)).toBeGreaterThanOrEqual(TODAY_MARK);
+      }
+    });
+
+    it(`holds white at 3:1 on ${theme} today's chosen-day circle`, () => {
+      expect(contrastRatio(colors.textInverse, colors.todayFill)).toBeGreaterThanOrEqual(
+        TODAY_MARK,
+      );
+    });
+  }
+});
+
 describe("the Hours squares", () => {
   const SHADES = ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const;
   for (const [theme, colors, fillFloor] of [

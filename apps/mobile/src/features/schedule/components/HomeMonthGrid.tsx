@@ -264,9 +264,7 @@ export function HomeMonthGrid({
                   accessibilityLabel={`${date}${cards.length ? `, ${cards.map((card) => card.name).join(", ")}` : ""}`}
                   style={styles.cell}
                 >
-                  <View
-                    style={[styles.number, first && styles.numberFirst, isToday && styles.today]}
-                  >
+                  <View style={[styles.number, first && styles.numberFirst]}>
                     <Text
                       fit="fixed"
                       style={[
@@ -416,9 +414,6 @@ const createStyles = (mobileColors: MobileColors) =>
     numberFirst: {
       paddingHorizontal: mobileSpace.sm,
     },
-    today: {
-      backgroundColor: mobileColors.brand,
-    },
     numberText: {
       ...mobileTextWeighted("title", "semibold"),
       color: mobileColors.textPrimary,
@@ -431,7 +426,7 @@ const createStyles = (mobileColors: MobileColors) =>
       color: mobileColors.placeholderText,
     },
     todayText: {
-      color: mobileColors.onBrandText,
+      color: mobileColors.todayText,
     },
     card: {
       borderRadius: mobileSpace.xs,

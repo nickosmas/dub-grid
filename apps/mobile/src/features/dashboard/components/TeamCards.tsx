@@ -205,7 +205,7 @@ function HoursWeekHeads({ weekStart, todayDate }: { weekStart: string; todayDate
     >
       {hoursWeekHeads(weekStart, todayDate).map((head) => (
         <View key={head.date} style={styles.head}>
-          <Text fit="fixed" style={[styles.headText, head.isToday ? styles.headToday : null]}>
+          <Text fit="fixed" style={styles.headText}>
             {head.letter}
           </Text>
           <Text fit="fixed" style={[styles.headText, head.isToday ? styles.headToday : null]}>
@@ -384,7 +384,7 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     headToday: {
       ...mobileText.label,
-      color: mobileColors.brand,
+      color: mobileColors.todayText,
     },
     square: {
       flex: 1,

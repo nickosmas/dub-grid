@@ -236,6 +236,13 @@ const MOBILE_LIGHT = {
    * 1.45:1 in dark, which a phone shows as nothing. Matches the web's.
    */
   hoursOffEdge: "#6B8FEF",
+  /**
+   * Today, wherever a date marks it: the day number in a bright red, never a
+   * fill (owner, 2026-12-19, the system red rather than a dark one). The fill
+   * is only for today once it is also the chosen day.
+   */
+  todayText: "#FF3B30",
+  todayFill: "#FF3B30",
   textSubtle: "#5E6B80",
   placeholderText: "#6B7789",
 } as const;
@@ -305,6 +312,8 @@ const MOBILE_DARK = {
   hoursShadeText: "#DBE6FD",
   hoursShadeStrongText: "#FFFFFF",
   hoursOffEdge: "#6B8FEF",
+  todayText: "#FF453A",
+  todayFill: "#FF453A",
   placeholderText: "#8E8E96",
 } as const;
 
