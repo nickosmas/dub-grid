@@ -153,7 +153,7 @@ export default function CoverageByAreaCard({
                     role="columnheader"
                     className="dg-tabular-nums"
                     style={{
-                      color: today ? "var(--dg-color-brand)" : "var(--dg-color-text-subtle)",
+                      color: "var(--dg-color-text-subtle)",
                       display: "flex",
                       flexDirection: "column",
                       fontSize: 12,
@@ -165,12 +165,12 @@ export default function CoverageByAreaCard({
                     {weekday}
                     <span
                       style={{
-                        color: today ? "var(--dg-color-brand)" : "var(--dg-color-text-muted)",
+                        color: "var(--dg-color-text-muted)",
                         fontSize: 12,
-                        fontWeight: today ? 700 : 500,
+                        fontWeight: 500,
                       }}
                     >
-                      {day}
+                      {today ? <span className="dg-today-mark">{day}</span> : day}
                     </span>
                   </span>
                   {splitAfter.has(key) ? <span aria-hidden /> : null}

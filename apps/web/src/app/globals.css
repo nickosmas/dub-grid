@@ -84,6 +84,8 @@
   --color-today-bg: var(--dg-color-today-bg);
   --color-today-text: var(--dg-color-today-text);
   --color-today-border: var(--dg-color-today-border);
+  --color-today: var(--dg-color-today);
+  --color-on-today: var(--dg-color-on-today);
   --color-row-hover: var(--dg-color-row-hover);
   --color-shadow: var(--dg-color-shadow);
   --color-shadow-strong: var(--dg-color-shadow-strong);
@@ -420,6 +422,11 @@
   --dg-color-today-bg: #eff6ff;
   --dg-color-today-text: #1d4ed8;
   --dg-color-today-border: #93c5fd;
+  /* Today wherever a date marks it: a circle in the bright system red with a
+     white number, as on the phone (owner, 2026-12-19). White on it is 3.6:1,
+     held for bold numerals only. */
+  --dg-color-today: #ff3b30;
+  --dg-color-on-today: #ffffff;
   --dg-color-shadow: rgba(0, 0, 0, 0.08);
   --dg-color-shadow-strong: rgba(0, 0, 0, 0.14);
   --dg-color-dark: #171717;
@@ -576,6 +583,8 @@
   --dg-color-today-bg: #152238;
   --dg-color-today-text: #93c5fd;
   --dg-color-today-border: #2c5282;
+  --dg-color-today: #ff453a;
+  --dg-color-on-today: #ffffff;
   --dg-color-shadow: rgba(0, 0, 0, 0.55);
   --dg-color-shadow-strong: rgba(0, 0, 0, 0.75);
   --dg-color-grid-divider-strong: #a1a1aa;

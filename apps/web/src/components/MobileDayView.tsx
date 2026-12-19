@@ -342,9 +342,7 @@ export default function MobileDayView({
                         style={{
                           fontSize: "var(--dg-type-metadata-size)",
                           fontWeight: 500,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-faint)",
+                          color: "var(--dg-color-text-faint)",
                           textTransform: "uppercase",
                           letterSpacing: "0.3px",
                         }}
@@ -355,13 +353,15 @@ export default function MobileDayView({
                         style={{
                           fontSize: "var(--dg-fs-label)",
                           fontWeight: 700,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-secondary)",
+                          color: "var(--dg-color-text-secondary)",
                           lineHeight: 1.2,
                         }}
                       >
-                        {d.getDate()}
+                        {isToday ? (
+                          <span className="dg-today-mark">{d.getDate()}</span>
+                        ) : (
+                          d.getDate()
+                        )}
                       </div>
                     </div>
                   );
