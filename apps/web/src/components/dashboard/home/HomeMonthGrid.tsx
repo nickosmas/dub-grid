@@ -193,10 +193,10 @@ export default function HomeMonthGrid({
                           className="dg-tabular-nums"
                           style={{
                             alignItems: "center",
-                            background: day.isToday ? "var(--dg-color-brand)" : "transparent",
+                            background: day.isToday ? "var(--dg-color-today)" : "transparent",
                             borderRadius: 11,
                             color: day.isToday
-                              ? "var(--dg-color-on-brand-text)"
+                              ? "var(--dg-color-on-today)"
                               : !day.inMonth
                                 ? "var(--dg-color-text-faint)"
                                 : day.isWeekend
@@ -204,7 +204,7 @@ export default function HomeMonthGrid({
                                   : "var(--dg-color-text-primary)",
                             display: "inline-flex",
                             fontSize: 12,
-                            fontWeight: day.isToday || day.label.length > 2 ? 600 : 500,
+                            fontWeight: day.isToday ? 700 : day.label.length > 2 ? 600 : 500,
                             height: 22,
                             padding: day.isToday ? "0 8px" : "0 4px",
                           }}

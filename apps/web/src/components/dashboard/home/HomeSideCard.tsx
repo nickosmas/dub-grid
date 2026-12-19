@@ -314,6 +314,9 @@ function WeekRow({
   // Only the shift the card shows is lit: the current or next one by default.
   const wash = picked ? "rgba(255, 255, 255, 0.24)" : "transparent";
   const pickable = Boolean(onPick && pickDate);
+  // Today's number is the red circle every date uses; a run reaching today
+  // starts on another day, so it keeps its bold white instead.
+  const markedToday = row.isToday && row.dateKeys.length === 1;
   return (
     <li
       aria-current={row.isToday ? "date" : undefined}
@@ -371,7 +374,7 @@ function WeekRow({
         >
           <span
             style={{
-              color: row.isToday ? "var(--dg-color-on-brand-text)" : INK_FAINT,
+              color: row.isToday && !markedToday ? "var(--dg-color-on-brand-text)" : INK_FAINT,
               display: "block",
               fontSize: 12,
               fontWeight: 600,
@@ -381,18 +384,26 @@ function WeekRow({
           >
             {row.weekday}
           </span>
-          <span
-            style={{
-              color: "var(--dg-color-on-brand-text)",
-              display: "block",
-              fontSize: 20,
-              fontWeight: row.isToday ? 700 : 600,
-              letterSpacing: "-0.01em",
-              lineHeight: "24px",
-            }}
-          >
-            {row.day}
-          </span>
+          {markedToday ? (
+            <span style={{ display: "flex", justifyContent: "center", marginTop: 1 }}>
+              <span className="dg-today-mark" style={{ fontSize: 16 }}>
+                {row.day}
+              </span>
+            </span>
+          ) : (
+            <span
+              style={{
+                color: "var(--dg-color-on-brand-text)",
+                display: "block",
+                fontSize: 20,
+                fontWeight: row.isToday ? 700 : 600,
+                letterSpacing: "-0.01em",
+                lineHeight: "24px",
+              }}
+            >
+              {row.day}
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 3, minWidth: 0 }}>
           {row.lines.map((line, index) => (
@@ -769,7 +780,14 @@ function HomeBand(props: HomeSideCardProps) {
                       whiteSpace: "nowrap",
                     }}
                   >
-                    {tile.head}
+                    {tile.isToday && row.dateKeys.length === 1 ? (
+                      <>
+                        <span style={{ color: INK_MUTED, fontWeight: 600 }}>{row.weekday} </span>
+                        <span className="dg-today-mark">{row.day}</span>
+                      </>
+                    ) : (
+                      tile.head
+                    )}
                   </span>
                   <span
                     style={{

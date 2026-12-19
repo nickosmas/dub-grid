@@ -250,7 +250,7 @@ export function PersonMonthCalendar({
                       <span
                         className={`dg-tabular-nums inline-flex h-6 w-6 items-center justify-center self-start rounded-full text-[12px] font-semibold ${
                           isToday
-                            ? "bg-[var(--dg-color-brand)] text-white"
+                            ? "bg-[var(--dg-color-today)] font-bold text-[var(--dg-color-on-today)]"
                             : inMonth
                               ? "text-[var(--dg-color-text-primary)]"
                               : "text-[var(--dg-color-text-faint)]"

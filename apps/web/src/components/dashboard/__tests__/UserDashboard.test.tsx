@@ -439,7 +439,12 @@ describe("UserDashboard", () => {
     expect(within(openShifts).getByText("Open shifts for you")).toBeInTheDocument();
     const card = screen.getByTestId("home-side-card");
     expect(within(card).getAllByRole("listitem")).toHaveLength(7);
-    expect(within(card).getByTestId("home-week-row-today")).toHaveAttribute("aria-current", "date");
+    const todayRow = within(card).getByTestId("home-week-row-today");
+    expect(todayRow).toHaveAttribute("aria-current", "date");
+    // Today's number is the red circle every date uses (owner, 2026-12-19).
+    expect(within(todayRow).getByText(String(Number(todayKey.slice(8))))).toHaveClass(
+      "dg-today-mark",
+    );
     expect(screen.queryByText("Quick Actions")).not.toBeInTheDocument();
 
     // The swap asked for this day is answered on the shift card too, with no trip to Requests.

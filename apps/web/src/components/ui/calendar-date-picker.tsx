@@ -5,6 +5,7 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-rea
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
 import { addDays, cn } from "@/lib/utils";
+import { dayMarkClass } from "./day-mark";
 
 const CALENDAR_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -302,29 +303,11 @@ export default function CalendarDatePicker({
                     disabled={isDisabled}
                     aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
                     className={cn(
-                      "relative flex h-9 items-center justify-center rounded-lg text-[12px] transition-colors",
-                      isSelected
-                        ? "bg-[var(--dg-color-brand)] font-semibold text-[var(--dg-color-text-inverse)]"
-                        : isDisabled
-                          ? "cursor-not-allowed text-[var(--dg-color-text-faint)] opacity-35"
-                          : "text-[var(--dg-color-text-primary)] hover:bg-[var(--dg-color-bg-secondary)]",
-                      !isSelected &&
-                        !isDisabled &&
-                        !isCurrentMonth &&
-                        "text-[var(--dg-color-text-faint)]",
+                      "mx-auto flex size-9 items-center justify-center rounded-full text-[12px] transition-colors",
+                      dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
                     )}
                   >
-                    <span>{day.getDate()}</span>
-                    {isToday ? (
-                      <span
-                        className={cn(
-                          "absolute bottom-1 h-1 w-1 rounded-full",
-                          isSelected
-                            ? "bg-[var(--dg-color-text-inverse)]"
-                            : "bg-[var(--dg-color-brand)]",
-                        )}
-                      />
-                    ) : null}
+                    {day.getDate()}
                   </Button>
                 );
               })}

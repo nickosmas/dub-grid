@@ -139,30 +139,40 @@ function WeekFigure({
 }
 
 /** The week's range over each day's letter and date, lined up with its squares. */
-function WeekHeader({ weekStart }: { weekStart: string }) {
+function WeekHeader({ weekStart, todayKey }: { weekStart: string; todayKey: string }) {
   return (
     <span style={{ display: "flex", flexDirection: "column", gap: 6, width: WEEK_WIDTH }}>
       <span style={{ color: "var(--dg-color-text-primary)", fontSize: 13, fontWeight: 600 }}>
         {formatWeekRange(weekStart)}
       </span>
       <span aria-hidden style={{ display: "flex", gap: SQUARE_GAP }}>
-        {DAY_LETTERS.map((letter, offset) => (
-          <span
-            key={offset}
-            className="dg-tabular-nums"
-            style={{
-              color: "var(--dg-color-text-muted)",
-              fontSize: 12,
-              lineHeight: "15px",
-              textAlign: "center",
-              width: SQUARE,
-            }}
-          >
-            {letter}
-            <br />
-            {Number(addDaysToIsoDate(weekStart, offset).slice(8))}
-          </span>
-        ))}
+        {DAY_LETTERS.map((letter, offset) => {
+          const dateKey = addDaysToIsoDate(weekStart, offset);
+          const day = Number(dateKey.slice(8));
+          return (
+            <span
+              key={offset}
+              className="dg-tabular-nums"
+              style={{
+                color: "var(--dg-color-text-muted)",
+                fontSize: 12,
+                lineHeight: "15px",
+                textAlign: "center",
+                width: SQUARE,
+              }}
+            >
+              {letter}
+              <br />
+              {/* Every date takes the circle's height, so each week's heading lines up. */}
+              <span
+                className={dateKey === todayKey ? "dg-today-mark" : undefined}
+                style={{ alignItems: "center", display: "inline-flex", height: "1.75em" }}
+              >
+                {day}
+              </span>
+            </span>
+          );
+        })}
       </span>
     </span>
   );
@@ -205,11 +215,13 @@ function HoursTable({
   weekStarts,
   nameOf,
   detailsOf,
+  todayKey,
 }: {
   rows: PersonHours[];
   weekStarts: string[];
   nameOf: (empId: string) => string;
   detailsOf: DetailsOf;
+  todayKey: string;
 }) {
   const withTotal = weekStarts.length > 1;
   const columns = `minmax(120px, 1fr) repeat(${weekStarts.length}, ${WEEK_WIDTH}px)${withTotal ? " 64px" : ""}`;
@@ -235,7 +247,7 @@ function HoursTable({
         <span role="columnheader">Name</span>
         {weekStarts.map((weekStart) => (
           <span role="columnheader" key={weekStart}>
-            <WeekHeader weekStart={weekStart} />
+            <WeekHeader weekStart={weekStart} todayKey={todayKey} />
           </span>
         ))}
         {withTotal ? (
@@ -419,7 +431,13 @@ export default function TeamHoursCard({
               120 + weekStarts.length * (WEEK_WIDTH + 36) + (weekStarts.length > 1 ? 100 : 0),
           }}
         >
-          <HoursTable rows={shown} weekStarts={weekStarts} nameOf={nameOf} detailsOf={detailsOf} />
+          <HoursTable
+            rows={shown}
+            weekStarts={weekStarts}
+            nameOf={nameOf}
+            detailsOf={detailsOf}
+            todayKey={todayKey}
+          />
         </div>
       </div>
       <ShadeKey />
