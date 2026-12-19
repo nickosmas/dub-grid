@@ -420,7 +420,9 @@ one it names.
   removed shift is told in What changed, not drawn. An approved request's
   outcome (Picked up, Called off, Swapped, Given away) stays, with the shift
   it took away (item 57). The status line reads only Upcoming (your next
-  shift), On duty or Away; Scheduled goes. Highlight changes on the web grid
+  shift), On duty or Away; Scheduled goes. A shift with no set hours reads
+  Upcoming only before its day and has no status line on it (owner,
+  2026-12-19). Highlight changes on the web grid
   stays the editors' tool. Design: "Schedule changes, from first principles"
   canvas.
 - A period's first publication is where a later change starts from, never a
