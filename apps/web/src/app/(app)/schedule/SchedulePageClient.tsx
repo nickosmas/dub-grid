@@ -272,6 +272,7 @@ import {
 } from "@/lib/publish-notice";
 import { seriesScopeRange } from "@/lib/series-dates";
 import {
+  asCopiedScheduleCellInput,
   buildScheduleCellEntryFromInput,
   deriveAssignmentDefinitionIdsFromScheduleCellInput as deriveAssignmentIdsFromScheduleCellInput,
   resolveScheduleCellSnapshotFromInput,
@@ -7335,7 +7336,7 @@ function SchedulerContent({
       ) {
         return;
       }
-      const payload = buildEntryPayload(shift);
+      const payload = asCopiedScheduleCellInput(buildEntryPayload(shift));
       // An absence beside the shifts belongs to that day, so a copy takes only
       // the shifts, with the edge the absence cut back at its scheduled time.
       if (payload.kind === "worked" && payload.absenceTypeId != null) {
