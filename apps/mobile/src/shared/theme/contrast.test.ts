@@ -437,7 +437,7 @@ describe("Home's switch thumb in the dark theme", () => {
     }
   });
 
-  it("sits in a track whose outline stands out from every deep sky", () => {
+  it("sits in a track whose faint outline still shows on every deep sky", () => {
     const over = (rgba: string, hex: string) => {
       const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
       const base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
