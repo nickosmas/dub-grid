@@ -249,17 +249,24 @@ async function namesById(
 /**
  * Who decided each request, by profile id, for a reader allowed to see it
  * (Settings > Display's publisher setting). The ids come from the
- * organization's own request rows.
+ * organization's own request rows. The reader's own decisions read "you".
  */
 export async function fetchRequestDeciderNames(
   serviceClient: SupabaseClient,
   orgId: string,
   adminUserIds: readonly (string | null | undefined)[],
   showApprover: boolean,
+  viewerUserId: string | null = null,
 ): Promise<Map<string, string | null>> {
   const ids = [...new Set(adminUserIds.filter((id): id is string => Boolean(id)))];
   if (!showApprover || ids.length === 0) return new Map();
-  return (await namesById(serviceClient, orgId, [], ids)).profiles;
+  const others = ids.filter((id) => id !== viewerUserId);
+  const names =
+    others.length > 0
+      ? (await namesById(serviceClient, orgId, [], others)).profiles
+      : new Map<string, string | null>();
+  if (viewerUserId && ids.includes(viewerUserId)) names.set(viewerUserId, "you");
+  return names;
 }
 
 async function loadRequestShiftRows(
