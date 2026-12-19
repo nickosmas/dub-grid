@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "../../../shared/components/Text";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileOnAccent,
   mobileRadius,
@@ -37,8 +37,8 @@ export const SCHEDULE_DATE_TILE_FRAME = {
 
 /**
  * The one date tile in the app (owner, 2026-12-19): a calendar leaf, the card's
- * own fill with a hairline edge, the weekday or month in brand blue over the
- * day. Today fills with the brand color (owner, 2026-11-01). Outside this week
+ * own fill with a hairline edge, the weekday or month in gray over the day in
+ * black. Today is marked only by its day number in red. Outside this week
  * it reads month over day, with the year under it more than 6 months away
  * (owner, 2026-12-08). Home's shift card, Shift detail, request tickets and
  * What changed all draw it, so a date reads the same everywhere. Fixed text:
@@ -57,12 +57,11 @@ export function ScheduleDateTile({
   todayTestID?: string;
   /** The surface already names the month, so the tile keeps the weekday. */
   monthShown?: boolean;
-  /** "onAccent": on Home's blue shift card, where the brand fill can't mark today. */
+  /** "onAccent": on Home's blue shift card, where red can't mark today. */
   tone?: "card" | "onAccent";
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const parts = getScheduleDateTileParts(date, todayDate, { monthShown });
   const onAccent = tone === "onAccent";
   const isToday = !onAccent && date === todayDate;
@@ -70,26 +69,20 @@ export function ScheduleDateTile({
   return (
     <View
       accessibilityLabel={parts.accessibilityLabel}
-      style={[styles.tile, onAccent && styles.tileOnAccent, isToday && styles.tileToday]}
+      style={[styles.tile, onAccent && styles.tileOnAccent]}
       testID={isToday ? todayTestID : undefined}
     >
-      <Text
-        fit="fixed"
-        style={[styles.top, onAccent && styles.topOnAccent, isToday && styles.textToday]}
-      >
+      <Text fit="fixed" style={[styles.top, onAccent && styles.topOnAccent]}>
         {parts.topLabel}
       </Text>
       <Text
         fit="fixed"
-        style={[styles.day, onAccent && styles.dayOnAccent, isToday && styles.textToday]}
+        style={[styles.day, onAccent && styles.dayOnAccent, isToday && styles.dayToday]}
       >
         {parts.dayLabel}
       </Text>
       {parts.yearLabel ? (
-        <Text
-          fit="fixed"
-          style={[styles.year, onAccent && styles.topOnAccent, isToday && styles.textToday]}
-        >
+        <Text fit="fixed" style={[styles.year, onAccent && styles.topOnAccent]}>
           {parts.yearLabel}
         </Text>
       ) : null}
@@ -97,7 +90,7 @@ export function ScheduleDateTile({
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     tile: {
       ...SCHEDULE_DATE_TILE_FRAME,
@@ -108,13 +101,9 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       borderColor: mobileOnAccent.hairline,
       backgroundColor: mobileOnAccent.fill,
     },
-    tileToday: {
-      borderColor: mobileColors.brand,
-      backgroundColor: mobileColors.brand,
-    },
     top: {
       ...mobileText.micro,
-      color: isDark ? mobileColors.brandLight : mobileColors.brand,
+      color: mobileColors.textSubtle,
     },
     topOnAccent: {
       color: mobileOnAccent.tertiary,
@@ -126,11 +115,11 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     dayOnAccent: {
       color: mobileColors.textInverse,
     },
+    dayToday: {
+      color: mobileColors.todayText,
+    },
     year: {
       ...mobileText.micro,
-      color: mobileColors.textSecondary,
-    },
-    textToday: {
-      color: mobileColors.onBrandText,
+      color: mobileColors.textSubtle,
     },
   });
