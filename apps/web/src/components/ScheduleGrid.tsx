@@ -2015,9 +2015,7 @@ const SectionBlock = memo(function SectionBlock({
                         style={{
                           fontSize: "var(--dg-fs-caption)",
                           fontWeight: 600,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-subtle)",
+                          color: "var(--dg-color-text-subtle)",
                           letterSpacing: "0.04em",
                         }}
                       >
@@ -2027,14 +2025,16 @@ const SectionBlock = memo(function SectionBlock({
                         style={{
                           fontSize: "var(--dg-fs-title)",
                           fontWeight: 700,
-                          color: isToday
-                            ? "var(--dg-color-today-text)"
-                            : "var(--dg-color-text-secondary)",
+                          color: "var(--dg-color-text-secondary)",
                           lineHeight: "var(--dg-lh-tight)",
                           marginTop: 1,
                         }}
                       >
-                        {date.getDate()}
+                        {isToday ? (
+                          <span className="dg-today-mark">{date.getDate()}</span>
+                        ) : (
+                          date.getDate()
+                        )}
                       </div>
                     </div>
                   );
