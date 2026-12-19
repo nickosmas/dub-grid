@@ -936,14 +936,14 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: "transparent",
     },
     // As Calendar marks them (owner, 2026-11-21): the chosen day a dark
-    // circle, today's date in the brand color, filled once it is also chosen.
+    // circle, today's date in red (owner, 2026-12-19), filled once it is also chosen.
     dateHighlightSelected: {
       backgroundColor: mobileColors.textPrimary,
       borderColor: mobileColors.textPrimary,
     },
     dateHighlightTodaySelected: {
-      backgroundColor: mobileColors.brand,
-      borderColor: mobileColors.brand,
+      backgroundColor: mobileColors.todayFill,
+      borderColor: mobileColors.todayFill,
     },
     dateHighlightOutsideMonth: {
       opacity: 0.4,
@@ -960,7 +960,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     dateHighlightTextToday: {
       ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.brand,
+      color: mobileColors.todayText,
     },
     dateHighlightTextTodaySelected: {
       ...mobileTextWeighted("rowTitle", "semibold"),

@@ -389,6 +389,23 @@ describe("colors stay visible where they sit", () => {
   }
 });
 
+describe("today in red", () => {
+  for (const [theme, colors] of [
+    ["light", mobileColors],
+    ["dark", darkMobileColors],
+  ] as const) {
+    it(`reads ${theme} today's red date on the card, the page and a gray panel`, () => {
+      for (const ground of [colors.surface, colors.background, colors.surfaceSecondary]) {
+        expect(contrastRatio(colors.todayText, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+
+    it(`holds white to AA on ${theme} today's chosen-day circle`, () => {
+      expect(contrastRatio(colors.textInverse, colors.todayFill)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+  }
+});
+
 describe("the Hours squares", () => {
   const SHADES = ["hoursShade1", "hoursShade2", "hoursShade3", "hoursShade4"] as const;
   for (const [theme, colors, fillFloor] of [
