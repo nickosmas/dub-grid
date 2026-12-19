@@ -141,6 +141,17 @@ describe("mobile me-schedule route", () => {
       },
       entries: [],
     });
+    // Their own publishes read "by you".
+    expect(fetchMobileScheduleEntries).toHaveBeenCalledWith(
+      {},
+      {
+        orgId: "org-1",
+        employeeId: "11111111-1111-4111-8111-111111111111",
+        startDate: "2026-04-16",
+        endDate: "2026-04-22",
+        viewerUserId: "user-1",
+      },
+    );
     // 42b: only the caller's own notes, in the effective organization.
     expect(fetchMobileScheduleNotes).toHaveBeenCalledWith(
       {},
