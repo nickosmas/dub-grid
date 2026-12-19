@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
       auth.currentOrg.id,
       payload.requests.map((request) => request.adminUserId),
       scheduleViewerVisibility(auth.permissions, auth.currentOrg).showPublisher,
+      auth.user.id,
     );
     return NextResponse.json(
       mobileShiftRequestHistoryResponseSchema.parse({
