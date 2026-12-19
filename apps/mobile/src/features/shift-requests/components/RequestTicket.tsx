@@ -26,8 +26,7 @@ const AVATAR_SIZE = 24;
 /**
  * One shift as a ticket: its day as a tile, then the shift, the time and a
  * quiet meta line, with an optional control at the right (an open shift's
- * Claim). Inside a swap it sits on a gray panel and its tile takes the card's
- * own fill. `segments` replaces the title and time for a split shift. When
+ * Claim). Inside a swap it sits on a gray panel. `segments` replaces the title and time for a split shift. When
  * the tile names the month, the time line names the weekday.
  */
 export function RequestTicket({
@@ -85,13 +84,7 @@ export function RequestTicket({
       ]}
     >
       {date ? (
-        <ScheduleDateTile
-          date={date}
-          fill={panel && !onPage ? "surface" : "tinted"}
-          size="compact"
-          todayDate={todayDate}
-          todayTestID="request-ticket-today"
-        />
+        <ScheduleDateTile date={date} todayDate={todayDate} todayTestID="request-ticket-today" />
       ) : null}
       <View style={styles.body}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
