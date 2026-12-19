@@ -57,8 +57,8 @@ const SIZE = {
   { height: number; paddingHorizontal: number; labelVariant: keyof typeof mobileText }
 >;
 
-/** The track's outline on Home's night sky (owner, 2026-12-18). */
-const TRACK_RIM = 1.5;
+/** The track's outline on Home's night sky: a border, never a hairline (owner, 2026-12-18). */
+const TRACK_RIM = 2.5;
 /** Inset of the thumb inside the track, on all four sides. */
 const TRACK_PADDING = 2;
 
@@ -414,17 +414,17 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       top: TRACK_PADDING + 1,
       bottom: TRACK_PADDING + 1,
     },
-    // On the night sky the track gets its outline back, wider and brighter, so
-    // the whole control stands out (owner, 2026-12-18). The outline's width
-    // comes out of the inset, so the control and the thumb's gap keep their size.
+    // On the night sky the track gets its outline back, wide and bright, so
+    // the whole control stands out (owner, 2026-12-18). The thumb keeps the
+    // usual gap inside it, so the two edges never run together at the ends.
     trackNightRim: {
       borderWidth: TRACK_RIM,
       borderColor: mobileHomeGlass.dark.trackRim,
-      padding: TRACK_PADDING + 1 - TRACK_RIM,
+      padding: TRACK_PADDING,
     },
     thumbNightRim: {
-      top: TRACK_PADDING + 1 - TRACK_RIM,
-      bottom: TRACK_PADDING + 1 - TRACK_RIM,
+      top: TRACK_PADDING,
+      bottom: TRACK_PADDING,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
