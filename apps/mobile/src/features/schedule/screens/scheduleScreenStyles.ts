@@ -204,9 +204,13 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       justifyContent: "space-between",
       gap: 12,
     },
+    // A lone title, shorter than the date tile, sits centered beside it rather
+    // than at its top; taller copy sets the row's height and is unchanged.
     meHeroHeaderCopy: {
       flex: 1,
       minWidth: 0,
+      alignSelf: "stretch",
+      justifyContent: "center",
       gap: mobileSpace.sm,
     },
     meHeroBadge: {
