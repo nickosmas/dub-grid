@@ -333,6 +333,8 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.3, 0.56, 0.8, 1],
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
+    /** The switch's faint hairline on the night sky, so the whole control reads as one (owner, 2026-12-18). */
+    trackRim: "rgba(255, 255, 255, 0.22)",
     // Solid, so no picture shows through the chosen label, and a blue taken
     // from the sky rather than the theme's gray (owner, 2026-12-18): it
     // stands out from every deep sky Home's top and the calm page sit on.
