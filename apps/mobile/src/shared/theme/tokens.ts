@@ -316,6 +316,12 @@ const MOBILE_DARK = {
  * than as steps.
  */
 /**
+ * The switch's faint hairline on a deep sky, so the whole control reads as
+ * one, in either theme (owner, 2026-12-18).
+ */
+const HOME_TRACK_RIM = "rgba(255, 255, 255, 0.22)";
+
+/**
  * Home's glass top (owner, 2026-11-30, the "glass hero" canvas): a brand-blue
  * gradient that fades into the page, white text on it, frosted controls.
  */
@@ -325,6 +331,7 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.28, 0.48, 0.62, 1],
     frost: "rgba(255, 255, 255, 0.2)",
     frostEdge: "rgba(255, 255, 255, 0.38)",
+    trackRim: HOME_TRACK_RIM,
     thumb: "#FFFFFF",
     thumbLabel: "#1E3A8A",
   },
@@ -333,8 +340,7 @@ export const mobileHomeGlass = {
     gradientLocations: [0, 0.3, 0.56, 0.8, 1],
     frost: "rgba(255, 255, 255, 0.08)",
     frostEdge: "rgba(255, 255, 255, 0.16)",
-    /** The switch's faint hairline on the night sky, so the whole control reads as one (owner, 2026-12-18). */
-    trackRim: "rgba(255, 255, 255, 0.22)",
+    trackRim: HOME_TRACK_RIM,
     // Solid, so no picture shows through the chosen label, and a blue taken
     // from the sky rather than the theme's gray (owner, 2026-12-18): it
     // stands out from every deep sky Home's top and the calm page sit on.

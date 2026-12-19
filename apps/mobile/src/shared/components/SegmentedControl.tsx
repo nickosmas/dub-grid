@@ -126,7 +126,6 @@ export function SegmentedControl<Value extends string>({
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const edgeless = track === "tint" || track === "pale";
-  const nightRim = track === "tint" && isDark;
   const { enabled: motionEnabled, d } = useMotionPreference();
 
   // Each segment reports its own position and width.
@@ -171,6 +170,9 @@ export function SegmentedControl<Value extends string>({
   // theme's ink once it scrolls onto the light.
   const wash = useWashInk("blue");
   const onBlue = track === "tint" && wash.tone !== "light";
+  // The faint outline follows the sky, not the theme: wherever the words are
+  // white on a deep ground (owner, 2026-12-18).
+  const nightRim = onBlue;
 
   // Resolved on the JS thread, never inside the worklet below: Reanimated
   // serializes a captured non-worklet function as a remote-function *object*,
@@ -419,7 +421,7 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // inset, so the control and the thumb's gap keep their size.
     trackNightRim: {
       borderWidth: TRACK_RIM,
-      borderColor: mobileHomeGlass.dark.trackRim,
+      borderColor: mobileHomeGlass[isDark ? "dark" : "light"].trackRim,
       padding: TRACK_PADDING + 1 - TRACK_RIM,
     },
     thumbNightRim: {
