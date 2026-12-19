@@ -42,7 +42,9 @@ export async function GET(req: NextRequest) {
   }
   const payload = await loadMobileMeSchedulePayload(auth, range, {
     fetchLinkedEmployeeForUser,
-    fetchMobileScheduleEntries,
+    // The viewer's own publishes read "by you" in each shift's footer.
+    fetchMobileScheduleEntries: (serviceClient, scope) =>
+      fetchMobileScheduleEntries(serviceClient, { ...scope, viewerUserId: auth.user.id }),
     fetchMobileScheduleNotes,
   });
   const requestResults = payload.employee
