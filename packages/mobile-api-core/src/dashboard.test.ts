@@ -1401,6 +1401,15 @@ describe("findLastPublished", () => {
     });
   });
 
+  it("says you when the viewer published it", () => {
+    expect(
+      findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, true, "p-1"),
+    ).toEqual({ publishedAt: "2026-12-10T09:00:00.000Z", publisherName: "you" });
+    expect(
+      findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, false, "p-1"),
+    ).toEqual({ publishedAt: "2026-12-10T09:00:00.000Z", publisherName: null });
+  });
+
   it("hides the publisher where the organization hides it, and is null with no publish", () => {
     expect(findLastPublished([publish("2026-12-10T09:00:00.000Z", "p-1")], names, false)).toEqual({
       publishedAt: "2026-12-10T09:00:00.000Z",

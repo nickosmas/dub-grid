@@ -595,6 +595,8 @@ export function findLastPublished(
   publishHistoryRows: DashboardPublishHistoryRow[],
   nameByProfileId: Map<string, string>,
   showPublisher: boolean,
+  /** Their own publish reads "by you". */
+  viewerUserId: string | null = null,
 ): MobileDashboardResponse["lastPublished"] {
   const latest = publishHistoryRows.reduce<DashboardPublishHistoryRow | null>(
     (best, row) => (best == null || row.published_at > best.published_at ? row : best),
@@ -605,7 +607,9 @@ export function findLastPublished(
     publishedAt: latest.published_at,
     publisherName:
       showPublisher && latest.published_by
-        ? (nameByProfileId.get(latest.published_by) ?? null)
+        ? latest.published_by === viewerUserId
+          ? "you"
+          : (nameByProfileId.get(latest.published_by) ?? null)
         : null,
   };
 }
@@ -852,7 +856,12 @@ export async function loadMobileDashboardPayload(
       assignmentIdByPair,
       auth.currentOrg.timezone ?? null,
     ),
-    lastPublished: findLastPublished(publishHistoryRows, nameByProfileId, showPublisher),
+    lastPublished: findLastPublished(
+      publishHistoryRows,
+      nameByProfileId,
+      showPublisher,
+      auth.userId,
+    ),
     actionQueue: pendingApprovalRequests,
   };
 }
