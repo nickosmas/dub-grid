@@ -10,6 +10,7 @@ import {
   mobileTypography,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import { SCHEDULE_DATE_TILE_RADIUS } from "../components/ScheduleDateTile";
 
 /**
  * Fixed pixel geometry shared by the screen and its stylesheet.
@@ -23,7 +24,7 @@ export const ACTION_SEGMENT_OPTION_RADIUS = Math.min(
 
 // Home's shift card geometry (`scheduleScreenStyles`), so the detail matches it.
 const HERO_PADDING = mobileSpace.lg;
-const HERO_DATE_TILE_RADIUS = mobileRadius.md;
+const HERO_DATE_TILE_RADIUS = SCHEDULE_DATE_TILE_RADIUS;
 const HERO_CARD_RADIUS = HERO_PADDING + HERO_DATE_TILE_RADIUS;
 
 /**
@@ -268,34 +269,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
     previousShiftSegmentMeta: {
       ...mobileText.body,
       color: mobileColors.textSecondary,
-    },
-    // Home's shift card's date tile.
-    detailDateTile: {
-      alignSelf: "flex-start",
-      flexShrink: 0,
-      minWidth: 40,
-      borderRadius: HERO_DATE_TILE_RADIUS,
-      borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: mobileColors.border,
-      // A calendar leaf, as on Home: the card's own fill, the weekday in brand blue.
-      backgroundColor: mobileColors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: mobileSpace.sm,
-      paddingVertical: mobileSpace.xs,
-    },
-    detailDateWeekday: {
-      ...mobileText.micro,
-      color: isDark ? mobileColors.brandLight : mobileColors.brand,
-    },
-    detailDateYear: {
-      ...mobileText.micro,
-      color: mobileColors.textSecondary,
-    },
-    detailDateDay: {
-      ...mobileText.sectionTitle,
-      color: mobileColors.textPrimary,
     },
     detailFootnote: {
       ...mobileText.caption,

@@ -32,6 +32,7 @@ import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { BottomSheetModal, SheetHeader } from "../../../shared/components/BottomSheetModal";
 import { EmptyStateCard } from "../../../shared/components/EmptyStateCard";
 import { WeekDayLabel } from "./WeekDayLabel";
+import { ScheduleDateTile } from "./ScheduleDateTile";
 import type {
   PendingRequestAction,
   RequestActionBody,
@@ -58,7 +59,6 @@ import {
   buildAvailableOpenShiftFeed,
   formatCompactScheduleDate,
   formatScheduleTimeRange,
-  getCompactScheduleDateParts,
   getIsoDateInTimeZone,
   getScheduleEntrySegments,
   getSplitShiftSegmentsForEntry,
@@ -803,9 +803,6 @@ export function MeHeroCard({
     : scheduleNotesForRow(featuredItem.entry.indicators);
 
   const heroStatus: ShownHeroStatus | null = showsHeroStatus(status) ? status : null;
-  // The header above names the week's dates, so the tile keeps the weekday.
-  const heroDateLabel = formatCompactScheduleDate(featuredItem.date);
-  const heroDateParts = getCompactScheduleDateParts(featuredItem.date);
   const shiftName = getScheduleItemShiftName(featuredItem);
   const visibleTypeChip = getVisibleScheduleItemTypeChip(mobileColors, isDark, featuredItem);
   // An absence is one fact: the card leads with the absence's own name, with
@@ -898,40 +895,32 @@ export function MeHeroCard({
   };
   const cardContent = (
     <View style={styles.meHeroContent}>
-      {(heroStatus && !isSplitDay) || heroDateParts || shouldShowShiftName ? (
-        <View style={styles.meHeroHeader}>
-          <View style={styles.meHeroHeaderCopy}>
-            {isSplitDay ? null : statusBadge}
-            {isSplitDay ? (
-              <>
-                <Text style={[styles.meHeroTitle, sf?.primary]}>{`${splitShiftCount} shifts`}</Text>
-                {daySummary ? (
-                  <Text style={[styles.meHeroDaySummary, sf?.secondary]}>{daySummary}</Text>
-                ) : null}
-              </>
-            ) : null}
-            {!isSplitDay && shouldShowShiftName ? (
-              <View style={styles.meHeroTitleRow}>
-                <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
-              </View>
-            ) : null}
-            {isSplitDay ? null : rolePills}
-          </View>
-          {heroDateParts ? (
-            <View
-              accessibilityLabel={heroDateLabel ?? undefined}
-              style={[styles.meHeroDateTile, sf?.dateTile]}
-            >
-              <Text fit="fixed" style={[styles.meHeroDateWeekday, sf?.dateWeekday]}>
-                {heroDateParts.weekdayLabel}
-              </Text>
-              <Text fit="fixed" style={[styles.meHeroDateDay, sf?.primary]}>
-                {heroDateParts.dayLabel}
-              </Text>
+      <View style={styles.meHeroHeader}>
+        <View style={styles.meHeroHeaderCopy}>
+          {isSplitDay ? null : statusBadge}
+          {isSplitDay ? (
+            <>
+              <Text style={[styles.meHeroTitle, sf?.primary]}>{`${splitShiftCount} shifts`}</Text>
+              {daySummary ? (
+                <Text style={[styles.meHeroDaySummary, sf?.secondary]}>{daySummary}</Text>
+              ) : null}
+            </>
+          ) : null}
+          {!isSplitDay && shouldShowShiftName ? (
+            <View style={styles.meHeroTitleRow}>
+              <Text style={[styles.meHeroTitle, sf?.primary]}>{heroTitle}</Text>
             </View>
           ) : null}
+          {isSplitDay ? null : rolePills}
         </View>
-      ) : null}
+        {/* The header above names the week's dates, so the tile keeps the weekday. */}
+        <ScheduleDateTile
+          date={featuredItem.date}
+          monthShown
+          todayDate={currentDate}
+          tone={surface ? "card" : "onAccent"}
+        />
+      </View>
       {isSplitDay ? <View style={[styles.meHeroDayRule, sf?.rule]} /> : null}
       {isSplitDay ? (
         <View style={styles.meHeroShiftGroup}>
