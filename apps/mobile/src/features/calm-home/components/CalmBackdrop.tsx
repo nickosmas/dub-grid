@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
@@ -13,8 +13,10 @@ import {
   liftedFrame,
   pictureBand,
   pictureDrop,
+  skyFloor,
   useCalmMarks,
 } from "../lib/foot";
+import { calmPicture } from "../lib/picture";
 import {
   DARK_DIM,
   DARK_SHADE,
@@ -23,6 +25,7 @@ import {
   SCENE_WIDTH,
   SHADE_END,
   WORDS_END,
+  deepenMarkup,
   groundUnderWords,
 } from "../lib/scene";
 
@@ -102,7 +105,18 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   const bottom = footTop == null ? null : footTop - FOOT_CLEARANCE;
   const lifted =
     bottom != null && size != null && bottom < size.height ? liftedFrame(size, bottom) : null;
-  const band = centered ? pictureBand(art) : null;
+  // Where the open page is too short for the sky and the ground together, the
+  // sun or moon comes down to fit rather than sit behind the switch.
+  const floor =
+    centered && lifted && size && bottom != null && openTop != null && typeof art.top !== "string"
+      ? skyFloor(size, bottom, openTop, art.focus)
+      : null;
+  const fitted = useMemo(() => {
+    if (floor == null) return art;
+    const drawn = calmPicture(sky.scene, sky.season, time, sky.deal, sky.bare, sky.moon, floor);
+    return { ...art, markup: deepenMarkup(drawn.markup, drawn.top, dark), focus: drawn.focus };
+  }, [art, dark, floor, sky.bare, sky.deal, sky.moon, sky.scene, sky.season, time]);
+  const band = centered ? pictureBand(fitted) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
       ? pictureDrop(size, bottom, openTop, band)
@@ -156,7 +170,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                   },
                 ]}
               >
-                <SvgXml height="100%" width="100%" xml={art.markup} />
+                <SvgXml height="100%" width="100%" xml={fitted.markup} />
                 {holidayArt ? (
                   <SvgXml
                     height="100%"
@@ -173,7 +187,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               style={[styles.ground, { top: lifted.pictureHeight, left: lifted.left }]}
               testID="calm-ground"
               width={lifted.width}
-              xml={bottomRowOf(art.markup, SCENE_HEIGHT - 1 - drop / lifted.scale)}
+              xml={bottomRowOf(fitted.markup, SCENE_HEIGHT - 1 - drop / lifted.scale)}
             />
           </>
         ) : (
@@ -182,7 +196,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               height="100%"
               preserveAspectRatio="xMidYMax slice"
               width="100%"
-              xml={art.markup}
+              xml={fitted.markup}
             />
             {holidayArt ? (
               <SvgXml

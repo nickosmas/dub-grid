@@ -325,7 +325,11 @@ export function AdminHomeScreen() {
   useEffect(() => {
     if (contentState.kind === "ready" && !isSwitchingWeek) setHasRevealed(true);
   }, [contentState.kind, isSwitchingWeek]);
-  useScrollToTopOnChange(scrollViewRef, `${view}:${range.startDate}`);
+  // Opening or folding the week starts the page at its top, so the calm page measures it at rest.
+  useScrollToTopOnChange(
+    scrollViewRef,
+    `${view}:${range.startDate}:${calmOpen.reveal ? "open" : "calm"}`,
+  );
   const calmSky = useCalmSky({
     scene: calmLook?.scene ?? "other",
     holiday: Boolean(calmLook?.accent),

@@ -713,7 +713,10 @@ one it names.
   room's drawing, or outdoors everything from the sun, the moon or what flies
   down to the ground things stand on, with their shadows. Only plain near
   ground passes behind the foot, and the ground runs on from where the
-  picture is cut.
+  picture is cut. Where the open space is too short, nothing goes behind the
+  words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
+  down until the picture fits, and a room's drawing keeps its top under the
+  switch while its floor passes behind the pill.
 - Away is only the staff status (owner, 2026-12-16). No status line says Away
   because of an absence: a day off, vacation, sick or any other absence card
   names its absence and carries no status line; On duty and Upcoming stay.

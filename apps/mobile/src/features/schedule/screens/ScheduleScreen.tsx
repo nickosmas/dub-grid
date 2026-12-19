@@ -1137,7 +1137,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ? `${activeTeamFocusAreaTab.label} shifts show here once they're published.`
       : "Shifts show here once they're published.";
 
-  useScrollToTopOnChange(scrollViewRef, `${range.startDate}:${selectedDate}`);
+  // Opening or folding the week starts the page at its top, so the calm page measures it at rest.
+
+  useScrollToTopOnChange(
+    scrollViewRef,
+    `${range.startDate}:${selectedDate}:${calmOpen.reveal ? "open" : "calm"}`,
+  );
 
   // The weeks take their full height before the month opens, so it opens in
   // one movement rather than opening and then growing.

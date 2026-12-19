@@ -2,7 +2,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { HolidayId } from "@dubgrid/domain";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -162,21 +169,11 @@ export function CalmHomePage<Value extends string>({
       >
         {notices ? <View style={styles.notices}>{notices}</View> : null}
         {/* Where the page is open: the picture centers what goes on in it here. */}
-        <View
-          ref={open}
-          onLayout={() =>
-            open.current?.measureInWindow((_x, y) => marks.open.set(Number.isFinite(y) ? y : null))
-          }
-          style={styles.foot}
-        >
+        <View ref={open} onLayout={() => measureSettled(open, marks.open.set)} style={styles.foot}>
           {/* Held in place without the pill, so the picture ends where it does on this week. */}
           <View
             ref={foot}
-            onLayout={() =>
-              foot.current?.measureInWindow((_x, y) =>
-                marks.foot.set(Number.isFinite(y) ? y : null),
-              )
-            }
+            onLayout={() => measureSettled(foot, marks.foot.set)}
             style={pillStyles.place}
           >
             {pill ? (
@@ -267,6 +264,29 @@ export function useCalmPageHeight(): { minHeight: number; pull: number } {
     pull: spare + mobileSpace["2xl"] - mobileSpace.md,
   };
 }
+
+/**
+ * Where a view sits on screen once the page holds still. Folding the week
+ * with the Home tab mounts the calm page while the page is still scrolled,
+ * and a single reading kept that offset, drawing the picture too high
+ * (owner, 2026-12-18), so it reads again each frame until two agree.
+ */
+function measureSettled(view: RefObject<View | null>, set: (y: number | null) => void) {
+  let last: number | null | undefined;
+  let frames = 0;
+  const read = () =>
+    view.current?.measureInWindow((_x, y) => {
+      if (view.current == null) return;
+      const at = Number.isFinite(y) ? y : null;
+      set(at);
+      if (at !== last && frames++ < SETTLE_FRAMES) {
+        last = at;
+        requestAnimationFrame(read);
+      }
+    });
+  read();
+}
+const SETTLE_FRAMES = 30;
 
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */
 function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
