@@ -181,7 +181,15 @@ export function buildMeScheduleSegmentItems(
 /** When someone's next shift starts: date, and "HH:MM" (or "99:99" with no time). */
 export type NextShiftStart = { date: string; time: string };
 
-/** The first shift, absences aside, that hasn't started yet. */
+const UNTIMED_START = "99:99";
+
+const isUntimed = (item: MeScheduleSegmentItem) =>
+  getEntrySegmentSortTime(item.entry, item.segment).startsWith(UNTIMED_START);
+
+/**
+ * The first shift, absences aside, that hasn't started yet. A shift with no
+ * set hours has started once its day has: nobody knows when it begins.
+ */
 export function findNextShiftStart(
   entries: ScheduleEntryLike[],
   todayDate: string,
@@ -192,7 +200,10 @@ export function findNextShiftStart(
     if (isDeletedScheduleHistory(item.entry)) continue;
     if (getScheduleEntryAbsenceTypeId(item.entry) != null) continue;
     const time = getEntrySegmentSortTime(item.entry, item.segment).slice(0, 5);
-    if (item.date > todayDate || (item.date === todayDate && time > now)) {
+    if (
+      item.date > todayDate ||
+      (item.date === todayDate && time !== UNTIMED_START && time > now)
+    ) {
       return { date: item.date, time };
     }
   }
@@ -302,7 +313,7 @@ export function getFeaturedMeScheduleSegment(input: {
 
     const upcomingTodayItem =
       selectedDayItems.find((item) => {
-        if (getScheduleEntryAbsenceTypeId(item.entry) != null) {
+        if (getScheduleEntryAbsenceTypeId(item.entry) != null || isUntimed(item)) {
           return false;
         }
 
@@ -315,6 +326,20 @@ export function getFeaturedMeScheduleSegment(input: {
       return {
         item: upcomingTodayItem,
         status: aheadStatus(upcomingTodayItem),
+      };
+    }
+
+    // A shift with no set hours is today's work all day, never Upcoming or
+    // On duty, since nobody knows when it starts or ends (owner, 2026-12-19).
+    const untimedTodayItem =
+      selectedDayItems.find(
+        (item) => getScheduleEntryAbsenceTypeId(item.entry) == null && isUntimed(item),
+      ) ?? null;
+
+    if (untimedTodayItem) {
+      return {
+        item: untimedTodayItem,
+        status: "scheduled",
       };
     }
 
