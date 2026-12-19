@@ -29,8 +29,17 @@ export function calmPicture(
   deal: number,
   bare = false,
   moonAge?: number,
+  skyFloor?: number,
 ): CalmPicture {
-  const drawn = picture(scene, season, time, Math.max(0, Math.floor(deal)), bare, moonAge);
+  const drawn = picture(
+    scene,
+    season,
+    time,
+    Math.max(0, Math.floor(deal)),
+    bare,
+    moonAge,
+    skyFloor,
+  );
   return {
     markup: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}">${drawn.svg.replace(MOTION, "")}</svg>`,
     top: drawn.top,
