@@ -7,7 +7,7 @@ export interface DayMarkState {
 
 /**
  * A calendar day's classes. One shape for every mark, as on the phone: the
- * chosen day is a dark circle, today a red number, and today once chosen a red
+ * chosen day is a blue circle, today a red number, and today once chosen a red
  * circle (owner, 2026-12-19).
  */
 export function dayMarkClass(day: DayMarkState): string {
@@ -15,7 +15,7 @@ export function dayMarkClass(day: DayMarkState): string {
     return "bg-[var(--dg-color-today)] font-bold text-[var(--dg-color-on-today)]";
   }
   if (day.isSelected) {
-    return "bg-[var(--dg-color-text-primary)] font-semibold text-[var(--dg-color-surface)]";
+    return "bg-[var(--dg-color-brand)] font-semibold text-[var(--dg-color-on-brand-text)]";
   }
   if (day.isDisabled) return "cursor-not-allowed text-[var(--dg-color-text-faint)] opacity-35";
   const ink = day.isToday

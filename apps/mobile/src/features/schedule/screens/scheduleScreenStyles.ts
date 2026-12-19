@@ -830,7 +830,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       backgroundColor: mobileColors.textSubtle,
     },
     dateScheduledDotSelected: {
-      backgroundColor: mobileColors.textPrimary,
+      backgroundColor: mobileColors.buttonPrimaryBg,
     },
     // The dates' own slot already ends in the dot's space, so the handle
     // follows the last row with only its own breathing room.
@@ -939,11 +939,12 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       justifyContent: "center",
       backgroundColor: "transparent",
     },
-    // As Calendar marks them (owner, 2026-11-21): the chosen day a dark
-    // circle, today's date in red (owner, 2026-12-19), filled once it is also chosen.
+    // The chosen day a blue circle, as on the web (owner, 2026-12-19,
+    // replacing 2026-11-21's dark circle); today's date in red, filled once
+    // it is also chosen.
     dateHighlightSelected: {
-      backgroundColor: mobileColors.textPrimary,
-      borderColor: mobileColors.textPrimary,
+      backgroundColor: mobileColors.buttonPrimaryBg,
+      borderColor: mobileColors.buttonPrimaryBg,
     },
     dateHighlightTodaySelected: {
       backgroundColor: mobileColors.todayFill,
@@ -960,7 +961,7 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     dateHighlightTextSelected: {
       ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.surface,
+      color: mobileColors.textInverse,
     },
     dateHighlightTextToday: {
       ...mobileTextWeighted("rowTitle", "semibold"),

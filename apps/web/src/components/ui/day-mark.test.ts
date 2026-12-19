@@ -10,10 +10,10 @@ describe("dayMarkClass", () => {
     expect(classes).not.toContain("bg-[var(--dg-color-today)]");
   });
 
-  it("fills the chosen day with a dark circle, never brand blue", () => {
+  it("fills the chosen day with a blue circle", () => {
     const classes = dayMarkClass({ ...day, isSelected: true });
-    expect(classes).toContain("bg-[var(--dg-color-text-primary)]");
-    expect(classes).not.toContain("brand");
+    expect(classes).toContain("bg-[var(--dg-color-brand)]");
+    expect(classes).not.toContain("today");
   });
 
   it("fills today in red once it is chosen", () => {
