@@ -57,6 +57,8 @@ const SIZE = {
   { height: number; paddingHorizontal: number; labelVariant: keyof typeof mobileText }
 >;
 
+/** The track's outline on Home's night sky (owner, 2026-12-18). */
+const TRACK_RIM = 1.5;
 /** Inset of the thumb inside the track, on all four sides. */
 const TRACK_PADDING = 2;
 
@@ -124,6 +126,7 @@ export function SegmentedControl<Value extends string>({
   const metrics = SIZE[size];
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const edgeless = track === "tint" || track === "pale";
+  const nightRim = track === "tint" && isDark;
   const { enabled: motionEnabled, d } = useMotionPreference();
 
   // Each segment reports its own position and width.
@@ -244,6 +247,7 @@ export function SegmentedControl<Value extends string>({
         track === "tint" && styles.trackTint,
         track === "pale" && styles.trackPale,
         edgeless && styles.trackEdgeless,
+        nightRim && styles.trackNightRim,
         stretch && styles.trackStretch,
         disabled && styles.trackDisabled,
       ]}
@@ -262,6 +266,7 @@ export function SegmentedControl<Value extends string>({
           track === "plain" && styles.thumbPlain,
           track === "pale" && styles.thumbPale,
           edgeless && styles.thumbEdgeless,
+          nightRim && styles.thumbNightRim,
           thumbStyle,
         ]}
       />
@@ -408,6 +413,18 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     thumbEdgeless: {
       top: TRACK_PADDING + 1,
       bottom: TRACK_PADDING + 1,
+    },
+    // On the night sky the track gets its outline back, wider and brighter, so
+    // the whole control stands out (owner, 2026-12-18). The outline's width
+    // comes out of the inset, so the control and the thumb's gap keep their size.
+    trackNightRim: {
+      borderWidth: TRACK_RIM,
+      borderColor: mobileHomeGlass.dark.trackRim,
+      padding: TRACK_PADDING + 1 - TRACK_RIM,
+    },
+    thumbNightRim: {
+      top: TRACK_PADDING + 1 - TRACK_RIM,
+      bottom: TRACK_PADDING + 1 - TRACK_RIM,
     },
     trackTint: {
       backgroundColor: mobileHomeGlass[isDark ? "dark" : "light"].frost,
