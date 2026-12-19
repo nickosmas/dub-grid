@@ -446,9 +446,14 @@ describe("Home's switch thumb in the dark theme", () => {
         .map((c) => c.toString(16).padStart(2, "0"))
         .join("")}`;
     };
-    for (const ground of [...gradient.slice(0, 3), "#172142", "#253257", "#3D4E7E"]) {
-      const rim = over(mobileHomeGlass.dark.trackRim, ground);
-      expect(contrastRatio(rim, ground)).toBeGreaterThanOrEqual(1.5);
+    for (const theme of ["light", "dark"] as const) {
+      const glass = mobileHomeGlass[theme];
+      for (const ground of [...gradient.slice(0, 3), "#172142", "#253257", "#3D4E7E"]) {
+        const inside = over(glass.frost, ground);
+        const rim = over(glass.trackRim, inside);
+        expect(contrastRatio(rim, ground)).toBeGreaterThanOrEqual(1.5);
+        expect(contrastRatio(rim, inside)).toBeGreaterThanOrEqual(1.5);
+      }
     }
   });
 
