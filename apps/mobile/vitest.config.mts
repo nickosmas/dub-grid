@@ -11,27 +11,35 @@ export default defineConfig(async () => {
       dedupe: ["react", "react-dom"],
       alias: [
         {
-          // Keep Vitest on a single React/ReactDOM pair for the jsdom renderer.
-          // Pointing at apps/mobile/node_modules caused duplicate-runtime hook failures
-          // with the current Expo + Testing Library stack.
+          // One React/ReactDOM pair for the jsdom renderer: the app's own, which
+          // its dependencies under apps/mobile/node_modules load directly.
+          // Testing Library runs from its ESM build, inlined, so it takes this
+          // pair too rather than requiring the workspace root's.
           find: /^react$/,
-          replacement: path.resolve(__dirname, "../../node_modules/react/index.js"),
+          replacement: path.resolve(__dirname, "./node_modules/react/index.js"),
         },
         {
           find: /^react-dom$/,
-          replacement: path.resolve(__dirname, "../../node_modules/react-dom/index.js"),
+          replacement: path.resolve(__dirname, "./node_modules/react-dom/index.js"),
         },
         {
           find: /^react-dom\/client$/,
-          replacement: path.resolve(__dirname, "../../node_modules/react-dom/client.js"),
+          replacement: path.resolve(__dirname, "./node_modules/react-dom/client.js"),
         },
         {
           find: /^react\/jsx-runtime$/,
-          replacement: path.resolve(__dirname, "../../node_modules/react/jsx-runtime.js"),
+          replacement: path.resolve(__dirname, "./node_modules/react/jsx-runtime.js"),
         },
         {
           find: /^react\/jsx-dev-runtime$/,
-          replacement: path.resolve(__dirname, "../../node_modules/react/jsx-dev-runtime.js"),
+          replacement: path.resolve(__dirname, "./node_modules/react/jsx-dev-runtime.js"),
+        },
+        {
+          find: /^@testing-library\/react$/,
+          replacement: path.resolve(
+            __dirname,
+            "../../node_modules/@testing-library/react/dist/@testing-library/react.esm.js",
+          ),
         },
         {
           find: /^react-native$/,
@@ -141,6 +149,7 @@ export default defineConfig(async () => {
     test: {
       environment: "jsdom",
       setupFiles: [path.resolve(__dirname, "./src/test/setup.ts")],
+      server: { deps: { inline: [/@testing-library\/react/] } },
     },
   });
 });
