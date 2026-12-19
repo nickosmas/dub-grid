@@ -437,6 +437,21 @@ describe("Home's switch thumb in the dark theme", () => {
     }
   });
 
+  it("sits in a track whose faint outline still shows on every deep sky", () => {
+    const over = (rgba: string, hex: string) => {
+      const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
+      const base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return `#${[r!, g!, b!]
+        .map((c, i) => Math.round(c * a! + base[i]! * (1 - a!)))
+        .map((c) => c.toString(16).padStart(2, "0"))
+        .join("")}`;
+    };
+    for (const ground of [...gradient.slice(0, 3), "#172142", "#253257", "#3D4E7E"]) {
+      const rim = over(mobileHomeGlass.dark.trackRim, ground);
+      expect(contrastRatio(rim, ground)).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
   it("stands out from the calm page's deep skies, the lightest included", () => {
     for (const ground of ["#172142", "#253257", "#3D4E7E"]) {
       expect(contrastRatio(thumb, ground)).toBeGreaterThanOrEqual(1.4);
