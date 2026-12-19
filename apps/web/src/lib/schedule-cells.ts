@@ -183,6 +183,19 @@ export function scheduleCellSnapshotToInput(
   };
 }
 
+/**
+ * A copied cell, ready to paste somewhere else: its shifts are new shifts
+ * there, so none keeps the lasting key of the shift it was copied from. The
+ * database refuses a key that isn't already on the day it saves to.
+ */
+export function asCopiedScheduleCellInput(input: ScheduleCellInput): ScheduleCellInput {
+  if (!input.segments.some((segment) => segment.shiftKey != null)) return input;
+  return {
+    ...input,
+    segments: input.segments.map(({ shiftKey: _shiftKey, ...segment }) => segment),
+  };
+}
+
 export function resolveScheduleCellSnapshotFromInput(
   input: ScheduleCellInput,
   options: {
