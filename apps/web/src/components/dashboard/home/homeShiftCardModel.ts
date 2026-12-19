@@ -8,6 +8,7 @@ import type { ShiftRequestResultLines } from "@dubgrid/domain";
 import { awayReturn, formatHomeShiftTime, isAwayOn, type HomeWeekPerson } from "./homeWeekRows";
 
 export type HomeCardTone = "green" | "blue" | "amber" | "red" | "quiet";
+export type HomeCardBadge = { label: string; tone: HomeCardTone };
 
 /** One pill of a person's schedule as the Home resolves it, the viewer's or a teammate's. */
 export interface HomeCardItem<Change = unknown, Note = unknown> {
@@ -97,7 +98,8 @@ export interface HomeShiftCard<Change = unknown, Note = unknown> {
   dateKey: string;
   /** The tile's weekday over its day, as on the phone's shift detail. */
   dateTile: { weekday: string; day: string };
-  badge: { label: string; tone: HomeCardTone };
+  /** None for a shift with no set hours on its own day (owner, 2026-12-19). */
+  badge: HomeCardBadge | null;
   kind: HomeCardKind;
   shifts: HomeCardShift<Change, Note>[];
   /** A two-shift day's span and total hours: "7:00 AM - Sun 12:00 AM · 17h". */
@@ -399,7 +401,7 @@ function shiftBadge(
   states: Array<"on" | "ahead" | "done" | null>,
   dateKey: string,
   todayKey: string,
-): { label: string; tone: HomeCardTone } {
+): HomeCardBadge | null {
   if (states.includes("on")) return { label: "On duty", tone: "green" };
   if (states.includes("ahead")) {
     const days = dayDelta(todayKey, dateKey);
@@ -408,12 +410,13 @@ function shiftBadge(
     return { label: "Upcoming", tone: "blue" };
   }
   if (states.length === 0) return { label: "Nothing scheduled", tone: "quiet" };
-  // A shift with no times (a General shift) is judged by its date alone. On
-  // its day it has no status line, since nobody knows when it starts or ends;
-  // the card still names the day (owner, 2026-12-19).
+  // A shift with no times (a General shift) is judged by its date alone: on
+  // its day it has no status line, since nobody knows when it starts or ends,
+  // and before it, it is Upcoming (owner, 2026-12-19). A timed shift on the
+  // same day keeps its own status above.
   if (states.every((state) => state === null)) {
     const days = dayDelta(todayKey, dateKey);
-    if (days === 0) return { label: "", tone: "quiet" };
+    if (days === 0) return null;
     if (days === 1) return { label: "Tomorrow", tone: "blue" };
     if (days > 1) return { label: "Upcoming", tone: "blue" };
   }

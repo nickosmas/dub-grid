@@ -81,19 +81,19 @@ describe("buildHomeShiftCard: shifts", () => {
   });
 
   it("reads later today, tomorrow, upcoming and done", () => {
-    expect(card([item({})], TODAY, at(5, 0)).badge.label).toBe("Later today");
+    expect(card([item({})], TODAY, at(5, 0)).badge?.label).toBe("Later today");
     expect(card([item({})], TODAY, at(5, 0)).shifts[0].countdown).toBe("Starting in 2h");
     expect(card([item({})], TODAY, at(4, 50)).shifts[0].countdown).toBe("Starting in 2h 10m");
     const tomorrow = card([item({ dateKey: "2026-12-02" })], "2026-12-02");
     expect(tomorrow.badge).toEqual({ label: "Tomorrow", tone: "blue" });
     expect(tomorrow.shifts[0].countdown).toBe("Starting in 16h 20m");
     const later = card([item({ dateKey: "2026-12-06" })], "2026-12-06");
-    expect(later.badge.label).toBe("Upcoming");
+    expect(later.badge?.label).toBe("Upcoming");
     expect(later.shifts[0].countdown).toBe("Starting in 4d 16h");
     const done = card([item({})], TODAY, at(16, 0));
     expect(done.badge).toEqual({ label: "Done", tone: "quiet" });
     expect(done.shifts[0].countdown).toBeNull();
-    expect(card([item({ dateKey: "2026-11-30" })], "2026-11-30").badge.label).toBe("Done");
+    expect(card([item({ dateKey: "2026-11-30" })], "2026-11-30").badge?.label).toBe("Done");
   });
 
   it("reads a shift with no times by its date", () => {
@@ -111,10 +111,26 @@ describe("buildHomeShiftCard: shifts", () => {
         dateKey,
       ).badge;
     // No status line on its day (owner, 2026-12-19).
-    expect(general(TODAY)).toEqual({ label: "", tone: "quiet" });
+    expect(general(TODAY)).toBeNull();
     expect(general("2026-12-02")).toEqual({ label: "Tomorrow", tone: "blue" });
     expect(general("2026-12-05")).toEqual({ label: "Upcoming", tone: "blue" });
     expect(general("2026-11-30")).toEqual({ label: "Done", tone: "quiet" });
+  });
+
+  it("gives a shift with no set hours no status on its day, morning or night", () => {
+    const office = item({ title: "Office", isGeneral: true, startTime: null, endTime: null });
+    for (const now of [at(0, 5), at(10, 56), at(21)]) {
+      expect(card([office], TODAY, now).badge).toBeNull();
+    }
+    const ahead = { ...office, dateKey: "2026-12-04" };
+    expect(card([ahead], "2026-12-04", at(9)).badge?.label).toBe("Upcoming");
+  });
+
+  it("keeps a timed shift's status on a day it shares with a shift with no set hours", () => {
+    const office = item({ title: "Office", isGeneral: true, startTime: null, endTime: null });
+    const timed = item({ startTime: "13:00", endTime: "17:00", sortTime: "13:00:00" });
+    expect(card([office, timed], TODAY, at(10)).badge?.label).toBe("Later today");
+    expect(card([office, timed], TODAY, at(14)).badge?.label).toBe("On duty");
   });
 
   it("names a General shift by its job, without repeating it as a fact", () => {
@@ -145,7 +161,7 @@ describe("buildHomeShiftCard: shifts", () => {
     expect(result.shifts).toHaveLength(2);
     expect(result.shifts[1].facts).toContainEqual({ label: "Wing", value: "Memory Care" });
     expect(result.shifts[1].countdown).toBe("Starting in 5h");
-    expect(result.badge.label).toBe("On duty");
+    expect(result.badge?.label).toBe("On duty");
     expect(result.daySpan).toBe("7:00 AM - 11:00 PM · 16h");
   });
 
@@ -172,7 +188,7 @@ describe("buildHomeShiftCard: shifts", () => {
     });
     const result = card([night], "2026-11-30", at(2, 0));
     expect(result.shifts[0].time).toBe("Mon 11:00 PM - Tue 7:00 AM");
-    expect(result.badge.label).toBe("On duty");
+    expect(result.badge?.label).toBe("On duty");
     expect(result.shifts[0].countdown).toBe("5h left");
     expect(defaultHomeCardDate([night], ME, TODAY, at(2, 0))).toBe("2026-11-30");
   });
@@ -191,7 +207,7 @@ describe("buildHomeShiftCard: shifts", () => {
     // A removed shift is told in What changed, not shown.
     expect(
       card([item({ isDeletedHistory: true, changeKind: "deleted", removalHidden: true })]).badge
-        .label,
+        ?.label,
     ).toBe("Nothing scheduled");
     expect(card([item({ isDeletedHistory: true, changeKind: "deleted" })]).shifts).toEqual([]);
   });
@@ -618,6 +634,6 @@ describe("buildHomeShiftCard: an approved request on a two-shift day", () => {
       },
     );
     expect(result.shifts[0]?.result).toEqual(given);
-    expect(result.badge.label).not.toBe("Given away");
+    expect(result.badge?.label).not.toBe("Given away");
   });
 });
