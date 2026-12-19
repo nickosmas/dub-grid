@@ -71,6 +71,8 @@ export function useCalmSky({
       season,
       time,
       deal,
+      moon,
+      bare: drawn !== whole,
       art,
       dark,
       ink: pictureInk(art.top, dark),

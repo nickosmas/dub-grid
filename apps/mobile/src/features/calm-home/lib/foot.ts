@@ -139,11 +139,33 @@ export function pictureBand(art: {
 }
 
 /**
+ * Outdoors, the highest the sun or moon may sit so that everything from it
+ * down to the ground fits the open page, or null when it already does. Rounded
+ * so small changes in the measure don't redraw the picture.
+ */
+export function skyFloor(
+  size: { width: number; height: number },
+  bottom: number,
+  openTop: number,
+  focus: number | null,
+): number | null {
+  const { scale } = liftedFrame(size, bottom);
+  const room = (bottom - openTop) / scale - SKY_MARGIN;
+  const floor = Math.ceil((OUTDOOR_FLOOR - room) / 4) * 4;
+  return focus != null && focus < floor && floor < OUTDOOR_FLOOR ? floor : null;
+}
+
+/** Clear sky kept between the words and the sun or moon, in the picture's units. */
+const SKY_MARGIN = 12;
+
+/**
  * How far down a picture moves so what goes on in it sits in the middle of
  * the open page, between the words and the foot, rather than behind the words
  * (owner, 2026-12-16). Never up, and never so far that the drawing reaches
- * past the foot; where the open page is too short for it, it rests on the foot
- * instead.
+ * past the foot. Where the open page is too short for it, its top still clears
+ * the words and the switch, and its floor passes behind the foot (owner,
+ * 2026-12-18, replacing resting on the foot, which put a window behind the
+ * switch).
  */
 export function pictureDrop(
   size: { width: number; height: number },
@@ -154,6 +176,7 @@ export function pictureDrop(
   const { pictureHeight, scale, sceneTop } = liftedFrame(size, bottom);
   const bandTop = sceneTop + band[0] * scale;
   const bandBottom = sceneTop + band[1] * scale;
+  if (bandBottom - bandTop > pictureHeight - openTop) return Math.max(0, openTop - bandTop);
   const centered = (openTop + pictureHeight) / 2 - (bandTop + bandBottom) / 2;
   return Math.max(0, Math.min(centered, pictureHeight - bandBottom));
 }

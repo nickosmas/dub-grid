@@ -8,6 +8,7 @@ import {
   pictureBand,
   pictureDrop,
   roomBand,
+  skyFloor,
 } from "./foot";
 import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
 
@@ -60,12 +61,43 @@ describe("pictureDrop", () => {
     expect(sceneTop + window[1] * scale).toBeLessThanOrEqual(foot);
   });
 
-  it("rests on the foot where the open page is too short, and never moves up", () => {
+  it("keeps its top under the switch where the open page is too short, and never moves up", () => {
     const foot = 600;
-    const drop = pictureDrop({ width: 375, height: 667 }, foot, 520, window);
+    const openTop = 400;
+    const drop = pictureDrop({ width: 375, height: 667 }, foot, openTop, window);
     const scale = Math.max(375 / SCENE_WIDTH, foot / SCENE_HEIGHT);
-    expect(foot - SCENE_HEIGHT * scale + drop + window[1] * scale).toBeCloseTo(foot);
+    expect(foot - SCENE_HEIGHT * scale + drop + window[0] * scale).toBeCloseTo(openTop);
     expect(pictureDrop(size, 730, 0, [600, 700])).toBe(0);
+  });
+});
+
+describe("skyFloor", () => {
+  const size = { width: 402, height: 874 };
+  // Home with a two-line sentence and the switch: open from 353 to the pill.
+  const bottom = 712;
+  const openTop = 353;
+
+  it("brings the night's moon down under the switch where the page is short", () => {
+    const nights = Array.from({ length: 6 }, (_, deal) =>
+      picture("off", "winter", "night", deal),
+    ).filter((drawn) => drawn.focus != null);
+    expect(nights.length).toBeGreaterThan(0);
+    for (const [deal, drawn] of nights.entries()) {
+      const floor = skyFloor(size, bottom, openTop, drawn.focus!);
+      if (floor == null) continue;
+      const lowered = picture("off", "winter", "night", deal, false, undefined, floor);
+      if (lowered.focus == null) continue;
+      expect(lowered.focus).toBeGreaterThanOrEqual(floor);
+      const band = pictureBand({ top: lowered.top, name: lowered.name, focus: lowered.focus });
+      const { scale, sceneTop } = liftedFrame(size, bottom);
+      const drop = pictureDrop(size, bottom, openTop, band!);
+      expect(sceneTop + drop + band![0] * scale).toBeGreaterThanOrEqual(openTop);
+    }
+  });
+
+  it("leaves the sky alone where everything already fits", () => {
+    expect(skyFloor(size, bottom, 200, 300)).toBeNull();
+    expect(skyFloor(size, bottom, openTop, null)).toBeNull();
   });
 });
 

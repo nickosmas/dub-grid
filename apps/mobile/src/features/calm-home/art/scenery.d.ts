@@ -31,6 +31,8 @@ export function picture(
   deal: number,
   bare?: boolean,
   moonAge?: number,
+  /** Outdoors, the highest the sun or moon's top may sit, for a page with little open space. */
+  skyFloor?: number,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */
