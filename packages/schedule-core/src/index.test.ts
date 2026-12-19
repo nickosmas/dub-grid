@@ -225,6 +225,59 @@ describe("getFeaturedMeScheduleSegment", () => {
     });
   });
 
+  describe("a shift with no set hours", () => {
+    const office = (date: string): ScheduleEntryLike => ({
+      employeeId: "emp-1",
+      employeeName: "Jordan Lee",
+      date,
+      shiftName: "Office",
+      startTime: null,
+      endTime: null,
+      absenceTypeId: null,
+    });
+    const tomorrow = {
+      ...endedTodayEntry,
+      date: "2026-05-15",
+      startTime: "07:00",
+      endTime: "15:00",
+    };
+    const feature = (
+      currentTime: string,
+      selectedDate = todayDate,
+      entries = [office(todayDate), tomorrow],
+    ) =>
+      getFeaturedMeScheduleSegment({
+        currentTime,
+        entries,
+        rangeStartDate: "2026-05-10",
+        selectedDate,
+        todayDate,
+      });
+
+    it("leads Home on its day with no status, morning and night", () => {
+      for (const time of ["00:05", "10:56", "21:00"]) {
+        const result = feature(time);
+        expect(result.status).toBe("scheduled");
+        expect(result.item?.segment.shiftName).toBe("Office");
+      }
+    });
+
+    it("is Upcoming before its day when it is the next shift", () => {
+      expect(feature("18:00", "2026-05-15", [office("2026-05-15")]).status).toBe("upcoming");
+    });
+
+    it("stops being the next shift once its day starts", () => {
+      expect(findNextShiftStart([office(todayDate), tomorrow], todayDate, "10:56")).toEqual({
+        date: "2026-05-15",
+        time: "07:00",
+      });
+      expect(findNextShiftStart([office("2026-05-15")], todayDate, "18:00")).toEqual({
+        date: "2026-05-15",
+        time: "99:99",
+      });
+    });
+  });
+
   it("reports empty when there are truly no entries for the week", () => {
     const result = getFeaturedMeScheduleSegment({
       currentTime: "20:06",
