@@ -110,7 +110,8 @@ describe("buildHomeShiftCard: shifts", () => {
         ],
         dateKey,
       ).badge;
-    expect(general(TODAY)).toEqual({ label: "Today", tone: "blue" });
+    // No status line on its day (owner, 2026-12-19).
+    expect(general(TODAY)).toEqual({ label: "", tone: "quiet" });
     expect(general("2026-12-02")).toEqual({ label: "Tomorrow", tone: "blue" });
     expect(general("2026-12-05")).toEqual({ label: "Upcoming", tone: "blue" });
     expect(general("2026-11-30")).toEqual({ label: "Done", tone: "quiet" });
@@ -410,6 +411,15 @@ describe("defaultHomeCardDate", () => {
     const nextShift = item({ dateKey: "2026-12-03" });
     expect(defaultHomeCardDate([vacation, nextShift], ME, TODAY, at(9))).toBe(TODAY);
     expect(defaultHomeCardDate([nextShift], ME, TODAY, at(9))).toBe("2026-12-03");
+  });
+
+  it("holds today all day for a shift with no set hours", () => {
+    const office = item({ title: "Office", isGeneral: true, startTime: null, endTime: null });
+    const nextShift = item({ dateKey: "2026-12-03" });
+    expect(defaultHomeCardDate([office, nextShift], ME, TODAY, at(8))).toBe(TODAY);
+    expect(defaultHomeCardDate([office, nextShift], ME, TODAY, at(23, 30))).toBe(TODAY);
+    const yesterday = item({ ...office, dateKey: "2026-11-30" });
+    expect(defaultHomeCardDate([yesterday, nextShift], ME, TODAY, at(8))).toBe("2026-12-03");
   });
 });
 

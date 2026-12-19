@@ -408,10 +408,12 @@ function shiftBadge(
     return { label: "Upcoming", tone: "blue" };
   }
   if (states.length === 0) return { label: "Nothing scheduled", tone: "quiet" };
-  // A shift with no times (a General shift) is judged by its date alone.
+  // A shift with no times (a General shift) is judged by its date alone. On
+  // its day it has no status line, since nobody knows when it starts or ends;
+  // the card still names the day (owner, 2026-12-19).
   if (states.every((state) => state === null)) {
     const days = dayDelta(todayKey, dateKey);
-    if (days === 0) return { label: "Today", tone: "blue" };
+    if (days === 0) return { label: "", tone: "quiet" };
     if (days === 1) return { label: "Tomorrow", tone: "blue" };
     if (days > 1) return { label: "Upcoming", tone: "blue" };
   }
@@ -610,8 +612,9 @@ function buildBaseCard<Change, Note>(
 }
 
 /**
- * The day the card opens on: today while a shift is on or still ahead or when
- * today has an absence, else the next day with a shift, else today.
+ * The day the card opens on: today while a shift is on or still ahead, or has
+ * no set hours, or when today has an absence, else the next day with a shift,
+ * else today.
  */
 export function defaultHomeCardDate(
   items: readonly HomeCardItem[],
@@ -624,9 +627,10 @@ export function defaultHomeCardDate(
     .filter((item) => item.dateKey <= todayKey)
     .find((item) => {
       const times = span(item, todayKey);
+      // A shift with no set hours has no end to pass, so it holds today all day.
       return times
         ? nowMinutes < times.end && (item.dateKey === todayKey || nowMinutes >= times.start)
-        : false;
+        : item.dateKey === todayKey;
     });
   if (open) return open.dateKey;
   // A day off or an absence today is today's news, not a reason to skip ahead.
