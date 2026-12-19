@@ -403,13 +403,6 @@ describe("today in red", () => {
     it(`holds white to AA on ${theme} today's chosen-day circle`, () => {
       expect(contrastRatio(colors.textInverse, colors.todayFill)).toBeGreaterThanOrEqual(AA_TEXT);
     });
-
-    it(`holds white to AA on ${theme} chosen-day gray circle, which shows on the card`, () => {
-      expect(contrastRatio(colors.textInverse, colors.selectedDayFill)).toBeGreaterThanOrEqual(
-        AA_TEXT,
-      );
-      expect(contrastRatio(colors.selectedDayFill, colors.surface)).toBeGreaterThanOrEqual(2);
-    });
   }
 });
 

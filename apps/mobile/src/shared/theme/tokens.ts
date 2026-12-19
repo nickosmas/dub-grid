@@ -243,8 +243,6 @@ const MOBILE_LIGHT = {
    */
   todayText: "#D11F1F",
   todayFill: "#D11F1F",
-  /** The chosen day on the Schedule calendar when it isn't today: gray, not black. */
-  selectedDayFill: "#6E6E76",
   textSubtle: "#5E6B80",
   placeholderText: "#6B7789",
 } as const;
@@ -316,7 +314,6 @@ const MOBILE_DARK = {
   hoursOffEdge: "#6B8FEF",
   todayText: "#FF5C5C",
   todayFill: "#D11F1F",
-  selectedDayFill: "#5C5C63",
   placeholderText: "#8E8E96",
 } as const;
 
