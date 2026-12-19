@@ -159,6 +159,7 @@ describe("team cards on the Home", () => {
         weekStarts={["2026-05-10", "2026-05-17"]}
         nameOf={(empId) => (empId === "emp-1" ? "Alex Rivera" : `Person ${empId}`)}
         detailsOf={() => new Map()}
+        todayKey="2026-05-01"
         rows={hoursByWeek(
           [
             hoursEntry("emp-1", alexDays),
@@ -171,7 +172,7 @@ describe("team cards on the Home", () => {
       />,
     );
     expect(screen.getAllByText("Alex Rivera")).toHaveLength(2);
-    expect(screen.getByText("· 48h over 6 days, May 10 - 16")).toBeInTheDocument();
+    expect(screen.getByText("· 48 hours over 6 days")).toBeInTheDocument();
     expect(screen.getByText("48h")).toBeInTheDocument();
     expect(screen.getByText(/1 person went past 40 hours or 5 days in a week/)).toBeInTheDocument();
     expect(
