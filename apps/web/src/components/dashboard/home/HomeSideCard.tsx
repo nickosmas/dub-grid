@@ -8,7 +8,16 @@ import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
 import type { IndicatorType } from "@/types";
 import { scheduleNoteMarksLabel } from "../dashboardScheduleNotes";
-import { pickableHomeDate, toHomeDayTile, type HomeTeamFigure } from "./homeCardModel";
+import {
+  homeDayTileHint,
+  homePeriodStepLabel,
+  pickableHomeDate,
+  toHomeDayTile,
+  type HomeTeamFigure,
+} from "./homeCardModel";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { TEAM_COVERAGE_ID, TEAM_SHORT_ID } from "../team/teamIds";
 import { RequestResultIcon } from "@/components/request-result/RequestResultIcon";
 import { useFitLines } from "./useFitLines";
@@ -191,33 +200,24 @@ function RowLine({
         }}
       >
         <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0 }}>
-          <span
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {line.struck ? <span className="sr-only">Removed: </span> : null}
-            {line.title}
-          </span>
+          <TruncationHint content={line.title}>
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {line.struck ? <span className="sr-only">Removed: </span> : null}
+              {line.title}
+            </span>
+          </TruncationHint>
         </span>
-        <span
-          className="dg-tabular-nums"
-          style={{
-            color: INK_MUTED,
-            fontSize: 12,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {line.time}
-        </span>
-        {line.detail ? (
+        <TruncationHint content={line.time}>
           <span
+            className="dg-tabular-nums"
             style={{
               color: INK_MUTED,
               fontSize: 12,
@@ -226,8 +226,23 @@ function RowLine({
               whiteSpace: "nowrap",
             }}
           >
-            {line.detail}
+            {line.time}
           </span>
+        </TruncationHint>
+        {line.detail ? (
+          <TruncationHint content={line.detail}>
+            <span
+              style={{
+                color: INK_MUTED,
+                fontSize: 12,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {line.detail}
+            </span>
+          </TruncationHint>
         ) : null}
         {line.noteMarks?.length ? (
           <span style={{ color: INK_MUTED, fontSize: 12, lineHeight: "16px", marginTop: 2 }}>
@@ -254,9 +269,11 @@ function RowLine({
           }}
         >
           <RequestResultIcon kind={line.result.kind} size={14} />
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {line.result.title}
-          </span>
+          <TruncationHint content={line.result.title}>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {line.result.title}
+            </span>
+          </TruncationHint>
         </span>
       ) : null}
     </div>
@@ -646,22 +663,26 @@ function HomeBand(props: HomeSideCardProps) {
           </h1>
         </div>
         <div style={{ display: "flex", flexShrink: 0, gap: 6 }}>
-          <button
-            type="button"
-            aria-label="Go to previous period"
-            onClick={props.onPrev}
-            style={{ ...controlStyle, width: 34 }}
-          >
-            <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-          </button>
-          <button
-            type="button"
-            aria-label="Go to next period"
-            onClick={props.onNext}
-            style={{ ...controlStyle, width: 34 }}
-          >
-            <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-          </button>
+          <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
+            <button
+              type="button"
+              aria-label="Go to previous period"
+              onClick={props.onPrev}
+              style={{ ...controlStyle, width: 34 }}
+            >
+              <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+            </button>
+          </Hint>
+          <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
+            <button
+              type="button"
+              aria-label="Go to next period"
+              onClick={props.onNext}
+              style={{ ...controlStyle, width: 34 }}
+            >
+              <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+            </button>
+          </Hint>
         </div>
       </div>
       <ViewSwitch viewMode={props.viewMode} onChange={props.onViewModeChange} />
@@ -744,89 +765,93 @@ function HomeBand(props: HomeSideCardProps) {
                 data-today={tile.isToday ? "true" : undefined}
                 style={{ flexShrink: 0 }}
               >
-                <button
-                  type="button"
-                  aria-label={rowLabel(row)}
-                  aria-pressed={pickDate ? picked : undefined}
-                  className="dg-home-week-row"
-                  disabled={!pickDate}
-                  onClick={() => pickDate && props.onPickDate?.(pickDate)}
-                  style={{
-                    alignItems: "flex-start",
-                    background: picked ? "rgba(255, 255, 255, 0.26)" : "rgba(255, 255, 255, 0.06)",
-                    border: picked
-                      ? "1.5px solid rgba(255, 255, 255, 0.5)"
-                      : "1.5px solid transparent",
-                    borderRadius: 10,
-                    color: "inherit",
-                    cursor: pickDate ? "pointer" : "default",
-                    display: "flex",
-                    flexDirection: "column",
-                    font: "inherit",
-                    gap: 2,
-                    height: 64,
-                    opacity: tile.isPast && !picked ? 0.6 : 1,
-                    padding: "7px 8px",
-                    textAlign: "left",
-                    width: tile.wide ? 132 : 76,
-                  }}
-                >
-                  <span
-                    className="dg-tabular-nums"
+                <Hint content={homeDayTileHint(row).map(hint)} side="bottom">
+                  <button
+                    type="button"
+                    aria-label={rowLabel(row)}
+                    aria-pressed={pickDate ? picked : undefined}
+                    className="dg-home-week-row"
+                    disabled={!pickDate}
+                    onClick={() => pickDate && props.onPickDate?.(pickDate)}
                     style={{
-                      color: tile.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
-                      fontSize: 12,
-                      fontWeight: tile.isToday ? 700 : 600,
-                      whiteSpace: "nowrap",
+                      alignItems: "flex-start",
+                      background: picked
+                        ? "rgba(255, 255, 255, 0.26)"
+                        : "rgba(255, 255, 255, 0.06)",
+                      border: picked
+                        ? "1.5px solid rgba(255, 255, 255, 0.5)"
+                        : "1.5px solid transparent",
+                      borderRadius: 10,
+                      color: "inherit",
+                      cursor: pickDate ? "pointer" : "default",
+                      display: "flex",
+                      flexDirection: "column",
+                      font: "inherit",
+                      gap: 2,
+                      height: 64,
+                      opacity: tile.isPast && !picked ? 0.6 : 1,
+                      padding: "7px 8px",
+                      textAlign: "left",
+                      width: tile.wide ? 132 : 76,
                     }}
                   >
-                    {tile.isToday && row.dateKeys.length === 1 ? (
-                      <>
-                        <span style={{ color: INK_MUTED, fontWeight: 600 }}>{row.weekday} </span>
-                        <span className="dg-today-mark">{row.day}</span>
-                      </>
-                    ) : (
-                      tile.head
-                    )}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      maxWidth: "100%",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {tile.title}
-                  </span>
-                  {tile.dots.length > 0 || tile.hasNote ? (
-                    <span aria-hidden style={{ display: "flex", gap: 3 }}>
-                      {tile.dots.map((tone) => (
-                        <span
-                          key={tone}
-                          style={{
-                            background: TAG_DOT[tone],
-                            borderRadius: 3,
-                            height: 6,
-                            width: 6,
-                          }}
-                        />
-                      ))}
-                      {tile.hasNote ? (
-                        <NoteDots
-                          marks={uniqueMarks(row.noteMarks ?? [])}
-                          indicatorTypes={props.indicatorTypes}
-                          rimColor="var(--dg-color-on-brand-text)"
-                          isDark={props.isDark}
-                          dotSize={6}
-                          style={{ height: 6 }}
-                        />
-                      ) : null}
+                    <span
+                      className="dg-tabular-nums"
+                      style={{
+                        color: tile.isToday ? "var(--dg-color-on-brand-text)" : INK_MUTED,
+                        fontSize: 12,
+                        fontWeight: tile.isToday ? 700 : 600,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {tile.isToday && row.dateKeys.length === 1 ? (
+                        <>
+                          <span style={{ color: INK_MUTED, fontWeight: 600 }}>{row.weekday} </span>
+                          <span className="dg-today-mark">{row.day}</span>
+                        </>
+                      ) : (
+                        tile.head
+                      )}
                     </span>
-                  ) : null}
-                </button>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        maxWidth: "100%",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {tile.title}
+                    </span>
+                    {tile.dots.length > 0 || tile.hasNote ? (
+                      <span aria-hidden style={{ display: "flex", gap: 3 }}>
+                        {tile.dots.map((tone) => (
+                          <span
+                            key={tone}
+                            style={{
+                              background: TAG_DOT[tone],
+                              borderRadius: 3,
+                              height: 6,
+                              width: 6,
+                            }}
+                          />
+                        ))}
+                        {tile.hasNote ? (
+                          <NoteDots
+                            marks={uniqueMarks(row.noteMarks ?? [])}
+                            indicatorTypes={props.indicatorTypes}
+                            rimColor="var(--dg-color-on-brand-text)"
+                            isDark={props.isDark}
+                            dotSize={6}
+                            style={{ height: 6 }}
+                          />
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </button>
+                </Hint>
               </li>
             );
           })}
@@ -926,20 +951,22 @@ function HomeFloatingCard(props: HomeSideCardProps) {
         </div>
       ) : null}
       <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 16 }}>
-        <div
-          className="dg-tabular-nums"
-          style={{
-            flex: 1,
-            fontSize: 14,
-            fontWeight: 600,
-            minWidth: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {props.periodLabel}
-        </div>
+        <TruncationHint content={props.periodLabel}>
+          <div
+            className="dg-tabular-nums"
+            style={{
+              flex: 1,
+              fontSize: 14,
+              fontWeight: 600,
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {props.periodLabel}
+          </div>
+        </TruncationHint>
         {props.isCurrentPeriod ? null : (
           <button
             type="button"
@@ -949,22 +976,26 @@ function HomeFloatingCard(props: HomeSideCardProps) {
             Today
           </button>
         )}
-        <button
-          type="button"
-          aria-label="Go to previous period"
-          onClick={props.onPrev}
-          style={{ ...controlStyle, width: 32 }}
-        >
-          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
-        </button>
-        <button
-          type="button"
-          aria-label="Go to next period"
-          onClick={props.onNext}
-          style={{ ...controlStyle, width: 32 }}
-        >
-          <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
-        </button>
+        <Hint content={hint(homePeriodStepLabel(props.viewMode, "previous"))}>
+          <button
+            type="button"
+            aria-label="Go to previous period"
+            onClick={props.onPrev}
+            style={{ ...controlStyle, width: 32 }}
+          >
+            <ChevronLeft size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+        </Hint>
+        <Hint content={hint(homePeriodStepLabel(props.viewMode, "next"))}>
+          <button
+            type="button"
+            aria-label="Go to next period"
+            onClick={props.onNext}
+            style={{ ...controlStyle, width: 32 }}
+          >
+            <ChevronRight size={14} strokeWidth={2.5} aria-hidden />
+          </button>
+        </Hint>
       </div>
       {props.team ? (
         <div

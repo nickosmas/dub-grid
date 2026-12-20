@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import type { HomeWorkingPerson } from "./homeWhoIsWorkingModel";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
+import { workingFacesLabel, type HomeWorkingPerson } from "./homeWhoIsWorkingModel";
 
 const FACES = 3;
 const FACE_SIZE = 26;
@@ -43,37 +45,42 @@ export function HomeWhoIsWorkingRow({
         width: 440,
       }}
     >
-      <span
-        style={{
-          flex: 1,
-          fontSize: 14,
-          fontWeight: 600,
-          minWidth: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {title}
-      </span>
-      <span aria-hidden="true" style={{ display: "inline-flex", flexShrink: 0 }}>
-        {people.slice(0, FACES).map((person, index) => (
-          <span
-            key={person.key}
-            style={{
-              borderRadius: "50%",
-              boxShadow: "0 0 0 2px var(--dg-color-surface)",
-              marginLeft: index === 0 ? 0 : -8,
-            }}
-          >
-            <PersonAvatar
-              name={person.name}
-              person={{ id: person.key, userId: person.userId, avatarColor: person.avatarColor }}
-              size={FACE_SIZE}
-            />
-          </span>
-        ))}
-      </span>
+      <TruncationHint content={title}>
+        <span
+          style={{
+            flex: 1,
+            fontSize: 14,
+            fontWeight: 600,
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {title}
+        </span>
+      </TruncationHint>
+      {/* Initials alone don't say who; the hint names the faces drawn. */}
+      <MaybeHint content={workingFacesLabel(people, FACES)}>
+        <span aria-hidden="true" style={{ display: "inline-flex", flexShrink: 0 }}>
+          {people.slice(0, FACES).map((person, index) => (
+            <span
+              key={person.key}
+              style={{
+                borderRadius: "50%",
+                boxShadow: "0 0 0 2px var(--dg-color-surface)",
+                marginLeft: index === 0 ? 0 : -8,
+              }}
+            >
+              <PersonAvatar
+                name={person.name}
+                person={{ id: person.key, userId: person.userId, avatarColor: person.avatarColor }}
+                size={FACE_SIZE}
+              />
+            </span>
+          ))}
+        </span>
+      </MaybeHint>
       <span
         className="dg-tabular-nums"
         style={{ color: "var(--dg-color-text-muted)", flexShrink: 0, fontSize: 13 }}

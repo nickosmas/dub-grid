@@ -8,6 +8,10 @@ import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { NumericBadge } from "@/components/ui/numeric-badge";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
+import { formatAlertFullTime } from "@/components/alertFullTime";
 import {
   fetchNotifications,
   fetchUnreadNotificationCount,
@@ -158,65 +162,70 @@ export default function NotificationBell({
       });
   }, [open, refreshing, notifications, unreadCount, invalidateAll]);
 
+  const bellLabel = unreadCount > 0 ? `Alerts (${unreadCount} new)` : "Alerts";
+
   // Holds the bell's width so the rest of the header stays put on that page.
   if (hidden) return <div aria-hidden style={{ width: 36, height: 36, flexShrink: 0 }} />;
 
   return (
     <div ref={ref} style={{ position: "relative", display: "flex", alignItems: "center" }}>
-      <Button
-        onClick={handleToggle}
-        aria-label={`Alerts${unreadCount > 0 ? ` (${unreadCount} new)` : ""}`}
-        aria-expanded={open}
-        aria-haspopup="true"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 36,
-          height: 36,
-          background: open ? "var(--dg-color-bg-secondary)" : "transparent",
-          border: "1px solid " + (open ? "var(--dg-color-border)" : "transparent"),
-          borderRadius: "var(--dg-btn-radius)",
-          cursor: "pointer",
-          position: "relative",
-          color: "var(--dg-color-text-muted)",
-          transition: "background 150ms ease, border-color 150ms ease",
-        }}
-        onMouseEnter={(e) => {
-          if (!open) {
-            e.currentTarget.style.background = "var(--dg-color-bg-secondary)";
-            e.currentTarget.style.borderColor = "var(--dg-color-border)";
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!open) {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.borderColor = "transparent";
-          }
-        }}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {/* The badge stops at 9+, so the hint gives the real count. */}
+      <Hint content={hint(bellLabel)} side="bottom">
+        <Button
+          onClick={handleToggle}
+          aria-label={bellLabel}
+          aria-expanded={open}
+          aria-haspopup="true"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 36,
+            height: 36,
+            background: open ? "var(--dg-color-bg-secondary)" : "transparent",
+            border: "1px solid " + (open ? "var(--dg-color-border)" : "transparent"),
+            borderRadius: "var(--dg-btn-radius)",
+            cursor: "pointer",
+            position: "relative",
+            color: "var(--dg-color-text-muted)",
+            transition: "background 150ms ease, border-color 150ms ease",
+          }}
+          onMouseEnter={(e) => {
+            if (!open) {
+              e.currentTarget.style.background = "var(--dg-color-bg-secondary)";
+              e.currentTarget.style.borderColor = "var(--dg-color-border)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!open) {
+              e.currentTarget.style.background = "transparent";
+              e.currentTarget.style.borderColor = "transparent";
+            }
+          }}
         >
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-        <NumericBadge
-          label={`${unreadCount} new alerts`}
-          size="sm"
-          tone="danger"
-          count={unreadCount}
-          max={9}
-          style={{ position: "absolute", top: -1, right: 1, zIndex: 1 }}
-        />
-      </Button>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <NumericBadge
+            label={`${unreadCount} new alerts`}
+            size="sm"
+            tone="danger"
+            count={unreadCount}
+            max={9}
+            style={{ position: "absolute", top: -1, right: 1, zIndex: 1 }}
+          />
+        </Button>
+      </Hint>
 
       {open && (
         <div
@@ -395,17 +404,19 @@ function BellRow({
   }`;
   const content = (
     <>
-      <span
-        aria-hidden
-        style={{
-          flexShrink: 0,
-          width: 8,
-          height: 8,
-          marginTop: 6,
-          borderRadius: "50%",
-          background: fresh ? "var(--dg-color-brand)" : "transparent",
-        }}
-      />
+      <MaybeHint content={fresh ? "New since your last look" : null}>
+        <span
+          aria-hidden
+          style={{
+            flexShrink: 0,
+            width: 8,
+            height: 8,
+            marginTop: 6,
+            borderRadius: "50%",
+            background: fresh ? "var(--dg-color-brand)" : "transparent",
+          }}
+        />
+      </MaybeHint>
       {/* The global button rule is nowrap; a row is prose, so it wraps here
           and breaks a bare URL or email rather than widening the popover. */}
       <div style={{ flex: 1, minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere" }}>
@@ -419,33 +430,38 @@ function BellRow({
         >
           {n.title}
         </div>
-        <div
+        <TruncationHint content={n.message}>
+          <div
+            style={{
+              fontSize: "var(--dg-fs-caption)",
+              color: "var(--dg-color-text-secondary)",
+              marginTop: 2,
+              lineHeight: 1.45,
+              // An alert is a line: a long one stops at three.
+              display: "-webkit-box",
+              WebkitLineClamp: 3,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {n.message}
+          </div>
+        </TruncationHint>
+      </div>
+      {/* The bell has no day headings, so a bare clock gets its date here. */}
+      <MaybeHint content={formatAlertFullTime(n.createdAt)}>
+        <span
+          className="dg-tabular-nums"
           style={{
-            fontSize: "var(--dg-fs-caption)",
-            color: "var(--dg-color-text-secondary)",
-            marginTop: 2,
-            lineHeight: 1.45,
-            // An alert is a line: a long one stops at three.
-            display: "-webkit-box",
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
+            flexShrink: 0,
+            fontSize: "var(--dg-fs-footnote)",
+            color: "var(--dg-color-text-subtle)",
+            whiteSpace: "nowrap",
           }}
         >
-          {n.message}
-        </div>
-      </div>
-      <span
-        className="dg-tabular-nums"
-        style={{
-          flexShrink: 0,
-          fontSize: "var(--dg-fs-footnote)",
-          color: "var(--dg-color-text-subtle)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {formatAlertTime(n.createdAt, new Date())}
-      </span>
+          {formatAlertTime(n.createdAt, new Date())}
+        </span>
+      </MaybeHint>
     </>
   );
 

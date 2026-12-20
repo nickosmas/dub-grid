@@ -63,25 +63,31 @@ export function ContentUnavailable({
       </View>
       {primaryAction || secondaryAction ? (
         <View style={styles.actions}>
+          {/* A hugging Button aligns itself to the start, so each sits in a
+              box its own width for the column to centre. */}
           {primaryAction ? (
-            <Button
-              disabled={primaryAction.disabled}
-              fullWidth={false}
-              label={primaryAction.label}
-              loading={primaryAction.loading}
-              onPress={primaryAction.onPress}
-              tone="primary"
-            />
+            <View>
+              <Button
+                disabled={primaryAction.disabled}
+                fullWidth={false}
+                label={primaryAction.label}
+                loading={primaryAction.loading}
+                onPress={primaryAction.onPress}
+                tone="primary"
+              />
+            </View>
           ) : null}
           {secondaryAction ? (
-            <Button
-              disabled={secondaryAction.disabled}
-              fullWidth={false}
-              label={secondaryAction.label}
-              loading={secondaryAction.loading}
-              onPress={secondaryAction.onPress}
-              tone="link"
-            />
+            <View>
+              <Button
+                disabled={secondaryAction.disabled}
+                fullWidth={false}
+                label={secondaryAction.label}
+                loading={secondaryAction.loading}
+                onPress={secondaryAction.onPress}
+                tone="link"
+              />
+            </View>
           ) : null}
         </View>
       ) : null}
