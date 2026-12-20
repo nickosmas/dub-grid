@@ -334,6 +334,9 @@ describe("ReportsPageContent", () => {
   });
 
   it("keeps preview gated behind Generate report", async () => {
+    // A fixed midweek clock, so the expected labels and the page agree at a week boundary.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-06T18:00:00.000Z"));
     renderReports();
     const currentWeekOptionLabel = getCurrentWeekOptionLabel();
     const payPeriodOptionLabel = getCurrentPayPeriodOptionLabel("2026-04-19");
@@ -429,6 +432,63 @@ describe("ReportsPageContent", () => {
       });
     });
     expect(toastSuccess).toHaveBeenCalledWith("PDF report exported");
+  });
+
+  it("sorts by a column heading without refetching and exports in that order", async () => {
+    renderReports();
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate report" }));
+    const hoursButton = await screen.findByRole("button", { name: "Scheduled hours" });
+    const hoursHeading = hoursButton.closest("th")!;
+    const employees = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector("td")?.textContent);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "none");
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("button", { name: "Employee" }).closest("th")).toHaveAttribute(
+      "aria-sort",
+      "none",
+    );
+
+    await selectExportFormat("CSV");
+    await waitFor(() => {
+      expect(exportOperationsReportCsv).toHaveBeenCalledWith(
+        expect.objectContaining({ report: "staff-hours", sort: { column: 1, dir: "asc" } }),
+      );
+    });
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "descending");
+
+    fireEvent.click(hoursButton);
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    expect(hoursHeading).toHaveAttribute("aria-sort", "none");
+
+    await selectExportFormat("PDF");
+    await waitFor(() => {
+      expect(exportOperationsReportPdf).toHaveBeenCalledWith(
+        expect.objectContaining({ report: "staff-hours", sort: undefined }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Employee" }));
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
+    fireEvent.click(screen.getByRole("button", { name: "Employee" }));
+    expect(employees()).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(fetchOperationsReport).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate report" }));
+    const employeeButton = await screen.findByRole("button", { name: "Employee" });
+    expect(employeeButton.closest("th")).toHaveAttribute("aria-sort", "none");
+    expect(employees()).toEqual(["Avery Ng", "Blake Diaz"]);
   });
 
   it("shows and exports mentoring summary and detail reports", async () => {
