@@ -26,7 +26,9 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import type { StatusPillTone } from "@/components/ui/status-pill";
 import type { FullAuditLogEntry } from "@/types";
-import { getAuditCategory, type AuditCategory } from "@/lib/audit/registry";
+import { AUDIT_CATEGORY_LABELS, getAuditCategory, type AuditCategory } from "@/lib/audit/registry";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { isActivityGroup, type ActivityGroup, type ActivityListItem } from "@/lib/audit/grouping";
 import {
   dayChangeLine,
@@ -86,14 +88,17 @@ export function ActivityKindIcon({
 }) {
   const category = getAuditCategory(action);
   const Icon = category ? CATEGORY_ICONS[category] : CircleDot;
+  // The icon is the only place the category shows, so the hint names it.
   return (
-    <span
-      className="dg-activity-kind-icon"
-      data-size={size}
-      data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}
-    >
-      <Icon size={size === "lg" ? 18 : 15} strokeWidth={2} aria-hidden />
-    </span>
+    <Hint content={hint(category ? AUDIT_CATEGORY_LABELS[category] : "Other activity")}>
+      <span
+        className="dg-activity-kind-icon"
+        data-size={size}
+        data-tone={tone ?? ACTION_TONES[getActionSeverity(action)]}
+      >
+        <Icon size={size === "lg" ? 18 : 15} strokeWidth={2} aria-hidden />
+      </span>
+    </Hint>
   );
 }
 

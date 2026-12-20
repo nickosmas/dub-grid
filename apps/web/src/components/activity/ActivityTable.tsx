@@ -10,7 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { useViewerUserId } from "@/lib/use-viewer-user-id";
 import {
   formatActivityDayDate,
@@ -246,9 +248,16 @@ function ActivityRow<T extends ActivityTableEntry>({
 function ActivityIdentity({ primary, secondary }: { primary: string; secondary?: string | null }) {
   return (
     <div className="dg-activity-identity">
-      <MaybeHint content={secondary && secondary !== primary ? secondary : null}>
-        <span className="dg-activity-identity-primary">{primary}</span>
-      </MaybeHint>
+      {secondary && secondary !== primary ? (
+        // The name can cut off, so the hint repeats it above the email.
+        <Hint content={[hint(primary), hint(secondary)]}>
+          <span className="dg-activity-identity-primary">{primary}</span>
+        </Hint>
+      ) : (
+        <TruncationHint content={primary}>
+          <span className="dg-activity-identity-primary">{primary}</span>
+        </TruncationHint>
+      )}
     </div>
   );
 }

@@ -7,6 +7,8 @@ import {
   describeHomeTeamFigure,
   toHomeDayTile,
   toHomeWaitingMark,
+  homeDayTileHint,
+  homePeriodStepLabel,
 } from "./homeCardModel";
 import type { HomeWeekRow } from "./homeWeekRows";
 
@@ -243,5 +245,48 @@ describe("formatHomeShiftCount", () => {
     expect(formatHomeShiftCount(0)).toBe("No shifts");
     expect(formatHomeShiftCount(1)).toBe("1 shift");
     expect(formatHomeShiftCount(4)).toBe("4 shifts");
+  });
+});
+
+describe("homePeriodStepLabel", () => {
+  it("names the span the arrow moves by", () => {
+    expect(homePeriodStepLabel("2weeks", "previous")).toBe("Previous 2 weeks");
+    expect(homePeriodStepLabel("month", "next")).toBe("Next month");
+    expect(homePeriodStepLabel("week", "next")).toBe("Next week");
+  });
+});
+
+describe("homeDayTileHint", () => {
+  it("spells out every shift, the tags its dots stand for and its notes", () => {
+    const row: HomeWeekRow = {
+      key: "2026-12-14",
+      head: "MON 14",
+      weekday: "MON",
+      day: "14",
+      dateKeys: ["2026-12-14"],
+      isPast: false,
+      isToday: false,
+      lines: [
+        {
+          kind: "shift",
+          title: "Day Shift",
+          time: "7:00 AM - 3:00 PM",
+          detail: "Caregiver · Memory Care",
+          struck: false,
+          result: { kind: "taken", title: "Picked up" },
+        },
+        { kind: "shift", title: "Evening Shift", time: "3:00 PM - 11:00 PM", struck: true },
+      ],
+      tags: [{ label: "Swap waiting", tone: "amber" }],
+      hasNote: true,
+      noteCount: 2,
+      claimOutline: false,
+    };
+    expect(homeDayTileHint(row)).toEqual([
+      "Day Shift, 7:00 AM - 3:00 PM, Caregiver · Memory Care, Picked up",
+      "Evening Shift (removed), 3:00 PM - 11:00 PM",
+      "Swap waiting",
+      "2 schedule notes",
+    ]);
   });
 });

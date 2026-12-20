@@ -1,5 +1,6 @@
 "use client";
 
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -37,7 +38,9 @@ export function ActivityEmptyPeriod({
       onClick={previousActivity.onJump}
       style={{ maxWidth: "100%", minWidth: 0 }}
     >
-      <span className="truncate">Jump to {previousActivity.label}</span>
+      <TruncationHint content={`Jump to ${previousActivity.label}`}>
+        <span className="truncate">Jump to {previousActivity.label}</span>
+      </TruncationHint>
     </Button>
   ) : undefined;
 

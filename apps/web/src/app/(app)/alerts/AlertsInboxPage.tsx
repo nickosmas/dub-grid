@@ -40,6 +40,9 @@ import {
 import type { Notification } from "@/types";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
+import { formatAlertFullTime } from "@/components/alertFullTime";
 
 const PAGE_SIZE = 25;
 
@@ -457,15 +460,17 @@ function AlertRow({
           whiteSpace: "normal",
         }}
       >
-        <span
-          aria-hidden
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: fresh ? "var(--dg-color-brand)" : "transparent",
-          }}
-        />
+        <MaybeHint content={fresh ? "New since your last look" : null}>
+          <span
+            aria-hidden
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: fresh ? "var(--dg-color-brand)" : "transparent",
+            }}
+          />
+        </MaybeHint>
         <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           <span
             style={{
@@ -480,17 +485,19 @@ function AlertRow({
           {/* A shift change with its days says it in Before and After, so its
               line would only repeat them. Any other line stops at three. */}
           {days.length === 0 && (
-            <span
-              style={{
-                fontSize: "var(--dg-fs-label)",
-                color: "var(--dg-color-text-secondary)",
-                lineHeight: 1.5,
-                whiteSpace: "pre-line",
-                ...CLAMP_THREE_LINES,
-              }}
-            >
-              {notification.message}
-            </span>
+            <TruncationHint content={notification.message}>
+              <span
+                style={{
+                  fontSize: "var(--dg-fs-label)",
+                  color: "var(--dg-color-text-secondary)",
+                  lineHeight: 1.5,
+                  whiteSpace: "pre-line",
+                  ...CLAMP_THREE_LINES,
+                }}
+              >
+                {notification.message}
+              </span>
+            </TruncationHint>
           )}
           {inlineDetails.map((entry) => (
             <span
@@ -506,16 +513,18 @@ function AlertRow({
             </span>
           ))}
         </span>
-        <span
-          className="dg-tabular-nums"
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            color: "var(--dg-color-text-subtle)",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {time}
-        </span>
+        <MaybeHint content={formatAlertFullTime(notification.createdAt)}>
+          <span
+            className="dg-tabular-nums"
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              color: "var(--dg-color-text-subtle)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {time}
+          </span>
+        </MaybeHint>
         <ChevronRight
           size={16}
           aria-hidden
