@@ -5,7 +5,7 @@ import { changedElsewhereMessage, REMOVE_FROM_ORGANIZATION_MESSAGE } from "@dubg
 import CustomSelect from "@/components/CustomSelect";
 import { Form } from "@/components/Form";
 import { Button } from "@/components/Button";
-import { Hint, MaybeHint } from "@/components/ui/hint";
+import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { EmptyState } from "@/components/EmptyState";
 import PermissionsEditor from "@/components/PermissionsEditor";
@@ -29,6 +29,7 @@ import {
   type OrganizationUser,
 } from "@/types";
 import { useEffect, useRef, useState } from "react";
+import { permissionLevels } from "@dubgrid/authz";
 import { toast } from "sonner";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import {
@@ -40,28 +41,24 @@ import {
 
 // Users tab for the gridmaster OrganizationDetail view.
 
+/** Granted levels, named and counted as the permissions editor shows them ("Staff: Edit"). */
 export function permissionNames(p: AdminPermissions): string[] {
-  return Object.entries(p)
-    .filter(([, v]) => v === true)
-    .map(([k]) =>
-      k
-        .replace(/^can/, "")
-        .replace(/([A-Z])/g, " $1")
-        .trim(),
-    );
+  return permissionLevels(p)
+    .filter((level) => level.on)
+    .map((level) => level.label);
 }
 
-/** The full list behind a "N permissions" summary, or null when the summary already names them. */
-export function permissionsHint(p: AdminPermissions): string | null {
+/** The full list behind a "N permissions" summary, one level a line, or null when the summary names them. */
+export function permissionsHint(p: AdminPermissions): string[] | null {
   const granted = permissionNames(p);
-  return granted.length > 3 ? granted.join(", ") : null;
+  return granted.length > 3 ? granted : null;
 }
 
 export function formatPermissions(p: AdminPermissions): string {
   const granted = permissionNames(p);
   if (granted.length === 0) return "None";
   if (granted.length > 3) return `${granted.length} permissions`;
-  return granted.join(", ");
+  return granted.join("; ");
 }
 
 export function UsersTab({
@@ -348,8 +345,12 @@ export function UsersTab({
                       }}
                     >
                       {u.orgRole === "admin" ? (
-                        <MaybeHint
-                          content={u.adminPermissions ? permissionsHint(u.adminPermissions) : null}
+                        <Hint
+                          content={(
+                            (u.adminPermissions && permissionsHint(u.adminPermissions)) ||
+                            []
+                          ).map(hint)}
+                          disabled={!u.adminPermissions || !permissionsHint(u.adminPermissions)}
                         >
                           <Button
                             className="dg-btn dg-btn-ghost"
@@ -360,7 +361,7 @@ export function UsersTab({
                               ? formatPermissions(u.adminPermissions)
                               : "Configure"}
                           </Button>
-                        </MaybeHint>
+                        </Hint>
                       ) : u.orgRole === "super_admin" ? (
                         "All"
                       ) : (
