@@ -180,7 +180,7 @@ describe("AddEmployeeModal", () => {
       expect(screen.getByText("Last name must include at least one letter")).toBeInTheDocument();
 
       const submitBtn = screen.getByRole("button", { name: /Add.*Staff Member/i });
-      expect(submitBtn).toBeDisabled();
+      expect(submitBtn).toHaveAttribute("aria-disabled", "true");
       await userEvent.click(submitBtn);
       expect(onAdd).not.toHaveBeenCalled();
     });

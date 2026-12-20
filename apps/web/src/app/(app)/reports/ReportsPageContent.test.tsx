@@ -531,7 +531,9 @@ describe("ReportsPageContent", () => {
     expect(screen.getByTestId("reports-empty-state")).toBeInTheDocument();
     expect(screen.queryByText("Requests")).not.toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    const exportButton = screen.getByRole("button", { name: "Export" });
+    expect(exportButton).toHaveAttribute("aria-disabled", "true");
+    expect(exportButton).toHaveAccessibleDescription("This report has no rows to export");
   });
 
   it("scopes staff reports to selected people, shift categories, and jobs", async () => {
@@ -750,7 +752,9 @@ describe("ReportsPageContent", () => {
 
     expect(screen.queryByText("Scheduled hours")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Range")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    const exportButton = screen.getByRole("button", { name: "Export" });
+    expect(exportButton).toHaveAttribute("aria-disabled", "true");
+    expect(exportButton).toHaveAccessibleDescription("Generate the report first");
   });
 
   it("blocks non-admin users before rendering report data", async () => {
