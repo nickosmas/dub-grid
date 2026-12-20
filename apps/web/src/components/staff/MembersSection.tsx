@@ -1977,13 +1977,13 @@ export function MembersSection({
                                   ...getAvatarTypography(32),
                                   background: isPending
                                     ? "var(--dg-color-surface)"
-                                    : avatarTone.backgroundColor,
+                                    : avatarTone.background,
                                   color: isPending
                                     ? "var(--dg-color-text-muted)"
                                     : avatarTone.textColor,
                                   border: isPending
                                     ? "1px solid var(--dg-color-border-light)"
-                                    : `1px solid ${avatarTone.borderColor}`,
+                                    : undefined,
                                 }}
                               >
                                 {initials}

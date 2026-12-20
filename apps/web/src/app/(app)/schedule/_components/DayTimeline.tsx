@@ -286,8 +286,8 @@ function Avatar({ look }: { look: PersonAvatarLook | null }) {
         fontSize: "var(--dg-fs-micro)",
         fontWeight: 600,
         color: tone ? tone.textColor : "var(--dg-color-text-secondary)",
-        background: tone ? tone.backgroundColor : "transparent",
-        border: tone ? `1px solid ${tone.borderColor}` : "1px dashed var(--dg-color-border-strong)",
+        background: tone ? tone.background : "transparent",
+        border: tone ? undefined : "1px dashed var(--dg-color-border-strong)",
       }}
     >
       {look ? look.initials : <User size={14} strokeWidth={2} />}

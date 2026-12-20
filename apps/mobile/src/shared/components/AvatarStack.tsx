@@ -4,11 +4,10 @@ import {
   getAvatarTone,
   splitAvatarStack,
 } from "@dubgrid/design-tokens";
-import { useId } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, Mask, Rect } from "react-native-svg";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileAvatarText, mobileTypography } from "../theme/tokens";
+import { AvatarFill } from "./AvatarFill";
 import { Text } from "./Text";
 
 export type AvatarStackPerson = {
@@ -75,12 +74,9 @@ export function AvatarStack({
                   height: size,
                   borderRadius: size / 2,
                 },
-                !cut && { backgroundColor: tone.backgroundColor },
               ]}
             >
-              {cut ? (
-                <CutCircle color={tone.backgroundColor} gap={ring} overlap={overlap} size={size} />
-              ) : null}
+              <AvatarFill cut={cut ? { overlap, gap: ring } : undefined} size={size} tone={tone} />
               {/* Centered on the whole face; on glass, clipped where the cut begins. */}
               <View style={[styles.initialsClip, { width: cut ? size - overlap - ring : size }]}>
                 <View style={[styles.face, { width: size, height: size }]}>
@@ -110,33 +106,6 @@ export function AvatarStack({
         </Text>
       ) : null}
     </View>
-  );
-}
-
-/** A face's circle with a bite where the next face sits, plus a ring's gap. */
-function CutCircle({
-  color,
-  size,
-  overlap,
-  gap,
-}: {
-  color: string;
-  size: number;
-  overlap: number;
-  gap: number;
-}) {
-  const id = `face-cut-${useId().replace(/:/g, "")}`;
-  const r = size / 2;
-  return (
-    <Svg height={size} style={StyleSheet.absoluteFill} width={size}>
-      <Defs>
-        <Mask height={size} id={id} maskUnits="userSpaceOnUse" width={size} x={0} y={0}>
-          <Rect fill="#fff" height={size} width={size} />
-          <Circle cx={r + size - overlap} cy={r} fill="#000" r={r + gap} />
-        </Mask>
-      </Defs>
-      <Circle cx={r} cy={r} fill={color} mask={`url(#${id})`} r={r} />
-    </Svg>
   );
 }
 

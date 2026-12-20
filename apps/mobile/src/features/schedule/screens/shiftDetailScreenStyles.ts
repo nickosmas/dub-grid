@@ -386,7 +386,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       width: 42,
       height: 42,
       borderRadius: 21,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },

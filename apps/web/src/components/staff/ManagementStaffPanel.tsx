@@ -506,15 +506,13 @@ export function ManagementStaffPanel({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: isPending ? "var(--dg-color-surface)" : avatarTone.backgroundColor,
+                background: isPending ? "var(--dg-color-surface)" : avatarTone.background,
                 color: isPending ? "var(--dg-color-text-muted)" : avatarTone.textColor,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
-                border: isPending
-                  ? "1px solid var(--dg-color-border-light)"
-                  : `1px solid ${avatarTone.borderColor}`,
+                border: isPending ? "1px solid var(--dg-color-border-light)" : undefined,
               }}
             >
               {initials}

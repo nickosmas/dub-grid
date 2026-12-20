@@ -91,7 +91,7 @@ export const MONTH_GRID_ROW_GAP = 6;
  */
 const TIMELINE_RAIL_WIDTH = 2;
 const TIMELINE_DOT_SIZE = 12;
-const TEAM_MEMBER_AVATAR_SIZE = 48;
+export const TEAM_MEMBER_AVATAR_SIZE = 48;
 const TEAM_MEMBER_ROW_GAP = 16;
 
 /**
@@ -1063,9 +1063,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: TEAM_MEMBER_AVATAR_SIZE,
       height: TEAM_MEMBER_AVATAR_SIZE,
       borderRadius: TEAM_MEMBER_AVATAR_SIZE / 2,
-      backgroundColor: mobileColors.brandSoft,
-      borderWidth: 1,
-      borderColor: mobileColors.brandBorder,
       alignItems: "center",
       justifyContent: "center",
     },
