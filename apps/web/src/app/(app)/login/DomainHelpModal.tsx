@@ -9,27 +9,67 @@ import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 const SEND_TIMEOUT_MS = 10_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const PLACES = [
+type PlaceIconName = "mail" | "globe" | "people";
+
+const PLACES: { icon: PlaceIconName; title: string; body: string }[] = [
   {
-    title: "In your invite email",
-    body: () => <>Its button opens your organization&apos;s sign-in page.</>,
+    icon: "mail",
+    title: "Your invite email",
+    body: "Its button opens your organization's sign-in page.",
   },
   {
-    title: "In your browser",
-    body: (baseDomain: string) => (
-      <>
-        If you&apos;ve signed in on the web, it&apos;s the first part of the address, as in{" "}
-        <strong>yourorg</strong>.{baseDomain}.
-      </>
-    ),
+    icon: "globe",
+    title: "Your browser",
+    body: "If you've signed in on the web, it's in the address bar.",
   },
   {
-    title: "From your manager or a coworker",
-    body: () => (
-      <>Everyone at your organization uses the same domain, so anyone you work with can tell you.</>
-    ),
+    icon: "people",
+    title: "Your manager or a coworker",
+    body: "Ask anyone you work with. You all use the same domain.",
   },
 ];
+
+/** The same line glyphs the phone's help sheet draws. */
+function PlaceIcon({ name, size = 22 }: { name: PlaceIconName | "lock"; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={name === "globe" ? 1.56 : name === "lock" ? 2.2 : 1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {name === "mail" ? (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="3" />
+          <path d="M4 7l8 6 8-6" />
+        </>
+      ) : name === "globe" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.2 12h17.6" />
+          <path d="M12 3c-2.7 2.6-4 5.6-4 9s1.3 6.4 4 9M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9" />
+        </>
+      ) : name === "people" ? (
+        <>
+          <circle cx="9" cy="8.5" r="3.2" />
+          <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+          <circle cx="17" cy="9.5" r="2.5" />
+          <path d="M16.5 14.2c2.2.2 3.6 1.7 4 4.3" />
+        </>
+      ) : (
+        <>
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /**
  * Where a domain already is, then a way to have it emailed. The answer is the
@@ -98,20 +138,25 @@ export function DomainHelpModal({
           </div>
         }
       >
-        <p className="dg-auth-modal-copy">
-          If <strong>{sentTo}</strong> has an account, we&apos;ve sent it the organizations it
-          belongs to, each with its domain.
-        </p>
-        <p className="dg-auth-modal-copy dg-domain-help__aside">
-          Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
-        </p>
+        <div className="dg-domain-help__sent">
+          <span className="dg-domain-help__sent-mark">
+            <PlaceIcon name="mail" size={30} />
+          </span>
+          <p className="dg-domain-help__sent-copy">
+            If <strong>{sentTo}</strong> has an account, we&apos;ve sent it the organizations it
+            belongs to, each with its domain.
+          </p>
+          <p className="dg-auth-modal-copy dg-domain-help__aside">
+            Nothing there in a few minutes? Check spam, or ask your manager or a coworker.
+          </p>
+        </div>
       </Modal>
     );
   }
 
   return (
     <Modal
-      title="How to find your domain"
+      title="Find your domain"
       onClose={onClose}
       footer={
         <div className="dg-domain-help__actions">
@@ -131,19 +176,31 @@ export function DomainHelpModal({
         </div>
       }
     >
-      <ol className="dg-domain-help__places">
-        {PLACES.map((place, index) => (
+      <div className="dg-domain-help__address-card">
+        <span className="dg-domain-help__address">
+          <PlaceIcon name="lock" size={13} />
+          <span>
+            <mark className="dg-domain-help__address-mark">yourorg</mark>.{baseDomain}
+          </span>
+        </span>
+        <p className="dg-domain-help__address-caption">
+          Your domain is the first part of your organization&apos;s address.
+        </p>
+      </div>
+      <h2 className="dg-domain-help__heading">Where to find it</h2>
+      <ul className="dg-domain-help__places">
+        {PLACES.map((place) => (
           <li key={place.title} className="dg-domain-help__place">
-            <span className="dg-domain-help__step" aria-hidden="true">
-              {index + 1}
+            <span className="dg-domain-help__icon">
+              <PlaceIcon name={place.icon} />
             </span>
             <span>
               <span className="dg-domain-help__place-title">{place.title}</span>
-              <span className="dg-auth-modal-copy">{place.body(baseDomain)}</span>
+              <span className="dg-auth-modal-copy">{place.body}</span>
             </span>
           </li>
         ))}
-      </ol>
+      </ul>
       <form
         id="domain-reminder-form"
         className="dg-domain-help__email"

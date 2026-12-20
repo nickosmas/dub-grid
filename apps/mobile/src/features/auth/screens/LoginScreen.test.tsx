@@ -174,16 +174,22 @@ describe("LoginScreen", () => {
     expect(screen.queryByText("Domain")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Domain")).toBeInTheDocument();
     expect(screen.queryByText(/dubgrid\.com/)).not.toBeInTheDocument();
-    expect(screen.queryByText("In your invite email")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your invite email")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
     // The help opens in its own sheet, never in the page.
     expect(await screen.findByText("Find your domain")).toBeInTheDocument();
-    expect(screen.getByText("In your invite email")).toBeInTheDocument();
-    expect(screen.getByText("From your manager or a coworker")).toBeInTheDocument();
-    expect(screen.getByText(/the first part of the address/)).toHaveTextContent(
-      "If you've signed in on the web, it's the first part of the address, as in yourorg.dubgrid.com.",
-    );
+    expect(
+      screen.getByLabelText(
+        "Your domain is the first part of your organization's address, as in yourorg.dubgrid.com.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Your invite email")).toBeInTheDocument();
+    expect(screen.getByText("Your browser")).toBeInTheDocument();
+    expect(screen.getByText("Your manager or a coworker")).toBeInTheDocument();
+    expect(
+      screen.getByText("Ask anyone you work with. You all use the same domain."),
+    ).toBeInTheDocument();
   });
 
   it("emails the domain, saying the same thing for every address", async () => {
@@ -192,7 +198,7 @@ describe("LoginScreen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Need help with your domain?" }));
     fireEvent.click(screen.getByRole("button", { name: "Email me my domain" }));
-    expect(await screen.findByText("Get your domain by email")).toBeInTheDocument();
+    expect(await screen.findByText("Get it by email")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Email me" }));
     expect(screen.getByText("Enter your email.")).toBeInTheDocument();
