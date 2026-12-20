@@ -16,6 +16,7 @@ import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import SetupGuard from "@/components/SetupGuard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { SortIcon } from "@/components/ui/sort-icon";
 import { useClientFeatureFlags, useOrganizationData, usePermissions } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
@@ -44,6 +45,9 @@ import {
   buildOperationsReportMetrics,
   buildOperationsReportPreviewTable,
   formatReportCellForDisplay,
+  isSortableReportColumn,
+  reportRowSortOrder,
+  type OperationsReportSort,
 } from "@/features/reports/shared/table";
 
 const REPORT_PERIODS = ["current-week", "pay-period", "custom"] as const;
@@ -131,6 +135,23 @@ function formatDateLabel(date: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(parsed);
+}
+
+/** Each click moves a column from ascending to descending, then back to the report's own order. */
+function nextReportSort(
+  current: OperationsReportSort | null,
+  column: number,
+): OperationsReportSort | null {
+  if (current?.column !== column) return { column, dir: "asc" };
+  return current.dir === "asc" ? { column, dir: "desc" } : null;
+}
+
+function ariaSortFor(
+  sort: OperationsReportSort | null,
+  column: number,
+): "ascending" | "descending" | "none" {
+  if (sort?.column !== column) return "none";
+  return sort.dir === "asc" ? "ascending" : "descending";
 }
 
 function getDefaultRange(): OperationsReportRange {
@@ -338,6 +359,7 @@ function ReportsContent() {
     filtersKey: string;
   } | null>(null);
   const [exportingFormat, setExportingFormat] = useState<"csv" | "pdf" | null>(null);
+  const [sort, setSort] = useState<OperationsReportSort | null>(null);
   const reportMetadata = REPORT_UI_METADATA[report];
   const showsPeopleTarget = reportMetadata.targetControls.includes("people");
   const showsFocusAreaTarget = reportMetadata.targetControls.includes("focusAreas");
@@ -409,6 +431,7 @@ function ReportsContent() {
 
   const resetAppliedReport = () => {
     setAppliedRequest(null);
+    setSort(null);
   };
 
   const updateRange = (nextRange: OperationsReportRange) => {
@@ -513,6 +536,15 @@ function ReportsContent() {
     [appliedRequest, reportsQuery.data],
   );
   const visibleRows = preview?.rows ?? [];
+  const activeSort =
+    preview && sort && isSortableReportColumn(preview.columns, sort.column) ? sort : null;
+  const visibleRowOrder = useMemo(
+    () =>
+      activeSort
+        ? reportRowSortOrder(visibleRows, activeSort.column, activeSort.dir)
+        : visibleRows.map((_, index) => index),
+    [activeSort, visibleRows],
+  );
   const hasVisibleRows = preview != null && visibleRows.length > 0;
   const hasExportableRows = visibleRows.length > 0;
   const isLoading =
@@ -564,6 +596,7 @@ function ReportsContent() {
           range: appliedRequest.range,
           report,
           filters: appliedRequest.filters,
+          sort: activeSort ?? undefined,
         });
       } else {
         await exportOperationsReportCsv({
@@ -571,6 +604,7 @@ function ReportsContent() {
           range: appliedRequest.range,
           report,
           filters: appliedRequest.filters,
+          sort: activeSort ?? undefined,
         });
       }
       toast.success(`${format.toUpperCase()} report exported`);
@@ -582,6 +616,7 @@ function ReportsContent() {
   };
 
   const handleGenerateReport = () => {
+    setSort(null);
     setAppliedRequest({
       report,
       range: { ...range },
@@ -1000,19 +1035,41 @@ function ReportsContent() {
                 <table style={tableStyle}>
                   <thead>
                     <tr>
-                      {preview.columns.map((column, columnIndex) => (
-                        <th key={`${column.label}-${columnIndex}`} style={thStyle}>
-                          {column.label}
-                        </th>
-                      ))}
+                      {preview.columns.map((column, columnIndex) =>
+                        column.sortable === false ? (
+                          <th key={`${column.label}-${columnIndex}`} style={thStyle}>
+                            {column.label}
+                          </th>
+                        ) : (
+                          <th
+                            aria-sort={ariaSortFor(activeSort, columnIndex)}
+                            key={`${column.label}-${columnIndex}`}
+                            style={thStyle}
+                          >
+                            <button
+                              onClick={() =>
+                                setSort((current) => nextReportSort(current, columnIndex))
+                              }
+                              style={sortHeaderButtonStyle}
+                              type="button"
+                            >
+                              {column.label}
+                              <SortIcon
+                                active={activeSort?.column === columnIndex}
+                                dir={activeSort?.column === columnIndex ? activeSort.dir : "asc"}
+                              />
+                            </button>
+                          </th>
+                        ),
+                      )}
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRows.map((row, index) => (
-                      <tr key={index} style={index % 2 === 1 ? stripedRowStyle : undefined}>
+                    {visibleRowOrder.map((rowIndex, position) => (
+                      <tr key={rowIndex} style={position % 2 === 1 ? stripedRowStyle : undefined}>
                         {preview.columns.map((column, columnIndex) => (
                           <td key={`${column.label}-${columnIndex}`} style={tdStyle}>
-                            {formatReportCellForDisplay(row[columnIndex])}
+                            {formatReportCellForDisplay(visibleRows[rowIndex][columnIndex])}
                           </td>
                         ))}
                       </tr>
@@ -1212,6 +1269,23 @@ const thStyle: CSSProperties = {
   letterSpacing: "var(--dg-type-table-heading-letter-spacing)",
   lineHeight: "var(--dg-type-table-heading-line-height)",
   whiteSpace: "nowrap",
+};
+
+// The button carries the heading's own type so a sortable heading reads like a plain one.
+const sortHeaderButtonStyle: CSSProperties = {
+  alignItems: "center",
+  background: "none",
+  border: 0,
+  color: "inherit",
+  cursor: "pointer",
+  display: "flex",
+  font: "inherit",
+  gap: 6,
+  letterSpacing: "inherit",
+  padding: 0,
+  textAlign: "left",
+  whiteSpace: "nowrap",
+  width: "100%",
 };
 
 const tdStyle: CSSProperties = {

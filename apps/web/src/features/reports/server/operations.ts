@@ -41,7 +41,10 @@ import {
   buildOperationsReportPreviewTable,
   formatReportDateForDisplay,
   formatReportCellForDisplay,
+  isSortableReportColumn,
+  sortReportRows,
   type OperationsReportCell,
+  type OperationsReportSort,
 } from "@/features/reports/shared/table";
 
 export const OPERATIONS_REPORT_TYPES = [
@@ -1922,23 +1925,29 @@ export interface OperationsReportTable {
   rows: OperationsReportCell[][];
 }
 
+/** The report's table, in the order the person sorted it on screen when `sort` is given. */
 export function buildOperationsReportTable(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): OperationsReportTable {
   const preview = buildOperationsReportPreviewTable(payload, report);
   return {
     title: preview.title,
     headers: preview.columns.map((column) => column.label),
-    rows: preview.rows,
+    rows:
+      sort && isSortableReportColumn(preview.columns, sort.column)
+        ? sortReportRows(preview.rows, sort.column, sort.dir)
+        : preview.rows,
   };
 }
 
 export function buildOperationsReportCsv(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): string {
-  const table = buildOperationsReportTable(payload, report);
+  const table = buildOperationsReportTable(payload, report, sort);
   return buildCsv(table.headers, table.rows);
 }
 
@@ -2452,8 +2461,9 @@ function buildPdfDocument(pageStreams: string[], lockup: PdfPngImage | null): Ar
 export function buildOperationsReportPdf(
   payload: OperationsReportPayload,
   report: OperationsReportType,
+  sort?: OperationsReportSort,
 ): ArrayBuffer {
-  const table = buildOperationsReportTable(payload, report);
+  const table = buildOperationsReportTable(payload, report, sort);
   const pageStreams: string[] = [];
   const lockup = getReportLockup();
   const margin = 32;

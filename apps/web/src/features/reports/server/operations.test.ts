@@ -16,11 +16,20 @@ import {
   type OperationsReportSourceData,
   loadOperationsReportFilterOptions,
 } from "./operations";
-import { buildOperationsReportMetrics } from "@/features/reports/shared/table";
+import {
+  buildOperationsReportMetrics,
+  formatReportCellForDisplay,
+  type OperationsReportCell,
+} from "@/features/reports/shared/table";
 import { resolvePublishedScheduleEntry } from "@/lib/published-shifts";
 import { assembleDashboardCoverage } from "@dubgrid/schedule-core";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
+
+/** A row as a person reads it, whatever sort key a cell carries. */
+function displayed(row: OperationsReportCell[]): string[] {
+  return row.map(formatReportCellForDisplay);
+}
 
 function pdfHex(value: string): string {
   return Buffer.from(value, "latin1").toString("hex");
@@ -613,7 +622,7 @@ describe("operations reports", () => {
     );
     const table = buildOperationsReportTable(payload, "absences-calloffs");
     const calloffRow = table.rows.find((row) => row[0] === "Call-off")!;
-    expect(calloffRow.slice(5)).toEqual([
+    expect(displayed(calloffRow.slice(5))).toEqual([
       "Day",
       "North",
       "7:00 AM - 3:30 PM",
@@ -1230,6 +1239,37 @@ describe("operations reports", () => {
     );
   });
 
+  it("exports rows in the order the person sorted the preview", () => {
+    const payload = buildOperationsReportPayload(buildSource(), {
+      startDate: "2026-05-03",
+      endDate: "2026-05-04",
+    });
+    const firstCells = (csv: string) =>
+      csv
+        .split("\r\n")
+        .slice(1)
+        .map((line) => line.split(",")[0]);
+
+    expect(firstCells(buildOperationsReportCsv(payload, "staff-hours"))).toEqual([
+      "Avery Ng",
+      "Blake Diaz",
+    ]);
+    expect(
+      firstCells(buildOperationsReportCsv(payload, "staff-hours", { column: 1, dir: "asc" })),
+    ).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(
+      buildOperationsReportTable(payload, "staff-hours", { column: 0, dir: "desc" }).rows.map(
+        (row) => row[0],
+      ),
+    ).toEqual(["Blake Diaz", "Avery Ng"]);
+    expect(buildOperationsReportCsv(payload, "staff-hours", { column: 99, dir: "asc" })).toBe(
+      buildOperationsReportCsv(payload, "staff-hours"),
+    );
+    expect(
+      buildOperationsReportCsv(payload, "shift-period-summary", { column: 0, dir: "desc" }),
+    ).toBe(buildOperationsReportCsv(payload, "shift-period-summary"));
+  });
+
   it("builds every export table from the preview column and row shape", () => {
     const payload = buildOperationsReportPayload(buildSource(), {
       startDate: "2026-05-03",
@@ -1518,7 +1558,7 @@ describe("operations reports", () => {
     for (const expectation of expectations) {
       const table = buildOperationsReportTable(payload, expectation.report);
       expect(table.headers).toEqual(expectation.headers);
-      expect(table.rows[0]).toEqual(expectation.firstRow);
+      expect(displayed(table.rows[0])).toEqual(displayed(expectation.firstRow));
       expect(table.rows[0]).toHaveLength(table.headers.length);
     }
   });
@@ -1657,7 +1697,7 @@ describe("operations reports", () => {
     });
 
     expect(buildOperationsReportTable(payload, "staff-hours").rows).toEqual([]);
-    expect(buildOperationsReportTable(payload, "shift-notes").rows).toEqual([
+    expect(buildOperationsReportTable(payload, "shift-notes").rows.map(displayed)).toEqual([
       ["May 3, 2026", "Avery Ng", "Late", "North"],
     ]);
   });

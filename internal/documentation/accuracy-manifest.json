@@ -785,7 +785,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3585ea055a4f1e97ecd14372f5a87171747d578d1654cacd0d157e4b284384a2"
+      "evidenceFingerprint": "sha256:b0ae7aafaddaae1d0b6ff673ecc8bd2d06cfb187029f366520afc5aef2e73eac"
     },
     {
       "id": "person-detail",
@@ -929,7 +929,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:51c59462a1c3a5063c66409307bc840ba7f3911a0fb05c5f7abb465971b534b6"
+      "evidenceFingerprint": "sha256:896174661c2d952ba84ab966816e0ac6987c088644075dda30ec6647677f1fcd"
     },
     {
       "id": "organization",
@@ -1448,7 +1448,8 @@
             "status shows Suspended, and Away with its return date",
             "archived areas, shifts, absences and schedule notes keep their names in past ranges",
             "request times read in the organization's time zone",
-            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text"
+            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text",
+            "a column heading sorts the report, again reverses it, a third time restores the report's order; exports follow it"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
@@ -1463,7 +1464,8 @@
           ],
           "testFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.test.tsx",
-            "apps/web/src/features/reports/server/operations.test.ts"
+            "apps/web/src/features/reports/server/operations.test.ts",
+            "apps/web/src/features/reports/shared/table.test.ts"
           ],
           "runtimeScenarios": [
             "loaded",
@@ -1473,7 +1475,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a6880dbfff6b3b7dd3572a3edd97d744d8adb239a4fe35f6b52be1ad031aa0c9"
+      "evidenceFingerprint": "sha256:d482d4e6175ca938390da7199a2a6f9f60a493e90ce455b7b91722f8c8993bbd"
     },
     {
       "id": "profile",
@@ -2193,7 +2195,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:fdae41852f27fe91e7cc19dfd261e6a77f68682d54f7a07b5c9342f4404407b4"
+      "evidenceFingerprint": "sha256:9a3a61c1f6c977456cec9d6b7c56e32b0f6a642b000585160ea81da3c81e815a"
     }
   ],
   "surfaceExclusions": [
