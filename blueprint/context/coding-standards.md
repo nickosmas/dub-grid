@@ -120,7 +120,8 @@
   stronger is red and the other is secondary.
 - A person's avatar is their stored color as a top-light gradient with white
   semibold initials and no edge, the same in both themes (owner, 2026-12-20,
-  palette Vivid in `@dubgrid/design-tokens`). Web paints `tone.background`;
+  palette Distinct in `@dubgrid/design-tokens`, 24 colors at least 0.09
+  OKLab apart). Web paints `tone.background`;
   mobile draws `AvatarFill` first inside the round view.
 - Several people's faces are one component per platform (owner, 2026-12-20):
   `AvatarStack` (`components/ui/avatar-stack.tsx` on web,

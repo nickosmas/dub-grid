@@ -26,6 +26,12 @@ AA on the lightest fills (1.6:1 at the lowest). This replaces palette B2
 - After seeing it on a phone the owner asked for the colors "a tad darker"
   for better visibility against white (2026-12-20): both stops lost about
   0.04 OKLCH lightness, hues unchanged.
+- The owner then asked for more difference between the colors, using every
+  color family (2026-12-20), and chose **Distinct** on the canvas: 24 colors
+  picked to sit as far apart as color allows, in light, medium and deep
+  shades, each slot taking the one nearest its Vivid color. The smallest gap
+  between two faces grows from 0.042 to 0.099 OKLab; the lowest initials
+  contrast from 1.8:1 to 2.1:1.
 - Initials are semibold at 40% of the diameter (`getAvatarTypography`,
   `mobileAvatarText` on Inter SemiBold).
 - Web: every avatar paints `tone.background` with no border.

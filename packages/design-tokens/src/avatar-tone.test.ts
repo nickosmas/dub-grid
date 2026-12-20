@@ -41,7 +41,7 @@ function deltaE(hexA: string, hexB: string): number {
  * Below this, two faces read as the same color at avatar size. Measured at
  * each gradient's midpoint, so it is lower than a flat fill's bar would be.
  */
-const MIN_DELTA_E = 0.04;
+const MIN_DELTA_E = 0.09;
 const PALETTE_SIZE = 24;
 
 /** Enough seeds to land on every slot, since the palette itself is private. */
