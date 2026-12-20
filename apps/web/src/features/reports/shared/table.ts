@@ -32,17 +32,30 @@ const REPORT_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-// Submitted and decided instants, in UTC like every other report date: the
-// export is read across time zones and a bare wall-clock time would lie.
-const REPORT_TIMESTAMP_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "UTC",
-  timeZoneName: "short",
-});
+const timestampFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Submitted, decided and called-off instants, where the organization is, with its zone. */
+function reportTimestampFormatter(timeZone: string | null): Intl.DateTimeFormat {
+  const zone = timeZone || "UTC";
+  let formatter = timestampFormatters.get(zone);
+  if (!formatter) {
+    try {
+      formatter = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: zone,
+        timeZoneName: "short",
+      });
+    } catch {
+      return reportTimestampFormatter(null);
+    }
+    timestampFormatters.set(zone, formatter);
+  }
+  return formatter;
+}
 
 const REPORT_NUMBER_FORMATTER = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
@@ -143,10 +156,10 @@ function reportTerms(payload: OperationsReportPayload) {
   };
 }
 
-function formatReportTimestampForDisplay(value: string): string {
+function formatReportTimestampForDisplay(value: string, timeZone: string | null): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return REPORT_TIMESTAMP_FORMATTER.format(date);
+  return reportTimestampFormatter(timeZone).format(date);
 }
 
 function formatNoticeHours(value: number | null): string {
@@ -381,8 +394,10 @@ export function buildOperationsReportPreviewTable(
           formatListValue(row.targetFocusArea, "-"),
           formatListValue(row.targetTime, "-"),
           formatListValue(row.absenceType, "-"),
-          formatReportTimestampForDisplay(row.createdAt),
-          row.resolvedAt ? formatReportTimestampForDisplay(row.resolvedAt) : "-",
+          formatReportTimestampForDisplay(row.createdAt, payload.orgTimezone),
+          row.resolvedAt
+            ? formatReportTimestampForDisplay(row.resolvedAt, payload.orgTimezone)
+            : "-",
           formatListValue(row.decidedBy, "-"),
           formatResolutionHours(row.resolutionHours),
           formatListValue(row.note, "-"),
@@ -416,9 +431,11 @@ export function buildOperationsReportPreviewTable(
           formatListValue(row.droppedShift, "-"),
           formatListValue(row.droppedShiftFocusArea, "-"),
           formatListValue(row.droppedShiftTime, "-"),
-          row.submittedAt ? formatReportTimestampForDisplay(row.submittedAt) : "-",
+          row.submittedAt
+            ? formatReportTimestampForDisplay(row.submittedAt, payload.orgTimezone)
+            : "-",
           formatNoticeHours(row.noticeHours),
-          row.decidedAt ? formatReportTimestampForDisplay(row.decidedAt) : "-",
+          row.decidedAt ? formatReportTimestampForDisplay(row.decidedAt, payload.orgTimezone) : "-",
           formatListValue(row.decidedBy, "-"),
           formatListValue(row.note, "-"),
         ]),
@@ -551,9 +568,7 @@ export function buildOperationsReportMetrics(
         { label: "Staff records", value: String(payload.reports.employeeDirectory.length) },
         {
           label: "Active staff",
-          value: String(
-            payload.reports.employeeDirectory.filter((row) => row.status === "active").length,
-          ),
+          value: String(payload.reports.employeeDirectory.filter((row) => row.active).length),
         },
       ];
     case "staff-hours":

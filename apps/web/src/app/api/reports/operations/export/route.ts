@@ -62,7 +62,8 @@ export async function GET(req: NextRequest) {
     });
     const filename = `reports-${parsed.data.report}-${range.startDate}-${range.endDate}.${parsed.data.format}`;
 
-    await auth.serviceClient.from("audit_log").insert({
+    // An export of staff contact details always leaves a record, or it doesn't happen.
+    const { error: auditError } = await auth.serviceClient.from("audit_log").insert({
       org_id: auth.orgId,
       actor_id: auth.actor.id,
       actor_email: auth.actor.email,
@@ -78,6 +79,7 @@ export async function GET(req: NextRequest) {
         endDate: range.endDate,
       },
     });
+    if (auditError) throw auditError;
 
     if (parsed.data.format === "pdf") {
       const pdf = buildOperationsReportPdf(payload, parsed.data.report);
