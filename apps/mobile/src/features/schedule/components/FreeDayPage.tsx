@@ -7,7 +7,8 @@ import { CALM_PILL_FACE_SIZE, CalmPill } from "../../calm-home/components/CalmPi
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
 import { freeDay } from "../../calm-home/lib/calm-day";
 import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day";
-import { HomeNeedsSections, WorkingFaces } from "./HomeNeedsSections";
+import { AvatarStack } from "../../../shared/components/AvatarStack";
+import { HomeNeedsSections, workingStackPeople } from "./HomeNeedsSections";
 
 /**
  * A day of yours with nothing scheduled, on a phone. Who worked or is working
@@ -31,6 +32,7 @@ export function FreeDayPage({
   const away = useMyAway({ enabled: true });
   const dayNeeds = useMemo(() => homeNeeds(needs, date, date), [needs, date]);
   const people = workingThatDay(teamEntries, date, needs.viewerId ?? undefined);
+  const label = date < todayDate ? "Who worked" : "Who's working";
   const day = freeDay({
     date,
     todayDate,
@@ -57,9 +59,16 @@ export function FreeDayPage({
       pill={(tone) =>
         people.length > 0 ? (
           <CalmPill
-            accessory={<WorkingFaces people={people} size={CALM_PILL_FACE_SIZE} />}
-            detail={`${people.length} ${people.length === 1 ? "person" : "people"}`}
-            label={date < todayDate ? "Who worked" : "Who's working"}
+            accessibilityLabel={`${label}, ${people.length} ${people.length === 1 ? "person" : "people"}`}
+            accessory={
+              <AvatarStack
+                countColor={tone.primary}
+                people={workingStackPeople(people)}
+                size={CALM_PILL_FACE_SIZE}
+                total={people.length}
+              />
+            }
+            label={label}
             tone={tone}
             onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
           />
