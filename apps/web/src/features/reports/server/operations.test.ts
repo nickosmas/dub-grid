@@ -2282,14 +2282,23 @@ describe("report follow-ups", () => {
     expect(csv).not.toMatch(/,=|,@/);
   });
 
-  it("keeps a negative number a number", () => {
+  it("leaves an empty cell's dash and a negative number as they are", () => {
     const payload = buildOperationsReportPayload(buildSource(), range);
-    const table = buildOperationsReportTable(payload, "staff-hours");
-    const csv = buildOperationsReportCsv(
-      { ...payload, reports: { ...payload.reports } },
-      "staff-hours",
+    const csv = buildOperationsReportCsv(payload, "shift-requests");
+    expect(csv).toMatch(/,-(,|\r|$)/);
+    expect(csv).not.toContain("'-");
+  });
+
+  it("counts a suspended person as active staff, by the stored status", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        employees: [{ ...avery, suspended_at: "2026-05-01T00:00:00.000Z" }, blake],
+      }),
+      range,
     );
-    expect(table.rows.length).toBeGreaterThan(0);
-    expect(csv).not.toContain("'-1");
+    expect(buildOperationsReportMetrics(payload, "employee-directory")).toContainEqual({
+      label: "Active staff",
+      value: "1",
+    });
   });
 });

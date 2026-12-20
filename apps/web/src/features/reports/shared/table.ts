@@ -568,9 +568,7 @@ export function buildOperationsReportMetrics(
         { label: "Staff records", value: String(payload.reports.employeeDirectory.length) },
         {
           label: "Active staff",
-          value: String(
-            payload.reports.employeeDirectory.filter((row) => row.status === "active").length,
-          ),
+          value: String(payload.reports.employeeDirectory.filter((row) => row.active).length),
         },
       ];
     case "staff-hours":

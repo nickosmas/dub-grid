@@ -156,7 +156,10 @@ export interface EmployeeDirectoryReportRow {
   employeeId: string;
   employeeNumber: number | null;
   employeeName: string;
+  /** As the People page shows it: "Suspended", "Away until Jun 1". */
   status: string;
+  /** Whether they're stored active (a suspended person is), for counting. */
+  active: boolean;
   employmentType: string;
   email: string;
   phone: string;
@@ -1196,6 +1199,7 @@ export function buildOperationsReportPayload(
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
     status: reportStatus(employee),
+    active: employee.status === "active",
     employmentType: employee.employment_type ?? "full_time",
     email: employee.email ?? "",
     phone: employee.phone ?? "",
@@ -1840,9 +1844,11 @@ const PLAIN_NUMBER = /^-?\d[\d,]*(\.\d+)?%?$/;
 function escapeCsvField(value: string | number | boolean | null | undefined): string {
   if (value == null) return "";
   // A cell a spreadsheet would run as a formula starts with a quote, which it
-  // shows as text (OWASP CSV injection); a negative number stays a number.
+  // shows as text (OWASP CSV injection); a negative number and the empty
+  // cell's "-" stay as they are.
   const raw = String(value);
-  const normalized = /^[=+\-@\t\r]/.test(raw) && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
+  const normalized =
+    /^[=+\-@\t\r]/.test(raw) && raw !== "-" && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
   if (
     normalized.includes(",") ||
     normalized.includes('"') ||
