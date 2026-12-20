@@ -187,32 +187,56 @@ export default function HomeMonthGrid({
                       width: "100%",
                     }}
                   >
-                    {cell.days.map((day) => (
-                      <span key={day.dateKey} style={{ display: "flex" }}>
+                    {cell.days.map((day) => {
+                      // Today is a circle around its number alone; on the 1st
+                      // the month sits beside it.
+                      const number = day.label.split(" ").at(-1) ?? day.label;
+                      const month =
+                        day.label.length > number.length ? day.label.slice(0, -number.length) : "";
+                      return (
                         <span
+                          key={day.dateKey}
                           className="dg-tabular-nums"
                           style={{
                             alignItems: "center",
-                            background: day.isToday ? "var(--dg-color-today)" : "transparent",
-                            borderRadius: 11,
-                            color: day.isToday
-                              ? "var(--dg-color-on-today)"
-                              : !day.inMonth
-                                ? "var(--dg-color-text-faint)"
-                                : day.isWeekend
-                                  ? "var(--dg-color-text-subtle)"
-                                  : "var(--dg-color-text-primary)",
-                            display: "inline-flex",
+                            color: !day.inMonth
+                              ? "var(--dg-color-text-faint)"
+                              : day.isWeekend
+                                ? "var(--dg-color-text-subtle)"
+                                : "var(--dg-color-text-primary)",
+                            display: "flex",
                             fontSize: 12,
-                            fontWeight: day.isToday ? 700 : day.label.length > 2 ? 600 : 500,
+                            fontWeight: day.label.length > 2 ? 600 : 500,
                             height: 22,
-                            padding: day.isToday ? "0 8px" : "0 4px",
+                            padding: day.isToday ? 0 : "0 4px",
                           }}
                         >
-                          {day.label}
+                          {day.isToday && month ? (
+                            <span style={{ paddingLeft: 4, whiteSpace: "pre" }}>{month}</span>
+                          ) : null}
+                          {day.isToday ? (
+                            <span
+                              style={{
+                                alignItems: "center",
+                                background: "var(--dg-color-today)",
+                                borderRadius: "50%",
+                                color: "var(--dg-color-on-today)",
+                                display: "inline-flex",
+                                flexShrink: 0,
+                                fontWeight: 700,
+                                height: 22,
+                                justifyContent: "center",
+                                width: 22,
+                              }}
+                            >
+                              {number}
+                            </span>
+                          ) : (
+                            day.label
+                          )}
                         </span>
-                      </span>
-                    ))}
+                      );
+                    })}
                   </span>
                   {cell.cards.map((card) => (
                     <MonthCard

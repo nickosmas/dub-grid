@@ -102,4 +102,43 @@ describe("HomeMonthGrid", () => {
     expect(screen.getByRole("img", { name: "2 notes: Shower, Training" })).toBeInTheDocument();
     expect(document.querySelectorAll("[data-note-mark]")).toHaveLength(2);
   });
+
+  it("circles today's number alone, with the month beside it on the 1st", () => {
+    const weeks: HomeMonthWeek[] = [
+      {
+        key: "w1",
+        cells: [
+          {
+            kind: "day",
+            key: "a",
+            span: 1,
+            days: [
+              {
+                dateKey: "2027-01-01",
+                label: "Jan 1",
+                inMonth: true,
+                isToday: true,
+                isWeekend: false,
+              },
+            ],
+            cards: [card("a")],
+          },
+        ],
+      },
+    ];
+    render(
+      <HomeMonthGrid
+        title="January"
+        year="2027"
+        weeks={weeks}
+        indicatorTypes={[]}
+        isDark={false}
+        onPickDay={() => {}}
+      />,
+    );
+    const circle = screen.getByText("1");
+    expect(circle.style.width).toBe(circle.style.height);
+    expect(circle.style.borderRadius).toBe("50%");
+    expect(circle.previousElementSibling?.textContent).toBe("Jan ");
+  });
 });
