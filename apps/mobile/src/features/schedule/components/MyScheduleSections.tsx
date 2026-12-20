@@ -22,7 +22,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
-import { FaceStack } from "../../../shared/components/FaceStack";
+import { AvatarStack } from "../../../shared/components/AvatarStack";
 import { Text } from "../../../shared/components/Text";
 import { AnimatedMeterFill } from "../../../shared/motion/AnimatedMeterFill";
 import { router } from "expo-router";
@@ -616,9 +616,6 @@ function MeHeroShiftmates({
     return null;
   }
 
-  const visibleEntries = entries.slice(0, 3);
-  const overflowCount = entries.length - visibleEntries.length;
-
   const ground = surface
     ? surfaceStyles.collaborators.backgroundColor
     : isDark
@@ -651,14 +648,14 @@ function MeHeroShiftmates({
           Working with
         </Text>
       </View>
-      <FaceStack
-        faces={visibleEntries.map((entry) => ({
+      <AvatarStack
+        countColor={surface ? mobileColors.textPrimary : mobileColors.textInverse}
+        ground={ground}
+        people={entries.map((entry) => ({
           id: entry.employeeId,
           initials: getInitials(entry.employeeName),
           avatarColor: entry.employeeAvatarColor,
         }))}
-        ground={ground}
-        overflowCount={overflowCount}
         size={ME_HERO_AVATAR_SIZE}
       />
     </View>
