@@ -1,5 +1,6 @@
 "use client";
 
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import React, { useState, useCallback } from "react";
 import { JobDefinition, Organization, ShiftCategory, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
@@ -139,48 +140,52 @@ function DisplayModePreviewPill({
         textAlign: "center",
       }}
     >
-      <span
-        style={
-          mode === "name"
-            ? {
-                fontSize: "var(--dg-fs-caption)",
-                fontWeight: 600,
-                lineHeight: 1.2,
-                maxWidth: "100%",
-                overflow: "hidden",
-                overflowWrap: "break-word" as const,
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical" as const,
-                WebkitLineClamp: showSecondaryLine ? 1 : 2,
-              }
-            : {
-                fontSize: "var(--dg-fs-title)",
-                fontWeight: 600,
-                lineHeight: 1.2,
-                maxWidth: "100%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }
-        }
-      >
-        {sample.primaryLabel}
-      </span>
-      {showSecondaryLine ? (
+      <TruncationHint content={sample.primaryLabel}>
         <span
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            fontWeight: 700,
-            lineHeight: 1.3,
-            maxWidth: "100%",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            opacity: 0.78,
-          }}
+          style={
+            mode === "name"
+              ? {
+                  fontSize: "var(--dg-fs-caption)",
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  overflowWrap: "break-word" as const,
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical" as const,
+                  WebkitLineClamp: showSecondaryLine ? 1 : 2,
+                }
+              : {
+                  fontSize: "var(--dg-fs-title)",
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }
+          }
         >
-          {sample.secondaryLabel}
+          {sample.primaryLabel}
         </span>
+      </TruncationHint>
+      {showSecondaryLine ? (
+        <TruncationHint content={sample.secondaryLabel}>
+          <span
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              fontWeight: 700,
+              lineHeight: 1.3,
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              opacity: 0.78,
+            }}
+          >
+            {sample.secondaryLabel}
+          </span>
+        </TruncationHint>
       ) : null}
     </div>
   );

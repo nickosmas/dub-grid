@@ -260,6 +260,16 @@ export function describeWeekHours(week: WeekHours): string[] {
   ];
 }
 
+/** Spells out a week's "48h" and "6d", and says when either is past its limit. */
+export function describeWeekFigure(week: WeekHours): { hours: string; days: string } {
+  const hours = `${week.hours} ${week.hours === 1 ? "hour" : "hours"} this week`;
+  const days = `${week.days} ${week.days === 1 ? "day" : "days"} worked this week`;
+  return {
+    hours: week.hours > WEEKLY_OVERTIME_HOURS ? `${hours}, past ${WEEKLY_OVERTIME_HOURS}` : hours,
+    days: week.days > MAX_DAYS_IN_A_WEEK ? `${days}, past ${MAX_DAYS_IN_A_WEEK}` : days,
+  };
+}
+
 /** "48h", "37.5h". */
 export function formatShortHours(hours: number): string {
   return `${Math.round(hours * 10) / 10}h`;

@@ -1,5 +1,6 @@
 "use client";
 
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { Check } from "lucide-react";
 
 export interface StepperStep {
@@ -80,24 +81,26 @@ export default function StepperBar({ steps, currentStepIndex, complete = false }
               >
                 {isCompleted ? <Check size={16} strokeWidth={3} /> : i + 1}
               </div>
-              <span
-                style={{
-                  fontSize: "var(--dg-type-field-title-size)",
-                  fontWeight: isCurrent ? 600 : 500,
-                  color: isCurrent
-                    ? "var(--dg-color-text-primary)"
-                    : isCompleted
-                      ? "var(--dg-color-brand)"
-                      : "var(--dg-color-text-faint)",
-                  whiteSpace: "nowrap",
-                  maxWidth: 80,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  textAlign: "center",
-                }}
-              >
-                {step.label}
-              </span>
+              <TruncationHint content={step.label}>
+                <span
+                  style={{
+                    fontSize: "var(--dg-type-field-title-size)",
+                    fontWeight: isCurrent ? 600 : 500,
+                    color: isCurrent
+                      ? "var(--dg-color-text-primary)"
+                      : isCompleted
+                        ? "var(--dg-color-brand)"
+                        : "var(--dg-color-text-faint)",
+                    whiteSpace: "nowrap",
+                    maxWidth: 80,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    textAlign: "center",
+                  }}
+                >
+                  {step.label}
+                </span>
+              </TruncationHint>
             </div>
 
             {/* Connector line */}

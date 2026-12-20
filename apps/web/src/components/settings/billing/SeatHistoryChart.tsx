@@ -1,5 +1,6 @@
 "use client";
 
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { useEffect, useId, useRef, useState } from "react";
 import { BarChart3, Table2 } from "lucide-react";
 import { Button } from "@/components/Button";
@@ -345,18 +346,20 @@ export function SeatHistoryChart({ history }: { history: SeatHistoryMonth[] }) {
           <>
             <FooterNote>Seat history starts in {starts}.</FooterNote>
             <FooterActions>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => setAsTable(!asTable)}
-              >
-                {asTable ? (
-                  <BarChart3 size={14} aria-hidden="true" />
-                ) : (
-                  <Table2 size={14} aria-hidden="true" />
-                )}
-                {asTable ? "View as chart" : "View as table"}
-              </Button>
+              <TruncationHint content={asTable ? "View as chart" : "View as table"}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => setAsTable(!asTable)}
+                >
+                  {asTable ? (
+                    <BarChart3 size={14} aria-hidden="true" />
+                  ) : (
+                    <Table2 size={14} aria-hidden="true" />
+                  )}
+                  {asTable ? "View as chart" : "View as table"}
+                </Button>
+              </TruncationHint>
             </FooterActions>
           </>
         ) : null
