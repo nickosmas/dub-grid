@@ -37,6 +37,7 @@ import { Button } from "@/components/Button";
 import { useRememberedFold } from "@/hooks/useRememberedFold";
 import { DAY_LABELS, BOX_SHADOW_CARD } from "@/lib/constants";
 import { Hint, MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NumericBadge } from "@/components/ui/numeric-badge";
@@ -1726,6 +1727,9 @@ const SectionBlock = memo(function SectionBlock({
   const firstAwayAllPeriodIndex = renderedEmployees.findIndex((employee) =>
     awayAllPeriod?.has(employee.id),
   );
+  const awayAllPeriodList = awayAllPeriodPeople
+    .map((employee) => `${getEmployeeDisplayName(employee)} (${awayAllPeriod?.get(employee.id)})`)
+    .join(", ");
   const awayAllPeriodGroupRow =
     awayAllPeriodPeople.length > 0 ? (
       <div
@@ -1789,22 +1793,19 @@ const SectionBlock = memo(function SectionBlock({
               </span>
             )}
             {awayAllPeriodFolded && (
-              <span
-                style={{
-                  marginLeft: 4,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                }}
-              >
-                {awayAllPeriodPeople
-                  .map(
-                    (employee) =>
-                      `${getEmployeeDisplayName(employee)} (${awayAllPeriod?.get(employee.id)})`,
-                  )
-                  .join(", ")}
-              </span>
+              <TruncationHint content={awayAllPeriodList}>
+                <span
+                  style={{
+                    marginLeft: 4,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    minWidth: 0,
+                  }}
+                >
+                  {awayAllPeriodList}
+                </span>
+              </TruncationHint>
             )}
           </Button>
         </div>
@@ -1850,7 +1851,9 @@ const SectionBlock = memo(function SectionBlock({
                 alignItems: "center",
               }}
             >
-              <div className="dg-grid-section-label__name">{sectionName}</div>
+              <TruncationHint content={sectionName}>
+                <div className="dg-grid-section-label__name">{sectionName}</div>
+              </TruncationHint>
               {publishStateRuns.map((run) => (
                 <PublishStateBracket
                   key={run.start}

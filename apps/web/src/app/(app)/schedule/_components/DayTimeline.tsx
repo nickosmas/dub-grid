@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { RequestCornerFold } from "@/components/schedule-grid/badges";
 import { ShiftDetailHoverCard } from "@/components/schedule-grid/ShiftDetailHoverCard";
 import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { borderColor, getPresetByBg, resolveShiftPillColors } from "@/lib/colors";
 import { shouldShowJobOnGrid } from "@/lib/job-placement";
@@ -330,20 +331,22 @@ function NameCell({
           gap: stacked && action ? 2 : 10,
         }}
       >
-        <span
-          style={{
-            maxWidth: "100%",
-            minWidth: 0,
-            fontSize: 13,
-            fontWeight: 500,
-            color: "var(--dg-color-text-primary)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {name}
-        </span>
+        <TruncationHint content={name}>
+          <span
+            style={{
+              maxWidth: "100%",
+              minWidth: 0,
+              fontSize: 13,
+              fontWeight: 500,
+              color: "var(--dg-color-text-primary)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {name}
+          </span>
+        </TruncationHint>
         {isYou ? (
           <span
             style={{
