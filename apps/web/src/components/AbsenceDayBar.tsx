@@ -1,4 +1,7 @@
 import { formatShiftChangeHours } from "@dubgrid/schedule-core";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { OverflowHint } from "@/components/ui/overflow-hint";
 import type { AbsenceStripeFill } from "@/lib/absence-stripes";
 import { clockSpanMinutes, type ClockRange } from "./absence-span";
 import { fmt12h } from "./shiftEditTime";
@@ -64,33 +67,39 @@ export function AbsenceDayBar({
     <div data-absence-day-bar className="flex flex-col gap-1.5 pt-1">
       <div className="flex justify-between gap-2 text-[length:var(--dg-fs-micro)] font-semibold">
         {labels.map((label, index) => (
-          <span
-            key={`${label}-${index}`}
-            className="dg-tabular-nums truncate"
-            style={{ color: label === absenceName ? absenceColors.text : "var(--dg-color-brand)" }}
-          >
-            {label}
-          </span>
+          <OverflowHint key={`${label}-${index}`} content={label}>
+            <span
+              className="dg-tabular-nums truncate"
+              style={{
+                color: label === absenceName ? absenceColors.text : "var(--dg-color-brand)",
+              }}
+            >
+              {label}
+            </span>
+          </OverflowHint>
         ))}
       </div>
-      <div
-        role="img"
-        aria-label={description}
-        className="relative h-3.5 overflow-hidden rounded-[4px] border border-border bg-bg-secondary"
-      >
-        {placed.map((part, index) => (
-          <span
-            key={`${part.kind}-${index}`}
-            className="absolute inset-y-0"
-            style={{
-              left: `${(part.from / total) * 100}%`,
-              width: `${((part.to - part.from) / total) * 100}%`,
-              background: part.kind === "work" ? "var(--dg-color-brand)" : absenceColors.background,
-              boxShadow: index > 0 ? "inset 1px 0 0 var(--dg-color-surface)" : undefined,
-            }}
-          />
-        ))}
-      </div>
+      <Hint content={hint(description)}>
+        <div
+          role="img"
+          aria-label={description}
+          className="relative h-3.5 overflow-hidden rounded-[4px] border border-border bg-bg-secondary"
+        >
+          {placed.map((part, index) => (
+            <span
+              key={`${part.kind}-${index}`}
+              className="absolute inset-y-0"
+              style={{
+                left: `${(part.from / total) * 100}%`,
+                width: `${((part.to - part.from) / total) * 100}%`,
+                background:
+                  part.kind === "work" ? "var(--dg-color-brand)" : absenceColors.background,
+                boxShadow: index > 0 ? "inset 1px 0 0 var(--dg-color-surface)" : undefined,
+              }}
+            />
+          ))}
+        </div>
+      </Hint>
       <div className="relative h-4 text-[length:var(--dg-fs-micro)] text-text-muted dg-tabular-nums">
         {ticks.map((tick, index) => {
           const edge = index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle";

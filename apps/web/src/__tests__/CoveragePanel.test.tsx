@@ -1302,7 +1302,10 @@ describe("CoveragePanel", () => {
         },
         { busySuggestionId: "a" },
       );
-      expect(section().getByRole("button", { name: "Apply" })).toBeDisabled();
+      expect(section().getByRole("button", { name: "Apply" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("offers no build to someone who cannot edit shifts, or in Month view", () => {

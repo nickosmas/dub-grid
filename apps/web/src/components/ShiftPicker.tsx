@@ -19,7 +19,9 @@ import { FILLED_PILL_BORDER, toDarkPillColors } from "@/lib/colors";
 import { absenceStripeFill } from "@/lib/absence-stripes";
 import { buildShiftJobPairKey } from "@/lib/shift-job-segments";
 import ScrollableTabs from "@/components/ScrollableTabs";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { OverflowHint } from "@/components/ui/overflow-hint";
 import { formatShiftWindow, secondShiftClash, type WorkingShift } from "@/lib/shift-picker-groups";
 import {
   PreferenceBanner,
@@ -272,7 +274,15 @@ export default function ShiftPicker({
     };
   }
 
-  function renderTileLabels(primary: string, secondary: string | null) {
+  function renderTileLabels(primary: string, secondary: string | null, withHints = true) {
+    if (!withHints) {
+      return (
+        <>
+          <span style={tilePrimaryStyle}>{primary}</span>
+          {secondary ? <span style={tileSecondaryStyle}>{secondary}</span> : null}
+        </>
+      );
+    }
     return (
       <>
         <MaybeHint content={secondary ? `${primary} · ${secondary}` : primary} side="left">
@@ -298,14 +308,15 @@ export default function ShiftPicker({
 
     if (clash) {
       return (
-        <Button
-          key={option.id}
-          disabled
-          aria-label={`${label}, ${clash}`}
-          style={getTileStyle(optionColor, optionText, false, true)}
-        >
-          {renderTileLabels(option.primaryLabel, option.secondaryLabel)}
-        </Button>
+        <Hint key={option.id} content={hint(`Can't be added: ${clash}`)} side="left">
+          <Button
+            disabled
+            aria-label={`${label}, ${clash}`}
+            style={getTileStyle(optionColor, optionText, false, true)}
+          >
+            {renderTileLabels(option.primaryLabel, option.secondaryLabel, false)}
+          </Button>
+        </Hint>
       );
     }
 
@@ -357,6 +368,25 @@ export default function ShiftPicker({
         onClose?.();
       }
     };
+
+    if (multiSelect && !isActive && selectedSegments.length >= 2) {
+      return (
+        <Hint
+          key={option.id}
+          content={hint(`${label}. A day holds up to two shifts, so unpick one first.`)}
+          side="left"
+        >
+          <Button
+            onClick={handleToggle}
+            aria-pressed={false}
+            aria-label={label}
+            style={getTileStyle(optionColor, optionText, false)}
+          >
+            {renderTileLabels(option.primaryLabel, option.secondaryLabel, false)}
+          </Button>
+        </Hint>
+      );
+    }
 
     return (
       <Button
@@ -420,18 +450,20 @@ export default function ShiftPicker({
         </span>
         {tag ? <PreferenceTag label={tag} /> : null}
         {detail ? (
-          <span
-            className="dg-tabular-nums"
-            style={{
-              fontSize: "var(--dg-fs-footnote)",
-              color: "var(--dg-color-text-subtle)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {detail}
-          </span>
+          <OverflowHint content={detail}>
+            <span
+              className="dg-tabular-nums"
+              style={{
+                fontSize: "var(--dg-fs-footnote)",
+                color: "var(--dg-color-text-subtle)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {detail}
+            </span>
+          </OverflowHint>
         ) : null}
       </div>
     );

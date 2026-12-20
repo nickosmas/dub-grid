@@ -16,6 +16,7 @@ import { FILLED_PILL_BORDER } from "@/lib/colors";
 import { buildShiftDisplayParts } from "@/lib/assignable-shifts";
 import { Button } from "@/components/Button";
 import { Hint } from "@/components/ui/hint";
+import { OverflowHint } from "@/components/ui/overflow-hint";
 import { hint } from "@/components/ui/hint.types";
 import { dayMarkClass } from "@/components/ui/day-mark";
 import {
@@ -133,6 +134,8 @@ interface CalendarFieldProps {
   value: string;
   onChange: (value: string) => void;
   minDate: string;
+  /** Why a day before `minDate` can't be picked. */
+  minDateHint: string;
   selectionLabel: string;
   showSelectionLabel?: boolean;
   error?: boolean;
@@ -144,6 +147,7 @@ function CalendarField({
   value,
   onChange,
   minDate,
+  minDateHint,
   selectionLabel,
   showSelectionLabel = true,
   error = false,
@@ -277,21 +281,22 @@ function CalendarField({
               const isDisabled = isBeforeMin;
 
               return (
-                <Button
-                  key={dateKey}
-                  type="button"
-                  onClick={() => handleSelect(day)}
-                  disabled={isDisabled}
-                  aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
-                  tabIndex={expanded ? 0 : -1}
-                  className={cn(
-                    "mx-auto flex items-center justify-center rounded-full text-[length:var(--dg-type-badge-size)] transition-colors",
-                    compact ? "size-7" : "size-8",
-                    dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
-                  )}
-                >
-                  {day.getDate()}
-                </Button>
+                <Hint key={dateKey} content={hint(minDateHint)} disabled={!isDisabled || !expanded}>
+                  <Button
+                    type="button"
+                    onClick={() => handleSelect(day)}
+                    disabled={isDisabled}
+                    aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
+                    tabIndex={expanded ? 0 : -1}
+                    className={cn(
+                      "mx-auto flex items-center justify-center rounded-full text-[length:var(--dg-type-badge-size)] transition-colors",
+                      compact ? "size-7" : "size-8",
+                      dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
+                    )}
+                  >
+                    {day.getDate()}
+                  </Button>
+                </Hint>
               );
             })}
           </div>
@@ -688,6 +693,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
         <CalendarField
           value={start}
           minDate={todayStr}
+          minDateHint="A series can't start before today"
           onChange={setStart}
           selectionLabel="Start date"
           showSelectionLabel={false}
@@ -755,6 +761,7 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
             <CalendarField
               value={endDate}
               minDate={start}
+              minDateHint="The series ends on or after its start date"
               onChange={setEndDate}
               selectionLabel="End date"
               placeholder="No end date selected"
@@ -799,16 +806,17 @@ const RepeatForm = forwardRef<RepeatFormHandle, RepeatFormProps>(function Repeat
               { reset: false, label: "Keep their changes" },
               { reset: true, label: "Reset to match" },
             ].map((option) => (
-              <Button
-                key={option.label}
-                type="button"
-                onClick={() => setResetOccurrences(option.reset)}
-                aria-pressed={resetOccurrences === option.reset}
-                className={`dg-segment-btn${resetOccurrences === option.reset ? " active" : ""}`}
-                style={{ fontSize: "var(--dg-fs-footnote)" }}
-              >
-                {option.label}
-              </Button>
+              <OverflowHint key={option.label} content={option.label}>
+                <Button
+                  type="button"
+                  onClick={() => setResetOccurrences(option.reset)}
+                  aria-pressed={resetOccurrences === option.reset}
+                  className={`dg-segment-btn${resetOccurrences === option.reset ? " active" : ""}`}
+                  style={{ fontSize: "var(--dg-fs-footnote)" }}
+                >
+                  {option.label}
+                </Button>
+              </OverflowHint>
             ))}
           </div>
           {resetOccurrences && (

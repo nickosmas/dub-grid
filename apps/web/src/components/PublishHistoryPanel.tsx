@@ -12,6 +12,10 @@ import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { fmt12h, formatRelativeTime } from "@/lib/utils";
+import { formatActivityTimestamp } from "@/lib/activity-log-utils";
+import { useOrganizationData } from "@/hooks/useOrganizationData";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import type {
   NotePublishChange,
   PublishHistoryEntryWithName,
@@ -562,6 +566,7 @@ export default function PublishHistoryPanel({
   const isMobile = useMediaQuery(MOBILE);
   const queryClient = useQueryClient();
   const viewerUserId = useViewerUserId();
+  const orgTimeZone = useOrganizationData().org?.timezone ?? null;
   const { closing, close } = useSlideoverClose(onClose);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -788,14 +793,16 @@ export default function PublishHistoryPanel({
                       >
                         {publisherLabel(entry, viewerUserId)}
                       </span>
-                      <span
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-muted)",
-                        }}
-                      >
-                        {formatRelativeTime(entry.publishedAt)}
-                      </span>
+                      <Hint content={hint(formatActivityTimestamp(entry.publishedAt, orgTimeZone))}>
+                        <span
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-text-muted)",
+                          }}
+                        >
+                          {formatRelativeTime(entry.publishedAt)}
+                        </span>
+                      </Hint>
                     </div>
                     <div
                       style={{

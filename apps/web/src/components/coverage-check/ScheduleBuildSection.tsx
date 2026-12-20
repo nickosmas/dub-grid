@@ -17,6 +17,7 @@ import {
   type CoverageSkippedRecurring,
 } from "@dubgrid/schedule-core";
 import { Button } from "@/components/Button";
+import { BusyHint } from "./BusyHint";
 import { CircleCheck, History, Loader } from "lucide-react";
 import StaffMultiSelect, { type StaffOption } from "@/components/StaffMultiSelect";
 import { formatCoverageNumber, pluralize } from "./coverage-check-text";
@@ -719,22 +720,26 @@ export function ScheduleBuildSection({
           <>
             <PreviewSummary preview={state.preview} skippedWords={skippedWords} />
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={onCancel}
-                disabled={busy}
-              >
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-primary"
-                onClick={onBuild}
-                disabled={busy}
-              >
-                Apply
-              </Button>
+              <BusyHint busy={busy}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={onCancel}
+                  disabled={busy}
+                >
+                  Discard
+                </Button>
+              </BusyHint>
+              <BusyHint busy={busy}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-primary"
+                  onClick={onBuild}
+                  disabled={busy}
+                >
+                  Apply
+                </Button>
+              </BusyHint>
             </div>
             <p className="dg-cc-detail-line dg-cc-detail-line--muted">
               Changes the draft only. Undo puts back every day not changed since.
@@ -851,14 +856,18 @@ export function ScheduleBuildSection({
               The schedule couldn&apos;t be built. Try again.
             </p>
           )}
-          <Button
-            type="button"
-            className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
-            onClick={onPreview}
-            disabled={busy}
-          >
-            {state.status === "idle" && state.built ? "Fill what's still empty" : "Build schedule"}
-          </Button>
+          <BusyHint busy={busy}>
+            <Button
+              type="button"
+              className={`dg-btn ${state.status === "idle" && state.built ? "dg-btn-secondary" : "dg-btn-primary"}`}
+              onClick={onPreview}
+              disabled={busy}
+            >
+              {state.status === "idle" && state.built
+                ? "Fill what's still empty"
+                : "Build schedule"}
+            </Button>
+          </BusyHint>
         </>
       )}
     </section>

@@ -6,6 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { OnlineUser } from "@/hooks/useSchedulePresence";
 import { getAvatarInitials } from "@/lib/utils";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { OverflowHint } from "@/components/ui/overflow-hint";
+import { presenceOverflowHint } from "@/components/presenceOverflowHint";
 import { useAvatarTone } from "@/hooks/useAvatarTone";
 
 const MAX_VISIBLE = 4;
@@ -144,6 +148,9 @@ export default function PresenceAvatars({
 
   const visible = otherUsers.slice(0, MAX_VISIBLE);
   const overflow = otherUsers.length - MAX_VISIBLE;
+  const overflowHint = presenceOverflowHint(
+    otherUsers.slice(MAX_VISIBLE).map((user) => displayPresenceName(user)),
+  );
   const hoveredUserData = otherUsers.find((u) => u.editorSessionId === hoveredUser);
 
   return (
@@ -216,27 +223,31 @@ export default function PresenceAvatars({
       ))}
 
       {overflow > 0 && (
-        <div
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: "50%",
-            background: "var(--dg-color-bg-secondary)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "var(--dg-fs-badge)",
-            fontWeight: 700,
-            color: "var(--dg-color-text-muted)",
-            flexShrink: 0,
-            marginLeft: -8,
-            border: "1px solid var(--dg-color-bg)",
-            position: "relative",
-            zIndex: 0,
-          }}
-        >
-          +{overflow}
-        </div>
+        <Hint content={hint(overflowHint)} side="bottom">
+          <div
+            role="img"
+            aria-label={overflowHint}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: "50%",
+              background: "var(--dg-color-bg-secondary)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "var(--dg-fs-badge)",
+              fontWeight: 700,
+              color: "var(--dg-color-text-muted)",
+              flexShrink: 0,
+              marginLeft: -8,
+              border: "1px solid var(--dg-color-bg)",
+              position: "relative",
+              zIndex: 0,
+            }}
+          >
+            +{overflow}
+          </div>
+        </Hint>
       )}
 
       {rosterOpen &&
@@ -300,29 +311,33 @@ export default function PresenceAvatars({
                           color: "var(--dg-color-text-primary)",
                         }}
                       >
-                        <span
-                          style={{
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {displayPresenceName(user)}
-                        </span>
+                        <OverflowHint content={displayPresenceName(user)}>
+                          <span
+                            style={{
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {displayPresenceName(user)}
+                          </span>
+                        </OverflowHint>
                       </div>
 
                       {details.length > 0 && (
-                        <div
-                          style={{
-                            fontSize: "var(--dg-fs-badge)",
-                            color: "var(--dg-color-text-faint)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {details.join(" · ")}
-                        </div>
+                        <OverflowHint content={details.join(" · ")}>
+                          <div
+                            style={{
+                              fontSize: "var(--dg-fs-badge)",
+                              color: "var(--dg-color-text-faint)",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {details.join(" · ")}
+                          </div>
+                        </OverflowHint>
                       )}
 
                       {user.sessionCount > 1 && (
