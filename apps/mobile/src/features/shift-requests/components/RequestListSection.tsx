@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMemo, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
@@ -75,7 +76,7 @@ export function RequestListLinkRow({
   label,
   onPress,
 }: {
-  icon?: ComponentProps<typeof Ionicons>["name"];
+  icon?: ComponentProps<typeof MaterialIcons>["name"];
   label: string;
   onPress: () => void;
 }) {
@@ -91,7 +92,7 @@ export function RequestListLinkRow({
         onPress={onPress}
         style={styles.actionRow}
       >
-        {icon ? <Ionicons color={mobileColors.textSecondary} name={icon} size={20} /> : null}
+        {icon ? <MaterialIcons color={mobileColors.textSecondary} name={icon} size={22} /> : null}
         <View style={styles.linkLabelSlot}>
           <FitText ellipsizeMode="tail" style={styles.linkLabel}>
             {label}
