@@ -323,7 +323,10 @@ one it names.
   the Gregorian computus, equinoxes and solstices to the minute), never a
   list of dates that runs out (owner, 2026-12-11).
 - On those days the phone's Home top wears the holiday's colors, light and
-  dark, with a drawing of its own beside the type, never under it, and each
+  dark, with a big drawing of its own beside the week's hours, cut to its
+  own edges, while the week's arrows move to a row of their own under them;
+  it fades out as the page scrolls so the schedule has the eye, and never
+  sits over the bell, the arrows or the switch (owner, 2026-12-20), and each
   day but New Year's has two drawings, one dealt per visit to Home (Christmas Eve a
   fireplace with stockings on the mantel or Santa's sack of gifts, and after
   dark Santa's sleigh across the moon, Rudolph leading, or a snowy cottage

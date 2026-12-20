@@ -1,10 +1,11 @@
 import type { HolidayArt, HolidayId } from "@dubgrid/domain";
 import { FULL, moonLit, moonPath, moonShows } from "../../calm-home/art/moon";
 
-// Every drawing sits in the calm picture's 390 x 844 frame. Home's keep to
-// x 228-386, y 140-336, beside the greeting and hours, never under them. The
-// calm page's keep to the open sky between the sentence (which ends at y 338)
-// and the land (from about y 470).
+// Every drawing is drawn in the calm picture's 390 x 844 frame. Home's keep to
+// `HOME_ART_BOX` (x 226-394, y 140-340), and Home shows each cut to its own
+// edges (`HOME_ART_CROPS`), as large as the space beside the week allows. The calm page's keep to the
+// open sky between the sentence (which ends at y 338) and the land (from about
+// y 470).
 //
 // `holiday-art.test.ts` holds every shape to a visibility bar against what
 // lies behind it: the holiday's own colors on Home, every sky at every hour in
@@ -1593,6 +1594,87 @@ const CALM_ART: Record<HolidayId, (night: boolean, warm: boolean) => string> = {
 const frame = (inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">${inner}</svg>`;
 
+/** The part of the frame Home's drawings keep to. */
+export const HOME_ART_BOX = { x: 226, y: 140, width: 168, height: 200 } as const;
+
+type Crop = readonly [x: number, y: number, width: number, height: number];
+
+/**
+ * Each of Home's drawings cut to its own edges inside `HOME_ART_BOX`, so it
+ * fills the space Home gives it: by `art/drawing/day|night`.
+ * `holiday-art.test.ts` keeps every crop holding its whole drawing, and tight.
+ */
+export const HOME_ART_CROPS: Readonly<Record<string, Crop>> = {
+  "new_years_day/0/day": [233, 142, 158, 196],
+  "new_years_day/0/night": [233, 142, 153, 196],
+  "valentines_day/0/day": [228, 157, 166, 178],
+  "valentines_day/0/night": [228, 157, 166, 178],
+  "valentines_day/1/day": [247, 182, 133, 136],
+  "valentines_day/1/night": [247, 182, 133, 136],
+  "st_patricks_day/0/day": [238, 179, 143, 158],
+  "st_patricks_day/0/night": [238, 179, 143, 158],
+  "st_patricks_day/1/day": [243, 181, 142, 157],
+  "st_patricks_day/1/night": [243, 181, 142, 157],
+  "easter/0/day": [229, 189, 153, 146],
+  "easter/0/night": [229, 189, 153, 146],
+  "easter/1/day": [259, 243, 124, 93],
+  "easter/1/night": [259, 243, 124, 93],
+  "spring/0/day": [232, 156, 162, 152],
+  "spring/0/night": [232, 156, 162, 152],
+  "spring/1/day": [244, 170, 141, 164],
+  "spring/1/night": [257, 237, 106, 97],
+  "summer/0/day": [239, 171, 140, 150],
+  "summer/0/night": [252, 170, 129, 134],
+  "summer/1/day": [278, 157, 107, 160],
+  "summer/1/night": [244, 151, 137, 186],
+  "independence_day/0/day": [240, 164, 154, 165],
+  "independence_day/0/night": [258, 155, 136, 178],
+  "independence_day/1/day": [250, 169, 128, 136],
+  "independence_day/1/night": [240, 158, 148, 138],
+  "labor_day/0/day": [250, 184, 128, 156],
+  "labor_day/0/night": [250, 184, 128, 156],
+  "labor_day/1/day": [250, 194, 129, 145],
+  "labor_day/1/night": [250, 194, 129, 145],
+  "fall/0/day": [243, 179, 135, 149],
+  "fall/0/night": [243, 179, 135, 149],
+  "fall/1/day": [239, 169, 145, 144],
+  "fall/1/night": [239, 169, 145, 144],
+  "halloween/0/day": [230, 140, 160, 195],
+  "halloween/0/night": [230, 140, 154, 195],
+  "halloween/1/day": [242, 140, 144, 198],
+  "halloween/1/night": [245, 157, 143, 178],
+  "thanksgiving/0/day": [232, 164, 156, 163],
+  "thanksgiving/0/night": [232, 164, 156, 163],
+  "thanksgiving/1/day": [239, 176, 143, 135],
+  "thanksgiving/1/night": [239, 176, 143, 135],
+  "winter/0/day": [239, 176, 146, 160],
+  "winter/0/night": [239, 176, 146, 160],
+  "winter/1/day": [247, 174, 138, 160],
+  "winter/1/night": [247, 174, 138, 160],
+  "christmas_eve/0/day": [240, 163, 152, 177],
+  "christmas_eve/0/night": [245, 155, 144, 150],
+  "christmas_eve/1/day": [249, 169, 137, 171],
+  "christmas_eve/1/night": [245, 163, 146, 170],
+  "christmas/0/day": [238, 168, 155, 169],
+  "christmas/0/night": [238, 168, 155, 169],
+  "christmas/1/day": [245, 174, 143, 135],
+  "christmas/1/night": [245, 174, 143, 135],
+  "new_years_eve/0/day": [228, 168, 160, 171],
+  "new_years_eve/0/night": [232, 162, 158, 177],
+  "holidays/0/day": [244, 168, 144, 161],
+  "holidays/0/night": [244, 168, 144, 161],
+  "holidays/1/day": [246, 172, 137, 155],
+  "holidays/1/night": [246, 172, 137, 155],
+};
+
+export const homeArtCropKey = (art: HolidayArt, drawing: number, night: boolean) =>
+  `${art}/${drawing}/${night ? "night" : "day"}`;
+
+// Bottom right: the drawing stands on the foot of its space, against the
+// right edge the bell and the arrows keep.
+const homeFrame = (inner: string, [x, y, width, height]: Crop) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" preserveAspectRatio="xMaxYMax meet">${inner}</svg>`;
+
 /** How many drawings Home deals for a day. */
 export function homeHolidayArtCount(art: HolidayArt): number {
   return HOME_MORE[art] ? 2 : 1;
@@ -1613,11 +1695,26 @@ export function homeHolidayArt(
   // Santa's sleigh crosses a moon nearly full; on any other night Christmas Eve
   // keeps its snowy cottage.
   const sleighless = art === "christmas_eve" && night && moonLit(age) < 0.75;
-  const drawings = (sleighless ? [HOME_MORE[art]] : [HOME_ART[art], HOME_MORE[art]]).filter(
-    (d) => d !== undefined,
+  const drawings = (sleighless ? [1] : [0, 1]).filter(
+    (index) => (index === 0 ? HOME_ART[art] : HOME_MORE[art]) !== undefined,
   );
-  const inner = drawings[Math.abs(Math.floor(pick)) % drawings.length](night, age);
-  return inner ? frame(inner) : null;
+  const index = drawings[Math.abs(Math.floor(pick)) % drawings.length]!;
+  const inner = homeArtInner(art, index, night, age);
+  const crop = HOME_ART_CROPS[homeArtCropKey(art, index, night)];
+  return inner ? homeFrame(inner, crop ?? FULL_BOX) : null;
+}
+
+const FULL_BOX: Crop = [HOME_ART_BOX.x, HOME_ART_BOX.y, HOME_ART_BOX.width, HOME_ART_BOX.height];
+
+/** One of Home's drawings, unframed: `drawing` 0 is the day's first, 1 its second. */
+export function homeArtInner(
+  art: HolidayArt,
+  drawing: number,
+  night = false,
+  age: number = FULL,
+): string | null {
+  const draw = drawing === 0 ? HOME_ART[art] : HOME_MORE[art];
+  return draw ? draw(night, age) : null;
 }
 
 /**
