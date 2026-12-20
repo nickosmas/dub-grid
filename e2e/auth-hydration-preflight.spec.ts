@@ -13,11 +13,25 @@ test.describe("@preflight production login hydration", () => {
     // conversion of an absolute localhost redirect into a relative self-loop.
     for (const subdomain of ["calmhaven", "gridmaster"]) {
       source.hostname = `${subdomain}.${apex.hostname}`;
-      for (const path of ["/", "/privacy", "/terms", "/request-demo"]) {
+      for (const path of ["/privacy", "/terms", "/request-demo"]) {
         const response = await request.get(new URL(path, source).href, { maxRedirects: 0 });
         expect(response.status()).toBe(307);
         expect(response.headers().location).toBe(new URL(path, apex).href);
       }
+    }
+  });
+
+  test("opens an organization's own app from its address", async ({ request, baseURL }) => {
+    const source = new URL(baseURL!);
+    const apex = source.hostname.replace(/^calmhaven\./, "");
+    for (const [subdomain, home] of [
+      ["calmhaven", "/dashboard"],
+      ["gridmaster", "/gridmaster"],
+    ]) {
+      source.hostname = `${subdomain}.${apex}`;
+      const response = await request.get(new URL("/", source).href, { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      expect(new URL(response.headers().location!, source).href).toBe(new URL(home, source).href);
     }
   });
 

@@ -284,14 +284,25 @@ describe("middleware: public routes", () => {
 });
 
 describe("middleware: marketing page redirects", () => {
-  it("redirects / on org subdomain to apex domain", async () => {
+  it("opens the organization's app from / on its subdomain", async () => {
     const req = makeNextRequest("http://acme.localhost:3000/", {
       host: "acme.localhost:3000",
     });
     const res = await runMiddleware(req);
     expect((res as { _type: string })._type).toBe("redirect");
-    expect((res as { _redirectUrl: string })._redirectUrl).toContain("localhost:3000/");
-    expect((res as { _redirectUrl: string })._redirectUrl).not.toContain("acme");
+    expect((res as { _redirectUrl: string })._redirectUrl).toBe(
+      "http://acme.localhost:3000/dashboard",
+    );
+  });
+
+  it("sends someone signed out from the organization's address to its sign-in page", async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    const req = makeNextRequest("http://acme.localhost:3000/dashboard", {
+      host: "acme.localhost:3000",
+    });
+    const res = await runMiddleware(req);
+    expect((res as { _type: string })._type).toBe("redirect");
+    expect((res as { _redirectUrl: string })._redirectUrl).toBe("http://acme.localhost:3000/login");
   });
 
   it("redirects /privacy on org subdomain to apex", async () => {
@@ -300,14 +311,18 @@ describe("middleware: marketing page redirects", () => {
     });
     const res = await runMiddleware(req);
     expect((res as { _type: string })._type).toBe("redirect");
+    expect((res as { _redirectUrl: string })._redirectUrl).toBe("http://localhost:3000/privacy");
   });
 
-  it("does NOT redirect / on gridmaster subdomain", async () => {
+  it("opens the Gridmaster portal from / on the gridmaster subdomain", async () => {
     const req = makeNextRequest("http://gridmaster.localhost:3000/", {
       host: "gridmaster.localhost:3000",
     });
     const res = await runMiddleware(req);
     expect((res as { _type: string })._type).toBe("redirect");
+    expect((res as { _redirectUrl: string })._redirectUrl).toBe(
+      "http://gridmaster.localhost:3000/gridmaster",
+    );
   });
 });
 
