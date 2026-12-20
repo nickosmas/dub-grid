@@ -9,6 +9,7 @@ import { useMotionPreference } from "../../../shared/motion/useMotionPreference"
 import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/tokens";
 import {
   FOOT_CLEARANCE,
+  SKY_TOP,
   bottomRowOf,
   liftedFrame,
   pictureBand,
@@ -109,14 +110,14 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   // sun or moon comes down to fit rather than sit behind the switch.
   const floor =
     centered && lifted && size && bottom != null && openTop != null && typeof art.top !== "string"
-      ? skyFloor(size, bottom, openTop, art.focus)
+      ? skyFloor(size, bottom, openTop, SKY_TOP[time])
       : null;
   const fitted = useMemo(() => {
     if (floor == null) return art;
     const drawn = calmPicture(sky.scene, sky.season, time, sky.deal, sky.bare, sky.moon, floor);
     return { ...art, markup: deepenMarkup(drawn.markup, drawn.top, dark), focus: drawn.focus };
   }, [art, dark, floor, sky.bare, sky.deal, sky.moon, sky.scene, sky.season, time]);
-  const band = centered ? pictureBand(fitted) : null;
+  const band = centered ? pictureBand(fitted, floor ?? SKY_TOP[time]) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
       ? pictureDrop(size, bottom, openTop, band)

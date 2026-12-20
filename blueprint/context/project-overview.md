@@ -718,7 +718,12 @@ one it names.
   picture is cut. Where the open space is too short, nothing goes behind the
   words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
   down until the picture fits, and a room's drawing keeps its top under the
-  switch while its floor passes behind the pill.
+  switch while its floor passes behind the pill. The picture holds still as
+  the weeks step (owner, 2026-12-19): Home measures the open space under its
+  top at its tallest (a two-line sentence, a quiet line, and the switch on a
+  Home that shows it some weeks), and outdoors centers from the highest the
+  sky reaches at that hour, never from the week's own moon. Nothing moves
+  unless it must, and then smoothly.
 - Away is only the staff status (owner, 2026-12-16). No status line says Away
   because of an absence: a day off, vacation, sick or any other absence card
   names its absence and carries no status line; On duty and Upcoming stay.
