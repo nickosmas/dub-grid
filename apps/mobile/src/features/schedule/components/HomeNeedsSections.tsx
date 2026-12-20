@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { FaceStack } from "../../../shared/components/FaceStack";
+import { AvatarStack, type AvatarStackPerson } from "../../../shared/components/AvatarStack";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -11,7 +11,6 @@ import {
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
-  mobileText,
   mobileTextWeighted,
   type MobileColors,
 } from "../../../shared/theme/tokens";
@@ -150,10 +149,9 @@ type WorkingPerson = {
   employeeAvatarColor?: number | null;
 };
 
-const STACK_FACES = 3;
-const FACE_SIZE = 32;
+const FACE_SIZE = 28;
 
-/** Who else works: the first few faces, overlapped, with how many in all. */
+/** Who else works: the first few faces, then how many more (owner, 2026-12-20). */
 export function WhoIsWorkingRow({
   title,
   people,
@@ -174,44 +172,27 @@ export function WhoIsWorkingRow({
       onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
       style={styles.whoRow}
     >
-      <View style={styles.whoCopy}>
-        <Text numberOfLines={1} style={styles.whoTitle}>
-          {title}
-        </Text>
-        <Text numberOfLines={1} style={styles.whoDetail}>
-          {count}
-        </Text>
-      </View>
-      <WorkingFaces ground={mobileColors.surface} people={people} />
+      <Text numberOfLines={2} style={styles.whoTitle}>
+        {title}
+      </Text>
+      <AvatarStack
+        ground={mobileColors.surface}
+        people={workingStackPeople(people)}
+        size={FACE_SIZE}
+        total={people.length}
+      />
       <Ionicons color={mobileColors.textSubtle} name="chevron-forward" size={18} />
     </PressableRow>
   );
 }
 
-/**
- * The first faces of who's working, as the shift card stacks them. Give
- * `ground` when they sit on a solid fill; on glass they stand apart.
- */
-export function WorkingFaces({
-  people,
-  size = FACE_SIZE,
-  ground,
-}: {
-  people: readonly WorkingPerson[];
-  size?: number;
-  ground?: string;
-}) {
-  return (
-    <FaceStack
-      faces={people.slice(0, STACK_FACES).map((person) => ({
-        id: person.employeeId,
-        initials: getInitials(person.employeeName),
-        avatarColor: person.employeeAvatarColor,
-      }))}
-      ground={ground}
-      size={size}
-    />
-  );
+/** Who's working, as a face stack draws them. */
+export function workingStackPeople(people: readonly WorkingPerson[]): AvatarStackPerson[] {
+  return people.map((person) => ({
+    id: person.employeeId,
+    initials: getInitials(person.employeeName),
+    avatarColor: person.employeeAvatarColor,
+  }));
 }
 
 const createStyles = (mobileColors: MobileColors) =>
@@ -237,17 +218,10 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
     },
-    whoCopy: {
-      flex: 1,
-      minWidth: 0,
-      gap: mobileSpace.xs,
-    },
     whoTitle: {
       ...mobileTextWeighted("rowTitle", "semibold"),
+      flex: 1,
+      minWidth: 0,
       color: mobileColors.textPrimary,
-    },
-    whoDetail: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
     },
   });
