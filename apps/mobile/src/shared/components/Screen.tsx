@@ -525,7 +525,9 @@ export function Screen<T = never>({
   );
   const overlayLayer = (
     <View pointerEvents="box-none" style={styles.overlayLayer}>
-      {overlay}
+      <ScreenVisibleBottomContext.Provider value={visibleBottom}>
+        {overlay}
+      </ScreenVisibleBottomContext.Provider>
     </View>
   );
   // The full clearance moves here from content once a footer is present —

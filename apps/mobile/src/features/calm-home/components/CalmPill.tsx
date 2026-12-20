@@ -16,6 +16,7 @@ import type { CalmPillTone } from "../lib/scene";
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 
 export const CALM_PILL_HEIGHT = 48;
+export const CALM_PILL_ICON_SIZE = 20;
 /** Faces in the pill: the shift card's, sized to leave the pill room around them. */
 export const CALM_PILL_FACE_SIZE = 28;
 
@@ -24,9 +25,10 @@ export const CALM_PILL_FACE_SIZE = 28;
  * like the round buttons, Liquid Glass over their frost where the OS has it,
  * in the ink the ground under it reads with (owner, 2026-12-13). Home's names
  * the next shift; a day page's names who worked or is working (owner,
- * 2026-12-15).
+ * 2026-12-15); Requests' opens Past requests (owner, 2026-12-20).
  */
 export function CalmPill({
+  icon,
   label,
   detail,
   accessory,
@@ -34,6 +36,8 @@ export function CalmPill({
   tone,
   onPress,
 }: {
+  /** Drawn before the label, in the pill's ink (owner, 2026-12-20). */
+  icon?: (color: string) => ReactNode;
   label: string;
   detail?: string | null;
   /** Drawn before the chevron, such as the faces of who's working. */
@@ -44,6 +48,7 @@ export function CalmPill({
 }) {
   const content = (
     <>
+      {icon?.(tone.primary)}
       <Text fit="compact" style={[styles.label, { color: tone.primary }]}>
         {label}
       </Text>

@@ -1,8 +1,16 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useMemo, type ComponentProps, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import {
+  CALM_PILL_HEIGHT,
+  CALM_PILL_ICON_SIZE,
+  CalmPill,
+} from "../../calm-home/components/CalmPill";
+import { calmPillTone } from "../../calm-home/lib/scene";
 import { FitText } from "../../../shared/components/FitText";
+import { getScreenGutter } from "../../../shared/components/screen-layout";
+import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
@@ -70,39 +78,69 @@ export function RequestListSection({
   );
 }
 
-/** A row that opens a page of its own, such as Past requests: an icon, its name and a chevron. */
-export function RequestListLinkRow({
-  icon,
-  label,
-  onPress,
-}: {
-  icon?: ComponentProps<typeof MaterialIcons>["name"];
-  label: string;
-  onPress: () => void;
-}) {
+/**
+ * Room the page leaves under its content so its last row scrolls clear of
+ * Past requests, which sits where Home's calm pill does.
+ */
+export const PAST_REQUESTS_PILL_CLEARANCE =
+  CALM_PILL_HEIGHT + 2 * mobileSpace.md - mobileSpace["2xl"];
+
+/**
+ * Past requests: Liquid Glass at the page's very foot, just above the tab bar,
+ * as Home's calm pill is, while the page scrolls under it (owner, 2026-12-20).
+ * Drawn in a `Screen`'s overlay, which knows where its visible area ends.
+ */
+export function PastRequestsPill({ onPress }: { onPress: () => void }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const tone = useMemo(
+    () => calmPillTone([mobileColors.background], isDark),
+    [mobileColors.background, isDark],
+  );
+  const visibleBottom = useScreenVisibleBottom();
+  const layer = useRef<View>(null);
+  const [layerTop, setLayerTop] = useState<number | null>(null);
+  const top =
+    visibleBottom === null || layerTop === null
+      ? null
+      : visibleBottom + mobileSpace["2xl"] - mobileSpace.md - CALM_PILL_HEIGHT - layerTop;
 
   return (
-    <View style={styles.actionCard}>
-      <PressableRow
-        accessibilityLabel={label}
-        accessibilityRole="link"
-        onPress={onPress}
-        style={styles.actionRow}
+    <View
+      ref={layer}
+      onLayout={() => layer.current?.measureInWindow((_x, y) => setLayerTop(y))}
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+    >
+      {/* Unseen until measured, so it never shows anywhere but the foot. */}
+      <View
+        pointerEvents={top === null ? "none" : "box-none"}
+        style={[pillStyles.place, top === null ? pillStyles.unplaced : { top }]}
       >
-        {icon ? <MaterialIcons color={mobileColors.textSecondary} name={icon} size={22} /> : null}
-        <View style={styles.linkLabelSlot}>
-          <FitText ellipsizeMode="tail" style={styles.linkLabel}>
-            {label}
-          </FitText>
-        </View>
-        <Ionicons color={mobileColors.textMuted} name="chevron-forward" size={18} />
-      </PressableRow>
+        <CalmPill
+          icon={(color) => (
+            <MaterialIcons color={color} name="history" size={CALM_PILL_ICON_SIZE + 2} />
+          )}
+          label="Past requests"
+          tone={tone}
+          onPress={onPress}
+        />
+      </View>
     </View>
   );
 }
+
+const pillStyles = StyleSheet.create({
+  place: {
+    position: "absolute",
+    left: getScreenGutter(),
+    right: getScreenGutter(),
+  },
+  unplaced: {
+    bottom: 0,
+    opacity: 0,
+  },
+});
 
 /** A list's own action, such as Load more: a tinted text row in a card of its own. */
 export function RequestListActionRow({
@@ -183,14 +221,5 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     headerAction: {
       ...mobileTextWeighted("body", "semibold"),
       color: mobileColors.brand,
-    },
-    linkLabelSlot: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: "flex-start",
-    },
-    linkLabel: {
-      ...mobileTextWeighted("rowTitle", "semibold"),
-      color: mobileColors.textPrimary,
     },
   });
