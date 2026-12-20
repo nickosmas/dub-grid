@@ -426,6 +426,7 @@ export function AdminHomeScreen() {
     />
   );
   const calmChrome = {
+    hasSwitchSomeWeeks: hasOwnView,
     firstName,
     todayDate,
     unreadCount: bootstrapQuery.data?.unreadNotificationCount ?? 0,

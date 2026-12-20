@@ -32,6 +32,7 @@ import { useMotionPreference } from "../../../shared/motion/useMotionPreference"
 import { useWindowInsets } from "../../../shared/navigation/useHasSideColumn";
 import {
   calmGlassColors,
+  mobileControl,
   mobileHomeGlass,
   mobileMotion,
   mobileSpace,
@@ -42,7 +43,7 @@ import { HomeGlassWeek, type HomeViewSwitch } from "../../dashboard/components/H
 import { formatHomeDateLine } from "../../dashboard/lib/home-glass-header";
 import type { CalmSky } from "../hooks/useCalmSky";
 import type { CalmHome } from "../lib/calm-home";
-import { useCalmMarks } from "../lib/foot";
+import { headerSlack, useCalmMarks } from "../lib/foot";
 import { foldIntoPill, growFromPill } from "../lib/pill-motion";
 import { dealSaid } from "../lib/absence-words";
 import { addressHeadline } from "../lib/headline";
@@ -63,6 +64,11 @@ type WeekFigure = ComponentProps<typeof HomeGlassWeek>;
 /** What the two Homes hand the calm page about its top: shared by the staff and manager Home. */
 export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
   viewSwitch?: HomeViewSwitch<Value>;
+  /**
+   * Some weeks of this Home show My schedule | Team: on those that don't, the
+   * picture still centers as though it were there, so it holds still.
+   */
+  hasSwitchSomeWeeks?: boolean;
   /** The week on screen; no steps where the iPhone Duo's side column holds the arrows. */
   week: WeekFigure;
   /** The pill: opens the week holding the next shift (its date), or this week. */
@@ -139,6 +145,16 @@ export function CalmHomePage<Value extends string>({
     },
     [marks],
   );
+  // The picture centers under the top's tallest form, so a shorter sentence
+  // on another week leaves it where it was (owner, 2026-12-19).
+  const slack = useRef(0);
+  const markOpen = () =>
+    measureSettled(open, (y) => marks.open.set(y == null ? null : y + slack.current));
+  const onSlack = (next: number) => {
+    if (next === slack.current) return;
+    slack.current = next;
+    markOpen();
+  };
 
   if (team != null) {
     return (
@@ -161,7 +177,7 @@ export function CalmHomePage<Value extends string>({
 
   return (
     <View style={[styles.front, { minHeight: minHeight + pull, marginBottom: -pull }]}>
-      <CalmHeader calm={calm} chrome={chrome} sky={sky} />
+      <CalmHeader calm={calm} chrome={chrome} sky={sky} onSlack={onSlack} />
       <Animated.View
         key="mine"
         entering={fadeIn(d(mobileMotion.duration.base))}
@@ -169,7 +185,7 @@ export function CalmHomePage<Value extends string>({
       >
         {notices ? <View style={styles.notices}>{notices}</View> : null}
         {/* Where the page is open: the picture centers what goes on in it here. */}
-        <View ref={open} onLayout={() => measureSettled(open, marks.open.set)} style={styles.foot}>
+        <View ref={open} onLayout={markOpen} style={styles.foot}>
           {/* Held in place without the pill, so the picture ends where it does on this week. */}
           <View
             ref={foot}
@@ -309,20 +325,48 @@ function CalmHeader<Value extends string>({
   calm,
   chrome,
   sky,
+  onSlack,
 }: {
   calm: CalmHome;
   chrome: CalmPageChrome<Value>;
   sky: CalmSky;
+  /** How much taller this top can grow than it is now, for the picture to center under. */
+  onSlack?: (slack: number) => void;
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, week, onFold } = chrome;
   const dealt = dealSaid(calm, sky.deal);
+  const measures = useRef<{ copy: number | null; tallestCopy: number | null }>({
+    copy: null,
+    tallestCopy: null,
+  });
+  const switchSlot = useRef(mobileControl.md + mobileSpace.xl);
+  const showsSwitch = viewSwitch != null && !calm.isUnpublished;
+  const hidesSwitch = (chrome.hasSwitchSomeWeeks ?? false) && !showsSwitch;
+  const report = (part?: Partial<typeof measures.current>) => {
+    measures.current = { ...measures.current, ...part };
+    onSlack?.(
+      headerSlack({ ...measures.current, hiddenSwitch: hidesSwitch ? switchSlot.current : 0 }),
+    );
+  };
+  useEffect(report);
   return (
     <ChromeButtonGroundProvider value={CALM_BUTTON[sky.ink.isLight ? "onDeep" : "onPale"]}>
       <View>
         {focused ? <StatusBar style={sky.ink.isLight ? "light" : "dark"} /> : null}
         <View style={styles.greetingRow}>
-          <View style={styles.greetingCopy}>
+          <View
+            style={styles.greetingCopy}
+            onLayout={
+              onSlack ? (event) => report({ copy: event.nativeEvent.layout.height }) : undefined
+            }
+          >
+            {onSlack ? (
+              <TallestCopy
+                date={formatHomeDateLine(todayDate)}
+                onHeight={(height) => report({ tallestCopy: height })}
+              />
+            ) : null}
             <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
               {formatHomeDateLine(todayDate)}
             </Text>
@@ -378,8 +422,14 @@ function CalmHeader<Value extends string>({
             )}
           </WashInkFixed>
         </View>
-        {viewSwitch && !calm.isUnpublished ? (
-          <View style={styles.viewSwitch}>
+        {viewSwitch && showsSwitch ? (
+          <View
+            style={styles.viewSwitch}
+            onLayout={(event) => {
+              const { height } = event.nativeEvent.layout;
+              switchSlot.current = height + mobileSpace.xl;
+            }}
+          >
             <SegmentedControl
               accessibilityLabel="Home view"
               fixedLabels
@@ -393,6 +443,33 @@ function CalmHeader<Value extends string>({
         ) : null}
       </View>
     </ChromeButtonGroundProvider>
+  );
+}
+
+/**
+ * The sentence's tallest form, unseen: today, two lines of the headline and
+ * one quiet line, measured where the real one sits.
+ */
+/** Any glyph sets one line's height; no words, so nothing reads or finds it. */
+const LINE_HEIGHT_GLYPH = "\u00A0";
+
+function TallestCopy({ date, onHeight }: { date: string; onHeight: (height: number) => void }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={styles.tallest}
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
+      <Text fit="fixed" style={styles.date}>
+        {date}
+      </Text>
+      <View style={styles.twoLines} />
+      <Text numberOfLines={1} style={styles.line}>
+        {LINE_HEIGHT_GLYPH}
+      </Text>
+    </View>
   );
 }
 
@@ -428,6 +505,16 @@ const styles = StyleSheet.create({
     right: -2,
   },
   headline: mobileHomeGlass.type.headline,
+  tallest: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    opacity: 0,
+  },
+  twoLines: {
+    height: mobileHomeGlass.type.headline.lineHeight * 2,
+  },
   line: {
     ...mobileTextWeighted("bodyStrong", "regular"),
     marginTop: mobileSpace.xs,
