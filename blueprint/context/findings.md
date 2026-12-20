@@ -1511,3 +1511,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Reproduce with the steps above, then have undo carry the version the paste's save returned (or wait for that save before undoing), and add a test that undoing your own just-saved edit raises no conflict.
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
+
+### F-296 [P2] unverified - Coverage requirements are read without paging
+
+**File:** `packages/data-access/src/mobile.ts:1291`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: performance)
+**Why it matters:** Rows are per area, job, shift and weekday; 15 areas, 3 shifts and 3 jobs over 7 days is 945, near the 1000-row cap. Past it, required counts would quietly read low in Coverage and on the Dashboard. Not measured against a real organization.
+**Suggested fix:** Page it through `fetchAllRows`.
+**Resolution:**

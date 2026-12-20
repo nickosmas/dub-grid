@@ -267,7 +267,7 @@ describe("DomainSelector", () => {
     render(<DomainSelector />);
 
     fireEvent.click(screen.getByRole("button", { name: "Need help finding your domain?" }));
-    expect(screen.getByText("From your manager or a coworker")).toBeTruthy();
+    expect(screen.getByText("Your manager or a coworker")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Or get it by email"), {
       target: { value: "nurse@example.com" },
     });
