@@ -28,6 +28,7 @@ import { absenceStripeFill } from "@/lib/absence-stripes";
 import { attachedPillSeams, gapBefore, seamBorders, seamRadius } from "@/lib/attached-pill";
 import { useTheme } from "next-themes";
 import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { CalendarOff } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { NoteDots, type ScheduleNoteMark } from "@/components/schedule-grid/noteDots";
@@ -396,6 +397,10 @@ export default function MobileDayView({
                       useCompactRoleCertificationLabels,
                     )
                   : null;
+              const certName =
+                emp.certificationId != null
+                  ? getCertAbbr(emp.certificationId, certifications, false)
+                  : null;
               const empName = getEmployeeDisplayName(emp);
 
               return (
@@ -420,31 +425,35 @@ export default function MobileDayView({
                 >
                   {/* Name column */}
                   <div style={{ padding: "6px 0 6px 4px", minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: "var(--dg-fs-caption)",
-                        fontWeight: 600,
-                        color:
-                          hasHighlightedSearch && isHighlighted
-                            ? "var(--dg-color-brand)"
-                            : "var(--dg-color-text-secondary)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {empName}
-                    </div>
-                    {certAbbr && (
+                    <TruncationHint content={empName}>
                       <div
                         style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-faint)",
-                          fontWeight: 500,
+                          fontSize: "var(--dg-fs-caption)",
+                          fontWeight: 600,
+                          color:
+                            hasHighlightedSearch && isHighlighted
+                              ? "var(--dg-color-brand)"
+                              : "var(--dg-color-text-secondary)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
                       >
-                        {certAbbr}
+                        {empName}
                       </div>
+                    </TruncationHint>
+                    {certAbbr && (
+                      <MaybeHint content={certName !== certAbbr ? certName : null}>
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-text-faint)",
+                            fontWeight: 500,
+                          }}
+                        >
+                          {certAbbr}
+                        </div>
+                      </MaybeHint>
                     )}
                   </div>
 
