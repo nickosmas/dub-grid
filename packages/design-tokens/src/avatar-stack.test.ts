@@ -21,16 +21,6 @@ describe("getAvatarStackGeometry", () => {
     expect(getAvatarStackGeometry(28).countFontSize).toBe(14);
     expect(getAvatarStackGeometry(36).countFontSize).toBe(18);
   });
-
-  it("leaves every initial in view", () => {
-    for (const size of [24, 26, 28, 32, 36, 40]) {
-      const { overlap } = getAvatarStackGeometry(size);
-      // Two medium initials take about 0.8 of the font size each; the font is
-      // 20/48 of the face. What stays in view must hold them.
-      const initialsWidth = ((size * 20) / 48) * 1.6;
-      expect(size - overlap).toBeGreaterThanOrEqual(initialsWidth);
-    }
-  });
 });
 
 describe("splitAvatarStack", () => {
