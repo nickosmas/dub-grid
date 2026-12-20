@@ -34,6 +34,12 @@ export function formatCoverageCount(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
+/** A month chip's hint: "Day Shift: 4 scheduled, 1 short". */
+export function monthChipHint(group: Pick<MonthShiftGroup, "name" | "people" | "short">): string {
+  const scheduled = `${group.name}: ${group.people.length} scheduled`;
+  return group.short > 0 ? `${scheduled}, ${formatCoverageCount(group.short)} short` : scheduled;
+}
+
 /** A shift's hours; one that ends at or before it starts names both days. */
 export function formatShiftHours(
   start: string | null | undefined,

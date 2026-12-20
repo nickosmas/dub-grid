@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ShiftDiffDescriptorResult } from "@/lib/shift-diff-badges";
 import {
   buildPublishTooltip,
+  openShiftsCountHint,
   formatCorrectionLabel,
   formatPublishedMetadata,
   publishCellLevelBadge,
@@ -293,5 +294,18 @@ describe("joinedCustomTimes", () => {
 
   it("gives no times for a cell without any", () => {
     expect(joinedCustomTimes(null)).toEqual({ customStartTime: null, customEndTime: null });
+  });
+});
+
+describe("openShiftsCountHint", () => {
+  it("counts staff when each open shift needs one", () => {
+    expect(openShiftsCountHint([{ needed: 1 }, {}])).toBe("2 staff needed this period");
+  });
+
+  it("names the open shifts too when one needs several", () => {
+    expect(openShiftsCountHint([{ needed: 3 }])).toBe("1 open shift, 3 staff needed this period");
+    expect(openShiftsCountHint([{ needed: 2 }, { needed: 1 }])).toBe(
+      "2 open shifts, 3 staff needed this period",
+    );
   });
 });

@@ -5342,6 +5342,10 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   line-height: 16px;
   white-space: nowrap;
 }
+.dg-month-draft-hint {
+  display: inline-flex;
+  flex-shrink: 0;
+}
 .dg-month-draft {
   flex-shrink: 0;
   color: var(--dg-color-warning-dark);

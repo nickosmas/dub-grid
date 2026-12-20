@@ -12,6 +12,9 @@ import { RequestResultIcon } from "@/components/request-result/RequestResultIcon
 import type { RequestWaitingOn } from "@/types";
 import { RequestDot } from "./badges";
 import { PublishedLine } from "@/components/shift-panel/PublishedLine";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { plainShiftHintLines } from "./plainShiftHint";
 
 export type ShiftDetailEntry = {
   label: string;
@@ -30,6 +33,10 @@ export type ShiftDetailEntry = {
   departed?: boolean;
   /** This shift's change, from the grid's own resolver. */
   change?: ShiftTagPill | null;
+  /** The other focus area this shift is worked in, when it isn't the section's own. */
+  crossFocusAreaName?: string | null;
+  /** The shift crosses midnight. */
+  endsNextDay?: boolean;
 };
 
 const TONE_KIND: Record<NonNullable<ShiftTagPill["tag"]>["tone"], PublishDiffPillKind> = {
@@ -138,7 +145,11 @@ export function ShiftDetailHoverCard({
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
 
-  if (!enabled) return children;
+  if (!enabled) {
+    // With the cards off, the pill still says what it is and what its marks mean.
+    const lines = plainShiftHintLines(entries);
+    return lines.length > 0 ? <Hint content={lines.map(hint)}>{children}</Hint> : children;
+  }
   const shownChanges = changes.filter((change) => change.view.kind !== "none");
   const shownCorrection =
     correctionLabel && correctionChange && correctionChange.kind !== "none"
