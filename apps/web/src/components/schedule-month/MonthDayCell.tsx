@@ -3,6 +3,7 @@
 import React, { memo } from "react";
 import { resolveShiftPillColors } from "@/lib/colors";
 import { Hint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import {
   formatCoverageCount,
@@ -110,7 +111,9 @@ function CellRows({
         {day.areas.flatMap((area) =>
           shownGroups(area).map((group) => (
             <div key={`${area.focusAreaId}-${group.key}`} className="dg-month-row">
-              <span className="dg-month-row__name">{group.name}</span>
+              <TruncationHint content={group.name}>
+                <span className="dg-month-row__name">{group.name}</span>
+              </TruncationHint>
               <span className="dg-month-row__chips">
                 <Chip group={group} isDark={isDark} />
               </span>
@@ -127,7 +130,9 @@ function CellRows({
         if (groups.length === 0) return null;
         return (
           <div key={area.focusAreaId} className="dg-month-row">
-            <span className="dg-month-row__name">{area.name}</span>
+            <TruncationHint content={area.name}>
+              <span className="dg-month-row__name">{area.name}</span>
+            </TruncationHint>
             <span className="dg-month-row__chips">
               {groups.map((group) => (
                 <Chip key={group.key} group={group} isDark={isDark} />

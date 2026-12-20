@@ -106,7 +106,7 @@ import { InlineRoleSelect } from "./InlineRoleSelect";
 import { updateOrganizationMembershipGuarded } from "@/features/organization/client/access";
 import { useStepUpAction, type StepUpRun } from "@/hooks/useStepUpAction";
 import { AddManagementUserToScheduleModal } from "./AddManagementUserToScheduleModal";
-import { SortIcon } from "./SortIcon";
+import { SortIcon } from "@/components/ui/sort-icon";
 import { StaffContextBar } from "./StaffContextBar";
 import {
   BulkStatusDialog,
