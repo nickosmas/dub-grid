@@ -6,6 +6,9 @@ import Modal from "@/components/Modal";
 import { ShiftChangeCard } from "@/components/shift-change/ShiftChangeCard";
 import { RequestResultBanner } from "@/components/request-result/RequestResultBanner";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import CallOffBar from "./CallOffBar";
 import type {
@@ -182,27 +185,29 @@ function DateTile({ weekday, day }: { weekday: string; day: string }) {
 
 function ProgressBar({ progress }: { progress: number }) {
   return (
-    <div
-      aria-hidden
-      style={{
-        alignSelf: "center",
-        background: "var(--dg-color-border)",
-        borderRadius: 999,
-        flex: "1 1 24px",
-        height: 6,
-        minWidth: 24,
-        overflow: "hidden",
-      }}
-    >
+    <Hint content={hint(`${Math.round(progress * 100)}% of the shift done`)}>
       <div
+        aria-hidden
         style={{
-          background: "var(--dg-color-success)",
+          alignSelf: "center",
+          background: "var(--dg-color-border)",
           borderRadius: 999,
-          height: "100%",
-          width: `${Math.round(progress * 100)}%`,
+          flex: "1 1 24px",
+          height: 6,
+          minWidth: 24,
+          overflow: "hidden",
         }}
-      />
-    </div>
+      >
+        <div
+          style={{
+            background: "var(--dg-color-success)",
+            borderRadius: 999,
+            height: "100%",
+            width: `${Math.round(progress * 100)}%`,
+          }}
+        />
+      </div>
+    </Hint>
   );
 }
 
@@ -368,33 +373,37 @@ function MateRow({ mate, renderNotes }: { mate: HomeCardMate; renderNotes?: Note
         size={30}
       />
       <span style={{ minWidth: 0 }}>
-        <span
-          style={{
-            color: "var(--dg-color-text-primary)",
-            display: "block",
-            fontSize: 14,
-            fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {mate.name}
-        </span>
-        {line ? (
+        <TruncationHint content={mate.name}>
           <span
-            className="dg-tabular-nums"
             style={{
-              color: "var(--dg-color-text-muted)",
+              color: "var(--dg-color-text-primary)",
               display: "block",
-              fontSize: 13,
+              fontSize: 14,
+              fontWeight: 600,
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
             }}
           >
-            {line}
+            {mate.name}
           </span>
+        </TruncationHint>
+        {line ? (
+          <TruncationHint content={line}>
+            <span
+              className="dg-tabular-nums"
+              style={{
+                color: "var(--dg-color-text-muted)",
+                display: "block",
+                fontSize: 13,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {line}
+            </span>
+          </TruncationHint>
         ) : null}
         {renderNotes && mate.notes.length > 0 ? renderNotes(mate.notes, "mate") : null}
       </span>

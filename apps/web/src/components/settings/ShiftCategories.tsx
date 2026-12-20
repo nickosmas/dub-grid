@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import { pluralLabelNoun, singularLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import { ShiftCategory, FocusArea, ShiftDisplayMode } from "@/types";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import {
   checkShiftCategoryDependencies,
   deleteShiftCategory,
@@ -763,22 +764,27 @@ function ShiftCategoriesSettings({
             </Button>
           }
           primaryAction={
-            <Button
-              onClick={() => handleSave(cat)}
-              disabled={
-                isSavingThis ||
-                !cat.name.trim() ||
-                !isDirty ||
-                !canManageScheduleDefinitions ||
-                Boolean(nameError) ||
-                Boolean(abbrError) ||
-                duplicateName ||
-                duplicateCode
-              }
-              className="dg-btn dg-btn-primary dg-btn-sm"
+            // The other reasons Save is off show inline under their field.
+            <MaybeHint
+              content={!isSavingThis && !cat.name.trim() ? "Give the shift category a name" : null}
             >
-              <ButtonLoading loading={isSavingThis}>{EDITOR_ACTION_LABELS.save}</ButtonLoading>
-            </Button>
+              <Button
+                onClick={() => handleSave(cat)}
+                disabled={
+                  isSavingThis ||
+                  !cat.name.trim() ||
+                  !isDirty ||
+                  !canManageScheduleDefinitions ||
+                  Boolean(nameError) ||
+                  Boolean(abbrError) ||
+                  duplicateName ||
+                  duplicateCode
+                }
+                className="dg-btn dg-btn-primary dg-btn-sm"
+              >
+                <ButtonLoading loading={isSavingThis}>{EDITOR_ACTION_LABELS.save}</ButtonLoading>
+              </Button>
+            </MaybeHint>
           }
         />
       </div>

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import TimeZoneClocks from "./TimeZoneClocks";
+import TimeZoneClocks, { zoneLongName } from "./TimeZoneClocks";
 
 const getBrowserTimezone = vi.fn();
 
@@ -56,5 +56,17 @@ describe("TimeZoneClocks", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("zoneLongName", () => {
+  it("spells out the abbreviation the clock shows", () => {
+    const winter = new Date("2026-12-18T20:00:00Z");
+    expect(zoneLongName(winter, "America/Los_Angeles")).toBe("Pacific Standard Time");
+    expect(zoneLongName(winter, "Europe/Paris")).toBe("Central European Standard Time");
+  });
+
+  it("is null for a zone the browser does not know", () => {
+    expect(zoneLongName(new Date(), "Not/AZone")).toBeNull();
   });
 });
