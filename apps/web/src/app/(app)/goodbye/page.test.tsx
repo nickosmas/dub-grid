@@ -7,19 +7,18 @@ vi.mock("@/components/auth/AuthCard", () => ({
   PageShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 vi.mock("./RunLogoutTeardown", () => ({ RunLogoutTeardown: () => null }));
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: ReactNode; href: string }) => (
-    <a href={href} data-client-link="true">
+vi.mock("@/components/auth/ApexLandingLink", () => ({
+  ApexLandingLink: ({ children }: { children: ReactNode }) => (
+    <a href="http://localhost:3000/" data-apex-landing="true">
       {children}
     </a>
   ),
 }));
 
 describe("GoodbyePage navigation", () => {
-  it("uses document navigation for its cross-subdomain home link", async () => {
+  // An organization's own root opens its app, so the logo has to leave for the apex.
+  it("sends its logo to the DubGrid homepage on the apex", async () => {
     render(await GoodbyePage({ searchParams: Promise.resolve({}) }));
-    const link = screen.getByRole("link");
-    expect(link).toHaveAttribute("href", "/");
-    expect(link).not.toHaveAttribute("data-client-link");
+    expect(screen.getByRole("link")).toHaveAttribute("data-apex-landing", "true");
   });
 });

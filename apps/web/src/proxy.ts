@@ -25,6 +25,10 @@ import * as Sentry from "@/lib/sentry";
 import { getSupabaseSecretKey, requireSupabasePublishableKey } from "./lib/supabase-keys";
 import { getSupabaseUrl, requireSupabaseUrl } from "@/lib/supabase-keys";
 import { authCookieOptions } from "@/lib/auth/auth-cookie-options";
+import {
+  GRIDMASTER_POST_LOGIN_DESTINATION,
+  POST_LOGIN_DESTINATION,
+} from "@/lib/auth/integrity-contract";
 
 /**
  * Vercel Edge Proxy for RBAC Route Protection
@@ -283,14 +287,20 @@ export async function proxy(req: NextRequest) {
   }
   requestHeaders.set("Content-Security-Policy", contentSecurityPolicyHeaderValue);
 
-  // Marketing content is canonical on the apex. Organization and Gridmaster
-  // application routes remain on their respective wildcard subdomains.
+  // An organization's address is its app: the root opens where signing in
+  // lands, which sends someone signed out to that organization's sign-in page.
+  // Marketing content stays canonical on the apex.
   if (subdomain) {
+    if (pathname === "/") {
+      const url = new URL(req.url);
+      url.pathname =
+        subdomain === "gridmaster" ? GRIDMASTER_POST_LOGIN_DESTINATION : POST_LOGIN_DESTINATION;
+      const res = NextResponse.redirect(url);
+      res.headers.set("Content-Security-Policy", contentSecurityPolicyHeaderValue);
+      return res;
+    }
     const isMarketingPage =
-      pathname === "/" ||
-      pathname === "/privacy" ||
-      pathname === "/terms" ||
-      pathname === "/request-demo";
+      pathname === "/privacy" || pathname === "/terms" || pathname === "/request-demo";
     if (isMarketingPage) {
       const url = new URL(req.url);
       url.pathname = pathname;

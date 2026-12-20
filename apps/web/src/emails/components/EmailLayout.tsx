@@ -35,6 +35,8 @@ export type EmailLayoutProps = {
   organization?: string;
   /** Why the reader got this or how long it lasts, under the footer rule. */
   fine?: React.ReactNode;
+  /** Dark-mode rules beyond the shared ones, such as `emailHighlightDarkCss`. */
+  extraDarkCss?: string;
   children: React.ReactNode;
 };
 
@@ -46,13 +48,20 @@ export type EmailLayoutProps = {
  * The logo is two images because it's a dark wordmark on light and a white one
  * on dark, and no mail client can recolor an image. See `emailDarkCss`.
  */
-export function EmailLayout({ logoUrl, preview, organization, fine, children }: EmailLayoutProps) {
+export function EmailLayout({
+  logoUrl,
+  preview,
+  organization,
+  fine,
+  extraDarkCss,
+  children,
+}: EmailLayoutProps) {
   return (
     <Html lang="en">
       <Head>
         <meta name="color-scheme" content="light dark" />
         <meta name="supported-color-schemes" content="light dark" />
-        <style dangerouslySetInnerHTML={{ __html: emailDarkCss }} />
+        <style dangerouslySetInnerHTML={{ __html: emailDarkCss + (extraDarkCss ?? "") }} />
       </Head>
       {preview ? <Preview>{preview}</Preview> : null}
       <Body className={emailClass.page} style={styles.body}>
