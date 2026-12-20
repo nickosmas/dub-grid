@@ -2052,12 +2052,21 @@ export async function fetchPublishedCoverageSnapshots(
         includeDrafts: false,
       });
       if (inputs.dates.length === 0) return [];
+      // The dashboards count today's Active staff; a report reads the past,
+      // so someone since Away, suspended or offboarded still counts for the
+      // published shifts they had.
+      const countedIds = new Set(inputs.context.employees.map((employee) => employee.id));
+      const formerStaff = await fetchMobileEmployeeRowsByIds(
+        serviceClient,
+        input.orgId,
+        inputs.scheduleRows.map((row) => row.emp_id).filter((id) => !countedIds.has(id)),
+      );
       return assembleDashboardCoverage({
         focusAreas: inputs.context.focusAreas,
         shiftCategories: inputs.context.shiftCategories,
         assignments: inputs.context.assignments,
         requirements: inputs.context.coverageRequirements,
-        employees: inputs.context.employees,
+        employees: [...inputs.context.employees, ...formerStaff.map((row) => rowToEmployee(row))],
         dates: inputs.dates,
         segmentsForKey: inputs.segmentsForKey,
         coverageRuleConfig: inputs.context.coverageRuleConfig,

@@ -2281,12 +2281,15 @@ function winAnsiByte(codePoint: number): number | null {
  */
 function encodeWinAnsiHex(value: string): string {
   const bytes: number[] = [];
-  for (const char of value) {
+  // NFC first: a name typed on a Mac can store "é" as "e" plus a combining
+  // accent, which has a byte only once composed.
+  for (const char of value.normalize("NFC")) {
     const direct = winAnsiByte(char.codePointAt(0) ?? 0x3f);
     if (direct != null) {
       bytes.push(direct);
       continue;
     }
+    if (/^\p{M}+$/u.test(char)) continue;
     const base = [...char.normalize("NFD")]
       .map((part) => winAnsiByte(part.codePointAt(0) ?? 0x3f))
       .filter((byte): byte is number => byte != null);

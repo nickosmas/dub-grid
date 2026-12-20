@@ -2190,6 +2190,11 @@ describe("report PDFs print every name", () => {
     );
   });
 
+  it("prints an accent stored as its own character", () => {
+    expect(pdfFor("Jose\u0301", "Mun\u0303oz")).toContain(pdfHex("José Muñoz"));
+    expect(pdfFor("Thu", "Nguye\u0302\u0303n")).toContain(pdfHex("Thu Nguyen"));
+  });
+
   it("drops the accents WinAnsi can't print, and marks only what's left", () => {
     expect(pdfFor("Thu", "Nguyễn")).toContain(pdfHex("Thu Nguyen"));
     expect(pdfFor("Wei", "李")).toContain(pdfHex("Wei ?"));
