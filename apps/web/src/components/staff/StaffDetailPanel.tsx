@@ -310,13 +310,12 @@ export function StaffDetailPanel({
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: avatarTone.backgroundColor,
+                background: avatarTone.background,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: avatarTone.textColor,
                 flexShrink: 0,
-                border: `1px solid ${avatarTone.borderColor}`,
               }}
             >
               {getInitials(getEmployeeDisplayName(employee))}

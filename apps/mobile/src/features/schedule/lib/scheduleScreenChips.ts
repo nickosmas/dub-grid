@@ -29,7 +29,6 @@ import {
   getSegmentEndTime,
   getSegmentStartTime,
 } from "./scheduleScreenHelpers";
-import { type AvatarTone } from "@dubgrid/design-tokens";
 import {
   callOffStretches,
   sortShiftmateEntries,
@@ -269,7 +268,10 @@ export function getScheduleItemFocusArea(item: FeaturedMeScheduleSegment["item"]
   return getMobileScheduleEntrySegmentFocusAreaName(item.entry, item.segment);
 }
 
-export type JobChip = AvatarTone & {
+export type JobChip = {
+  backgroundColor: string;
+  borderColor: string;
+  textColor: string;
   kind: JobChipKind;
   label: string;
   eyebrowLabel?: string | null;

@@ -20,6 +20,7 @@ import {
   getScheduleDateTileParts,
   withScheduleWeekday,
 } from "../../schedule/lib/schedule";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 const AVATAR_SIZE = 24;
 
@@ -153,12 +154,8 @@ export function RequestWho({
       style={({ pressed }) => [styles.who, pressed && styles.whoPressed]}
     >
       {isViewer ? null : (
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-          ]}
-        >
+        <View style={styles.avatar}>
+          <AvatarFill size={AVATAR_SIZE} tone={tone} />
           <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
             {getRequestInitials(name)}
           </Text>
@@ -296,7 +293,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: StyleSheet.hairlineWidth,
       alignItems: "center",
       justifyContent: "center",
     },
