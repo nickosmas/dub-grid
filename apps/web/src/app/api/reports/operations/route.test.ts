@@ -7,6 +7,12 @@ const loadOperationsReportFilterOptions = vi.fn();
 const buildOperationsReportCsv = vi.fn();
 const buildOperationsReportPdf = vi.fn();
 const auditInsert = vi.fn();
+const checkRateLimit = vi.fn();
+
+vi.mock("@/lib/rate-limit", () => ({
+  apiLimiter: {},
+  checkRateLimit: (...args: unknown[]) => checkRateLimit(...args),
+}));
 
 vi.mock("@/app/api/shared/permissions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/app/api/shared/permissions")>()),
@@ -63,6 +69,7 @@ describe("reports operations API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auditInsert.mockResolvedValue({ error: null });
+    checkRateLimit.mockResolvedValue({ limited: false, reset: 0, misconfigured: false });
     requireOrgPermissions.mockResolvedValue({
       actor: { id: "user-1", email: "owner@example.com" },
       orgId: ORG_ID,
@@ -193,6 +200,7 @@ describe("reports operations API", () => {
         shiftCategoryIds: [],
       },
       hiddenUserIds: ["qa-person"],
+      includeContactDetails: false,
       report: "staff-hours",
     });
   });
@@ -253,8 +261,72 @@ describe("reports operations API", () => {
         shiftCategoryIds: [],
       },
       hiddenUserIds: ["qa-person"],
+      includeContactDetails: false,
       report: "staff-hours",
     });
+  });
+
+  it("gives contact details only to those who can see them, in the report and its export", async () => {
+    const grantFor = (permissions: Record<string, boolean>) =>
+      requireOrgPermissions.mockResolvedValueOnce({
+        actor: { id: "user-1", email: "owner@example.com" },
+        orgId: ORG_ID,
+        permissions: { isSuperAdmin: false, isGridmaster: false, ...permissions },
+        serviceClient: {
+          from: internalProfilesFrom(["qa-person"], () => ({ insert: auditInsert })),
+        },
+      });
+    const contactFlag = () => loadOperationsReport.mock.calls.at(-1)?.[1].includeContactDetails;
+
+    grantFor({ canViewReports: true, canViewEmployeeDetails: false });
+    await GET_REPORT(
+      makeReportRequest(
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=employee-directory`,
+      ),
+    );
+    expect(contactFlag()).toBe(false);
+
+    grantFor({ canViewReports: true, canViewEmployeeDetails: true });
+    await GET_REPORT(
+      makeReportRequest(
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=employee-directory`,
+      ),
+    );
+    expect(contactFlag()).toBe(true);
+
+    grantFor({ isSuperAdmin: true });
+    await GET_REPORT(
+      makeReportRequest(
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=employee-directory`,
+      ),
+    );
+    expect(contactFlag()).toBe(true);
+
+    grantFor({ canViewReports: true, canViewEmployeeDetails: false });
+    buildOperationsReportCsv.mockReturnValueOnce("csv");
+    await GET_EXPORT(
+      makeExportRequest(
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=account-access`,
+      ),
+    );
+    expect(contactFlag()).toBe(false);
+  });
+
+  it("answers a person past the rate limit with 429 and when to retry", async () => {
+    checkRateLimit.mockResolvedValue({
+      limited: true,
+      reset: Date.now() + 30_000,
+      misconfigured: false,
+    });
+
+    const report = await GET_REPORT(makeReportRequest());
+    const exported = await GET_EXPORT(makeExportRequest());
+
+    expect(report.status).toBe(429);
+    expect(exported.status).toBe(429);
+    expect(Number(report.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(checkRateLimit).toHaveBeenCalledWith(expect.anything(), "user-1");
+    expect(loadOperationsReport).not.toHaveBeenCalled();
   });
 
   it("asks a page from before per-report loading to refresh", async () => {

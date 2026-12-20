@@ -128,7 +128,8 @@ function formatAccountLinked(value: boolean): string {
 }
 
 function formatInvitationStatus(value: string): string {
-  return value.trim() ? `Pending invitation (${value})` : "No pending invitation";
+  if (!value.trim()) return "No pending invitation";
+  return value === "Pending" ? "Pending invitation" : `Pending invitation (${value})`;
 }
 
 function formatMissingCertification(value: boolean, certification: string): string {
@@ -173,7 +174,26 @@ function formatResolutionHours(value: number | null): string {
   return `${formatReportNumber(value)} ${value === 1 ? "hour" : "hours"}`;
 }
 
+const CONTACT_COLUMN_LABELS = new Set(["Email", "Phone"]);
+
 export function buildOperationsReportPreviewTable(
+  payload: OperationsReportPayload,
+  report: OperationsReportType,
+): OperationsReportPreviewTable {
+  const table = buildReportTable(payload, report);
+  if (!payload.contactDetailsHidden) return table;
+  const kept = table.columns
+    .map((column, index) => (CONTACT_COLUMN_LABELS.has(column.label) ? -1 : index))
+    .filter((index) => index >= 0);
+  if (kept.length === table.columns.length) return table;
+  return {
+    ...table,
+    columns: kept.map((index) => table.columns[index]),
+    rows: table.rows.map((row) => kept.map((index) => row[index])),
+  };
+}
+
+function buildReportTable(
   payload: OperationsReportPayload,
   report: OperationsReportType,
 ): OperationsReportPreviewTable {
@@ -202,7 +222,7 @@ export function buildOperationsReportPreviewTable(
           formatContactValue(row.email, "No email"),
           formatContactValue(row.phone, "No phone"),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatListValue(row.certification, `No ${terms.certification}`),
           formatListValue(row.departments, "No departments"),
         ]),
@@ -460,7 +480,7 @@ export function buildOperationsReportPreviewTable(
           formatKnownReportValue(row.status),
           formatKnownReportValue(row.employmentType),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatAccountLinked(row.linkedAccount),
           formatInvitationStatus(row.pendingInvitation),
         ]),
@@ -485,7 +505,7 @@ export function buildOperationsReportPreviewTable(
           row.employeeName,
           formatKnownReportValue(row.status),
           formatListValue(row.certification, `No ${terms.certification}`),
-          formatListValue(row.roles, "No roles"),
+          formatListValue(row.roles, `No ${terms.roles}`),
           formatListValue(row.focusAreas, `No ${terms.focusAreas}`),
           formatListValue(row.departments, "No departments"),
           formatMissingCertification(row.missingCertification, terms.certification),
@@ -583,7 +603,7 @@ export function buildOperationsReportMetrics(
         { label: "Staff", value: String(summaries.length) },
         {
           label: "Scheduled hours",
-          value: String(summaries.reduce((sum, row) => sum + row.scheduledHours, 0)),
+          value: formatReportNumber(summaries.reduce((sum, row) => sum + row.scheduledHours, 0)),
         },
         {
           label: "Approved impact",
@@ -603,7 +623,7 @@ export function buildOperationsReportMetrics(
       );
       const mentoredAssignmentCount = payload.reports.mentoringDetail.length;
       return [
-        { label: "Mentoring hours", value: String(totalMentoringHours) },
+        { label: "Mentoring hours", value: formatReportNumber(totalMentoringHours) },
         { label: "Staff mentored", value: String(payload.reports.mentoringHours.length) },
         { label: "Mentored assignments", value: String(mentoredAssignmentCount) },
       ];

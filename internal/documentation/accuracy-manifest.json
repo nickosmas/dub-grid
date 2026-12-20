@@ -1446,7 +1446,10 @@
             "an area filter includes anyone who worked in the area, counting only that work",
             "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies",
             "status shows Suspended, and Away with its return date",
-            "archived areas, shifts, absences and schedule notes keep their names in past ranges",
+            "archived areas, shifts, absences and schedule notes keep their names and hours in past ranges",
+            "a shift's own start and end count everywhere; a day with two shifts counts two shifts",
+            "an approved call-off is listed once, as the call-off",
+            "email and phone show only to people who can see staff contact details",
             "request times read in the organization's time zone",
             "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text"
           ],
@@ -1459,11 +1462,17 @@
             "packages/authz/src/index.ts",
             "packages/authz/src/permission-sets.ts",
             "apps/web/src/lib/permission-labels.ts",
-            "apps/web/src/app/api/reports/operations/export/route.ts"
+            "apps/web/src/app/api/reports/operations/export/route.ts",
+            "apps/web/src/lib/published-shifts.ts",
+            "apps/web/src/app/api/reports/operations/route.ts",
+            "apps/web/src/app/api/shared/permissions.ts"
           ],
           "testFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.test.tsx",
-            "apps/web/src/features/reports/server/operations.test.ts"
+            "apps/web/src/features/reports/server/operations.test.ts",
+            "apps/web/src/__tests__/published-shifts.test.ts",
+            "apps/web/src/__tests__/archived-job-history.test.ts",
+            "apps/web/src/app/api/reports/operations/route.test.ts"
           ],
           "runtimeScenarios": [
             "loaded",
@@ -1473,7 +1482,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a6880dbfff6b3b7dd3572a3edd97d744d8adb239a4fe35f6b52be1ad031aa0c9"
+      "evidenceFingerprint": "sha256:e767d85a4f0efca9cbad2e3ad42a34e1576a1a6406d11daf8e61c965593d45ae"
     },
     {
       "id": "profile",
