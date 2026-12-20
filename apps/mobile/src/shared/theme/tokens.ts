@@ -374,8 +374,12 @@ export const mobileHomeGlass = {
     dates: { fontFamily: "Inter_400Regular", fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
     caption: { fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 20 },
     greeting: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
-    /** The calm Home's one sentence, on a day with no work in it. */
-    headline: { fontFamily: "Inter_300Light", fontSize: 42, lineHeight: 48, letterSpacing: -0.8 },
+    /**
+     * The calm Home's one sentence, on a day with no work in it: the greeting's
+     * own size, so Home reads the same worked, calm or on a holiday (owner,
+     * 2026-12-20).
+     */
+    headline: { fontFamily: "Inter_400Regular", fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
     /** The week's hours, large, with a faint "h" (owner, 2026-12-13). */
     figure: { fontFamily: "Inter_300Light", fontSize: 80, lineHeight: 88, letterSpacing: -4.4 },
     /** The time on the notifications step's lock screen. */

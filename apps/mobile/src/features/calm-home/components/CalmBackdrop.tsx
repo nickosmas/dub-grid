@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
-import type { HolidayId } from "@dubgrid/domain";
+import type { HolidayArt } from "@dubgrid/domain";
 import { calmHolidayArt } from "../../dashboard/art/holiday-art";
 import type { CalmSky } from "../hooks/useCalmSky";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
@@ -82,7 +82,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   sky: CalmSky;
   isPlain?: boolean;
   /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  accent?: HolidayArt | null;
   /**
    * A page that measures where it opens up under its words: what goes on in
    * the picture, a room's drawing or the sun and what stands under it, moves

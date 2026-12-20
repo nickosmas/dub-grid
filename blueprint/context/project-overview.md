@@ -361,8 +361,11 @@ one it names.
   HAPPY NEW YEAR banner on New Year's Day and fireworks after dark, the same
   banner with confetti on New Year's Eve and fireworks after dark, the Christmas
   star on Christmas Eve). On those days the picture
-  leaves out its own plane or walk so the two never collide. It never sits
-  over a room's wall, and stays as it was for a sick day, grief, a
+  leaves out its own plane or walk so the two never collide, and is always
+  an outdoor one, never a room, so the touch has a sky (owner, 2026-12-20).
+  From Dec 20 to 30, as Home's top wears the holidays, a free or happy calm
+  day wears Christmas's cardinals and snow, keeping its own sentence (owner,
+  2026-12-20). The picture stays as it was for a sick day, grief, leave, a
   call-off and every other reading.
 - A greeting, and the calm sentence, never take more than two lines: past
   that every line shrinks together by measurement (`FitLines` on the phone,
@@ -597,7 +600,9 @@ one it names.
   Android keeps DubGrid's brand colors rather than wallpaper colors
   (2026-11-09). A lint rule keeps platform checks out of screens.
 - On a day with no work, My schedule on a phone is one calm page (item 66,
-  owner, 2026-12-10): a large sentence in the greeting's place,
+  owner, 2026-12-10): a sentence in the greeting's place, at the
+  greeting's own size so Home reads the same worked, calm or on a holiday
+  (owner, 2026-12-20),
   their name only in a wish ("Enjoy your vacation, Nico!", but "That week
   is all yours" alone, since a name on every statement reads stilted;
   owner, 2026-12-12), and at the foot a

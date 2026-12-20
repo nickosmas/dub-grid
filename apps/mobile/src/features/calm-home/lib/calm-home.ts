@@ -1,5 +1,5 @@
 import type { MobileScheduleEntry, MobileShiftRequest } from "@dubgrid/contracts";
-import { holidaysOn, type Holiday, type HolidayId } from "@dubgrid/domain";
+import { holidaysOn, isHolidaySeason, type Holiday, type HolidayArt } from "@dubgrid/domain";
 import {
   addDaysToIsoDate,
   findNextShiftStart,
@@ -18,6 +18,7 @@ import {
 } from "@dubgrid/schedule-core";
 import { absenceDay, absenceRun } from "./calm-day";
 import { calmWeekHeadline, classifyCalmWeek, weekHoliday, weekTense } from "./calm-week";
+import { readAbsenceName, type AbsenceReading } from "./absence-name";
 import { absenceHeadline, leftEarlyHeadline, workDoneHeadline, type Headline } from "./headline";
 import { NEXT_SHIFT_LABEL } from "./pill-words";
 import type { CalmScene } from "./scene";
@@ -39,8 +40,8 @@ export type CalmHome = {
   isWeekEmpty: boolean;
   /** The sentence is about the week on screen, not today, so the page names that week. */
   isWeek?: boolean;
-  /** The holiday's touch on the picture, beside a sentence that enjoys it. */
-  accent?: HolidayId | null;
+  /** The holiday's touch on the picture: beside a sentence that enjoys it, or the holidays' on a happy late-December day. */
+  accent?: HolidayArt | null;
   /** The day whose season the picture shows, when it isn't today's. */
   seasonDate?: string;
   /** A week not published yet: Team has nothing to show either, so no My schedule | Team. */
@@ -104,6 +105,28 @@ export function formatShiftWhen(shift: NextShiftStart, todayDate: string): strin
 
 const absenceNameOf = (entry: MobileScheduleEntry | undefined): string | null =>
   entry && getScheduleEntryAbsenceTypeId(entry) != null ? getScheduleEntryTitle(entry) : null;
+
+// The days a late-December calm page wears the holidays: free, off or away
+// for something happy. Sickness, grief and leave stay as they are.
+const SEASON_READINGS = new Set<AbsenceReading>(["none", "off", "plain", "vacation", "holiday"]);
+
+/**
+ * The touch a calm day's picture carries: a holiday's own beside the sentence
+ * that enjoys it, otherwise the holidays' from Dec 20 to 30, as Home's top
+ * wears them (owner, 2026-12-20).
+ */
+function accentFor(
+  holiday: Holiday | null,
+  said: Pick<Headline, "headline" | "reading">,
+  todayDate: string,
+  calledOff = false,
+): HolidayArt | undefined {
+  if (holiday && said.headline === holiday.enjoy) return holiday.id;
+  if (!calledOff && isHolidaySeason(todayDate) && SEASON_READINGS.has(said.reading)) {
+    return "holidays";
+  }
+  return undefined;
+}
 
 function dayHeadline(
   byDate: ReadonlyMap<string, MobileScheduleEntry>,
@@ -276,7 +299,7 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
       shifts: getScheduleEntrySegments(today!).length,
       holiday,
     });
-    const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+    const accent = accentFor(holiday, said, todayDate);
     return { ...calm(said, currentTime), next, isWeekEmpty, accent };
   }
   if (input.away) {
@@ -301,15 +324,18 @@ export function buildCalmHome(input: CalmHomeInput): CalmHome | null {
     );
   if (isWeekEmpty && !today && !calledOff) {
     const week = getScheduleRangeForDate(todayDate);
+    const free = freeWeek(week, todayDate, next, input.timeZone);
+    const named = weekHoliday(week, todayDate, input.timeZone);
     return {
-      ...freeWeek(week, todayDate, next, input.timeZone),
+      ...free,
       next,
       isWeekEmpty,
+      accent: accentFor(named, { headline: free.headline, reading: "none" }, todayDate),
     };
   }
   const holiday = holidaysOn(todayDate, input.timeZone)[0] ?? null;
   const said = dayHeadline(byDate, input, calledOff, holiday);
-  const accent = holiday && said.headline === holiday.enjoy ? holiday.id : undefined;
+  const accent = accentFor(holiday, said, todayDate, calledOff);
   return { ...calm(said, currentTime), next, isWeekEmpty, accent };
 }
 
@@ -345,7 +371,11 @@ function nextAbsenceAhead(
     line,
     lines: said.headlines.map(() => line),
     scene: said.scene,
-    accent: holiday && said.headline === holiday.enjoy ? holiday.id : undefined,
+    accent: accentFor(
+      holiday,
+      { headline: said.headline, reading: readAbsenceName(name) },
+      todayDate,
+    ),
   };
 }
 
