@@ -2253,8 +2253,8 @@ const SectionBlock = memo(function SectionBlock({
                                 alignItems: "center",
                                 justifyContent: "center",
                                 gap: 6,
-                                flex: colWidth < 92 ? "1 1 100%" : "1 1 72px",
-                                width: colWidth < 92 ? "100%" : undefined,
+                                flex: dayColumnWidth < 92 ? "1 1 100%" : "1 1 72px",
+                                width: dayColumnWidth < 92 ? "100%" : undefined,
                                 maxWidth: "100%",
                                 padding: hasSecondaryLabel ? "4px 8px" : "5px 8px",
                                 minWidth: 0,
@@ -2351,7 +2351,7 @@ const SectionBlock = memo(function SectionBlock({
                           className={
                             cellOpenShifts.length === 0
                               ? "dg-open-shift-add"
-                              : colWidth < 92
+                              : dayColumnWidth < 92
                                 ? "dg-open-shift-add dg-open-shift-add--below"
                                 : "dg-open-shift-add dg-open-shift-add--beside"
                           }
@@ -2363,7 +2363,7 @@ const SectionBlock = memo(function SectionBlock({
                         >
                           <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
                           {cellOpenShifts.length > 0 ? null : (
-                            <span>{colWidth >= 120 ? "Add open shift" : "Add"}</span>
+                            <span>{dayColumnWidth >= 120 ? "Add open shift" : "Add"}</span>
                           )}
                         </button>
                       ) : null}
