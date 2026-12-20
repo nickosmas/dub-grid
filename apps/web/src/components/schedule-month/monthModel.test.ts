@@ -9,6 +9,7 @@ import type {
 } from "@/types";
 import {
   monthChipHint,
+  monthPersonPillHint,
   buildMonthDay,
   buildMonthWeeks,
   formatCoverageCount,
@@ -337,5 +338,21 @@ describe("monthChipHint", () => {
     expect(monthChipHint({ name: "Night Shift", people: [] as never, short: 1.5 })).toBe(
       "Night Shift: 0 scheduled, 1.5 short",
     );
+  });
+});
+
+describe("monthPersonPillHint", () => {
+  const style = { name: "Day Shift" } as AssignmentDefinition;
+
+  it("gives a cut name in full, and nothing for one that fits", () => {
+    expect(monthPersonPillHint({ label: "Overnight Supervisor", style }, true)).toBe(
+      "Overnight Supervisor",
+    );
+    expect(monthPersonPillHint({ label: "Day Shift", style }, true)).toBeNull();
+  });
+
+  it("names the shift behind a code", () => {
+    expect(monthPersonPillHint({ label: "D", style }, false)).toBe("Day Shift");
+    expect(monthPersonPillHint({ label: "Day Shift", style }, false)).toBeNull();
   });
 });

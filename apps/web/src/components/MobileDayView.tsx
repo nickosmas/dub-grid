@@ -396,6 +396,10 @@ export default function MobileDayView({
                       useCompactRoleCertificationLabels,
                     )
                   : null;
+              const certName =
+                emp.certificationId != null
+                  ? getCertAbbr(emp.certificationId, certifications, false)
+                  : null;
               const empName = getEmployeeDisplayName(emp);
 
               return (
@@ -436,15 +440,17 @@ export default function MobileDayView({
                       {empName}
                     </div>
                     {certAbbr && (
-                      <div
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          color: "var(--dg-color-text-faint)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {certAbbr}
-                      </div>
+                      <MaybeHint content={certName !== certAbbr ? certName : null}>
+                        <div
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            color: "var(--dg-color-text-faint)",
+                            fontWeight: 500,
+                          }}
+                        >
+                          {certAbbr}
+                        </div>
+                      </MaybeHint>
                     )}
                   </div>
 

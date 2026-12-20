@@ -80,7 +80,7 @@ import {
   type StaffingScheduleState,
 } from "./_lib/open-shift-staffing";
 import { OpenShiftStaffingModal } from "@/components/schedule/OpenShiftStaffingModal";
-import { Hint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
 import {
   BannerPeriodButtons,
   orderBannerPeriods,
@@ -10289,25 +10289,43 @@ function SchedulerContent({
                       Clear selection
                     </Button>
                   ) : (
+                    <MaybeHint
+                      content={
+                        visibleBulkDeleteTargets.length === 0
+                          ? "Nothing shown here can be removed"
+                          : null
+                      }
+                      side="bottom"
+                    >
+                      <Button
+                        type="button"
+                        className="dg-btn dg-btn-secondary"
+                        onClick={handleSelectVisibleBulkDeleteEntries}
+                        disabled={visibleBulkDeleteTargets.length === 0}
+                        style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
+                      >
+                        Select all
+                      </Button>
+                    </MaybeHint>
+                  )}
+                  <MaybeHint
+                    content={
+                      bulkDeleteSelectedKeys.size === 0
+                        ? "Select the shifts and absences to remove first"
+                        : null
+                    }
+                    side="bottom"
+                  >
                     <Button
                       type="button"
-                      className="dg-btn dg-btn-secondary"
-                      onClick={handleSelectVisibleBulkDeleteEntries}
-                      disabled={visibleBulkDeleteTargets.length === 0}
+                      className="dg-btn dg-btn-danger"
+                      onClick={() => setShowBulkDeleteReview(true)}
+                      disabled={bulkDeleteSelectedKeys.size === 0}
                       style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
                     >
-                      Select all
+                      Review removal
                     </Button>
-                  )}
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-danger"
-                    onClick={() => setShowBulkDeleteReview(true)}
-                    disabled={bulkDeleteSelectedKeys.size === 0}
-                    style={{ fontSize: "var(--dg-fs-caption)", padding: "5px 12px" }}
-                  >
-                    Review removal
-                  </Button>
+                  </MaybeHint>
                   <Button
                     type="button"
                     className="dg-btn dg-btn-ghost"
@@ -10558,20 +10576,25 @@ function SchedulerContent({
                           >
                             View History
                           </Button>
-                          <BannerDismissButton
-                            // Not async: the write is deliberately
-                            // fire-and-forget and the banner goes away on the
-                            // spot, so there is nothing to await and nothing
-                            // to double-click.
-                            onClick={() => {
-                              if (org) {
-                                void updateScheduleLastViewed(org.id);
-                                lastViewedRef.current = new Date().toISOString();
-                              }
-                              setPublishHistory([]);
-                              setShowPublishDiff(false);
-                            }}
-                          />
+                          <Hint
+                            content={hint("Hide this banner until something new is published")}
+                            side="bottom"
+                          >
+                            <BannerDismissButton
+                              // Not async: the write is deliberately
+                              // fire-and-forget and the banner goes away on the
+                              // spot, so there is nothing to await and nothing
+                              // to double-click.
+                              onClick={() => {
+                                if (org) {
+                                  void updateScheduleLastViewed(org.id);
+                                  lastViewedRef.current = new Date().toISOString();
+                                }
+                                setPublishHistory([]);
+                                setShowPublishDiff(false);
+                              }}
+                            />
+                          </Hint>
                         </>
                       )}
                     </div>
