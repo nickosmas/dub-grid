@@ -5,6 +5,8 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react
 import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from "react-day-picker";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { cn } from "@/lib/utils";
 
 // The span between two chosen days: the brand at a fifth strength over the
@@ -135,6 +137,16 @@ function Calendar({
 
           return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
         },
+        PreviousMonthButton: (props) => (
+          <Hint content={hint("Previous month")}>
+            <button {...props} />
+          </Hint>
+        ),
+        NextMonthButton: (props) => (
+          <Hint content={hint("Next month")}>
+            <button {...props} />
+          </Hint>
+        ),
         DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
         WeekNumber: ({ children, ...props }) => {
           return (

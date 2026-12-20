@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { addDays, cn } from "@/lib/utils";
 import { dayMarkClass } from "./day-mark";
 
@@ -233,34 +235,38 @@ export default function CalendarDatePicker({
                 {MONTH_FORMATTER.format(visibleMonth)}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <Button
-                  type="button"
-                  onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
-                  className="dg-menu-item"
-                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    padding: 0,
-                    justifyContent: "center",
-                  }}
-                >
-                  <ChevronLeft size={16} />
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
-                  className="dg-menu-item"
-                  aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    padding: 0,
-                    justifyContent: "center",
-                  }}
-                >
-                  <ChevronRight size={16} />
-                </Button>
+                <Hint content={hint("Previous month")}>
+                  <Button
+                    type="button"
+                    onClick={() => setVisibleMonth((current) => shiftMonth(current, -1))}
+                    className="dg-menu-item"
+                    aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, -1))}`}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      padding: 0,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </Button>
+                </Hint>
+                <Hint content={hint("Next month")}>
+                  <Button
+                    type="button"
+                    onClick={() => setVisibleMonth((current) => shiftMonth(current, 1))}
+                    className="dg-menu-item"
+                    aria-label={`Show ${MONTH_FORMATTER.format(shiftMonth(visibleMonth, 1))}`}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      padding: 0,
+                      justifyContent: "center",
+                    }}
+                  >
+                    <ChevronRight size={16} />
+                  </Button>
+                </Hint>
               </div>
             </div>
 
