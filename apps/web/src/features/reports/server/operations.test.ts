@@ -7,6 +7,8 @@ import {
   buildOperationsReportPayload,
   buildOperationsReportTable,
   getDatesInReportRange,
+  getReportWeeksWindow,
+  overtimeHoursOnDates,
   resolveCurrentPayPeriodRange,
   type OperationsReportType,
   type OperationsReportSourceData,
@@ -1867,5 +1869,187 @@ describe("operations report PDF without the lockup image", () => {
       cwd.mockRestore();
       vi.resetModules();
     }
+  });
+});
+
+describe("reports read the schedule's own rules", () => {
+  const AVERY = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const BLAKE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const tenHourShift = (empId: string, date: string, shiftId = 60, focusAreaId = 10) => ({
+    emp_id: empId,
+    date,
+    focus_area_id: focusAreaId,
+    published_absence_type_id: null,
+    published_custom_start_time: null,
+    published_custom_end_time: null,
+    resolvedAssignmentIds: [],
+    resolvedSegments: [
+      { shiftId, jobId: 70, label: "Day", isMentored: false, startTime: "07:00", endTime: "17:00" },
+    ],
+  });
+  const absenceDay = (empId: string, date: string, absenceTypeId: number) => ({
+    emp_id: empId,
+    date,
+    focus_area_id: 10,
+    published_absence_type_id: absenceTypeId,
+    published_custom_start_time: null,
+    published_custom_end_time: null,
+    resolvedAssignmentIds: [],
+  });
+
+  it("widens a range to the Sunday-to-Saturday weeks it touches", () => {
+    expect(getReportWeeksWindow({ startDate: "2026-12-09", endDate: "2026-12-15" })).toEqual({
+      startDate: "2026-12-06",
+      endDate: "2026-12-19",
+    });
+    expect(getReportWeeksWindow({ startDate: "2026-12-06", endDate: "2026-12-12" })).toEqual({
+      startDate: "2026-12-06",
+      endDate: "2026-12-12",
+    });
+  });
+
+  it("counts overtime past 40 hours in each week, on the days that went past it", () => {
+    const hours = new Map([
+      ["2026-12-06", 10],
+      ["2026-12-07", 10],
+      ["2026-12-08", 10],
+      ["2026-12-09", 10],
+      ["2026-12-10", 10],
+      ["2026-12-14", 10],
+    ]);
+    const all = new Set([...hours.keys()]);
+    expect(overtimeHoursOnDates(hours, all)).toBe(10);
+    // From Thursday only: Thursday's 10 hours took the week from 40 to 50.
+    expect(overtimeHoursOnDates(hours, new Set(["2026-12-10", "2026-12-14"]))).toBe(10);
+    // Wednesday reached exactly 40, so none of its hours are overtime.
+    expect(overtimeHoursOnDates(hours, new Set(["2026-12-09"]))).toBe(0);
+  });
+
+  it("reports a 50-hour week as 10 overtime hours across a two-week range", () => {
+    const rows = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map(
+      (date) => tenHourShift(AVERY, date),
+    );
+    const payload = buildOperationsReportPayload(
+      buildSource({ publishedRows: rows, shiftRequests: [], scheduleNotes: [] }),
+      { startDate: "2026-12-06", endDate: "2026-12-19" },
+    );
+    const avery = payload.reports.staffHours.find((row) => row.employeeId === AVERY);
+    expect(avery).toMatchObject({ scheduledHours: 50, overtimeHours: 10, overtime: true });
+    expect(payload.reports.shiftPeriodSummary.overtimeAlertCount).toBe(1);
+  });
+
+  it("counts a week's earlier days toward overtime in a range that starts mid-week", () => {
+    const rows = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map(
+      (date) => tenHourShift(AVERY, date),
+    );
+    const payload = buildOperationsReportPayload(
+      buildSource({ publishedRows: rows, shiftRequests: [], scheduleNotes: [] }),
+      { startDate: "2026-12-10", endDate: "2026-12-16" },
+    );
+    expect(payload.reports.staffHours.find((row) => row.employeeId === AVERY)).toMatchObject({
+      scheduledHours: 10,
+      overtimeHours: 10,
+    });
+  });
+
+  it("keeps the regular day off out of every absence count", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        absenceTypes: [
+          { id: 50, label: "Sick", name: "Sick" },
+          { id: 51, label: "OFF", name: "Day off" },
+        ],
+        publishedRows: [
+          absenceDay(AVERY, "2026-12-06", 51),
+          absenceDay(AVERY, "2026-12-07", 50),
+          absenceDay(AVERY, "2026-12-12", 51),
+        ],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-06", endDate: "2026-12-12" },
+    );
+    expect(payload.reports.staffHours.find((row) => row.employeeId === AVERY)?.absenceCount).toBe(
+      1,
+    );
+    expect(payload.reports.shiftPeriodSummary.totalAbsences).toBe(1);
+    expect(payload.reports.absencesCalloffs.map((row) => row.absenceType)).toEqual(["Sick"]);
+    expect(
+      payload.reports.staffActivity.summaries.find((row) => row.employeeId === AVERY)
+        ?.publishedAbsenceDays,
+    ).toBe(1);
+    // The schedule itself still shows the day off.
+    const matrixRow = payload.reports.scheduleMatrix.rows.find((row) => row.employeeId === AVERY);
+    expect(matrixRow?.cells["2026-12-06"]).toBe("Day off");
+  });
+
+  it("follows the organization's chosen day off over one detected by name", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        org: {
+          id: ORG_ID,
+          name: "Acme Health",
+          timezone: "America/Los_Angeles",
+          pay_period_start_date: null,
+          coverage_rule_config: { dayOffAbsenceTypeId: null },
+        },
+        absenceTypes: [{ id: 51, label: "OFF", name: "Day off" }],
+        publishedRows: [absenceDay(AVERY, "2026-12-06", 51)],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-06", endDate: "2026-12-06" },
+    );
+    // Set to none in Schedule Rules: nothing is the day off, so it counts.
+    expect(payload.reports.shiftPeriodSummary.totalAbsences).toBe(1);
+  });
+
+  it("keeps someone in an area's report for work they did there outside their home area", () => {
+    const southShift = { ...tenHourShift(BLAKE, "2026-12-07", 61, 11) };
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        focusAreas: [
+          { id: 10, name: "North" },
+          { id: 11, name: "South" },
+        ],
+        shiftCategories: [
+          { id: 60, name: "Day", focus_area_id: 10 },
+          { id: 61, name: "Day", focus_area_id: 11 },
+        ],
+        publishedRows: [southShift, tenHourShift(AVERY, "2026-12-07")],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-07", endDate: "2026-12-07" },
+      { focusAreaIds: [11] },
+    );
+    expect(payload.reports.staffHours.map((row) => [row.employeeId, row.scheduledHours])).toEqual([
+      [BLAKE, 10],
+    ]);
+    expect(payload.reports.scheduleMatrix.rows.map((row) => row.employeeId)).toEqual([BLAKE]);
+  });
+
+  it("lists only the chosen people's call-offs", () => {
+    const calloff = {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      type: "calloff",
+      status: "approved",
+      requester_emp_id: AVERY,
+      target_emp_id: null,
+      requester_shift_date: "2026-05-03",
+      target_shift_date: null,
+      absence_type_id: 50,
+      created_at: "2026-05-02T10:00:00.000Z",
+      resolved_at: "2026-05-02T12:30:00.000Z",
+      updated_at: "2026-05-02T12:30:00.000Z",
+    };
+    const source = buildSource({ shiftRequests: [calloff] });
+    const range = { startDate: "2026-05-03", endDate: "2026-05-04" };
+    const forBlake = buildOperationsReportPayload(source, range, { employeeIds: [BLAKE] });
+    expect(forBlake.reports.absencesCalloffs.filter((row) => row.kind === "calloff")).toEqual([]);
+    const forAvery = buildOperationsReportPayload(source, range, { employeeIds: [AVERY] });
+    expect(forAvery.reports.absencesCalloffs.filter((row) => row.kind === "calloff")).toHaveLength(
+      1,
+    );
   });
 });

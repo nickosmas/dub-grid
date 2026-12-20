@@ -1511,3 +1511,115 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Reproduce with the steps above, then have undo carry the version the paste's save returned (or wait for that save before undoing), and add a test that undoing your own just-saved edit raises no conflict.
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
+
+### F-279 [P1] open - Staff hours overtime ignores the Sunday-to-Saturday week
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1008`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** The threshold is `40 * ceil(days / 7)` over the whole range, so a 14-day range lets someone work 50 hours in one week and 0 the next with no overtime (probe: 50 h, overtime 0), and a 7-day range that crosses a Sunday compares hours from two different weeks. The product's rule, and `WEEKLY_OVERTIME_HOURS` / `daysInWeekWith` in `@dubgrid/schedule-core` used by Auto-build and the work-limit warnings, is 40 hours per Sunday-to-Saturday week. Managers read this column for payroll and labor cost; it under-reports overtime.
+**Suggested fix:** Bucket each person's hours by Sunday-to-Saturday week using the shared constant, sum the excess per week, and report only whole weeks (or say a week is partial). Add a test for 50 h in week one, 0 in week two.
+**Resolution:**
+
+### F-280 [P1] open - The Coverage report counts staffing its own way and disagrees with the Staffing check
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1224`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** The report re-implements coverage from `coverage_requirements` alone. It ignores `day_staffing_needs` (open shifts added from Day, migrations 161/171, which the product says show "wherever coverage gaps do"), the organization's mentored coverage credit (`mentoredCoverageCreditPercent`), and the rest of `computeCoverageCategorySnapshots` in `@dubgrid/schedule-core`, which the Schedule's Staffing check uses. The same day can read fully staffed in Reports and short on the Schedule, breaking "every staffing insight is measured on the schedule and must be exact". Period summary's open slots and coverage % inherit the error.
+**Suggested fix:** Build the report's rows from `computeCoverageCategorySnapshots` on the published schedule, passing dated needs and the coverage rule config, so Reports and the Schedule share one count. Add a parity test against the shared engine.
+**Resolution:**
+
+### F-281 [P1] open - A schedule-area filter drops people who worked there outside their home area
+
+**File:** `apps/web/src/features/reports/server/operations.ts:919`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** `currentReportEmployees` keeps a person only when their own `focus_area_ids` include a filtered area, before any shift is read. Someone floated into South from North counts in South's coverage unfiltered but vanishes when the report is filtered to South (probe: scheduled 1 unfiltered, 0 filtered, and no Staff hours row). Coverage, hours and the schedule matrix for an area all change with the filter, which is exactly when a manager is asking about that area.
+**Suggested fix:** Filter work by where the shift was (the segment's area, as `segmentMatchesFocusAreas` already does) and let a person in when any of their work in range matches, not only by their home area. Add a float test.
+**Resolution:**
+
+### F-282 [P1] open - PDF exports print "?" for accented letters in names
+
+**File:** `apps/web/src/features/reports/server/operations.ts:2147`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** `encodeWinAnsiHex` passes only ASCII 32-126 and a handful of symbols; every other character becomes `?`, though WinAnsi holds the whole Latin-1 range. "José" exports as "Jos?" (probe confirmed), as would Muñoz, Renée or Zoë, on every PDF report including the directory and schedule matrix. Names in a printed staff document are wrong.
+**Suggested fix:** Map U+00A0-U+00FF to their single bytes and the WinAnsi 0x80-0x9F extras (curly quotes, en dash, euro); for anything outside WinAnsi, embed a Unicode font or transliterate rather than print `?`. Add a test with accented names.
+**Resolution:**
+
+### F-283 [P2] open - Call-offs ignore the People, shift and job filters
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1532`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** `calloffRows` filters by date and the requester's home area only, never by `employeeIds`. Filtering Absences and call-offs to one person still lists everyone else's call-offs (probe: filtered to Bo, got Ann's call-off), while the absence rows beside them are filtered.
+**Suggested fix:** Apply `employeeIdSet` (and the same area rule F-281 settles on) to call-off rows, with a test.
+**Resolution:**
+
+### F-284 [P2] open - The regular day off counts as an absence
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1003`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Every published whole-day absence counts, including the organization's day off absence (the Schedule Rules setting `resolveDayOffAbsenceType` reads). A full-timer with two days off a week shows 2 absences a week in Staff hours, Staff activity, Period summary and Absences and call-offs (probe: 2 days off read as 2 absences). The product already treats the day off as not an absence elsewhere (the Away-all-period group). Absence counts, the figure a manager uses to spot attendance problems, are inflated by design.
+**Suggested fix:** Resolve the day off absence type with the shared helper and leave it out of absence counts and the Absences report (or show it in its own column).
+**Resolution:**
+
+### F-285 [P2] open - Historical reports lose the names of archived shifts, areas and absence types
+
+**File:** `apps/web/src/features/reports/server/operations.ts:2566`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Absence types, shift categories, focus areas, roles and certifications are loaded with `archived_at IS NULL`, so a past range that holds an archived one reads "Unlabeled absence", "Unknown shift" or "Unknown North". The product rule is that an absence keeps its real name after its type is archived; jobs already load archived rows for this reason (migration 130). Unverified at runtime; the code path is direct.
+**Suggested fix:** Load archived rows for name lookups, as jobs do, and keep `archived_at IS NULL` only where a list offers choices (the filter dropdowns).
+**Resolution:**
+
+### F-286 [P2] open - Every report request computes all 14 reports, slowly, and ships them all
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1648`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** `buildOperationsReportPayload` always builds every report. The schedule matrix filters all entries for every person and day (O(people x days x entries)), coverage scans all entries for every requirement and day, and staff hours rescans per person. Measured at 200 staff x 90 days (12,857 shifts, 30 requirements): 3.8 s of CPU and a 1 MB JSON payload per Generate and per export, growing faster than linearly. The response also carries every person's email and phone when the viewer asked for Coverage.
+**Suggested fix:** Index entries by person and by date once; build only the requested report (pass `report` to the route, keep the options call separate); return only that report's rows.
+**Resolution:**
+
+### F-287 [P2] open - CSV exports aren't guarded against spreadsheet formulas
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1738`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: security)
+**Why it matters:** `escapeCsvField` quotes commas and quotes but leaves a cell starting with `=`, `+`, `-`, `@`, tab or CR as is. Names, emails and manager notes are user-entered, so a value like `=HYPERLINK(...)` runs when a manager opens the export in Excel or Sheets (CSV injection). The file also has no UTF-8 BOM, so Excel on Windows garbles accented names.
+**Suggested fix:** Prefix such cells with a single quote (OWASP guidance) and start the file with a BOM; test both.
+**Resolution:**
+
+### F-288 [P2] open - Reports read Suspended people as Active and never show Away's return date
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1582`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Status comes only from `employees.status`; `suspended_at` (migration 101), the return date and a planned status change are never read. A suspended person, who can't sign in and holds a seat, shows "Active" in Roster status, Directory, Account access and the certification matrix.
+**Suggested fix:** Derive the item 51 status (Active, Away until a date, Suspended, Archived) with the same helper the People page uses, and show the return date.
+**Resolution:**
+
+### F-289 [P2] open - Request times read in UTC, not the organization's time
+
+**File:** `apps/web/src/features/reports/shared/table.ts:37`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Submitted, Decided and Called off at format in UTC, so a call-off at 11 PM Pacific reads as the next day at 7:00 AM UTC beside a schedule date in local time. The product dates everything where the organization is, and the payload already carries `orgTimezone`.
+**Suggested fix:** Format instants in `payload.orgTimezone` with its short zone name.
+**Resolution:**
+
+### F-290 [P3] open - Report exports don't check that the audit entry was written
+
+**File:** `apps/web/src/app/api/reports/operations/export/route.ts:65`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: security)
+**Why it matters:** The `data.exported` insert's `{ error }` is never read (supabase-js resolves, it doesn't throw), so an export of staff contact data can leave no record with no log line. Other routes read the error.
+**Suggested fix:** Read the error and log it to Sentry (or refuse the export, matching the organization export route's choice).
+**Resolution:**
+
+### F-291 [P3] open - Shift requests from hidden people show as "Unknown employee"
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1298`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Hidden (internal) people are left out of the employee lists, but `matchingShiftRequests` doesn't require the requester or teammate to be on them, so their requests appear as rows naming "Unknown employee". Call-offs and staff activity already drop them.
+**Suggested fix:** Keep a request only when its requester is on the report's people (or a removed person with history), as `calloffRows` does.
+**Resolution:**
+
+### F-292 [P3] open - resolveCurrentPayPeriodRange is dead and duplicates schedule-core
+
+**File:** `apps/web/src/features/reports/server/operations.ts:528`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: quality)
+**Why it matters:** Only its tests call it; the page uses `resolvePeriodPreset`, and `getContainingPayPeriodStartIso` in `@dubgrid/schedule-core` is the shared pay-period rule. A second copy can drift.
+**Suggested fix:** Delete it and its tests.
+**Resolution:**

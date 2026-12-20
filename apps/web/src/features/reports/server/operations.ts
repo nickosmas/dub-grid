@@ -6,7 +6,14 @@ import {
   DEFAULT_ORGANIZATION_LABELS,
   readShiftRequestNote,
 } from "@dubgrid/domain";
-import { absenceSideOf, getShiftRangeMinutes, type ShiftDay } from "@dubgrid/schedule-core";
+import {
+  absenceSideOf,
+  getShiftRangeMinutes,
+  normalizeCoverageRuleConfig,
+  resolveDayOffAbsenceType,
+  WEEKLY_OVERTIME_HOURS,
+  type ShiftDay,
+} from "@dubgrid/schedule-core";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -370,6 +377,8 @@ type OrganizationRow = {
   name: string;
   timezone: string | null;
   pay_period_start_date: string | null;
+  /** Names the organization's day off absence, which reports don't count as an absence. */
+  coverage_rule_config?: unknown;
   focus_area_label?: string | null;
   certification_label?: string | null;
   role_label?: string | null;
@@ -523,6 +532,47 @@ export function getDatesInReportRange(range: OperationsReportRange): string[] {
   return Array.from({ length: Math.max(0, dayCount) }, (_, index) =>
     toIsoDate(addDays(parseIsoDateUtc(range.startDate), index)),
   );
+}
+
+/** The Sunday-to-Saturday weeks a range touches, start to end: overtime is per week. */
+export function getReportWeeksWindow(range: OperationsReportRange): OperationsReportRange {
+  const start = parseIsoDateUtc(range.startDate);
+  const end = parseIsoDateUtc(range.endDate);
+  return {
+    startDate: toIsoDate(addDays(start, -start.getUTCDay())),
+    endDate: toIsoDate(addDays(end, 6 - end.getUTCDay())),
+  };
+}
+
+function weekStartOf(date: string): string {
+  const day = parseIsoDateUtc(date);
+  return toIsoDate(addDays(day, -day.getUTCDay()));
+}
+
+/**
+ * Hours past 40 in each Sunday-to-Saturday week, as a person's own dates
+ * worked them: a week's hours are summed day by day, and a day carries the
+ * hours that took the week past the limit. Only days in `countedDates` add to
+ * the total, so a range that starts mid-week counts the overtime on its days.
+ */
+export function overtimeHoursOnDates(
+  hoursByDate: ReadonlyMap<string, number>,
+  countedDates: ReadonlySet<string>,
+): number {
+  const dates = [...hoursByDate.keys()].sort();
+  const weekHours = new Map<string, number>();
+  let overtime = 0;
+  for (const date of dates) {
+    const week = weekStartOf(date);
+    const before = weekHours.get(week) ?? 0;
+    const after = before + (hoursByDate.get(date) ?? 0);
+    weekHours.set(week, after);
+    if (countedDates.has(date)) {
+      overtime +=
+        Math.max(0, after - WEEKLY_OVERTIME_HOURS) - Math.max(0, before - WEEKLY_OVERTIME_HOURS);
+    }
+  }
+  return overtime;
 }
 
 export function resolveCurrentPayPeriodRange(
@@ -821,6 +871,20 @@ function requestStateMatchesShiftCategories(
   );
 }
 
+/** The areas a request's shift was in: its own, or its shifts' areas. */
+function requestStateFocusAreaIds(
+  state: ScheduleCellState | null | undefined,
+  shiftById: Map<number, ShiftCategoryRow>,
+): number[] {
+  const ids = new Set<number>();
+  if (state?.focusAreaId != null) ids.add(state.focusAreaId);
+  for (const shiftId of getRequestStateShiftCategoryIds(state)) {
+    const focusAreaId = shiftById.get(shiftId)?.focus_area_id;
+    if (focusAreaId != null) ids.add(focusAreaId);
+  }
+  return [...ids];
+}
+
 /** The slice of the source the filter dropdowns are built from. */
 export type OperationsReportFilterOptionSource = Pick<
   OperationsReportSourceData,
@@ -916,21 +980,42 @@ export function buildOperationsReportPayload(
       ),
     ]),
   );
-  const currentReportEmployees = source.employees.filter((employee) => {
-    if (employeeIdSet.size > 0 && !employeeIdSet.has(employee.id)) return false;
-    return hasAnyNumber(employee.focus_area_ids, focusAreaIdSet);
-  });
-  const currentEmployeeIdSet = new Set(source.employees.map((employee) => employee.id));
-  const historicalPublishedEntries = resolveEntries(
+  // The load reaches the whole weeks the range touches, for overtime; every
+  // other report reads only the range.
+  const weekPublishedEntries = resolveEntries(
     source.publishedRows,
     absenceTypeById,
     source.org.timezone,
-  ).filter((item) => reportDateSet.has(item.entry.date));
+  );
+  const historicalPublishedEntries = weekPublishedEntries.filter((item) =>
+    reportDateSet.has(item.entry.date),
+  );
+  // An area's report holds its own people and anyone whose published work in
+  // range was there, so a shift worked outside someone's home area still counts.
+  const employeeIdsWorkingInFilteredAreas = new Set(
+    focusAreaIdSet.size === 0
+      ? []
+      : historicalPublishedEntries
+          .filter(
+            (item) =>
+              item.entry.kind === "shift" &&
+              getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id)),
+          )
+          .map((item) => item.entry.empId),
+  );
+  const isInFilteredAreas = (employee: EmployeeReportRow) =>
+    hasAnyNumber(employee.focus_area_ids, focusAreaIdSet) ||
+    employeeIdsWorkingInFilteredAreas.has(employee.id);
+  const currentReportEmployees = source.employees.filter((employee) => {
+    if (employeeIdSet.size > 0 && !employeeIdSet.has(employee.id)) return false;
+    return isInFilteredAreas(employee);
+  });
+  const currentEmployeeIdSet = new Set(source.employees.map((employee) => employee.id));
   // A removed employee appears only beside records in the requested historical
   // range. They remain excluded from current-roster lists and filter options.
   const removedEmployeesWithHistoricalEntries = source.historicalEmployees.filter((employee) => {
     if (currentEmployeeIdSet.has(employee.id) || employeeIdSet.size > 0) return false;
-    if (!hasAnyNumber(employee.focus_area_ids, focusAreaIdSet)) return false;
+    if (!isInFilteredAreas(employee)) return false;
     return historicalPublishedEntries.some((item) => item.entry.empId === employee.id);
   });
   const reportEmployees = [...currentReportEmployees, ...removedEmployeesWithHistoricalEntries];
@@ -1000,12 +1085,42 @@ export function buildOperationsReportPayload(
       },
     ];
   });
+  // The organization's regular day off is the schedule's shape, not time
+  // missed, so no absence count or list includes it; the matrix still shows it.
+  const dayOffAbsenceTypeId =
+    resolveDayOffAbsenceType(
+      normalizeCoverageRuleConfig(source.org.coverage_rule_config),
+      source.absenceTypes.map((row) => ({
+        id: row.id,
+        name: row.name ?? "",
+        label: row.label ?? "",
+        archivedAt: row.archived_at ?? null,
+      })),
+    )?.absenceType.id ?? null;
+  const homeAreaEmployeeIdSet = new Set(
+    reportEmployees
+      .filter((employee) => hasAnyNumber(employee.focus_area_ids, focusAreaIdSet))
+      .map((employee) => employee.id),
+  );
   const absenceEntries = [
     ...entries.filter((item) => item.entry.kind === "absence"),
     ...restOfDayAbsenceEntries,
-  ];
+  ].filter(
+    (item) =>
+      item.entry.absenceTypeId !== dayOffAbsenceTypeId &&
+      // A whole-day absence belongs to the person's own areas; one beside a
+      // shift belongs to the shift's area too.
+      (homeAreaEmployeeIdSet.has(item.entry.empId) ||
+        getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id))),
+  );
   const activeEmployees = reportEmployees.filter((employee) => employee.status === "active");
-  const overtimeThresholdHours = 40 * Math.ceil(Math.max(1, reportDates.length) / 7);
+  const weekHoursByEmployee = new Map<string, Map<string, number>>();
+  for (const item of weekPublishedEntries) {
+    if (item.entry.kind !== "shift") continue;
+    const byDate = weekHoursByEmployee.get(item.entry.empId) ?? new Map<string, number>();
+    byDate.set(item.entry.date, (byDate.get(item.entry.date) ?? 0) + item.entry.durationHours);
+    weekHoursByEmployee.set(item.entry.empId, byDate);
+  }
   const pendingInvitationByEmployeeId = new Map(
     source.invitations
       .filter((row) => row.employee_id)
@@ -1136,7 +1251,11 @@ export function buildOperationsReportPayload(
       }
     }
     const workedDays = new Set(workedEntries.map((item) => item.entry.date)).size;
-    const overtimeHours = roundHours(Math.max(0, scheduledHours - overtimeThresholdHours));
+    // Overtime is the person's, from all their work in each week, whatever
+    // the shift and job filters leave in the hours beside it.
+    const overtimeHours = roundHours(
+      overtimeHoursOnDates(weekHoursByEmployee.get(employee.id) ?? new Map(), reportDateSet),
+    );
 
     return {
       employeeId: employee.id,
@@ -1311,8 +1430,15 @@ export function buildOperationsReportPayload(
         employeeById.get(request.requester_emp_id),
         request.target_emp_id ? employeeById.get(request.target_emp_id) : null,
       ].filter((employee): employee is EmployeeReportRow => employee != null);
+      const shiftAreaIds = [
+        ...requestStateFocusAreaIds(request.requester_state, shiftById),
+        ...requestStateFocusAreaIds(request.target_state, shiftById),
+      ];
       if (
-        !requestEmployees.some((employee) => hasAnyNumber(employee.focus_area_ids, focusAreaIdSet))
+        !requestEmployees.some((employee) =>
+          hasAnyNumber(employee.focus_area_ids, focusAreaIdSet),
+        ) &&
+        !shiftAreaIds.some((id) => focusAreaIdSet.has(id))
       ) {
         return false;
       }
@@ -1535,9 +1661,15 @@ export function buildOperationsReportPayload(
         return false;
       }
       if (!reportDateSet.has(request.requester_shift_date)) return false;
+      if (employeeIdSet.size > 0 && !employeeIdSet.has(request.requester_emp_id)) return false;
       const requester = employeeById.get(request.requester_emp_id);
       if (!requester) return false;
-      return hasAnyNumber(requester.focus_area_ids, focusAreaIdSet);
+      return (
+        hasAnyNumber(requester.focus_area_ids, focusAreaIdSet) ||
+        requestStateFocusAreaIds(request.requester_state, shiftById).some((id) =>
+          focusAreaIdSet.has(id),
+        )
+      );
     })
     .map((request) => {
       const dropped = describeRequestShift(request.requester_state);
@@ -2539,7 +2671,7 @@ export async function loadOperationsReport(
       serviceClient
         .from("organizations")
         .select(
-          "id, name, timezone, pay_period_start_date, focus_area_label, certification_label, role_label",
+          "id, name, timezone, pay_period_start_date, coverage_rule_config, focus_area_label, certification_label, role_label",
         )
         .eq("id", input.orgId)
         .limit(1)
@@ -2629,8 +2761,7 @@ export async function loadOperationsReport(
     ),
     fetchPublishedShiftRows(serviceClient, {
       orgId: input.orgId,
-      startDate: input.range.startDate,
-      endDate: input.range.endDate,
+      ...getReportWeeksWindow(input.range),
       orderAscending: true,
     }) as Promise<PublishedShiftReportRow[]>,
     optionSource.indicatorTypes,
