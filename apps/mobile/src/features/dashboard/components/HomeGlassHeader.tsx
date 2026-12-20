@@ -1,8 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SvgXml } from "react-native-svg";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
+import type { HolidayArt } from "@dubgrid/domain";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
 import { FitLines } from "../../../shared/components/FitLines";
@@ -12,13 +14,27 @@ import { Text } from "../../../shared/components/Text";
 import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
+import { moonAge } from "../../calm-home/art/moon";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
+import { HOME_ART_BOX, homeHolidayArt } from "../art/holiday-art";
 import {
   formatHomeCoverageCaption,
   formatHomeDateLine,
   formatHomeWeekCaption,
   splitHoursFigure,
 } from "../lib/home-glass-header";
+
+/** A day worth a word's drawing on Home, from `useHomeGreeting`. */
+export type HomeHolidayDrawing = {
+  art: HolidayArt | null;
+  /** The sun is down where the organization is. */
+  night: boolean;
+  /** Which of the day's drawings this visit shows. */
+  pick: number;
+};
+
+// The drawings are sized for a phone's top; an iPhone Duo's is wider.
+const DRAWING_MAX_WIDTH = 500;
 
 export type HomeViewSwitch<Value extends string> = {
   options: ReadonlyArray<{ value: Value; label: string }>;
@@ -117,7 +133,12 @@ export function HomeGlassWeek({
   shiftCount,
   loading = false,
   steps,
-}: WeekProps & { steps?: StepProps }) {
+  drawing = null,
+}: WeekProps & {
+  steps?: StepProps;
+  /** A holiday's drawing, as SVG, over the arrows in the space the greeting leaves. */
+  drawing?: string | null;
+}) {
   const heading = getWeekHeading(range, todayDate);
   // With no shifts the week has no hours to show, only its dates.
   const shownHours = shiftCount > 0 || hours !== 0 ? hours : null;
@@ -162,6 +183,16 @@ export function HomeGlassWeek({
         )}
       </WashInk>
       <View style={styles.figureRow}>
+        {drawing && steps ? (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={styles.drawing}
+          >
+            <SvgXml height="100%" width="100%" xml={drawing} />
+          </View>
+        ) : null}
         {figure ? (
           <WashInk initial="blue">
             {(tone) => (
@@ -296,6 +327,7 @@ export function HomeGlassHeader<Value extends string>({
   viewSwitch,
   sideColumn = false,
   ownsStatusBar = true,
+  holiday = null,
   ...week
 }: GreetingProps &
   WeekProps &
@@ -305,7 +337,14 @@ export function HomeGlassHeader<Value extends string>({
     /** On an iPhone Duo the arrows and Today stand in the side column instead. */
     sideColumn?: boolean;
     ownsStatusBar?: boolean;
+    holiday?: HomeHolidayDrawing | null;
   }) {
+  const { width } = useWindowDimensions();
+  // Tonight's moon: a drawing's moon is drawn in its real phase.
+  const drawing =
+    holiday?.art && !sideColumn && width <= DRAWING_MAX_WIDTH
+      ? homeHolidayArt(holiday.art, holiday.night, holiday.pick, moonAge(new Date()))
+      : null;
   return (
     <View style={styles.root}>
       <View style={styles.greetingRow}>
@@ -321,6 +360,7 @@ export function HomeGlassHeader<Value extends string>({
       <View style={styles.week}>
         <HomeGlassWeek
           {...week}
+          drawing={drawing}
           steps={sideColumn ? undefined : { onPreviousWeek, onNextWeek, onToday }}
           todayDate={todayDate}
         />
@@ -364,6 +404,8 @@ function useLightInk() {
   };
 }
 
+const WEEK_GAP = mobileSpace["3xl"];
+
 const EYEBROW = {
   ...mobileHomeGlass.type.eyebrow,
   color: mobileHomeGlass.textSecondary,
@@ -405,7 +447,7 @@ const styles = StyleSheet.create({
     right: -2,
   },
   week: {
-    marginTop: mobileSpace["3xl"],
+    marginTop: WEEK_GAP,
   },
   viewSwitch: {
     marginTop: mobileSpace["2xl"],
@@ -423,6 +465,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: mobileSpace.md,
     minHeight: ICON_CONTROL_SIZE,
+  },
+  // The open space on the right between the greeting and the arrows, which
+  // sit centred in this row: nothing else is drawn there, so the drawing never
+  // meets the bell, the arrows or the switch.
+  drawing: {
+    position: "absolute",
+    right: 0,
+    top: mobileSpace.xs - WEEK_GAP - mobileHomeGlass.type.eyebrow.lineHeight,
+    bottom: "50%",
+    marginBottom: ICON_CONTROL_SIZE / 2 + mobileSpace.xs,
+    aspectRatio: HOME_ART_BOX.width / HOME_ART_BOX.height,
   },
   figure: {
     ...mobileHomeGlass.type.figure,

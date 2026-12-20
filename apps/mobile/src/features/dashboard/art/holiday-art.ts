@@ -1,10 +1,11 @@
 import type { HolidayArt, HolidayId } from "@dubgrid/domain";
 import { FULL, moonLit, moonPath, moonShows } from "../../calm-home/art/moon";
 
-// Every drawing sits in the calm picture's 390 x 844 frame. Home's keep to
-// x 228-386, y 140-336, beside the greeting and hours, never under them. The
-// calm page's keep to the open sky between the sentence (which ends at y 338)
-// and the land (from about y 470).
+// Every drawing is drawn in the calm picture's 390 x 844 frame. Home's keep to
+// `HOME_ART_BOX` (x 226-394, y 140-340), which Home shows on its own, scaled
+// into the open space above the week's arrows. The calm page's keep to the
+// open sky between the sentence (which ends at y 338) and the land (from about
+// y 470).
 //
 // `holiday-art.test.ts` holds every shape to a visibility bar against what
 // lies behind it: the holiday's own colors on Home, every sky at every hour in
@@ -1593,6 +1594,12 @@ const CALM_ART: Record<HolidayId, (night: boolean, warm: boolean) => string> = {
 const frame = (inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844">${inner}</svg>`;
 
+/** The part of the frame Home's drawings keep to; Home shows only this. */
+export const HOME_ART_BOX = { x: 226, y: 140, width: 168, height: 200 } as const;
+// Bottom right: the ground a drawing stands on meets the arrows under it.
+const homeFrame = (inner: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${HOME_ART_BOX.x} ${HOME_ART_BOX.y} ${HOME_ART_BOX.width} ${HOME_ART_BOX.height}" preserveAspectRatio="xMaxYMax meet">${inner}</svg>`;
+
 /** How many drawings Home deals for a day. */
 export function homeHolidayArtCount(art: HolidayArt): number {
   return HOME_MORE[art] ? 2 : 1;
@@ -1617,7 +1624,7 @@ export function homeHolidayArt(
     (d) => d !== undefined,
   );
   const inner = drawings[Math.abs(Math.floor(pick)) % drawings.length](night, age);
-  return inner ? frame(inner) : null;
+  return inner ? homeFrame(inner) : null;
 }
 
 /**

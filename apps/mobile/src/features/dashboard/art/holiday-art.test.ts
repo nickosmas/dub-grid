@@ -145,8 +145,9 @@ describe("Home's holiday drawings", () => {
       expect(shapes.length).toBeGreaterThan(3);
       for (const isDark of [false, true]) {
         const wash = homeWash(look, isDark);
-        // The drawing spans y 140 to 336 of the 844 frame, the same share of the wash.
-        const grounds = [140, 200, 260, 336].map((y) =>
+        // The drawing sits between the greeting and the week's arrows, about
+        // 11% to 22% down the wash on a phone, and rises as the page scrolls.
+        const grounds = [40, 90, 140, 190].map((y) =>
           colorAt(wash.colors, wash.locations, y / 844),
         );
         const low = worst(shapes, grounds);

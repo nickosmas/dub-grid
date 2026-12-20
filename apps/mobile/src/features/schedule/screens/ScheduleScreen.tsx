@@ -2060,6 +2060,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           null
         }
         greeting={homeGreeting.greeting}
+        holiday={{ art: homeGreeting.art, night: homeGreeting.night, pick: homeGreeting.drawing }}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
@@ -2146,13 +2147,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           // The opened week's cards run down the page, over the sky alone.
           <CalmHomeGround accent={calmLook.accent} isPlain={openCalm != null} sky={calmSky} />
         ) : homeGlass ? (
-          <HomeGlassWash
-            height={viewportHeight}
-            art={homeGreeting.art}
-            look={homeGreeting.look}
-            night={homeGreeting.night}
-            pick={homeGreeting.drawing}
-          />
+          <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
         ) : (
           pageWash
         )
@@ -2264,13 +2259,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           <DuoHomeLayout
             background={
               homeMonthView ? undefined : (
-                <HomeGlassWash
-                  height={viewportHeight}
-                  art={homeGreeting.art}
-                  look={homeGreeting.look}
-                  night={homeGreeting.night}
-                  pick={homeGreeting.drawing}
-                />
+                <HomeGlassWash height={viewportHeight} look={homeGreeting.look} />
               )
             }
             look={homeGreeting.look}
