@@ -118,7 +118,7 @@ export function DirectoryCertificationCards({
               onClick={() => {
                 if (typeof certificationId === "number") toggle(certificationId);
               }}
-              className="h-auto w-full items-stretch text-left disabled:cursor-default"
+              className="h-auto w-full items-stretch text-left disabled:cursor-default aria-disabled:cursor-default"
             >
               <CountTile label={label} count={count} selected={isSelected} />
             </Button>

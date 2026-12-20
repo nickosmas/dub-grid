@@ -515,7 +515,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:eb041212c44a1613ad4320c3afd6e9d1cd393f7cfcfa421ef54ca97bdf842d4d"
+      "evidenceFingerprint": "sha256:8157522fa6806f64dd1ebdede4c43cf19cb57202f60a80c1e0c305fe5706fa29"
     },
     {
       "id": "realtime",
@@ -866,7 +866,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6ade76966b63a1b9e385c8dc5d053d68b18ffb9aa737c5b5ca126c9b81e23d70"
+      "evidenceFingerprint": "sha256:7fb1c43b1a3c058b0eaeb5e476cab94195c138043e548c6be9edac7f7f2c0215"
     },
     {
       "id": "invitations",
@@ -1444,7 +1444,11 @@
             "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
             "the regular day off is not an absence; the matrix still shows it",
             "an area filter includes anyone who worked in the area, counting only that work",
-            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies"
+            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies",
+            "status shows Suspended, and Away with its return date",
+            "archived areas, shifts, absences and schedule notes keep their names in past ranges",
+            "request times read in the organization's time zone",
+            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
@@ -1469,7 +1473,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c528b2cb7021d62fa6e78427fcbf3d68b8df80f642b280244ba629fb872dcc13"
+      "evidenceFingerprint": "sha256:1b8cd20bbccb0e7ec786f53f5f3e08410b9410a1a3912ee982c91672bf120b2c"
     },
     {
       "id": "profile",

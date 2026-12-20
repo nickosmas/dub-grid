@@ -1,5 +1,6 @@
 import { orgDb } from "@/lib/db/org-db";
 import {
+  describeEmploymentStatus,
   orderFocusAreasByDepartment,
   singularLabelNoun,
   shiftDisplayName,
@@ -155,7 +156,10 @@ export interface EmployeeDirectoryReportRow {
   employeeId: string;
   employeeNumber: number | null;
   employeeName: string;
+  /** As the People page shows it: "Suspended", "Away until Jun 1". */
   status: string;
+  /** Whether they're stored active (a suspended person is), for counting. */
+  active: boolean;
   employmentType: string;
   email: string;
   phone: string;
@@ -424,6 +428,9 @@ type EmployeeReportRow = {
   email: string | null;
   phone: string | null;
   status: string | null;
+  away_until?: string | null;
+  suspended_at?: string | null;
+  suspended_until?: string | null;
   seniority: number | null;
   focus_area_ids: number[] | null;
   certification_id: number | null;
@@ -436,6 +443,7 @@ type ShiftCategoryRow = {
   id: number;
   name: string;
   focus_area_id: number | null;
+  archived_at?: string | null;
   start_time?: string | null;
   end_time?: string | null;
 };
@@ -467,6 +475,7 @@ type InvitationRow = {
 type IndicatorTypeRow = {
   id: number;
   name: string;
+  archived_at?: string | null;
 };
 
 type ScheduleNoteRow = {
@@ -581,24 +590,6 @@ export function overtimeHoursOnDates(
   return overtime;
 }
 
-export function resolveCurrentPayPeriodRange(
-  anchorDate: string | null | undefined,
-  today = new Date(),
-): OperationsReportRange | null {
-  if (!anchorDate) return null;
-  const anchor = parseIsoDateUtc(anchorDate);
-  if (Number.isNaN(anchor.getTime())) return null;
-
-  const todayUtc = parseIsoDateUtc(toIsoDate(today));
-  const diffDays = Math.floor((todayUtc.getTime() - anchor.getTime()) / MS_PER_DAY);
-  const periodsSinceAnchor = Math.floor(diffDays / 14);
-  const start = addDays(anchor, periodsSinceAnchor * 14);
-  return {
-    startDate: toIsoDate(start),
-    endDate: toIsoDate(addDays(start, 13)),
-  };
-}
-
 /**
  * The instant a wall-clock date and time fall on in a time zone. Read a guess
  * back through the zone's clock and correct by the difference, twice: one
@@ -630,6 +621,17 @@ function zonedDateTimeToInstant(date: string, time: string, timeZone: string | n
     guess -= drift;
   }
   return new Date(guess);
+}
+
+/** Status as the People page shows it: Suspended, or Away with the day they're back. */
+function reportStatus(employee: EmployeeReportRow): string {
+  if (!employee.status) return "unknown";
+  return describeEmploymentStatus(
+    employee.status,
+    employee.away_until,
+    employee.suspended_at,
+    employee.suspended_until,
+  );
 }
 
 function formatName(row: { first_name?: string | null; last_name?: string | null }): string {
@@ -817,6 +819,7 @@ function shiftFilterOptions(
   const rank = (shift: ShiftCategoryRow) =>
     shift.focus_area_id == null ? -1 : (areaRank.get(shift.focus_area_id) ?? areaRank.size);
   return source.shiftCategories
+    .filter((shift) => !shift.archived_at)
     .map((shift, index) => ({ shift, index }))
     .sort((a, b) => rank(a.shift) - rank(b.shift) || a.index - b.index)
     .map(({ shift }) => {
@@ -916,18 +919,22 @@ export function buildOperationsReportFilterOptions(
       status: employee.status ?? "unknown",
       focusAreaIds: employee.focus_area_ids ?? [],
     })),
-    focusAreas: source.focusAreas.map((focusArea) => ({
-      id: String(focusArea.id),
-      label: getNamedValue(focusArea),
-    })),
+    focusAreas: source.focusAreas
+      .filter((focusArea) => !focusArea.archived_at)
+      .map((focusArea) => ({
+        id: String(focusArea.id),
+        label: getNamedValue(focusArea),
+      })),
     shiftCategories: shiftFilterOptions(source),
     jobs: source.jobs
       .filter((job) => !job.archived_at)
       .map((job) => ({ id: String(job.id), label: getNamedValue(job) })),
-    indicators: source.indicatorTypes.map((indicator) => ({
-      id: String(indicator.id),
-      label: indicator.name,
-    })),
+    indicators: source.indicatorTypes
+      .filter((indicator) => !indicator.archived_at)
+      .map((indicator) => ({
+        id: String(indicator.id),
+        label: indicator.name,
+      })),
     dates: rangeDates,
   };
 }
@@ -977,11 +984,13 @@ export function buildOperationsReportPayload(
       row.id,
       shiftDisplayName(
         { id: row.id, name: row.name, focusAreaId: row.focus_area_id },
-        source.shiftCategories.map((shift) => ({
-          id: shift.id,
-          name: shift.name,
-          focusAreaId: shift.focus_area_id,
-        })),
+        source.shiftCategories
+          .filter((shift) => !shift.archived_at || shift.id === row.id)
+          .map((shift) => ({
+            id: shift.id,
+            name: shift.name,
+            focusAreaId: shift.focus_area_id,
+          })),
         (id) => focusAreaById.get(id),
       ),
     ]),
@@ -1189,7 +1198,8 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
+    active: employee.status === "active",
     employmentType: employee.employment_type ?? "full_time",
     email: employee.email ?? "",
     phone: employee.phone ?? "",
@@ -1266,7 +1276,7 @@ export function buildOperationsReportPayload(
     return {
       employeeId: employee.id,
       employeeName: formatName(employee),
-      status: employee.status ?? "unknown",
+      status: reportStatus(employee),
       focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
       scheduledHours,
       shiftCount: workedEntries.length,
@@ -1378,6 +1388,9 @@ export function buildOperationsReportPayload(
       Boolean,
     );
     if (!requestDates.some((date) => reportDateSet.has(date))) return false;
+    // A hidden person is on no list, so their requests leave with them.
+    if (!employeeById.has(request.requester_emp_id)) return false;
+    if (request.target_emp_id && !employeeById.has(request.target_emp_id)) return false;
     if (employeeIdSet.size > 0) {
       const requestEmployeeIds = [request.requester_emp_id, request.target_emp_id ?? ""].filter(
         Boolean,
@@ -1670,7 +1683,7 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
     employmentType: employee.employment_type ?? "full_time",
     focusAreas: formatList(employee.focus_area_ids, focusAreaById, unknownFocusArea),
     roles: formatList(employee.role_ids, roleById, "Unknown role"),
@@ -1690,7 +1703,7 @@ export function buildOperationsReportPayload(
     employeeId: employee.id,
     employeeNumber: employee.employee_number,
     employeeName: formatName(employee),
-    status: employee.status ?? "unknown",
+    status: reportStatus(employee),
     certification:
       employee.certification_id == null
         ? ""
@@ -1712,7 +1725,7 @@ export function buildOperationsReportPayload(
       employeeId: employee.id,
       employeeNumber: employee.employee_number,
       employeeName: formatName(employee),
-      status: employee.status ?? "unknown",
+      status: reportStatus(employee),
       email: employee.email ?? "",
       linkedAccount,
       pendingInvitation,
@@ -1826,9 +1839,16 @@ export function buildOperationsReportPayload(
   };
 }
 
+const PLAIN_NUMBER = /^-?\d[\d,]*(\.\d+)?%?$/;
+
 function escapeCsvField(value: string | number | boolean | null | undefined): string {
   if (value == null) return "";
-  const normalized = String(value);
+  // A cell a spreadsheet would run as a formula starts with a quote, which it
+  // shows as text (OWASP CSV injection); a negative number and the empty
+  // cell's "-" stay as they are.
+  const raw = String(value);
+  const normalized =
+    /^[=+\-@\t\r]/.test(raw) && raw !== "-" && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
   if (
     normalized.includes(",") ||
     normalized.includes('"') ||
@@ -1840,10 +1860,14 @@ function escapeCsvField(value: string | number | boolean | null | undefined): st
   return normalized;
 }
 
+// The byte order mark tells Excel the file is UTF-8, so accented names open intact.
 function buildCsv(headers: string[], rows: OperationsReportCell[][]): string {
-  return [headers, ...rows]
-    .map((row) => row.map((cell) => escapeCsvField(formatReportCellForDisplay(cell))).join(","))
-    .join("\r\n");
+  return (
+    "\uFEFF" +
+    [headers, ...rows]
+      .map((row) => row.map((cell) => escapeCsvField(formatReportCellForDisplay(cell))).join(","))
+      .join("\r\n")
+  );
 }
 
 export interface OperationsReportTable {
@@ -2533,7 +2557,7 @@ async function fetchTableRows<T>(
 }
 
 const EMPLOYEE_REPORT_COLUMNS =
-  "id, employee_number, first_name, last_name, employment_type, email, phone, status, seniority, focus_area_ids, certification_id, role_ids, department_ids, user_id";
+  "id, employee_number, first_name, last_name, employment_type, email, phone, status, away_until, suspended_at, suspended_until, seniority, focus_area_ids, certification_id, role_ids, department_ids, user_id";
 
 /**
  * Focus areas in the order Settings lists them: a focus area's own order only
@@ -2546,8 +2570,9 @@ async function fetchFocusAreasInDepartmentOrder(
   const [focusAreas, departments] = await Promise.all([
     fetchTableRows<FocusAreaRow & { sort_order: number }>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("focus_areas", (rows) => rows.select("id, name, department_id, sort_order"))
-        .is("archived_at", null)
+        .query("focus_areas", (rows) =>
+          rows.select("id, name, department_id, sort_order, archived_at"),
+        )
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -2570,7 +2595,12 @@ async function fetchFocusAreasInDepartmentOrder(
       type: department.type,
       sortOrder: department.sort_order,
     })),
-  ).map(({ row }) => ({ id: row.id, name: row.name, department_id: row.department_id }));
+  ).map(({ row }) => ({
+    id: row.id,
+    name: row.name,
+    department_id: row.department_id,
+    archived_at: row.archived_at ?? null,
+  }));
 }
 
 /**
@@ -2599,9 +2629,8 @@ function fetchFilterOptionSource(
     shiftCategories: fetchTableRows<ShiftCategoryRow>((from, to) =>
       orgDb(serviceClient, orgId)
         .query("shift_categories", (rows) =>
-          rows.select("id, name, focus_area_id, start_time, end_time"),
+          rows.select("id, name, focus_area_id, start_time, end_time, archived_at"),
         )
-        .is("archived_at", null)
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -2615,8 +2644,7 @@ function fetchFilterOptionSource(
     ),
     indicatorTypes: fetchTableRows<IndicatorTypeRow>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("indicator_types", (rows) => rows.select("id, name"))
-        .is("archived_at", null)
+        .query("indicator_types", (rows) => rows.select("id, name, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
@@ -2707,32 +2735,28 @@ export async function loadOperationsReport(
     optionSource.focusAreas,
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("organization_roles", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("organization_roles", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("certifications", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("certifications", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("departments", (rows) => rows.select("id, name, abbr"))
-        .is("archived_at", null)
+        .query("departments", (rows) => rows.select("id, name, abbr, archived_at"))
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),
     ),
     fetchTableRows<NamedRow>((from, to) =>
       orgDb(serviceClient, input.orgId)
-        .query("absence_types", (rows) => rows.select("id, label, name"))
-        .is("archived_at", null)
+        .query("absence_types", (rows) => rows.select("id, label, name, archived_at"))
         .order("id", { ascending: true })
         .range(from, to),
     ),

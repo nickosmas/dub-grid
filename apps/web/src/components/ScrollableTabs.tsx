@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useRef, useState, useCallback, useEffect, useLayoutEffect } from "react";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 
 interface ScrollableTabsProps {
   children: React.ReactNode;
@@ -146,15 +148,17 @@ export default function ScrollableTabs({
         className={`dg-scroll-fade dg-scroll-fade--left${canScrollLeft ? " visible" : ""}`}
         aria-hidden={!canScrollLeft}
       >
-        <Button
-          type="button"
-          className="dg-scroll-chevron"
-          onClick={() => scroll("left")}
-          tabIndex={canScrollLeft ? 0 : -1}
-          aria-label="Scroll left"
-        >
-          <ChevronLeft size={16} strokeWidth={2.5} />
-        </Button>
+        <Hint content={hint("Scroll left")} side="bottom" disabled={!canScrollLeft}>
+          <Button
+            type="button"
+            className="dg-scroll-chevron"
+            onClick={() => scroll("left")}
+            tabIndex={canScrollLeft ? 0 : -1}
+            aria-label="Scroll left"
+          >
+            <ChevronLeft size={16} strokeWidth={2.5} />
+          </Button>
+        </Hint>
       </div>
 
       {/* Scrollable content */}
@@ -167,15 +171,17 @@ export default function ScrollableTabs({
         className={`dg-scroll-fade dg-scroll-fade--right${canScrollRight ? " visible" : ""}`}
         aria-hidden={!canScrollRight}
       >
-        <Button
-          type="button"
-          className="dg-scroll-chevron"
-          onClick={() => scroll("right")}
-          tabIndex={canScrollRight ? 0 : -1}
-          aria-label="Scroll right"
-        >
-          <ChevronRight size={16} strokeWidth={2.5} />
-        </Button>
+        <Hint content={hint("Scroll right")} side="bottom" disabled={!canScrollRight}>
+          <Button
+            type="button"
+            className="dg-scroll-chevron"
+            onClick={() => scroll("right")}
+            tabIndex={canScrollRight ? 0 : -1}
+            aria-label="Scroll right"
+          >
+            <ChevronRight size={16} strokeWidth={2.5} />
+          </Button>
+        </Hint>
       </div>
     </div>
   );
