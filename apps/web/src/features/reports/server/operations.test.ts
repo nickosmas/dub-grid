@@ -2166,3 +2166,32 @@ describe("coverage is the Staffing check's count", () => {
     ).toEqual([]);
   });
 });
+
+describe("report PDFs print every name", () => {
+  const pdfFor = (firstName: string, lastName: string) => {
+    const [employee] = buildSource().employees;
+    const payload = buildOperationsReportPayload(
+      buildSource({ employees: [{ ...employee, first_name: firstName, last_name: lastName }] }),
+      { startDate: "2026-05-03", endDate: "2026-05-03" },
+    );
+    return Buffer.from(buildOperationsReportPdf(payload, "employee-directory")).toString("latin1");
+  };
+
+  it("declares WinAnsi on both fonts", () => {
+    const pdf = pdfFor("Avery", "Ng");
+    expect(pdf).toContain("/BaseFont /Helvetica /Encoding /WinAnsiEncoding");
+    expect(pdf).toContain("/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding");
+  });
+
+  it("prints Latin-1 and WinAnsi letters as themselves", () => {
+    expect(pdfFor("José", "Muñoz")).toContain(pdfHex("José Muñoz"));
+    expect(pdfFor("Zoë", "Šimić")).toContain(
+      Buffer.from([0x5a, 0x6f, 0xeb, 0x20, 0x8a, 0x69, 0x6d, 0x69, 0x63]).toString("hex"),
+    );
+  });
+
+  it("drops the accents WinAnsi can't print, and marks only what's left", () => {
+    expect(pdfFor("Thu", "Nguyễn")).toContain(pdfHex("Thu Nguyen"));
+    expect(pdfFor("Wei", "李")).toContain(pdfHex("Wei ?"));
+  });
+});

@@ -2235,40 +2235,62 @@ function addOperationsPdfHeader(
   return dividerY - 16;
 }
 
+/** WinAnsi's bytes for characters outside Latin-1 (PDF 32000, Annex D). */
+const WIN_ANSI_EXTRA_BYTES = new Map<number, number>([
+  [0x20ac, 0x80],
+  [0x201a, 0x82],
+  [0x0192, 0x83],
+  [0x201e, 0x84],
+  [0x2026, 0x85],
+  [0x2020, 0x86],
+  [0x2021, 0x87],
+  [0x02c6, 0x88],
+  [0x2030, 0x89],
+  [0x0160, 0x8a],
+  [0x2039, 0x8b],
+  [0x0152, 0x8c],
+  [0x017d, 0x8e],
+  [0x2018, 0x91],
+  [0x2019, 0x92],
+  [0x201c, 0x93],
+  [0x201d, 0x94],
+  [0x2022, 0x95],
+  [0x2013, 0x96],
+  [0x2014, 0x97],
+  [0x02dc, 0x98],
+  [0x2122, 0x99],
+  [0x0161, 0x9a],
+  [0x203a, 0x9b],
+  [0x0153, 0x9c],
+  [0x017e, 0x9e],
+  [0x0178, 0x9f],
+  [0x2027, 0xb7],
+]);
+
+function winAnsiByte(codePoint: number): number | null {
+  if ((codePoint >= 0x20 && codePoint <= 0x7e) || (codePoint >= 0xa0 && codePoint <= 0xff)) {
+    return codePoint;
+  }
+  return WIN_ANSI_EXTRA_BYTES.get(codePoint) ?? null;
+}
+
+/**
+ * Text as the WinAnsi bytes the report fonts declare. A letter WinAnsi lacks
+ * (the ễ in Nguyễn) drops its accents first, so a name stays readable; only
+ * a character with nothing left in WinAnsi prints as "?".
+ */
 function encodeWinAnsiHex(value: string): string {
   const bytes: number[] = [];
   for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 63;
-    if (codePoint >= 32 && codePoint <= 126) {
-      bytes.push(codePoint);
+    const direct = winAnsiByte(char.codePointAt(0) ?? 0x3f);
+    if (direct != null) {
+      bytes.push(direct);
       continue;
     }
-    switch (codePoint) {
-      case 0x00b7:
-        bytes.push(0xb7);
-        break;
-      case 0x2022:
-        bytes.push(0x95);
-        break;
-      case 0x2027:
-        bytes.push(0xb7);
-        break;
-      case 0x2122:
-        bytes.push(0x99);
-        break;
-      case 0x00a9:
-        bytes.push(0xa9);
-        break;
-      case 0x00ae:
-        bytes.push(0xae);
-        break;
-      case 0x00b0:
-        bytes.push(0xb0);
-        break;
-      default:
-        bytes.push(0x3f);
-        break;
-    }
+    const base = [...char.normalize("NFD")]
+      .map((part) => winAnsiByte(part.codePointAt(0) ?? 0x3f))
+      .filter((byte): byte is number => byte != null);
+    bytes.push(...(base.length > 0 ? base : [0x3f]));
   }
   return bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -2305,8 +2327,12 @@ function buildPdfDocument(pageStreams: string[], lockup: PdfPngImage | null): Ar
   let lockupObjectId: number | null = null;
 
   objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objects[fontObjectId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  objects[boldFontObjectId] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>";
+  // Without an encoding a standard font reads StandardEncoding, where
+  // Latin-1's accented letters sit at other bytes.
+  objects[fontObjectId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objects[boldFontObjectId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
 
   if (lockup) {
     let smaskObjectId: number | null = null;
