@@ -714,8 +714,9 @@ one it names.
   and the picture moves down to center what goes on in it between them: a
   room's drawing, or outdoors everything from the sun, the moon or what flies
   down to the ground things stand on, with their shadows. Only plain near
-  ground passes behind the foot, and the ground runs on from where the
-  picture is cut. Where the open space is too short, nothing goes behind the
+  ground passes behind the foot, and it runs on to the foot of the screen as
+  the picture drew it, stretched from where what goes on ends, never one row
+  drawn out flat (owner, 2026-12-19). Where the open space is too short, nothing goes behind the
   words or the switch (owner, 2026-12-18): outdoors the sun or moon comes
   down until the picture fits, and a room's drawing keeps its top under the
   switch while its floor passes behind the pill. The picture holds still as

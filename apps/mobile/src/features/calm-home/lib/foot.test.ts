@@ -3,7 +3,8 @@ import { hand, picture } from "../art/scenery";
 import {
   OUTDOOR_FLOOR,
   SKY_TOP,
-  bottomRowOf,
+  groundFrom,
+  groundStart,
   createCalmMarks,
   headerSlack,
   liftedFrame,
@@ -31,19 +32,50 @@ describe("liftedFrame", () => {
   });
 });
 
-describe("bottomRowOf", () => {
-  it("keeps only the picture's last row", () => {
-    const markup = `<svg viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"><rect/></svg>`;
-    expect(bottomRowOf(markup)).toBe(
+describe("groundFrom", () => {
+  const markup = `<svg viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"><rect/></svg>`;
+
+  it("keeps only the picture's last row by default", () => {
+    expect(groundFrom(markup)).toBe(
       `<svg viewBox="0 ${SCENE_HEIGHT - 1} ${SCENE_WIDTH} 1"><rect/></svg>`,
     );
   });
 
-  it("keeps the row a picture moved down is cut at, so its ground runs on", () => {
-    const markup = `<svg viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"><rect/></svg>`;
-    expect(bottomRowOf(markup, 720.5)).toBe(
-      `<svg viewBox="0 720.5 ${SCENE_WIDTH} 1"><rect/></svg>`,
+  it("keeps the near ground from a row down to the picture's foot", () => {
+    expect(groundFrom(markup, OUTDOOR_FLOOR)).toBe(
+      `<svg viewBox="0 ${OUTDOOR_FLOOR} ${SCENE_WIDTH} ${SCENE_HEIGHT - OUTDOOR_FLOOR}"><rect/></svg>`,
     );
+  });
+});
+
+describe("groundStart", () => {
+  const size = { width: 402, height: 874 };
+  const bottom = 724;
+
+  it("starts the ground where what goes on ends, wherever the picture moved", () => {
+    const frame = liftedFrame(size, bottom);
+    const band = [SKY_TOP.night, OUTDOOR_FLOOR] as const;
+    const drop = pictureDrop(size, bottom, 250, band);
+    const ground = groundStart(frame, drop, band);
+    expect(ground.row).toBe(OUTDOOR_FLOOR);
+    expect(ground.y).toBeCloseTo(frame.sceneTop + drop + OUTDOOR_FLOOR * frame.scale);
+    expect(ground.y).toBeLessThanOrEqual(bottom + 0.001);
+  });
+
+  it("starts it behind the pill where the page is too short for what goes on", () => {
+    const frame = liftedFrame(size, bottom);
+    const band = [SKY_TOP.night, OUTDOOR_FLOOR] as const;
+    const ground = groundStart(frame, pictureDrop(size, bottom, 360, band), band);
+    expect(ground.y).toBeGreaterThan(bottom);
+    expect(ground.y).toBeLessThan(size.height);
+  });
+
+  it("starts it where the picture is cut when nothing is centered", () => {
+    const frame = liftedFrame(size, bottom);
+    expect(groundStart(frame, 0, null)).toEqual({
+      y: frame.pictureHeight,
+      row: SCENE_HEIGHT - 1,
+    });
   });
 });
 

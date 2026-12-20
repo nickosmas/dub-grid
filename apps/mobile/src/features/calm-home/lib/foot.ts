@@ -93,14 +93,33 @@ export function liftedFrame(size: { width: number; height: number }, bottom: num
 }
 
 /**
- * One row of the picture alone, to stretch under it: its last, or the row
- * where a picture moved down is cut off, so the ground runs on without a step.
+ * The picture from `row` down to its last row alone, to stretch under it to
+ * the foot of the screen; from its last row, just that row drawn out.
  */
-export function bottomRowOf(markup: string, row = SCENE_HEIGHT - 1): string {
+export function groundFrom(markup: string, row = SCENE_HEIGHT - 1): string {
+  const from = Math.min(Math.max(row, 0), SCENE_HEIGHT - 1);
   return markup.replace(
     `viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}"`,
-    `viewBox="0 ${Math.min(Math.max(row, 0), SCENE_HEIGHT - 1)} ${SCENE_WIDTH} 1"`,
+    `viewBox="0 ${from} ${SCENE_WIDTH} ${SCENE_HEIGHT - from}"`,
   );
+}
+
+/**
+ * Where the picture gives way to its ground, on screen (`y`) and as the
+ * picture's row. Under what goes on in it (`band`'s foot) lies only near
+ * ground, which runs on from there to the foot of the screen, stretched, so a
+ * path or a shore carries on as it was drawn rather than one row of it drawn
+ * out flat (owner, 2026-12-19). Without a band, where the picture is cut.
+ */
+export function groundStart(
+  frame: ReturnType<typeof liftedFrame>,
+  drop: number,
+  band: readonly [number, number] | null,
+): { y: number; row: number } {
+  if (band == null) {
+    return { y: frame.pictureHeight, row: SCENE_HEIGHT - 1 - drop / frame.scale };
+  }
+  return { y: frame.sceneTop + drop + band[1] * frame.scale, row: band[1] };
 }
 
 /**

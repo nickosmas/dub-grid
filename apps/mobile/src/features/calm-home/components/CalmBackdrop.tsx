@@ -10,7 +10,8 @@ import { mobileColors, mobileMotion, mobileSpace } from "../../../shared/theme/t
 import {
   FOOT_CLEARANCE,
   SKY_TOP,
-  bottomRowOf,
+  groundFrom,
+  groundStart,
   liftedFrame,
   pictureBand,
   pictureDrop,
@@ -122,6 +123,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
     lifted && band && openTop != null && size && bottom != null
       ? pictureDrop(size, bottom, openTop, band)
       : 0;
+  const ground = lifted ? groundStart(lifted, drop, band) : null;
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
   const above = typeof art.top === "string" ? art.top : art.top[0];
 
@@ -149,7 +151,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       }}
     >
       <View style={StyleSheet.absoluteFill}>
-        {lifted ? (
+        {lifted && ground ? (
           <>
             {lifted.sceneTop + drop > 0 ? (
               <View
@@ -159,7 +161,8 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                 ]}
               />
             ) : null}
-            <View style={[styles.picture, { height: lifted.pictureHeight }]}>
+            {/* One point past the ground's start, which covers it, so no seam shows. */}
+            <View style={[styles.picture, { height: ground.y + 1 }]}>
               <View
                 style={[
                   styles.scene,
@@ -182,14 +185,16 @@ export const CalmBackdrop = memo(function CalmBackdrop({
                 ) : null}
               </View>
             </View>
-            <SvgXml
-              height={lifted.groundHeight}
-              preserveAspectRatio="none"
-              style={[styles.ground, { top: lifted.pictureHeight, left: lifted.left }]}
-              testID="calm-ground"
-              width={lifted.width}
-              xml={bottomRowOf(fitted.markup, SCENE_HEIGHT - 1 - drop / lifted.scale)}
-            />
+            {size && ground.y < size.height ? (
+              <SvgXml
+                height={size.height - ground.y}
+                preserveAspectRatio="none"
+                style={[styles.ground, { top: ground.y, left: lifted.left }]}
+                testID="calm-ground"
+                width={lifted.width}
+                xml={groundFrom(fitted.markup, ground.row)}
+              />
+            ) : null}
           </>
         ) : (
           <>
