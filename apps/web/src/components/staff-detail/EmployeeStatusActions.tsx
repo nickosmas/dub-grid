@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import type { AbsenceType, Employee } from "@/types";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { getEmployeeDisplayName } from "@/lib/utils";
 import { addDaysToIsoDate, getIsoDateInTimeZone } from "@dubgrid/schedule-core";
 import ConfirmDialog, { ConfirmSummaryBox } from "@/components/ConfirmDialog";
@@ -1092,16 +1094,18 @@ export function StatusCardActions(
       />
       {items.length > 0 ? (
         <>
-          <Button
-            ref={triggerRef}
-            aria-label="More status changes"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            className="dg-btn dg-btn-secondary dg-btn-sm"
-            onClick={() => setMenuOpen((value) => !value)}
-          >
-            <Ellipsis aria-hidden="true" size={16} />
-          </Button>
+          <Hint content={hint("More status changes")}>
+            <Button
+              ref={triggerRef}
+              aria-label="More status changes"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="dg-btn dg-btn-secondary dg-btn-sm"
+              onClick={() => setMenuOpen((value) => !value)}
+            >
+              <Ellipsis aria-hidden="true" size={16} />
+            </Button>
+          </Hint>
           {menuOpen ? (
             <Menu
               open

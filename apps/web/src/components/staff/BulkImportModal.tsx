@@ -35,6 +35,7 @@ import {
   type StaffImportRowCheck,
 } from "@/features/employees/staff-import";
 import type { AdminPermissions, AssignableOrganizationRole, FocusArea, NamedItem } from "@/types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 type Step = "choose" | "check" | "done";
 type RowFilter = "all" | "ready" | "blocked";
@@ -429,14 +430,18 @@ export function BulkImportModal({
                       {row.rowNumber}
                     </td>
                     <td>
-                      <div className="truncate font-medium">
-                        {`${row.firstName} ${row.lastName}`.trim() || "No name"}
-                      </div>
-                      <div
-                        className={`truncate text-[12px] ${row.email ? "text-[var(--dg-color-text-muted)]" : "text-[var(--dg-color-text-faint)]"}`}
-                      >
-                        {row.email || "No email"}
-                      </div>
+                      <TruncationHint content={`${row.firstName} ${row.lastName}`.trim() || null}>
+                        <div className="truncate font-medium">
+                          {`${row.firstName} ${row.lastName}`.trim() || "No name"}
+                        </div>
+                      </TruncationHint>
+                      <TruncationHint content={row.email || null}>
+                        <div
+                          className={`truncate text-[12px] ${row.email ? "text-[var(--dg-color-text-muted)]" : "text-[var(--dg-color-text-faint)]"}`}
+                        >
+                          {row.email || "No email"}
+                        </div>
+                      </TruncationHint>
                     </td>
                     <td>{row.focusAreaNames || "-"}</td>
                     <td>{row.certificationName || "-"}</td>

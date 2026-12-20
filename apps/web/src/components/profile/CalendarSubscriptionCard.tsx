@@ -16,6 +16,7 @@ import {
   rotateCalendarSubscription,
 } from "@/features/account/client/api";
 import type { CalendarSubscriptionStatus } from "@/features/account/shared/calendar-subscription";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 export function CalendarSubscriptionCard() {
   const [status, setStatus] = useState<CalendarSubscriptionStatus | null>(null);
@@ -168,9 +169,11 @@ export function CalendarSubscriptionCard() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="flex flex-1 items-center gap-2 rounded-[var(--dg-radius-md)] border border-[var(--dg-color-border)] bg-[var(--dg-color-bg)] px-3 py-2">
                     <Calendar className="size-4 shrink-0 text-[var(--dg-color-text-muted)]" />
-                    <code className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-[var(--dg-color-text-secondary)]">
-                      {feedUrl}
-                    </code>
+                    <TruncationHint content={feedUrl}>
+                      <code className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-[var(--dg-color-text-secondary)]">
+                        {feedUrl}
+                      </code>
+                    </TruncationHint>
                   </div>
                   <Button
                     type="button"
