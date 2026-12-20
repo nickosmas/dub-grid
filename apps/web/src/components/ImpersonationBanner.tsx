@@ -13,7 +13,8 @@ import { endGridmasterImpersonation } from "@/features/gridmaster/client";
 import { formatOrganizationRoleLabel } from "@/lib/client-facing";
 import { markAuthTransition } from "@/lib/auth-transition";
 import { Button } from "@/components/Button";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Banner } from "@/components/ui/Banner";
 
@@ -97,7 +98,11 @@ export default function ImpersonationBanner() {
       tone="danger"
       action={
         <span className="flex items-center gap-3">
-          {countdown && <span className="dg-tabular-nums font-semibold">{countdown}</span>}
+          {countdown && (
+            <Hint content={hint("Time left in this impersonation")}>
+              <span className="dg-tabular-nums font-semibold">{countdown}</span>
+            </Hint>
+          )}
           <Button
             onClick={handleEnd}
             disabled={ending}

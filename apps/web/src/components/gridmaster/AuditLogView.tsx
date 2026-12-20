@@ -33,8 +33,18 @@ import { PeriodNavigator } from "@/components/activity/PeriodNavigator";
 import { useActivityPeriod } from "@/components/activity/useActivityPeriod";
 import type { FullAuditLogEntry } from "@/types";
 import { Banner } from "@/components/ui/Banner";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 
 const PAGE_SIZE = 100;
+
+// The same actions as get_full_audit_log's p_high_risk_only (migration 021).
+const HIGH_RISK_HINT = [
+  "Billing, GDPR, Gridmaster account, impersonation and platform flag events",
+  "Accounts deleted, audit log exports and feature flag changes",
+  "Organizations archived or suspended",
+  "Users deactivated, terminated, force-logged out or sent a password reset",
+].map(hint);
 
 export default function AuditLogView({
   orgId,
@@ -239,17 +249,19 @@ export default function AuditLogView({
             aria-label="Search people or details"
             style={{ width: 190, fontSize: "var(--dg-fs-caption)" }}
           />
-          <label className="inline-flex items-center gap-1.5 text-[length:var(--dg-fs-caption)] font-semibold text-[var(--dg-color-text-muted)]">
-            <input
-              type="checkbox"
-              checked={highRiskOnly}
-              onChange={(event) => {
-                setHighRiskOnly(event.target.checked);
-                restart();
-              }}
-            />
-            High risk
-          </label>
+          <Hint content={HIGH_RISK_HINT}>
+            <label className="inline-flex items-center gap-1.5 text-[length:var(--dg-fs-caption)] font-semibold text-[var(--dg-color-text-muted)]">
+              <input
+                type="checkbox"
+                checked={highRiskOnly}
+                onChange={(event) => {
+                  setHighRiskOnly(event.target.checked);
+                  restart();
+                }}
+              />
+              High risk
+            </label>
+          </Hint>
           <AutomaticUpdatesToggle checked={showAutomatic} onChange={setShowAutomatic} />
         </div>
       </div>

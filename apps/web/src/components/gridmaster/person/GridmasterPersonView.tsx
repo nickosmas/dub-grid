@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SectionNotice } from "@/components/ui/SectionNotice";
 import {
@@ -254,13 +256,21 @@ export default function GridmasterPersonView({
           Change sign-in email
         </Button>
       ) : null}
-      <Button
-        className="dg-btn dg-btn-secondary"
-        onClick={() => setDialog("internal")}
-        disabled={busy}
+      <Hint
+        content={hint(
+          profile?.isInternal
+            ? "Their organizations see their record again, and they count as a billed seat"
+            : "Hides their record from their organizations and stops billing them as a seat",
+        )}
       >
-        {profile?.isInternal ? "Show to clients" : "Hide from clients"}
-      </Button>
+        <Button
+          className="dg-btn dg-btn-secondary"
+          onClick={() => setDialog("internal")}
+          disabled={busy}
+        >
+          {profile?.isInternal ? "Show to clients" : "Hide from clients"}
+        </Button>
+      </Hint>
       {primaryOrgId && !terminated ? (
         <Button
           className="dg-btn dg-btn-secondary"

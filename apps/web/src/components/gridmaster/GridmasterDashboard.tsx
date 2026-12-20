@@ -2,6 +2,12 @@
 
 import type { Organization, AuditLogEntry } from "@/types";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import {
+  OVERSIGHT_SCORE_RED_BELOW,
+  oversightScoreHint,
+} from "@/features/gridmaster/gridmaster-hints";
 import {
   fetchGridmasterAuditLog,
   fetchGridmasterOverview,
@@ -11,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   formatBillingStatusLabel,
   formatClientLabel,
+  formatDateTimeLabel,
   formatOrganizationRoleLabel,
 } from "@/lib/client-facing";
 import { effectiveBillingStatus, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
@@ -18,6 +25,11 @@ import { queryKeys } from "@/lib/query-keys";
 import { sectionStyle } from "@/lib/styles";
 import { gmHeaderStyle, gmTableStyle, gmThStyle } from "@/components/gridmaster/table-styles";
 import { Banner } from "@/components/ui/Banner";
+
+const RISK_TABLE_HEADER_HINTS: Record<string, string> = {
+  Score: `Out of 100, minus points for each risk. Red below ${OVERSIGHT_SCORE_RED_BELOW}`,
+  "Active users": "Members with a session active in the last 30 days",
+};
 
 // ── Stat card ────────────────────────────────────────────────────────────────
 
@@ -63,11 +75,13 @@ function OversightCard({
   value,
   detail,
   tone = "neutral",
+  valueHint,
 }: {
   label: string;
   value: number | string;
   detail: string;
   tone?: "neutral" | "good" | "warning" | "danger";
+  valueHint?: readonly string[];
 }) {
   const color =
     tone === "danger"
@@ -82,16 +96,19 @@ function OversightCard({
       data-stat-card
       style={{ ...sectionStyle, padding: "14px 16px", minWidth: 160, flex: "1 1 170px" }}
     >
-      <div
-        style={{
-          fontSize: "var(--dg-fs-card-title)",
-          fontWeight: 700,
-          color,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
-      </div>
+      <Hint content={(valueHint ?? []).map(hint)} disabled={!valueHint}>
+        <div
+          style={{
+            fontSize: "var(--dg-fs-card-title)",
+            fontWeight: 700,
+            color,
+            fontVariantNumeric: "tabular-nums",
+            width: "fit-content",
+          }}
+        >
+          {value}
+        </div>
+      </Hint>
       <div
         style={{
           fontSize: "var(--dg-fs-caption)",
@@ -279,6 +296,10 @@ export default function GridmasterDashboard({
                     : (overview.platformHealth.redis.message ?? "Redis not configured")
                 }
                 tone={overview.platformHealth.redis.productionReady ? "good" : "warning"}
+                valueHint={[
+                  "Checks the Redis rate limiting settings only, not the database",
+                  `As of ${formatDateTimeLabel(overview.generatedAt)}`,
+                ]}
               />
               <OversightCard
                 label="Active Sessions"
@@ -336,7 +357,9 @@ export default function GridmasterDashboard({
                                 borderBottom: "1px solid var(--dg-color-border-light)",
                               }}
                             >
-                              {h}
+                              <MaybeHint content={RISK_TABLE_HEADER_HINTS[h]}>
+                                <span>{h}</span>
+                              </MaybeHint>
                             </th>
                           ),
                         )}
@@ -365,13 +388,15 @@ export default function GridmasterDashboard({
                               fontSize: "var(--dg-fs-label)",
                               fontWeight: 700,
                               color:
-                                org.oversightScore < 60
+                                org.oversightScore < OVERSIGHT_SCORE_RED_BELOW
                                   ? "var(--dg-color-danger)"
                                   : "var(--dg-color-warning)",
                               borderBottom: "1px solid var(--dg-color-border-light)",
                             }}
                           >
-                            {org.oversightScore}
+                            <Hint content={oversightScoreHint(org.riskFlags).map(hint)}>
+                              <span>{org.oversightScore}</span>
+                            </Hint>
                           </td>
                           <td
                             style={{
@@ -785,7 +810,13 @@ export default function GridmasterDashboard({
                             {c.focusAreaLabel}
                           </span>
                         ) : (
-                          <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          <Hint
+                            content={hint(
+                              `Uses the default label, ${DEFAULT_ORGANIZATION_LABELS.focusArea}`,
+                            )}
+                          >
+                            <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          </Hint>
                         )}
                       </td>
                       <td
@@ -795,12 +826,19 @@ export default function GridmasterDashboard({
                           borderBottom: "1px solid var(--dg-color-border-light)",
                         }}
                       >
-                        {c.certificationLabel && c.certificationLabel !== "Certifications" ? (
+                        {c.certificationLabel &&
+                        c.certificationLabel !== DEFAULT_ORGANIZATION_LABELS.certification ? (
                           <span style={{ color: "var(--dg-color-text-primary)", fontWeight: 600 }}>
                             {c.certificationLabel}
                           </span>
                         ) : (
-                          <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          <Hint
+                            content={hint(
+                              `Uses the default label, ${DEFAULT_ORGANIZATION_LABELS.certification}`,
+                            )}
+                          >
+                            <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          </Hint>
                         )}
                       </td>
                       <td
@@ -810,12 +848,18 @@ export default function GridmasterDashboard({
                           borderBottom: "1px solid var(--dg-color-border-light)",
                         }}
                       >
-                        {c.roleLabel && c.roleLabel !== "Roles" ? (
+                        {c.roleLabel && c.roleLabel !== DEFAULT_ORGANIZATION_LABELS.role ? (
                           <span style={{ color: "var(--dg-color-text-primary)", fontWeight: 600 }}>
                             {c.roleLabel}
                           </span>
                         ) : (
-                          <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          <Hint
+                            content={hint(
+                              `Uses the default label, ${DEFAULT_ORGANIZATION_LABELS.role}`,
+                            )}
+                          >
+                            <span style={{ color: "var(--dg-color-text-subtle)" }}>-</span>
+                          </Hint>
                         )}
                       </td>
                       <td

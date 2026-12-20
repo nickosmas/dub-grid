@@ -46,6 +46,7 @@ vi.mock("@/lib/db/mappers", () => ({
   rowToAbsenceType: (row: Record<string, unknown>) => ({
     id: row.id,
     label: row.label,
+    name: row.name,
   }),
   rowToCoverageRequirement: (row: Record<string, unknown>) => ({
     id: row.id,
@@ -254,6 +255,7 @@ describe("GET /api/gridmaster/schedule", () => {
     expect(body.shifts[0]).toMatchObject({
       assignments: ["Day · Registered Nurse"],
       absenceLabel: expect.stringMatching(/^(S|Sick)$/),
+      absenceName: "Sick",
     });
   });
 });

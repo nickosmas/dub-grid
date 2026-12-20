@@ -10,6 +10,8 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { markAwayBlockedReason } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   activateEmployee,
@@ -159,16 +161,17 @@ export function PersonStaffActions({
     employee.plannedFrom
       ? employee.plannedFrom
       : null;
+  // Away only takes someone off the schedule, so it skips management-only people,
+  // someone with an away planned already has one (51g1), and a suspended person
+  // is reinstated first, since Away would end the suspension. The button stays,
+  // disabled, with the reason.
+  const markAwayBlocked = markAwayBlockedReason({
+    onSchedule: canMarkInactive(employee.focusAreaIds),
+    awayPlanned: plannedFrom != null,
+    suspended: Boolean(employee.suspendedAt),
+  });
   const available = statusOptions.filter(
-    (option) =>
-      !(option === "remove" && employee.status === "removed") &&
-      // Away only takes someone off the schedule, so it skips management-only people,
-      // someone with an away planned already has one (51g1), and a suspended person
-      // is reinstated first, since Away would end the suspension.
-      !(
-        option === "deactivate" &&
-        (!canMarkInactive(employee.focusAreaIds) || plannedFrom || employee.suspendedAt)
-      ),
+    (option) => !(option === "remove" && employee.status === "removed"),
   );
   const fullName = `${employee.firstName} ${employee.lastName}`.trim();
   const copyFor = (change: StatusChange) =>
@@ -207,16 +210,20 @@ export function PersonStaffActions({
       >
         Edit staff record
       </Button>
-      {available.map((option) => (
-        <Button
-          key={option}
-          className="dg-btn dg-btn-secondary"
-          onClick={() => setStatusChange(option)}
-          disabled={busy}
-        >
-          {copyFor(option).label}
-        </Button>
-      ))}
+      {available.map((option) => {
+        const blocked = option === "deactivate" ? markAwayBlocked : null;
+        return (
+          <MaybeHint key={option} content={blocked}>
+            <Button
+              className="dg-btn dg-btn-secondary"
+              onClick={() => setStatusChange(option)}
+              disabled={busy || blocked != null}
+            >
+              {copyFor(option).label}
+            </Button>
+          </MaybeHint>
+        );
+      })}
 
       {statusChange && !stepUp.dialog && (
         <ConfirmDialog

@@ -5,7 +5,9 @@ import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 import { resolveShiftPillColors } from "@/lib/colors";
 import { Button } from "@/components/Button";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { coverageShortHint } from "@/features/gridmaster/gridmaster-hints";
 import { sectionStyle } from "@/lib/styles";
 import { EmptyState } from "@/components/EmptyState";
 import { addDays, formatDateKey } from "@/lib/utils";
@@ -69,21 +71,23 @@ function formatRequestIndicator(request: ShiftRow["requestIndicators"][number]) 
 }
 
 /** An absence: the whole day's, or a worked cell's for the rest of the day after its shifts. */
-function AbsenceChip({ label }: { label: string }) {
+function AbsenceChip({ label, name }: { label: string; name?: string | null }) {
   return (
-    <span
-      style={{
-        display: "inline-block",
-        padding: "1px 6px",
-        borderRadius: "var(--dg-radius-xs)",
-        fontSize: "var(--dg-fs-caption)",
-        fontWeight: 700,
-        background: tintStripeCss("var(--dg-color-warning-bg)", "var(--dg-color-warning)"),
-        color: "var(--dg-color-warning)",
-      }}
-    >
-      {label}
-    </span>
+    <MaybeHint content={name && name !== label ? name : null}>
+      <span
+        style={{
+          display: "inline-block",
+          padding: "1px 6px",
+          borderRadius: "var(--dg-radius-xs)",
+          fontSize: "var(--dg-fs-caption)",
+          fontWeight: 700,
+          background: tintStripeCss("var(--dg-color-warning-bg)", "var(--dg-color-warning)"),
+          color: "var(--dg-color-warning)",
+        }}
+      >
+        {label}
+      </span>
+    </MaybeHint>
   );
 }
 
@@ -249,10 +253,12 @@ export default function ReadOnlyScheduleView({
                                 </span>
                               </MaybeHint>
                             ))}
-                            {r.absenceLabel && <AbsenceChip label={r.absenceLabel} />}
+                            {r.absenceLabel && (
+                              <AbsenceChip label={r.absenceLabel} name={r.absenceName} />
+                            )}
                           </span>
                         ) : r.absenceLabel ? (
-                          <AbsenceChip label={r.absenceLabel} />
+                          <AbsenceChip label={r.absenceLabel} name={r.absenceName} />
                         ) : (
                           <span style={{ color: "var(--dg-color-text-faint)" }}>-</span>
                         )}
@@ -324,18 +330,20 @@ export default function ReadOnlyScheduleView({
                             (assignment) =>
                               assignment.coverageStatus && !assignment.coverageStatus.isMet,
                           ) && (
-                            <span
-                              style={{
-                                fontSize: "var(--dg-fs-footnote)",
-                                fontWeight: 600,
-                                color: "var(--dg-color-danger)",
-                                background: "var(--dg-color-danger-bg)",
-                                padding: "1px 6px",
-                                borderRadius: "var(--dg-radius-xs)",
-                              }}
-                            >
-                              Coverage
-                            </span>
+                            <Hint content={coverageShortHint(r.assignmentDetails).map(hint)}>
+                              <span
+                                style={{
+                                  fontSize: "var(--dg-fs-footnote)",
+                                  fontWeight: 600,
+                                  color: "var(--dg-color-danger)",
+                                  background: "var(--dg-color-danger-bg)",
+                                  padding: "1px 6px",
+                                  borderRadius: "var(--dg-radius-xs)",
+                                }}
+                              >
+                                Coverage
+                              </span>
+                            </Hint>
                           )}
                         </div>
                       </td>
