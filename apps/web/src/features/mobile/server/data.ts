@@ -75,7 +75,11 @@ import {
   resolveJobTimesForShift,
 } from "@/lib/job-placement";
 import { isRegularStaffSystemJob, jobIdTakesNewWork } from "@/lib/system-jobs";
-import { normalizeMobileScheduleRange, type MobileScheduleQuery } from "@dubgrid/contracts";
+import {
+  MAX_MOBILE_SCHEDULE_RANGE_DAYS,
+  normalizeMobileScheduleRange,
+  type MobileScheduleQuery,
+} from "@dubgrid/contracts";
 import type {
   MobileAbsenceType,
   MobileIndicatorType,
@@ -94,6 +98,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   absenceBlocksWork,
   absenceSideOf,
+  addDaysToIsoDate,
   assembleDashboardCoverage,
   classifyOpenShiftUrgency,
   formatLocalDateKey,
@@ -103,6 +108,7 @@ import {
   parseLocalDateKey,
   summarizeCoverageDailyForFocusArea,
   type CoverageByFocusAreaEntry,
+  type CoverageCategorySnapshot,
   type CoverageDailyEntry,
   type CoverageGap,
   type CoverageTotals,
@@ -2016,6 +2022,60 @@ export async function fetchMobileCoverageSummary(
     publishedWindow: inputs.publishedWindow,
     scheduleRows: inputs.scheduleRows,
   };
+}
+
+/**
+ * Coverage of the published schedule over a span of any length (Reports),
+ * from the same engine inputs as the dashboards' coverage, so a report's row
+ * is the number the Staffing check shows for that day. The span is read in
+ * pieces the schedule range allows; a day never published reads no row.
+ */
+export async function fetchPublishedCoverageSnapshots(
+  serviceClient: SupabaseClient,
+  input: { orgId: string; startDate: string; endDate: string; hiddenUserIds?: readonly string[] },
+): Promise<CoverageCategorySnapshot[]> {
+  const spans: Array<{ startDate: string; endDate: string }> = [];
+  for (
+    let startDate = input.startDate;
+    startDate <= input.endDate;
+    startDate = addDaysToIsoDate(startDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS)
+  ) {
+    const lastDate = addDaysToIsoDate(startDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 1);
+    spans.push({ startDate, endDate: lastDate < input.endDate ? lastDate : input.endDate });
+  }
+  const pieces = await Promise.all(
+    spans.map(async (span) => {
+      const inputs = await buildMobileCoverageEngineInputs(serviceClient, {
+        orgId: input.orgId,
+        ...span,
+        hiddenUserIds: input.hiddenUserIds,
+        includeDrafts: false,
+      });
+      if (inputs.dates.length === 0) return [];
+      // The dashboards count today's Active staff; a report reads the past,
+      // so someone since Away, suspended or offboarded still counts for the
+      // published shifts they had.
+      const countedIds = new Set(inputs.context.employees.map((employee) => employee.id));
+      const formerStaff = await fetchMobileEmployeeRowsByIds(
+        serviceClient,
+        input.orgId,
+        inputs.scheduleRows.map((row) => row.emp_id).filter((id) => !countedIds.has(id)),
+      );
+      return assembleDashboardCoverage({
+        focusAreas: inputs.context.focusAreas,
+        shiftCategories: inputs.context.shiftCategories,
+        assignments: inputs.context.assignments,
+        requirements: inputs.context.coverageRequirements,
+        employees: [...inputs.context.employees, ...formerStaff.map((row) => rowToEmployee(row))],
+        dates: inputs.dates,
+        segmentsForKey: inputs.segmentsForKey,
+        coverageRuleConfig: inputs.context.coverageRuleConfig,
+        assignmentNameMap: inputs.context.assignmentNameMap,
+        datedNeeds: inputs.datedNeeds,
+      }).snapshots;
+    }),
+  );
+  return pieces.flat();
 }
 
 function mapMobileShiftRequestRows(

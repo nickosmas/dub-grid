@@ -6,7 +6,10 @@ import {
   buildOperationsReportPdf,
   buildOperationsReportPayload,
   buildOperationsReportTable,
+  coverageCellsFromSnapshots,
   getDatesInReportRange,
+  getReportWeeksWindow,
+  overtimeHoursOnDates,
   resolveCurrentPayPeriodRange,
   type OperationsReportType,
   type OperationsReportSourceData,
@@ -14,6 +17,7 @@ import {
 } from "./operations";
 import { buildOperationsReportMetrics } from "@/features/reports/shared/table";
 import { resolvePublishedScheduleEntry } from "@/lib/published-shifts";
+import { assembleDashboardCoverage } from "@dubgrid/schedule-core";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -71,14 +75,14 @@ function buildSource(
     certifications: [{ id: 30, name: "CNA", abbr: "CNA" }],
     departments: [{ id: 40, name: "Care", abbr: "CAR" }],
     absenceTypes: [{ id: 50, label: "Sick", name: "Sick" }],
-    coverageRequirements: [
+    coverage: [
       {
-        id: 1,
-        focus_area_id: 10,
-        job_id: 70,
-        preferred_shift_id: 60,
-        day_of_week: 0,
-        min_staff: 2,
+        date: "2026-05-03",
+        focusAreaId: 10,
+        shift: "Day",
+        job: "Caregiver",
+        required: 2,
+        scheduled: 1,
       },
     ],
     shiftCategories: [{ id: 60, name: "Day", focus_area_id: 10 }],
@@ -500,7 +504,6 @@ describe("operations reports", () => {
     expect(payload.reports.mentoringDetail).toEqual(
       expect.arrayContaining([expect.objectContaining({ employeeName: "Riley Stone" })]),
     );
-    expect(payload.reports.coverage[0]).toMatchObject({ scheduled: 2, openSlots: 0 });
 
     expect(payload.filterOptions.employees.map((employee) => employee.label)).not.toContain(
       "Riley Stone",
@@ -1095,14 +1098,14 @@ describe("operations reports", () => {
         { id: 71, name: "Med Tech" },
         { id: 72, name: "Meeting" },
       ],
-      coverageRequirements: [
+      coverage: [
         {
-          id: 2,
-          focus_area_id: 11,
-          job_id: 71,
-          preferred_shift_id: 61,
-          day_of_week: 0,
-          min_staff: 1,
+          date: "2026-05-03",
+          focusAreaId: 11,
+          shift: "Evening",
+          job: "Med Tech",
+          required: 1,
+          scheduled: 1,
         },
       ],
       shiftRequests: [],
@@ -1717,9 +1720,8 @@ describe("an archived job", () => {
     expect(payload.reports.staffHours[0]?.jobBreakdown).toContain("Caregiver");
   });
 
-  it("asks nothing of coverage, and isn't offered as a Job filter", () => {
+  it("isn't offered as a Job filter", () => {
     const payload = buildOperationsReportPayload(buildSource({ jobs: [archived] }), range);
-    expect(payload.reports.coverage).toEqual([]);
     expect(payload.filterOptions.jobs).toEqual([]);
   });
 
@@ -1867,5 +1869,334 @@ describe("operations report PDF without the lockup image", () => {
       cwd.mockRestore();
       vi.resetModules();
     }
+  });
+});
+
+describe("reports read the schedule's own rules", () => {
+  const AVERY = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const BLAKE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const tenHourShift = (empId: string, date: string, shiftId = 60, focusAreaId = 10) => ({
+    emp_id: empId,
+    date,
+    focus_area_id: focusAreaId,
+    published_absence_type_id: null,
+    published_custom_start_time: null,
+    published_custom_end_time: null,
+    resolvedAssignmentIds: [],
+    resolvedSegments: [
+      { shiftId, jobId: 70, label: "Day", isMentored: false, startTime: "07:00", endTime: "17:00" },
+    ],
+  });
+  const absenceDay = (empId: string, date: string, absenceTypeId: number) => ({
+    emp_id: empId,
+    date,
+    focus_area_id: 10,
+    published_absence_type_id: absenceTypeId,
+    published_custom_start_time: null,
+    published_custom_end_time: null,
+    resolvedAssignmentIds: [],
+  });
+
+  it("widens a range to the Sunday-to-Saturday weeks it touches", () => {
+    expect(getReportWeeksWindow({ startDate: "2026-12-09", endDate: "2026-12-15" })).toEqual({
+      startDate: "2026-12-06",
+      endDate: "2026-12-19",
+    });
+    expect(getReportWeeksWindow({ startDate: "2026-12-06", endDate: "2026-12-12" })).toEqual({
+      startDate: "2026-12-06",
+      endDate: "2026-12-12",
+    });
+  });
+
+  it("counts overtime past 40 hours in each week, on the days that went past it", () => {
+    const hours = new Map([
+      ["2026-12-06", 10],
+      ["2026-12-07", 10],
+      ["2026-12-08", 10],
+      ["2026-12-09", 10],
+      ["2026-12-10", 10],
+      ["2026-12-14", 10],
+    ]);
+    const all = new Set([...hours.keys()]);
+    expect(overtimeHoursOnDates(hours, all)).toBe(10);
+    // From Thursday only: Thursday's 10 hours took the week from 40 to 50.
+    expect(overtimeHoursOnDates(hours, new Set(["2026-12-10", "2026-12-14"]))).toBe(10);
+    // Wednesday reached exactly 40, so none of its hours are overtime.
+    expect(overtimeHoursOnDates(hours, new Set(["2026-12-09"]))).toBe(0);
+  });
+
+  it("reports a 50-hour week as 10 overtime hours across a two-week range", () => {
+    const rows = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map(
+      (date) => tenHourShift(AVERY, date),
+    );
+    const payload = buildOperationsReportPayload(
+      buildSource({ publishedRows: rows, shiftRequests: [], scheduleNotes: [] }),
+      { startDate: "2026-12-06", endDate: "2026-12-19" },
+    );
+    const avery = payload.reports.staffHours.find((row) => row.employeeId === AVERY);
+    expect(avery).toMatchObject({ scheduledHours: 50, overtimeHours: 10, overtime: true });
+    expect(payload.reports.shiftPeriodSummary.overtimeAlertCount).toBe(1);
+  });
+
+  it("counts a week's earlier days toward overtime in a range that starts mid-week", () => {
+    const rows = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"].map(
+      (date) => tenHourShift(AVERY, date),
+    );
+    const payload = buildOperationsReportPayload(
+      buildSource({ publishedRows: rows, shiftRequests: [], scheduleNotes: [] }),
+      { startDate: "2026-12-10", endDate: "2026-12-16" },
+    );
+    expect(payload.reports.staffHours.find((row) => row.employeeId === AVERY)).toMatchObject({
+      scheduledHours: 10,
+      overtimeHours: 10,
+    });
+  });
+
+  it("keeps the regular day off out of every absence count", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        absenceTypes: [
+          { id: 50, label: "Sick", name: "Sick" },
+          { id: 51, label: "OFF", name: "Day off" },
+        ],
+        publishedRows: [
+          absenceDay(AVERY, "2026-12-06", 51),
+          absenceDay(AVERY, "2026-12-07", 50),
+          absenceDay(AVERY, "2026-12-12", 51),
+        ],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-06", endDate: "2026-12-12" },
+    );
+    expect(payload.reports.staffHours.find((row) => row.employeeId === AVERY)?.absenceCount).toBe(
+      1,
+    );
+    expect(payload.reports.shiftPeriodSummary.totalAbsences).toBe(1);
+    expect(payload.reports.absencesCalloffs.map((row) => row.absenceType)).toEqual(["Sick"]);
+    expect(
+      payload.reports.staffActivity.summaries.find((row) => row.employeeId === AVERY)
+        ?.publishedAbsenceDays,
+    ).toBe(1);
+    // The schedule itself still shows the day off.
+    const matrixRow = payload.reports.scheduleMatrix.rows.find((row) => row.employeeId === AVERY);
+    expect(matrixRow?.cells["2026-12-06"]).toBe("Day off");
+  });
+
+  it("follows the organization's chosen day off over one detected by name", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        org: {
+          id: ORG_ID,
+          name: "Acme Health",
+          timezone: "America/Los_Angeles",
+          pay_period_start_date: null,
+          coverage_rule_config: { dayOffAbsenceTypeId: null },
+        },
+        absenceTypes: [{ id: 51, label: "OFF", name: "Day off" }],
+        publishedRows: [absenceDay(AVERY, "2026-12-06", 51)],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-06", endDate: "2026-12-06" },
+    );
+    // Set to none in Schedule Rules: nothing is the day off, so it counts.
+    expect(payload.reports.shiftPeriodSummary.totalAbsences).toBe(1);
+  });
+
+  it("keeps someone in an area's report for work they did there outside their home area", () => {
+    const southShift = { ...tenHourShift(BLAKE, "2026-12-07", 61, 11) };
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        focusAreas: [
+          { id: 10, name: "North" },
+          { id: 11, name: "South" },
+        ],
+        shiftCategories: [
+          { id: 60, name: "Day", focus_area_id: 10 },
+          { id: 61, name: "Day", focus_area_id: 11 },
+        ],
+        publishedRows: [southShift, tenHourShift(AVERY, "2026-12-07")],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-07", endDate: "2026-12-07" },
+      { focusAreaIds: [11] },
+    );
+    expect(payload.reports.staffHours.map((row) => [row.employeeId, row.scheduledHours])).toEqual([
+      [BLAKE, 10],
+    ]);
+    expect(payload.reports.scheduleMatrix.rows.map((row) => row.employeeId)).toEqual([BLAKE]);
+  });
+
+  it("lists only the chosen people's call-offs", () => {
+    const calloff = {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      type: "calloff",
+      status: "approved",
+      requester_emp_id: AVERY,
+      target_emp_id: null,
+      requester_shift_date: "2026-05-03",
+      target_shift_date: null,
+      absence_type_id: 50,
+      created_at: "2026-05-02T10:00:00.000Z",
+      resolved_at: "2026-05-02T12:30:00.000Z",
+      updated_at: "2026-05-02T12:30:00.000Z",
+    };
+    const source = buildSource({ shiftRequests: [calloff] });
+    const range = { startDate: "2026-05-03", endDate: "2026-05-04" };
+    const forBlake = buildOperationsReportPayload(source, range, { employeeIds: [BLAKE] });
+    expect(forBlake.reports.absencesCalloffs.filter((row) => row.kind === "calloff")).toEqual([]);
+    const forAvery = buildOperationsReportPayload(source, range, { employeeIds: [AVERY] });
+    expect(forAvery.reports.absencesCalloffs.filter((row) => row.kind === "calloff")).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("coverage is the Staffing check's count", () => {
+  const coverageFor = (options: {
+    mentoredCoverageCreditPercent?: number;
+    neededThatDay?: number;
+    preferredShiftId?: number | null;
+  }) =>
+    coverageCellsFromSnapshots(
+      assembleDashboardCoverage({
+        focusAreas: [{ id: 10, name: "North" }],
+        shiftCategories: [{ id: 60, name: "Day" }],
+        assignments: [
+          { id: 1, label: "Day", shiftId: 60, jobId: 70, focusAreaId: 10, sortOrder: 0 },
+        ],
+        requirements: [
+          {
+            focusAreaId: 10,
+            jobId: 70,
+            preferredShiftId:
+              options.preferredShiftId === undefined ? 60 : options.preferredShiftId,
+            dayOfWeek: null,
+            minStaff: 1,
+          },
+        ],
+        employees: [{ id: "a", focusAreaIds: [10] }],
+        dates: [new Date(2026, 11, 7)],
+        segmentsForKey: (empId) => (empId === "a" ? [{ assignmentId: 1, isMentored: true }] : []),
+        coverageRuleConfig: {
+          mentoredCoverageCreditPercent: options.mentoredCoverageCreditPercent ?? 100,
+        },
+        datedNeeds:
+          options.neededThatDay == null
+            ? []
+            : [
+                {
+                  focusAreaId: 10,
+                  shiftId: 60,
+                  jobId: 70,
+                  date: "2026-12-07",
+                  needed: options.neededThatDay,
+                },
+              ],
+      }).snapshots,
+      new Map([[70, "Caregiver"]]),
+    );
+
+  it("names the day, area, shift and job the engine measured", () => {
+    expect(coverageFor({})).toEqual([
+      {
+        date: "2026-12-07",
+        focusAreaId: 10,
+        shift: "Day",
+        job: "Caregiver",
+        required: 1,
+        scheduled: 1,
+      },
+    ]);
+  });
+
+  it("raises the day's need for an open shift added from Day", () => {
+    expect(coverageFor({ neededThatDay: 3 })[0]).toMatchObject({ required: 3, scheduled: 1 });
+  });
+
+  it("counts a mentored person at the organization's mentored credit", () => {
+    expect(coverageFor({ mentoredCoverageCreditPercent: 50 })[0]).toMatchObject({
+      required: 1,
+      scheduled: 0.5,
+    });
+  });
+
+  it("reports the engine's numbers, open slots and percentage included", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        coverage: coverageFor({ mentoredCoverageCreditPercent: 50, neededThatDay: 2 }),
+        publishedRows: [],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-07", endDate: "2026-12-07" },
+    );
+    expect(payload.reports.coverage).toEqual([
+      {
+        date: "2026-12-07",
+        focusArea: "North",
+        shift: "Day",
+        job: "Caregiver",
+        required: 2,
+        scheduled: 0.5,
+        openSlots: 1.5,
+        coveragePct: 25,
+      },
+    ]);
+    expect(payload.reports.shiftPeriodSummary).toMatchObject({
+      openSlotCount: 1.5,
+      coveragePct: 25,
+    });
+  });
+
+  it("leaves out days and areas outside the report", () => {
+    const cells = coverageFor({});
+    const range = { startDate: "2026-12-08", endDate: "2026-12-08" };
+    expect(
+      buildOperationsReportPayload(buildSource({ coverage: cells }), range).reports.coverage,
+    ).toEqual([]);
+    expect(
+      buildOperationsReportPayload(
+        buildSource({ coverage: cells }),
+        { startDate: "2026-12-07", endDate: "2026-12-07" },
+        { focusAreaIds: [11] },
+      ).reports.coverage,
+    ).toEqual([]);
+  });
+});
+
+describe("report PDFs print every name", () => {
+  const pdfFor = (firstName: string, lastName: string) => {
+    const [employee] = buildSource().employees;
+    const payload = buildOperationsReportPayload(
+      buildSource({ employees: [{ ...employee, first_name: firstName, last_name: lastName }] }),
+      { startDate: "2026-05-03", endDate: "2026-05-03" },
+    );
+    return Buffer.from(buildOperationsReportPdf(payload, "employee-directory")).toString("latin1");
+  };
+
+  it("declares WinAnsi on both fonts", () => {
+    const pdf = pdfFor("Avery", "Ng");
+    expect(pdf).toContain("/BaseFont /Helvetica /Encoding /WinAnsiEncoding");
+    expect(pdf).toContain("/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding");
+  });
+
+  it("prints Latin-1 and WinAnsi letters as themselves", () => {
+    expect(pdfFor("José", "Muñoz")).toContain(pdfHex("José Muñoz"));
+    expect(pdfFor("Zoë", "Šimić")).toContain(
+      Buffer.from([0x5a, 0x6f, 0xeb, 0x20, 0x8a, 0x69, 0x6d, 0x69, 0x63]).toString("hex"),
+    );
+  });
+
+  it("prints an accent stored as its own character", () => {
+    expect(pdfFor("Jose\u0301", "Mun\u0303oz")).toContain(pdfHex("José Muñoz"));
+    expect(pdfFor("Thu", "Nguye\u0302\u0303n")).toContain(pdfHex("Thu Nguyen"));
+  });
+
+  it("drops the accents WinAnsi can't print, and marks only what's left", () => {
+    expect(pdfFor("Thu", "Nguyễn")).toContain(pdfHex("Thu Nguyen"));
+    expect(pdfFor("Wei", "李")).toContain(pdfHex("Wei ?"));
   });
 });

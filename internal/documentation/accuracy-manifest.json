@@ -402,7 +402,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:481c1e2be65c3b0b3798fb3410ecde072f31b173bf12ce33a6e1020e120b0e5a"
+      "evidenceFingerprint": "sha256:78066e24201ad9df9849aa5439d089615924502f6b977b470d53ae8fbb2a0f10"
     },
     {
       "id": "draft-publish",
@@ -460,7 +460,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c9546fe366a799cf5a251033dae5104757cbc96f22757bc59269303d283beb91"
+      "evidenceFingerprint": "sha256:2ebca43cc1d97218099dd2c2d5515e91c7a9db28c55ce3604bb982a6ef522f85"
     },
     {
       "id": "recurring-shifts",
@@ -562,7 +562,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:9f4c6834c96f634640b0ef4e01465b8d0bfbd531182cabd17fa43c56ae75ee94"
+      "evidenceFingerprint": "sha256:c2fccd96d8a6f09846619503fb50a1757f414159dabf14764ece3d71b6fa8f18"
     },
     {
       "id": "shift-requests",
@@ -1038,7 +1038,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0a3df4527a160b27f04daa5a51e7bcec6ac9e80e6a9a101b8f4ea97f869a8475"
+      "evidenceFingerprint": "sha256:3fe5d218c28df35fddf325f82fe7e3017ed7dbfcfc93b17f979efcafc4de09ab"
     },
     {
       "id": "terminology",
@@ -1440,10 +1440,15 @@
             "report, range, filters, generate and refresh; pay period requirement; roster reports take no range",
             "the fourteen reports; staff hours and staff activity columns; empty published message",
             "PDF and CSV export once rows exist",
-            "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix"
+            "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix",
+            "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
+            "the regular day off is not an absence; the matrix still shows it",
+            "an area filter includes anyone who worked in the area, counting only that work",
+            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
+            "apps/web/src/features/reports/server/operations.ts",
             "apps/web/src/features/reports/client/api.ts",
             "apps/web/src/features/reports/shared/table.ts",
             "apps/web/src/components/Header.tsx",
@@ -1464,7 +1469,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97d23fb1ce3886404e65d2bfcaf5303a93086726ddffa81ee5c178fff8088e99"
+      "evidenceFingerprint": "sha256:c528b2cb7021d62fa6e78427fcbf3d68b8df80f642b280244ba629fb872dcc13"
     },
     {
       "id": "profile",
@@ -1910,7 +1915,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c741c13c757e141450be6e4801503dde662aced2b2e4272b1eb2e845671fe7f9"
+      "evidenceFingerprint": "sha256:926b10ed4e03da0bd575610483ff366c9b56cb388b88a92f90d6ea2c41ae6967"
     },
     {
       "id": "shifts-jobs-absences",

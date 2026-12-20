@@ -1511,3 +1511,67 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Reproduce with the steps above, then have undo carry the version the paste's save returned (or wait for that save before undoing), and add a test that undoing your own just-saved edit raises no conflict.
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
+
+### F-285 [P2] open - Historical reports lose the names of archived shifts, areas and absence types
+
+**File:** `apps/web/src/features/reports/server/operations.ts:2566`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Absence types, shift categories, focus areas, roles and certifications are loaded with `archived_at IS NULL`, so a past range that holds an archived one reads "Unlabeled absence", "Unknown shift" or "Unknown North". The product rule is that an absence keeps its real name after its type is archived; jobs already load archived rows for this reason (migration 130). Unverified at runtime; the code path is direct.
+**Suggested fix:** Load archived rows for name lookups, as jobs do, and keep `archived_at IS NULL` only where a list offers choices (the filter dropdowns).
+**Resolution:**
+
+### F-286 [P2] open - Every report request computes all 14 reports, slowly, and ships them all
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1648`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** `buildOperationsReportPayload` always builds every report. The schedule matrix filters all entries for every person and day (O(people x days x entries)), coverage scans all entries for every requirement and day, and staff hours rescans per person. Measured at 200 staff x 90 days (12,857 shifts, 30 requirements): 3.8 s of CPU and a 1 MB JSON payload per Generate and per export, growing faster than linearly. The response also carries every person's email and phone when the viewer asked for Coverage.
+**Suggested fix:** Index entries by person and by date once; build only the requested report (pass `report` to the route, keep the options call separate); return only that report's rows.
+**Resolution:**
+
+### F-287 [P2] open - CSV exports aren't guarded against spreadsheet formulas
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1738`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: security)
+**Why it matters:** `escapeCsvField` quotes commas and quotes but leaves a cell starting with `=`, `+`, `-`, `@`, tab or CR as is. Names, emails and manager notes are user-entered, so a value like `=HYPERLINK(...)` runs when a manager opens the export in Excel or Sheets (CSV injection). The file also has no UTF-8 BOM, so Excel on Windows garbles accented names.
+**Suggested fix:** Prefix such cells with a single quote (OWASP guidance) and start the file with a BOM; test both.
+**Resolution:**
+
+### F-288 [P2] open - Reports read Suspended people as Active and never show Away's return date
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1582`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Status comes only from `employees.status`; `suspended_at` (migration 101), the return date and a planned status change are never read. A suspended person, who can't sign in and holds a seat, shows "Active" in Roster status, Directory, Account access and the certification matrix.
+**Suggested fix:** Derive the item 51 status (Active, Away until a date, Suspended, Archived) with the same helper the People page uses, and show the return date.
+**Resolution:**
+
+### F-289 [P2] open - Request times read in UTC, not the organization's time
+
+**File:** `apps/web/src/features/reports/shared/table.ts:37`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Submitted, Decided and Called off at format in UTC, so a call-off at 11 PM Pacific reads as the next day at 7:00 AM UTC beside a schedule date in local time. The product dates everything where the organization is, and the payload already carries `orgTimezone`.
+**Suggested fix:** Format instants in `payload.orgTimezone` with its short zone name.
+**Resolution:**
+
+### F-290 [P3] open - Report exports don't check that the audit entry was written
+
+**File:** `apps/web/src/app/api/reports/operations/export/route.ts:65`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: security)
+**Why it matters:** The `data.exported` insert's `{ error }` is never read (supabase-js resolves, it doesn't throw), so an export of staff contact data can leave no record with no log line. Other routes read the error.
+**Suggested fix:** Read the error and log it to Sentry (or refuse the export, matching the organization export route's choice).
+**Resolution:**
+
+### F-291 [P3] open - Shift requests from hidden people show as "Unknown employee"
+
+**File:** `apps/web/src/features/reports/server/operations.ts:1298`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
+**Why it matters:** Hidden (internal) people are left out of the employee lists, but `matchingShiftRequests` doesn't require the requester or teammate to be on them, so their requests appear as rows naming "Unknown employee". Call-offs and staff activity already drop them.
+**Suggested fix:** Keep a request only when its requester is on the report's people (or a removed person with history), as `calloffRows` does.
+**Resolution:**
+
+### F-292 [P3] open - resolveCurrentPayPeriodRange is dead and duplicates schedule-core
+
+**File:** `apps/web/src/features/reports/server/operations.ts:528`
+**Found:** 2026-12-19 by /audit (scope: reports; lens: quality)
+**Why it matters:** Only its tests call it; the page uses `resolvePeriodPreset`, and `getContainingPayPeriodStartIso` in `@dubgrid/schedule-core` is the shared pay-period rule. A second copy can drift.
+**Suggested fix:** Delete it and its tests.
+**Resolution:**
