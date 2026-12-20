@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Briefcase, Clock, Layers, Mail, Phone, type LucideIcon } from "lucide-react";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import type { Employee } from "@/types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 /** How many focus areas show before the rest fold into "+N more". */
 const VISIBLE_FOCUS_AREAS = 2;
@@ -141,7 +142,9 @@ function FocusAreaList({ names, label }: { names: string[]; label: string }) {
 
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="min-w-0 truncate">{shown.join(", ")}</span>
+      <TruncationHint content={shown.join(", ")}>
+        <span className="min-w-0 truncate">{shown.join(", ")}</span>
+      </TruncationHint>
       {hidden > 0 ? (
         <>
           <button

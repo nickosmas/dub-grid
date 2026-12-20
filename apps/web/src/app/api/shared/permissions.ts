@@ -625,6 +625,15 @@ export async function requireOrgPermissions(
 }
 
 /** The user ids this request's viewer must not be shown: internal (QA) accounts, unless they may see them. */
+/** Staff email and phone: the permission the People page and staff export name "contact details". */
+export function canSeeContactDetails(permissions: PermissionContext): boolean {
+  return (
+    permissions.isGridmaster === true ||
+    permissions.isSuperAdmin === true ||
+    permissions.canViewEmployeeDetails === true
+  );
+}
+
 export function fetchHiddenPeople(auth: AuthorizedOrgRequest): Promise<string[]> {
   return fetchHiddenInternalUserIds(auth.serviceClient, {
     userId: auth.actor.id,

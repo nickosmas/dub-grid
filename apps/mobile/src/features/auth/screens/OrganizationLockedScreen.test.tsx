@@ -48,8 +48,8 @@ describe("OrganizationLockedScreen", () => {
       />,
     );
 
-    expect(screen.getByText("Organization unavailable")).toBeInTheDocument();
-    expect(screen.getByText(/isn't available right now/i)).toBeInTheDocument();
+    expect(screen.getByText("You don't have access right now")).toBeInTheDocument();
+    expect(screen.queryByText(/organization/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Grace period ends/)).not.toBeInTheDocument();
   });
 
@@ -65,8 +65,9 @@ describe("OrganizationLockedScreen", () => {
       />,
     );
 
-    expect(screen.getByText(/isn't available right now/i)).toBeInTheDocument();
-    expect(screen.queryByText(/support|suspend/i)).not.toBeInTheDocument();
+    expect(screen.getByText("You don't have access right now")).toBeInTheDocument();
+    expect(screen.getByText(/let your manager know/i)).toBeInTheDocument();
+    expect(screen.queryByText(/organization|support|suspend|billing/i)).not.toBeInTheDocument();
   });
 
   it("does not show grace-period detail to an Admin", () => {
@@ -107,6 +108,7 @@ describe("OrganizationLockedScreen", () => {
     );
 
     expect(screen.getByText(expectedCopy)).toBeInTheDocument();
+    expect(screen.getByText("Organization unavailable")).toBeInTheDocument();
   });
 
   // Store payment rules forbid steering to an outside purchase, so the screen

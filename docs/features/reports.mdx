@@ -12,6 +12,8 @@ The **Reports** tab turns your schedule and roster into tables you can filter an
 3. Narrow it with the filters the report offers: **Schedule areas**, **People**, **Shift categories**, **Jobs**, **Schedule notes**, or **Dates**.
 4. Select **Generate report**. **Refresh** runs it again with the latest data.
 
+Select a column heading to sort the report by that column, again to reverse it, and a third time to return to the report's own order. Exports follow the order you see.
+
 ## The reports
 
 **Employee directory**, **Staff hours**, **Staff activity**, **Mentoring hours**, **Mentoring detail**, **Coverage**, **Period summary**, **Shift requests**, **Absences and call-offs**, **Roster status**, **Certifications and roles**, **Account access**, **Schedule matrix**, and **Schedule notes**.
@@ -23,7 +25,10 @@ The **Reports** tab turns your schedule and roster into tables you can filter an
 - **Your regular day off**, as set in [Schedule Rules](/configuration/schedule-rules-and-display), isn't an absence: no absence count or list includes it, and **Schedule matrix** still shows it.
 - **Filtering by schedule area** includes anyone who worked there in the range, not only the people who belong to it. Their hours count only the work in that area.
 - **Status** reads as it does on the People page: **Suspended**, or **Away** with the day they're back, such as `Away until Jun 1`.
-- **Archived names stay.** A past range names the schedule areas, shifts, absences and schedule notes it used even after they're archived; the filters offer only current ones.
+- **Archived names stay.** A past range names the schedule areas, shifts, absences and schedule notes it used, and counts their hours, even after they're archived; the filters offer only current ones.
+- **Each shift counts as it was worked.** A shift given its own start and end counts those hours everywhere, breakdowns and filters included, and a day with two shifts counts as two shifts.
+- **An approved call-off** is listed once in **Absences and call-offs**, as the call-off, not again as the absence it left on the day.
+- **Email and phone** show in **Employee directory** and **Account access** only to people who can see staff contact details; for anyone else those columns are left out of the report and its exports.
 - **Times** a request was submitted, decided or called off read in your organization's time zone.
 - **A shift with an absence beside it** counts its shift's hours, and its absence as one absence with no hours. **Absences and call-offs** lists that absence, and **Schedule matrix** shows it with the time it covers, after the shift or, when the person arrived late, before it.
 

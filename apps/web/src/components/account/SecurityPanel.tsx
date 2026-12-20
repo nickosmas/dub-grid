@@ -8,6 +8,7 @@ import { mayHavePasswordUpdateCommitted } from "@dubgrid/client-errors";
 
 import { Form } from "@/components/Form";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { PasswordInput } from "@/components/auth/PasswordInput";
@@ -379,16 +380,24 @@ export function SecurityPanel({ user, profile, setProfile }: SecurityPanelProps)
           <SessionList onOtherSessionCountChange={handleOtherSessionCountChange} />
         </div>
         <div className="dg-card-body grid grid-cols-2 gap-3 border-t border-[var(--dg-color-border-light)]">
-          <Button
-            type="button"
-            onClick={() => setPendingSessionSignOut("others")}
-            disabled={signingOut !== null || otherSessionCount === 0}
-            className="dg-btn dg-btn-secondary dg-btn-sm min-w-0"
+          <MaybeHint
+            content={
+              signingOut === null && otherSessionCount === 0
+                ? "You're signed in on this device only"
+                : null
+            }
           >
-            <ButtonLoading loading={signingOut === "others"} spinnerSize={14}>
-              Sign out other devices
-            </ButtonLoading>
-          </Button>
+            <Button
+              type="button"
+              onClick={() => setPendingSessionSignOut("others")}
+              disabled={signingOut !== null || otherSessionCount === 0}
+              className="dg-btn dg-btn-secondary dg-btn-sm min-w-0"
+            >
+              <ButtonLoading loading={signingOut === "others"} spinnerSize={14}>
+                Sign out other devices
+              </ButtonLoading>
+            </Button>
+          </MaybeHint>
           <Button
             type="button"
             onClick={() => setPendingSessionSignOut("global")}

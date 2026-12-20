@@ -7,6 +7,7 @@ import {
   splitNoteMarks,
 } from "@/components/schedule-grid/noteDots";
 import type { IndicatorType } from "@/types";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import type { HomeMonthCard, HomeMonthWeek } from "./homeMonthModel";
 
 const NOTE_DOT_SIZE = 6;
@@ -46,14 +47,22 @@ function MonthCard({
       }}
     >
       <div style={{ ...line, alignItems: "center", display: "flex", fontWeight: 600, gap: 4 }}>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{card.title}</span>
+        <TruncationHint content={card.title}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{card.title}</span>
+        </TruncationHint>
       </div>
       {card.time ? (
-        <div className="dg-tabular-nums" style={line}>
-          {card.time}
-        </div>
+        <TruncationHint content={card.time}>
+          <div className="dg-tabular-nums" style={line}>
+            {card.time}
+          </div>
+        </TruncationHint>
       ) : null}
-      {card.detail ? <div style={line}>{card.detail}</div> : null}
+      {card.detail ? (
+        <TruncationHint content={card.detail}>
+          <div style={line}>{card.detail}</div>
+        </TruncationHint>
+      ) : null}
       <NoteDots
         marks={card.noteMarks}
         indicatorTypes={indicatorTypes}

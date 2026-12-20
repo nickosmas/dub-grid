@@ -8,7 +8,14 @@ import {
   hoursShade,
 } from "@dubgrid/schedule-core";
 import type { DayHours, PersonHours, WeekHours } from "./teamModel";
-import { describeWeekHours, formatShortHours, formatWeekRange } from "./teamModel";
+import {
+  describeWeekFigure,
+  describeWeekHours,
+  formatShortHours,
+  formatWeekRange,
+} from "./teamModel";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { DaySquareLink, NeedsALook } from "./HoursDayCard";
 import { type DayDetail, findHoursIssues } from "./teamDayModel";
 import { CardFoot, FootLink, TeamCard } from "./TeamParts";
@@ -92,6 +99,7 @@ function WeekFigure({
   name: string;
   details: ReadonlyMap<string, DayDetail>;
 }) {
+  const figure = describeWeekFigure(week);
   return (
     <span
       role="group"
@@ -112,27 +120,31 @@ function WeekFigure({
           width: FIGURE_WIDTH,
         }}
       >
-        <span
-          style={{
-            color:
-              week.hours > WEEKLY_OVERTIME_HOURS
-                ? "var(--dg-color-danger-text)"
-                : "var(--dg-color-text-primary)",
-            fontWeight: 600,
-          }}
-        >
-          {formatShortHours(week.hours)}
-        </span>
-        <span
-          style={{
-            color:
-              week.days > MAX_DAYS_IN_A_WEEK
-                ? "var(--dg-color-danger-text)"
-                : "var(--dg-color-text-muted)",
-          }}
-        >
-          {` · ${week.days}d`}
-        </span>
+        <MaybeHint content={figure.hours}>
+          <span
+            style={{
+              color:
+                week.hours > WEEKLY_OVERTIME_HOURS
+                  ? "var(--dg-color-danger-text)"
+                  : "var(--dg-color-text-primary)",
+              fontWeight: 600,
+            }}
+          >
+            {formatShortHours(week.hours)}
+          </span>
+        </MaybeHint>
+        <MaybeHint content={figure.days}>
+          <span
+            style={{
+              color:
+                week.days > MAX_DAYS_IN_A_WEEK
+                  ? "var(--dg-color-danger-text)"
+                  : "var(--dg-color-text-muted)",
+            }}
+          >
+            {` · ${week.days}d`}
+          </span>
+        </MaybeHint>
       </span>
     </span>
   );
@@ -269,19 +281,21 @@ function HoursTable({
             padding: "9px 0",
           }}
         >
-          <span
-            role="rowheader"
-            style={{
-              color: "var(--dg-color-text-primary)",
-              fontSize: 14,
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {nameOf(row.empId)}
-          </span>
+          <TruncationHint content={nameOf(row.empId)}>
+            <span
+              role="rowheader"
+              style={{
+                color: "var(--dg-color-text-primary)",
+                fontSize: 14,
+                fontWeight: 600,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {nameOf(row.empId)}
+            </span>
+          </TruncationHint>
           {row.weeks.map((week) => (
             <span role="cell" key={week.weekStart}>
               <WeekFigure week={week} name={nameOf(row.empId)} details={detailsOf(row.empId)} />

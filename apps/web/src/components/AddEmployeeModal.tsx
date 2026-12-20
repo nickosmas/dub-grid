@@ -10,6 +10,8 @@ import {
 } from "@dubgrid/contracts";
 import Modal from "@/components/Modal";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import type { AdminPermissions, AssignableOrganizationRole } from "@/types";
 import { InviteOptionBox } from "@/components/staff/InviteOptionBox";
 import { Employee, FocusArea, NamedItem } from "@/types";
@@ -21,7 +23,7 @@ import { FirstDayField } from "@/components/staff/FirstDayField";
 import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { MOBILE, useMediaQuery } from "@/hooks";
-import { DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import { DEFAULT_ORGANIZATION_LABELS, singularLabelNoun } from "@dubgrid/domain";
 
 type RowEntry = {
   _id: string;
@@ -150,6 +152,7 @@ export default function AddEmployeeModal({
     }
   }, [onClose, requestClose]);
 
+  const focusAreaNoun = singularLabelNoun(focusAreaLabel);
   const rowErrors = useMemo(
     () =>
       rows.map((row) => ({
@@ -161,10 +164,10 @@ export default function AddEmployeeModal({
         focusAreaIds:
           row.focusAreaIds.length === 0 &&
           (row.firstName.trim().length > 0 || row.lastName.trim().length > 0)
-            ? `Select at least one ${focusAreaLabel.replace(/s$/i, "").toLowerCase()}`
+            ? `Select at least one ${focusAreaNoun}`
             : null,
       })),
-    [focusAreaLabel, rows],
+    [focusAreaNoun, rows],
   );
   const validRows = rows.filter(
     (row, index) =>
@@ -332,18 +335,26 @@ export default function AddEmployeeModal({
               >
                 {EDITOR_ACTION_LABELS.close}
               </Button>
-              <Button
-                onClick={handleSubmit}
-                className="dg-btn dg-btn-primary"
-                disabled={validRows.length === 0}
-                style={{ flex: isMobile ? 1 : undefined }}
+              <MaybeHint
+                content={
+                  validRows.length === 0
+                    ? `Enter a name and pick a ${focusAreaNoun} for someone first`
+                    : null
+                }
               >
-                {invitedRows.length > 0
-                  ? `Add ${validRows.length} & invite ${invitedRows.length}`
-                  : `Add ${validRows.length > 0 ? `${validRows.length} ` : ""}Staff Member${
-                      validRows.length !== 1 ? "s" : ""
-                    }`}
-              </Button>
+                <Button
+                  onClick={handleSubmit}
+                  className="dg-btn dg-btn-primary"
+                  disabled={validRows.length === 0}
+                  style={{ flex: isMobile ? 1 : undefined }}
+                >
+                  {invitedRows.length > 0
+                    ? `Add ${validRows.length} & invite ${invitedRows.length}`
+                    : `Add ${validRows.length > 0 ? `${validRows.length} ` : ""}Staff Member${
+                        validRows.length !== 1 ? "s" : ""
+                      }`}
+                </Button>
+              </MaybeHint>
             </div>
           </div>
         }
@@ -483,23 +494,29 @@ export default function AddEmployeeModal({
                           </div>
                         )}
                       </div>
-                      <Button
-                        onClick={() => removeRow(row._id)}
-                        disabled={rows.length === 1}
-                        aria-label={`Remove staff member row ${idx + 1}`}
-                        className={`flex items-center justify-center rounded-lg text-[var(--dg-color-text-primary)] transition-colors duration-120 ${
-                          rows.length === 1
-                            ? "opacity-30 cursor-default"
-                            : "hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)] cursor-pointer"
-                        }`}
-                        style={{
-                          width: 30,
-                          height: 30,
-                          flexShrink: 0,
-                        }}
+                      <Hint
+                        content={hint(
+                          rows.length === 1 ? "Keep at least one row" : "Remove this row",
+                        )}
                       >
-                        <X size={14} strokeWidth={2.5} />
-                      </Button>
+                        <Button
+                          onClick={() => removeRow(row._id)}
+                          disabled={rows.length === 1}
+                          aria-label={`Remove staff member row ${idx + 1}`}
+                          className={`flex items-center justify-center rounded-lg text-[var(--dg-color-text-primary)] transition-colors duration-120 ${
+                            rows.length === 1
+                              ? "opacity-30 cursor-default"
+                              : "hover:bg-[var(--dg-color-bg-secondary)] hover:text-[var(--dg-color-text-primary)] cursor-pointer"
+                          }`}
+                          style={{
+                            width: 30,
+                            height: 30,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <X size={14} strokeWidth={2.5} />
+                        </Button>
+                      </Hint>
                     </div>
 
                     <div

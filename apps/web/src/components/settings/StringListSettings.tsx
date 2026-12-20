@@ -763,21 +763,23 @@ export default function StringListSettings({
                   }
                 >
                   {isEditing && (
-                    <button
-                      type="button"
-                      {...reorder.getHandleProps(i)}
-                      aria-label={`Reorder ${item.name || label}. Use Arrow Up or Arrow Down to move.`}
-                      className="dg-settings-reorder-handle"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-                        <rect x="3" y="2" width="2" height="2" rx="1" />
-                        <rect x="9" y="2" width="2" height="2" rx="1" />
-                        <rect x="3" y="6" width="2" height="2" rx="1" />
-                        <rect x="9" y="6" width="2" height="2" rx="1" />
-                        <rect x="3" y="10" width="2" height="2" rx="1" />
-                        <rect x="9" y="10" width="2" height="2" rx="1" />
-                      </svg>
-                    </button>
+                    <Hint content={hint("Drag or use arrow keys to reorder")}>
+                      <button
+                        type="button"
+                        {...reorder.getHandleProps(i)}
+                        aria-label={`Reorder ${item.name || label}. Use Arrow Up or Arrow Down to move.`}
+                        className="dg-settings-reorder-handle"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                          <rect x="3" y="2" width="2" height="2" rx="1" />
+                          <rect x="9" y="2" width="2" height="2" rx="1" />
+                          <rect x="3" y="6" width="2" height="2" rx="1" />
+                          <rect x="9" y="6" width="2" height="2" rx="1" />
+                          <rect x="3" y="10" width="2" height="2" rx="1" />
+                          <rect x="9" y="10" width="2" height="2" rx="1" />
+                        </svg>
+                      </button>
+                    </Hint>
                   )}
 
                   {isEditing ? (

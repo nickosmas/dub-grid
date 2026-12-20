@@ -16,7 +16,7 @@ import type {
 } from "@/lib/db/types";
 import { buildShiftJobPairKey } from "@/lib/shift-job-segments";
 import { buildShiftDisplayParts, formatAssignableShiftOptionLabel } from "@/lib/assignable-shifts";
-import { getJobPlacementShiftPool, resolveJobTimesForShift } from "@/lib/job-placement";
+import { resolveJobTimesForShift } from "@/lib/job-placement";
 import { isRegularStaffSystemJob } from "@/lib/system-jobs";
 import type { AssignmentDefinition, FocusArea, JobDefinition, ShiftCategory } from "@/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -226,12 +226,14 @@ export function buildPublishedSegmentDetails(input: {
     });
   };
 
-  // Archived jobs stay: published cells that already hold one keep their hours and times.
+  // A published day keeps what it held, so every pair resolves: a job, shift or
+  // area archived since, or a job no longer placed on that shift, still names
+  // and times the work. Pickers read placement elsewhere; this map is lookup only.
   for (const job of input.jobs) {
     if (isRegularStaffSystemJob(job)) continue;
     const mode = job.assignmentMode ?? "with_shift";
     if (mode !== "shiftless") {
-      for (const shift of getJobPlacementShiftPool(job, input.shiftCategories, input.focusAreas)) {
+      for (const shift of input.shiftCategories) {
         addDetails(job, shift);
       }
     }
@@ -412,6 +414,27 @@ function resolveSegmentDurationHours(
   return segment.durationHours ?? 0;
 }
 
+/** A segment as the cell ran it: its own custom times, with hours on the clock. */
+function withCustomTimes(
+  segment: PublishedScheduleSegment,
+  index: number,
+  customStarts: string[],
+  customEnds: string[],
+): PublishedScheduleSegment {
+  const startTime = customStarts[index] || segment.startTime;
+  const endTime = customEnds[index] || segment.endTime;
+  if (startTime === segment.startTime && endTime === segment.endTime) return segment;
+  return {
+    ...segment,
+    startTime,
+    endTime,
+    durationHours:
+      startTime && endTime
+        ? Math.max(0, durationFromTimes(startTime, endTime) - (segment.breakMinutes ?? 0) / 60)
+        : segment.durationHours,
+  };
+}
+
 export function hasPublishedScheduleContent(row: PublishedShiftRow): boolean {
   return (row.resolvedAssignmentIds?.length ?? 0) > 0 || row.published_absence_type_id != null;
 }
@@ -531,6 +554,8 @@ export function resolvePublishedScheduleEntry(
     startTime,
     endTime,
     durationHours,
-    segments,
+    segments: segments.map((segment, index) =>
+      withCustomTimes(segment, index, customStarts, customEnds),
+    ),
   };
 }

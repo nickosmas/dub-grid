@@ -21,6 +21,7 @@ vi.mock("@/hooks", () => ({
 
 import { isAuthTransitionPending, markAuthTransition } from "@/lib/auth-transition";
 import {
+  getGateHeading,
   getGateMessage,
   ORGANIZATION_GATE_RECHECK_INTERVAL_MS,
   OrganizationGateScreen,
@@ -46,7 +47,9 @@ describe("OrganizationGateScreen", () => {
   it("gives a held-out user the brand, a way to re-check, and a way out", async () => {
     renderScreen();
 
-    expect(screen.getByRole("heading", { name: "Organization unavailable" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "You don't have access right now" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("dubgrid")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /check again/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sign out/i })).toBeInTheDocument();
@@ -140,8 +143,13 @@ describe("OrganizationGateScreen", () => {
 
     renderScreen();
 
-    expect(await screen.findByText(/isn't available right now/i)).toBeInTheDocument();
-    expect(screen.queryByText(/billing|trial|suspend|archive/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/let your manager know/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "You don't have access right now" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/organization|billing|trial|suspend|archive/i),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -150,13 +158,21 @@ describe("getGateMessage", () => {
     const setupCopy = "Your organization opens up once your administrator finishes setup.";
     expect(getGateMessage("trial_pending")).toBe(setupCopy);
     expect(getGateMessage("unknown")).toBe(setupCopy);
-    expect(getGateMessage(undefined)).toBe(setupCopy);
   });
 
-  it("uses neutral wording for a redacted unavailable state", () => {
-    const message = getGateMessage("unavailable");
-    expect(message).toMatch(/isn't available right now/i);
-    expect(message).not.toMatch(/billing|trial|suspend|archive/i);
+  it.each(["unavailable", undefined] as const)(
+    "names no organization and no cause for %s",
+    (state) => {
+      expect(getGateHeading(state)).toBe("You don't have access right now");
+      expect(getGateMessage(state)).not.toMatch(
+        /organization|billing|trial|suspend|archive|admin/i,
+      );
+    },
+  );
+
+  it("names the organization only for a state an authorized viewer sees", () => {
+    expect(getGateHeading("locked")).toBe("Organization unavailable");
+    expect(getGateHeading("unknown")).toBe("Organization unavailable");
   });
 
   it("keeps cause-specific recovery wording for authorized states", () => {

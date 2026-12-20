@@ -11,6 +11,7 @@ import {
   describeShort,
   describeShortShiftCounts,
   describeUnpublished,
+  describeWeekFigure,
   describeWeekHours,
   formatLastPublished,
   formatWeekRange,
@@ -407,5 +408,28 @@ describe("requestShiftName", () => {
         shiftNames,
       ),
     ).toBe("D");
+  });
+});
+
+describe("describeWeekFigure", () => {
+  const week = (hours: number, days: number) =>
+    ({ weekStart: "2026-12-13", hours, days, daily: [] }) as unknown as Parameters<
+      typeof describeWeekFigure
+    >[0];
+  it("spells out the hours and days", () => {
+    expect(describeWeekFigure(week(38, 5))).toEqual({
+      hours: "38 hours this week",
+      days: "5 days worked this week",
+    });
+    expect(describeWeekFigure(week(1, 1))).toEqual({
+      hours: "1 hour this week",
+      days: "1 day worked this week",
+    });
+  });
+  it("names the limit a red figure is past", () => {
+    expect(describeWeekFigure(week(56.5, 6))).toEqual({
+      hours: "56.5 hours this week, past 40",
+      days: "6 days worked this week, past 5",
+    });
   });
 });

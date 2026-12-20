@@ -57,6 +57,16 @@ export function otherPeriodsTitle(prefix: string, count: number, noun: string): 
   return count === 1 ? `${prefix} another ${noun}` : `${prefix} ${count} other ${noun}s`;
 }
 
+/** The period in full with what its count counts, then what the button does. */
+export function bannerPeriodHint(
+  period: Pick<BannerPeriod, "label" | "count">,
+  countNoun: string,
+  buttonHint: string,
+): string[] {
+  const counted = `${period.count} ${countNoun}${period.count === 1 ? "" : "s"}`;
+  return [`${period.label}: ${counted}`, buttonHint];
+}
+
 export function BannerPeriodButtons({
   periods,
   countNoun,
@@ -74,7 +84,11 @@ export function BannerPeriodButtons({
   return (
     <>
       {shown.map((period) => (
-        <Hint key={period.key} content={hint(buttonHint)} side="bottom">
+        <Hint
+          key={period.key}
+          content={bannerPeriodHint(period, countNoun, buttonHint).map(hint)}
+          side="bottom"
+        >
           <Button
             type="button"
             onClick={period.onSelect}
