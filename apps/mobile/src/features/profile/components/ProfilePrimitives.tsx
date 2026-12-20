@@ -20,6 +20,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import type { AvatarTone } from "@dubgrid/design-tokens";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 import { Text } from "../../../shared/components/Text";
 import { Button, type ButtonTone } from "../../../shared/components/Button";
 import { AppSwitch } from "../../../shared/components/AppSwitch";
@@ -84,8 +86,7 @@ export function ProfileHero({
   title,
   subtitle,
   orgRole,
-  avatarStyle,
-  avatarTextStyle,
+  avatarTone,
   titleAdornment,
   style,
   children,
@@ -108,8 +109,8 @@ export function ProfileHero({
    * members with no account get none.
    */
   orgRole?: string | null;
-  avatarStyle?: StyleProp<ViewStyle>;
-  avatarTextStyle?: StyleProp<TextStyle>;
+  /** The person's own color; without one the avatar is the brand's. */
+  avatarTone?: AvatarTone;
   /** Drawn right after the name, such as the status icon. */
   titleAdornment?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -131,10 +132,15 @@ export function ProfileHero({
         {hasIdentity ? (
           <View style={[styles.heroTop, isCentered && styles.heroTopCentered]}>
             {initials ? (
-              <View style={[styles.avatar, isCentered && styles.avatarLarge, avatarStyle]}>
+              <View style={[styles.avatar, isCentered && styles.avatarLarge]}>
+                {avatarTone ? <AvatarFill size={isCentered ? 96 : 64} tone={avatarTone} /> : null}
                 <Text
                   fit="fixed"
-                  style={[styles.avatarText, isCentered && styles.avatarTextLarge, avatarTextStyle]}
+                  style={[
+                    styles.avatarText,
+                    isCentered && styles.avatarTextLarge,
+                    avatarTone && { color: avatarTone.textColor },
+                  ]}
                 >
                   {initials}
                 </Text>

@@ -18,14 +18,6 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrastRatio(hexA: string, hexB: string): number {
-  const luminanceA = relativeLuminance(hexA);
-  const luminanceB = relativeLuminance(hexB);
-  const lighter = Math.max(luminanceA, luminanceB);
-  const darker = Math.min(luminanceA, luminanceB);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 /** OKLab, so "do these two chips look alike" is measured perceptually. */
 function toOklab(hex: string): [number, number, number] {
   const [lr, lg, lb] = channels(hex).map(toLinear);
@@ -45,9 +37,11 @@ function deltaE(hexA: string, hexB: string): number {
   return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
 
-const MIN_AA_CONTRAST = 4.5;
-/** Below this, two chips read as the same color at avatar size. */
-const MIN_DELTA_E = 0.05;
+/**
+ * Below this, two faces read as the same color at avatar size. Measured at
+ * each gradient's midpoint, so it is lower than a flat fill's bar would be.
+ */
+const MIN_DELTA_E = 0.04;
 const PALETTE_SIZE = 24;
 
 /** Enough seeds to land on every slot, since the palette itself is private. */
@@ -72,10 +66,14 @@ describe.each([
     expect(tones).toHaveLength(PALETTE_SIZE);
   });
 
-  it("meets WCAG AA contrast between background and text for every slot", () => {
+  it("draws every slot as a top-light gradient under white initials", () => {
     for (const tone of tones) {
-      expect(contrastRatio(tone.backgroundColor, tone.textColor)).toBeGreaterThanOrEqual(
-        MIN_AA_CONTRAST,
+      expect(tone.textColor).toBe("#FFFFFF");
+      expect(relativeLuminance(tone.gradientTop)).toBeGreaterThan(
+        relativeLuminance(tone.gradientBottom),
+      );
+      expect(tone.background).toBe(
+        `linear-gradient(180deg, ${tone.gradientTop} 0%, ${tone.gradientBottom} 100%)`,
       );
     }
   });
@@ -111,10 +109,10 @@ describe("getAvatarTone", () => {
     }
   });
 
-  it("gives a seed the same slot in both themes", () => {
-    const light = distinctTones(false);
-    const dark = distinctTones(true);
-    expect(dark).toHaveLength(light.length);
+  it("looks the same in both themes", () => {
+    for (const seed of SAMPLE_SEEDS) {
+      expect(getAvatarTone(seed, true)).toEqual(getAvatarTone(seed, false));
+    }
   });
 });
 

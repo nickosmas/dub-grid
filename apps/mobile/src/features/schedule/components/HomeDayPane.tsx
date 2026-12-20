@@ -27,6 +27,7 @@ import {
 import { HomeNeedsSections, HomePaneSectionTitle, WhoIsWorkingRow } from "./HomeNeedsSections";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileAvatarText,
   mobileHomeGlass,
   mobileRadii,
   mobileSpace,
@@ -47,6 +48,7 @@ import {
 import { getHeroStatus, type HeroStatus } from "../lib/hero-status";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { JobPill, MeHeroCard, getInitials } from "./MyScheduleSections";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 /**
  * The day beside Home's week on an open iPhone Duo. A day you work shows each
@@ -266,12 +268,8 @@ function PeopleList({
               key={entry.employeeId}
               style={[styles.personRow, index > 0 && styles.personRowDivider]}
             >
-              <View
-                style={[
-                  styles.avatar,
-                  { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor },
-                ]}
-              >
+              <View style={styles.avatar}>
+                <AvatarFill size={AVATAR_SIZE} tone={tone} />
                 <Text fit="fixed" style={[styles.avatarText, { color: tone.textColor }]}>
                   {getInitials(entry.employeeName)}
                 </Text>
@@ -377,12 +375,11 @@ const createStyles = (mobileColors: MobileColors) =>
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
       borderRadius: AVATAR_SIZE / 2,
-      borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
     },
     avatarText: {
-      ...mobileTextWeighted("body", "medium"),
+      ...mobileAvatarText(AVATAR_SIZE),
     },
     personCopy: {
       flex: 1,

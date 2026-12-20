@@ -209,8 +209,7 @@ export default function MobileNavSheet({
                   className="dg-bottom-sheet-avatar"
                   style={{
                     ...getAvatarTypography(32),
-                    background: avatarTone.backgroundColor,
-                    border: `1px solid ${avatarTone.borderColor}`,
+                    background: avatarTone.background,
                     color: avatarTone.textColor,
                   }}
                 >
