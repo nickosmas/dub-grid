@@ -456,14 +456,14 @@ export const mobileTypography = mobileTypographyTokens;
 export const mobileBrandTypography = mobileBrandTypographyTokens;
 
 /**
- * Avatar initials use the actual Inter medium face on both native platforms.
+ * Avatar initials use the actual Inter semibold face on both native platforms.
  * Render them with `fit="fixed"`: the disc is fixed, and scaled initials
  * truncated to "M.." inside it.
  */
 export function mobileAvatarText(diameter: number): TextStyle {
   const { fontSize } = getAvatarTypography(diameter);
   return {
-    fontFamily: mobileTypography.fontFamily.medium,
+    fontFamily: mobileTypography.fontFamily.semibold,
     fontSize,
     lineHeight: Math.ceil(fontSize * 1.2),
     maxWidth: "100%",

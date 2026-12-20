@@ -118,6 +118,10 @@
   (Decline, Reject, Cancel), discarding a form's unsaved edits and clearing
   a filter are not. When two destructive actions share a group, only the
   stronger is red and the other is secondary.
+- A person's avatar is their stored color as a top-light gradient with white
+  semibold initials and no edge, the same in both themes (owner, 2026-12-20,
+  palette Vivid in `@dubgrid/design-tokens`). Web paints `tone.background`;
+  mobile draws `AvatarFill` first inside the round view.
 - Several people's faces are one component per platform (owner, 2026-12-20):
   `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
   `shared/components/AvatarStack.tsx` on mobile), with its geometry in

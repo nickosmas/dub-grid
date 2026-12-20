@@ -570,16 +570,7 @@ export default function ProfileScreen() {
               rather than as the heading it is. */}
           <ProfileHero
             align="center"
-            avatarStyle={
-              avatarTone
-                ? {
-                    backgroundColor: avatarTone.backgroundColor,
-                    borderColor: avatarTone.borderColor,
-                    borderWidth: 1,
-                  }
-                : undefined
-            }
-            avatarTextStyle={avatarTone ? { color: avatarTone.textColor } : undefined}
+            avatarTone={avatarTone ?? undefined}
             initials={getProfileInitials(displayName)}
             orgRole={profile.effectiveRole}
             title={displayName}

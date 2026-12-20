@@ -1798,12 +1798,7 @@ export default function PersonDetailScreen({
           editor's Access row. */}
       <ProfileHero
         align="center"
-        avatarStyle={{
-          backgroundColor: avatarTone.backgroundColor,
-          borderColor: avatarTone.borderColor,
-          borderWidth: 1,
-        }}
-        avatarTextStyle={{ color: avatarTone.textColor }}
+        avatarTone={avatarTone}
         initials={getProfileInitials(fullName)}
         orgRole={orgRole}
         title={fullName}

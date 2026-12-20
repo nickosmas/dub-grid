@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { getAvatarTypography } from "./avatar-typography";
 
 describe("avatar typography", () => {
-  it("matches the approved 48px preview", () => {
-    expect(getAvatarTypography(48)).toEqual({ fontSize: 20, fontWeight: 500, lineHeight: 1 });
+  it("matches the approved Vivid avatars (owner, 2026-12-20)", () => {
+    expect(getAvatarTypography(48)).toEqual({ fontSize: 19, fontWeight: 600, lineHeight: 1 });
   });
 
   it("keeps compact initials proportional and tiny lock markers legible", () => {
@@ -12,7 +12,7 @@ describe("avatar typography", () => {
       expect(type.fontSize).toBeLessThanOrEqual(diameter / 2);
       expect(type.fontSize).toBeGreaterThanOrEqual(diameter * 0.39);
       expect(type.fontSize).toBeGreaterThanOrEqual(9);
-      expect(type.fontWeight).toBe(500);
+      expect(type.fontWeight).toBe(600);
     }
   });
 });

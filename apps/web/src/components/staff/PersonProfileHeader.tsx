@@ -53,8 +53,7 @@ export function PersonProfileHeader({
               <AvatarFallback
                 style={{
                   ...getAvatarTypography(64),
-                  background: avatarTone.backgroundColor,
-                  border: `1px solid ${avatarTone.borderColor}`,
+                  background: avatarTone.background,
                   color: avatarTone.textColor,
                 }}
               >

@@ -99,6 +99,7 @@ import { statusForViewer } from "../lib/statusForViewer";
 import { StatusMarkIcon } from "../components/StatusMark";
 import { IS_NATIVE_LIST } from "../../../shared/lib/native-list";
 import { ProfileList, ProfileSection } from "../../profile/components/ProfilePrimitives";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
 
 const EMPLOYEE_STATUSES: readonly EmployeeStatus[] = ["active", "inactive", "removed"];
 
@@ -1374,15 +1375,8 @@ function PersonRow({
         onPress={onPress}
         style={[styles.personRow, selected === true && splitSelectedRowStyle(mobileColors)]}
       >
-        <View
-          style={[
-            styles.personAvatar,
-            {
-              backgroundColor: avatarTone.backgroundColor,
-              borderColor: avatarTone.borderColor,
-            },
-          ]}
-        >
+        <View style={styles.personAvatar}>
+          <AvatarFill size={44} tone={avatarTone} />
           <Text fit="fixed" style={[styles.personAvatarText, { color: avatarTone.textColor }]}>
             {initials}
           </Text>
@@ -1497,7 +1491,6 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     personAvatar: {
       alignItems: "center",
       borderRadius: 22,
-      borderWidth: 1,
       height: 44,
       justifyContent: "center",
       width: 44,

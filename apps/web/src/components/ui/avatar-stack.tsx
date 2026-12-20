@@ -94,7 +94,7 @@ export function AvatarStack({
             style={{
               ...getAvatarTypography(size),
               alignItems: "center",
-              background: tone.backgroundColor,
+              background: tone.background,
               borderRadius: "50%",
               boxShadow: `0 0 0 ${geometry.ring}px ${ring}`,
               boxSizing: "border-box",
