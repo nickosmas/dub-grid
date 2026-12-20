@@ -5751,7 +5751,9 @@ describe("ScheduleGrid", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: "1 needed, click to assign" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^.*1 needed\. Click to assign$/ }),
+    ).toBeInTheDocument();
   });
 
   it("adds an open shift from a day in the Open Shifts row, from today on", () => {
