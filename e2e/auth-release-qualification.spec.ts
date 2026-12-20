@@ -151,8 +151,13 @@ test.describe("authentication release qualification", () => {
       // the database, matching the manual Check again flow below.
       await page.goto(`${QA_CALM_HAVEN_ORIGIN}/billing-required`);
       await expect(page).toHaveURL(/\/billing-required/);
-      await expect(page.getByRole("heading", { name: "Organization unavailable" })).toBeVisible();
-      await expect(page.getByText("This organization isn't available right now.")).toBeVisible();
+      // A regular user is told only that they lack access, never that the
+      // organization is closed or why.
+      await expect(
+        page.getByRole("heading", { name: "You don't have access right now" }),
+      ).toBeVisible();
+      await expect(page.getByText("let your manager know")).toBeVisible();
+      await expect(page.getByText(/organization unavailable/i)).toHaveCount(0);
 
       await setLocalOrganizationSubscription("calmhaven", "active");
       await page.getByRole("button", { name: "Check again" }).click();

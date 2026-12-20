@@ -270,7 +270,7 @@
             "accept invitations on the web; on an iPhone the link opens the app, which shows the web page in its browser and then signs in on that organization",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
-            "Setup in progress, not in an organization, and Organization unavailable screens with Check again",
+            "Setup in progress, not in an organization, and no-access screens with Check again",
             "one-page web welcome with Go to Dashboard; Admin and Super Admin pages; skippable app tour",
             "web header tabs by permission and the alerts bell",
             "app tabs by role and the notifications prompt"
@@ -322,7 +322,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:ffa401f586f3a161eb9277a69cc3f02e48440765308115df48810d0f97f5a63d"
+      "evidenceFingerprint": "sha256:a85f083faa85c468e350281ee73af8b900f08e83b0eab941e6b6e8c370ab64bb"
     },
     {
       "id": "schedule-grid",
@@ -1256,7 +1256,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a29cc144faf43bc373244e50037b448233d39d86ab39cad24640278816c7e004"
+      "evidenceFingerprint": "sha256:38390ab6bd0efd80f4c95b6a9120393b6c69491c67141d6caa8fcccf0dcf2630"
     },
     {
       "id": "mobile-navigation",
@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:f38d1e69b8bfc1e9195db724ca40fed1477c0a480519f15cb2b3f9eab079cea9"
+      "evidenceFingerprint": "sha256:6803d7f16977db7e04bbd6420d147eb19b53bac16b7e01d22cd4dd7a5579b092"
     },
     {
       "id": "alerts",
