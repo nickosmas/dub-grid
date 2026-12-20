@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { API_ERRORS } from "@dubgrid/client-errors";
+import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
+import { retryAfterSeconds } from "@/lib/retry-after";
 import { z } from "zod";
-import { fetchHiddenPeople, requireOrgPermissions } from "@/app/api/shared/permissions";
+import {
+  canSeeContactDetails,
+  fetchHiddenPeople,
+  requireOrgPermissions,
+} from "@/app/api/shared/permissions";
 import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
@@ -49,6 +56,17 @@ export async function GET(req: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
+    // Each report reads up to 90 days of the schedule, so one person can't loop it.
+    const { limited, reset, misconfigured } = await checkRateLimit(apiLimiter, auth.actor.id);
+    if (misconfigured) {
+      return NextResponse.json({ error: API_ERRORS.SERVICE_UNAVAILABLE }, { status: 503 });
+    }
+    if (limited) {
+      return NextResponse.json(
+        { error: API_ERRORS.RATE_LIMITED },
+        { status: 429, headers: { "Retry-After": String(retryAfterSeconds(reset)) } },
+      );
+    }
 
     if (!(await isFeatureEnabled("reports"))) {
       return NextResponse.json(
@@ -62,6 +80,7 @@ export async function GET(req: NextRequest) {
       range,
       filters,
       hiddenUserIds: await fetchHiddenPeople(auth),
+      includeContactDetails: canSeeContactDetails(auth.permissions),
       report: parsed.data.report,
     });
     const sort =
