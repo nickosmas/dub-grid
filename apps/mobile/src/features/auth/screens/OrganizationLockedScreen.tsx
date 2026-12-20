@@ -10,6 +10,9 @@ import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileText, type MobileColors } from "../../../shared/theme/tokens";
 
+const NEUTRAL_TITLE = "You don't have access right now";
+const NEUTRAL_BODY = "Try again later. If this keeps happening, let your manager know.";
+
 function formatLockedMessage(message: string): string {
   return message.replace(/^Organization unavailable\.\s*/i, "").trim() || message;
 }
@@ -86,12 +89,12 @@ export function OrganizationLockedScreen({
   });
   const status = statusQuery.data ?? null;
   const isSuperAdmin = status?.orgRole === "super_admin";
+  // Only a Super Admin can act on why the organization is closed, so nobody
+  // else is told that it is: they see a neutral screen that names no cause.
   // The sign-in message is already written for the person's role, so when the
   // status can't be read it is the best thing to show.
   const body =
-    isSuperAdmin || (statusQuery.isError && !status)
-      ? formatLockedMessage(message)
-      : "This organization isn't available right now. Contact your admin.";
+    isSuperAdmin || (statusQuery.isError && !status) ? formatLockedMessage(message) : NEUTRAL_BODY;
   const detailLine = isSuperAdmin ? getDetailLine(status) : null;
   const graceDate =
     isSuperAdmin && status?.state === "trial_grace"
@@ -111,10 +114,10 @@ export function OrganizationLockedScreen({
       >
         <ContentUnavailable
           body={body}
-          iconName="business-outline"
+          iconName={isSuperAdmin ? "business-outline" : "lock-closed-outline"}
           primaryAction={{ label: "Try again", loading: isRetrying, onPress: onRetry }}
           secondaryAction={{ label: "Sign out", onPress: onSignOut }}
-          title="Organization unavailable"
+          title={isSuperAdmin ? "Organization unavailable" : NEUTRAL_TITLE}
         >
           {detailLine ? <Text style={styles.detail}>{detailLine}</Text> : null}
           {graceDate ? <Text style={styles.detail}>Grace period ends {graceDate}.</Text> : null}
