@@ -5782,6 +5782,41 @@ describe("ScheduleGrid", () => {
     expect(screen.queryByRole("button", { name: /^Add open shift/ })).toBeNull();
   });
 
+  it("labels the add button on an empty day and narrows it beside an open shift", () => {
+    observedWidth = 1600;
+
+    renderGrid({
+      todayKey: "2024-01-09",
+      onAddOpenShift: vi.fn(),
+      openShifts: [
+        {
+          id: "open-1",
+          source: "coverage_gap",
+          focusAreaId: 1,
+          date: "2024-01-10",
+          assignmentIds: [1],
+          assignmentLabel: "D",
+          customStartTime: null,
+          customEndTime: null,
+          needed: 1,
+          viewerAction: "assign",
+        },
+      ],
+    });
+
+    const north = screen.getByLabelText("North schedule grid");
+    const empty = within(north).getByRole("button", {
+      name: "Add open shift, North, Thursday, January 11",
+    });
+    expect(empty).not.toHaveClass("dg-open-shift-add--beside");
+    expect(empty.textContent).toMatch(/^Add( open shift)?$/);
+    const beside = within(north).getByRole("button", {
+      name: "Add open shift, North, Wednesday, January 10",
+    });
+    expect(beside).toHaveClass("dg-open-shift-add--beside");
+    expect(beside.textContent).toBe("");
+  });
+
   it("colors covered category totals green and short staffing red", () => {
     observedWidth = 1600;
 
