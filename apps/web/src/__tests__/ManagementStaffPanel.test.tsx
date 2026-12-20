@@ -122,9 +122,9 @@ describe("ManagementStaffPanel", () => {
     const firstNameInput = screen.getByDisplayValue("Jordan");
     await user.clear(firstNameInput);
     await user.type(firstNameInput, "Jordyn");
-    expect(saveButton).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeEnabled();
 
-    await user.click(saveButton);
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith({
@@ -159,28 +159,34 @@ describe("ManagementStaffPanel", () => {
     const user = userEvent.setup();
     renderPanel();
 
-    const saveButton = await screen.findByRole("button", { name: /^save$/i });
+    await screen.findByRole("button", { name: /^save$/i });
     const firstNameInput = screen.getByDisplayValue("Jordan");
 
     await user.clear(firstNameInput);
     await user.tab();
 
     expect(screen.getByText("First name is required")).toBeInTheDocument();
-    expect(saveButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("requires a last name before enabling save", async () => {
     const user = userEvent.setup();
     renderPanel();
 
-    const saveButton = await screen.findByRole("button", { name: /^save$/i });
+    await screen.findByRole("button", { name: /^save$/i });
     const lastNameInput = screen.getByDisplayValue("Lee");
 
     await user.clear(lastNameInput);
     await user.tab();
 
     expect(screen.getByText("Last name is required")).toBeInTheDocument();
-    expect(saveButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("trims first and last names before saving", async () => {
@@ -189,13 +195,13 @@ describe("ManagementStaffPanel", () => {
 
     const firstNameInput = screen.getByDisplayValue("Jordan");
     const lastNameInput = screen.getByDisplayValue("Lee");
-    const saveButton = await screen.findByRole("button", { name: /^save$/i });
+    await screen.findByRole("button", { name: /^save$/i });
 
     await user.clear(firstNameInput);
     await user.type(firstNameInput, "  Jordyn  ");
     await user.clear(lastNameInput);
     await user.type(lastNameInput, "  Lane  ");
-    await user.click(saveButton);
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith({
@@ -229,7 +235,10 @@ describe("ManagementStaffPanel", () => {
     await user.click(screen.getByRole("button", { name: "Leadership" }));
 
     expect(screen.getByText(/must stay on at least one administrative team/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("prompts before closing the panel with unsaved changes", async () => {

@@ -1123,9 +1123,7 @@ export function ManagementStaffPanel({
                           ? "Enter a first and last name"
                           : currentDraft.managementDepartmentIds.length === 0
                             ? `Pick a ${singularLabelNoun(departmentLabel)}`
-                            : !hasChanges
-                              ? "No changes to save"
-                              : null
+                            : null
                     }
                   >
                     <Button

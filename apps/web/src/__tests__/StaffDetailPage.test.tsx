@@ -400,7 +400,10 @@ describe("StaffDetailPage", () => {
 
       const pager = within(await screen.findByRole("group", { name: "Move between people" }));
       expect(pager.getByText("1 of 2")).toBeInTheDocument();
-      expect(pager.getByRole("button", { name: "Previous person" })).toBeDisabled();
+      expect(pager.getByRole("button", { name: "Previous person" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
       fireEvent.click(pager.getByRole("button", { name: "Next person" }));
       expect(mockRouter.push).toHaveBeenCalledWith("/people/emp-2");
     });
