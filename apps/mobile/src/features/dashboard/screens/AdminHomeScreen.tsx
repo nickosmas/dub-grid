@@ -413,6 +413,7 @@ export function AdminHomeScreen() {
       {...weekFigure}
       firstName={firstName}
       greeting={homeGreeting.greeting}
+      holiday={{ art: homeGreeting.art, night: homeGreeting.night, pick: homeGreeting.drawing }}
       sideColumn={sideColumn}
       unreadCount={bootstrapQuery.data?.unreadNotificationCount ?? 0}
       viewSwitch={
@@ -464,15 +465,7 @@ export function AdminHomeScreen() {
   );
   const duoFigure = <HomeGlassWeek {...weekFigure} />;
 
-  const glassWash = (
-    <HomeGlassWash
-      height={windowHeight}
-      art={homeGreeting.art}
-      look={homeGreeting.look}
-      night={homeGreeting.night}
-      pick={homeGreeting.drawing}
-    />
-  );
+  const glassWash = <HomeGlassWash height={windowHeight} look={homeGreeting.look} />;
 
   if (contentState.kind === "loading") {
     return (

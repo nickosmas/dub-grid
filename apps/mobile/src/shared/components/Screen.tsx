@@ -1,5 +1,5 @@
 import { useTransparentPane } from "../layout/TransparentPaneContext";
-import { useWashInkTick } from "../layout/WashInk";
+import { useWashInkTick, useWashScroll } from "../layout/WashInk";
 import {
   useDetailBarClearance,
   useInDetailPane,
@@ -232,12 +232,15 @@ export function Screen<T = never>({
   // On Home's blue wash each scroll moves text across it, so text that
   // follows the wash measures itself again.
   const washTick = useWashInkTick();
-  const handleScroll: ScreenScrollViewProps["onScroll"] = washTick
-    ? (event) => {
-        washTick.value += 1;
-        onScroll?.(event);
-      }
-    : onScroll;
+  const washScroll = useWashScroll();
+  const handleScroll: ScreenScrollViewProps["onScroll"] =
+    washTick || washScroll
+      ? (event) => {
+          if (washTick) washTick.value += 1;
+          if (washScroll) washScroll.value = event.nativeEvent.contentOffset.y;
+          onScroll?.(event);
+        }
+      : onScroll;
   // Content that grows or shrinks (a week loading in) moves what sits below it
   // without a scroll, and without that text laying itself out again.
   const handleContentSizeChange = washTick
@@ -469,7 +472,7 @@ export function Screen<T = never>({
       onContentSizeChange={handleContentSizeChange}
       onScrollBeginDrag={onScrollBeginDrag}
       refreshControl={refreshControl}
-      scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
+      scrollEventThrottle={washTick || washScroll ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
       style={styles.scrollView}
@@ -515,7 +518,7 @@ export function Screen<T = never>({
       // stops the pull on iOS; Android's swipe layout owns the gesture and
       // needs `enabled` to stand down.
       refreshControl={refreshControl}
-      scrollEventThrottle={washTick ? 16 : scrollEventThrottle}
+      scrollEventThrottle={washTick || washScroll ? 16 : scrollEventThrottle}
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
       style={styles.scrollView}
