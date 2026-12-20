@@ -481,3 +481,12 @@ export function timeRangesFromPublishState(
     count,
   );
 }
+
+/** The Open Shifts row's count badge, worded: how many staff the period still needs. */
+export function openShiftsCountHint(openShifts: readonly { needed?: number | null }[]): string {
+  const staff = openShifts.reduce((sum, os) => sum + (os.needed ?? 1), 0);
+  const staffNeeded = `${staff} staff needed this period`;
+  return staff === openShifts.length
+    ? staffNeeded
+    : `${openShifts.length} open ${openShifts.length === 1 ? "shift" : "shifts"}, ${staffNeeded}`;
+}
