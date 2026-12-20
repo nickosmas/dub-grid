@@ -36,7 +36,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { useRememberedFold } from "@/hooks/useRememberedFold";
 import { DAY_LABELS, BOX_SHADOW_CARD } from "@/lib/constants";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NumericBadge } from "@/components/ui/numeric-badge";
 import { Popover, PopoverContent } from "@/components/ui/popover";
@@ -200,6 +201,7 @@ import {
   getFocusAreaInitials,
   getCrossFocusBadgePalette,
   isOvernightTimes,
+  openShiftsCountHint,
   getDraftBorder,
   getPublishDiffRing,
   joinBoxShadows,
@@ -2152,25 +2154,27 @@ const SectionBlock = memo(function SectionBlock({
                     <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
                   </svg>
                   Open Shifts
-                  {hasOpenShifts ? (
-                    <span
-                      style={{
-                        minWidth: 18,
-                        height: 18,
-                        borderRadius: 9,
-                        background: "var(--dg-color-warning)",
-                        color: "var(--dg-color-text-inverse)",
-                        fontSize: "var(--dg-fs-badge)",
-                        fontWeight: 700,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: "0 5px",
-                        lineHeight: 1,
-                      }}
-                    >
-                      {openShifts?.length}
-                    </span>
+                  {hasOpenShifts && openShifts ? (
+                    <Hint content={hint(openShiftsCountHint(openShifts))} side="top">
+                      <span
+                        style={{
+                          minWidth: 18,
+                          height: 18,
+                          borderRadius: 9,
+                          background: "var(--dg-color-warning)",
+                          color: "var(--dg-color-text-inverse)",
+                          fontSize: "var(--dg-fs-badge)",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "0 5px",
+                          lineHeight: 1,
+                        }}
+                      >
+                        {openShifts.length}
+                      </span>
+                    </Hint>
                   ) : null}
                 </div>
                 {/* Date cells */}
@@ -2943,6 +2947,13 @@ const SectionBlock = memo(function SectionBlock({
                                         .filter(Boolean)
                                         .join(" · ")
                                     : null,
+                                crossFocusAreaName:
+                                  assignment?.focusAreaId != null &&
+                                  sectionFocusArea != null &&
+                                  assignment.focusAreaId !== sectionFocusArea.id
+                                    ? focusArea
+                                    : null,
+                                endsNextDay: isOvernightTimes(start, end),
                                 // An absence beside the shift is why its times differ.
                                 isCustomTime: !!customTime && !restOfDayAbsenceName,
                                 isMentored: cellSegments[entryIndex]?.isMentored ?? false,
@@ -5347,8 +5358,10 @@ const SectionBlock = memo(function SectionBlock({
                                       display: "flex",
                                       alignItems: "center",
                                       justifyContent: "center",
+                                      // Takes the pointer so its hint opens; it sits in the
+                                      // corner strip the pills leave clear, and a click
+                                      // still reaches the cell it belongs to.
                                       zIndex: 2,
-                                      pointerEvents: "none",
                                     }}
                                   >
                                     {getAvatarInitials(cellEditor.userName)}
@@ -5423,7 +5436,7 @@ const SectionBlock = memo(function SectionBlock({
                         ),
                       }}
                     >
-                      <MaybeHint content={isNameMode ? row.label : undefined} side="top">
+                      <MaybeHint content={row.label} side="top">
                         <span
                           style={{
                             whiteSpace: "nowrap",

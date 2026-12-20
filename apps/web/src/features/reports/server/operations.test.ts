@@ -7,6 +7,8 @@ import {
   buildOperationsReportPayload,
   buildOperationsReportTable,
   coverageCellsFromSnapshots,
+  reportNeedsCoverage,
+  scopeReportPayload,
   getDatesInReportRange,
   getReportWeeksWindow,
   overtimeHoursOnDates,
@@ -2300,5 +2302,59 @@ describe("report follow-ups", () => {
       label: "Active staff",
       value: "1",
     });
+  });
+});
+
+describe("a report request carries one report", () => {
+  const range = { startDate: "2026-05-03", endDate: "2026-05-04" };
+  const full = buildOperationsReportPayload(buildSource(), range);
+
+  it("keeps only the asked report's rows, and the period summary its figures read", () => {
+    const scoped = scopeReportPayload(full, "staff-hours");
+    expect(scoped.reports.staffHours).toEqual(full.reports.staffHours);
+    expect(scoped.reports.shiftPeriodSummary).toEqual(full.reports.shiftPeriodSummary);
+    expect(scoped.reports.employeeDirectory).toEqual([]);
+    expect(scoped.reports.accountAccess).toEqual([]);
+    expect(scoped.reports.scheduleMatrix.rows).toEqual([]);
+    expect(scoped.filterOptions).toEqual(full.filterOptions);
+  });
+
+  it("sends no one's email or phone with a report that doesn't show them", () => {
+    const body = JSON.stringify(scopeReportPayload(full, "coverage").reports);
+    expect(body).not.toContain("avery@example.com");
+    expect(body).not.toContain("555-0101");
+  });
+
+  it("builds each report's table and totals from its own scoped payload", () => {
+    for (const report of [
+      "employee-directory",
+      "staff-hours",
+      "staff-activity",
+      "mentoring-hours",
+      "mentoring-detail",
+      "coverage",
+      "shift-period-summary",
+      "shift-requests",
+      "absences-calloffs",
+      "roster-status",
+      "certification-role-matrix",
+      "account-access",
+      "schedule-matrix",
+      "shift-notes",
+    ] as const) {
+      const scoped = scopeReportPayload(full, report);
+      expect(buildOperationsReportTable(scoped, report)).toEqual(
+        buildOperationsReportTable(full, report),
+      );
+      expect(buildOperationsReportMetrics(scoped, report)).toEqual(
+        buildOperationsReportMetrics(full, report),
+      );
+    }
+  });
+
+  it("loads coverage only for the reports that show it", () => {
+    expect(reportNeedsCoverage("coverage")).toBe(true);
+    expect(reportNeedsCoverage("shift-period-summary")).toBe(true);
+    expect(reportNeedsCoverage("staff-hours")).toBe(false);
   });
 });

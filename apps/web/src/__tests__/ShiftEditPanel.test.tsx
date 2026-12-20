@@ -1457,6 +1457,24 @@ describe("ShiftEditPanel", () => {
   });
 
   describe("Diff badges", () => {
+    it("says on hover that a draft chip isn't published yet", async () => {
+      const user = userEvent.setup();
+      renderPanel({
+        currentShift: "D/E",
+        currentAssignmentIds: [1, 2],
+        draftKind: "modified",
+        publishedAssignmentIds: [1],
+      });
+      const chip = document.body.querySelector<HTMLElement>('[data-shift-diff-index="1"]')!;
+      expect(chip.style.pointerEvents).toBe("auto");
+      await user.hover(chip);
+      expect(
+        await screen.findByText("New, not published yet", {
+          selector: '[data-slot="tooltip-content"]',
+        }),
+      ).toBeVisible();
+    });
+
     it("keeps an added second shift marked as new without flagging the published shift", () => {
       renderPanel({
         currentShift: "D/E",
@@ -2372,6 +2390,25 @@ describe("ShiftEditPanel", () => {
         "data-shift-edit-card-header",
         "1",
       );
+    });
+
+    it("explains a request chip on hover, though the corner lets clicks through", async () => {
+      const user = userEvent.setup();
+      renderDay({
+        currentShift: "D/E",
+        currentAssignmentIds: [1, 2],
+        currentSegments: [daySegment, eveningSegment],
+        requestCards: [{ ...swapCard, kind: "Call-off", affectedSegmentIndexes: [1] }],
+      });
+      const chip = document.querySelector<HTMLElement>("[data-shift-request-chip]")!;
+      expect(chip.style.pointerEvents).toBe("auto");
+      expect(chip.parentElement?.style.pointerEvents).toBe("none");
+      await user.hover(chip);
+      expect(
+        await screen.findByText("Call-off: Swap with Carol Henderson · awaiting approval", {
+          selector: '[data-slot="tooltip-content"]',
+        }),
+      ).toBeVisible();
     });
 
     it("shows each waiting request on the day, read-only for someone who can't approve", () => {

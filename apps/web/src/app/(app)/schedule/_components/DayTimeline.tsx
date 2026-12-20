@@ -381,6 +381,7 @@ function rowGrid(height: number, last = false): CSSProperties {
 function GroupHeader({
   name,
   headcount,
+  headcountHint,
   detail,
   open,
   last,
@@ -388,6 +389,8 @@ function GroupHeader({
 }: {
   name: string;
   headcount: number;
+  /** What the bare count is, for its hint: "3 working". */
+  headcountHint: string;
   detail: string | null;
   open: boolean;
   last: boolean;
@@ -433,19 +436,21 @@ function GroupHeader({
           }}
         />
         <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{name}</span>
-        <span
-          className="dg-tabular-nums"
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: "var(--dg-color-text-muted)",
-            background: "var(--dg-color-bg-secondary)",
-            borderRadius: 999,
-            padding: "1px 8px",
-          }}
-        >
-          {headcount}
-        </span>
+        <MaybeHint content={headcountHint} side="top">
+          <span
+            className="dg-tabular-nums"
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--dg-color-text-muted)",
+              background: "var(--dg-color-bg-secondary)",
+              borderRadius: 999,
+              padding: "1px 8px",
+            }}
+          >
+            {headcount}
+          </span>
+        </MaybeHint>
         {detail ? (
           <span style={{ fontSize: 12, fontWeight: 500, color: "var(--dg-color-success-text)" }}>
             {detail}
@@ -707,6 +712,7 @@ function DayTimelineChart({
                     <GroupHeader
                       name={area.name}
                       headcount={area.headcount}
+                      headcountHint={`${area.headcount} working`}
                       detail={area.onDutyCount > 0 ? `${area.onDutyCount} on duty` : null}
                       open={open}
                       last={lastKey === area.key}
@@ -797,6 +803,7 @@ function DayTimelineChart({
                   <GroupHeader
                     name="No set hours"
                     headcount={model.noSetHours.length}
+                    headcountHint={`${model.noSetHours.length} working`}
                     detail={null}
                     open={!folded.has("no-set-hours")}
                     last={lastKey === "no-set-hours"}
@@ -840,6 +847,7 @@ function DayTimelineChart({
                   <GroupHeader
                     name="Absent"
                     headcount={model.absent.length}
+                    headcountHint={`${model.absent.length} absent`}
                     detail={null}
                     open={!folded.has("absent")}
                     last={lastKey === "absent"}

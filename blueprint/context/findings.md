@@ -1511,11 +1511,3 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Suggested fix:** Reproduce with the steps above, then have undo carry the version the paste's save returned (or wait for that save before undoing), and add a test that undoing your own just-saved edit raises no conflict.
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
-
-### F-286 [P2] open - Every report request computes all 14 reports, slowly, and ships them all
-
-**File:** `apps/web/src/features/reports/server/operations.ts:1648`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** `buildOperationsReportPayload` always builds every report. The schedule matrix filters all entries for every person and day (O(people x days x entries)), coverage scans all entries for every requirement and day, and staff hours rescans per person. Measured at 200 staff x 90 days (12,857 shifts, 30 requirements): 3.8 s of CPU and a 1 MB JSON payload per Generate and per export, growing faster than linearly. The response also carries every person's email and phone when the viewer asked for Coverage.
-**Suggested fix:** Index entries by person and by date once; build only the requested report (pass `report` to the route, keep the options call separate); return only that report's rows.
-**Resolution:**

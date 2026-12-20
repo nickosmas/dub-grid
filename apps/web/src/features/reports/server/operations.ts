@@ -805,6 +805,18 @@ function getReportEntryDurationHours(
     );
 }
 
+/** Items grouped by a key once, so a per-person loop never rescans every item. */
+function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
+
 function hasAnyNumber(values: number[] | null | undefined, selected: Set<number>): boolean {
   if (selected.size === 0) return true;
   return (values ?? []).some((value) => selected.has(value));
@@ -1028,10 +1040,13 @@ export function buildOperationsReportPayload(
   const currentEmployeeIdSet = new Set(source.employees.map((employee) => employee.id));
   // A removed employee appears only beside records in the requested historical
   // range. They remain excluded from current-roster lists and filter options.
+  const employeeIdsWithEntries = new Set(
+    historicalPublishedEntries.map((item) => item.entry.empId),
+  );
   const removedEmployeesWithHistoricalEntries = source.historicalEmployees.filter((employee) => {
     if (currentEmployeeIdSet.has(employee.id) || employeeIdSet.size > 0) return false;
     if (!isInFilteredAreas(employee)) return false;
-    return historicalPublishedEntries.some((item) => item.entry.empId === employee.id);
+    return employeeIdsWithEntries.has(employee.id);
   });
   const reportEmployees = [...currentReportEmployees, ...removedEmployeesWithHistoricalEntries];
   const reportEmployeeIdSet = new Set(reportEmployees.map((employee) => employee.id));
@@ -1061,6 +1076,12 @@ export function buildOperationsReportPayload(
     );
   });
   const shiftEntries = entries.filter((item) => item.entry.kind === "shift");
+  const entriesByEmployee = groupBy(entries, (item) => item.entry.empId);
+  const entriesByEmployeeDate = groupBy(
+    entries,
+    (item) => `${item.entry.empId}_${item.entry.date}`,
+  );
+  const allEntriesByEmployee = groupBy(allReportEntries, (item) => item.entry.empId);
   // A worked cell's absence for the rest of the day (item 45) counts as an
   // absence at no hours. Like a whole-day absence it ignores the shift
   // filters, so it is read from every report entry, not the filtered ones.
@@ -1128,6 +1149,7 @@ export function buildOperationsReportPayload(
       (homeAreaEmployeeIdSet.has(item.entry.empId) ||
         getEntryFocusAreaIds(item, shiftById).some((id) => focusAreaIdSet.has(id))),
   );
+  const absenceEntriesByEmployee = groupBy(absenceEntries, (item) => item.entry.empId);
   const activeEmployees = reportEmployees.filter((employee) => employee.status === "active");
   const weekHoursByEmployee = new Map<string, Map<string, number>>();
   for (const item of weekPublishedEntries) {
@@ -1217,9 +1239,9 @@ export function buildOperationsReportPayload(
   }));
 
   const staffHours = reportEmployees.map((employee) => {
-    const employeeEntries = entries.filter((item) => item.entry.empId === employee.id);
+    const employeeEntries = entriesByEmployee.get(employee.id) ?? [];
     const workedEntries = employeeEntries.filter((item) => item.entry.kind === "shift");
-    const absenceCount = absenceEntries.filter((item) => item.entry.empId === employee.id).length;
+    const absenceCount = absenceEntriesByEmployee.get(employee.id)?.length ?? 0;
     const scheduledHours = roundHours(
       workedEntries.reduce(
         (sum, item) =>
@@ -1560,10 +1582,12 @@ export function buildOperationsReportPayload(
     },
   );
 
+  const staffHoursById = new Map(staffHours.map((row) => [row.employeeId, row]));
+  const eventsByEmployee = groupBy(staffActivityEvents, (event) => event.employeeId);
   const staffActivitySummaries: StaffActivitySummaryReportRow[] = reportEmployees.map(
     (employee) => {
-      const staffHoursRow = staffHours.find((row) => row.employeeId === employee.id)!;
-      const employeeAbsences = absenceEntries.filter((item) => item.entry.empId === employee.id);
+      const staffHoursRow = staffHoursById.get(employee.id)!;
+      const employeeAbsences = absenceEntriesByEmployee.get(employee.id) ?? [];
       const absenceBreakdownValues = new Map<string, { count: number }>();
       for (const item of employeeAbsences) {
         const label = item.entry.label || "Unlabeled absence";
@@ -1572,13 +1596,9 @@ export function buildOperationsReportPayload(
         absenceBreakdownValues.set(label, current);
       }
       const occupiedDates = new Set(
-        allReportEntries
-          .filter((item) => item.entry.empId === employee.id)
-          .map((item) => item.entry.date),
+        (allEntriesByEmployee.get(employee.id) ?? []).map((item) => item.entry.date),
       );
-      const employeeEvents = staffActivityEvents.filter(
-        (event) => event.employeeId === employee.id,
-      );
+      const employeeEvents = eventsByEmployee.get(employee.id) ?? [];
       const requestBreakdownValues = new Map<string, { count: number }>();
       for (const event of employeeEvents) {
         const label = `${event.participation === "initiated" ? "Sent" : "Received"} ${formatShiftRequestTypeLabel(event.requestType).toLowerCase()} (${formatShiftRequestStatusLabel(event.status).toLowerCase()})`;
@@ -1754,9 +1774,9 @@ export function buildOperationsReportPayload(
     rows: reportEmployees.map((employee) => {
       const cells: Record<string, string> = {};
       for (const date of reportDates) {
-        const shiftLabels = entries
-          .filter((item) => item.entry.empId === employee.id && item.entry.date === date)
-          .map((item) => matrixShiftLabel(item, employee.focus_area_ids ?? []));
+        const shiftLabels = (entriesByEmployeeDate.get(`${employee.id}_${date}`) ?? []).map(
+          (item) => matrixShiftLabel(item, employee.focus_area_ids ?? []),
+        );
         const absence = absenceMatrixText.get(`${employee.id}_${date}`);
         const labels = absence
           ? absence.first
@@ -2515,6 +2535,62 @@ export function buildOperationsReportPdf(
  * `area:job:shift` (or `area:category` for an older requirement), where job 0
  * and shift `null` mean any.
  */
+type OperationsReports = OperationsReportPayload["reports"];
+
+/** The payload rows each report reads; the two mentoring reports total each other's. */
+const REPORT_ROWS_KEYS: Record<OperationsReportType, readonly (keyof OperationsReports)[]> = {
+  "employee-directory": ["employeeDirectory"],
+  "staff-hours": ["staffHours"],
+  "staff-activity": ["staffActivity"],
+  "mentoring-hours": ["mentoringHours", "mentoringDetail"],
+  "mentoring-detail": ["mentoringHours", "mentoringDetail"],
+  coverage: ["coverage"],
+  "shift-period-summary": ["shiftPeriodSummary"],
+  "shift-requests": ["shiftRequests"],
+  "absences-calloffs": ["absencesCalloffs"],
+  "roster-status": ["rosterStatus"],
+  "certification-role-matrix": ["certificationRoleMatrix"],
+  "account-access": ["accountAccess"],
+  "schedule-matrix": ["scheduleMatrix"],
+  "shift-notes": ["shiftNotes"],
+};
+
+/** Reports whose numbers include staffing coverage, the costliest part to load. */
+export function reportNeedsCoverage(report: OperationsReportType): boolean {
+  return report === "coverage" || report === "shift-period-summary";
+}
+
+/**
+ * The payload with only one report's rows, plus the period summary every
+ * report's figures read. The page shows one report at a time, so nothing
+ * else (everyone's contact details included) needs to leave the server.
+ */
+export function scopeReportPayload(
+  payload: OperationsReportPayload,
+  report: OperationsReportType,
+): OperationsReportPayload {
+  const empty: OperationsReports = {
+    employeeDirectory: [],
+    staffHours: [],
+    staffActivity: { summaries: [], events: [] },
+    mentoringHours: [],
+    mentoringDetail: [],
+    coverage: [],
+    shiftPeriodSummary: payload.reports.shiftPeriodSummary,
+    shiftRequests: [],
+    absencesCalloffs: [],
+    rosterStatus: [],
+    certificationRoleMatrix: [],
+    accountAccess: [],
+    scheduleMatrix: { dates: payload.reports.scheduleMatrix.dates, rows: [] },
+    shiftNotes: [],
+  };
+  const kept = Object.fromEntries(
+    REPORT_ROWS_KEYS[report].map((key) => [key, payload.reports[key]]),
+  ) as Partial<OperationsReports>;
+  return { ...payload, reports: { ...empty, ...kept } };
+}
+
 export function coverageCellsFromSnapshots(
   snapshots: ReadonlyArray<CoverageCategorySnapshot>,
   jobNameById: ReadonlyMap<number, string>,
@@ -2686,6 +2762,8 @@ export async function loadOperationsReport(
     filters?: OperationsReportFilters;
     /** People the viewer must not be shown (internal accounts). */
     hiddenUserIds: readonly string[];
+    /** The one report asked for; its rows alone come back. */
+    report: OperationsReportType;
   },
 ): Promise<OperationsReportPayload> {
   const now = new Date().toISOString();
@@ -2760,12 +2838,14 @@ export async function loadOperationsReport(
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    fetchPublishedCoverageSnapshots(serviceClient, {
-      orgId: input.orgId,
-      startDate: input.range.startDate,
-      endDate: input.range.endDate,
-      hiddenUserIds: input.hiddenUserIds,
-    }),
+    reportNeedsCoverage(input.report)
+      ? fetchPublishedCoverageSnapshots(serviceClient, {
+          orgId: input.orgId,
+          startDate: input.range.startDate,
+          endDate: input.range.endDate,
+          hiddenUserIds: input.hiddenUserIds,
+        })
+      : Promise.resolve([]),
     optionSource.shiftCategories,
     optionSource.jobs,
     fetchTableRows<ShiftRequestRow>((from, to) =>
@@ -2820,7 +2900,7 @@ export async function loadOperationsReport(
     throw new Error("Organization not found");
   }
 
-  return buildOperationsReportPayload(
+  const payload = buildOperationsReportPayload(
     {
       org,
       employees,
@@ -2842,4 +2922,5 @@ export async function loadOperationsReport(
     input.range,
     input.filters,
   );
+  return scopeReportPayload(payload, input.report);
 }
