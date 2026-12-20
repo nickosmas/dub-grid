@@ -334,6 +334,9 @@ describe("ReportsPageContent", () => {
   });
 
   it("keeps preview gated behind Generate report", async () => {
+    // A fixed midweek clock, so the expected labels and the page agree at a week boundary.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-06T18:00:00.000Z"));
     renderReports();
     const currentWeekOptionLabel = getCurrentWeekOptionLabel();
     const payPeriodOptionLabel = getCurrentPayPeriodOptionLabel("2026-04-19");

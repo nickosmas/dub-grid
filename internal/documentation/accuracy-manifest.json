@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:148ae7814ede18c4b1f50487c540cb03d3de7ebde9a6c54b6d16f2060c9e7a60"
+      "evidenceFingerprint": "sha256:f38d1e69b8bfc1e9195db724ca40fed1477c0a480519f15cb2b3f9eab079cea9"
     },
     {
       "id": "alerts",
@@ -1446,7 +1446,10 @@
             "an area filter includes anyone who worked in the area, counting only that work",
             "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies",
             "status shows Suspended, and Away with its return date",
-            "archived areas, shifts, absences and schedule notes keep their names in past ranges",
+            "archived areas, shifts, absences and schedule notes keep their names and hours in past ranges",
+            "a shift's own start and end count everywhere; a day with two shifts counts two shifts",
+            "an approved call-off is listed once, as the call-off",
+            "email and phone show only to people who can see staff contact details",
             "request times read in the organization's time zone",
             "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text",
             "a column heading sorts the report, again reverses it, a third time restores the report's order; exports follow it"
@@ -1460,11 +1463,17 @@
             "packages/authz/src/index.ts",
             "packages/authz/src/permission-sets.ts",
             "apps/web/src/lib/permission-labels.ts",
-            "apps/web/src/app/api/reports/operations/export/route.ts"
+            "apps/web/src/app/api/reports/operations/export/route.ts",
+            "apps/web/src/lib/published-shifts.ts",
+            "apps/web/src/app/api/reports/operations/route.ts",
+            "apps/web/src/app/api/shared/permissions.ts"
           ],
           "testFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.test.tsx",
             "apps/web/src/features/reports/server/operations.test.ts",
+            "apps/web/src/__tests__/published-shifts.test.ts",
+            "apps/web/src/__tests__/archived-job-history.test.ts",
+            "apps/web/src/app/api/reports/operations/route.test.ts",
             "apps/web/src/features/reports/shared/table.test.ts"
           ],
           "runtimeScenarios": [
@@ -1475,7 +1484,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:4a15be53c9be94f598824c203dc363d008a11f22205d792513eb9aef72feddf6"
+      "evidenceFingerprint": "sha256:9a1251886d6b4fe328a028f113635dc5065a551bb6dd102832a21c080274a5f7"
     },
     {
       "id": "profile",

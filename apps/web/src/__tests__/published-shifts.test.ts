@@ -71,6 +71,42 @@ describe("published shift helpers", () => {
     });
   });
 
+  it("gives each segment the cell's own custom times and their hours", () => {
+    const segment = (shiftId: number, startTime: string, endTime: string) => ({
+      shiftId,
+      jobId: 5,
+      label: shiftId === 1 ? "Day" : "Evening",
+      startTime,
+      endTime,
+      durationHours: 8,
+      breakMinutes: 0,
+    });
+    const entry = resolvePublishedScheduleEntry(
+      {
+        emp_id: "emp-1",
+        date: "2026-04-13",
+        resolvedAssignmentIds: [],
+        resolvedSegments: [segment(1, "07:00", "15:00"), segment(2, "15:00", "23:00")],
+        published_absence_type_id: null,
+        published_custom_start_time: "07:00|",
+        published_custom_end_time: "11:00|",
+      },
+      new Map(),
+    );
+
+    expect(entry?.durationHours).toBe(12);
+    expect(
+      entry?.segments?.map(({ startTime, endTime, durationHours }) => ({
+        startTime,
+        endTime,
+        durationHours,
+      })),
+    ).toEqual([
+      { startTime: "07:00", endTime: "11:00", durationHours: 4 },
+      { startTime: "15:00", endTime: "23:00", durationHours: 8 },
+    ]);
+  });
+
   it("keeps a worked cell's rest-of-day absence without adding hours or turning the cell into an absence", () => {
     const entry = resolvePublishedScheduleEntry(
       {
