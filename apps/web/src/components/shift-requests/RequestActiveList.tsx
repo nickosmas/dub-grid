@@ -3,6 +3,8 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import type { ShiftRequest } from "@/types";
 
 export interface ActiveRequestGroup {
@@ -24,6 +26,8 @@ export interface ActiveRequestRow {
   summary: string;
   waiting: string | null;
   timeLeft: string | null;
+  /** The expiry in full: "Expires Dec 20, 3:40 PM". */
+  timeLeftHint?: string | null;
 }
 
 interface RequestActiveListProps {
@@ -259,48 +263,52 @@ export function RequestActiveList({
                         }}
                       >
                         {row.timeLeft ? (
-                          <span
-                            className="dg-tabular-nums"
-                            style={{
-                              fontSize: "var(--dg-fs-footnote)",
-                              color: "var(--dg-color-text-muted)",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {row.timeLeft}
-                          </span>
+                          <MaybeHint content={row.timeLeftHint}>
+                            <span
+                              className="dg-tabular-nums"
+                              style={{
+                                fontSize: "var(--dg-fs-footnote)",
+                                color: "var(--dg-color-text-muted)",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {row.timeLeft}
+                            </span>
+                          </MaybeHint>
                         ) : null}
                         {actions}
                       </span>
                     )}
-                    <Button
-                      type="button"
-                      aria-label={isOpen ? "Hide details" : "Show details"}
-                      aria-expanded={isOpen}
-                      aria-controls={detailsId}
-                      onClick={() => onToggle(request.id)}
-                      style={{
-                        width: 28,
-                        height: 28,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: 0,
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <ChevronDown
-                        size={16}
-                        aria-hidden="true"
-                        color="var(--dg-color-text-muted)"
+                    <Hint content={hint(isOpen ? "Hide details" : "Show details")}>
+                      <Button
+                        type="button"
+                        aria-label={isOpen ? "Hide details" : "Show details"}
+                        aria-expanded={isOpen}
+                        aria-controls={detailsId}
+                        onClick={() => onToggle(request.id)}
                         style={{
-                          transition: "transform 150ms ease",
-                          transform: isOpen ? "rotate(180deg)" : "none",
+                          width: 28,
+                          height: 28,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: 0,
+                          border: "none",
+                          background: "transparent",
+                          cursor: "pointer",
                         }}
-                      />
-                    </Button>
+                      >
+                        <ChevronDown
+                          size={16}
+                          aria-hidden="true"
+                          color="var(--dg-color-text-muted)"
+                          style={{
+                            transition: "transform 150ms ease",
+                            transform: isOpen ? "rotate(180deg)" : "none",
+                          }}
+                        />
+                      </Button>
+                    </Hint>
                   </div>
                   {compact && actions ? (
                     <div
@@ -312,16 +320,18 @@ export function RequestActiveList({
                       }}
                     >
                       {row.timeLeft ? (
-                        <span
-                          className="dg-tabular-nums"
-                          style={{
-                            flex: 1,
-                            fontSize: "var(--dg-fs-footnote)",
-                            color: "var(--dg-color-text-muted)",
-                          }}
-                        >
-                          {row.timeLeft}
-                        </span>
+                        <MaybeHint content={row.timeLeftHint}>
+                          <span
+                            className="dg-tabular-nums"
+                            style={{
+                              flex: 1,
+                              fontSize: "var(--dg-fs-footnote)",
+                              color: "var(--dg-color-text-muted)",
+                            }}
+                          >
+                            {row.timeLeft}
+                          </span>
+                        </MaybeHint>
                       ) : null}
                       {actions}
                     </div>
