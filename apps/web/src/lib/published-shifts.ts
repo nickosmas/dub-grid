@@ -5,10 +5,9 @@ import {
   type ShiftDay,
 } from "@dubgrid/schedule-core";
 import { computeShiftDurationHours } from "@/lib/dashboard-stats";
-import { FOCUS_AREA_COLS, JOB_COLS, SHIFT_CATEGORY_COLS, fetchAllRows } from "@/lib/db/shared";
-import { rowToFocusArea, rowToJobDefinition, rowToShiftCategory } from "@/lib/db/mappers";
+import { JOB_COLS, SHIFT_CATEGORY_COLS, fetchAllRows } from "@/lib/db/shared";
+import { rowToJobDefinition, rowToShiftCategory } from "@/lib/db/mappers";
 import type {
-  DbFocusArea,
   DbJobDefinition,
   DbScheduleCell,
   DbScheduleCellSnapshot,
@@ -18,7 +17,7 @@ import { buildShiftJobPairKey } from "@/lib/shift-job-segments";
 import { buildShiftDisplayParts, formatAssignableShiftOptionLabel } from "@/lib/assignable-shifts";
 import { resolveJobTimesForShift } from "@/lib/job-placement";
 import { isRegularStaffSystemJob } from "@/lib/system-jobs";
-import type { AssignmentDefinition, FocusArea, JobDefinition, ShiftCategory } from "@/types";
+import type { AssignmentDefinition, JobDefinition, ShiftCategory } from "@/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const PUBLISHED_SHIFT_COLS = [
@@ -94,6 +93,8 @@ type PublishedScheduleLoaderArgs = {
   limit?: number;
   orderAscending?: boolean;
   extraSelects?: string[];
+  /** The organization's shifts and jobs, when the caller has already read them. */
+  segmentLookups?: PromiseLike<PublishedSegmentLookups>;
 };
 
 type PublishedScheduleRecord = PublishedShiftRow & Record<string, unknown>;
@@ -191,11 +192,15 @@ export function mapNormalizedScheduleCellToPublishedShiftRow(
   };
 }
 
-export function buildPublishedSegmentDetails(input: {
-  focusAreas: FocusArea[];
+/** The shifts and jobs a published segment names and times, archived ones included. */
+export interface PublishedSegmentLookups {
   shiftCategories: ShiftCategory[];
   jobs: JobDefinition[];
-}): Map<string, PublishedScheduleSegment> {
+}
+
+export function buildPublishedSegmentDetails(
+  input: PublishedSegmentLookups,
+): Map<string, PublishedScheduleSegment> {
   const detailsByPair = new Map<string, PublishedScheduleSegment>();
 
   const addDetails = (job: JobDefinition, shift: ShiftCategory | null) => {
@@ -245,25 +250,22 @@ export function buildPublishedSegmentDetails(input: {
   return detailsByPair;
 }
 
-async function fetchPublishedSegmentDetailsByOrg(
+async function fetchPublishedSegmentLookups(
   client: SupabaseClient,
   orgId: string,
-): Promise<Map<string, PublishedScheduleSegment>> {
-  const [focusAreaResult, shiftResult, jobResult] = await Promise.all([
-    orgDb(client, orgId).query("focus_areas", (rows) => rows.select(FOCUS_AREA_COLS)),
+): Promise<PublishedSegmentLookups> {
+  const [shiftResult, jobResult] = await Promise.all([
     orgDb(client, orgId).query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS)),
     orgDb(client, orgId).query("jobs", (rows) => rows.select(JOB_COLS)),
   ]);
 
-  if (focusAreaResult.error) throw focusAreaResult.error;
   if (shiftResult.error) throw shiftResult.error;
   if (jobResult.error) throw jobResult.error;
 
-  return buildPublishedSegmentDetails({
-    focusAreas: ((focusAreaResult.data ?? []) as DbFocusArea[]).map(rowToFocusArea),
+  return {
     shiftCategories: ((shiftResult.data ?? []) as DbShiftCategory[]).map(rowToShiftCategory),
     jobs: ((jobResult.data ?? []) as DbJobDefinition[]).map(rowToJobDefinition),
-  });
+  };
 }
 
 async function fetchNormalizedPublishedShiftRows(
@@ -305,6 +307,14 @@ async function fetchNormalizedPublishedShiftRows(
     }>;
   };
 
+  // Read beside the schedule rather than after it, or taken from a caller
+  // that already holds them. Every row is the one organization's.
+  const segmentDetails = Promise.resolve(
+    args.segmentLookups ?? fetchPublishedSegmentLookups(client, args.orgId),
+  ).then(buildPublishedSegmentDetails);
+  // Settled even if the schedule read throws first, so it never goes unhandled.
+  segmentDetails.catch(() => undefined);
+
   // PostgREST caps a response at `db.max_rows` for every role, the service
   // role included, so awaiting one request returned the first thousand cells
   // and nothing said so: the export, the report and the subscribed calendar
@@ -319,25 +329,10 @@ async function fetchNormalizedPublishedShiftRows(
       : await fetchAllRows<unknown>(buildPage);
 
   const rows = rawRows as unknown as NormalizedPublishedScheduleRow[];
-
-  const orgIds = Array.from(new Set(rows.map((row) => row.org_id).filter(Boolean)));
-
-  const segmentDetailsByOrg = new Map<string, Map<string, PublishedScheduleSegment>>();
-  if (orgIds.length > 0) {
-    await Promise.all(
-      orgIds.map(async (orgId) => {
-        segmentDetailsByOrg.set(orgId, await fetchPublishedSegmentDetailsByOrg(client, orgId));
-      }),
-    );
-  }
+  const detailsByPair = await segmentDetails;
 
   return rows
-    .map((row) =>
-      mapNormalizedScheduleCellToPublishedShiftRow(
-        row,
-        segmentDetailsByOrg.get(row.org_id) ?? new Map(),
-      ),
-    )
+    .map((row) => mapNormalizedScheduleCellToPublishedShiftRow(row, detailsByPair))
     .filter((row): row is PublishedScheduleRecord => row != null);
 }
 

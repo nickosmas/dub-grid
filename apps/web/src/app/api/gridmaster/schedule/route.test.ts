@@ -97,11 +97,15 @@ function makeQuery(data: unknown[]) {
     gte: vi.fn(() => query),
     lte: vi.fn(() => query),
     order: vi.fn(() => query),
+    // As PostgREST answers: windowed, and never more than max_rows (1,000).
+    range: vi.fn((from: number, to: number) =>
+      Promise.resolve({ data: data.slice(from, Math.min(to + 1, from + 1000)), error: null }),
+    ),
     single: vi.fn(() => Promise.resolve({ data: data[0] ?? null, error: null })),
     then: (
       resolve: (value: { data: unknown[]; error: null }) => unknown,
       reject: (reason?: unknown) => unknown,
-    ) => Promise.resolve({ data, error: null }).then(resolve, reject),
+    ) => Promise.resolve({ data: data.slice(0, 1000), error: null }).then(resolve, reject),
   };
   return query;
 }
@@ -182,6 +186,25 @@ describe("GET /api/gridmaster/schedule", () => {
       }
       throw new Error(`Unexpected table: ${table}`);
     });
+  });
+
+  it("returns every cell in the range, past the response cap", async () => {
+    const cells = Array.from({ length: 1200 }, (_, index) => ({
+      id: `cell-${index}`,
+      emp_id: EMP_ID,
+      date: "2026-05-04",
+      org_id: ORG_ID,
+      employees: { first_name: "Alex", last_name: "Stone" },
+      focus_areas: { name: "Emergency" },
+    }));
+    const defaultTables = serviceFrom.getMockImplementation();
+    serviceFrom.mockImplementation((table: string) =>
+      table === "schedule_cells" ? makeQuery(cells) : defaultTables?.(table),
+    );
+
+    const body = await (await GET(makeRequest())).json();
+
+    expect(body.shifts).toHaveLength(1200);
   });
 
   it("rejects non-gridmaster access", async () => {
