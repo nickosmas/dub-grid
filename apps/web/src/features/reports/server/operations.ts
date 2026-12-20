@@ -2537,22 +2537,22 @@ export function buildOperationsReportPdf(
  */
 type OperationsReports = OperationsReportPayload["reports"];
 
-/** Where each report's rows live in the payload. */
-const REPORT_ROWS_KEY: Record<OperationsReportType, keyof OperationsReports> = {
-  "employee-directory": "employeeDirectory",
-  "staff-hours": "staffHours",
-  "staff-activity": "staffActivity",
-  "mentoring-hours": "mentoringHours",
-  "mentoring-detail": "mentoringDetail",
-  coverage: "coverage",
-  "shift-period-summary": "shiftPeriodSummary",
-  "shift-requests": "shiftRequests",
-  "absences-calloffs": "absencesCalloffs",
-  "roster-status": "rosterStatus",
-  "certification-role-matrix": "certificationRoleMatrix",
-  "account-access": "accountAccess",
-  "schedule-matrix": "scheduleMatrix",
-  "shift-notes": "shiftNotes",
+/** The payload rows each report reads; the two mentoring reports total each other's. */
+const REPORT_ROWS_KEYS: Record<OperationsReportType, readonly (keyof OperationsReports)[]> = {
+  "employee-directory": ["employeeDirectory"],
+  "staff-hours": ["staffHours"],
+  "staff-activity": ["staffActivity"],
+  "mentoring-hours": ["mentoringHours", "mentoringDetail"],
+  "mentoring-detail": ["mentoringHours", "mentoringDetail"],
+  coverage: ["coverage"],
+  "shift-period-summary": ["shiftPeriodSummary"],
+  "shift-requests": ["shiftRequests"],
+  "absences-calloffs": ["absencesCalloffs"],
+  "roster-status": ["rosterStatus"],
+  "certification-role-matrix": ["certificationRoleMatrix"],
+  "account-access": ["accountAccess"],
+  "schedule-matrix": ["scheduleMatrix"],
+  "shift-notes": ["shiftNotes"],
 };
 
 /** Reports whose numbers include staffing coverage, the costliest part to load. */
@@ -2569,7 +2569,6 @@ export function scopeReportPayload(
   payload: OperationsReportPayload,
   report: OperationsReportType,
 ): OperationsReportPayload {
-  const kept = REPORT_ROWS_KEY[report];
   const empty: OperationsReports = {
     employeeDirectory: [],
     staffHours: [],
@@ -2586,7 +2585,10 @@ export function scopeReportPayload(
     scheduleMatrix: { dates: payload.reports.scheduleMatrix.dates, rows: [] },
     shiftNotes: [],
   };
-  return { ...payload, reports: { ...empty, [kept]: payload.reports[kept] } };
+  const kept = Object.fromEntries(
+    REPORT_ROWS_KEYS[report].map((key) => [key, payload.reports[key]]),
+  ) as Partial<OperationsReports>;
+  return { ...payload, reports: { ...empty, ...kept } };
 }
 
 export function coverageCellsFromSnapshots(

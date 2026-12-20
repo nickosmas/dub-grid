@@ -2325,7 +2325,7 @@ describe("a report request carries one report", () => {
     expect(body).not.toContain("555-0101");
   });
 
-  it("builds each report's preview from its own scoped payload", () => {
+  it("builds each report's table and totals from its own scoped payload", () => {
     for (const report of [
       "employee-directory",
       "staff-hours",
@@ -2342,8 +2342,12 @@ describe("a report request carries one report", () => {
       "schedule-matrix",
       "shift-notes",
     ] as const) {
-      expect(buildOperationsReportTable(scopeReportPayload(full, report), report)).toEqual(
+      const scoped = scopeReportPayload(full, report);
+      expect(buildOperationsReportTable(scoped, report)).toEqual(
         buildOperationsReportTable(full, report),
+      );
+      expect(buildOperationsReportMetrics(scoped, report)).toEqual(
+        buildOperationsReportMetrics(full, report),
       );
     }
   });
