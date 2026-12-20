@@ -1512,54 +1512,6 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
 
-### F-279 [P1] open - Staff hours overtime ignores the Sunday-to-Saturday week
-
-**File:** `apps/web/src/features/reports/server/operations.ts:1008`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** The threshold is `40 * ceil(days / 7)` over the whole range, so a 14-day range lets someone work 50 hours in one week and 0 the next with no overtime (probe: 50 h, overtime 0), and a 7-day range that crosses a Sunday compares hours from two different weeks. The product's rule, and `WEEKLY_OVERTIME_HOURS` / `daysInWeekWith` in `@dubgrid/schedule-core` used by Auto-build and the work-limit warnings, is 40 hours per Sunday-to-Saturday week. Managers read this column for payroll and labor cost; it under-reports overtime.
-**Suggested fix:** Bucket each person's hours by Sunday-to-Saturday week using the shared constant, sum the excess per week, and report only whole weeks (or say a week is partial). Add a test for 50 h in week one, 0 in week two.
-**Resolution:**
-
-### F-280 [P1] open - The Coverage report counts staffing its own way and disagrees with the Staffing check
-
-**File:** `apps/web/src/features/reports/server/operations.ts:1224`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** The report re-implements coverage from `coverage_requirements` alone. It ignores `day_staffing_needs` (open shifts added from Day, migrations 161/171, which the product says show "wherever coverage gaps do"), the organization's mentored coverage credit (`mentoredCoverageCreditPercent`), and the rest of `computeCoverageCategorySnapshots` in `@dubgrid/schedule-core`, which the Schedule's Staffing check uses. The same day can read fully staffed in Reports and short on the Schedule, breaking "every staffing insight is measured on the schedule and must be exact". Period summary's open slots and coverage % inherit the error.
-**Suggested fix:** Build the report's rows from `computeCoverageCategorySnapshots` on the published schedule, passing dated needs and the coverage rule config, so Reports and the Schedule share one count. Add a parity test against the shared engine.
-**Resolution:**
-
-### F-281 [P1] open - A schedule-area filter drops people who worked there outside their home area
-
-**File:** `apps/web/src/features/reports/server/operations.ts:919`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** `currentReportEmployees` keeps a person only when their own `focus_area_ids` include a filtered area, before any shift is read. Someone floated into South from North counts in South's coverage unfiltered but vanishes when the report is filtered to South (probe: scheduled 1 unfiltered, 0 filtered, and no Staff hours row). Coverage, hours and the schedule matrix for an area all change with the filter, which is exactly when a manager is asking about that area.
-**Suggested fix:** Filter work by where the shift was (the segment's area, as `segmentMatchesFocusAreas` already does) and let a person in when any of their work in range matches, not only by their home area. Add a float test.
-**Resolution:**
-
-### F-282 [P1] open - PDF exports print "?" for accented letters in names
-
-**File:** `apps/web/src/features/reports/server/operations.ts:2147`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** `encodeWinAnsiHex` passes only ASCII 32-126 and a handful of symbols; every other character becomes `?`, though WinAnsi holds the whole Latin-1 range. "José" exports as "Jos?" (probe confirmed), as would Muñoz, Renée or Zoë, on every PDF report including the directory and schedule matrix. Names in a printed staff document are wrong.
-**Suggested fix:** Map U+00A0-U+00FF to their single bytes and the WinAnsi 0x80-0x9F extras (curly quotes, en dash, euro); for anything outside WinAnsi, embed a Unicode font or transliterate rather than print `?`. Add a test with accented names.
-**Resolution:**
-
-### F-283 [P2] open - Call-offs ignore the People, shift and job filters
-
-**File:** `apps/web/src/features/reports/server/operations.ts:1532`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** `calloffRows` filters by date and the requester's home area only, never by `employeeIds`. Filtering Absences and call-offs to one person still lists everyone else's call-offs (probe: filtered to Bo, got Ann's call-off), while the absence rows beside them are filtered.
-**Suggested fix:** Apply `employeeIdSet` (and the same area rule F-281 settles on) to call-off rows, with a test.
-**Resolution:**
-
-### F-284 [P2] open - The regular day off counts as an absence
-
-**File:** `apps/web/src/features/reports/server/operations.ts:1003`
-**Found:** 2026-12-19 by /audit (scope: reports; lens: all)
-**Why it matters:** Every published whole-day absence counts, including the organization's day off absence (the Schedule Rules setting `resolveDayOffAbsenceType` reads). A full-timer with two days off a week shows 2 absences a week in Staff hours, Staff activity, Period summary and Absences and call-offs (probe: 2 days off read as 2 absences). The product already treats the day off as not an absence elsewhere (the Away-all-period group). Absence counts, the figure a manager uses to spot attendance problems, are inflated by design.
-**Suggested fix:** Resolve the day off absence type with the shared helper and leave it out of absence counts and the Absences report (or show it in its own column).
-**Resolution:**
-
 ### F-285 [P2] open - Historical reports lose the names of archived shifts, areas and absence types
 
 **File:** `apps/web/src/features/reports/server/operations.ts:2566`
