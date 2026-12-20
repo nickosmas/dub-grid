@@ -2358,3 +2358,71 @@ describe("a report request carries one report", () => {
     expect(reportNeedsCoverage("staff-hours")).toBe(false);
   });
 });
+
+describe("shift labels for retired shifts", () => {
+  const range = { startDate: "2026-05-03", endDate: "2026-05-04" };
+  const worked = (date: string, shiftId: number, focusAreaId: number) => ({
+    emp_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    date,
+    focus_area_id: focusAreaId,
+    published_absence_type_id: null,
+    published_custom_start_time: null,
+    published_custom_end_time: null,
+    resolvedAssignmentIds: [],
+    resolvedSegments: [
+      {
+        shiftId,
+        jobId: 70,
+        label: "Day Caregiver",
+        isMentored: false,
+        startTime: "07:00",
+        endTime: "15:00",
+      },
+    ],
+  });
+  const avery = (source: ReturnType<typeof buildSource>) =>
+    buildOperationsReportPayload(source, range).reports.staffHours.find(
+      (row) => row.employeeName === "Avery Ng",
+    );
+
+  it("tells apart two archived shifts that share a name", () => {
+    const source = buildSource({
+      focusAreas: [
+        { id: 10, name: "North" },
+        { id: 11, name: "South" },
+      ],
+      shiftCategories: [
+        { id: 60, name: "Day", focus_area_id: 10, archived_at: "2026-06-01T00:00:00.000Z" },
+        { id: 61, name: "Day", focus_area_id: 11, archived_at: "2026-06-01T00:00:00.000Z" },
+      ],
+      publishedRows: [worked("2026-05-03", 60, 10), worked("2026-05-04", 61, 11)],
+      shiftRequests: [],
+      scheduleNotes: [],
+    });
+
+    expect(avery(source)?.shiftBreakdown).toBe("Day · North (1, 8h); Day · South (1, 8h)");
+  });
+
+  it("treats a shift in an archived area as archived", () => {
+    const source = buildSource({
+      focusAreas: [
+        { id: 10, name: "North" },
+        { id: 11, name: "South", archived_at: "2026-06-01T00:00:00.000Z" },
+      ],
+      shiftCategories: [
+        { id: 60, name: "Day", focus_area_id: 10 },
+        { id: 61, name: "Day", focus_area_id: 11 },
+      ],
+      publishedRows: [worked("2026-05-03", 60, 10)],
+      shiftRequests: [],
+      scheduleNotes: [],
+    });
+
+    expect(avery(source)?.shiftBreakdown).toBe("Day (1, 8h)");
+    expect(
+      buildOperationsReportPayload(source, range).filterOptions.shiftCategories.map(
+        (option) => option.id,
+      ),
+    ).toEqual(["60"]);
+  });
+});
