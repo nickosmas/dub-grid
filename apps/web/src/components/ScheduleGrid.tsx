@@ -2346,26 +2346,31 @@ const SectionBlock = memo(function SectionBlock({
                         );
                       })}
                       {canAddHere && sectionId != null ? (
-                        <button
-                          type="button"
-                          className={
-                            cellOpenShifts.length === 0
-                              ? "dg-open-shift-add"
-                              : dayColumnWidth < 92
-                                ? "dg-open-shift-add dg-open-shift-add--below"
-                                : "dg-open-shift-add dg-open-shift-add--beside"
-                          }
-                          aria-label={`Add open shift, ${sectionName}, ${date.toLocaleDateString(
-                            "en-US",
-                            { weekday: "long", month: "long", day: "numeric" },
-                          )}`}
-                          onClick={() => onAddOpenShift?.(sectionId, dateKey)}
+                        <MaybeHint
+                          content="Add open shift"
+                          disabled={cellOpenShifts.length === 0 && dayColumnWidth >= 120}
                         >
-                          <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-                          {cellOpenShifts.length > 0 ? null : (
-                            <span>{dayColumnWidth >= 120 ? "Add open shift" : "Add"}</span>
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            className={
+                              cellOpenShifts.length === 0
+                                ? "dg-open-shift-add"
+                                : dayColumnWidth < 92
+                                  ? "dg-open-shift-add dg-open-shift-add--below"
+                                  : "dg-open-shift-add dg-open-shift-add--beside"
+                            }
+                            aria-label={`Add open shift, ${sectionName}, ${date.toLocaleDateString(
+                              "en-US",
+                              { weekday: "long", month: "long", day: "numeric" },
+                            )}`}
+                            onClick={() => onAddOpenShift?.(sectionId, dateKey)}
+                          >
+                            <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                            {cellOpenShifts.length > 0 ? null : (
+                              <span>{dayColumnWidth >= 120 ? "Add open shift" : "Add"}</span>
+                            )}
+                          </button>
+                        </MaybeHint>
                       ) : null}
                     </div>
                   );
