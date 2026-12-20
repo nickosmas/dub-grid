@@ -303,16 +303,14 @@ export function Screen<T = never>({
   const useNativeContentInsets = !stickyHeader && !inDetailPane && !ownsTopInset;
   // A page background needs the root to paint it behind the scroll view;
   // such a page (Home) has no native large title to keep collapsing.
-  const shouldExposeNativeScrollRoot =
-    !stickyHeader && !renderOverlay && !footer && pageBackground == null;
   // iOS's native large-title collapse only tracks a scroll view that is a
   // shallow child of the screen, not one nested inside an extra wrapping
-  // `View`. A footer alone doesn't need that wrapper — `styles.root`'s only
-  // job is stacking children in a flex column, which the screen's own native
-  // container already does — so it renders as a sibling of the scroll view
-  // instead, keeping the scroll view shallow and the title collapsing.
-  const shouldRenderFooterAsSibling =
-    !stickyHeader && !renderOverlay && Boolean(footer) && pageBackground == null;
+  // `View`, so a page with a large title never gets that wrapper: a footer
+  // stacks after the scroll view, as the screen's own native container lays
+  // out its children in a flex column, and an overlay floats over both. Only
+  // a sticky header or a page background needs the root, and neither page
+  // has a large title.
+  const shouldExposeNativeScrollRoot = !stickyHeader && pageBackground == null;
   // A sticky header only exists on a route that hides the native header (the
   // dashboard and the schedule), so nothing above it clears the status bar on
   // its behalf: the shell pads itself by the safe-area inset.
@@ -546,16 +544,8 @@ export function Screen<T = never>({
       <>
         {scrollView}
         {insetListener}
-      </>
-    );
-  }
-
-  if (shouldRenderFooterAsSibling) {
-    return (
-      <>
-        {scrollView}
-        {insetListener}
         {footerBar}
+        {overlay == null ? null : overlayLayer}
       </>
     );
   }

@@ -345,6 +345,24 @@ describe("Screen", () => {
     expect(container.contains(footerText)).toBe(true);
   });
 
+  it("keeps the scroll view top-level under an overlay, so a large title still collapses", () => {
+    const { container } = render(
+      <Screen footer={<span>Footer content</span>} renderOverlay={() => <span>Floating pill</span>}>
+        <div>Content</div>
+      </Screen>,
+    );
+
+    const scrollView = screen.getByTestId("screen-scroll-view");
+    const pill = screen.getByText("Floating pill");
+
+    // An overlay once wrapped the scroll view in a root View, and the
+    // Requests and Past requests titles stopped collapsing (owner,
+    // 2026-12-20).
+    expect(container.firstElementChild).toBe(scrollView);
+    expect(scrollView.contains(pill)).toBe(false);
+    expect(container.contains(pill)).toBe(true);
+  });
+
   it("gives scroll content a small gap instead of the full bottom-padding clearance once a footer takes over that job", () => {
     render(
       <Screen bottomPaddingMode="tabbed" footer={<span>Footer content</span>}>
@@ -510,17 +528,27 @@ describe("Screen", () => {
     expect(screen.getByText("Body")).toBe(body);
   });
 
-  it("keeps a stable root shell when a custom overlay is requested", () => {
-    const { container } = render(
-      <Screen renderOverlay={() => null}>
+  it("keeps the same scroll view as an overlay comes and goes", () => {
+    const { rerender } = render(
+      <Screen>
         <div>Content</div>
       </Screen>,
     );
-
     const scrollView = screen.getByTestId("screen-scroll-view");
 
-    expect(container.firstElementChild).not.toBe(scrollView);
-    expect(container.firstElementChild?.contains(scrollView)).toBe(true);
+    rerender(
+      <Screen renderOverlay={() => <span>Switching</span>}>
+        <div>Content</div>
+      </Screen>,
+    );
+    expect(screen.getByTestId("screen-scroll-view")).toBe(scrollView);
+
+    rerender(
+      <Screen>
+        <div>Content</div>
+      </Screen>,
+    );
+    expect(screen.getByTestId("screen-scroll-view")).toBe(scrollView);
   });
 
   it("renders a page background behind everything and lets the sticky header paint its own slice", () => {

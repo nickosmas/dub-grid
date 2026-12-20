@@ -823,7 +823,7 @@ export default function RequestsScreen({
   // request to open; a history that failed to load keeps it, so its page can
   // retry.
   const showPastRequests =
-    !isSectionView(view) &&
+    view === "overview" &&
     hasPastRequests &&
     (contentState.kind === "ready" || contentState.kind === "empty");
   const viewTitle = VIEW_TITLES[view];

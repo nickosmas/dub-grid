@@ -1613,6 +1613,8 @@ describe("RequestsScreen", () => {
 
     expect(screen.getByText("Older Request")).toBeInTheDocument();
     expect(screen.getByLabelText("Mon, Dec 1")).toBeInTheDocument();
+    // Past requests floats only over the page it opens from.
+    expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
   });
 
   it("shows a history-specific empty state", () => {

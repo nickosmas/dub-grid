@@ -472,9 +472,7 @@ export default function ProfileScreen() {
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
       scrollEventThrottle={16}
-      // Passed only while a switch is in flight: `renderOverlay` costs the
-      // screen its native scroll root, which is what drives the iOS large
-      // title, so this screen must not hold one open the rest of the time.
+      // Passed only while a switch is in flight.
       renderOverlay={
         switchingOrg
           ? () => <OrganizationSwitchOverlay name={switchingOrg.name ?? "your organization"} />
