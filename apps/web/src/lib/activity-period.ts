@@ -147,3 +147,27 @@ export function parseActivityPeriodParams(
   }
   return { unit, anchorDate: date ?? todayDate };
 }
+
+const LATEST_PERIOD_HINT: Record<ActivityPeriodUnit, string> = {
+  day: "Today is the latest day",
+  week: "This week is the latest week",
+  month: "This month is the latest month",
+};
+
+/**
+ * The next-period arrow's hint. Nothing is recorded in the future, so the
+ * arrow stops at the period holding today, or at any later period a link or
+ * the date picker opened.
+ */
+export function nextActivityPeriodHint({
+  unit,
+  isCurrent,
+  nextDisabled,
+}: {
+  unit: ActivityPeriodUnit;
+  isCurrent: boolean;
+  nextDisabled: boolean;
+}): string {
+  if (!nextDisabled) return "Go to next period";
+  return isCurrent ? LATEST_PERIOD_HINT[unit] : "Nothing is logged after today";
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  nextActivityPeriodHint,
   formatActivityPeriodLabel,
   formatActivityPeriodPhrase,
   formatActivityTodayLabel,
@@ -171,5 +172,31 @@ describe("isValidDateKey", () => {
     expect(isValidDateKey("2026-02-29")).toBe(false);
     expect(isValidDateKey("2026-13-01")).toBe(false);
     expect(isValidDateKey("26-09-06")).toBe(false);
+  });
+});
+
+describe("nextActivityPeriodHint", () => {
+  it("describes the action while the arrow works", () => {
+    expect(nextActivityPeriodHint({ unit: "week", isCurrent: false, nextDisabled: false })).toBe(
+      "Go to next period",
+    );
+  });
+
+  it("says the current period is the latest, in its own unit", () => {
+    expect(nextActivityPeriodHint({ unit: "day", isCurrent: true, nextDisabled: true })).toBe(
+      "Today is the latest day",
+    );
+    expect(nextActivityPeriodHint({ unit: "week", isCurrent: true, nextDisabled: true })).toBe(
+      "This week is the latest week",
+    );
+    expect(nextActivityPeriodHint({ unit: "month", isCurrent: true, nextDisabled: true })).toBe(
+      "This month is the latest month",
+    );
+  });
+
+  it("explains a future period opened by a link or the date picker", () => {
+    expect(nextActivityPeriodHint({ unit: "week", isCurrent: false, nextDisabled: true })).toBe(
+      "Nothing is logged after today",
+    );
   });
 });

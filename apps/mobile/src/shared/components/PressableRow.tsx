@@ -44,6 +44,10 @@ export function PressableRow({
   onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /** A touch and hold, as in the phones' own lists; it lands with a firmer haptic. */
   onLongPress?: () => void;
+  /**
+   * Optional: a row always holds visible text, which VoiceOver and TalkBack
+   * read as its name. Pass one only to say it better than the text does.
+   */
   accessibilityLabel?: string;
   accessibilityRole?: "button" | "link" | "checkbox" | "radio";
   selected?: boolean;

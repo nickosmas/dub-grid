@@ -6,6 +6,9 @@ import type { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { OverflowHint, useIsOverflowing } from "@/components/ui/overflow-hint";
+import { applyRangeDisabledHint, clearDisabledHint } from "./date-picker-hints";
 import { MOBILE, useMediaQuery } from "@/hooks/useMediaQuery";
 
 // No weekday: the trigger shares a toolbar column with other controls, and
@@ -109,6 +112,15 @@ export default function DateRangePicker({
   const draftComplete = Boolean(draftValue.from && draftValue.to);
   const draftChanged = draftValue.from !== value.from || draftValue.to !== value.to;
 
+  const triggerLabel = formatDateRangeLabel(value, placeholder);
+  const [triggerTextRef, triggerTruncated] = useIsOverflowing<HTMLSpanElement>(triggerLabel);
+  const clearHint = clearDisabledHint({ allowClear, hasSelection, range: true });
+  const applyHint = applyRangeDisabledHint({
+    hasStart: Boolean(draftValue.from),
+    hasEnd: Boolean(draftValue.to),
+    changed: draftChanged,
+  });
+
   function apply() {
     if (!draftComplete) return;
     onChange(draftValue);
@@ -126,68 +138,73 @@ export default function DateRangePicker({
         className="dg-select"
         style={{ display: "inline-block", minWidth: 0, maxWidth: "100%", ...style }}
       >
-        <Button
-          id={id}
-          type="button"
-          aria-label={label}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-disabled={disabled || undefined}
-          onClick={() => {
-            if (disabled) return;
-            setOpen((current) => !current);
-          }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            width: "100%",
-            minWidth: 0,
-            minHeight: "var(--dg-toolbar-h)",
-            background: disabled ? "transparent" : "var(--dg-color-field)",
-            border: "1px solid var(--dg-color-border)",
-            borderRadius: "var(--dg-btn-radius)",
-            padding: "10px 12px",
-            fontSize: 13,
-            fontWeight: 500,
-            color: hasSelection ? "var(--dg-color-text-secondary)" : "var(--dg-color-text-subtle)",
-            cursor: disabled ? "not-allowed" : "pointer",
-            fontFamily: "inherit",
-            textAlign: "left",
-            transition: "box-shadow 150ms ease",
-            boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
-            borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
-            opacity: disabled ? 0.5 : 1,
-          }}
-        >
-          <CalendarDays
-            size={15}
-            style={{
-              color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
-              flexShrink: 0,
+        <OverflowHint content={triggerLabel} overflowing={triggerTruncated}>
+          <Button
+            id={id}
+            type="button"
+            aria-label={label}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-disabled={disabled || undefined}
+            onClick={() => {
+              if (disabled) return;
+              setOpen((current) => !current);
             }}
-          />
-          <span
             style={{
-              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              width: "100%",
               minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              minHeight: "var(--dg-toolbar-h)",
+              background: disabled ? "transparent" : "var(--dg-color-field)",
+              border: "1px solid var(--dg-color-border)",
+              borderRadius: "var(--dg-btn-radius)",
+              padding: "10px 12px",
+              fontSize: 13,
+              fontWeight: 500,
+              color: hasSelection
+                ? "var(--dg-color-text-secondary)"
+                : "var(--dg-color-text-subtle)",
+              cursor: disabled ? "not-allowed" : "pointer",
+              fontFamily: "inherit",
+              textAlign: "left",
+              transition: "box-shadow 150ms ease",
+              boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
+              borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
+              opacity: disabled ? 0.5 : 1,
             }}
           >
-            {formatDateRangeLabel(value, placeholder)}
-          </span>
-          <ChevronDown
-            size={14}
-            style={{
-              color: "var(--dg-color-text-faint)",
-              flexShrink: 0,
-              transition: "transform 150ms ease",
-              transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            }}
-          />
-        </Button>
+            <CalendarDays
+              size={15}
+              style={{
+                color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
+                flexShrink: 0,
+              }}
+            />
+            <span
+              ref={triggerTextRef}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {triggerLabel}
+            </span>
+            <ChevronDown
+              size={14}
+              style={{
+                color: "var(--dg-color-text-faint)",
+                flexShrink: 0,
+                transition: "transform 150ms ease",
+                transform: open ? "rotate(180deg)" : "rotate(0deg)",
+              }}
+            />
+          </Button>
+        </OverflowHint>
       </div>
 
       {open && !disabled ? (
@@ -240,27 +257,31 @@ export default function DateRangePicker({
                 borderTop: "1px solid var(--dg-color-border-light)",
               }}
             >
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={() => {
-                  onChange({ from: "", to: "" });
-                  setOpen(false);
-                }}
-                disabled={!allowClear || !hasSelection}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Clear
-              </Button>
-              <Button
-                type="button"
-                className="dg-btn dg-btn-primary"
-                onClick={apply}
-                disabled={!draftComplete || !draftChanged}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Apply
-              </Button>
+              <MaybeHint content={clearHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={() => {
+                    onChange({ from: "", to: "" });
+                    setOpen(false);
+                  }}
+                  disabled={clearHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Clear
+                </Button>
+              </MaybeHint>
+              <MaybeHint content={applyHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-primary"
+                  onClick={apply}
+                  disabled={applyHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Apply
+                </Button>
+              </MaybeHint>
             </div>
           </PopoverContent>
         </Popover>
