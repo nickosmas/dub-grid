@@ -270,7 +270,7 @@
             "accept invitations on the web; on an iPhone the link opens the app, which shows the web page in its browser and then signs in on that organization",
             "password rules; existing-account variant",
             "web and app sign-in, switch organization, two-factor code, forgot password",
-            "Setup in progress, not in an organization, and Organization unavailable screens with Check again",
+            "Setup in progress, not in an organization, and no-access screens with Check again",
             "one-page web welcome with Go to Dashboard; Admin and Super Admin pages; skippable app tour",
             "web header tabs by permission and the alerts bell",
             "app tabs by role and the notifications prompt"
@@ -322,7 +322,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0b993ce50c58acf9ae5544a59601f6b0052eac60c8d7b9e38989da95ffcc19f5"
+      "evidenceFingerprint": "sha256:a85f083faa85c468e350281ee73af8b900f08e83b0eab941e6b6e8c370ab64bb"
     },
     {
       "id": "schedule-grid",
