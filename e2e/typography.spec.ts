@@ -127,7 +127,7 @@ async function auditRenderedTypography(
           };
           const thinControls = [
             ...document.querySelectorAll<HTMLElement>(
-              'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="button"]:not([aria-disabled="true"])',
+              'button:not(:disabled):not([aria-disabled="true"]), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="button"]:not([aria-disabled="true"])',
             ),
           ]
             .filter(visible)

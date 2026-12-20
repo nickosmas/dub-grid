@@ -101,8 +101,10 @@ function MenuItem({ className, render, ...props }: MenuPrimitive.Item.Props) {
       className={(state) =>
         cn(
           "dg-menu-item",
-          state.highlighted && "bg-[var(--dg-color-bg-secondary)]",
-          state.disabled && "pointer-events-none opacity-50",
+          state.highlighted && !state.disabled && "bg-[var(--dg-color-bg-secondary)]",
+          // No pointer-events-none: Base UI already blocks a disabled item's
+          // activation, and the pointer has to reach it for its hint to open.
+          state.disabled && "opacity-50",
           resolveStateValue(className, state),
         )
       }
