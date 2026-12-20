@@ -658,11 +658,11 @@ export default function HomeShiftCard({
   const multi = card.shifts.length > 1;
   // A day with no shift says what it is once, in its title.
   // A shift that has ended needs no "Done": its day already says it is past.
+  const badge = card.badge;
   const statusLabel =
-    card.summary?.title === card.badge.label || card.badge.label === "Done"
-      ? null
-      : card.badge.label;
-  const context = dayContext(card.dateKey, todayKey, card.badge.label, !bare);
+    !badge || card.summary?.title === badge.label || badge.label === "Done" ? null : badge.label;
+  // No badge is a shift with no set hours on its day: no line at all (owner, 2026-12-19).
+  const context = badge ? dayContext(card.dateKey, todayKey, badge.label, !bare) : "";
   // The countdown sits beside each time, so the status adds only what the
   // tile doesn't say.
   const statusDetail = context || null;
@@ -679,7 +679,7 @@ export default function HomeShiftCard({
     <div style={{ alignItems: "flex-start", display: "flex", gap: 16 }}>
       <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 8, minWidth: 0 }}>
         {statusLabel ? (
-          <StatusLine tone={card.badge.tone} label={statusLabel} detail={statusDetail} />
+          <StatusLine tone={badge!.tone} label={statusLabel} detail={statusDetail} />
         ) : context ? (
           <div style={{ color: "var(--dg-color-text-muted)", fontSize: 13 }}>{context}</div>
         ) : null}
