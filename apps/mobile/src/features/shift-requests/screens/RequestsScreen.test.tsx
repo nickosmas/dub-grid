@@ -400,9 +400,9 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Nothing needs you")).toBeInTheDocument();
-    // The empty state's own button opens Past requests; no row repeats it.
-    expect(screen.queryByRole("link", { name: "Past requests" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "See past requests" }));
+    // Past requests' row closes the empty page, as it does a full one.
+    expect(screen.queryByRole("button", { name: "See past requests" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Past requests" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/history");
   });
 
@@ -442,7 +442,7 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    expect(screen.getByRole("button", { name: "See past requests" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Past requests" })).toBeInTheDocument();
   });
 
   it("points an empty page at the schedule, where requests start", () => {

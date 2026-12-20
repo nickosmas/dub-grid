@@ -1438,17 +1438,17 @@ export default function RequestsScreen({
               </RequestListSection>
             );
           })}
-          {/* With nothing to show, the empty state itself opens Past requests;
-              otherwise their row closes the page (owner, 2026-12-06). Neither
-              is offered until there is a past request to open; a history that
-              failed to load keeps it, so its page can retry. */}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
-              showPastRequests={hasPastRequests}
             />
-          ) : hasPastRequests ? (
+          ) : null}
+          {/* Past requests' row closes the page, empty or not (owner,
+              2026-12-20, replacing the empty state's own button). It waits
+              for a past request to open; a history that failed to load keeps
+              it, so its page can retry. */}
+          {hasPastRequests ? (
             <RequestListLinkRow
               label="Past requests"
               onPress={() => router.push("/(tabs)/requests/history")}
@@ -1578,23 +1578,10 @@ function OpenShiftDetail({
   );
 }
 
-function OverviewEmptyState({
-  showPastRequests,
-  ...props
-}: Parameters<typeof getMineEmptyState>[0] & { showPastRequests: boolean }) {
+function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   const state = getMineEmptyState(props);
 
-  return (
-    <EmptyStateCard
-      actionLabel={showPastRequests ? "See past requests" : undefined}
-      actionVariant="wide"
-      body={state.body}
-      fillScreen
-      onAction={showPastRequests ? () => router.push("/(tabs)/requests/history") : undefined}
-      scene="requests-none"
-      title={state.title}
-    />
-  );
+  return <EmptyStateCard body={state.body} fillScreen scene="requests-none" title={state.title} />;
 }
 
 // Exported for the first-run tour's live preview of a swap and a call-off.
