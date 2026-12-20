@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Monitor, Smartphone, LogOut } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
@@ -67,6 +68,13 @@ function formatSessionLocation(session: UserSession): string {
   const ipAddress = session.ipAddress === "::1" ? "localhost" : (session.ipAddress ?? "Unknown IP");
   const location = [session.locationCity, session.locationCountry].filter(Boolean).join(", ");
   return location ? `${ipAddress} (${location})` : ipAddress;
+}
+
+/** "Friday, December 19, 2026 at 3:40 PM", for the hint beside the short form. */
+function formatLastActiveFull(dateStr: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short" }).format(
+    new Date(dateStr),
+  );
 }
 
 function formatLastActive(dateStr: string): string {
@@ -182,15 +190,18 @@ function SessionRow({
         >
           {formatSessionLocation(session)}
         </div>
-        <div
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            color: "var(--dg-color-text-subtle)",
-            marginTop: 2,
-          }}
-        >
-          {formatLastActive(session.lastActiveAt)}
-        </div>
+        <MaybeHint content={formatLastActiveFull(session.lastActiveAt)}>
+          <div
+            className="w-fit"
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              color: "var(--dg-color-text-subtle)",
+              marginTop: 2,
+            }}
+          >
+            {formatLastActive(session.lastActiveAt)}
+          </div>
+        </MaybeHint>
       </div>
       {showRevoke && (
         <Button

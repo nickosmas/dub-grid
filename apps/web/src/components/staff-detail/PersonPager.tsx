@@ -26,8 +26,9 @@ function PagerButton({
 }) {
   const Icon = direction === "Previous" ? ChevronLeft : ChevronRight;
   const label = target?.name ? `${direction}: ${target.name}` : `${direction} person`;
+  const end = direction === "Previous" ? "First person in the list" : "Last person in the list";
   return (
-    <MaybeHint content={target ? label : undefined}>
+    <MaybeHint content={target ? label : end}>
       <Button
         type="button"
         className="dg-btn dg-btn-secondary dg-btn-icon"

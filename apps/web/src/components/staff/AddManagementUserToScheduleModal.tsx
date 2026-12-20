@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Modal from "@/components/Modal";
 
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
 import { Banner } from "@/components/ui/Banner";
 import CustomSelect from "@/components/CustomSelect";
 import { SelectableTag } from "@/components/ui/selectable-tag";
@@ -14,7 +15,11 @@ import { EDITOR_ACTION_LABELS } from "@/components/ui/editor-action-labels";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import { EmployeeProfileConflictError, updateEmployee } from "@/features/employees/client";
 import { formatClientErrorMessage } from "@/lib/client-facing";
-import { changedElsewhereMessage, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+import {
+  changedElsewhereMessage,
+  DEFAULT_ORGANIZATION_LABELS,
+  singularLabelNoun,
+} from "@dubgrid/domain";
 
 /** Only the read-only prefill fields this modal actually needs — satisfied by
  *  both `DirectoryPerson` (People directory) and `Employee` (self/detail
@@ -167,16 +172,24 @@ export function AddManagementUserToScheduleModal({
             <Button className="dg-btn dg-btn-secondary" onClick={handleRequestClose}>
               {EDITOR_ACTION_LABELS.close}
             </Button>
-            <Button
-              className="dg-btn dg-btn-primary"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              style={{ opacity: canSubmit ? 1 : 0.5 }}
+            <MaybeHint
+              content={
+                !saving && focusAreaIds.length === 0
+                  ? `Pick a ${singularLabelNoun(focusAreaLabel)}`
+                  : null
+              }
             >
-              <ButtonLoading loading={saving} spinnerSize={16}>
-                Add to schedule
-              </ButtonLoading>
-            </Button>
+              <Button
+                className="dg-btn dg-btn-primary"
+                onClick={handleSubmit}
+                disabled={!canSubmit}
+                style={{ opacity: canSubmit ? 1 : 0.5 }}
+              >
+                <ButtonLoading loading={saving} spinnerSize={16}>
+                  Add to schedule
+                </ButtonLoading>
+              </Button>
+            </MaybeHint>
           </div>
         }
       >

@@ -16,7 +16,9 @@ import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import SetupGuard from "@/components/SetupGuard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { MaybeHint } from "@/components/ui/hint";
 import { SortIcon } from "@/components/ui/sort-icon";
+import { selectedNamesHint } from "@/lib/selected-names-hint";
 import { useClientFeatureFlags, useOrganizationData, usePermissions } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
@@ -188,10 +190,13 @@ function TargetDropdown({
   disabled = false,
   onClear,
   summary,
+  summaryHint,
   title,
 }: {
   title: string;
   summary: string;
+  /** The names behind a "N selected" summary. */
+  summaryHint?: string | null;
   disabled?: boolean;
   clearDisabled?: boolean;
   onClear?: () => void;
@@ -203,28 +208,30 @@ function TargetDropdown({
   return (
     <div style={controlLabelStyle}>
       {title}
-      <Button
-        ref={anchorRef}
-        aria-label={title}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className="dg-input"
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
-        style={targetDropdownButtonStyle}
-        type="button"
-      >
-        <span style={targetDropdownSummaryStyle}>{summary}</span>
-        <ChevronDown
-          size={16}
-          style={{
-            color: "var(--dg-color-text-faint)",
-            flexShrink: 0,
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 150ms ease",
-          }}
-        />
-      </Button>
+      <MaybeHint content={open ? null : summaryHint}>
+        <Button
+          ref={anchorRef}
+          aria-label={title}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className="dg-input"
+          disabled={disabled}
+          onClick={() => setOpen((current) => !current)}
+          style={targetDropdownButtonStyle}
+          type="button"
+        >
+          <span style={targetDropdownSummaryStyle}>{summary}</span>
+          <ChevronDown
+            size={16}
+            style={{
+              color: "var(--dg-color-text-faint)",
+              flexShrink: 0,
+              transform: open ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 150ms ease",
+            }}
+          />
+        </Button>
+      </MaybeHint>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverContent
           anchor={anchorRef}
@@ -259,10 +266,13 @@ function TargetDropdown({
 
 function ExportMenu({
   disabled,
+  disabledReason,
   exportingFormat,
   onExport,
 }: {
   disabled: boolean;
+  /** Why Export is off, shown on hover; null while an export runs. */
+  disabledReason: string | null;
   exportingFormat: "csv" | "pdf" | null;
   onExport: (format: "csv" | "pdf") => void;
 }) {
@@ -276,23 +286,25 @@ function ExportMenu({
 
   return (
     <>
-      <Button
-        ref={anchorRef}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label="Export"
-        className="dg-btn dg-btn-primary"
-        disabled={disabled}
-        // Selecting a format closes the popover, so the spinner on the menu
-        // items below never gets to render. The trigger is what stays on
-        // screen for the export, so it carries the pending state.
-        loading={exportingFormat != null}
-        onClick={() => setOpen((current) => !current)}
-        type="button"
-      >
-        Export
-        <ChevronDown size={16} />
-      </Button>
+      <MaybeHint content={disabled ? disabledReason : null}>
+        <Button
+          ref={anchorRef}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label="Export"
+          className="dg-btn dg-btn-primary"
+          disabled={disabled}
+          // Selecting a format closes the popover, so the spinner on the menu
+          // items below never gets to render. The trigger is what stays on
+          // screen for the export, so it carries the pending state.
+          loading={exportingFormat != null}
+          onClick={() => setOpen((current) => !current)}
+          type="button"
+        >
+          Export
+          <ChevronDown size={16} />
+        </Button>
+      </MaybeHint>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverContent
           anchor={anchorRef}
@@ -723,6 +735,15 @@ function ReportsContent() {
                 !hasExportableRows ||
                 exportingFormat != null
               }
+              disabledReason={
+                exportingFormat != null
+                  ? null
+                  : !appliedRequest || !reportsQuery.data
+                    ? "Generate the report first"
+                    : !hasExportableRows
+                      ? "This report has no rows to export"
+                      : null
+              }
               exportingFormat={exportingFormat}
               onExport={handleExport}
             />
@@ -774,6 +795,11 @@ function ReportsContent() {
                   updateSelectedFocusAreas([]);
                 }}
                 summary={focusAreaSummary}
+                summaryHint={selectedNamesHint(
+                  focusAreaOptions
+                    .filter((option) => selectedFocusAreaIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title={capitalizeFirst(focusAreaTerm)}
               >
                 <div style={targetListStyle}>
@@ -810,6 +836,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={peopleSummary}
+                summaryHint={selectedNamesHint(
+                  employeeOptions
+                    .filter((option) => selectedEmployeeIds.includes(option.id))
+                    .map((option) => option.label),
+                )}
                 title="People"
               >
                 <div style={targetListStyle}>
@@ -849,6 +880,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={shiftCategorySummary}
+                summaryHint={selectedNamesHint(
+                  shiftCategoryOptions
+                    .filter((option) => selectedShiftCategoryIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Shift categories"
               >
                 <div style={targetListStyle}>
@@ -895,6 +931,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={jobsSummary}
+                summaryHint={selectedNamesHint(
+                  jobOptions
+                    .filter((option) => selectedJobIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Jobs"
               >
                 <div style={targetListStyle}>
@@ -933,6 +974,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={indicatorSummary}
+                summaryHint={selectedNamesHint(
+                  indicatorOptions
+                    .filter((option) => selectedIndicatorTypeIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Schedule notes"
               >
                 <div style={targetListStyle}>
@@ -971,6 +1017,7 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={datesSummary}
+                summaryHint={selectedNamesHint([...selectedDates].sort().map(formatDateLabel))}
                 title="Dates"
               >
                 <div style={targetListStyle}>

@@ -438,8 +438,14 @@ describe("StaffView", () => {
       // active employees only). Default landed on the All tab after the
       // 4-tab restructure, so switch to Active to assert the disabled state.
       await userEvent.click(screen.getByRole("button", { name: /^Active/ }));
-      expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Reorder" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Export" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "Reorder" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("hides admin-only People controls from regular users", async () => {

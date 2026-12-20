@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import CustomSelect from "@/components/CustomSelect";
 import DateRangePicker from "@/components/ui/date-range-picker";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { isValidCustomRange, MAX_CUSTOM_RANGE_DAYS, type PeriodRange } from "@/lib/period-presets";
 import {
   formatPersonPeriodLabel,
@@ -62,28 +64,32 @@ export function PersonPeriodControl({
         </Button>
       )}
       <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          className="dg-btn dg-btn-secondary dg-btn-icon"
-          aria-label={`Previous ${noun}`}
-          onClick={() => onStep(-1)}
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden />
-        </Button>
+        <Hint content={hint(`Previous ${noun}`)}>
+          <Button
+            type="button"
+            className="dg-btn dg-btn-secondary dg-btn-icon"
+            aria-label={`Previous ${noun}`}
+            onClick={() => onStep(-1)}
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+          </Button>
+        </Hint>
         <span
           className="dg-tabular-nums min-w-[136px] px-1 text-center text-[14px] font-semibold text-[var(--dg-color-text-primary)]"
           aria-live="polite"
         >
           {formatPersonPeriodLabel(period)}
         </span>
-        <Button
-          type="button"
-          className="dg-btn dg-btn-secondary dg-btn-icon"
-          aria-label={`Next ${noun}`}
-          onClick={() => onStep(1)}
-        >
-          <ChevronRight className="h-4 w-4" aria-hidden />
-        </Button>
+        <Hint content={hint(`Next ${noun}`)}>
+          <Button
+            type="button"
+            className="dg-btn dg-btn-secondary dg-btn-icon"
+            aria-label={`Next ${noun}`}
+            onClick={() => onStep(1)}
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </Button>
+        </Hint>
       </div>
       {/* The trigger always reads "Dates": the arrows' label already names the picked span. */}
       <DateRangePicker
