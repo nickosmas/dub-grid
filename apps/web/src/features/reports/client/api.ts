@@ -82,6 +82,7 @@ async function parseReportError(response: Response): Promise<string> {
 export async function fetchOperationsReport(input: {
   orgId: string;
   range: OperationsReportRange;
+  report: OperationsReportType;
   filters?: OperationsReportFilters;
 }): Promise<OperationsReportPayload> {
   const response = await fetch(`/api/reports/operations?${buildReportParams(input)}`, {

@@ -332,6 +332,7 @@ function ReportsContent() {
   const [selectedIndicatorTypeIds, setSelectedIndicatorTypeIds] = useState<number[]>([]);
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
   const [appliedRequest, setAppliedRequest] = useState<{
+    report: OperationsReportType;
     range: OperationsReportRange;
     filters: OperationsReportFilters;
     filtersKey: string;
@@ -483,13 +484,14 @@ function ReportsContent() {
             orgId,
             appliedRequest.range.startDate,
             appliedRequest.range.endDate,
-            appliedRequest.filtersKey,
+            `${appliedRequest.report}|${appliedRequest.filtersKey}`,
           )
         : ["reports", "operations", "preview", "none"],
     queryFn: () =>
       fetchOperationsReport({
         orgId: orgId!,
         range: appliedRequest!.range,
+        report: appliedRequest!.report,
         filters: appliedRequest!.filters,
       }),
     enabled: Boolean(orgId) && canAccessReports && appliedRequest != null,
@@ -499,16 +501,16 @@ function ReportsContent() {
   const preview = useMemo(
     () =>
       appliedRequest && reportsQuery.data
-        ? buildOperationsReportPreviewTable(reportsQuery.data, report)
+        ? buildOperationsReportPreviewTable(reportsQuery.data, appliedRequest.report)
         : null,
-    [appliedRequest, report, reportsQuery.data],
+    [appliedRequest, reportsQuery.data],
   );
   const metrics = useMemo(
     () =>
       appliedRequest && reportsQuery.data
-        ? buildOperationsReportMetrics(reportsQuery.data, report)
+        ? buildOperationsReportMetrics(reportsQuery.data, appliedRequest.report)
         : [],
-    [appliedRequest, report, reportsQuery.data],
+    [appliedRequest, reportsQuery.data],
   );
   const visibleRows = preview?.rows ?? [];
   const hasVisibleRows = preview != null && visibleRows.length > 0;
@@ -581,6 +583,7 @@ function ReportsContent() {
 
   const handleGenerateReport = () => {
     setAppliedRequest({
+      report,
       range: { ...range },
       filters: reportFilters,
       filtersKey,
