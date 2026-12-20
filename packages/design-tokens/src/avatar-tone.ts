@@ -20,41 +20,42 @@ type AvatarHue = {
  * draws this same face, presence included, so someone looks the same in the
  * people table, on their own profile, and beside a cell they are editing.
  *
- * Palette Vivid (owner, 2026-12-20, replacing the B2 pastels): a bright
- * top-to-bottom gradient with white initials and no edge, the same in both
- * themes. The 22 colored slots sit evenly around the hue wheel, neighbors
- * alternating lighter and deeper so no two read alike; stone and slate stay
- * muted. The owner accepted that white initials fall below AA on the lightest
- * fills: avatars are decorative, and every one sits beside the person's name.
+ * Palette Distinct (owner, 2026-12-20, replacing the B2 pastels and then
+ * Vivid): a top-to-bottom gradient with white initials and no edge, the same
+ * in both themes. The 24 colors were picked to sit as far apart as color
+ * allows, every family from coral to ocean in light, medium and deep shades,
+ * and each slot took the one nearest its Vivid color. The owner accepted
+ * that white initials fall below AA on the lightest fills: avatars are
+ * decorative, and every one sits beside the person's name.
  *
  * A staff member's stored `employees.avatar_color` is an index into this
  * array, so entries may be restyled but never reordered or removed.
  */
 const AVATAR_HUES: AvatarHue[] = [
-  { name: "red light", top: "#FFB9B6", bottom: "#F66C6D" },
-  { name: "red", top: "#FD9F81", bottom: "#DF5F34" },
-  { name: "orange light", top: "#FFBD92", bottom: "#EC7C10" },
-  { name: "orange", top: "#FFC072", bottom: "#E09100" },
-  { name: "yellow light", top: "#FFDE8E", bottom: "#E2AF00" },
-  { name: "yellow", top: "#DBD270", bottom: "#B5A800" },
-  { name: "lime light", top: "#D7EE91", bottom: "#AAC630" },
-  { name: "lime", top: "#96CC7E", bottom: "#56A22A" },
-  { name: "green light", top: "#8EE5A8", bottom: "#26BC69" },
-  { name: "green", top: "#5ED3AE", bottom: "#00A47F" },
-  { name: "teal light", top: "#5FE7D9", bottom: "#00B7A9" },
-  { name: "teal", top: "#3FD1DB", bottom: "#009FA8" },
-  { name: "cyan light", top: "#6CE0FF", bottom: "#00B0D3" },
-  { name: "cyan", top: "#64C7FC", bottom: "#0098D2" },
-  { name: "blue light", top: "#A9D2FF", bottom: "#44A2FF" },
-  { name: "blue", top: "#9DB8FF", bottom: "#5F84F2" },
-  { name: "indigo light", top: "#C7C8FF", bottom: "#948DFF" },
-  { name: "indigo", top: "#C7A9FC", bottom: "#9D6FE2" },
-  { name: "purple light", top: "#EBB7FF", bottom: "#C779E4" },
-  { name: "purple", top: "#E99DDC", bottom: "#C65FB8" },
-  { name: "pink light", top: "#FFB4D8", bottom: "#E96CAE" },
-  { name: "pink", top: "#FB99AF", bottom: "#DD577D" },
-  { name: "stone", top: "#E3C9A7", bottom: "#C19E6E" },
-  { name: "slate", top: "#A3BDDD", bottom: "#6C8FBA" },
+  { name: "coral", top: "#FF9E7B", bottom: "#E3683A" },
+  { name: "brick", top: "#CC6551", bottom: "#B1250D" },
+  { name: "copper", top: "#CD8F5A", bottom: "#AF6100" },
+  { name: "deep olive", top: "#96884F", bottom: "#736100" },
+  { name: "amber", top: "#E9BC6F", bottom: "#C98F00" },
+  { name: "olive", top: "#ADAD60", bottom: "#888500" },
+  { name: "light lime", top: "#AAD571", bottom: "#7BAF08" },
+  { name: "green", top: "#68BE77", bottom: "#009B3C" },
+  { name: "light emerald", top: "#79DBB7", bottom: "#00B68B" },
+  { name: "forest", top: "#56977B", bottom: "#007451" },
+  { name: "light cyan", top: "#77D3EF", bottom: "#00ADD1" },
+  { name: "teal", top: "#68B8B4", bottom: "#009390" },
+  { name: "blue", top: "#64AEF1", bottom: "#0084DB" },
+  { name: "royal blue", top: "#6482D9", bottom: "#3755C5" },
+  { name: "light indigo", top: "#B4C0FF", bottom: "#8894E4" },
+  { name: "violet", top: "#AA97F6", bottom: "#8566E0" },
+  { name: "raspberry", top: "#C46290", bottom: "#A7236C" },
+  { name: "deep purple", top: "#9E6FC6", bottom: "#7E3BAE" },
+  { name: "light purple", top: "#E6A8FF", bottom: "#C574E4" },
+  { name: "fuchsia", top: "#D481C9", bottom: "#B54BAA" },
+  { name: "light pink", top: "#FFA5C6", bottom: "#E1709E" },
+  { name: "rose", top: "#EB7C8C", bottom: "#CF405F" },
+  { name: "stone", top: "#C3AE9F", bottom: "#9E8571" },
+  { name: "ocean", top: "#5490AE", bottom: "#006B91" },
 ];
 
 const AVATAR_TEXT = "#FFFFFF";
