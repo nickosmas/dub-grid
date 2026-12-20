@@ -399,6 +399,28 @@ function drawnShapes(svg: string, scale: number): Drawn[] {
   return shapes;
 }
 
+/**
+ * The box every painted shape of a drawing reaches, strokes included, in the
+ * drawing's own units; null for a drawing with nothing painted.
+ */
+export function drawingBounds(
+  svg: string,
+): { x: number; y: number; width: number; height: number } | null {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const shape of drawnShapes(svg, 1)) {
+    const pad = shape.stroke ? shape.strokeWidth / 2 : 0;
+    for (const ring of shape.rings) {
+      for (const [x, y] of ring) {
+        x0 = Math.min(x0, x - pad);
+        y0 = Math.min(y0, y - pad);
+        x1 = Math.max(x1, x + pad);
+        y1 = Math.max(y1, y + pad);
+      }
+    }
+  }
+  return x1 < x0 ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
 /** Pixels whose centres lie inside `rings` (nonzero winding), as row spans. */
 function cover(
   rings: Point[][],

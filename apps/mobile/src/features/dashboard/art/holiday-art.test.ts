@@ -10,8 +10,16 @@ import {
   seasonOf,
 } from "../../calm-home/lib/scene";
 import { homeWash } from "../../../shared/theme/home-wash";
-import { SHAPE_BAR as BAR } from "../../calm-home/art/shape-contrast";
-import { calmHolidayArt, homeHolidayArt, homeHolidayArtCount } from "./holiday-art";
+import { SHAPE_BAR as BAR, drawingBounds } from "../../calm-home/art/shape-contrast";
+import {
+  HOME_ART_BOX,
+  HOME_ART_CROPS,
+  calmHolidayArt,
+  homeArtCropKey,
+  homeArtInner,
+  homeHolidayArt,
+  homeHolidayArtCount,
+} from "./holiday-art";
 
 type Paint = { color: string; opacity: number; on: string | null; label: string };
 type Shape = { paints: Paint[]; label: string };
@@ -134,6 +142,63 @@ describe("Home's holiday drawings", () => {
     for (const [id] of DAYS) expect(calmHolidayArt(id, true) ?? "", id).not.toContain(BUTTERFLY);
   });
 
+  it("cuts every drawing to its own edges, never through it", () => {
+    const box = [
+      HOME_ART_BOX.x,
+      HOME_ART_BOX.y,
+      HOME_ART_BOX.x + HOME_ART_BOX.width,
+      HOME_ART_BOX.y + HOME_ART_BOX.height,
+    ];
+    const keys = new Set<string>();
+    for (const [art] of HOME_ARTS) {
+      for (const drawing of [0, 1]) {
+        for (const night of [false, true]) {
+          // Every phase of the moon a drawing can show.
+          const reach = Array.from({ length: 60 }, (_, age) =>
+            homeArtInner(art, drawing, night, age / 2),
+          )
+            .map((inner) => (inner ? drawingBounds(inner) : null))
+            .filter((b) => b !== null)
+            .reduce<number[] | null>(
+              (all, b) => [
+                Math.min(all?.[0] ?? Infinity, b.x),
+                Math.min(all?.[1] ?? Infinity, b.y),
+                Math.max(all?.[2] ?? -Infinity, b.x + b.width),
+                Math.max(all?.[3] ?? -Infinity, b.y + b.height),
+              ],
+              null,
+            );
+          const key = homeArtCropKey(art, drawing, night);
+          if (!reach) continue;
+          keys.add(key);
+          const crop = HOME_ART_CROPS[key];
+          expect(crop, key).toBeDefined();
+          const [x, y, w, h] = crop!;
+          // What the drawing reaches inside Home's box, give or take a point.
+          const want = [
+            Math.max(box[0]!, reach[0]!),
+            Math.max(box[1]!, reach[1]!),
+            Math.min(box[2]!, reach[2]!),
+            Math.min(box[3]!, reach[3]!),
+          ];
+          for (const [have, need, side] of [
+            [x, want[0]!, "left"],
+            [y, want[1]!, "top"],
+            [x + w, want[2]!, "right"],
+            [y + h, want[3]!, "bottom"],
+          ] as const) {
+            expect(Math.abs(have - need), `${key} ${side}`).toBeLessThanOrEqual(2.5);
+          }
+          expect(
+            x <= want[0]! && y <= want[1]! && x + w >= want[2]! && y + h >= want[3]!,
+            key,
+          ).toBe(true);
+        }
+      }
+    }
+    expect(Object.keys(HOME_ART_CROPS).sort()).toEqual([...keys].sort());
+  });
+
   it.each(
     HOME_ARTS.flatMap(([art, look]) =>
       [false, true].flatMap((night) => [0, 1].map((pick) => [art, look, night, pick] as const)),
@@ -145,9 +210,9 @@ describe("Home's holiday drawings", () => {
       expect(shapes.length).toBeGreaterThan(3);
       for (const isDark of [false, true]) {
         const wash = homeWash(look, isDark);
-        // The drawing sits between the greeting and the week's arrows, about
-        // 11% to 22% down the wash on a phone, and rises as the page scrolls.
-        const grounds = [40, 90, 140, 190].map((y) =>
+        // The drawing sits beside the week, about 18% to 36% down the wash on
+        // a phone, and fades as it rises with the page.
+        const grounds = [100, 150, 200, 250, 300].map((y) =>
           colorAt(wash.colors, wash.locations, y / 844),
         );
         const low = worst(shapes, grounds);

@@ -2,6 +2,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View, useWindowDimensions } f
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { SvgXml } from "react-native-svg";
 import type { MobileScheduleRange } from "@dubgrid/contracts";
 import type { HolidayArt } from "@dubgrid/domain";
@@ -11,12 +17,12 @@ import { FitLines } from "../../../shared/components/FitLines";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
-import { WashInk, type WashTone } from "../../../shared/layout/WashInk";
+import { WashInk, useWashScroll, type WashTone } from "../../../shared/layout/WashInk";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import { mobileHomeGlass, mobileSpace } from "../../../shared/theme/tokens";
 import { moonAge } from "../../calm-home/art/moon";
 import { getWeekHeading } from "../../schedule/lib/week-range-label";
-import { HOME_ART_BOX, homeHolidayArt } from "../art/holiday-art";
+import { homeHolidayArt } from "../art/holiday-art";
 import {
   formatHomeCoverageCaption,
   formatHomeDateLine,
@@ -35,6 +41,11 @@ export type HomeHolidayDrawing = {
 
 // The drawings are sized for a phone's top; an iPhone Duo's is wider.
 const DRAWING_MAX_WIDTH = 500;
+// The drawing's space beside the week: taller than the week's own type, so a
+// week with no figure keeps the same height and nothing moves between weeks.
+const DRAWING_SIZE = 152;
+// Scrolled this far, the drawing is gone.
+const DRAWING_FADE_DISTANCE = 56;
 
 export type HomeViewSwitch<Value extends string> = {
   options: ReadonlyArray<{ value: Value; label: string }>;
@@ -121,8 +132,8 @@ export function HomeGlassGreeting({
  * with `coverage` instead of `hours` the team's coverage with the staff it needs; a
  * week with no shifts, or nothing to measure, shows its dates in the figure's
  * place. All in sentence case, the same on the calm page (owner, 2026-12-13).
- * The phone puts the arrows beside the figure; the iPhone Duo keeps them in
- * the side column.
+ * The phone puts the arrows beside the figure, or under the week when a
+ * holiday's drawing stands there; the iPhone Duo keeps them in the side column.
  */
 export function HomeGlassWeek({
   range,
@@ -136,7 +147,7 @@ export function HomeGlassWeek({
   drawing = null,
 }: WeekProps & {
   steps?: StepProps;
-  /** A holiday's drawing, as SVG, over the arrows in the space the greeting leaves. */
+  /** A holiday's drawing, as SVG, to stand beside the week. */
   drawing?: string | null;
 }) {
   const heading = getWeekHeading(range, todayDate);
@@ -162,108 +173,113 @@ export function HomeGlassWeek({
   const weekLabel = coveragePercent != null ? `${heading.title} · Coverage` : heading.title;
   const openCoverage = coveragePercent != null ? coverage?.onOpen : undefined;
   const ink = useLightInk();
+  // On a holiday the drawing stands beside the week, and the arrows move under it.
+  const beside = drawing != null && steps != null;
 
-  return (
-    <View>
-      <WashInk initial="blue" style={styles.weekLabelRow}>
-        {(tone) => (
-          <>
-            <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
-              {weekLabel}
-            </Text>
-            {loading ? (
-              <ActivityIndicator
-                accessibilityLabel="Loading week"
-                color={ink.secondaryColor(tone)}
-                size="small"
-                testID="period-loading"
-              />
-            ) : null}
-          </>
-        )}
-      </WashInk>
-      <View style={styles.figureRow}>
-        {drawing && steps ? (
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
-            style={styles.drawing}
+  const stepButtons = steps ? (
+    <WashInk initial="blue" style={styles.steps}>
+      {(tone) => (
+        <>
+          <ChromeIconButton
+            accessibilityLabel="Previous week"
+            onPress={steps.onPreviousWeek}
+            onTint={tone !== "light"}
           >
-            <SvgXml height="100%" width="100%" xml={drawing} />
-          </View>
-        ) : null}
-        {figure ? (
-          <WashInk initial="blue">
-            {(tone) => (
-              <Pressable
-                accessibilityHint={openCoverage ? "Opens coverage by area" : undefined}
-                accessibilityRole={openCoverage ? "button" : undefined}
-                disabled={!openCoverage}
-                onPress={openCoverage}
+            <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
+          </ChromeIconButton>
+          {heading.isThisWeek ? null : (
+            // The way this week lies: back from a later week, forward from
+            // an earlier one. Ionicons draws only the clockwise arrow.
+            <ChromeIconButton
+              accessibilityLabel="Today"
+              onPress={steps.onToday}
+              onTint={tone !== "light"}
+            >
+              <Ionicons
+                color={ink.glyph(tone)}
+                name="refresh-outline"
+                size={18}
+                style={range.startDate > todayDate ? styles.mirrored : undefined}
+              />
+            </ChromeIconButton>
+          )}
+          <ChromeIconButton
+            accessibilityLabel="Next week"
+            onPress={steps.onNextWeek}
+            onTint={tone !== "light"}
+          >
+            <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
+          </ChromeIconButton>
+        </>
+      )}
+    </WashInk>
+  ) : null;
+  const label = (
+    <WashInk initial="blue" style={styles.weekLabelRow}>
+      {(tone) => (
+        <>
+          <Text fit="fixed" style={[styles.eyebrow, ink.secondary(tone)]}>
+            {weekLabel}
+          </Text>
+          {loading ? (
+            <ActivityIndicator
+              accessibilityLabel="Loading week"
+              color={ink.secondaryColor(tone)}
+              size="small"
+              testID="period-loading"
+            />
+          ) : null}
+        </>
+      )}
+    </WashInk>
+  );
+  const figureRow = (
+    <View style={styles.figureRow}>
+      {figure ? (
+        <WashInk initial="blue">
+          {(tone) => (
+            <Pressable
+              accessibilityHint={openCoverage ? "Opens coverage by area" : undefined}
+              accessibilityRole={openCoverage ? "button" : undefined}
+              disabled={!openCoverage}
+              onPress={openCoverage}
+            >
+              <Text
+                accessibilityLabel={figure.label}
+                fit="fixed"
+                style={[styles.figure, ink.primary(tone)]}
               >
-                <Text
-                  accessibilityLabel={figure.label}
-                  fit="fixed"
-                  style={[styles.figure, ink.primary(tone)]}
-                >
-                  {figure.whole}
-                  <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
-                    {figure.rest}
-                  </Text>
+                {figure.whole}
+                <Text fit="fixed" style={[styles.figure, styles.figureFaint, ink.faint(tone)]}>
+                  {figure.rest}
                 </Text>
-              </Pressable>
-            )}
-          </WashInk>
-        ) : (
-          // Nothing to measure: the dates take the figure's place beside the arrows.
-          <WashInk initial="blue" style={styles.figureSpacer}>
-            {(tone) => (
-              <Text fit="fixed" numberOfLines={1} style={[styles.dates, ink.primary(tone)]}>
-                {caption}
               </Text>
-            )}
-          </WashInk>
-        )}
-        {steps ? (
-          <WashInk initial="blue" style={styles.steps}>
-            {(tone) => (
-              <>
-                <ChromeIconButton
-                  accessibilityLabel="Previous week"
-                  onPress={steps.onPreviousWeek}
-                  onTint={tone !== "light"}
-                >
-                  <Ionicons color={ink.glyph(tone)} name="chevron-back" size={18} />
-                </ChromeIconButton>
-                {heading.isThisWeek ? null : (
-                  // The way this week lies: back from a later week, forward from
-                  // an earlier one. Ionicons draws only the clockwise arrow.
-                  <ChromeIconButton
-                    accessibilityLabel="Today"
-                    onPress={steps.onToday}
-                    onTint={tone !== "light"}
-                  >
-                    <Ionicons
-                      color={ink.glyph(tone)}
-                      name="refresh-outline"
-                      size={18}
-                      style={range.startDate > todayDate ? styles.mirrored : undefined}
-                    />
-                  </ChromeIconButton>
-                )}
-                <ChromeIconButton
-                  accessibilityLabel="Next week"
-                  onPress={steps.onNextWeek}
-                  onTint={tone !== "light"}
-                >
-                  <Ionicons color={ink.glyph(tone)} name="chevron-forward" size={18} />
-                </ChromeIconButton>
-              </>
-            )}
-          </WashInk>
-        ) : null}
-      </View>
+            </Pressable>
+          )}
+        </WashInk>
+      ) : (
+        // Nothing to measure: the dates take the figure's place.
+        <WashInk initial="blue" style={styles.figureSpacer}>
+          {(tone) => (
+            // Beside a drawing the dates may take a second line: the drawing
+            // is taller than both, so nothing moves.
+            <Text
+              allowFontScaling={false}
+              ellipsizeMode="tail"
+              fit={beside ? undefined : "fixed"}
+              numberOfLines={beside ? 2 : 1}
+              style={[styles.dates, ink.primary(tone)]}
+            >
+              {caption}
+            </Text>
+          )}
+        </WashInk>
+      )}
+      {steps && !beside ? stepButtons : null}
+    </View>
+  );
+  const captionLine = (
+    <>
       {figure ? (
         <WashInk initial="blue">
           {(tone) => (
@@ -275,7 +291,52 @@ export function HomeGlassWeek({
           )}
         </WashInk>
       ) : null}
+    </>
+  );
+
+  if (beside) {
+    return (
+      <View>
+        <View style={styles.besideDrawing}>
+          <View style={styles.weekCopy}>
+            {label}
+            {figureRow}
+            {captionLine}
+          </View>
+          <HolidayDrawing xml={drawing} />
+        </View>
+        <View style={styles.stepsRow}>{stepButtons}</View>
+      </View>
+    );
+  }
+  return (
+    <View>
+      {label}
+      {figureRow}
+      {captionLine}
     </View>
+  );
+}
+
+/**
+ * A holiday's drawing beside the week. It fades out as the page scrolls, so
+ * the schedule under it has the reader's eye, and back in at the top.
+ */
+function HolidayDrawing({ xml }: { xml: string }) {
+  const resting = useSharedValue(0);
+  const scrollY = useWashScroll() ?? resting;
+  const fade = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, DRAWING_FADE_DISTANCE], [1, 0], Extrapolation.CLAMP),
+  }));
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={[styles.drawing, fade]}
+    >
+      <SvgXml height="100%" width="100%" xml={xml} />
+    </Animated.View>
   );
 }
 
@@ -404,8 +465,6 @@ function useLightInk() {
   };
 }
 
-const WEEK_GAP = mobileSpace["3xl"];
-
 const EYEBROW = {
   ...mobileHomeGlass.type.eyebrow,
   color: mobileHomeGlass.textSecondary,
@@ -447,7 +506,7 @@ const styles = StyleSheet.create({
     right: -2,
   },
   week: {
-    marginTop: WEEK_GAP,
+    marginTop: mobileSpace["3xl"],
   },
   viewSwitch: {
     marginTop: mobileSpace["2xl"],
@@ -466,16 +525,24 @@ const styles = StyleSheet.create({
     gap: mobileSpace.md,
     minHeight: ICON_CONTROL_SIZE,
   },
-  // The open space on the right between the greeting and the arrows, which
-  // sit centred in this row: nothing else is drawn there, so the drawing never
-  // meets the bell, the arrows or the switch.
+  besideDrawing: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: mobileSpace.md,
+  },
+  weekCopy: {
+    flexGrow: 1,
+    flexShrink: 0,
+  },
   drawing: {
-    position: "absolute",
-    right: 0,
-    top: mobileSpace.xs - WEEK_GAP - mobileHomeGlass.type.eyebrow.lineHeight,
-    bottom: "50%",
-    marginBottom: ICON_CONTROL_SIZE / 2 + mobileSpace.xs,
-    aspectRatio: HOME_ART_BOX.width / HOME_ART_BOX.height,
+    width: DRAWING_SIZE,
+    height: DRAWING_SIZE,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  stepsRow: {
+    marginTop: mobileSpace.sm,
+    flexDirection: "row",
   },
   figure: {
     ...mobileHomeGlass.type.figure,
