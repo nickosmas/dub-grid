@@ -194,13 +194,21 @@ describe("NumberField", () => {
     await user.click(up);
     expect(field).toHaveValue("2");
     expect(screen.getByTestId("value")).toHaveTextContent("2");
-    expect(up).toBeDisabled();
+    // At a limit the stepper stays hoverable so its hint can say why
+    // (Hint turns a disabled button aria-disabled), and a click does nothing.
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    expect(up).toHaveAccessibleDescription("Highest is 2");
+    await user.click(up);
+    expect(field).toHaveValue("2");
     expect(field).toHaveFocus();
 
     await user.click(down);
     await user.click(down);
     expect(field).toHaveValue("0");
-    expect(down).toBeDisabled();
+    expect(down).toHaveAttribute("aria-disabled", "true");
+    expect(down).toHaveAccessibleDescription("Lowest is 0");
+    await user.click(down);
+    expect(field).toHaveValue("0");
     // The chevrons are pointer targets only; Tab order stays on the input.
     expect(up).toHaveAttribute("tabindex", "-1");
   });
