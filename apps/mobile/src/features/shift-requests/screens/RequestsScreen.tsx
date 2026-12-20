@@ -1450,6 +1450,7 @@ export default function RequestsScreen({
               it, so its page can retry. */}
           {hasPastRequests ? (
             <RequestListLinkRow
+              icon="time-outline"
               label="Past requests"
               onPress={() => router.push("/(tabs)/requests/history")}
             />

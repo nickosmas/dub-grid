@@ -638,7 +638,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:1de0a66ca7b2bc2add51adce4504040270172dd0961c46ad852bf157ae964a9e"
+      "evidenceFingerprint": "sha256:06c4c4e75c2cc933e3fdc61cbe2eca9faba643eb209d1a0ce2b6b427fd1e1a5c"
     },
     {
       "id": "dashboard",
@@ -1344,7 +1344,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5f2c342f052c45a7db3a3458441fc96c0bb4b296714450d390024b986879c252"
+      "evidenceFingerprint": "sha256:e37b08c9884ffd539bb086ead34297ba17540c781318a1c8b11c5813fc799949"
     },
     {
       "id": "alerts",
@@ -2146,7 +2146,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:a9fc121d4bf592a620ee75472e0b4783b755de4ce722f2c8e62355c6ed0e486b"
+      "evidenceFingerprint": "sha256:6553656253c08b87b84a21823f469a3a0c519c82185b99e90364f6427e0aafab"
     },
     {
       "id": "integrations-exports",

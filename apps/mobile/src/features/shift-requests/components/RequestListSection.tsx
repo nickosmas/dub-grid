@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { FitText } from "../../../shared/components/FitText";
 import { Pressable } from "../../../shared/components/Pressable";
@@ -69,8 +69,16 @@ export function RequestListSection({
   );
 }
 
-/** A row that opens a page of its own, such as Past requests: its name and a chevron. */
-export function RequestListLinkRow({ label, onPress }: { label: string; onPress: () => void }) {
+/** A row that opens a page of its own, such as Past requests: an icon, its name and a chevron. */
+export function RequestListLinkRow({
+  icon,
+  label,
+  onPress,
+}: {
+  icon?: ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  onPress: () => void;
+}) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
@@ -83,6 +91,7 @@ export function RequestListLinkRow({ label, onPress }: { label: string; onPress:
         onPress={onPress}
         style={styles.actionRow}
       >
+        {icon ? <Ionicons color={mobileColors.textSecondary} name={icon} size={20} /> : null}
         <View style={styles.linkLabelSlot}>
           <FitText ellipsizeMode="tail" style={styles.linkLabel}>
             {label}
