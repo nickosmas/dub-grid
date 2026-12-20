@@ -47,7 +47,7 @@ const ORG_ID = "11111111-1111-4111-8111-111111111111";
 
 function makeReportRequest(query = "") {
   return new NextRequest(
-    `http://localhost/api/reports/operations?${query || `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09`}`,
+    `http://localhost/api/reports/operations?${query || `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=staff-hours`}`,
   );
 }
 
@@ -193,6 +193,7 @@ describe("reports operations API", () => {
         shiftCategoryIds: [],
       },
       hiddenUserIds: ["qa-person"],
+      report: "staff-hours",
     });
   });
 
@@ -235,7 +236,7 @@ describe("reports operations API", () => {
   it("passes validated target filters into report loading", async () => {
     const response = await GET_REPORT(
       makeReportRequest(
-        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&employeeIds=22222222-2222-4222-8222-222222222222&focusAreaIds=10,11&dates=2026-05-03,2026-05-06`,
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&employeeIds=22222222-2222-4222-8222-222222222222&focusAreaIds=10,11&dates=2026-05-03,2026-05-06&report=staff-hours`,
       ),
     );
 
@@ -252,7 +253,20 @@ describe("reports operations API", () => {
         shiftCategoryIds: [],
       },
       hiddenUserIds: ["qa-person"],
+      report: "staff-hours",
     });
+  });
+
+  it("asks a page from before per-report loading to refresh", async () => {
+    const response = await GET_REPORT(
+      makeReportRequest(`orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09`),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Refresh the page, then generate the report again.",
+    });
+    expect(loadOperationsReport).not.toHaveBeenCalled();
   });
 
   it("rejects target dates outside the selected range", async () => {
@@ -278,7 +292,7 @@ describe("reports operations API", () => {
   it("passes indicator filters into report loading", async () => {
     const response = await GET_REPORT(
       makeReportRequest(
-        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&indicatorTypeIds=80,81`,
+        `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&indicatorTypeIds=80,81&report=shift-notes`,
       ),
     );
 

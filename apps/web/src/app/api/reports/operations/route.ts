@@ -4,6 +4,7 @@ import logger from "@/lib/logger";
 import * as Sentry from "@/lib/sentry";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import {
+  isOperationsReportType,
   loadOperationsReport,
   loadOperationsReportFilterOptions,
 } from "@/features/reports/server/operations";
@@ -18,6 +19,14 @@ export async function GET(req: NextRequest) {
   );
   if (!parsed.success) {
     return NextResponse.json({ error: "Check the report filters and try again." }, { status: 400 });
+  }
+  const report = parsed.data.report;
+  if (parsed.data.optionsOnly !== "1" && (!report || !isOperationsReportType(report))) {
+    // A page open from before reports were built one at a time asks for none.
+    return NextResponse.json(
+      { error: "Refresh the page, then generate the report again." },
+      { status: 400 },
+    );
   }
 
   let range;
@@ -50,7 +59,7 @@ export async function GET(req: NextRequest) {
     // Answering that with the full payload computed every report type for
     // the whole range, then did it all again for the filtered generate.
     const payload =
-      parsed.data.optionsOnly === "1"
+      parsed.data.optionsOnly === "1" || !report || !isOperationsReportType(report)
         ? await loadOperationsReportFilterOptions(auth.serviceClient, {
             orgId: auth.orgId,
             range,
@@ -61,6 +70,7 @@ export async function GET(req: NextRequest) {
             range,
             filters,
             hiddenUserIds: await fetchHiddenPeople(auth),
+            report,
           });
 
     return NextResponse.json(payload, {

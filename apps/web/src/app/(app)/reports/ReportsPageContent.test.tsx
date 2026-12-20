@@ -389,6 +389,7 @@ describe("ReportsPageContent", () => {
     expect(screen.getAllByText("Scheduled hours").length).toBeGreaterThan(1);
     expect(fetchOperationsReport).toHaveBeenCalledWith({
       orgId: "11111111-1111-4111-8111-111111111111",
+      report: expect.any(String),
       range: expect.any(Object),
       filters: { employeeIds: [], focusAreaIds: [], dates: [] },
     });
@@ -487,6 +488,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: [EMPLOYEE_ID],
@@ -567,6 +569,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: { startDate: "2026-05-04", endDate: "2026-05-08" },
         filters: { employeeIds: [], focusAreaIds: [], dates: [] },
       });
@@ -615,6 +618,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: [EMPLOYEE_ID],
@@ -665,6 +669,7 @@ describe("ReportsPageContent", () => {
     await waitFor(() => {
       expect(fetchOperationsReport).toHaveBeenLastCalledWith({
         orgId: "11111111-1111-4111-8111-111111111111",
+        report: expect.any(String),
         range: expect.any(Object),
         filters: {
           employeeIds: ["33333333-3333-4333-8333-333333333333"],

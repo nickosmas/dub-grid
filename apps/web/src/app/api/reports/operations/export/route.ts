@@ -59,6 +59,7 @@ export async function GET(req: NextRequest) {
       range,
       filters,
       hiddenUserIds: await fetchHiddenPeople(auth),
+      report: parsed.data.report,
     });
     const filename = `reports-${parsed.data.report}-${range.startDate}-${range.endDate}.${parsed.data.format}`;
 
