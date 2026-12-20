@@ -35,6 +35,7 @@ import {
   NAMED_ITEM_COLS,
   ORG_ROLE_COLS,
   SHIFT_CATEGORY_COLS,
+  fetchAllRows,
 } from "@/lib/db/shared";
 import {
   rowToAbsenceType,
@@ -1077,14 +1078,15 @@ async function ensureDefaultShiftJobForOrg(orgId: string): Promise<void> {
 
 async function fetchCoverageRequirementsForOrg(orgId: string): Promise<CoverageRequirement[]> {
   const serviceClient = getServiceClient();
-  const [{ data, error }, jobs] = await Promise.all([
-    orgDb(serviceClient, orgId).query("coverage_requirements", (rows) =>
-      rows.select(COVERAGE_REQ_COLS),
+  const [data, jobs] = await Promise.all([
+    fetchAllRows<Parameters<typeof rowToCoverageRequirement>[0]>((from, to) =>
+      orgDb(serviceClient, orgId)
+        .query("coverage_requirements", (rows) => rows.select(COVERAGE_REQ_COLS))
+        .order("id", { ascending: true })
+        .range(from, to),
     ),
     fetchJobDefinitionsForOrg(orgId, true),
   ]);
-
-  if (error) throw error;
 
   const visibleJobIds = new Set(
     jobs
@@ -1097,7 +1099,7 @@ async function fetchCoverageRequirementsForOrg(orgId: string): Promise<CoverageR
       .map((job) => job.id),
   );
 
-  return ((data ?? []) as Array<Parameters<typeof rowToCoverageRequirement>[0]>)
+  return data
     .map((row) => rowToCoverageRequirement(row))
     .filter(
       (requirement) => (requirement.jobId ?? 0) > 0 && visibleJobIds.has(requirement.jobId ?? 0),

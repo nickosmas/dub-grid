@@ -22,6 +22,7 @@ import {
 } from "@/lib/db/mappers";
 import { mapNormalizedScheduleCellRowToScheduleEntry } from "@/lib/schedule-cells";
 import { createAssignmentDefinitionIdByPairMap } from "@/lib/shift-job-segments";
+import { fetchAllRowsResult } from "@/lib/db/shared";
 import logger from "@/lib/logger";
 import type { AssignmentDefinition, DraftKind, ShiftDisplayMode } from "@/types";
 
@@ -170,30 +171,48 @@ export async function GET(req: NextRequest) {
         .select(ABSENCE_TYPE_COLS)
         .eq("org_id", parsed.data.orgId)
         .order("sort_order"),
-      serviceClient
-        .from("coverage_requirements")
-        .select(COVERAGE_REQUIREMENT_COLS)
-        .eq("org_id", parsed.data.orgId),
-      serviceClient
-        .from("shift_requests")
-        .select(SHIFT_REQUEST_COLS)
-        .eq("org_id", parsed.data.orgId)
-        .gte("requester_shift_date", parsed.data.startDate)
-        .lte("requester_shift_date", parsed.data.endDate),
-      serviceClient
-        .from("shift_requests")
-        .select(SHIFT_REQUEST_COLS)
-        .eq("org_id", parsed.data.orgId)
-        .gte("target_shift_date", parsed.data.startDate)
-        .lte("target_shift_date", parsed.data.endDate),
-      serviceClient
-        .from("schedule_cells")
-        .select(SCHEDULE_CELL_SELECT)
-        .eq("org_id", parsed.data.orgId)
-        .gte("date", parsed.data.startDate)
-        .lte("date", parsed.data.endDate)
-        .order("date")
-        .order("emp_id"),
+      // These four can pass the response cap, which cuts a list short
+      // without an error, so each is paged on a total order.
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("coverage_requirements")
+          .select(COVERAGE_REQUIREMENT_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("shift_requests")
+          .select(SHIFT_REQUEST_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .gte("requester_shift_date", parsed.data.startDate)
+          .lte("requester_shift_date", parsed.data.endDate)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("shift_requests")
+          .select(SHIFT_REQUEST_COLS)
+          .eq("org_id", parsed.data.orgId)
+          .gte("target_shift_date", parsed.data.startDate)
+          .lte("target_shift_date", parsed.data.endDate)
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllRowsResult((from, to) =>
+        serviceClient
+          .from("schedule_cells")
+          .select(SCHEDULE_CELL_SELECT)
+          .eq("org_id", parsed.data.orgId)
+          .gte("date", parsed.data.startDate)
+          .lte("date", parsed.data.endDate)
+          .order("date")
+          .order("emp_id")
+          .order("id")
+          .range(from, to),
+      ),
       serviceClient
         .from("organizations")
         .select("shift_display_mode")

@@ -1512,10 +1512,11 @@ Traced, not run on a device. Whether `allowBackup` carries the cache into device
 **Resolution:**
 **Fixed 2026-12-18:** reproduced locally: the toast came from the paste's own save, not from Undo (the grid has no Undo for a paste). The copy kept the source shift's lasting `shiftKey`, and migration 159's keyed write refuses a key from another day ("That shift isn't on this day"), which the route returns as `SHIFT_CHANGED` (409). Fixed on fix/paste-undo-conflict: `asCopiedScheduleCellInput` drops the keys when a copy fills the clipboard, so the paste saves as new shifts (200, no key sent, verified in the browser). `schedule-cells.test.ts` covers the helper.
 
-### F-296 [P2] unverified - Coverage requirements are read without paging
+### F-296 [P2] fixed - Coverage requirements are read without paging
 
 **File:** `packages/data-access/src/mobile.ts:1291`
 **Found:** 2026-12-19 by /audit (scope: reports; lens: performance)
 **Why it matters:** Rows are per area, job, shift and weekday; 15 areas, 3 shifts and 3 jobs over 7 days is 945, near the 1000-row cap. Past it, required counts would quietly read low in Coverage and on the Dashboard. Not measured against a real organization.
 **Suggested fix:** Page it through `fetchAllRows`.
 **Resolution:**
+**Fixed 2026-12-20** on fix/reports-open-items: every list read of `coverage_requirements` pages on `id`: the shared open-shift context (`packages/data-access/src/mobile.ts`, which pages its active staff too), organization bootstrap, the Settings config route, `lib/db/config.ts` and the Gridmaster schedule view (which also pages its schedule cells and shift requests). Coverage's added open shifts (`day_staffing_needs_in_range`) page on the function's unique order. Tests with a 1,000-row cap cover the shared context, the Gridmaster view (fails on the old route) and the open-shift pages.

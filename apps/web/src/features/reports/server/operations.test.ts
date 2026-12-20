@@ -2783,6 +2783,9 @@ describe("loadOperationsReport", () => {
     expect(tables).toEqual(
       expect.arrayContaining(["schedule_cells", "shift_requests", "schedule_notes"]),
     );
+    // The schedule read takes the report's own shifts and jobs.
+    expect(tables.filter((table) => table === "shift_categories")).toHaveLength(1);
+    expect(tables.filter((table) => table === "jobs")).toHaveLength(1);
 
     const hidden = await loadOperationsReport(
       recordingClient({
