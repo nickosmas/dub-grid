@@ -450,6 +450,9 @@ function CalmHeader<Value extends string>({
  * The sentence's tallest form, unseen: today, two lines of the headline and
  * one quiet line, measured where the real one sits.
  */
+/** Any glyph sets one line's height; no words, so nothing reads or finds it. */
+const LINE_HEIGHT_GLYPH = "\u00A0";
+
 function TallestCopy({ date, onHeight }: { date: string; onHeight: (height: number) => void }) {
   return (
     <View
@@ -464,7 +467,7 @@ function TallestCopy({ date, onHeight }: { date: string; onHeight: (height: numb
       </Text>
       <View style={styles.twoLines} />
       <Text numberOfLines={1} style={styles.line}>
-        Unscheduled
+        {LINE_HEIGHT_GLYPH}
       </Text>
     </View>
   );
