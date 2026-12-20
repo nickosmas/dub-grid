@@ -122,3 +122,50 @@ describe("Hint on a disabled button", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 });
+
+describe("MaybeHint keeps its trigger", () => {
+  function Field({ text }: { text: string }) {
+    return (
+      <MaybeHint content={text}>
+        <Button type="button">Save</Button>
+      </MaybeHint>
+    );
+  }
+
+  it("keeps the same focused button when its hint text arrives and leaves", () => {
+    const { rerender } = render(<Field text="" />);
+    const save = screen.getByRole("button", { name: "Save" });
+    save.focus();
+    expect(save).not.toHaveAttribute("aria-describedby");
+
+    rerender(<Field text="x" />);
+    expect(screen.getByRole("button", { name: "Save" })).toBe(save);
+    expect(save).toHaveFocus();
+
+    rerender(<Field text="" />);
+    expect(screen.getByRole("button", { name: "Save" })).toBe(save);
+    expect(save).toHaveFocus();
+  });
+
+  it("describes a disabled button only while there is a reason", () => {
+    const { rerender } = render(
+      <MaybeHint content="">
+        <Button type="button" disabled>
+          Save
+        </Button>
+      </MaybeHint>,
+    );
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).not.toHaveAttribute("aria-describedby");
+
+    rerender(
+      <MaybeHint content="Nothing to save">
+        <Button type="button" disabled>
+          Save
+        </Button>
+      </MaybeHint>,
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toBe(save);
+    expect(save).toHaveAccessibleDescription("Nothing to save");
+  });
+});

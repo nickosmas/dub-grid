@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/Button";
 import { NumericBadge } from "@/components/ui/numeric-badge";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 export interface SpanTabItem<T extends string> {
   value: T;
@@ -47,7 +48,9 @@ export function SpanTabs<T extends string>({
             onClick={() => onChange(item.value)}
             className={`dg-span-tab${isActive ? " active" : ""}`}
           >
-            <span className="dg-span-tab-label">{item.label}</span>
+            <TruncationHint content={item.label}>
+              <span className="dg-span-tab-label">{item.label}</span>
+            </TruncationHint>
             {item.count ? (
               <NumericBadge
                 count={item.count}
