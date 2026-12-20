@@ -194,13 +194,14 @@ describe("NumberField", () => {
     await user.click(up);
     expect(field).toHaveValue("2");
     expect(screen.getByTestId("value")).toHaveTextContent("2");
-    expect(up).toBeDisabled();
+    // aria-disabled rather than disabled, so the limit hint can still open.
+    expect(up).toHaveAttribute("aria-disabled", "true");
     expect(field).toHaveFocus();
 
     await user.click(down);
     await user.click(down);
     expect(field).toHaveValue("0");
-    expect(down).toBeDisabled();
+    expect(down).toHaveAttribute("aria-disabled", "true");
     // The chevrons are pointer targets only; Tab order stays on the input.
     expect(up).toHaveAttribute("tabindex", "-1");
   });
