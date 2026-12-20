@@ -32,7 +32,7 @@ import {
   clearSearchOnEscape,
 } from "@/components/ui/search-clear";
 import { Button } from "@/components/Button";
-import { Hint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
 import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
 import { addDays, formatDate } from "@/lib/utils";
@@ -226,21 +226,22 @@ const warmPrintOptions = () => void import("@/components/PrintOptionsModal");
 /** Print on the toolbar, for someone whose More tools menu would hold nothing else. */
 function PrintButton({
   onClick,
-  disabled,
+  disabledReason,
   fill = false,
   compact = false,
 }: {
   onClick: () => void;
-  disabled: boolean;
+  disabledReason: string | null;
   /** Share a phone row equally with Shift requests. */
   fill?: boolean;
   /** Icon only, on a narrower desktop window. */
   compact?: boolean;
 }) {
-  return (
+  const content = disabledReason ?? (compact ? "Print the schedule" : null);
+  const button = (
     <Button
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabledReason != null}
       onPointerEnter={warmPrintOptions}
       onFocus={warmPrintOptions}
       aria-label={compact ? "Print" : undefined}
@@ -257,6 +258,13 @@ function PrintButton({
       <Printer aria-hidden size={14} strokeWidth={2.25} />
       {compact ? null : "Print"}
     </Button>
+  );
+  return content ? (
+    <Hint content={hint(content)} side="bottom">
+      {button}
+    </Hint>
+  ) : (
+    button
   );
 }
 
@@ -307,6 +315,46 @@ export function builderButtonName(status: BuilderStatus | null): string {
     ? "Schedule Builder, Auto-build working"
     : `Schedule Builder, Auto-build ${Math.round(status.percent)}% done`;
 }
+
+/** The Builder button's hint, which says so when a build is working or ready. */
+export function builderButtonHint(status: BuilderStatus | null): string {
+  if (status === "ready") return "Auto-build is ready to review";
+  if (status) return "Auto-build is working on the draft";
+  return "Auto-build the draft and check staffing against coverage requirements";
+}
+
+export interface ToolsAvailability {
+  hasGridRows: boolean;
+  hasScheduleEntries: boolean;
+  hasBulkDeleteEntries: boolean;
+  periodPassed: boolean;
+  isBulkDeleteMode: boolean;
+}
+
+/** Why each schedule tool can't be used right now, or null where it can. */
+export function toolsDisabledReasons({
+  hasGridRows,
+  hasScheduleEntries,
+  hasBulkDeleteEntries,
+  periodPassed,
+  isBulkDeleteMode,
+}: ToolsAvailability) {
+  const noStaff = hasGridRows ? null : "Nobody is shown for this period";
+  return {
+    print: noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to print"),
+    exportCsv: noStaff ?? (hasScheduleEntries ? null : "Nothing scheduled to export"),
+    bulkDelete: isBulkDeleteMode
+      ? null
+      : periodPassed
+        ? "This period has passed"
+        : hasBulkDeleteEntries
+          ? null
+          : "Nothing to remove in this period",
+    fill: noStaff ?? (periodPassed ? "This period has passed" : null),
+  };
+}
+
+export type ToolsDisabledReasons = ReturnType<typeof toolsDisabledReasons>;
 
 function ShiftRequestsButton({
   count,
@@ -359,10 +407,7 @@ function ToolsMenu({
   onPublishHistory,
   onBulkDeleteToggle,
   isBulkDeleteMode,
-  scheduleEntryActionsDisabled,
-  scheduleTargetActionsDisabled,
-  bulkDeleteDisabled,
-  periodPassed = false,
+  reasons,
 }: {
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -379,10 +424,8 @@ function ToolsMenu({
   onPublishHistory?: () => void;
   onBulkDeleteToggle?: () => void;
   isBulkDeleteMode?: boolean;
-  scheduleEntryActionsDisabled?: boolean;
-  scheduleTargetActionsDisabled?: boolean;
-  bulkDeleteDisabled?: boolean;
-  periodPassed?: boolean;
+  /** Why a tool is disabled, shown as its hint. */
+  reasons: ToolsDisabledReasons;
 }) {
   // Opening this menu is the earliest signal that a print is coming, and the
   // options modal is a separate chunk. Warming it here usually means the click
@@ -417,41 +460,45 @@ function ToolsMenu({
       >
         {/* Print */}
         {onPrintOpen && (
-          <MenuItem
-            disabled={scheduleEntryActionsDisabled}
-            onClick={() => {
-              onPrintOpen();
-            }}
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          <MaybeHint content={reasons.print} side="left">
+            <MenuItem
+              disabled={reasons.print != null}
+              onClick={() => {
+                onPrintOpen();
+              }}
             >
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            Print
-          </MenuItem>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              Print
+            </MenuItem>
+          </MaybeHint>
         )}
 
         {/* Export CSV */}
         {onExportCSV && (
-          <MenuItem
-            disabled={scheduleEntryActionsDisabled}
-            onClick={() => {
-              onExportCSV();
-            }}
-          >
-            <Upload size={14} />
-            Export CSV
-          </MenuItem>
+          <MaybeHint content={reasons.exportCsv} side="left">
+            <MenuItem
+              disabled={reasons.exportCsv != null}
+              onClick={() => {
+                onExportCSV();
+              }}
+            >
+              <Upload size={14} />
+              Export CSV
+            </MenuItem>
+          </MaybeHint>
         )}
 
         {/* Publish History */}
@@ -469,28 +516,30 @@ function ToolsMenu({
         {onBulkDeleteToggle && (
           <>
             <div className="dg-menu-divider" />
-            <MenuItem
-              className={isBulkDeleteMode ? undefined : "dg-menu-item--danger"}
-              disabled={bulkDeleteDisabled}
-              onClick={() => {
-                onBulkDeleteToggle();
-              }}
-            >
-              <Trash2 size={14} />
-              {isBulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
-            </MenuItem>
+            <MaybeHint content={reasons.bulkDelete} side="left">
+              <MenuItem
+                className={isBulkDeleteMode ? undefined : "dg-menu-item--danger"}
+                disabled={reasons.bulkDelete != null}
+                onClick={() => {
+                  onBulkDeleteToggle();
+                }}
+              >
+                <Trash2 size={14} />
+                {isBulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
+              </MenuItem>
+            </MaybeHint>
           </>
         )}
 
         {/* Fill from Recurring Schedules */}
         {canApplyRecurringSchedule && onApplyRecurring && (
           <Hint
-            content={hint("Fill empty slots from each person's recurring schedule")}
+            content={hint(reasons.fill ?? "Fill empty slots from each person's recurring schedule")}
             side="left"
           >
             <MenuItem
               data-tour="toolbar-autofill"
-              disabled={scheduleTargetActionsDisabled || periodPassed || isApplyingRecurring}
+              disabled={reasons.fill != null || isApplyingRecurring}
               onClick={() => onApplyRecurring()}
             >
               <ButtonLoading
@@ -523,19 +572,21 @@ function ToolsMenu({
 
         {/* Import Previous Schedule */}
         {canImportPrevious && onImportPrevious && (
-          <MenuItem
-            data-tour="toolbar-import"
-            disabled={scheduleTargetActionsDisabled || periodPassed || isImportingPrevious}
-            onClick={() => onImportPrevious()}
-          >
-            <ButtonLoading
-              loading={Boolean(isImportingPrevious)}
-              spinnerSize={14}
-              icon={<ImportIcon size={14} />}
+          <MaybeHint content={reasons.fill} side="left">
+            <MenuItem
+              data-tour="toolbar-import"
+              disabled={reasons.fill != null || isImportingPrevious}
+              onClick={() => onImportPrevious()}
             >
-              Import Previous Schedule
-            </ButtonLoading>
-          </MenuItem>
+              <ButtonLoading
+                loading={Boolean(isImportingPrevious)}
+                spinnerSize={14}
+                icon={<ImportIcon size={14} />}
+              >
+                Import Previous Schedule
+              </ButtonLoading>
+            </MenuItem>
+          </MaybeHint>
         )}
       </MenuContent>
     </Menu>
@@ -668,9 +719,13 @@ export default function Toolbar({
   const hasGridRows = hasVisibleGridRows ?? hasData;
   const hasScheduleEntries = hasGridRows && (hasVisibleScheduleEntries ?? hasGridRows);
   const hasBulkDeleteEntries = hasRemovableVisibleEntries ?? hasScheduleEntries;
-  const scheduleEntryActionsDisabled = !hasScheduleEntries;
-  const scheduleTargetActionsDisabled = !hasGridRows;
-  const bulkDeleteDisabled = !isBulkDeleteMode && (!hasBulkDeleteEntries || periodPassed);
+  const reasons = toolsDisabledReasons({
+    hasGridRows,
+    hasScheduleEntries,
+    hasBulkDeleteEntries,
+    periodPassed,
+    isBulkDeleteMode: Boolean(isBulkDeleteMode),
+  });
 
   // `hideTwoWeek` already covers every width a phone can be, and the page
   // resolves the span to match. Filtering on `isMobile` separately once left
@@ -722,7 +777,7 @@ export default function Toolbar({
     hasEditorTools || !onPrintOpen ? null : (
       <PrintButton
         onClick={onPrintOpen}
-        disabled={scheduleEntryActionsDisabled}
+        disabledReason={reasons.print}
         fill={fill}
         compact={compact}
       />
@@ -920,10 +975,7 @@ export default function Toolbar({
               onPublishHistory={onPublishHistory}
               onBulkDeleteToggle={onBulkDeleteToggle}
               isBulkDeleteMode={isBulkDeleteMode}
-              scheduleEntryActionsDisabled={scheduleEntryActionsDisabled}
-              scheduleTargetActionsDisabled={scheduleTargetActionsDisabled}
-              bulkDeleteDisabled={bulkDeleteDisabled}
-              periodPassed={periodPassed}
+              reasons={reasons}
             />
           )}
         </div>
@@ -1266,12 +1318,7 @@ export default function Toolbar({
 
           {/* Coverage button */}
           {onCoverageToggle && (
-            <Hint
-              content={hint(
-                "Auto-build the draft and check staffing against coverage requirements",
-              )}
-              side="bottom"
-            >
+            <Hint content={hint(builderButtonHint(builderStatus ?? null))} side="bottom">
               <Button
                 onClick={onCoverageToggle}
                 aria-label={
@@ -1364,10 +1411,7 @@ export default function Toolbar({
               onPublishHistory={onPublishHistory}
               onBulkDeleteToggle={onBulkDeleteToggle}
               isBulkDeleteMode={isBulkDeleteMode}
-              scheduleEntryActionsDisabled={scheduleEntryActionsDisabled}
-              scheduleTargetActionsDisabled={scheduleTargetActionsDisabled}
-              bulkDeleteDisabled={bulkDeleteDisabled}
-              periodPassed={periodPassed}
+              reasons={reasons}
             />
           )}
         </div>
