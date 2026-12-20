@@ -16,6 +16,9 @@ export const emailTheme = {
   textMuted: colorTokens.textSubtle, // #64748B
   textInverse: colorTokens.textInverse, // #FFFFFF
   border: colorTokens.borderSubtle, // #E2E8F0
+  // A domain highlighted in its address; the darker blue keeps it AA on the tint.
+  markBg: "#DBEAFE",
+  markText: "#1D4ED8",
 } as const;
 
 // All black, with zinc only in the text and borders. Outlook for Mac repaints any
@@ -28,6 +31,9 @@ const emailDarkTheme = {
   textBody: "#D4D4D8",
   textMuted: "#D4D4D8",
   border: "#3F3F46",
+  markBg: "#1E3A8A",
+  markText: "#DBEAFE",
+  link: "#60A5FA",
 } as const;
 
 export const fontStack =
@@ -50,6 +56,8 @@ export const emailClass = {
   body: "dg-body",
   muted: "dg-muted",
   rule: "dg-rule",
+  mark: "dg-mark",
+  link: "dg-link",
   logoLight: "dg-logo-light",
   logoDark: "dg-logo-dark",
 } as const;
@@ -84,6 +92,25 @@ export const emailDarkCss = [
   `@media (prefers-color-scheme:dark){${darkRules("", true, true)}}`,
   darkRules("[data-ogsc] ", false, true),
   darkRules("[data-ogsb] ", true, false),
+].join("");
+
+function highlightDarkRules(prefix: string, backgrounds: boolean, text: boolean): string {
+  const dark = emailDarkTheme;
+  return [
+    backgrounds ? `${prefix}.${emailClass.mark}{background-color:${dark.markBg}!important}` : "",
+    text ? `${prefix}.${emailClass.mark}{color:${dark.markText}!important}` : "",
+    text ? `${prefix}.${emailClass.link}{color:${dark.link}!important}` : "",
+  ].join("");
+}
+
+/**
+ * Dark mode for a highlighted domain and a text link, added only by the emails
+ * that draw them, so the compiled Supabase auth templates stay as they are.
+ */
+export const emailHighlightDarkCss = [
+  `@media (prefers-color-scheme:dark){${highlightDarkRules("", true, true)}}`,
+  highlightDarkRules("[data-ogsc] ", false, true),
+  highlightDarkRules("[data-ogsb] ", true, false),
 ].join("");
 
 export const styles = {

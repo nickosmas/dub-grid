@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { render } from "@react-email/components";
 import { z } from "zod";
 import { API_ERRORS } from "@dubgrid/client-errors";
-import { DOMAIN_REMINDER_SUBJECT, DomainReminderEmail } from "@/emails/DomainReminderEmail";
+import { DomainReminderEmail, domainReminderSubject } from "@/emails/DomainReminderEmail";
 import { getInvitationEmailConfig } from "@/features/mobile/server/invitation-email";
 import { emailBaseUrl, emailOrgUrl } from "@/lib/email";
 import logger from "@/lib/logger";
@@ -94,20 +94,18 @@ export async function sendDomainReminder(email: string): Promise<void> {
       logger.warn("Domain reminder not sent: no email provider");
       return;
     }
+    const reminded = organizations.map((org) => ({
+      name: org.org_name,
+      domain: org.org_slug,
+      url: emailOrgUrl(org.org_slug),
+    }));
     await sendResendEmail({
       apiKey: config.apiKey,
       from: config.from,
       to: email,
-      subject: DOMAIN_REMINDER_SUBJECT,
+      subject: domainReminderSubject(reminded),
       html: await render(
-        createElement(DomainReminderEmail, {
-          logoUrl: emailBaseUrl(),
-          organizations: organizations.map((org) => ({
-            name: org.org_name,
-            domain: org.org_slug,
-            url: emailOrgUrl(org.org_slug),
-          })),
-        }),
+        createElement(DomainReminderEmail, { logoUrl: emailBaseUrl(), organizations: reminded }),
       ),
     });
   } catch (error) {

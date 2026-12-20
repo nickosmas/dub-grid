@@ -80,10 +80,14 @@ describe("handleDomainReminderRequest", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("sign_in_organizations_for_email", {
       p_email: "nurse@example.com",
     });
-    const [email] = mocks.sendResendEmail.mock.calls[0] as [{ to: string; html: string }];
+    const [email] = mocks.sendResendEmail.mock.calls[0] as [
+      { to: string; subject: string; html: string },
+    ];
     expect(email.to).toBe("nurse@example.com");
-    expect(email.html).toContain(">calmhaven<");
-    expect(email.html).not.toContain("calmhaven.example.com");
+    expect(email.subject).toBe("Your DubGrid domains");
+    // Each domain is highlighted inside its organization's real address.
+    expect(email.html).toMatch(/>calmhaven<\/span>\.example\.com/);
+    expect(email.html).toContain('href="https://maplegrove.example.com/login"');
     expect(email.html).toContain("Maple Grove Care");
   });
 
