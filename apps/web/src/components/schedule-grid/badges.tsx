@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
 import { UserPen } from "lucide-react";
 import { MentoredGlyph } from "./MentoredGlyph";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import type { RequestWaitingOn } from "@/types";
 import { PublishDiffPill } from "./publishDiffPill";
@@ -395,51 +396,56 @@ export function AuthorBadge({
         zIndex: 4,
       }}
     >
-      <span
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "flex-start",
-          gap: 4,
-          minWidth: 0,
-          maxWidth: "100%",
-          fontSize: "var(--dg-fs-micro)",
-          fontWeight: 600,
-          lineHeight: 1.3,
-          textAlign: "left",
-          color: "var(--dg-color-text-muted)",
-          padding: "2px 7px",
-          background: "var(--dg-color-surface)",
-          borderRadius: 999,
-          border: "1px solid rgba(0,0,0,0.08)",
-          boxShadow: "0 0.5px 1px rgba(0,0,0,0.06)",
-          textDecoration: "none",
-        }}
-      >
+      <Hint content={hint(`Draft by ${name}`)}>
         <span
-          aria-hidden="true"
-          data-author-pill-icon="true"
           style={{
-            flexShrink: 0,
-            lineHeight: 1,
+            // Only the pill takes the pointer, so its hint opens while the
+            // rest of the row under it still reaches the shift.
+            pointerEvents: "auto",
             display: "inline-flex",
             alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <UserPen size={10} strokeWidth={2.2} />
-        </span>
-        <span
-          style={{
+            justifyContent: "flex-start",
+            gap: 4,
             minWidth: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            maxWidth: "100%",
+            fontSize: "var(--dg-fs-micro)",
+            fontWeight: 600,
+            lineHeight: 1.3,
+            textAlign: "left",
+            color: "var(--dg-color-text-muted)",
+            padding: "2px 7px",
+            background: "var(--dg-color-surface)",
+            borderRadius: 999,
+            border: "1px solid rgba(0,0,0,0.08)",
+            boxShadow: "0 0.5px 1px rgba(0,0,0,0.06)",
+            textDecoration: "none",
           }}
         >
-          {name}
+          <span
+            aria-hidden="true"
+            data-author-pill-icon="true"
+            style={{
+              flexShrink: 0,
+              lineHeight: 1,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <UserPen size={10} strokeWidth={2.2} />
+          </span>
+          <span
+            style={{
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {name}
+          </span>
         </span>
-      </span>
+      </Hint>
     </div>
   );
 }
