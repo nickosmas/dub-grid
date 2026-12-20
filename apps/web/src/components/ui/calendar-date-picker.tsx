@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
-import { Hint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
+import { OverflowHint, useIsOverflowing } from "@/components/ui/overflow-hint";
 import { addDays, cn } from "@/lib/utils";
 import { dayMarkClass } from "./day-mark";
+import { clearDisabledHint, outOfRangeDayHint } from "./date-picker-hints";
 
 const CALENDAR_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_FORMATTER = new Intl.DateTimeFormat("en-US", {
@@ -108,6 +110,9 @@ export default function CalendarDatePicker({
     triggerLabelOverride ??
     (selectedDate ? FIELD_DATE_FORMATTER.format(selectedDate) : placeholder);
 
+  const [triggerTextRef, triggerTruncated] = useIsOverflowing<HTMLSpanElement>(triggerLabel);
+  const clearHint = clearDisabledHint({ allowClear, hasSelection, range: false });
+
   const pickDay = (dateKey: string) => {
     onChange(dateKey);
     setOpen(false);
@@ -117,79 +122,82 @@ export default function CalendarDatePicker({
   return (
     <>
       <div ref={triggerRef} style={{ display: "inline-block", width: "100%", ...style }}>
-        <Button
-          id={id}
-          type="button"
-          aria-label={label}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-disabled={disabled || undefined}
-          onClick={() => {
-            if (disabled) return;
-            setOpen((current) => !current);
-          }}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: isInline ? 10 : 8,
-            width: "100%",
-            ...(isInline
-              ? { minHeight: "var(--dg-toolbar-h)", padding: "10px 12px", fontSize: 13 }
-              : // Sized like CustomSelect, so a date sits level with the selects beside it.
-                {
-                  height: "var(--dg-toolbar-h)",
-                  padding: "0 10px 0 12px",
-                  fontSize: "var(--dg-type-control-size)",
-                }),
-            background: disabled ? "transparent" : "var(--dg-color-field)",
-            border: "1px solid var(--dg-color-border)",
-            borderRadius: "var(--dg-btn-radius)",
-            fontWeight: 500,
-            color: hasSelection
-              ? isInline
-                ? "var(--dg-color-text-secondary)"
-                : "var(--dg-type-control-color)"
-              : "var(--dg-color-text-subtle)",
-            cursor: disabled ? "not-allowed" : "pointer",
-            fontFamily: "inherit",
-            textAlign: isInline ? "center" : "left",
-            transition: "box-shadow 150ms ease",
-            boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
-            borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
-            opacity: disabled ? 0.5 : 1,
-          }}
-        >
-          <CalendarDays
-            size={15}
-            style={{
-              color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
-              flexShrink: 0,
+        <OverflowHint content={triggerLabel} overflowing={triggerTruncated}>
+          <Button
+            id={id}
+            type="button"
+            aria-label={label}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-disabled={disabled || undefined}
+            onClick={() => {
+              if (disabled) return;
+              setOpen((current) => !current);
             }}
-          />
-          <span
             style={{
-              flex: 1,
-              minWidth: 0,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: isInline ? 10 : 8,
+              width: "100%",
+              ...(isInline
+                ? { minHeight: "var(--dg-toolbar-h)", padding: "10px 12px", fontSize: 13 }
+                : // Sized like CustomSelect, so a date sits level with the selects beside it.
+                  {
+                    height: "var(--dg-toolbar-h)",
+                    padding: "0 10px 0 12px",
+                    fontSize: "var(--dg-type-control-size)",
+                  }),
+              background: disabled ? "transparent" : "var(--dg-color-field)",
+              border: "1px solid var(--dg-color-border)",
+              borderRadius: "var(--dg-btn-radius)",
+              fontWeight: 500,
+              color: hasSelection
+                ? isInline
+                  ? "var(--dg-color-text-secondary)"
+                  : "var(--dg-type-control-color)"
+                : "var(--dg-color-text-subtle)",
+              cursor: disabled ? "not-allowed" : "pointer",
+              fontFamily: "inherit",
+              textAlign: isInline ? "center" : "left",
+              transition: "box-shadow 150ms ease",
+              boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
+              borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
+              opacity: disabled ? 0.5 : 1,
             }}
           >
-            {triggerLabel}
-          </span>
-          {isInline ? null : (
-            <ChevronDown
-              size={12}
-              strokeWidth={2.5}
+            <CalendarDays
+              size={15}
               style={{
-                color: "var(--dg-color-text-faint)",
+                color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
                 flexShrink: 0,
-                transition: "transform 150ms ease",
-                transform: open ? "rotate(180deg)" : "rotate(0deg)",
               }}
             />
-          )}
-        </Button>
+            <span
+              ref={triggerTextRef}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {triggerLabel}
+            </span>
+            {isInline ? null : (
+              <ChevronDown
+                size={12}
+                strokeWidth={2.5}
+                style={{
+                  color: "var(--dg-color-text-faint)",
+                  flexShrink: 0,
+                  transition: "transform 150ms ease",
+                  transform: open ? "rotate(180deg)" : "rotate(0deg)",
+                }}
+              />
+            )}
+          </Button>
+        </OverflowHint>
       </div>
 
       {open && !disabled ? (
@@ -297,24 +305,24 @@ export default function CalendarDatePicker({
                 const isSelected = value === dateKey;
                 const isToday = dateKey === todayKey;
                 const isCurrentMonth = day.getMonth() === visibleMonth.getMonth();
-                const isDisabled =
-                  ((!!minDate && dateKey < minDate) || (!!maxDate && dateKey > maxDate)) &&
-                  !isSelected;
+                const outOfRange = isSelected ? null : outOfRangeDayHint(dateKey, minDate, maxDate);
+                const isDisabled = outOfRange !== null;
 
                 return (
-                  <Button
-                    key={dateKey}
-                    type="button"
-                    onClick={() => pickDay(dateKey)}
-                    disabled={isDisabled}
-                    aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
-                    className={cn(
-                      "mx-auto flex size-9 items-center justify-center rounded-full text-[12px] transition-colors",
-                      dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
-                    )}
-                  >
-                    {day.getDate()}
-                  </Button>
+                  <MaybeHint key={dateKey} content={outOfRange}>
+                    <Button
+                      type="button"
+                      onClick={() => pickDay(dateKey)}
+                      disabled={isDisabled}
+                      aria-label={`${isSelected ? "Selected " : "Choose "}${DAY_ARIA_FORMATTER.format(day)}`}
+                      className={cn(
+                        "mx-auto flex size-9 items-center justify-center rounded-full text-[12px] transition-colors",
+                        dayMarkClass({ isSelected, isToday, isDisabled, isCurrentMonth }),
+                      )}
+                    >
+                      {day.getDate()}
+                    </Button>
+                  </MaybeHint>
                 );
               })}
             </div>
@@ -329,18 +337,20 @@ export default function CalendarDatePicker({
                 borderTop: "1px solid var(--dg-color-border-light)",
               }}
             >
-              <Button
-                type="button"
-                className="dg-btn dg-btn-secondary"
-                onClick={() => {
-                  onChange("");
-                  setOpen(false);
-                }}
-                disabled={!allowClear || !hasSelection}
-                style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
-              >
-                Clear
-              </Button>
+              <MaybeHint content={clearHint}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary"
+                  onClick={() => {
+                    onChange("");
+                    setOpen(false);
+                  }}
+                  disabled={clearHint !== null}
+                  style={{ fontSize: "var(--dg-fs-caption)", padding: "6px 10px" }}
+                >
+                  Clear
+                </Button>
+              </MaybeHint>
               <Button
                 type="button"
                 className="dg-btn dg-btn-secondary"
