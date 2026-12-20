@@ -7,6 +7,9 @@ import { exportGridmasterAuditLog, fetchGridmasterCompliance } from "@/features/
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { RETENTION_RISK_DAYS, RETENTION_RISK_HINT } from "@/features/gridmaster/gridmaster-hints";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import ProgressBar from "@/components/ProgressBar";
@@ -23,30 +26,32 @@ import {
 } from "@/components/gridmaster/table-styles";
 import { Banner } from "@/components/ui/Banner";
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, cardHint }: { label: string; value: number; cardHint?: string }) {
   return (
-    <div data-stat-card style={{ ...sectionStyle, padding: "14px 16px", flex: "1 1 170px" }}>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-card-title)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-primary)",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {value}
+    <MaybeHint content={cardHint}>
+      <div data-stat-card style={{ ...sectionStyle, padding: "14px 16px", flex: "1 1 170px" }}>
+        <div
+          style={{
+            fontSize: "var(--dg-fs-card-title)",
+            fontWeight: 700,
+            color: "var(--dg-color-text-primary)",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {value}
+        </div>
+        <div
+          style={{
+            fontSize: "var(--dg-fs-caption)",
+            fontWeight: 700,
+            color: "var(--dg-color-text-muted)",
+            marginTop: 2,
+          }}
+        >
+          {label}
+        </div>
       </div>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-muted)",
-          marginTop: 2,
-        }}
-      >
-        {label}
-      </div>
-    </div>
+    </MaybeHint>
   );
 }
 
@@ -207,7 +212,11 @@ export default function GridmasterComplianceView({
               label="Pending Profile Requests"
               value={compliance.pendingProfileChangeRequestCount}
             />
-            <Stat label="Retention Risk" value={compliance.dataRetentionRisk.length} />
+            <Stat
+              label="Retention Risk"
+              value={compliance.dataRetentionRisk.length}
+              cardHint={`Organizations that keep data longer than ${RETENTION_RISK_DAYS} days`}
+            />
           </div>
 
           <div style={{ display: "grid", gap: 20 }}>
@@ -231,22 +240,27 @@ export default function GridmasterComplianceView({
                       </tr>
                     </thead>
                     <tbody>
-                      {compliance.orgRetention.map((org) => (
-                        <tr
-                          key={org.orgId}
-                          onClick={() => onSelectOrg(org.orgId)}
-                          style={{
-                            cursor: "pointer",
-                            background:
-                              org.dataRetentionDays > 365
-                                ? "var(--dg-color-warning-bg)"
-                                : undefined,
-                          }}
-                        >
-                          <td style={{ ...gmTdStyle, fontWeight: 700 }}>{org.orgName}</td>
-                          <td style={gmTdStyle}>{org.dataRetentionDays}</td>
-                        </tr>
-                      ))}
+                      {compliance.orgRetention.map((org) => {
+                        const atRisk = org.dataRetentionDays > RETENTION_RISK_DAYS;
+                        return (
+                          <Hint
+                            key={org.orgId}
+                            content={hint(RETENTION_RISK_HINT)}
+                            disabled={!atRisk}
+                          >
+                            <tr
+                              onClick={() => onSelectOrg(org.orgId)}
+                              style={{
+                                cursor: "pointer",
+                                background: atRisk ? "var(--dg-color-warning-bg)" : undefined,
+                              }}
+                            >
+                              <td style={{ ...gmTdStyle, fontWeight: 700 }}>{org.orgName}</td>
+                              <td style={gmTdStyle}>{org.dataRetentionDays}</td>
+                            </tr>
+                          </Hint>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

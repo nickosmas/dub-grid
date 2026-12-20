@@ -414,6 +414,48 @@ describe("fetchPublishedShiftRows reads past the API row cap", () => {
   });
 });
 
+describe("fetchPublishedShiftRows lookups", () => {
+  const ORG = "11111111-1111-4111-8111-111111111111";
+
+  function recordingClient() {
+    const tables: string[] = [];
+    const client = {
+      from(table: string) {
+        tables.push(table);
+        const chain: Record<string, unknown> = {};
+        for (const method of ["select", "eq", "is", "in", "order", "gte", "lte", "lt", "limit"]) {
+          chain[method] = vi.fn(() => chain);
+        }
+        chain.range = vi.fn(async () => ({ data: [], error: null }));
+        (chain as { then: unknown }).then = (resolve: (value: unknown) => unknown) =>
+          resolve({ data: [], error: null });
+        return chain;
+      },
+    } as unknown as SupabaseClient;
+    return { client, tables };
+  }
+
+  it("reads shifts and jobs, never areas, when the caller has none to give", async () => {
+    const { client, tables } = recordingClient();
+
+    await fetchPublishedShiftRows(client, { orgId: ORG, startDate: "2026-09-01" });
+
+    expect([...tables].sort()).toEqual(["jobs", "schedule_cells", "shift_categories"]);
+  });
+
+  it("reads only the schedule when the caller hands its shifts and jobs over", async () => {
+    const { client, tables } = recordingClient();
+
+    await fetchPublishedShiftRows(client, {
+      orgId: ORG,
+      startDate: "2026-09-01",
+      segmentLookups: Promise.resolve({ shiftCategories: [], jobs: [] }),
+    });
+
+    expect(tables).toEqual(["schedule_cells"]);
+  });
+});
+
 describe("publishedCellText, an absence beside a shift (item 50)", () => {
   const entry = {
     kind: "shift" as const,

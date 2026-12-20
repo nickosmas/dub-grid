@@ -13,6 +13,7 @@ import { formatClientErrorMessage } from "@/lib/client-facing";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { BrandLoadingScreen } from "@/components/BrandLoadingScreen";
 import { Banner } from "@/components/ui/Banner";
+import { TruncatedText } from "@/components/gridmaster/TruncatedText";
 import { FlaskConical } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { setUserViewActive } from "@/hooks";
@@ -153,9 +154,10 @@ export default function SandboxBanner() {
           </div>
         }
       >
-        <span className="truncate">
-          You&rsquo;re in sandbox mode. Changes here don&rsquo;t affect your organization.
-        </span>
+        <TruncatedText
+          text={"You\u2019re in sandbox mode. Changes here don\u2019t affect your organization."}
+          style={{ minWidth: 0 }}
+        />
       </Banner>
     </>
   );

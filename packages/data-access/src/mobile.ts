@@ -1292,21 +1292,32 @@ export async function fetchMobileOpenShiftContextRows(
         .select("coverage_rule_config, default_shift_enabled")
         .eq("id", orgId)
         .maybeSingle(),
-      serviceClient.from("coverage_requirements").select(COVERAGE_REQ_COLS).eq("org_id", orgId),
-      withoutHiddenStaff(
+      // One row per area, job, shift and weekday, and one per active person:
+      // either can pass the response cap, which cuts a list short silently.
+      fetchAllMobileRows<DbCoverageRequirement>((from, to) =>
         serviceClient
-          .from("employees")
-          .select(EMPLOYEE_COLS)
+          .from("coverage_requirements")
+          .select(COVERAGE_REQ_COLS)
           .eq("org_id", orgId)
-          .is("archived_at", null)
-          .eq("status", "active"),
-        hiddenUserIds,
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllMobileRows<DbEmployee>((from, to) =>
+        withoutHiddenStaff(
+          serviceClient
+            .from("employees")
+            .select(EMPLOYEE_COLS)
+            .eq("org_id", orgId)
+            .is("archived_at", null)
+            .eq("status", "active"),
+          hiddenUserIds,
+        )
+          .order("id", { ascending: true })
+          .range(from, to),
       ),
     ]);
 
   if (organizationResult.error) throw organizationResult.error;
-  if (coverageResult.error) throw coverageResult.error;
-  if (employeeResult.error) throw employeeResult.error;
 
   return {
     ...assignmentSeedRows,
@@ -1315,8 +1326,8 @@ export async function fetchMobileOpenShiftContextRows(
         DbOrganization,
         "coverage_rule_config" | "default_shift_enabled"
       > | null) ?? null,
-    coverageRequirementRows: (coverageResult.data ?? []) as DbCoverageRequirement[],
-    employeeRows: (employeeResult.data ?? []) as DbEmployee[],
+    coverageRequirementRows: coverageResult,
+    employeeRows: employeeResult,
   };
 }
 

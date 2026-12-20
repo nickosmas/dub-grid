@@ -16,7 +16,8 @@ import {
   SearchClearButton,
   clearSearchOnEscape,
 } from "@/components/ui/search-clear";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { fetchGridmasterUsers, type GridmasterPersonTarget } from "@/features/gridmaster/client";
 import { queryKeys } from "@/lib/query-keys";
 import { gmHeaderStyle, gmTableStyle, gmTdStyle } from "@/components/gridmaster/table-styles";
@@ -59,27 +60,37 @@ function RoleBadge({ role }: { role: string }) {
 function StatusBadge({
   deactivatedAt,
   terminatedAt,
+  terminatedReason,
 }: {
   deactivatedAt: string | null | undefined;
   terminatedAt?: string | null;
+  terminatedReason?: string | null;
 }) {
   if (!deactivatedAt && !terminatedAt) return null;
+  const lines = terminatedAt
+    ? [
+        `Terminated ${formatDateTimeLabel(terminatedAt)}`,
+        ...(terminatedReason ? [`Reason: ${terminatedReason}`] : []),
+      ]
+    : [`Deactivated ${formatDateTimeLabel(deactivatedAt as string)}`];
   return (
-    <span
-      style={{
-        display: "inline-block",
-        fontSize: "var(--dg-fs-footnote)",
-        fontWeight: 600,
-        padding: "2px 8px",
-        borderRadius: "var(--dg-radius-xs)",
-        background: "var(--dg-color-danger-bg)",
-        color: "var(--dg-color-danger)",
-        textTransform: "uppercase",
-        marginLeft: 4,
-      }}
-    >
-      {terminatedAt ? "Terminated" : "Deactivated"}
-    </span>
+    <Hint content={lines.map(hint)}>
+      <span
+        style={{
+          display: "inline-block",
+          fontSize: "var(--dg-fs-footnote)",
+          fontWeight: 600,
+          padding: "2px 8px",
+          borderRadius: "var(--dg-radius-xs)",
+          background: "var(--dg-color-danger-bg)",
+          color: "var(--dg-color-danger)",
+          textTransform: "uppercase",
+          marginLeft: 4,
+        }}
+      >
+        {terminatedAt ? "Terminated" : "Deactivated"}
+      </span>
+    </Hint>
   );
 }
 
@@ -350,6 +361,7 @@ export default function AllUsersView({
                         <StatusBadge
                           deactivatedAt={u.deactivatedAt as string | null}
                           terminatedAt={u.terminatedAt}
+                          terminatedReason={u.terminatedReason}
                         />
                       </td>
                       <td style={gmTdStyle}>

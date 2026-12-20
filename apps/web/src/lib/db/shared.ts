@@ -244,6 +244,21 @@ export async function fetchAllRows<T>(
   return rows;
 }
 
+/**
+ * `fetchAllRows` answered in a single query's `{ data, error }` shape, for a
+ * caller that awaits several queries side by side and reads each result.
+ */
+export async function fetchAllRowsResult<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<PagedQueryResult<T>>,
+  pageSize: number = DEFAULT_PAGE_SIZE,
+): Promise<PagedQueryResult<T>> {
+  try {
+    return { data: await fetchAllRows(fetchPage, pageSize), error: null };
+  } catch (error) {
+    return { data: null, error: error as { message: string } };
+  }
+}
+
 /** Strip seconds from PostgreSQL TIME values ("HH:MM:SS" → "HH:MM"). */
 export function trimTime(t: string | null): string | null {
   if (!t) return t;

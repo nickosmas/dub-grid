@@ -4,6 +4,7 @@ import {
   fetchMobileAbsenceTypeRows,
   fetchMobileFocusAreaRowsInDepartmentOrder,
   fetchMobileManagementRosterRows,
+  fetchMobileOpenShiftContextRows,
   fetchMobileNotificationsPage,
   fetchMobilePeopleRows,
   fetchMobileRoleRows,
@@ -801,5 +802,42 @@ describe("fetchMobileAbsenceTypeRows", () => {
     const { query, client } = absenceTypesClient();
     await fetchMobileAbsenceTypeRows(client, "org-1", { includeArchived: true });
     expect(query.is).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchMobileOpenShiftContextRows", () => {
+  /** Every table answers windowed, capped at 1,000 rows as PostgREST does. */
+  function cappedClient(rowsByTable: Record<string, unknown[]>) {
+    const from = vi.fn((table: string) => {
+      const rows = rowsByTable[table] ?? [];
+      const chain: Record<string, unknown> = {};
+      for (const method of ["select", "eq", "is", "in", "or", "neq", "order"]) {
+        chain[method] = vi.fn(() => chain);
+      }
+      chain.maybeSingle = vi.fn(async () => ({ data: rows[0] ?? null, error: null }));
+      chain.range = vi.fn(async (start: number, end: number) => ({
+        data: rows.slice(start, Math.min(end + 1, start + 1000)),
+        error: null,
+      }));
+      (chain as { then: unknown }).then = (resolve: (value: unknown) => unknown) =>
+        resolve({ data: rows.slice(0, 1000), error: null });
+      return chain;
+    });
+    return { from } as unknown as SupabaseClient;
+  }
+
+  it("keeps every coverage requirement and active person past the response cap", async () => {
+    const requirements = Array.from({ length: 1200 }, (_, id) => ({ id }));
+    const employees = Array.from({ length: 1100 }, (_, id) => ({ id: `emp-${id}` }));
+    const client = cappedClient({
+      coverage_requirements: requirements,
+      employees,
+      organizations: [{ coverage_rule_config: null, default_shift_enabled: true }],
+    });
+
+    const rows = await fetchMobileOpenShiftContextRows(client, "org-1");
+
+    expect(rows.coverageRequirementRows).toHaveLength(1200);
+    expect(rows.employeeRows).toHaveLength(1100);
   });
 });

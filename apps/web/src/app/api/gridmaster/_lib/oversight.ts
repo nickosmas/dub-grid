@@ -9,6 +9,10 @@ import { getRateLimitConfigStatus } from "@/lib/rate-limit";
 import { ORGANIZATION_WITH_BILLING_COLS } from "@/lib/db/shared";
 import { rowToOrganization } from "@/lib/db/mappers";
 import {
+  oversightScore as scoreFromRiskFlags,
+  RETENTION_RISK_DAYS,
+} from "@/features/gridmaster/gridmaster-hints";
+import {
   countBillableSeats,
   type SeatEmployee,
   type SeatMembership,
@@ -512,10 +516,7 @@ function buildOrgHealthSummaries(facts: OversightFacts): GridmasterOrgHealthSumm
       riskFlags.push("billing_risk");
     }
 
-    const oversightScore = Math.max(
-      0,
-      100 - riskFlags.reduce((total, flag) => total + riskPenalty(flag), 0),
-    );
+    const oversightScore = scoreFromRiskFlags(riskFlags);
 
     return {
       orgId: org.id,
@@ -741,7 +742,7 @@ function buildComplianceSummary(
   orgHealth: GridmasterOrgHealthSummary[],
 ): GridmasterComplianceSummary {
   const dataRetentionRisk = facts.organizations
-    .filter((org) => (org.dataRetentionDays ?? 365) > 365)
+    .filter((org) => (org.dataRetentionDays ?? 365) > RETENTION_RISK_DAYS)
     .map((org) => ({
       orgId: org.id,
       orgName: org.name,
@@ -947,22 +948,6 @@ function isBillingRisk(
   return BILLING_RISK_STATUSES.has(
     displayBillingStatus(status, trialEndsAt, { now, trialGraceDays, billingPausedAt }) ?? "",
   );
-}
-
-function riskPenalty(flag: GridmasterOrgHealthSummary["riskFlags"][number]) {
-  switch (flag) {
-    case "suspended":
-    case "archived":
-      return 35;
-    case "billing_risk":
-      return 25;
-    case "setup_incomplete":
-    case "no_recent_login":
-      return 20;
-    case "open_requests":
-    case "pending_invites":
-      return 10;
-  }
 }
 
 function isPendingInvite(row: Row, now: Date) {

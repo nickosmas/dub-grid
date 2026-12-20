@@ -31,7 +31,9 @@ import {
   type PublishedScheduleSegment,
   type PublishedShiftRow,
 } from "@/lib/published-shifts";
-import { fetchAllRows } from "@/lib/db/shared";
+import { JOB_COLS, SHIFT_CATEGORY_COLS, fetchAllRows } from "@/lib/db/shared";
+import { rowToJobDefinition, rowToShiftCategory } from "@/lib/db/mappers";
+import type { DbJobDefinition, DbShiftCategory } from "@/lib/db/types";
 import { formatShiftRequestStatusLabel, formatShiftRequestTypeLabel } from "@/lib/client-facing";
 import { getBrandSymbolLockupLayout } from "@dubgrid/design-tokens";
 import { pdfBrandMarkCommands } from "./pdf-brand-mark";
@@ -2840,19 +2842,19 @@ function fetchFilterOptionSource(
         .range(from, to),
     ),
     focusAreas: fetchFocusAreasInDepartmentOrder(serviceClient, orgId),
-    shiftCategories: fetchTableRows<ShiftCategoryRow>((from, to) =>
+    // Every column the published schedule read resolves segments with, so
+    // the report hands these over rather than that read loading them again.
+    shiftCategories: fetchTableRows<DbShiftCategory>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("shift_categories", (rows) =>
-          rows.select("id, name, focus_area_id, start_time, end_time, archived_at"),
-        )
+        .query("shift_categories", (rows) => rows.select(SHIFT_CATEGORY_COLS))
         .order("id", { ascending: true })
         .range(from, to),
     ),
     // Archived jobs too, so shifts that still hold one are named; the Job
     // filter offers only active ones.
-    jobs: fetchTableRows<NamedRow>((from, to) =>
+    jobs: fetchTableRows<DbJobDefinition>((from, to) =>
       orgDb(serviceClient, orgId)
-        .query("jobs", (rows) => rows.select("id, name, archived_at"))
+        .query("jobs", (rows) => rows.select(JOB_COLS))
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -3023,6 +3025,12 @@ export async function loadOperationsReport(
           orgId: input.orgId,
           ...getReportWeeksWindow(input.range),
           orderAscending: true,
+          segmentLookups: Promise.all([optionSource.shiftCategories, optionSource.jobs]).then(
+            ([shiftRows, jobRows]) => ({
+              shiftCategories: shiftRows.map(rowToShiftCategory),
+              jobs: jobRows.map(rowToJobDefinition),
+            }),
+          ),
         }) as Promise<PublishedShiftReportRow[]>),
     optionSource.indicatorTypes,
     // draft_deleted notes are still published until the next publish runs, so

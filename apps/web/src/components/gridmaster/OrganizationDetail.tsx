@@ -103,6 +103,9 @@ import {
 } from "@/features/gridmaster/client";
 import { gmTdStyle } from "@/components/gridmaster/table-styles";
 import { formatDateTimeLabel } from "@/lib/client-facing";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { oversightScoreHint } from "@/features/gridmaster/gridmaster-hints";
 import { Banner } from "@/components/ui/Banner";
 
 export type OrganizationDetailTab =
@@ -290,34 +293,45 @@ export default function OrganizationDetail({
           </span>
         )}
         {organization.archivedAt && (
-          <span
-            style={{
-              fontSize: "var(--dg-fs-footnote)",
-              fontWeight: 600,
-              padding: "2px 8px",
-              borderRadius: "var(--dg-radius-xs)",
-              background: "var(--dg-color-danger-bg)",
-              color: "var(--dg-color-danger)",
-              textTransform: "uppercase",
-            }}
-          >
-            Archived
-          </span>
+          <Hint content={hint(`Archived ${formatDateTimeLabel(organization.archivedAt)}`)}>
+            <span
+              style={{
+                fontSize: "var(--dg-fs-footnote)",
+                fontWeight: 600,
+                padding: "2px 8px",
+                borderRadius: "var(--dg-radius-xs)",
+                background: "var(--dg-color-danger-bg)",
+                color: "var(--dg-color-danger)",
+                textTransform: "uppercase",
+              }}
+            >
+              Archived
+            </span>
+          </Hint>
         )}
         {organization.suspendedAt && (
-          <span
-            style={{
-              fontSize: "var(--dg-fs-footnote)",
-              fontWeight: 600,
-              padding: "2px 8px",
-              borderRadius: "var(--dg-radius-xs)",
-              background: "var(--dg-color-warning-bg)",
-              color: "var(--dg-color-warning)",
-              textTransform: "uppercase",
-            }}
+          <Hint
+            content={[
+              hint(`Suspended ${formatDateTimeLabel(organization.suspendedAt)}`),
+              ...(organization.suspendedReason
+                ? [hint(`Reason: ${organization.suspendedReason}`)]
+                : []),
+            ]}
           >
-            Suspended
-          </span>
+            <span
+              style={{
+                fontSize: "var(--dg-fs-footnote)",
+                fontWeight: 600,
+                padding: "2px 8px",
+                borderRadius: "var(--dg-radius-xs)",
+                background: "var(--dg-color-warning-bg)",
+                color: "var(--dg-color-warning)",
+                textTransform: "uppercase",
+              }}
+            >
+              Suspended
+            </span>
+          </Hint>
         )}
       </div>
       {organization.timezone && (
@@ -335,7 +349,11 @@ export default function OrganizationDetail({
       {orgHealthQuery.data && (
         <div style={{ display: "grid", gap: 16, marginBottom: 20 }}>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <MiniStat label="Oversight" value={orgHealthQuery.data.oversightScore} />
+            <MiniStat
+              label="Oversight"
+              value={orgHealthQuery.data.oversightScore}
+              valueHint={oversightScoreHint(orgHealthQuery.data.riskFlags)}
+            />
             <MiniStat
               label="Active users 30d"
               value={orgHealthQuery.data.supportSnapshot.activeUsers30d}

@@ -37,7 +37,13 @@ import { WizardStepper } from "./organization-setup/WizardStepper";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { requireCredentialAssurance } from "@/features/account/client";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
-import { DEFAULT_ORGANIZATION_LABELS, organizationLabelHint } from "@dubgrid/domain";
+import {
+  DEFAULT_ORGANIZATION_LABELS,
+  organizationLabelHint,
+  singularLabelNoun,
+} from "@dubgrid/domain";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 
 // ── Main Wizard ───────────────────────────────────────────────────────────────
 
@@ -1113,14 +1119,17 @@ export default function OrganizationSetupWizard({
                   style={{ width: 140 }}
                 />
                 {departments.length > 1 && (
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-ghost"
-                    onClick={() => removeDepartmentRow(idx)}
-                    style={{ padding: "6px 8px" }}
-                  >
-                    <X size={14} />
-                  </Button>
+                  <Hint content={hint("Remove this department")}>
+                    <Button
+                      type="button"
+                      className="dg-btn dg-btn-ghost"
+                      aria-label={"Remove this department"}
+                      onClick={() => removeDepartmentRow(idx)}
+                      style={{ padding: "6px 8px" }}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Hint>
                 )}
               </div>
             ))}
@@ -1199,14 +1208,17 @@ export default function OrganizationSetupWizard({
                   style={{ width: 220 }}
                 />
                 {focusAreas.length > 1 && (
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-ghost"
-                    onClick={() => removeFocusArea(idx)}
-                    style={{ padding: "6px 8px" }}
-                  >
-                    <X size={14} />
-                  </Button>
+                  <Hint content={hint(`Remove this ${singularLabelNoun(focusAreaLabel)}`)}>
+                    <Button
+                      type="button"
+                      className="dg-btn dg-btn-ghost"
+                      aria-label={`Remove this ${singularLabelNoun(focusAreaLabel)}`}
+                      onClick={() => removeFocusArea(idx)}
+                      style={{ padding: "6px 8px" }}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Hint>
                 )}
               </div>
             ))}
@@ -1256,14 +1268,17 @@ export default function OrganizationSetupWizard({
                   style={{ flex: 2 }}
                 />
                 {certifications.length > 1 && (
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-ghost"
-                    onClick={() => removeNamedItem(setCertifications, idx)}
-                    style={{ padding: "6px 8px" }}
-                  >
-                    <X size={14} />
-                  </Button>
+                  <Hint content={hint(`Remove this ${singularLabelNoun(certificationLabel)}`)}>
+                    <Button
+                      type="button"
+                      className="dg-btn dg-btn-ghost"
+                      aria-label={`Remove this ${singularLabelNoun(certificationLabel)}`}
+                      onClick={() => removeNamedItem(setCertifications, idx)}
+                      style={{ padding: "6px 8px" }}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Hint>
                 )}
               </div>
             ))}
@@ -1309,14 +1324,17 @@ export default function OrganizationSetupWizard({
                   style={{ flex: 2 }}
                 />
                 {orgRoles.length > 1 && (
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-ghost"
-                    onClick={() => removeNamedItem(setOrgRoles, idx)}
-                    style={{ padding: "6px 8px" }}
-                  >
-                    <X size={14} />
-                  </Button>
+                  <Hint content={hint(`Remove this ${singularLabelNoun(roleLabel)}`)}>
+                    <Button
+                      type="button"
+                      className="dg-btn dg-btn-ghost"
+                      aria-label={`Remove this ${singularLabelNoun(roleLabel)}`}
+                      onClick={() => removeNamedItem(setOrgRoles, idx)}
+                      style={{ padding: "6px 8px" }}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Hint>
                 )}
               </div>
             ))}
@@ -1416,14 +1434,17 @@ export default function OrganizationSetupWizard({
                   style={{ width: 190 }}
                 />
                 {shiftCategories.length > 1 && (
-                  <Button
-                    type="button"
-                    className="dg-btn dg-btn-ghost"
-                    onClick={() => setShiftCategories((prev) => prev.filter((_, i) => i !== idx))}
-                    style={{ padding: "6px 8px" }}
-                  >
-                    <X size={14} />
-                  </Button>
+                  <Hint content={hint("Remove this shift")}>
+                    <Button
+                      type="button"
+                      className="dg-btn dg-btn-ghost"
+                      aria-label={"Remove this shift"}
+                      onClick={() => setShiftCategories((prev) => prev.filter((_, i) => i !== idx))}
+                      style={{ padding: "6px 8px" }}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </Hint>
                 )}
               </div>
             ))}
@@ -1498,26 +1519,29 @@ export default function OrganizationSetupWizard({
                       marginBottom: 10,
                     }}
                   >
-                    <input
-                      type="color"
-                      value={job.color}
-                      onChange={(e) =>
-                        setJobs((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, color: e.target.value } : item,
-                          ),
-                        )
-                      }
-                      style={{
-                        width: 36,
-                        height: 36,
-                        border: "1px solid var(--dg-color-border)",
-                        borderRadius: "var(--dg-radius-sm)",
-                        cursor: "pointer",
-                        padding: 2,
-                        flexShrink: 0,
-                      }}
-                    />
+                    <Hint content={hint("Job color")}>
+                      <input
+                        type="color"
+                        aria-label={`Color for ${job.name.trim() || "this job"}`}
+                        value={job.color}
+                        onChange={(e) =>
+                          setJobs((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, color: e.target.value } : item,
+                            ),
+                          )
+                        }
+                        style={{
+                          width: 36,
+                          height: 36,
+                          border: "1px solid var(--dg-color-border)",
+                          borderRadius: "var(--dg-radius-sm)",
+                          cursor: "pointer",
+                          padding: 2,
+                          flexShrink: 0,
+                        }}
+                      />
+                    </Hint>
                     {shiftDisplayMode === "code" && (
                       <input
                         className="dg-input"
@@ -1547,14 +1571,17 @@ export default function OrganizationSetupWizard({
                       style={{ flex: 2 }}
                     />
                     {jobs.length > 1 && (
-                      <Button
-                        type="button"
-                        className="dg-btn dg-btn-ghost"
-                        onClick={() => setJobs((prev) => prev.filter((_, i) => i !== idx))}
-                        style={{ padding: "6px 8px" }}
-                      >
-                        <X size={14} />
-                      </Button>
+                      <Hint content={hint("Remove this job")}>
+                        <Button
+                          type="button"
+                          className="dg-btn dg-btn-ghost"
+                          aria-label={"Remove this job"}
+                          onClick={() => setJobs((prev) => prev.filter((_, i) => i !== idx))}
+                          style={{ padding: "6px 8px" }}
+                        >
+                          <X size={14} />
+                        </Button>
+                      </Hint>
                     )}
                   </div>
                   <div
@@ -1594,58 +1621,78 @@ export default function OrganizationSetupWizard({
                     </div>
                     <div>
                       <label style={labelStyle}>{focusAreaLabel}</label>
-                      <CustomSelect
-                        value={selectedFocusAreaId}
-                        options={[
-                          {
-                            value: "__none__",
-                            label: `Select ${focusAreaLabel.replace(/s$/, "").toLowerCase()}`,
-                          },
-                          ...selectableFocusAreas.map((focusArea) => ({
-                            value: focusArea.id,
-                            label: focusArea.name,
-                          })),
-                        ]}
-                        onChange={(val) =>
-                          setJobs((prev) =>
-                            prev.map((item, i) =>
-                              i === idx
-                                ? {
-                                    ...item,
-                                    focusAreaIds: val === "__none__" ? [] : [val],
-                                    shiftCategoryIds: [],
-                                  }
-                                : item,
-                            ),
-                          )
+                      <MaybeHint
+                        content={
+                          selectedDepartmentId === "__none__" ? "Pick a department first" : null
                         }
-                        style={{ width: "100%" }}
-                        disabled={selectedDepartmentId === "__none__"}
-                      />
+                      >
+                        <div>
+                          <CustomSelect
+                            value={selectedFocusAreaId}
+                            options={[
+                              {
+                                value: "__none__",
+                                label: `Select ${focusAreaLabel.replace(/s$/, "").toLowerCase()}`,
+                              },
+                              ...selectableFocusAreas.map((focusArea) => ({
+                                value: focusArea.id,
+                                label: focusArea.name,
+                              })),
+                            ]}
+                            onChange={(val) =>
+                              setJobs((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        focusAreaIds: val === "__none__" ? [] : [val],
+                                        shiftCategoryIds: [],
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            style={{ width: "100%" }}
+                            disabled={selectedDepartmentId === "__none__"}
+                            ariaLabel={focusAreaLabel}
+                          />
+                        </div>
+                      </MaybeHint>
                     </div>
                     <div>
                       <label style={labelStyle}>Shifts</label>
-                      <CustomSelect
-                        value={job.shiftCategoryIds[0] ?? "__none__"}
-                        options={[
-                          { value: "__none__", label: "Select shift" },
-                          ...selectableShifts.map((shift) => ({
-                            value: shift.id,
-                            label: shift.name,
-                          })),
-                        ]}
-                        onChange={(val) =>
-                          setJobs((prev) =>
-                            prev.map((item, i) =>
-                              i === idx
-                                ? { ...item, shiftCategoryIds: val === "__none__" ? [] : [val] }
-                                : item,
-                            ),
-                          )
+                      <MaybeHint
+                        content={
+                          selectedFocusAreaId === "__none__"
+                            ? `Pick a ${singularLabelNoun(focusAreaLabel)} first`
+                            : null
                         }
-                        style={{ width: "100%" }}
-                        disabled={selectedFocusAreaId === "__none__"}
-                      />
+                      >
+                        <div>
+                          <CustomSelect
+                            value={job.shiftCategoryIds[0] ?? "__none__"}
+                            options={[
+                              { value: "__none__", label: "Select shift" },
+                              ...selectableShifts.map((shift) => ({
+                                value: shift.id,
+                                label: shift.name,
+                              })),
+                            ]}
+                            onChange={(val) =>
+                              setJobs((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, shiftCategoryIds: val === "__none__" ? [] : [val] }
+                                    : item,
+                                ),
+                              )
+                            }
+                            style={{ width: "100%" }}
+                            disabled={selectedFocusAreaId === "__none__"}
+                            ariaLabel="Shifts"
+                          />
+                        </div>
+                      </MaybeHint>
                     </div>
                   </div>
                 </div>
@@ -1838,18 +1885,25 @@ export default function OrganizationSetupWizard({
                   ariaLabel={`Focus area for row ${idx + 1}`}
                   disabled={staffFocusAreaOptions.length === 0}
                 />
-                <Button
-                  type="button"
-                  className="dg-btn dg-btn-ghost"
-                  onClick={() => removeEmployeeRow(idx)}
-                  style={{
-                    padding: "6px",
-                    opacity: employeeRows.length > 1 ? 1 : 0.3,
-                  }}
-                  disabled={employeeRows.length <= 1}
+                <Hint
+                  content={hint(
+                    employeeRows.length > 1 ? "Remove this staff member" : "Keep at least one row",
+                  )}
                 >
-                  <X size={14} />
-                </Button>
+                  <Button
+                    type="button"
+                    className="dg-btn dg-btn-ghost"
+                    aria-label={`Remove staff row ${idx + 1}`}
+                    onClick={() => removeEmployeeRow(idx)}
+                    style={{
+                      padding: "6px",
+                      opacity: employeeRows.length > 1 ? 1 : 0.3,
+                    }}
+                    disabled={employeeRows.length <= 1}
+                  >
+                    <X size={14} />
+                  </Button>
+                </Hint>
               </div>
             ))}
 

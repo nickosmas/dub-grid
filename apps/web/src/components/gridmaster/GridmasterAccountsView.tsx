@@ -17,7 +17,8 @@ import {
   SearchClearButton,
   clearSearchOnEscape,
 } from "@/components/ui/search-clear";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import {
   demoteGridmasterAccount,
   fetchGridmasterAccounts,
@@ -42,23 +43,27 @@ import {
 import { formatDateTimeLabel } from "@/lib/client-facing";
 import { Banner } from "@/components/ui/Banner";
 
+const SELF_ACTION_HINT = "You can't do this to your own account";
+
 function StatusBadge({ deactivatedAt }: { deactivatedAt: string | null | undefined }) {
   if (!deactivatedAt) return null;
   return (
-    <span
-      style={{
-        display: "inline-block",
-        fontSize: "var(--dg-fs-footnote)",
-        fontWeight: 600,
-        padding: "2px 8px",
-        borderRadius: "var(--dg-radius-xs)",
-        background: "var(--dg-color-danger-bg)",
-        color: "var(--dg-color-danger)",
-        textTransform: "uppercase",
-      }}
-    >
-      Deactivated
-    </span>
+    <Hint content={hint(`Deactivated ${formatDateTimeLabel(deactivatedAt)}`)}>
+      <span
+        style={{
+          display: "inline-block",
+          fontSize: "var(--dg-fs-footnote)",
+          fontWeight: 600,
+          padding: "2px 8px",
+          borderRadius: "var(--dg-radius-xs)",
+          background: "var(--dg-color-danger-bg)",
+          color: "var(--dg-color-danger)",
+          textTransform: "uppercase",
+        }}
+      >
+        Deactivated
+      </span>
+    </Hint>
   );
 }
 
@@ -422,14 +427,16 @@ export default function GridmasterAccountsView({
                       </td>
                       <td style={gmTdStyle}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <Button
-                            className="dg-btn dg-btn-secondary"
-                            style={{ fontSize: "var(--dg-fs-caption)" }}
-                            onClick={() => setForceLogoutConfirm(account)}
-                            disabled={isSelf || isLoading}
-                          >
-                            Force Logout
-                          </Button>
+                          <MaybeHint content={isSelf ? SELF_ACTION_HINT : null}>
+                            <Button
+                              className="dg-btn dg-btn-secondary"
+                              style={{ fontSize: "var(--dg-fs-caption)" }}
+                              onClick={() => setForceLogoutConfirm(account)}
+                              disabled={isSelf || isLoading}
+                            >
+                              Force Logout
+                            </Button>
+                          </MaybeHint>
                           {account.email && (
                             <Button
                               className="dg-btn dg-btn-secondary"
@@ -440,35 +447,47 @@ export default function GridmasterAccountsView({
                               Reset Password
                             </Button>
                           )}
-                          <Button
-                            className={
-                              account.deactivatedAt
-                                ? "dg-btn dg-btn-secondary"
-                                : "dg-btn dg-btn-danger"
+                          <MaybeHint content={isSelf ? SELF_ACTION_HINT : null}>
+                            <Button
+                              className={
+                                account.deactivatedAt
+                                  ? "dg-btn dg-btn-secondary"
+                                  : "dg-btn dg-btn-danger"
+                              }
+                              style={{
+                                fontSize: "var(--dg-fs-caption)",
+                                ...(account.deactivatedAt
+                                  ? { color: "var(--dg-color-success, green)" }
+                                  : null),
+                              }}
+                              onClick={() => setActivationConfirm(account)}
+                              disabled={isSelf || isLoading}
+                            >
+                              {account.deactivatedAt ? "Reactivate" : "Deactivate"}
+                            </Button>
+                          </MaybeHint>
+                          <MaybeHint
+                            content={
+                              isSelf
+                                ? SELF_ACTION_HINT
+                                : organizations.length === 0
+                                  ? "No organization to move them into yet"
+                                  : null
                             }
-                            style={{
-                              fontSize: "var(--dg-fs-caption)",
-                              ...(account.deactivatedAt
-                                ? { color: "var(--dg-color-success, green)" }
-                                : null),
-                            }}
-                            onClick={() => setActivationConfirm(account)}
-                            disabled={isSelf || isLoading}
                           >
-                            {account.deactivatedAt ? "Reactivate" : "Deactivate"}
-                          </Button>
-                          <Button
-                            className="dg-btn dg-btn-secondary"
-                            style={{ fontSize: "var(--dg-fs-caption)" }}
-                            onClick={() => {
-                              setDemoteTarget(account);
-                              setDemoteOrgId(organizations[0]?.id ?? "");
-                              setDemoteOrgRole("user");
-                            }}
-                            disabled={isSelf || isLoading || organizations.length === 0}
-                          >
-                            Demote
-                          </Button>
+                            <Button
+                              className="dg-btn dg-btn-secondary"
+                              style={{ fontSize: "var(--dg-fs-caption)" }}
+                              onClick={() => {
+                                setDemoteTarget(account);
+                                setDemoteOrgId(organizations[0]?.id ?? "");
+                                setDemoteOrgRole("user");
+                              }}
+                              disabled={isSelf || isLoading || organizations.length === 0}
+                            >
+                              Demote
+                            </Button>
+                          </MaybeHint>
                         </div>
                       </td>
                     </tr>

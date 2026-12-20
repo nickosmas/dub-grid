@@ -1038,7 +1038,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:cedb0a839c52959bcf0c8ea036e360d3a7e379bdaa361e3e5ae05f96c68c43bc"
+      "evidenceFingerprint": "sha256:dc30fc88f124c0c2e7e85c32827e0be5d61db20d8ee944d0bafd707a073d4673"
     },
     {
       "id": "terminology",
@@ -1484,7 +1484,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:5c5fd5efa795f7d13bd39f06425c7d4bf2f190bb89d683b8743652312bee3611"
+      "evidenceFingerprint": "sha256:cc43cf6f88ab29e48fd95e6e8671cd71946bf59acc4bd2a26238bf7c01d07e77"
     },
     {
       "id": "profile",
@@ -1877,7 +1877,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3dfeadaf3bfafce4209e3bf516e6ac84bbc39767b1f9ace5e2797f2da4e699a6"
+      "evidenceFingerprint": "sha256:f5db1697458664a9774a27caf6e0c1c74f4f254ba5a7e8fd16ed892e97b0d21d"
     },
     {
       "id": "departments-focus-areas",

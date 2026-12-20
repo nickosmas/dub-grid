@@ -27,6 +27,12 @@ import * as Sentry from "@/lib/sentry";
 import { queryKeys } from "@/lib/query-keys";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { Banner } from "@/components/ui/Banner";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+
+/** The impersonation route refuses a shorter justification (zod min(10)). */
+const MIN_JUSTIFICATION_LENGTH = 10;
+const JUSTIFICATION_HINT = `Write at least ${MIN_JUSTIFICATION_LENGTH} characters of justification`;
 
 export default function EnhancedImpersonation({
   organizations,
@@ -269,9 +275,11 @@ export default function EnhancedImpersonation({
             {selectedOrg && ` in ${selectedOrg.name}`}
           </span>
           {countdown && (
-            <span className="text-[length:var(--dg-fs-card-title)] font-bold [font-family:var(--font-dm-mono),monospace]">
-              {countdown}
-            </span>
+            <Hint content={hint("Time left in this impersonation")}>
+              <span className="text-[length:var(--dg-fs-card-title)] font-bold [font-family:var(--font-dm-mono),monospace]">
+                {countdown}
+              </span>
+            </Hint>
           )}
         </Banner>
       )}
@@ -503,16 +511,24 @@ export default function EnhancedImpersonation({
                   >
                     Cancel
                   </Button>
-                  <Button
-                    className="dg-btn dg-btn-primary"
-                    onClick={requestStart}
-                    disabled={loading || justification.trim().length < 10}
+                  <MaybeHint
+                    content={
+                      justification.trim().length < MIN_JUSTIFICATION_LENGTH
+                        ? JUSTIFICATION_HINT
+                        : null
+                    }
                   >
-                    <ButtonLoading
-                      loading={loading}
-                      spinnerSize={16}
-                    >{`Impersonate ${selectedUser.email}`}</ButtonLoading>
-                  </Button>
+                    <Button
+                      className="dg-btn dg-btn-primary"
+                      onClick={requestStart}
+                      disabled={loading || justification.trim().length < MIN_JUSTIFICATION_LENGTH}
+                    >
+                      <ButtonLoading
+                        loading={loading}
+                        spinnerSize={16}
+                      >{`Impersonate ${selectedUser.email}`}</ButtonLoading>
+                    </Button>
+                  </MaybeHint>
                 </div>
               </>
             )}
@@ -686,16 +702,24 @@ export default function EnhancedImpersonation({
                   >
                     Clear
                   </Button>
-                  <Button
-                    className="dg-btn dg-btn-primary"
-                    onClick={requestStart}
-                    disabled={loading || justification.trim().length < 10}
+                  <MaybeHint
+                    content={
+                      justification.trim().length < MIN_JUSTIFICATION_LENGTH
+                        ? JUSTIFICATION_HINT
+                        : null
+                    }
                   >
-                    <ButtonLoading
-                      loading={loading}
-                      spinnerSize={16}
-                    >{`Impersonate ${selectedUser.email}`}</ButtonLoading>
-                  </Button>
+                    <Button
+                      className="dg-btn dg-btn-primary"
+                      onClick={requestStart}
+                      disabled={loading || justification.trim().length < MIN_JUSTIFICATION_LENGTH}
+                    >
+                      <ButtonLoading
+                        loading={loading}
+                        spinnerSize={16}
+                      >{`Impersonate ${selectedUser.email}`}</ButtonLoading>
+                    </Button>
+                  </MaybeHint>
                 </div>
               </>
             )}

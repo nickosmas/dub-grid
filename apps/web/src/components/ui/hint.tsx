@@ -85,18 +85,14 @@ function HintText({ content }: { content: HintProps["content"] }) {
  */
 export function Hint({ content, side = "top", disabled = false, children }: HintProps) {
   const descriptionId = useId();
-  if (disabled) {
-    return children;
-  }
-
-  const disabledTrigger = reachableDisabledTrigger(
-    children,
-    descriptionId,
-    <HintText content={content} />,
-  );
+  // The tooltip stays mounted while suppressed so the trigger keeps its place
+  // in the tree: unwrapping it would remount the button and drop its focus.
+  const disabledTrigger = disabled
+    ? null
+    : reachableDisabledTrigger(children, descriptionId, <HintText content={content} />);
 
   return (
-    <Tooltip>
+    <Tooltip disabled={disabled}>
       <TooltipTrigger render={disabledTrigger ?? children} />
       <TooltipContent side={side}>
         <HintText content={content} />
@@ -113,12 +109,8 @@ interface MaybeHintProps {
 }
 
 export function MaybeHint({ content, side = "top", disabled = false, children }: MaybeHintProps) {
-  if (!content || disabled) {
-    return children;
-  }
-
   return (
-    <Hint content={hint(content)} side={side}>
+    <Hint content={hint(content ?? "")} side={side} disabled={disabled || !content}>
       {children}
     </Hint>
   );
