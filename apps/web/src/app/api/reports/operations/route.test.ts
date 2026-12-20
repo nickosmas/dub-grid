@@ -463,7 +463,11 @@ describe("reports operations API", () => {
     );
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).toBe("%PDF-1.4");
-    expect(buildOperationsReportPdf).toHaveBeenCalledWith(expect.any(Object), "staff-hours");
+    expect(buildOperationsReportPdf).toHaveBeenCalledWith(
+      expect.any(Object),
+      "staff-hours",
+      undefined,
+    );
     expect(auditInsert).toHaveBeenCalledWith({
       org_id: ORG_ID,
       actor_id: "user-1",
@@ -487,6 +491,39 @@ describe("reports operations API", () => {
         endDate: "2026-05-09",
       },
     });
+  });
+
+  it("exports in the order the person sorted the preview", async () => {
+    const query = `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=staff-hours`;
+
+    await GET_EXPORT(makeExportRequest(`${query}&sortColumn=2&sortDir=desc`));
+    expect(buildOperationsReportCsv).toHaveBeenLastCalledWith(expect.any(Object), "staff-hours", {
+      column: 2,
+      dir: "desc",
+    });
+
+    await GET_EXPORT(makeExportRequest(`${query}&format=pdf&sortColumn=0`));
+    expect(buildOperationsReportPdf).toHaveBeenLastCalledWith(expect.any(Object), "staff-hours", {
+      column: 0,
+      dir: "asc",
+    });
+
+    // The sort never changes what the export's audit record says.
+    expect(auditInsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        details: expect.not.objectContaining({ sortColumn: expect.anything() }),
+      }),
+    );
+  });
+
+  it("rejects a malformed sort before exporting", async () => {
+    const query = `orgId=${ORG_ID}&startDate=2026-05-03&endDate=2026-05-09&report=staff-hours`;
+
+    for (const sortQuery of ["sortColumn=-1", "sortColumn=first", "sortColumn=1&sortDir=up"]) {
+      const response = await GET_EXPORT(makeExportRequest(`${query}&${sortQuery}`));
+      expect(response.status).toBe(400);
+    }
+    expect(buildOperationsReportCsv).not.toHaveBeenCalled();
   });
 
   it("rejects unknown export report types", async () => {

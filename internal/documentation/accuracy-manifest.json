@@ -785,7 +785,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:3585ea055a4f1e97ecd14372f5a87171747d578d1654cacd0d157e4b284384a2"
+      "evidenceFingerprint": "sha256:b0ae7aafaddaae1d0b6ff673ecc8bd2d06cfb187029f366520afc5aef2e73eac"
     },
     {
       "id": "person-detail",
@@ -929,7 +929,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:51c59462a1c3a5063c66409307bc840ba7f3911a0fb05c5f7abb465971b534b6"
+      "evidenceFingerprint": "sha256:896174661c2d952ba84ab966816e0ac6987c088644075dda30ec6647677f1fcd"
     },
     {
       "id": "organization",
@@ -1451,7 +1451,8 @@
             "an approved call-off is listed once, as the call-off",
             "email and phone show only to people who can see staff contact details",
             "request times read in the organization's time zone",
-            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text"
+            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text",
+            "a column heading sorts the report, again reverses it, a third time restores the report's order; exports follow it"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
@@ -1472,7 +1473,8 @@
             "apps/web/src/features/reports/server/operations.test.ts",
             "apps/web/src/__tests__/published-shifts.test.ts",
             "apps/web/src/__tests__/archived-job-history.test.ts",
-            "apps/web/src/app/api/reports/operations/route.test.ts"
+            "apps/web/src/app/api/reports/operations/route.test.ts",
+            "apps/web/src/features/reports/shared/table.test.ts"
           ],
           "runtimeScenarios": [
             "loaded",
@@ -1482,7 +1484,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:e767d85a4f0efca9cbad2e3ad42a34e1576a1a6406d11daf8e61c965593d45ae"
+      "evidenceFingerprint": "sha256:315414729093e01a993b7d00fc6d86ec31eebdfab27655a13c5643f7822f1f9d"
     },
     {
       "id": "profile",
@@ -2202,7 +2204,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:fdae41852f27fe91e7cc19dfd261e6a77f68682d54f7a07b5c9342f4404407b4"
+      "evidenceFingerprint": "sha256:abc8a9f12437d3cfc25dbf8d1bb06f701901347a354ee0c537ddf0639998ffda"
     }
   ],
   "surfaceExclusions": [

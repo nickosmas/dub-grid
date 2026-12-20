@@ -25,6 +25,9 @@ export const dynamic = "force-dynamic";
 const exportQuerySchema = operationsQuerySchema.extend({
   report: z.string().min(1),
   format: z.enum(["csv", "pdf"]).optional().default("csv"),
+  /** The column the person sorted the preview by; an index past the last column is ignored. */
+  sortColumn: z.string().regex(/^\d+$/).transform(Number).optional(),
+  sortDir: z.enum(["asc", "desc"]).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -80,6 +83,10 @@ export async function GET(req: NextRequest) {
       includeContactDetails: canSeeContactDetails(auth.permissions),
       report: parsed.data.report,
     });
+    const sort =
+      parsed.data.sortColumn == null
+        ? undefined
+        : { column: parsed.data.sortColumn, dir: parsed.data.sortDir ?? "asc" };
     const filename = `reports-${parsed.data.report}-${range.startDate}-${range.endDate}.${parsed.data.format}`;
 
     // An export of staff contact details always leaves a record, or it doesn't happen.
@@ -102,7 +109,7 @@ export async function GET(req: NextRequest) {
     if (auditError) throw auditError;
 
     if (parsed.data.format === "pdf") {
-      const pdf = buildOperationsReportPdf(payload, parsed.data.report);
+      const pdf = buildOperationsReportPdf(payload, parsed.data.report, sort);
       return new Response(pdf, {
         status: 200,
         headers: {
@@ -113,7 +120,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    return new Response(buildOperationsReportCsv(payload, parsed.data.report), {
+    return new Response(buildOperationsReportCsv(payload, parsed.data.report, sort), {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
