@@ -22,7 +22,7 @@ type AvatarHue = {
  *
  * Palette Vivid (owner, 2026-12-20, replacing the B2 pastels): a bright
  * top-to-bottom gradient with white initials and no edge, the same in both
- * themes. The 22 colored slots sit evenly around the hue wheel, neighbors
+ * themes, taken a tad darker the same day so faces stand out on white. The 22 colored slots sit evenly around the hue wheel, neighbors
  * alternating lighter and deeper so no two read alike; stone and slate stay
  * muted. The owner accepted that white initials fall below AA on the lightest
  * fills: avatars are decorative, and every one sits beside the person's name.
@@ -31,30 +31,30 @@ type AvatarHue = {
  * array, so entries may be restyled but never reordered or removed.
  */
 const AVATAR_HUES: AvatarHue[] = [
-  { name: "red light", top: "#FFB9B6", bottom: "#F66C6D" },
-  { name: "red", top: "#FD9F81", bottom: "#DF5F34" },
-  { name: "orange light", top: "#FFBD92", bottom: "#EC7C10" },
-  { name: "orange", top: "#FFC072", bottom: "#E09100" },
-  { name: "yellow light", top: "#FFDE8E", bottom: "#E2AF00" },
-  { name: "yellow", top: "#DBD270", bottom: "#B5A800" },
-  { name: "lime light", top: "#D7EE91", bottom: "#AAC630" },
-  { name: "lime", top: "#96CC7E", bottom: "#56A22A" },
-  { name: "green light", top: "#8EE5A8", bottom: "#26BC69" },
-  { name: "green", top: "#5ED3AE", bottom: "#00A47F" },
-  { name: "teal light", top: "#5FE7D9", bottom: "#00B7A9" },
-  { name: "teal", top: "#3FD1DB", bottom: "#009FA8" },
-  { name: "cyan light", top: "#6CE0FF", bottom: "#00B0D3" },
-  { name: "cyan", top: "#64C7FC", bottom: "#0098D2" },
-  { name: "blue light", top: "#A9D2FF", bottom: "#44A2FF" },
-  { name: "blue", top: "#9DB8FF", bottom: "#5F84F2" },
-  { name: "indigo light", top: "#C7C8FF", bottom: "#948DFF" },
-  { name: "indigo", top: "#C7A9FC", bottom: "#9D6FE2" },
-  { name: "purple light", top: "#EBB7FF", bottom: "#C779E4" },
-  { name: "purple", top: "#E99DDC", bottom: "#C65FB8" },
-  { name: "pink light", top: "#FFB4D8", bottom: "#E96CAE" },
-  { name: "pink", top: "#FB99AF", bottom: "#DD577D" },
-  { name: "stone", top: "#E3C9A7", bottom: "#C19E6E" },
-  { name: "slate", top: "#A3BDDD", bottom: "#6C8FBA" },
+  { name: "red light", top: "#FFA5A2", bottom: "#E85F61" },
+  { name: "red", top: "#EF9275", bottom: "#D15226" },
+  { name: "orange light", top: "#FDAB73", bottom: "#DC7100" },
+  { name: "orange", top: "#F2B365", bottom: "#D08600" },
+  { name: "yellow light", top: "#F6CF73", bottom: "#D3A300" },
+  { name: "yellow", top: "#CEC563", bottom: "#A89B00" },
+  { name: "lime light", top: "#CAE084", bottom: "#9DB91A" },
+  { name: "lime", top: "#8ABF72", bottom: "#4A9618" },
+  { name: "green light", top: "#81D89C", bottom: "#01AF5D" },
+  { name: "green", top: "#50C6A1", bottom: "#009774" },
+  { name: "teal light", top: "#4FDACC", bottom: "#00A99C" },
+  { name: "teal", top: "#2AC4CE", bottom: "#00929A" },
+  { name: "cyan light", top: "#53D3F5", bottom: "#00A3C3" },
+  { name: "cyan", top: "#56BAEF", bottom: "#008BC0" },
+  { name: "blue light", top: "#91C6FF", bottom: "#2E95F5" },
+  { name: "blue", top: "#8CABFA", bottom: "#5477E5" },
+  { name: "indigo light", top: "#B8B9FF", bottom: "#8880F5" },
+  { name: "indigo", top: "#BA9CEF", bottom: "#9163D5" },
+  { name: "purple light", top: "#E0A8F5", bottom: "#BA6CD6" },
+  { name: "purple", top: "#DB91CF", bottom: "#B952AB" },
+  { name: "pink light", top: "#FBA0CD", bottom: "#DB60A2" },
+  { name: "pink", top: "#EE8DA3", bottom: "#CF4A71" },
+  { name: "stone", top: "#D6BD9B", bottom: "#B49262" },
+  { name: "slate", top: "#97B0D0", bottom: "#6083AD" },
 ];
 
 const AVATAR_TEXT = "#FFFFFF";

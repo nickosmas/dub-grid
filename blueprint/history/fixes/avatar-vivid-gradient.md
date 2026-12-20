@@ -23,6 +23,9 @@ AA on the lightest fills (1.6:1 at the lowest). This replaces palette B2
   gradient), `gradientTop`, `gradientBottom`, a solid midpoint
   `backgroundColor` and white `textColor`; `borderColor` goes. The theme no
   longer changes the color.
+- After seeing it on a phone the owner asked for the colors "a tad darker"
+  for better visibility against white (2026-12-20): both stops lost about
+  0.04 OKLCH lightness, hues unchanged.
 - Initials are semibold at 40% of the diameter (`getAvatarTypography`,
   `mobileAvatarText` on Inter SemiBold).
 - Web: every avatar paints `tone.background` with no border.
