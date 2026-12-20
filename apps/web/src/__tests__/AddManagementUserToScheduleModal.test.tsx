@@ -123,7 +123,10 @@ describe("AddManagementUserToScheduleModal", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /add to schedule/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /add to schedule/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(updateEmployeeMock).not.toHaveBeenCalled();
   });
 

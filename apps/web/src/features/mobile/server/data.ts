@@ -1518,7 +1518,7 @@ async function buildMobileCoverageEngineInputs(
     fetchMobilePublishHistory(serviceClient, input.orgId, {
       startDate: range.startDate,
       endDate: range.endDate,
-      changesInRange: {},
+      datesOnly: true,
     }),
     fetchMobileOpenShiftContext(serviceClient, input.orgId, input.hiddenUserIds),
     // Draft-preferred ("effective") rows, not published-only — matches web's

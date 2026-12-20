@@ -21,6 +21,8 @@ import {
 } from "@/features/settings/client";
 import type { DependencyInfo, ShiftWithoutJobUsage } from "@/features/settings/client";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { saveOrganizationSettingsWithRecovery } from "@/features/organization/client";
 import { toast } from "sonner";
 import * as Sentry from "@/lib/sentry";
@@ -330,54 +332,58 @@ function ShiftPreviewPill({
         lineHeight: 1,
       }}
     >
-      <span
-        style={
-          isNameMode
-            ? {
-                fontSize: "var(--dg-fs-body)",
-                fontWeight: 600,
-                lineHeight: 1.15,
-                maxWidth: "100%",
-                overflow: "hidden",
-                overflowWrap: "break-word" as const,
-                textAlign: "center" as const,
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical" as const,
-                WebkitLineClamp: secondary ? 2 : 3,
-              }
-            : {
-                fontSize: "var(--dg-fs-title)",
-                fontWeight: 600,
-                lineHeight: 1.2,
-                maxWidth: "100%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap" as const,
-              }
-        }
-      >
-        {primary}
-      </span>
-      {secondary ? (
+      <TruncationHint content={primary}>
         <span
-          style={{
-            fontSize: "var(--dg-fs-footnote)",
-            fontWeight: 700,
-            opacity: 0.82,
-            lineHeight: isNameMode ? 1.15 : 1,
-            maxWidth: "100%",
-            overflow: "hidden",
-            textOverflow: isNameMode ? undefined : "ellipsis",
-            whiteSpace: isNameMode ? "normal" : "nowrap",
-            overflowWrap: isNameMode ? ("break-word" as const) : undefined,
-            textAlign: "center",
-            display: isNameMode ? "-webkit-box" : undefined,
-            WebkitBoxOrient: isNameMode ? ("vertical" as const) : undefined,
-            WebkitLineClamp: isNameMode ? 2 : undefined,
-          }}
+          style={
+            isNameMode
+              ? {
+                  fontSize: "var(--dg-fs-body)",
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  overflowWrap: "break-word" as const,
+                  textAlign: "center" as const,
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical" as const,
+                  WebkitLineClamp: secondary ? 2 : 3,
+                }
+              : {
+                  fontSize: "var(--dg-fs-title)",
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap" as const,
+                }
+          }
         >
-          {secondary}
+          {primary}
         </span>
+      </TruncationHint>
+      {secondary ? (
+        <TruncationHint content={secondary}>
+          <span
+            style={{
+              fontSize: "var(--dg-fs-footnote)",
+              fontWeight: 700,
+              opacity: 0.82,
+              lineHeight: isNameMode ? 1.15 : 1,
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: isNameMode ? undefined : "ellipsis",
+              whiteSpace: isNameMode ? "normal" : "nowrap",
+              overflowWrap: isNameMode ? ("break-word" as const) : undefined,
+              textAlign: "center",
+              display: isNameMode ? "-webkit-box" : undefined,
+              WebkitBoxOrient: isNameMode ? ("vertical" as const) : undefined,
+              WebkitLineClamp: isNameMode ? 2 : undefined,
+            }}
+          >
+            {secondary}
+          </span>
+        </TruncationHint>
       ) : null}
     </div>
   );
@@ -1397,19 +1403,21 @@ function JobRow({
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 3 }}>
             {/* One line that truncates: the header is a button, and its
                 placement can name many areas and shifts. */}
-            <span
-              style={{
-                fontSize: "var(--dg-fs-caption)",
-                color: "var(--dg-color-text-muted)",
-                minWidth: 0,
-                maxWidth: "100%",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {placementSummary}
-            </span>
+            <TruncationHint content={placementSummary}>
+              <span
+                style={{
+                  fontSize: "var(--dg-fs-caption)",
+                  color: "var(--dg-color-text-muted)",
+                  minWidth: 0,
+                  maxWidth: "100%",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {placementSummary}
+              </span>
+            </TruncationHint>
             {isLockedIdentityJob && !isDefaultShiftJob ? (
               <span style={{ fontSize: "var(--dg-fs-caption)", color: "var(--dg-color-brand)" }}>
                 System default
@@ -1466,15 +1474,24 @@ function JobRow({
               >
                 <div>
                   <label style={labelStyle}>Job name</label>
-                  <input
-                    value={isDefaultShiftJob ? DEFAULT_SHIFT_JOB_LABEL : form.name}
-                    onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-                    placeholder={section === "shiftless" ? "e.g. Office" : "e.g. Supervisor"}
-                    className="dg-input"
-                    maxLength={50}
-                    disabled={!canManageScheduleDefinitions || isLockedIdentityJob}
-                    style={nameError ? { borderColor: "var(--dg-color-danger)" } : undefined}
-                  />
+                  {/* A disabled field takes no pointer, so the wrapper holds the hint. */}
+                  <MaybeHint
+                    content={isLockedIdentityJob ? "A system default job keeps its name" : null}
+                  >
+                    <div>
+                      <input
+                        value={isDefaultShiftJob ? DEFAULT_SHIFT_JOB_LABEL : form.name}
+                        onChange={(event) =>
+                          setForm((prev) => ({ ...prev, name: event.target.value }))
+                        }
+                        placeholder={section === "shiftless" ? "e.g. Office" : "e.g. Supervisor"}
+                        className="dg-input"
+                        maxLength={50}
+                        disabled={!canManageScheduleDefinitions || isLockedIdentityJob}
+                        style={nameError ? { borderColor: "var(--dg-color-danger)" } : undefined}
+                      />
+                    </div>
+                  </MaybeHint>
                   {nameError ? (
                     <p
                       role="alert"
@@ -1491,17 +1508,25 @@ function JobRow({
                 {!isNameMode && (
                   <div>
                     <label style={labelStyle}>Grid abbreviation</label>
-                    <input
-                      value={form.abbr}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, abbr: event.target.value }))
+                    <MaybeHint
+                      content={
+                        isLockedIdentityJob ? "A system default job keeps its abbreviation" : null
                       }
-                      placeholder={section === "shiftless" ? "e.g. OFC" : "e.g. SUP"}
-                      className="dg-input"
-                      maxLength={6}
-                      disabled={!canManageScheduleDefinitions || isLockedIdentityJob}
-                      style={abbrError ? { borderColor: "var(--dg-color-danger)" } : undefined}
-                    />
+                    >
+                      <div>
+                        <input
+                          value={form.abbr}
+                          onChange={(event) =>
+                            setForm((prev) => ({ ...prev, abbr: event.target.value }))
+                          }
+                          placeholder={section === "shiftless" ? "e.g. OFC" : "e.g. SUP"}
+                          className="dg-input"
+                          maxLength={6}
+                          disabled={!canManageScheduleDefinitions || isLockedIdentityJob}
+                          style={abbrError ? { borderColor: "var(--dg-color-danger)" } : undefined}
+                        />
+                      </div>
+                    </MaybeHint>
                     {abbrError ? (
                       <p
                         role="alert"

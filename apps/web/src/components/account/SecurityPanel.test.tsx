@@ -337,7 +337,11 @@ describe("SecurityPanel session actions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Report no other sessions" }));
 
-    expect(screen.getByRole("button", { name: "Sign out other devices" })).toBeDisabled();
+    // The hint saying why keeps it reachable, so it is aria-disabled rather than disabled.
+    expect(screen.getByRole("button", { name: "Sign out other devices" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("signs out other devices only after confirmation", async () => {

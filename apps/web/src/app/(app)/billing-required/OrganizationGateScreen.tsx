@@ -21,10 +21,23 @@ export const ORGANIZATION_GATE_RECHECK_INTERVAL_MS = 5_000;
 
 const ORGANIZATION_GATE_MANUAL_DEADLINE_MS = 15_000;
 
+// Only a Super Admin or Gridmaster learns why an organization is closed; the
+// server redacts the state to "unavailable" for everyone else. Their screen,
+// and anyone's while the state loads, names no organization and no cause.
+const NEUTRAL_HEADING = "You don't have access right now";
+const NEUTRAL_MESSAGE = "Try again later. If this keeps happening, let your manager know.";
+
+function isNeutralState(state: OrganizationAccessState | undefined): boolean {
+  return state === undefined || state === "unavailable";
+}
+
+export function getGateHeading(state: OrganizationAccessState | undefined): string {
+  return isNeutralState(state) ? NEUTRAL_HEADING : "Organization unavailable";
+}
+
 export function getGateMessage(state: OrganizationAccessState | undefined): string {
+  if (isNeutralState(state)) return NEUTRAL_MESSAGE;
   switch (state) {
-    case "unavailable":
-      return "This organization isn't available right now. Contact your admin.";
     case "locked":
       return "This organization is on hold until an administrator sorts out its billing.";
     case "suspended":
@@ -136,7 +149,7 @@ export function OrganizationGateScreen() {
         </div>
 
         <AuthStateCard
-          heading="Organization unavailable"
+          heading={getGateHeading(status.data?.state)}
           message={getGateMessage(status.data?.state)}
         >
           <div className="dg-auth-gate-actions">

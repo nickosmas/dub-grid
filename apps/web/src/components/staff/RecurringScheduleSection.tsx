@@ -46,7 +46,9 @@ import * as Sentry from "@/lib/sentry";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import { getCertAbbr, getCertName, getEmployeeDisplayName } from "@/lib/utils";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { MaybeHint } from "@/components/ui/hint";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { recurringPillHintLines } from "./recurringPillHint";
 import { staffColumnLimits, useStaffColumnWidth } from "@/lib/staff-column-width";
 import { describePreferences, PreferencesModal, type PreferencesSave } from "./PreferencesModal";
 import { useMediaQuery, MOBILE } from "@/hooks";
@@ -505,14 +507,16 @@ function RecurringPillFace({
     // An empty day is blank, as on the schedule; only a day cleared and not yet saved is marked.
     if (!isDirty) return null;
     return (
-      <div
-        style={{
-          ...frame,
-          background: "transparent",
-          border: "2px dashed var(--dg-color-text-subtle)",
-          borderRadius: "var(--dg-radius-md)",
-        }}
-      />
+      <Hint content={hint("Cleared, not saved yet")}>
+        <div
+          style={{
+            ...frame,
+            background: "transparent",
+            border: "2px dashed var(--dg-color-text-subtle)",
+            borderRadius: "var(--dg-radius-md)",
+          }}
+        />
+      </Hint>
     );
   }
 
@@ -536,7 +540,23 @@ function RecurringPillFace({
         secondaryLabel: null,
       };
 
-  return (
+  const fullName = assignment
+    ? buildShiftDisplayParts({ shift: shiftCategory, job, assignment, shiftDisplayMode: "name" })
+    : null;
+  const hintLines = recurringPillHintLines({
+    shift: fullName
+      ? {
+          name: fullName.primaryLabel,
+          jobName: fullName.secondaryLabel,
+          startTime: assignment?.defaultStartTime ?? null,
+          endTime: assignment?.defaultEndTime ?? null,
+        }
+      : null,
+    absenceName: assignment ? null : absenceType!.name || absenceType!.label,
+    isDirty,
+  });
+
+  const face = (
     <div
       data-shift-pill={kind}
       style={{
@@ -611,6 +631,7 @@ function RecurringPillFace({
       </div>
     </div>
   );
+  return hintLines ? <Hint content={hintLines.map((line) => hint(line))}>{face}</Hint> : face;
 }
 
 export interface RecurringScheduleSectionProps {

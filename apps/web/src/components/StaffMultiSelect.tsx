@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { MaybeHint } from "@/components/ui/hint";
+import { selectedNamesHint } from "@/lib/selected-names-hint";
 import {
   SEARCH_CLEAR_PADDING,
   SearchClearButton,
@@ -50,6 +52,10 @@ export default function StaffMultiSelect({
         ? (options.find((o) => o.id === value[0])?.name ?? placeholder)
         : `${value.length} staff`;
 
+  const selectedNames = selectedNamesHint(
+    options.filter((option) => selected.has(option.id)).map((option) => option.name),
+  );
+
   const toggle = (id: string) => {
     onChange(selected.has(id) ? value.filter((v) => v !== id) : [...value, id]);
   };
@@ -60,48 +66,50 @@ export default function StaffMultiSelect({
       className="dg-select"
       style={{ display: "inline-block", minWidth: 0, maxWidth: "100%", ...style }}
     >
-      <Button
-        type="button"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        onClick={() => setOpen((current) => !current)}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 8,
-          width: "100%",
-          height: "var(--dg-toolbar-h)",
-          background: "var(--dg-color-surface)",
-          border: "1px solid var(--dg-color-border)",
-          borderRadius: "var(--dg-btn-radius)",
-          padding: "0 10px 0 12px",
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 500,
-          color: "var(--dg-type-control-color)",
-          cursor: "pointer",
-          fontFamily: "inherit",
-          whiteSpace: "nowrap",
-          textAlign: "left",
-          transition: "box-shadow 150ms ease",
-          boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
-          borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
-        }}
-      >
-        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-          {label}
-        </span>
-        <ChevronDown
-          size={12}
-          strokeWidth={2.5}
+      <MaybeHint content={open ? null : selectedNames}>
+        <Button
+          type="button"
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onClick={() => setOpen((current) => !current)}
           style={{
-            color: "var(--dg-color-text-faint)",
-            flexShrink: 0,
-            transition: "transform 150ms ease",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            width: "100%",
+            height: "var(--dg-toolbar-h)",
+            background: "var(--dg-color-surface)",
+            border: "1px solid var(--dg-color-border)",
+            borderRadius: "var(--dg-btn-radius)",
+            padding: "0 10px 0 12px",
+            fontSize: "var(--dg-fs-caption)",
+            fontWeight: 500,
+            color: "var(--dg-type-control-color)",
+            cursor: "pointer",
+            fontFamily: "inherit",
+            whiteSpace: "nowrap",
+            textAlign: "left",
+            transition: "box-shadow 150ms ease",
+            boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
+            borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
           }}
-        />
-      </Button>
+        >
+          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+            {label}
+          </span>
+          <ChevronDown
+            size={12}
+            strokeWidth={2.5}
+            style={{
+              color: "var(--dg-color-text-faint)",
+              flexShrink: 0,
+              transition: "transform 150ms ease",
+              transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            }}
+          />
+        </Button>
+      </MaybeHint>
 
       {open ? (
         <Popover open={open} onOpenChange={setOpen}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { capitalizeFirst, pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -16,6 +16,9 @@ import ProgressBar from "@/components/ProgressBar";
 import { ProtectedRoute } from "@/components/RouteGuards";
 import SetupGuard from "@/components/SetupGuard";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { MaybeHint } from "@/components/ui/hint";
+import { SortIcon } from "@/components/ui/sort-icon";
+import { selectedNamesHint } from "@/lib/selected-names-hint";
 import { useClientFeatureFlags, useOrganizationData, usePermissions } from "@/hooks";
 import { formatClientErrorMessage } from "@/lib/client-facing";
 import {
@@ -44,6 +47,10 @@ import {
   buildOperationsReportMetrics,
   buildOperationsReportPreviewTable,
   formatReportCellForDisplay,
+  isSortableReportColumn,
+  reportRowSortOrder,
+  type OperationsReportPreviewTable,
+  type OperationsReportSort,
 } from "@/features/reports/shared/table";
 
 const REPORT_PERIODS = ["current-week", "pay-period", "custom"] as const;
@@ -133,6 +140,23 @@ function formatDateLabel(date: string): string {
   }).format(parsed);
 }
 
+/** Each click moves a column from ascending to descending, then back to the report's own order. */
+function nextReportSort(
+  current: OperationsReportSort | null,
+  column: number,
+): OperationsReportSort | null {
+  if (current?.column !== column) return { column, dir: "asc" };
+  return current.dir === "asc" ? { column, dir: "desc" } : null;
+}
+
+function ariaSortFor(
+  sort: OperationsReportSort | null,
+  column: number,
+): "ascending" | "descending" | "none" {
+  if (sort?.column !== column) return "none";
+  return sort.dir === "asc" ? "ascending" : "descending";
+}
+
 function getDefaultRange(): OperationsReportRange {
   const start = getWeekStart(new Date());
   return {
@@ -166,10 +190,13 @@ function TargetDropdown({
   disabled = false,
   onClear,
   summary,
+  summaryHint,
   title,
 }: {
   title: string;
   summary: string;
+  /** The names behind a "N selected" summary. */
+  summaryHint?: string | null;
   disabled?: boolean;
   clearDisabled?: boolean;
   onClear?: () => void;
@@ -181,28 +208,30 @@ function TargetDropdown({
   return (
     <div style={controlLabelStyle}>
       {title}
-      <Button
-        ref={anchorRef}
-        aria-label={title}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        className="dg-input"
-        disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
-        style={targetDropdownButtonStyle}
-        type="button"
-      >
-        <span style={targetDropdownSummaryStyle}>{summary}</span>
-        <ChevronDown
-          size={16}
-          style={{
-            color: "var(--dg-color-text-faint)",
-            flexShrink: 0,
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 150ms ease",
-          }}
-        />
-      </Button>
+      <MaybeHint content={open ? null : summaryHint}>
+        <Button
+          ref={anchorRef}
+          aria-label={title}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className="dg-input"
+          disabled={disabled}
+          onClick={() => setOpen((current) => !current)}
+          style={targetDropdownButtonStyle}
+          type="button"
+        >
+          <span style={targetDropdownSummaryStyle}>{summary}</span>
+          <ChevronDown
+            size={16}
+            style={{
+              color: "var(--dg-color-text-faint)",
+              flexShrink: 0,
+              transform: open ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 150ms ease",
+            }}
+          />
+        </Button>
+      </MaybeHint>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverContent
           anchor={anchorRef}
@@ -237,10 +266,13 @@ function TargetDropdown({
 
 function ExportMenu({
   disabled,
+  disabledReason,
   exportingFormat,
   onExport,
 }: {
   disabled: boolean;
+  /** Why Export is off, shown on hover; null while an export runs. */
+  disabledReason: string | null;
   exportingFormat: "csv" | "pdf" | null;
   onExport: (format: "csv" | "pdf") => void;
 }) {
@@ -254,23 +286,25 @@ function ExportMenu({
 
   return (
     <>
-      <Button
-        ref={anchorRef}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label="Export"
-        className="dg-btn dg-btn-primary"
-        disabled={disabled}
-        // Selecting a format closes the popover, so the spinner on the menu
-        // items below never gets to render. The trigger is what stays on
-        // screen for the export, so it carries the pending state.
-        loading={exportingFormat != null}
-        onClick={() => setOpen((current) => !current)}
-        type="button"
-      >
-        Export
-        <ChevronDown size={16} />
-      </Button>
+      <MaybeHint content={disabled ? disabledReason : null}>
+        <Button
+          ref={anchorRef}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label="Export"
+          className="dg-btn dg-btn-primary"
+          disabled={disabled}
+          // Selecting a format closes the popover, so the spinner on the menu
+          // items below never gets to render. The trigger is what stays on
+          // screen for the export, so it carries the pending state.
+          loading={exportingFormat != null}
+          onClick={() => setOpen((current) => !current)}
+          type="button"
+        >
+          Export
+          <ChevronDown size={16} />
+        </Button>
+      </MaybeHint>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverContent
           anchor={anchorRef}
@@ -338,6 +372,7 @@ function ReportsContent() {
     filtersKey: string;
   } | null>(null);
   const [exportingFormat, setExportingFormat] = useState<"csv" | "pdf" | null>(null);
+  const [sort, setSort] = useState<OperationsReportSort | null>(null);
   const reportMetadata = REPORT_UI_METADATA[report];
   const showsPeopleTarget = reportMetadata.targetControls.includes("people");
   const showsFocusAreaTarget = reportMetadata.targetControls.includes("focusAreas");
@@ -409,6 +444,7 @@ function ReportsContent() {
 
   const resetAppliedReport = () => {
     setAppliedRequest(null);
+    setSort(null);
   };
 
   const updateRange = (nextRange: OperationsReportRange) => {
@@ -513,6 +549,19 @@ function ReportsContent() {
     [appliedRequest, reportsQuery.data],
   );
   const visibleRows = preview?.rows ?? [];
+  const activeSort =
+    preview && sort && isSortableReportColumn(preview.columns, sort.column) ? sort : null;
+  const handleSort = useCallback(
+    (column: number) => setSort((current) => nextReportSort(current, column)),
+    [],
+  );
+  const visibleRowOrder = useMemo(
+    () =>
+      activeSort
+        ? reportRowSortOrder(visibleRows, activeSort.column, activeSort.dir)
+        : visibleRows.map((_, index) => index),
+    [activeSort, visibleRows],
+  );
   const hasVisibleRows = preview != null && visibleRows.length > 0;
   const hasExportableRows = visibleRows.length > 0;
   const isLoading =
@@ -564,6 +613,7 @@ function ReportsContent() {
           range: appliedRequest.range,
           report,
           filters: appliedRequest.filters,
+          sort: activeSort ?? undefined,
         });
       } else {
         await exportOperationsReportCsv({
@@ -571,6 +621,7 @@ function ReportsContent() {
           range: appliedRequest.range,
           report,
           filters: appliedRequest.filters,
+          sort: activeSort ?? undefined,
         });
       }
       toast.success(`${format.toUpperCase()} report exported`);
@@ -582,6 +633,7 @@ function ReportsContent() {
   };
 
   const handleGenerateReport = () => {
+    setSort(null);
     setAppliedRequest({
       report,
       range: { ...range },
@@ -683,6 +735,15 @@ function ReportsContent() {
                 !hasExportableRows ||
                 exportingFormat != null
               }
+              disabledReason={
+                exportingFormat != null
+                  ? null
+                  : !appliedRequest || !reportsQuery.data
+                    ? "Generate the report first"
+                    : !hasExportableRows
+                      ? "This report has no rows to export"
+                      : null
+              }
               exportingFormat={exportingFormat}
               onExport={handleExport}
             />
@@ -734,6 +795,11 @@ function ReportsContent() {
                   updateSelectedFocusAreas([]);
                 }}
                 summary={focusAreaSummary}
+                summaryHint={selectedNamesHint(
+                  focusAreaOptions
+                    .filter((option) => selectedFocusAreaIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title={capitalizeFirst(focusAreaTerm)}
               >
                 <div style={targetListStyle}>
@@ -770,6 +836,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={peopleSummary}
+                summaryHint={selectedNamesHint(
+                  employeeOptions
+                    .filter((option) => selectedEmployeeIds.includes(option.id))
+                    .map((option) => option.label),
+                )}
                 title="People"
               >
                 <div style={targetListStyle}>
@@ -809,6 +880,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={shiftCategorySummary}
+                summaryHint={selectedNamesHint(
+                  shiftCategoryOptions
+                    .filter((option) => selectedShiftCategoryIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Shift categories"
               >
                 <div style={targetListStyle}>
@@ -855,6 +931,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={jobsSummary}
+                summaryHint={selectedNamesHint(
+                  jobOptions
+                    .filter((option) => selectedJobIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Jobs"
               >
                 <div style={targetListStyle}>
@@ -893,6 +974,11 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={indicatorSummary}
+                summaryHint={selectedNamesHint(
+                  indicatorOptions
+                    .filter((option) => selectedIndicatorTypeIds.includes(Number(option.id)))
+                    .map((option) => option.label),
+                )}
                 title="Schedule notes"
               >
                 <div style={targetListStyle}>
@@ -931,6 +1017,7 @@ function ReportsContent() {
                   resetAppliedReport();
                 }}
                 summary={datesSummary}
+                summaryHint={selectedNamesHint([...selectedDates].sort().map(formatDateLabel))}
                 title="Dates"
               >
                 <div style={targetListStyle}>
@@ -997,28 +1084,12 @@ function ReportsContent() {
               <TableSkeleton label="Loading the report" />
             ) : hasVisibleRows ? (
               <div style={{ overflowX: "auto" }}>
-                <table style={tableStyle}>
-                  <thead>
-                    <tr>
-                      {preview.columns.map((column, columnIndex) => (
-                        <th key={`${column.label}-${columnIndex}`} style={thStyle}>
-                          {column.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRows.map((row, index) => (
-                      <tr key={index} style={index % 2 === 1 ? stripedRowStyle : undefined}>
-                        {preview.columns.map((column, columnIndex) => (
-                          <td key={`${column.label}-${columnIndex}`} style={tdStyle}>
-                            {formatReportCellForDisplay(row[columnIndex])}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ReportPreviewTable
+                  activeSort={activeSort}
+                  onSort={handleSort}
+                  preview={preview}
+                  rowOrder={visibleRowOrder}
+                />
               </div>
             ) : (
               <EmptyState
@@ -1212,6 +1283,84 @@ const thStyle: CSSProperties = {
   letterSpacing: "var(--dg-type-table-heading-letter-spacing)",
   lineHeight: "var(--dg-type-table-heading-line-height)",
   whiteSpace: "nowrap",
+};
+
+interface ReportPreviewTableProps {
+  preview: OperationsReportPreviewTable;
+  rowOrder: number[];
+  activeSort: OperationsReportSort | null;
+  onSort: (column: number) => void;
+}
+
+// Memoized: a Schedule matrix can hold tens of thousands of cells, and the
+// page's own state (menus, filters) changes far more often than the table.
+const ReportPreviewTable = memo(function ReportPreviewTable({
+  preview,
+  rowOrder,
+  activeSort,
+  onSort,
+}: ReportPreviewTableProps) {
+  return (
+    <table style={tableStyle}>
+      <thead>
+        <tr>
+          {preview.columns.map((column, columnIndex) =>
+            column.sortable === false ? (
+              <th key={`${column.label}-${columnIndex}`} style={thStyle}>
+                {column.label}
+              </th>
+            ) : (
+              <th
+                aria-sort={ariaSortFor(activeSort, columnIndex)}
+                key={`${column.label}-${columnIndex}`}
+                style={thStyle}
+              >
+                <button
+                  onClick={() => onSort(columnIndex)}
+                  style={sortHeaderButtonStyle}
+                  type="button"
+                >
+                  {column.label}
+                  <SortIcon
+                    active={activeSort?.column === columnIndex}
+                    dir={activeSort?.column === columnIndex ? activeSort.dir : "asc"}
+                  />
+                </button>
+              </th>
+            ),
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rowOrder.map((rowIndex, position) => (
+          <tr key={rowIndex} style={position % 2 === 1 ? stripedRowStyle : undefined}>
+            {preview.columns.map((column, columnIndex) => (
+              <td key={`${column.label}-${columnIndex}`} style={tdStyle}>
+                {formatReportCellForDisplay(preview.rows[rowIndex][columnIndex])}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+});
+
+// The button carries the heading's own type so a sortable heading reads like a plain one.
+const sortHeaderButtonStyle: CSSProperties = {
+  alignItems: "center",
+  background: "none",
+  border: 0,
+  color: "inherit",
+  cursor: "pointer",
+  display: "flex",
+  font: "inherit",
+  gap: 6,
+  letterSpacing: "inherit",
+  padding: 0,
+  textAlign: "left",
+  whiteSpace: "nowrap",
+  width: "100%",
 };
 
 const tdStyle: CSSProperties = {

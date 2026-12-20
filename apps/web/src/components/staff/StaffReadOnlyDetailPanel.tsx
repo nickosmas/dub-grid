@@ -11,6 +11,7 @@ import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { getInitials, getEmployeeDisplayName } from "@/lib/utils";
 import { AccessInsignia } from "./AccessInsignia";
 import { getAvatarTypography, getAvatarTone, resolveAvatarSeed } from "@dubgrid/design-tokens";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 
 interface StaffReadOnlyDetailPanelProps {
   employee: Employee;
@@ -148,7 +149,9 @@ export function StaffReadOnlyDetailPanel({
                   minWidth: 0,
                 }}
               >
-                <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
+                <TruncationHint content={displayName}>
+                  <span className="dg-overlay-title staff-detail-header__name">{displayName}</span>
+                </TruncationHint>
                 <AccessInsignia orgRole={orgRole} size="md" />
                 {showEmployment && (
                   <span

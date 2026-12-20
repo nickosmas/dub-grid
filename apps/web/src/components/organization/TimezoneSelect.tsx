@@ -1,4 +1,5 @@
 "use client";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { ChevronDown } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -233,9 +234,11 @@ export default function TimezoneSelect({
             opacity: disabled ? 0.5 : 1,
           }}
         >
-          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-            {triggerLabel}
-          </span>
+          <TruncationHint content={triggerLabel}>
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+              {triggerLabel}
+            </span>
+          </TruncationHint>
           <ChevronDown
             size={12}
             strokeWidth={2.5}

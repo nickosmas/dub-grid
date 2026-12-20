@@ -319,6 +319,16 @@ describe("fetchMobilePublishHistoryRows", () => {
     return { from: vi.fn(() => chain) } as unknown as SupabaseClient;
   }
 
+  it("asks for no changes when only the published dates are wanted", async () => {
+    const client = makeHistoryClient([]);
+    const rows = await fetchMobilePublishHistoryRows(client, "org-1", { datesOnly: true });
+    const select = (
+      client.from("publish_history") as unknown as { select: ReturnType<typeof vi.fn> }
+    ).select;
+    expect(select.mock.calls[0][0]).not.toContain("schedule_publish_changes");
+    expect(rows[0]).toMatchObject({ start_date: "2026-05-04", changes: [] });
+  });
+
   // Notes share schedule_publish_changes with cells, and mobile has no note
   // surface. Left in, a note row reaches the app as a "New" with no state.
   it("drops published note changes", async () => {

@@ -37,6 +37,7 @@ import { Button } from "@/components/Button";
 import { useRememberedFold } from "@/hooks/useRememberedFold";
 import { DAY_LABELS, BOX_SHADOW_CARD } from "@/lib/constants";
 import { Hint, MaybeHint } from "@/components/ui/hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { hint } from "@/components/ui/hint.types";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NumericBadge } from "@/components/ui/numeric-badge";
@@ -202,6 +203,8 @@ import {
   getCrossFocusBadgePalette,
   isOvernightTimes,
   openShiftsCountHint,
+  openShiftPillHint,
+  requestWouldGetHint,
   getDraftBorder,
   getPublishDiffRing,
   joinBoxShadows,
@@ -1282,7 +1285,7 @@ const SectionBlock = memo(function SectionBlock({
   );
 
   const getDisplayPartsByIdOrLabel = useCallback(
-    (label: string, codeId?: number) => {
+    (label: string, codeId?: number, mode: ShiftDisplayMode = shiftDisplayMode) => {
       const assignment = getStyleByIdOrLabel(label, codeId);
       const shiftId = assignment.shiftId ?? assignment.categoryId ?? null;
       const shift = shiftId != null ? (categoryById.get(shiftId) ?? null) : null;
@@ -1292,7 +1295,7 @@ const SectionBlock = memo(function SectionBlock({
         shift,
         job,
         assignment: assignment,
-        shiftDisplayMode,
+        shiftDisplayMode: mode,
       });
     },
     [categoryById, getStyleByIdOrLabel, jobById, shiftDisplayMode],
@@ -1724,6 +1727,9 @@ const SectionBlock = memo(function SectionBlock({
   const firstAwayAllPeriodIndex = renderedEmployees.findIndex((employee) =>
     awayAllPeriod?.has(employee.id),
   );
+  const awayAllPeriodList = awayAllPeriodPeople
+    .map((employee) => `${getEmployeeDisplayName(employee)} (${awayAllPeriod?.get(employee.id)})`)
+    .join(", ");
   const awayAllPeriodGroupRow =
     awayAllPeriodPeople.length > 0 ? (
       <div
@@ -1787,22 +1793,19 @@ const SectionBlock = memo(function SectionBlock({
               </span>
             )}
             {awayAllPeriodFolded && (
-              <span
-                style={{
-                  marginLeft: 4,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                }}
-              >
-                {awayAllPeriodPeople
-                  .map(
-                    (employee) =>
-                      `${getEmployeeDisplayName(employee)} (${awayAllPeriod?.get(employee.id)})`,
-                  )
-                  .join(", ")}
-              </span>
+              <TruncationHint content={awayAllPeriodList}>
+                <span
+                  style={{
+                    marginLeft: 4,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    minWidth: 0,
+                  }}
+                >
+                  {awayAllPeriodList}
+                </span>
+              </TruncationHint>
             )}
           </Button>
         </div>
@@ -1848,7 +1851,9 @@ const SectionBlock = memo(function SectionBlock({
                 alignItems: "center",
               }}
             >
-              <div className="dg-grid-section-label__name">{sectionName}</div>
+              <TruncationHint content={sectionName}>
+                <div className="dg-grid-section-label__name">{sectionName}</div>
+              </TruncationHint>
               {publishStateRuns.map((run) => (
                 <PublishStateBracket
                   key={run.start}
@@ -2232,21 +2237,24 @@ const SectionBlock = memo(function SectionBlock({
                         const viewerAction =
                           os.viewerAction ??
                           (os.viewerEligible === false ? "details" : "volunteer");
-                        const actionHint =
-                          viewerAction === "assign"
-                            ? "click to assign"
-                            : viewerAction === "details"
-                              ? "click for details"
-                              : "click to claim";
-                        const openShiftHint = os.claimedBy
-                          ? `${needed} needed, claimed by ${os.claimedBy}, awaiting approval, ${actionHint}`
-                          : os.calledOffBy
-                            ? `${needed} needed, called off by ${os.calledOffBy}, ${actionHint}`
-                            : os.addedCount
-                              ? `${needed} needed, ${os.addedCount >= needed ? "added by a scheduler" : `${os.addedCount} added by a scheduler`}, ${actionHint}`
-                              : `${needed} needed, ${actionHint}`;
+                        const namedParts = getDisplayPartsByIdOrLabel(
+                          os.assignmentLabel,
+                          os.assignmentIds[0],
+                          "name",
+                        );
+                        const openShiftHintLines = openShiftPillHint({
+                          title: [namedParts.primaryLabel, namedParts.secondaryLabel]
+                            .filter((part) => part && part.trim().length > 0)
+                            .join(", "),
+                          needed,
+                          claimedBy: os.claimedBy,
+                          calledOffBy: os.calledOffBy,
+                          addedCount: os.addedCount,
+                          viewerAction,
+                        });
+                        const openShiftHint = openShiftHintLines.join(". ");
                         return (
-                          <MaybeHint key={os.id} content={openShiftHint} side="top">
+                          <Hint key={os.id} content={openShiftHintLines.map(hint)} side="top">
                             <Button
                               className="dg-open-shift-btn"
                               onClick={() => onClaimOpenShift?.(os)}
@@ -2346,7 +2354,7 @@ const SectionBlock = memo(function SectionBlock({
                                 }}
                               />
                             </Button>
-                          </MaybeHint>
+                          </Hint>
                         );
                       })}
                       {canAddHere && sectionId != null ? (
@@ -2832,6 +2840,22 @@ const SectionBlock = memo(function SectionBlock({
                             })
                             .filter((label): label is string => !!label)
                             .join(" / ") || null;
+                        const wouldGetNames =
+                          (activeRequest?.wouldGetAssignmentIds ?? [])
+                            .map((assignmentId) => {
+                              const assignment = assignmentById.get(assignmentId);
+                              if (!assignment) return null;
+                              const parts = getDisplayPartsByIdOrLabel(
+                                assignment.label,
+                                assignmentId,
+                                "name",
+                              );
+                              return parts.secondaryLabel
+                                ? `${parts.primaryLabel}, ${parts.secondaryLabel}`
+                                : parts.primaryLabel;
+                            })
+                            .filter((label): label is string => !!label)
+                            .join(" or ") || null;
                         const restOfDayHoverEntries: ShiftDetailEntry[] = restOfDayAbsenceName
                           ? [
                               {
@@ -5271,6 +5295,26 @@ const SectionBlock = memo(function SectionBlock({
                                     </>
                                   );
                                 })()
+                              ) : wouldGetLabel &&
+                                activeRequest &&
+                                activeRequestLabel &&
+                                !showShiftDetailHoverCards ? (
+                                // With the cards off the outline still says what it is; the
+                                // card's own plain hint would read "Nothing scheduled".
+                                <Hint
+                                  content={requestWouldGetHint(
+                                    wouldGetNames,
+                                    activeRequestLabel,
+                                  ).map(hint)}
+                                >
+                                  <div style={{ position: "absolute", inset: 0 }}>
+                                    <RequestWouldGetOutline
+                                      label={wouldGetLabel}
+                                      waitingOn={activeRequest.waitingOn}
+                                      hint={activeRequestLabel}
+                                    />
+                                  </div>
+                                </Hint>
                               ) : wouldGetLabel && activeRequest && activeRequestLabel ? (
                                 <ShiftDetailHoverCard
                                   enabled={showShiftDetailHoverCards}
