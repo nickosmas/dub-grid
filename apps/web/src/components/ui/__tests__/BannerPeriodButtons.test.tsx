@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   BannerPeriodButtons,
+  bannerPeriodHint,
   MAX_BANNER_BUTTONS,
   orderBannerPeriods,
   otherPeriodsTitle,
@@ -83,5 +84,19 @@ describe("BannerPeriodButtons", () => {
     expect(screen.getByRole("menuitem", { name: /11\/1 - 11\/7\s*6 drafts/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: /11\/8 - 11\/14\s*1 draft$/ }));
     expect(third).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a period button's hint", () => {
+  it("gives the period in full, says what its count counts, then what the button does", () => {
+    expect(
+      bannerPeriodHint({ label: "Dec 20 - 26", count: 3 }, "draft", "Jump to this period"),
+    ).toEqual(["Dec 20 - 26: 3 drafts", "Jump to this period"]);
+  });
+
+  it("counts one in the singular", () => {
+    expect(bannerPeriodHint({ label: "Jan 3 - 9", count: 1 }, "change", "Jump")[0]).toBe(
+      "Jan 3 - 9: 1 change",
+    );
   });
 });

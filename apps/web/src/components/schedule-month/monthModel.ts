@@ -443,3 +443,19 @@ function attachNoteMarks(areas: MonthArea[], input: MonthDayInput, date: Date) {
     }
   });
 }
+
+/** A side panel pill cuts a shift name at this many characters. */
+export const MONTH_PILL_MAX = 14;
+
+/**
+ * A side panel pill's hint: the name it cut short, or in code mode the name
+ * behind the code. Null when the pill already reads in full.
+ */
+export function monthPersonPillHint(
+  row: Pick<MonthPersonRow, "label" | "style">,
+  isNameMode: boolean,
+): string | null {
+  if (isNameMode) return row.label.length > MONTH_PILL_MAX ? row.label : null;
+  const name = row.style.name?.trim();
+  return name && name !== row.label ? name : null;
+}
