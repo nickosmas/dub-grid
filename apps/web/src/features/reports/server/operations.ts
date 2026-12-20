@@ -8,10 +8,12 @@ import {
 } from "@dubgrid/domain";
 import {
   absenceSideOf,
+  formatLocalDateKey,
   getShiftRangeMinutes,
   normalizeCoverageRuleConfig,
   resolveDayOffAbsenceType,
   WEEKLY_OVERTIME_HOURS,
+  type CoverageCategorySnapshot,
   type ShiftDay,
 } from "@dubgrid/schedule-core";
 import { Buffer } from "node:buffer";
@@ -32,6 +34,7 @@ import { fetchAllRows } from "@/lib/db/shared";
 import { formatShiftRequestStatusLabel, formatShiftRequestTypeLabel } from "@/lib/client-facing";
 import { getBrandSymbolLockupLayout } from "@dubgrid/design-tokens";
 import { pdfBrandMarkCommands } from "./pdf-brand-mark";
+import { fetchPublishedCoverageSnapshots } from "@/features/mobile/server";
 import {
   buildOperationsReportMetrics,
   buildOperationsReportPreviewTable,
@@ -171,6 +174,17 @@ export interface CoverageReportRow {
   scheduled: number;
   openSlots: number;
   coveragePct: number | null;
+}
+
+/** One area, shift, job and day's staffing, as the Staffing check counts it. */
+export interface ReportCoverageCell {
+  date: string;
+  focusAreaId: number;
+  shift: string;
+  job: string;
+  required: number;
+  /** People counted, a mentored one at the organization's mentored credit. */
+  scheduled: number;
 }
 
 export interface ShiftPeriodSummaryReport {
@@ -418,15 +432,6 @@ type EmployeeReportRow = {
   user_id: string | null;
 };
 
-type CoverageRequirementRow = {
-  id: number;
-  focus_area_id: number;
-  job_id: number | null;
-  preferred_shift_id: number | null;
-  day_of_week: number | null;
-  min_staff: number;
-};
-
 type ShiftCategoryRow = {
   id: number;
   name: string;
@@ -492,7 +497,8 @@ export interface OperationsReportSourceData {
   certifications: NamedRow[];
   departments: NamedRow[];
   absenceTypes: NamedRow[];
-  coverageRequirements: CoverageRequirementRow[];
+  /** Published staffing per area, shift, job and day, from the shared coverage engine. */
+  coverage: ReportCoverageCell[];
   shiftCategories: ShiftCategoryRow[];
   jobs: NamedRow[];
   shiftRequests: ShiftRequestRow[];
@@ -1331,79 +1337,32 @@ export function buildOperationsReportPayload(
     }))
     .sort((left, right) => left.employeeName.localeCompare(right.employeeName));
 
-  // An archived job takes no new work, so nothing is required of it.
-  const archivedJobIds = new Set(source.jobs.filter((job) => job.archived_at).map((job) => job.id));
-  const coverage: CoverageReportRow[] = [];
+  // Staffing is the Staffing check's own count (`coverageCellsFromSnapshots`),
+  // ordered by area as Settings lists them.
   const focusAreaRank = new Map([...focusAreaById.keys()].map((id, index) => [id, index]));
-  const requirementsInFocusAreaOrder = [...source.coverageRequirements].sort(
-    (left, right) =>
-      (focusAreaRank.get(left.focus_area_id) ?? Number.MAX_SAFE_INTEGER) -
-      (focusAreaRank.get(right.focus_area_id) ?? Number.MAX_SAFE_INTEGER),
-  );
-  for (const requirement of requirementsInFocusAreaOrder) {
-    if (focusAreaIdSet.size > 0 && !focusAreaIdSet.has(requirement.focus_area_id)) {
-      continue;
-    }
-    if (requirement.job_id != null && archivedJobIds.has(requirement.job_id)) {
-      continue;
-    }
-
-    for (const date of reportDates) {
-      const dayOfWeek = parseIsoDateUtc(date).getUTCDay();
-      if (requirement.day_of_week != null && requirement.day_of_week !== dayOfWeek) {
-        continue;
-      }
-
-      const scheduledEmployeeIds = new Set<string>();
-      for (const { entry, source: row } of shiftEntries) {
-        for (const segment of entry.segments ?? []) {
-          const segmentFocusAreaId = getSegmentFocusAreaId(segment, row, shiftById);
-          if (entry.date !== date || segmentFocusAreaId !== requirement.focus_area_id) {
-            continue;
-          }
-          const shiftMatches =
-            requirement.preferred_shift_id == null ||
-            segment.shiftId === requirement.preferred_shift_id;
-          const jobMatches = requirement.job_id == null || segment.jobId === requirement.job_id;
-          if (shiftMatches && jobMatches) {
-            scheduledEmployeeIds.add(entry.empId);
-          }
-        }
-
-        if ((entry.segments ?? []).length > 0) {
-          continue;
-        }
-
-        const rowFocusAreaIds = getEntryFocusAreaIds({ entry, source: row }, shiftById);
-        if (
-          entry.date === date &&
-          rowFocusAreaIds.includes(requirement.focus_area_id) &&
-          requirement.preferred_shift_id == null
-        ) {
-          scheduledEmployeeIds.add(entry.empId);
-        }
-      }
-
-      const required = requirement.min_staff;
-      const scheduled = scheduledEmployeeIds.size;
-      coverage.push({
-        date,
-        focusArea: focusAreaById.get(requirement.focus_area_id) ?? unknownFocusArea,
-        shift:
-          requirement.preferred_shift_id == null
-            ? "Any shift"
-            : (shiftNameById.get(requirement.preferred_shift_id) ?? "Unknown shift"),
-        job:
-          requirement.job_id == null
-            ? "Any job"
-            : (jobById.get(requirement.job_id) ?? "Unknown job"),
-        required,
-        scheduled,
-        openSlots: Math.max(0, required - scheduled),
-        coveragePct: percent(scheduled, required),
-      });
-    }
-  }
+  const coverage: CoverageReportRow[] = source.coverage
+    .map((cell, index) => ({ cell, index }))
+    .filter(
+      ({ cell }) =>
+        reportDateSet.has(cell.date) &&
+        (focusAreaIdSet.size === 0 || focusAreaIdSet.has(cell.focusAreaId)),
+    )
+    .sort(
+      (left, right) =>
+        (focusAreaRank.get(left.cell.focusAreaId) ?? Number.MAX_SAFE_INTEGER) -
+          (focusAreaRank.get(right.cell.focusAreaId) ?? Number.MAX_SAFE_INTEGER) ||
+        left.index - right.index,
+    )
+    .map(({ cell }) => ({
+      date: cell.date,
+      focusArea: focusAreaById.get(cell.focusAreaId) ?? unknownFocusArea,
+      shift: cell.shift,
+      job: cell.job,
+      required: cell.required,
+      scheduled: cell.scheduled,
+      openSlots: roundHours(Math.max(0, cell.required - cell.scheduled)),
+      coveragePct: percent(Math.min(cell.scheduled, cell.required), cell.required),
+    }));
 
   const totalRequired = coverage.reduce((sum, row) => sum + row.required, 0);
   const totalScheduledForCoverage = coverage.reduce(
@@ -2499,6 +2458,31 @@ export function buildOperationsReportPdf(
 }
 
 /**
+ * Coverage engine snapshots as report cells. A snapshot's key is
+ * `area:job:shift` (or `area:category` for an older requirement), where job 0
+ * and shift `null` mean any.
+ */
+export function coverageCellsFromSnapshots(
+  snapshots: ReadonlyArray<CoverageCategorySnapshot>,
+  jobNameById: ReadonlyMap<number, string>,
+): ReportCoverageCell[] {
+  return snapshots
+    .filter((snapshot) => snapshot.status.required > 0)
+    .map((snapshot) => {
+      const [, jobKey, shiftKey] = snapshot.rowKey.split(":");
+      const jobId = shiftKey === undefined ? 0 : Number(jobKey);
+      return {
+        date: formatLocalDateKey(snapshot.date),
+        focusAreaId: snapshot.focusAreaId,
+        shift: shiftKey === "null" ? "Any shift" : snapshot.shiftCategoryName,
+        job: jobId > 0 ? (jobNameById.get(jobId) ?? "Unknown job") : "Any job",
+        required: snapshot.status.required,
+        scheduled: snapshot.status.actual,
+      };
+    });
+}
+
+/**
  * Every row a report query matches, not the first thousand.
  *
  * PostgREST caps a response at `db.max_rows` (1,000 here) for every role,
@@ -2658,7 +2642,7 @@ export async function loadOperationsReport(
     certifications,
     departments,
     absenceTypes,
-    coverageRequirements,
+    coverageSnapshots,
     shiftCategories,
     jobs,
     shiftRequests,
@@ -2723,14 +2707,12 @@ export async function loadOperationsReport(
         .order("id", { ascending: true })
         .range(from, to),
     ),
-    fetchTableRows<CoverageRequirementRow>((from, to) =>
-      orgDb(serviceClient, input.orgId)
-        .query("coverage_requirements", (rows) =>
-          rows.select("id, focus_area_id, job_id, preferred_shift_id, day_of_week, min_staff"),
-        )
-        .order("id", { ascending: true })
-        .range(from, to),
-    ),
+    fetchPublishedCoverageSnapshots(serviceClient, {
+      orgId: input.orgId,
+      startDate: input.range.startDate,
+      endDate: input.range.endDate,
+      hiddenUserIds: input.hiddenUserIds,
+    }),
     optionSource.shiftCategories,
     optionSource.jobs,
     fetchTableRows<ShiftRequestRow>((from, to) =>
@@ -2795,7 +2777,7 @@ export async function loadOperationsReport(
       certifications,
       departments,
       absenceTypes,
-      coverageRequirements,
+      coverage: coverageCellsFromSnapshots(coverageSnapshots, buildMap(jobs)),
       shiftCategories,
       jobs,
       shiftRequests,

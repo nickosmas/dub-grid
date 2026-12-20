@@ -6,6 +6,7 @@ import {
   buildOperationsReportPdf,
   buildOperationsReportPayload,
   buildOperationsReportTable,
+  coverageCellsFromSnapshots,
   getDatesInReportRange,
   getReportWeeksWindow,
   overtimeHoursOnDates,
@@ -16,6 +17,7 @@ import {
 } from "./operations";
 import { buildOperationsReportMetrics } from "@/features/reports/shared/table";
 import { resolvePublishedScheduleEntry } from "@/lib/published-shifts";
+import { assembleDashboardCoverage } from "@dubgrid/schedule-core";
 
 const ORG_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -73,14 +75,14 @@ function buildSource(
     certifications: [{ id: 30, name: "CNA", abbr: "CNA" }],
     departments: [{ id: 40, name: "Care", abbr: "CAR" }],
     absenceTypes: [{ id: 50, label: "Sick", name: "Sick" }],
-    coverageRequirements: [
+    coverage: [
       {
-        id: 1,
-        focus_area_id: 10,
-        job_id: 70,
-        preferred_shift_id: 60,
-        day_of_week: 0,
-        min_staff: 2,
+        date: "2026-05-03",
+        focusAreaId: 10,
+        shift: "Day",
+        job: "Caregiver",
+        required: 2,
+        scheduled: 1,
       },
     ],
     shiftCategories: [{ id: 60, name: "Day", focus_area_id: 10 }],
@@ -502,7 +504,6 @@ describe("operations reports", () => {
     expect(payload.reports.mentoringDetail).toEqual(
       expect.arrayContaining([expect.objectContaining({ employeeName: "Riley Stone" })]),
     );
-    expect(payload.reports.coverage[0]).toMatchObject({ scheduled: 2, openSlots: 0 });
 
     expect(payload.filterOptions.employees.map((employee) => employee.label)).not.toContain(
       "Riley Stone",
@@ -1097,14 +1098,14 @@ describe("operations reports", () => {
         { id: 71, name: "Med Tech" },
         { id: 72, name: "Meeting" },
       ],
-      coverageRequirements: [
+      coverage: [
         {
-          id: 2,
-          focus_area_id: 11,
-          job_id: 71,
-          preferred_shift_id: 61,
-          day_of_week: 0,
-          min_staff: 1,
+          date: "2026-05-03",
+          focusAreaId: 11,
+          shift: "Evening",
+          job: "Med Tech",
+          required: 1,
+          scheduled: 1,
         },
       ],
       shiftRequests: [],
@@ -1719,9 +1720,8 @@ describe("an archived job", () => {
     expect(payload.reports.staffHours[0]?.jobBreakdown).toContain("Caregiver");
   });
 
-  it("asks nothing of coverage, and isn't offered as a Job filter", () => {
+  it("isn't offered as a Job filter", () => {
     const payload = buildOperationsReportPayload(buildSource({ jobs: [archived] }), range);
-    expect(payload.reports.coverage).toEqual([]);
     expect(payload.filterOptions.jobs).toEqual([]);
   });
 
@@ -2051,5 +2051,118 @@ describe("reports read the schedule's own rules", () => {
     expect(forAvery.reports.absencesCalloffs.filter((row) => row.kind === "calloff")).toHaveLength(
       1,
     );
+  });
+});
+
+describe("coverage is the Staffing check's count", () => {
+  const coverageFor = (options: {
+    mentoredCoverageCreditPercent?: number;
+    neededThatDay?: number;
+    preferredShiftId?: number | null;
+  }) =>
+    coverageCellsFromSnapshots(
+      assembleDashboardCoverage({
+        focusAreas: [{ id: 10, name: "North" }],
+        shiftCategories: [{ id: 60, name: "Day" }],
+        assignments: [
+          { id: 1, label: "Day", shiftId: 60, jobId: 70, focusAreaId: 10, sortOrder: 0 },
+        ],
+        requirements: [
+          {
+            focusAreaId: 10,
+            jobId: 70,
+            preferredShiftId:
+              options.preferredShiftId === undefined ? 60 : options.preferredShiftId,
+            dayOfWeek: null,
+            minStaff: 1,
+          },
+        ],
+        employees: [{ id: "a", focusAreaIds: [10] }],
+        dates: [new Date(2026, 11, 7)],
+        segmentsForKey: (empId) => (empId === "a" ? [{ assignmentId: 1, isMentored: true }] : []),
+        coverageRuleConfig: {
+          mentoredCoverageCreditPercent: options.mentoredCoverageCreditPercent ?? 100,
+        },
+        datedNeeds:
+          options.neededThatDay == null
+            ? []
+            : [
+                {
+                  focusAreaId: 10,
+                  shiftId: 60,
+                  jobId: 70,
+                  date: "2026-12-07",
+                  needed: options.neededThatDay,
+                },
+              ],
+      }).snapshots,
+      new Map([[70, "Caregiver"]]),
+    );
+
+  it("names the day, area, shift and job the engine measured", () => {
+    expect(coverageFor({})).toEqual([
+      {
+        date: "2026-12-07",
+        focusAreaId: 10,
+        shift: "Day",
+        job: "Caregiver",
+        required: 1,
+        scheduled: 1,
+      },
+    ]);
+  });
+
+  it("raises the day's need for an open shift added from Day", () => {
+    expect(coverageFor({ neededThatDay: 3 })[0]).toMatchObject({ required: 3, scheduled: 1 });
+  });
+
+  it("counts a mentored person at the organization's mentored credit", () => {
+    expect(coverageFor({ mentoredCoverageCreditPercent: 50 })[0]).toMatchObject({
+      required: 1,
+      scheduled: 0.5,
+    });
+  });
+
+  it("reports the engine's numbers, open slots and percentage included", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        coverage: coverageFor({ mentoredCoverageCreditPercent: 50, neededThatDay: 2 }),
+        publishedRows: [],
+        shiftRequests: [],
+        scheduleNotes: [],
+      }),
+      { startDate: "2026-12-07", endDate: "2026-12-07" },
+    );
+    expect(payload.reports.coverage).toEqual([
+      {
+        date: "2026-12-07",
+        focusArea: "North",
+        shift: "Day",
+        job: "Caregiver",
+        required: 2,
+        scheduled: 0.5,
+        openSlots: 1.5,
+        coveragePct: 25,
+      },
+    ]);
+    expect(payload.reports.shiftPeriodSummary).toMatchObject({
+      openSlotCount: 1.5,
+      coveragePct: 25,
+    });
+  });
+
+  it("leaves out days and areas outside the report", () => {
+    const cells = coverageFor({});
+    const range = { startDate: "2026-12-08", endDate: "2026-12-08" };
+    expect(
+      buildOperationsReportPayload(buildSource({ coverage: cells }), range).reports.coverage,
+    ).toEqual([]);
+    expect(
+      buildOperationsReportPayload(
+        buildSource({ coverage: cells }),
+        { startDate: "2026-12-07", endDate: "2026-12-07" },
+        { focusAreaIds: [11] },
+      ).reports.coverage,
+    ).toEqual([]);
   });
 });

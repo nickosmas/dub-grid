@@ -1443,7 +1443,8 @@
             "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix",
             "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
             "the regular day off is not an absence; the matrix still shows it",
-            "an area filter includes anyone who worked in the area, counting only that work"
+            "an area filter includes anyone who worked in the area, counting only that work",
+            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
@@ -1468,7 +1469,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:0c6f7cf83348f910dfa63bdc2b0eb160e6b0fd39b845cf863a494907169e99c0"
+      "evidenceFingerprint": "sha256:78a27e409456b930ddb0f4987b79719ae32d86665552686282fc30ef096bdd38"
     },
     {
       "id": "profile",
