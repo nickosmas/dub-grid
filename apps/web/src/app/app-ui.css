@@ -147,10 +147,10 @@
   color: var(--dg-color-danger-text);
   border: 1px solid color-mix(in srgb, var(--dg-color-danger) 70%, transparent);
 }
-.dg-btn-danger:hover {
+.dg-btn-danger:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-bg);
 }
-.dg-btn-danger:active {
+.dg-btn-danger:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-border);
 }
 /* Danger filled: only the confirming action of a destructive decision. */
@@ -159,10 +159,10 @@
   color: var(--dg-color-text-inverse);
   border: 1px solid var(--dg-color-danger);
 }
-.dg-btn-danger-filled:hover {
+.dg-btn-danger-filled:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-danger) 95%, black);
 }
-.dg-btn-danger-filled:active {
+.dg-btn-danger-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-danger) 90%, black);
 }
 /* Solid, not tinted: this is the affirmative action on a staff record, and the
@@ -172,10 +172,10 @@
   color: var(--dg-color-on-success-text);
   border: 1px solid var(--dg-color-success-solid);
 }
-.dg-btn-success:hover {
+.dg-btn-success:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-success-solid) 95%, black);
 }
-.dg-btn-success:active {
+.dg-btn-success:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-success-solid) 90%, black);
 }
 /* Info (soft, for a secondary button in its toggled-on state) */
@@ -184,10 +184,10 @@
   color: var(--dg-color-accent-text);
   border: 1px solid var(--dg-color-info-border);
 }
-.dg-btn-info:hover {
+.dg-btn-info:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-info-border);
 }
-.dg-btn-info:active {
+.dg-btn-info:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-info-border);
 }
 /* Buttons that sit ON a solid danger surface (e.g. the sandbox banner).
@@ -197,10 +197,10 @@
   color: var(--dg-color-danger);
   border: 1px solid var(--dg-color-text-inverse);
 }
-.dg-btn-on-danger-solid:hover {
+.dg-btn-on-danger-solid:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 92%, black);
 }
-.dg-btn-on-danger-solid:active {
+.dg-btn-on-danger-solid:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 85%, black);
 }
 .dg-btn-on-danger-outline {
@@ -208,10 +208,10 @@
   color: var(--dg-color-text-inverse);
   border: 1px solid var(--dg-color-text-inverse);
 }
-.dg-btn-on-danger-outline:hover {
+.dg-btn-on-danger-outline:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 18%, transparent);
 }
-.dg-btn-on-danger-outline:active {
+.dg-btn-on-danger-outline:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-text-inverse) 28%, transparent);
 }
 /* Buttons that sit ON a solid brand surface (e.g. the landing page closing CTA).
@@ -223,10 +223,10 @@
   color: var(--dg-color-brand);
   border: 1px solid var(--dg-color-on-brand-surface);
 }
-.dg-btn-on-brand-solid:hover {
+.dg-btn-on-brand-solid:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-on-brand-surface) 92%, black);
 }
-.dg-btn-on-brand-solid:active {
+.dg-btn-on-brand-solid:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-on-brand-surface) 85%, black);
 }
 /* Warning filled (bench/attention CTA) */
@@ -235,10 +235,10 @@
   color: var(--dg-color-on-warning-text);
   border: 1px solid var(--dg-color-warning);
 }
-.dg-btn-warning-filled:hover {
+.dg-btn-warning-filled:hover:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-warning) 95%, black);
 }
-.dg-btn-warning-filled:active {
+.dg-btn-warning-filled:active:not(:where([aria-disabled="true"])) {
   background: color-mix(in srgb, var(--dg-color-warning) 90%, black);
 }
 /* Dashed outline (add item) */
@@ -247,7 +247,7 @@
   color: var(--dg-type-control-color);
   border: 1px solid var(--dg-color-border);
 }
-.dg-btn-dashed:hover {
+.dg-btn-dashed:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-bg-secondary);
 }
 /* Toggled-on state for a button whose menu or overlay is open. A class rather
@@ -259,7 +259,7 @@
   border-color: var(--dg-color-brand-border);
   color: var(--dg-color-brand);
 }
-.dg-btn-toggled:hover {
+.dg-btn-toggled:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-brand-border);
 }
 /* Small variant */
@@ -1810,13 +1810,13 @@ button.dg-cc-sg-main {
 .dg-menu-item--danger {
   color: var(--dg-color-danger);
 }
-.dg-menu-item--danger:hover {
+.dg-menu-item--danger:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-danger-bg);
 }
 .dg-menu-item--accent {
   color: var(--dg-color-link);
 }
-.dg-menu-item--accent:hover {
+.dg-menu-item--accent:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-bg-secondary);
 }
 .dg-menu-divider {

@@ -19,32 +19,87 @@ export interface HintProps {
   children: React.ReactElement;
 }
 
+interface DisableableButtonProps {
+  disabled?: boolean;
+  "aria-disabled"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
+  children?: React.ReactNode;
+  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+function swallowActivation(event: React.MouseEvent<HTMLButtonElement>) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/**
+ * A natively disabled button takes neither the pointer nor keyboard focus, so
+ * a hint on it could never open, and that hint is usually the one saying why
+ * it is disabled. Such a button becomes `aria-disabled` instead: it stays
+ * focusable and hoverable, is still announced as disabled, and a click, Enter
+ * or Space (or a form's implicit submit) does nothing. Returns null for any
+ * other trigger, which is left as it is.
+ */
+export function reachableDisabledTrigger(
+  child: React.ReactElement,
+  descriptionId: string,
+  description: React.ReactNode,
+): React.ReactElement | null {
+  if (child.type !== Button && child.type !== "button") return null;
+  const props = child.props as DisableableButtonProps;
+  if (!props.disabled) return null;
+  return React.cloneElement(
+    child as React.ReactElement<DisableableButtonProps>,
+    {
+      disabled: false,
+      "aria-disabled": true,
+      // Base UI's tooltip is visual only, so the reason is also given to
+      // screen readers as the button's description. A hidden node is left out
+      // of the button's name but can still describe it.
+      "aria-describedby": [props["aria-describedby"], descriptionId].filter(Boolean).join(" "),
+      onClick: swallowActivation,
+    },
+    <React.Fragment key="content">{props.children}</React.Fragment>,
+    <span key={descriptionId} id={descriptionId} hidden>
+      {description}
+    </span>,
+  );
+}
+
+function HintText({ content }: { content: HintProps["content"] }) {
+  if (typeof content === "string") return content;
+  return (
+    <span className="flex flex-col items-start gap-0.5">
+      {content.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * Lightweight, ambient tooltip. Appears on hover (500ms delay) or keyboard
  * focus (instant). Dismisses on mouse-leave or Escape. Persists while cursor
- * is over the tooltip itself.
- *
- * Uses Base UI tooltip primitives — handles positioning, keyboard a11y,
- * aria-describedby, and role="tooltip" automatically.
+ * is over the tooltip itself. A disabled button keeps its hint reachable:
+ * see `reachableDisabledTrigger`.
  */
 export function Hint({ content, side = "top", disabled = false, children }: HintProps) {
+  const descriptionId = useId();
   if (disabled) {
     return children;
   }
 
+  const disabledTrigger = reachableDisabledTrigger(
+    children,
+    descriptionId,
+    <HintText content={content} />,
+  );
+
   return (
     <Tooltip>
-      <TooltipTrigger render={children} />
+      <TooltipTrigger render={disabledTrigger ?? children} />
       <TooltipContent side={side}>
-        {typeof content === "string" ? (
-          content
-        ) : (
-          <span className="flex flex-col items-start gap-0.5">
-            {content.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </span>
-        )}
+        <HintText content={content} />
       </TooltipContent>
     </Tooltip>
   );

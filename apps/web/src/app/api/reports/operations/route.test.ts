@@ -319,6 +319,15 @@ describe("reports operations API", () => {
     expect(loadOperationsReport).not.toHaveBeenCalled();
   });
 
+  it("refuses an export that leaves no audit record", async () => {
+    auditInsert.mockResolvedValueOnce({ error: { message: "insert failed" } });
+
+    const response = await GET_EXPORT(makeExportRequest());
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).not.toContain("text/csv");
+  });
+
   it("streams CSV exports with audit logging", async () => {
     const response = await GET_EXPORT(makeExportRequest());
 

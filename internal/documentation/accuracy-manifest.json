@@ -1444,7 +1444,11 @@
             "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
             "the regular day off is not an absence; the matrix still shows it",
             "an area filter includes anyone who worked in the area, counting only that work",
-            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies"
+            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies",
+            "status shows Suspended, and Away with its return date",
+            "archived areas, shifts, absences and schedule notes keep their names in past ranges",
+            "request times read in the organization's time zone",
+            "CSV exports carry a UTF-8 byte order mark and save formula-like cells as text"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
@@ -1469,7 +1473,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:c528b2cb7021d62fa6e78427fcbf3d68b8df80f642b280244ba629fb872dcc13"
+      "evidenceFingerprint": "sha256:1b8cd20bbccb0e7ec786f53f5f3e08410b9410a1a3912ee982c91672bf120b2c"
     },
     {
       "id": "profile",

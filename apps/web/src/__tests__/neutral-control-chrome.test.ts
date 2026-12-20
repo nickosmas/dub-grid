@@ -122,7 +122,7 @@ describe("shared chrome theming", () => {
       /\.dg-btn-secondary\s*\{[\s\S]*background: var\(--dg-color-surface\);[\s\S]*border: 1px solid var\(--dg-color-control-active-border\);[\s\S]*\}/,
     );
     expect(globalsCss).toMatch(
-      /\.dg-btn-secondary:hover\s*\{[\s\S]*background: var\(--dg-color-surface-hover\);[\s\S]*\}/,
+      /\.dg-btn-secondary:hover(?::not\(:where\(\[aria-disabled="true"\]\)\))?\s*\{[\s\S]*background: var\(--dg-color-surface-hover\);[\s\S]*\}/,
     );
   });
 
@@ -255,7 +255,9 @@ describe("shared chrome theming", () => {
     expect(globalsCss).toMatch(
       /\.dg-btn-toggled\s*\{[\s\S]*background: var\(--dg-color-brand-bg\);[\s\S]*color: var\(--dg-color-brand\);[\s\S]*\}/,
     );
-    expect(globalsCss).toMatch(/\.dg-btn-toggled:hover\s*\{[\s\S]*background:/);
+    expect(globalsCss).toMatch(
+      /\.dg-btn-toggled:hover(?::not\(:where\(\[aria-disabled="true"\]\)\))?\s*\{[\s\S]*background:/,
+    );
     expect(globalsCss).toMatch(
       /\.dg-checkbox:checked\s*\{[\s\S]*background: var\(--dg-color-brand\);[\s\S]*border-color: var\(--dg-color-brand\);[\s\S]*\}/,
     );

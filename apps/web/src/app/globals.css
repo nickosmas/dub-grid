@@ -701,7 +701,7 @@ button {
   height: var(--dg-btn-icon);
   flex-shrink: 0;
 }
-.dg-btn:active {
+.dg-btn:active:not(:where([aria-disabled="true"])) {
   transform: scale(0.98);
 }
 .dg-btn:disabled {
@@ -709,6 +709,11 @@ button {
   cursor: not-allowed;
   pointer-events: none;
   outline: none;
+}
+/* Hint makes a disabled button aria-disabled, so its hint can open. */
+.dg-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .dg-btn:focus-visible {
   outline: 2px solid var(--dg-color-border-focus);
@@ -720,10 +725,10 @@ button {
   color: var(--dg-color-on-brand-text);
   border: none;
 }
-.dg-btn-primary:hover {
+.dg-btn-primary:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-brand-light);
 }
-.dg-btn-primary:active {
+.dg-btn-primary:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-brand-light);
 }
 /* Secondary */
@@ -734,10 +739,10 @@ button {
 }
 /* Hover moves the fill only. A border that darkens under the cursor reads as
    the button changing size, so the border is left as structure. */
-.dg-btn-secondary:hover {
+.dg-btn-secondary:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-surface-hover);
 }
-.dg-btn-secondary:active {
+.dg-btn-secondary:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-control-active-border);
   border-color: var(--dg-color-border-strong);
 }
@@ -751,10 +756,10 @@ button {
   padding: 0 var(--dg-btn-px-sm);
   border-radius: var(--dg-btn-radius);
 }
-.dg-btn-ghost:hover {
+.dg-btn-ghost:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-border-light);
 }
-.dg-btn-ghost:active {
+.dg-btn-ghost:active:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-border);
 }
 /* Success (soft affirmative, e.g. reactivating a staff member) */
@@ -1045,17 +1050,21 @@ button {
 .dg-menu-item + .dg-menu-item {
   margin-top: 2px;
 }
-.dg-menu-item:hover {
+.dg-menu-item:hover:not(:where([aria-disabled="true"])) {
   background: var(--dg-color-bg-secondary);
 }
 .dg-menu-item:focus-visible {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
+/* Base UI's disabled item is aria-disabled and blocks its own activation, so
+   it keeps the pointer for its hint. */
 .dg-menu-item:disabled,
 .dg-menu-item[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
+}
+.dg-menu-item:disabled {
   pointer-events: none;
 }
 /* A table row's name as a plain-text button: the row opens on click, and this
