@@ -1,3 +1,4 @@
+import { ApexLandingLink } from "@/components/auth/ApexLandingLink";
 import { PageShell } from "@/components/auth/AuthCard";
 import { DubGridStackedLockup } from "@/components/Logo";
 import { RunLogoutTeardown, type LogoutReason, type LogoutScope } from "./RunLogoutTeardown";
@@ -53,11 +54,7 @@ export default async function GoodbyePage({
           padding: "64px 56px 56px",
         }}
       >
-        {/* Home redirects to the apex on organization hosts: this must be a
-            document navigation, not a cross-origin RSC request. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a
-          href="/"
+        <ApexLandingLink
           className="dg-auth-logo-block"
           style={{
             marginBottom: "40px",
@@ -66,7 +63,7 @@ export default async function GoodbyePage({
           }}
         >
           <DubGridStackedLockup />
-        </a>
+        </ApexLandingLink>
 
         <h1
           style={{
