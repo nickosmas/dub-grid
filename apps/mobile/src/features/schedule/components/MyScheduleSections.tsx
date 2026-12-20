@@ -327,7 +327,7 @@ function openRequestOrOpenShift(id: string) {
  * A shift card's time on one line with its countdown at the end ("Starts in
  * 6h 5m", "3h 10m left"), and the progress bar while it runs: Home's shift
  * card and the shift's detail draw the same row (owner, 2026-12-16). With no
- * countdown, as for a past shift, its length stands there instead.
+ * countdown its length follows the time, as in a day of several shifts.
  */
 export function HeroTimeAndProgress({
   timeRange,
@@ -359,17 +359,20 @@ export function HeroTimeAndProgress({
           <View style={styles.meHeroTimeRow}>
             <Ionicons color={rowIconColor} name="time-outline" size={HERO_ROW_ICON_SIZE} />
             {/* One line always: a long range shrinks to fit beside its countdown. */}
-            <FitText align="start" fill style={[styles.meHeroTimeText, sf?.primary]}>
+            <FitText
+              align="start"
+              fill={timing != null}
+              style={[styles.meHeroTimeText, sf?.primary]}
+            >
               {timeRange}
             </FitText>
+            {!timing && hours ? (
+              <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.muted]}>
+                {hours}
+              </Text>
+            ) : null}
           </View>
-          {timing ? (
-            <HeroCountdown inverse={!surface} timing={timing} />
-          ) : hours ? (
-            <Text numberOfLines={1} style={[styles.meHeroProgressLabel, sf?.muted]}>
-              {hours}
-            </Text>
-          ) : null}
+          {timing ? <HeroCountdown inverse={!surface} timing={timing} /> : null}
         </View>
       ) : null}
       {timing?.progress != null ? (
