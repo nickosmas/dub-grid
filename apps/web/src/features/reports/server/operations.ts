@@ -822,16 +822,30 @@ function hasAnyNumber(values: number[] | null | undefined, selected: Set<number>
   return (values ?? []).some((value) => selected.has(value));
 }
 
+/** Ids of archived focus areas. */
+function archivedFocusAreaIds(focusAreas: readonly FocusAreaRow[]): Set<number> {
+  return new Set(focusAreas.filter((area) => area.archived_at).map((area) => area.id));
+}
+
+/** A shift is out of use once it or its area is archived, as the schedule treats it. */
+function isRetiredShift(shift: ShiftCategoryRow, archivedAreaIds: ReadonlySet<number>): boolean {
+  return (
+    Boolean(shift.archived_at) ||
+    (shift.focus_area_id != null && archivedAreaIds.has(shift.focus_area_id))
+  );
+}
+
 /** Org-wide shifts first, then each focus area's shifts in the focus areas' order. */
 function shiftFilterOptions(
   source: OperationsReportFilterOptionSource,
 ): OperationsReportShiftFilterOption[] {
   const areaRank = new Map(source.focusAreas.map((focusArea, index) => [focusArea.id, index]));
   const areaName = buildMap(source.focusAreas);
+  const archivedAreaIds = archivedFocusAreaIds(source.focusAreas);
   const rank = (shift: ShiftCategoryRow) =>
     shift.focus_area_id == null ? -1 : (areaRank.get(shift.focus_area_id) ?? areaRank.size);
   return source.shiftCategories
-    .filter((shift) => !shift.archived_at)
+    .filter((shift) => !isRetiredShift(shift, archivedAreaIds))
     .map((shift, index) => ({ shift, index }))
     .sort((a, b) => rank(a.shift) - rank(b.shift) || a.index - b.index)
     .map(({ shift }) => {
@@ -990,29 +1004,41 @@ export function buildOperationsReportPayload(
   const indicatorById = new Map(source.indicatorTypes.map((row) => [row.id, row.name]));
   const shiftById = new Map(source.shiftCategories.map((row) => [row.id, row]));
   const shiftNameById = new Map(source.shiftCategories.map((row) => [row.id, row.name]));
-  // Where no focus area column sits beside it, a shared name carries its area.
-  const shiftLabelById = new Map(
-    source.shiftCategories.map((row) => [
-      row.id,
-      shiftDisplayName(
-        { id: row.id, name: row.name, focusAreaId: row.focus_area_id },
-        source.shiftCategories
-          .filter((shift) => !shift.archived_at || shift.id === row.id)
-          .map((shift) => ({
-            id: shift.id,
-            name: shift.name,
-            focusAreaId: shift.focus_area_id,
-          })),
-        (id) => focusAreaById.get(id),
-      ),
-    ]),
-  );
   // The load reaches the whole weeks the range touches, for overtime; every
   // other report reads only the range.
   const weekPublishedEntries = resolveEntries(
     source.publishedRows,
     absenceTypeById,
     source.org.timezone,
+  );
+  // Where no focus area column sits beside it, a shared name carries its area.
+  // A name is compared with every shift the report can show: those in use, and
+  // any retired one its published days or requests name, so two retired shifts
+  // with one name still read apart.
+  const shownShiftIds = new Set<number>();
+  for (const item of weekPublishedEntries) {
+    for (const segment of item.entry.segments ?? []) {
+      if (segment.shiftId != null) shownShiftIds.add(segment.shiftId);
+    }
+  }
+  for (const request of source.shiftRequests) {
+    for (const state of [request.requester_state, request.target_state]) {
+      for (const shiftId of getRequestStateShiftCategoryIds(state)) shownShiftIds.add(shiftId);
+    }
+  }
+  const archivedAreaIds = archivedFocusAreaIds(source.focusAreas);
+  const shiftLabelPeers = source.shiftCategories
+    .filter((shift) => !isRetiredShift(shift, archivedAreaIds) || shownShiftIds.has(shift.id))
+    .map((shift) => ({ id: shift.id, name: shift.name, focusAreaId: shift.focus_area_id }));
+  const shiftLabelById = new Map(
+    source.shiftCategories.map((row) => [
+      row.id,
+      shiftDisplayName(
+        { id: row.id, name: row.name, focusAreaId: row.focus_area_id },
+        shiftLabelPeers,
+        (id) => focusAreaById.get(id),
+      ),
+    ]),
   );
   const historicalPublishedEntries = weekPublishedEntries.filter((item) =>
     reportDateSet.has(item.entry.date),
