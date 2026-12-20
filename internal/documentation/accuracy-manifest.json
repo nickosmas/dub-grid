@@ -1440,10 +1440,15 @@
             "report, range, filters, generate and refresh; pay period requirement; roster reports take no range",
             "the fourteen reports; staff hours and staff activity columns; empty published message",
             "PDF and CSV export once rows exist",
-            "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix"
+            "a shift with an absence for the rest of the day: shift hours, one absence at no hours, listed in absences and the matrix",
+            "overtime is hours past 40 in each Sunday-to-Saturday week, counted on the days worked",
+            "the regular day off is not an absence; the matrix still shows it",
+            "an area filter includes anyone who worked in the area, counting only that work",
+            "coverage is the schedule's staffing check on published days: added open shifts raise the need, mentored credit applies"
           ],
           "sourceFiles": [
             "apps/web/src/app/(app)/reports/ReportsPageContent.tsx",
+            "apps/web/src/features/reports/server/operations.ts",
             "apps/web/src/features/reports/client/api.ts",
             "apps/web/src/features/reports/shared/table.ts",
             "apps/web/src/components/Header.tsx",
@@ -1464,7 +1469,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:97d23fb1ce3886404e65d2bfcaf5303a93086726ddffa81ee5c178fff8088e99"
+      "evidenceFingerprint": "sha256:c528b2cb7021d62fa6e78427fcbf3d68b8df80f642b280244ba629fb872dcc13"
     },
     {
       "id": "profile",
