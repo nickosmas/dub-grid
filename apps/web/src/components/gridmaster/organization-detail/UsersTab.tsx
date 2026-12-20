@@ -5,6 +5,8 @@ import { changedElsewhereMessage, REMOVE_FROM_ORGANIZATION_MESSAGE } from "@dubg
 import CustomSelect from "@/components/CustomSelect";
 import { Form } from "@/components/Form";
 import { Button } from "@/components/Button";
+import { Hint, MaybeHint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import { EmptyState } from "@/components/EmptyState";
 import PermissionsEditor from "@/components/PermissionsEditor";
 import { assignGridmasterOrgRoleByEmail } from "@/features/gridmaster/client";
@@ -38,8 +40,8 @@ import {
 
 // Users tab for the gridmaster OrganizationDetail view.
 
-export function formatPermissions(p: AdminPermissions): string {
-  const granted = Object.entries(p)
+export function permissionNames(p: AdminPermissions): string[] {
+  return Object.entries(p)
     .filter(([, v]) => v === true)
     .map(([k]) =>
       k
@@ -47,6 +49,16 @@ export function formatPermissions(p: AdminPermissions): string {
         .replace(/([A-Z])/g, " $1")
         .trim(),
     );
+}
+
+/** The full list behind a "N permissions" summary, or null when the summary already names them. */
+export function permissionsHint(p: AdminPermissions): string | null {
+  const granted = permissionNames(p);
+  return granted.length > 3 ? granted.join(", ") : null;
+}
+
+export function formatPermissions(p: AdminPermissions): string {
+  const granted = permissionNames(p);
   if (granted.length === 0) return "None";
   if (granted.length > 3) return `${granted.length} permissions`;
   return granted.join(", ");
@@ -336,13 +348,19 @@ export function UsersTab({
                       }}
                     >
                       {u.orgRole === "admin" ? (
-                        <Button
-                          className="dg-btn dg-btn-ghost"
-                          style={{ fontSize: "var(--dg-fs-footnote)", padding: "2px 6px" }}
-                          onClick={() => setEditingPerms(u)}
+                        <MaybeHint
+                          content={u.adminPermissions ? permissionsHint(u.adminPermissions) : null}
                         >
-                          {u.adminPermissions ? formatPermissions(u.adminPermissions) : "Configure"}
-                        </Button>
+                          <Button
+                            className="dg-btn dg-btn-ghost"
+                            style={{ fontSize: "var(--dg-fs-footnote)", padding: "2px 6px" }}
+                            onClick={() => setEditingPerms(u)}
+                          >
+                            {u.adminPermissions
+                              ? formatPermissions(u.adminPermissions)
+                              : "Configure"}
+                          </Button>
+                        </MaybeHint>
                       ) : u.orgRole === "super_admin" ? (
                         "All"
                       ) : (
@@ -356,26 +374,31 @@ export function UsersTab({
                           style={{ position: "relative" }}
                           ref={openMenuId === u.id ? menuRef : undefined}
                         >
-                          <Button
-                            className="dg-btn dg-btn-ghost"
-                            style={{ padding: "4px 8px", lineHeight: 1 }}
-                            onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)}
-                          >
-                            <svg
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
+                          <Hint content={hint("More actions")}>
+                            <Button
+                              className="dg-btn dg-btn-ghost"
+                              style={{ padding: "4px 8px", lineHeight: 1 }}
+                              aria-label={`More actions for ${u.email ?? "this user"}`}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenuId === u.id}
+                              onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)}
                             >
-                              <circle cx="12" cy="5" r="1" />
-                              <circle cx="12" cy="12" r="1" />
-                              <circle cx="12" cy="19" r="1" />
-                            </svg>
-                          </Button>
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <circle cx="12" cy="5" r="1" />
+                                <circle cx="12" cy="12" r="1" />
+                                <circle cx="12" cy="19" r="1" />
+                              </svg>
+                            </Button>
+                          </Hint>
                           {openMenuId === u.id && (
                             <div
                               className="dg-menu"

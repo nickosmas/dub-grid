@@ -8,6 +8,9 @@ import {
   type GridmasterBillingActions,
 } from "@/components/gridmaster/useGridmasterBillingActions";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { billingRowRiskHint, SEAT_DELTA_HINT } from "@/features/gridmaster/gridmaster-hints";
 import { Menu, MenuContent, MenuItem } from "@/components/ui/menu";
 import { EmptyState } from "@/components/EmptyState";
 import ProgressBar from "@/components/ProgressBar";
@@ -489,104 +492,121 @@ export default function GridmasterBillingView({
                         "Actions",
                       ].map((heading) => (
                         <th key={heading} style={billingHeaderStyle(heading)}>
-                          {heading}
+                          {heading === "Delta" ? (
+                            <Hint content={hint(SEAT_DELTA_HINT)}>
+                              <span>{heading}</span>
+                            </Hint>
+                          ) : (
+                            heading
+                          )}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {billing.organizations.map((org) => {
-                      const risky =
+                      const riskHint = billingRowRiskHint(
+                        statusLabelFor(org),
                         billing.riskOrganizations.some(
                           (candidate) => candidate.orgId === org.orgId,
-                        ) ||
-                        (org.seatDelta != null && org.seatDelta < 0);
+                        ),
+                        org.seatDelta,
+                      );
+                      const risky = riskHint != null;
                       return (
-                        <tr
+                        <Hint
                           key={org.orgId}
-                          onClick={() => onSelectOrg(org.orgId, "billing")}
-                          style={{
-                            cursor: "pointer",
-                            background: risky ? "var(--dg-color-danger-bg)" : undefined,
-                          }}
+                          content={(riskHint ?? []).map(hint)}
+                          disabled={!riskHint}
                         >
-                          <td style={{ ...gmTdStyle, fontWeight: 700 }}>
-                            {/* The row opens on click; this is the keyboard way in. */}
-                            <button
-                              type="button"
-                              className="dg-table-row-link"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onSelectOrg(org.orgId, "billing");
+                          <tr
+                            key={org.orgId}
+                            onClick={() => onSelectOrg(org.orgId, "billing")}
+                            style={{
+                              cursor: "pointer",
+                              background: risky ? "var(--dg-color-danger-bg)" : undefined,
+                            }}
+                          >
+                            <td style={{ ...gmTdStyle, fontWeight: 700 }}>
+                              {/* The row opens on click; this is the keyboard way in. */}
+                              <button
+                                type="button"
+                                className="dg-table-row-link"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  onSelectOrg(org.orgId, "billing");
+                                }}
+                              >
+                                {org.orgName}
+                              </button>
+                            </td>
+                            <td
+                              style={{ ...gmTdStyle, color: statusToneFor(org), fontWeight: 600 }}
+                            >
+                              {statusLabelFor(org)}
+                            </td>
+                            <td style={gmTdStyle}>
+                              {org.trialStartedAt
+                                ? new Date(org.trialStartedAt).toLocaleDateString()
+                                : isTrialPending(org)
+                                  ? "Not started"
+                                  : "-"}
+                            </td>
+                            <td style={gmTdStyle}>{formatTrialEnds(org)}</td>
+                            <td style={gmTdStyle}>{formatDate(org.currentPeriodEnd)}</td>
+                            <td
+                              style={{
+                                ...gmTdStyle,
+                                color: org.cancelAt
+                                  ? "var(--dg-color-warning-text)"
+                                  : "var(--dg-color-text-muted)",
+                                fontWeight: org.cancelAt ? 700 : undefined,
                               }}
                             >
-                              {org.orgName}
-                            </button>
-                          </td>
-                          <td style={{ ...gmTdStyle, color: statusToneFor(org), fontWeight: 600 }}>
-                            {statusLabelFor(org)}
-                          </td>
-                          <td style={gmTdStyle}>
-                            {org.trialStartedAt
-                              ? new Date(org.trialStartedAt).toLocaleDateString()
-                              : isTrialPending(org)
-                                ? "Not started"
-                                : "-"}
-                          </td>
-                          <td style={gmTdStyle}>{formatTrialEnds(org)}</td>
-                          <td style={gmTdStyle}>{formatDate(org.currentPeriodEnd)}</td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              color: org.cancelAt
-                                ? "var(--dg-color-warning-text)"
-                                : "var(--dg-color-text-muted)",
-                              fontWeight: org.cancelAt ? 700 : undefined,
-                            }}
-                          >
-                            {formatDate(org.cancelAt)}
-                          </td>
-                          <td style={gmTdStyle}>{org.seats ?? "-"}</td>
-                          <td style={gmTdStyle}>{org.appUsers}</td>
-                          <td
-                            style={{
-                              ...gmTdStyle,
-                              color:
-                                org.seatDelta != null && org.seatDelta < 0
-                                  ? "var(--dg-color-danger-text)"
-                                  : "var(--dg-color-text-muted)",
-                              fontWeight: 700,
-                            }}
-                          >
-                            {org.seatDelta ?? "-"}
-                          </td>
-                          <td style={gmTdStyle}>
-                            {org.stripeCustomerId ? (
-                              <a
-                                href={stripeDashboardUrl(
-                                  billing?.stripeMode ?? null,
-                                  "customers",
-                                  org.stripeCustomerId,
-                                )}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(event) => event.stopPropagation()}
-                                style={{ color: "var(--dg-color-brand)", fontWeight: 700 }}
-                              >
-                                Connected
-                              </a>
-                            ) : (
-                              "Missing"
-                            )}
-                          </td>
-                          <td style={gmTdStyle}>
-                            <BillingRowActions
-                              org={org}
-                              busy={busyOrgId === org.orgId}
-                              actions={actions}
-                            />
-                          </td>
-                        </tr>
+                              {formatDate(org.cancelAt)}
+                            </td>
+                            <td style={gmTdStyle}>{org.seats ?? "-"}</td>
+                            <td style={gmTdStyle}>{org.appUsers}</td>
+                            <td
+                              style={{
+                                ...gmTdStyle,
+                                color:
+                                  org.seatDelta != null && org.seatDelta < 0
+                                    ? "var(--dg-color-danger-text)"
+                                    : "var(--dg-color-text-muted)",
+                                fontWeight: 700,
+                              }}
+                            >
+                              {org.seatDelta ?? "-"}
+                            </td>
+                            <td style={gmTdStyle}>
+                              {org.stripeCustomerId ? (
+                                <a
+                                  href={stripeDashboardUrl(
+                                    billing?.stripeMode ?? null,
+                                    "customers",
+                                    org.stripeCustomerId,
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(event) => event.stopPropagation()}
+                                  style={{ color: "var(--dg-color-brand)", fontWeight: 700 }}
+                                >
+                                  Connected
+                                </a>
+                              ) : (
+                                "Missing"
+                              )}
+                            </td>
+                            <td style={gmTdStyle}>
+                              <BillingRowActions
+                                org={org}
+                                busy={busyOrgId === org.orgId}
+                                actions={actions}
+                              />
+                            </td>
+                          </tr>
+                        </Hint>
                       );
                     })}
                   </tbody>

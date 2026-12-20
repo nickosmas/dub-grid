@@ -9,6 +9,7 @@ const loadGridmasterSecurity = vi.fn();
 const loadGridmasterBilling = vi.fn();
 const loadGridmasterCompliance = vi.fn();
 const loadGridmasterOrgBilling = vi.fn();
+const resolveActors = vi.fn();
 
 vi.mock("@/lib/api-auth", () => ({
   requireGridmasterSession: (req: NextRequest) => requireGridmasterSession(req),
@@ -25,6 +26,10 @@ vi.mock("@/app/api/gridmaster/_lib/oversight", () => ({
   loadGridmasterBilling: (...args: unknown[]) => loadGridmasterBilling(...args),
   loadGridmasterCompliance: (...args: unknown[]) => loadGridmasterCompliance(...args),
   loadGridmasterOrgBilling: (...args: unknown[]) => loadGridmasterOrgBilling(...args),
+}));
+
+vi.mock("@/features/gridmaster/server/person-record", () => ({
+  resolveActors: (...args: unknown[]) => resolveActors(...args),
 }));
 
 vi.mock("@/lib/stripe", () => ({ stripeMode: () => "test" }));
@@ -47,7 +52,11 @@ describe("gridmaster oversight read APIs", () => {
     });
     loadGridmasterOverview.mockResolvedValue({ generatedAt: "2026-05-02T00:00:00.000Z" });
     loadGridmasterOrgHealth.mockResolvedValue({ organizations: [] });
-    loadGridmasterSecurity.mockResolvedValue({ generatedAt: "2026-05-02T00:00:00.000Z" });
+    loadGridmasterSecurity.mockResolvedValue({
+      generatedAt: "2026-05-02T00:00:00.000Z",
+      impersonation: { activeCount: 0, expiredUnendedCount: 0, recent: [] },
+    });
+    resolveActors.mockResolvedValue({});
     loadGridmasterBilling.mockResolvedValue({ generatedAt: "2026-05-02T00:00:00.000Z" });
     loadGridmasterCompliance.mockResolvedValue({ generatedAt: "2026-05-02T00:00:00.000Z" });
   });
@@ -76,6 +85,32 @@ describe("gridmaster oversight read APIs", () => {
     expect(loadGridmasterSecurity).toHaveBeenCalledWith(serviceClient);
     expect(loadGridmasterBilling).toHaveBeenCalledWith(serviceClient);
     expect(loadGridmasterCompliance).toHaveBeenCalledWith(serviceClient);
+  });
+
+  it("names each impersonated person by email in the security summary", async () => {
+    const target = "33333333-3333-4333-8333-333333333333";
+    const unknown = "44444444-4444-4444-8444-444444444444";
+    loadGridmasterSecurity.mockResolvedValueOnce({
+      generatedAt: "2026-05-02T00:00:00.000Z",
+      impersonation: {
+        activeCount: 0,
+        expiredUnendedCount: 0,
+        recent: [
+          { sessionId: "a", targetUserId: target },
+          { sessionId: "b", targetUserId: unknown },
+        ],
+      },
+    });
+    resolveActors.mockResolvedValueOnce({ [target]: "staff@example.com" });
+
+    const response = await getSecurity(new NextRequest("http://localhost/api/gridmaster/security"));
+    const body = await response.json();
+
+    expect(resolveActors).toHaveBeenCalledWith(serviceClient, [target, unknown]);
+    expect(body.impersonation.recent).toEqual([
+      { sessionId: "a", targetUserId: target, targetUserEmail: "staff@example.com" },
+      { sessionId: "b", targetUserId: unknown, targetUserEmail: null },
+    ]);
   });
 
   it("validates org-health orgId query and passes valid org filters", async () => {

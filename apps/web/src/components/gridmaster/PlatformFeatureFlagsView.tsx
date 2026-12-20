@@ -10,6 +10,8 @@ import {
 } from "@/features/gridmaster/client";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useUnsavedChangesPrompt } from "@/components/ui/use-unsaved-changes-prompt";
 import Modal from "@/components/Modal";
@@ -216,14 +218,15 @@ export default function PlatformFeatureFlagsView() {
               Quick add:
             </span>
             {suggestedKeys.map((key) => (
-              <Button
-                key={key}
-                type="button"
-                className="dg-btn dg-btn-secondary dg-btn-sm"
-                onClick={() => openAddModal({ key, description: FLAG_INFO[key].description })}
-              >
-                {FLAG_INFO[key].label}
-              </Button>
+              <Hint key={key} content={hint(FLAG_INFO[key].description)}>
+                <Button
+                  type="button"
+                  className="dg-btn dg-btn-secondary dg-btn-sm"
+                  onClick={() => openAddModal({ key, description: FLAG_INFO[key].description })}
+                >
+                  {FLAG_INFO[key].label}
+                </Button>
+              </Hint>
             ))}
           </div>
         )}

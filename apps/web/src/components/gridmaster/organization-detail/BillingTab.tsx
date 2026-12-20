@@ -1,6 +1,8 @@
 import AuditLogView from "@/components/gridmaster/AuditLogView";
 import CustomSelect from "@/components/CustomSelect";
 import { Button } from "@/components/Button";
+import { MaybeHint } from "@/components/ui/hint";
+import { SEAT_DELTA_HINT } from "@/features/gridmaster/gridmaster-hints";
 import { useGridmasterBillingActions } from "@/components/gridmaster/useGridmasterBillingActions";
 import { OrganizationBillingPolicyCard } from "@/components/gridmaster/BillingPolicyCards";
 import { OrgSeatHistoryCard } from "@/components/gridmaster/BillingHistoryCards";
@@ -59,10 +61,12 @@ export function BillingMetric({
   label,
   value,
   tone = "neutral",
+  labelHint,
 }: {
   label: string;
   value: React.ReactNode;
   tone?: "neutral" | "good" | "warning" | "danger";
+  labelHint?: string;
 }) {
   const color =
     tone === "good"
@@ -85,16 +89,19 @@ export function BillingMetric({
       >
         {value}
       </div>
-      <div
-        style={{
-          fontSize: "var(--dg-fs-caption)",
-          fontWeight: 700,
-          color: "var(--dg-color-text-muted)",
-          marginTop: 2,
-        }}
-      >
-        {label}
-      </div>
+      <MaybeHint content={labelHint}>
+        <div
+          style={{
+            fontSize: "var(--dg-fs-caption)",
+            fontWeight: 700,
+            color: "var(--dg-color-text-muted)",
+            marginTop: 2,
+            width: "fit-content",
+          }}
+        >
+          {label}
+        </div>
+      </MaybeHint>
     </div>
   );
 }
@@ -242,7 +249,12 @@ export function BillingTab({ organization }: { organization: Organization }) {
       >
         <BillingMetric label="Stripe seats" value={billingOrg.seats ?? "-"} />
         <BillingMetric label="App users" value={billingOrg.appUsers} />
-        <BillingMetric label="Seat delta" value={billingOrg.seatDelta ?? "-"} tone={deltaTone} />
+        <BillingMetric
+          label="Seat delta"
+          value={billingOrg.seatDelta ?? "-"}
+          tone={deltaTone}
+          labelHint={SEAT_DELTA_HINT}
+        />
         <BillingMetric label="Employees" value={billingOrg.employeeCount} />
       </div>
 

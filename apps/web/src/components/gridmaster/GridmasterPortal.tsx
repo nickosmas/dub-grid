@@ -15,6 +15,10 @@ import {
 } from "@/hooks";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
+import { TruncatedText } from "@/components/gridmaster/TruncatedText";
+import { staffCountHint } from "@/features/gridmaster/gridmaster-hints";
 import { fetchAccountIdentity } from "@/features/account/client";
 import dynamic from "next/dynamic";
 import { LazyProgressFallback } from "@/components/ui/lazy-fallback";
@@ -292,18 +296,14 @@ function OrgSearchCombobox({
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div
+                      <TruncatedText
+                        text={c.name}
                         style={{
                           fontSize: "var(--dg-fs-label)",
                           fontWeight: 600,
                           color: "var(--dg-color-text-primary)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
                         }}
-                      >
-                        {c.name}
-                      </div>
+                      />
                       {c.slug && (
                         <div
                           style={{
@@ -341,18 +341,20 @@ function OrgSearchCombobox({
                           Archived
                         </span>
                       )}
-                      <span
-                        style={{
-                          fontSize: "var(--dg-fs-footnote)",
-                          fontWeight: 600,
-                          color: "var(--dg-color-text-subtle)",
-                          background: "var(--dg-color-bg-secondary)",
-                          padding: "1px 8px",
-                          borderRadius: "var(--dg-radius-xs)",
-                        }}
-                      >
-                        {empCount}
-                      </span>
+                      <Hint content={hint(staffCountHint(empCount))}>
+                        <span
+                          style={{
+                            fontSize: "var(--dg-fs-footnote)",
+                            fontWeight: 600,
+                            color: "var(--dg-color-text-subtle)",
+                            background: "var(--dg-color-bg-secondary)",
+                            padding: "1px 8px",
+                            borderRadius: "var(--dg-radius-xs)",
+                          }}
+                        >
+                          {empCount}
+                        </span>
+                      </Hint>
                     </div>
                   </Button>
                 );
@@ -874,20 +876,16 @@ export default function GridmasterPortal() {
                 {initials}
               </div>
               <div style={{ textAlign: "left" }}>
-                <div
+                <TruncatedText
+                  text={displayName}
                   style={{
                     fontSize: "var(--dg-fs-caption)",
                     fontWeight: 600,
                     color: "var(--dg-color-text-primary)",
                     lineHeight: 1.2,
                     maxWidth: 120,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
                   }}
-                >
-                  {displayName}
-                </div>
+                />
                 <div
                   style={{
                     fontSize: "var(--dg-fs-footnote)",

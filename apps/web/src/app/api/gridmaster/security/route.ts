@@ -3,6 +3,7 @@ import { requireGridmasterSession } from "@/lib/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import logger from "@/lib/logger";
 import { loadGridmasterSecurity } from "@/app/api/gridmaster/_lib/oversight";
+import { resolveActors } from "@/features/gridmaster/server/person-record";
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,7 +12,23 @@ export async function GET(req: NextRequest) {
       return auth.response;
     }
 
-    return NextResponse.json(await loadGridmasterSecurity(getServiceClient()));
+    const serviceClient = getServiceClient();
+    const security = await loadGridmasterSecurity(serviceClient);
+    // The table shows each impersonated person; one lookup names them all.
+    const emails = await resolveActors(
+      serviceClient,
+      security.impersonation.recent.map((entry) => entry.targetUserId),
+    );
+    return NextResponse.json({
+      ...security,
+      impersonation: {
+        ...security.impersonation,
+        recent: security.impersonation.recent.map((entry) => ({
+          ...entry,
+          targetUserEmail: emails[entry.targetUserId] ?? null,
+        })),
+      },
+    });
   } catch (error) {
     logger.error({ error }, "gridmaster security GET failed");
     return NextResponse.json(

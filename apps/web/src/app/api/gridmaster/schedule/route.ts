@@ -118,6 +118,7 @@ type ShiftRow = {
     relation: "requester" | "target";
   }>;
   absenceLabel: string | null;
+  absenceName: string | null;
   focusAreaName: string | null;
   isDraft: boolean;
   draftKind: DraftKind;
@@ -239,11 +240,14 @@ export async function GET(req: NextRequest) {
     );
     const assignmentById = new Map(assignments.map((assignment) => [assignment.id, assignment]));
     const assignmentIdByPair = createAssignmentDefinitionIdByPairMap(assignments);
-    const absenceTypeMap = new Map(
+    const absenceTypesById = new Map(
       ((absenceTypeResult.data ?? []) as DbAbsenceType[]).map((row) => {
         const absenceType = rowToAbsenceType(row);
-        return [absenceType.id, absenceType.label];
+        return [absenceType.id, absenceType];
       }),
+    );
+    const absenceTypeMap = new Map(
+      [...absenceTypesById.values()].map((absenceType) => [absenceType.id, absenceType.label]),
     );
     const coverageRequirements = (
       (coverageRequirementResult.data ?? []) as DbCoverageRequirement[]
@@ -356,6 +360,9 @@ export async function GET(req: NextRequest) {
           .filter(Boolean)
           .join(" ");
 
+        const absenceTypeId = entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null;
+        const absenceType = absenceTypeId != null ? absenceTypesById.get(absenceTypeId) : undefined;
+
         return {
           empId: row.emp_id,
           empName: employeeName || row.emp_id.slice(0, 8),
@@ -364,10 +371,8 @@ export async function GET(req: NextRequest) {
           assignmentDetails,
           requestIndicators: requestsByEmployeeDate.get(`${row.emp_id}:${row.date}`) ?? [],
           // A whole-day absence, or a worked cell's absence for the rest of the day.
-          absenceLabel: (() => {
-            const absenceTypeId = entry.absenceTypeId ?? entry.restOfDayAbsenceTypeId ?? null;
-            return absenceTypeId != null ? (absenceTypeMap.get(absenceTypeId) ?? null) : null;
-          })(),
+          absenceLabel: absenceType?.label ?? null,
+          absenceName: absenceType?.name ?? null,
           focusAreaName: typeof focusArea?.name === "string" ? focusArea.name : null,
           isDraft: entry.draftKind != null,
           draftKind: entry.draftKind,

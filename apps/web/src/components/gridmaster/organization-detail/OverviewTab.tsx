@@ -2,6 +2,8 @@ import { useNavigationGuard } from "@/components/NavigationGuardProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import CustomSelect from "@/components/CustomSelect";
 import { Button } from "@/components/Button";
+import { Hint } from "@/components/ui/hint";
+import { hint } from "@/components/ui/hint.types";
 import OrganizationChangeReviewModal from "@/components/organization/OrganizationChangeReviewModal";
 import OrganizationLocationFields from "@/components/organization/OrganizationLocationFields";
 import { InfoRow, MiniStat } from "@/components/gridmaster/organization-detail/shared";
@@ -34,6 +36,10 @@ import { toast } from "sonner";
 import { ButtonLoading } from "@/components/ButtonSpinner";
 import { useStepUpAction } from "@/hooks/useStepUpAction";
 import { changedElsewhereMessage, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
+
+// The organization's own Schedule Rules name this setting "Block overlapping shifts".
+const CONFLICT_PREVENTION_HINT =
+  "Blocks overlapping shifts on the same day. Schedule Rules calls it Block overlapping shifts";
 
 // Overview tab for the gridmaster OrganizationDetail view.
 
@@ -382,12 +388,14 @@ export function OverviewTab({
                     checked={editEnforceConflictPrevention}
                     onChange={(e) => setEditEnforceConflictPrevention(e.target.checked)}
                   />
-                  <label
-                    htmlFor="editConflictPrevention"
-                    style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
-                  >
-                    Conflict Prevention
-                  </label>
+                  <Hint content={hint(CONFLICT_PREVENTION_HINT)}>
+                    <label
+                      htmlFor="editConflictPrevention"
+                      style={{ ...labelStyle, marginBottom: 0, cursor: "pointer" }}
+                    >
+                      Conflict Prevention
+                    </label>
+                  </Hint>
                 </div>
                 <div>
                   <label style={labelStyle} htmlFor="editDataRetentionDays">

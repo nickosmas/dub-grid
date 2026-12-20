@@ -141,14 +141,20 @@ describe("PersonStaffActions", () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it("offers no Mark away for someone off the schedule", () => {
+  it("disables Mark away, saying why, for someone off the schedule", () => {
     render(<PersonStaffActions employee={staff()} onChanged={vi.fn()} />);
 
-    expect(screen.queryByRole("button", { name: "Mark away" })).not.toBeInTheDocument();
+    const markAway = screen.getByRole("button", { name: "Mark away" });
+    expect(markAway).toHaveAttribute("aria-disabled", "true");
+    expect(markAway).toHaveAccessibleDescription(
+      "They aren't on the schedule, so they can't be marked away",
+    );
+    fireEvent.click(markAway);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Offboard" })).toBeInTheDocument();
   });
 
-  it("offers no second Mark away for someone with an away planned", () => {
+  it("disables a second Mark away for someone with an away planned", () => {
     render(
       <PersonStaffActions
         employee={staff({
@@ -161,7 +167,9 @@ describe("PersonStaffActions", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Mark away" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark away" })).toHaveAccessibleDescription(
+      "They're already set to be away on a later date",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Offboard" }));
     expect(
       within(screen.getByRole("alertdialog", { name: "Offboard Ada Lovelace?" })).getByText(
