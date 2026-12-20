@@ -6,7 +6,7 @@ import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/Button";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { OverflowHint, useIsOverflowing } from "@/components/ui/overflow-hint";
+import { TruncationHint } from "@/components/ui/truncation-hint";
 import { addDays, cn } from "@/lib/utils";
 import { dayMarkClass } from "./day-mark";
 import { clearDisabledHint, outOfRangeDayHint } from "./date-picker-hints";
@@ -110,7 +110,6 @@ export default function CalendarDatePicker({
     triggerLabelOverride ??
     (selectedDate ? FIELD_DATE_FORMATTER.format(selectedDate) : placeholder);
 
-  const [triggerTextRef, triggerTruncated] = useIsOverflowing<HTMLSpanElement>(triggerLabel);
   const clearHint = clearDisabledHint({ allowClear, hasSelection, range: false });
 
   const pickDay = (dateKey: string) => {
@@ -122,58 +121,57 @@ export default function CalendarDatePicker({
   return (
     <>
       <div ref={triggerRef} style={{ display: "inline-block", width: "100%", ...style }}>
-        <OverflowHint content={triggerLabel} overflowing={triggerTruncated}>
-          <Button
-            id={id}
-            type="button"
-            aria-label={label}
-            aria-expanded={open}
-            aria-haspopup="dialog"
-            aria-disabled={disabled || undefined}
-            onClick={() => {
-              if (disabled) return;
-              setOpen((current) => !current);
-            }}
+        <Button
+          id={id}
+          type="button"
+          aria-label={label}
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-disabled={disabled || undefined}
+          onClick={() => {
+            if (disabled) return;
+            setOpen((current) => !current);
+          }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: isInline ? 10 : 8,
+            width: "100%",
+            ...(isInline
+              ? { minHeight: "var(--dg-toolbar-h)", padding: "10px 12px", fontSize: 13 }
+              : // Sized like CustomSelect, so a date sits level with the selects beside it.
+                {
+                  height: "var(--dg-toolbar-h)",
+                  padding: "0 10px 0 12px",
+                  fontSize: "var(--dg-type-control-size)",
+                }),
+            background: disabled ? "transparent" : "var(--dg-color-field)",
+            border: "1px solid var(--dg-color-border)",
+            borderRadius: "var(--dg-btn-radius)",
+            fontWeight: 500,
+            color: hasSelection
+              ? isInline
+                ? "var(--dg-color-text-secondary)"
+                : "var(--dg-type-control-color)"
+              : "var(--dg-color-text-subtle)",
+            cursor: disabled ? "not-allowed" : "pointer",
+            fontFamily: "inherit",
+            textAlign: isInline ? "center" : "left",
+            transition: "box-shadow 150ms ease",
+            boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
+            borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
+            opacity: disabled ? 0.5 : 1,
+          }}
+        >
+          <CalendarDays
+            size={15}
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: isInline ? 10 : 8,
-              width: "100%",
-              ...(isInline
-                ? { minHeight: "var(--dg-toolbar-h)", padding: "10px 12px", fontSize: 13 }
-                : // Sized like CustomSelect, so a date sits level with the selects beside it.
-                  {
-                    height: "var(--dg-toolbar-h)",
-                    padding: "0 10px 0 12px",
-                    fontSize: "var(--dg-type-control-size)",
-                  }),
-              background: disabled ? "transparent" : "var(--dg-color-field)",
-              border: "1px solid var(--dg-color-border)",
-              borderRadius: "var(--dg-btn-radius)",
-              fontWeight: 500,
-              color: hasSelection
-                ? isInline
-                  ? "var(--dg-color-text-secondary)"
-                  : "var(--dg-type-control-color)"
-                : "var(--dg-color-text-subtle)",
-              cursor: disabled ? "not-allowed" : "pointer",
-              fontFamily: "inherit",
-              textAlign: isInline ? "center" : "left",
-              transition: "box-shadow 150ms ease",
-              boxShadow: open ? "0 0 0 3px rgba(59,130,246,0.15)" : undefined,
-              borderColor: open ? "var(--dg-color-border-focus)" : "var(--dg-color-border)",
-              opacity: disabled ? 0.5 : 1,
+              color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
+              flexShrink: 0,
             }}
-          >
-            <CalendarDays
-              size={15}
-              style={{
-                color: hasSelection ? "var(--dg-color-text-muted)" : "var(--dg-color-text-faint)",
-                flexShrink: 0,
-              }}
-            />
+          />
+          <TruncationHint content={triggerLabel}>
             <span
-              ref={triggerTextRef}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -184,20 +182,20 @@ export default function CalendarDatePicker({
             >
               {triggerLabel}
             </span>
-            {isInline ? null : (
-              <ChevronDown
-                size={12}
-                strokeWidth={2.5}
-                style={{
-                  color: "var(--dg-color-text-faint)",
-                  flexShrink: 0,
-                  transition: "transform 150ms ease",
-                  transform: open ? "rotate(180deg)" : "rotate(0deg)",
-                }}
-              />
-            )}
-          </Button>
-        </OverflowHint>
+          </TruncationHint>
+          {isInline ? null : (
+            <ChevronDown
+              size={12}
+              strokeWidth={2.5}
+              style={{
+                color: "var(--dg-color-text-faint)",
+                flexShrink: 0,
+                transition: "transform 150ms ease",
+                transform: open ? "rotate(180deg)" : "rotate(0deg)",
+              }}
+            />
+          )}
+        </Button>
       </div>
 
       {open && !disabled ? (
