@@ -128,6 +128,17 @@ export function formatReportCellForDisplay(value: OperationsReportCell): string 
   return formatKnownReportValue(value);
 }
 
+const CLOCK_TIME_PATTERN = /(\d{1,2}):(\d{2})\s*(AM|PM)/i;
+
+/** A 12-hour time, or a range starting with one, that sorts by its first time of day. */
+function clockTimeCell(value: string | null | undefined, emptyLabel: string): OperationsReportCell {
+  const text = formatListValue(value, emptyLabel);
+  const match = value ? CLOCK_TIME_PATTERN.exec(value) : null;
+  if (!match) return { text, sortValue: null };
+  const hour = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return { text, sortValue: hour * 60 + Number(match[2]) };
+}
+
 function formatListValue(value: string | null | undefined, emptyLabel: string): string {
   return value?.trim() ? value : emptyLabel;
 }
@@ -334,8 +345,8 @@ export function buildOperationsReportPreviewTable(
           row.shift,
           row.job,
           row.focusArea,
-          formatListValue(row.startTime, "Not set"),
-          formatListValue(row.endTime, "Not set"),
+          clockTimeCell(row.startTime, "Not set"),
+          clockTimeCell(row.endTime, "Not set"),
           row.mentoringHours,
         ]),
         emptyText: "No published mentored assignments for this range",
@@ -417,13 +428,13 @@ export function buildOperationsReportPreviewTable(
           formatListValue(row.requesterShift, "-"),
           formatListValue(row.requesterJobs, "-"),
           formatListValue(row.requesterFocusArea, "-"),
-          formatListValue(row.requesterTime, "-"),
+          clockTimeCell(row.requesterTime, "-"),
           formatListValue(row.target, "No teammate"),
           row.targetShiftDate || "-",
           formatListValue(row.targetShift, "-"),
           formatListValue(row.targetJobs, "-"),
           formatListValue(row.targetFocusArea, "-"),
-          formatListValue(row.targetTime, "-"),
+          clockTimeCell(row.targetTime, "-"),
           formatListValue(row.absenceType, "-"),
           timestampCell(row.createdAt, payload.orgTimezone),
           row.resolvedAt ? timestampCell(row.resolvedAt, payload.orgTimezone) : "-",
@@ -459,7 +470,7 @@ export function buildOperationsReportPreviewTable(
           formatKnownReportValue(row.status),
           formatListValue(row.droppedShift, "-"),
           formatListValue(row.droppedShiftFocusArea, "-"),
-          formatListValue(row.droppedShiftTime, "-"),
+          clockTimeCell(row.droppedShiftTime, "-"),
           row.submittedAt ? timestampCell(row.submittedAt, payload.orgTimezone) : "-",
           hoursCell(row.noticeHours, formatNoticeHours),
           row.decidedAt ? timestampCell(row.decidedAt, payload.orgTimezone) : "-",

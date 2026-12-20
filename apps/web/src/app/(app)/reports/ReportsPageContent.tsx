@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { capitalizeFirst, pluralLabelNoun, DEFAULT_ORGANIZATION_LABELS } from "@dubgrid/domain";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -47,6 +47,7 @@ import {
   formatReportCellForDisplay,
   isSortableReportColumn,
   reportRowSortOrder,
+  type OperationsReportPreviewTable,
   type OperationsReportSort,
 } from "@/features/reports/shared/table";
 
@@ -538,6 +539,10 @@ function ReportsContent() {
   const visibleRows = preview?.rows ?? [];
   const activeSort =
     preview && sort && isSortableReportColumn(preview.columns, sort.column) ? sort : null;
+  const handleSort = useCallback(
+    (column: number) => setSort((current) => nextReportSort(current, column)),
+    [],
+  );
   const visibleRowOrder = useMemo(
     () =>
       activeSort
@@ -1032,50 +1037,12 @@ function ReportsContent() {
               <TableSkeleton label="Loading the report" />
             ) : hasVisibleRows ? (
               <div style={{ overflowX: "auto" }}>
-                <table style={tableStyle}>
-                  <thead>
-                    <tr>
-                      {preview.columns.map((column, columnIndex) =>
-                        column.sortable === false ? (
-                          <th key={`${column.label}-${columnIndex}`} style={thStyle}>
-                            {column.label}
-                          </th>
-                        ) : (
-                          <th
-                            aria-sort={ariaSortFor(activeSort, columnIndex)}
-                            key={`${column.label}-${columnIndex}`}
-                            style={thStyle}
-                          >
-                            <button
-                              onClick={() =>
-                                setSort((current) => nextReportSort(current, columnIndex))
-                              }
-                              style={sortHeaderButtonStyle}
-                              type="button"
-                            >
-                              {column.label}
-                              <SortIcon
-                                active={activeSort?.column === columnIndex}
-                                dir={activeSort?.column === columnIndex ? activeSort.dir : "asc"}
-                              />
-                            </button>
-                          </th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRowOrder.map((rowIndex, position) => (
-                      <tr key={rowIndex} style={position % 2 === 1 ? stripedRowStyle : undefined}>
-                        {preview.columns.map((column, columnIndex) => (
-                          <td key={`${column.label}-${columnIndex}`} style={tdStyle}>
-                            {formatReportCellForDisplay(visibleRows[rowIndex][columnIndex])}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ReportPreviewTable
+                  activeSort={activeSort}
+                  onSort={handleSort}
+                  preview={preview}
+                  rowOrder={visibleRowOrder}
+                />
               </div>
             ) : (
               <EmptyState
@@ -1270,6 +1237,67 @@ const thStyle: CSSProperties = {
   lineHeight: "var(--dg-type-table-heading-line-height)",
   whiteSpace: "nowrap",
 };
+
+interface ReportPreviewTableProps {
+  preview: OperationsReportPreviewTable;
+  rowOrder: number[];
+  activeSort: OperationsReportSort | null;
+  onSort: (column: number) => void;
+}
+
+// Memoized: a Schedule matrix can hold tens of thousands of cells, and the
+// page's own state (menus, filters) changes far more often than the table.
+const ReportPreviewTable = memo(function ReportPreviewTable({
+  preview,
+  rowOrder,
+  activeSort,
+  onSort,
+}: ReportPreviewTableProps) {
+  return (
+    <table style={tableStyle}>
+      <thead>
+        <tr>
+          {preview.columns.map((column, columnIndex) =>
+            column.sortable === false ? (
+              <th key={`${column.label}-${columnIndex}`} style={thStyle}>
+                {column.label}
+              </th>
+            ) : (
+              <th
+                aria-sort={ariaSortFor(activeSort, columnIndex)}
+                key={`${column.label}-${columnIndex}`}
+                style={thStyle}
+              >
+                <button
+                  onClick={() => onSort(columnIndex)}
+                  style={sortHeaderButtonStyle}
+                  type="button"
+                >
+                  {column.label}
+                  <SortIcon
+                    active={activeSort?.column === columnIndex}
+                    dir={activeSort?.column === columnIndex ? activeSort.dir : "asc"}
+                  />
+                </button>
+              </th>
+            ),
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rowOrder.map((rowIndex, position) => (
+          <tr key={rowIndex} style={position % 2 === 1 ? stripedRowStyle : undefined}>
+            {preview.columns.map((column, columnIndex) => (
+              <td key={`${column.label}-${columnIndex}`} style={tdStyle}>
+                {formatReportCellForDisplay(preview.rows[rowIndex][columnIndex])}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+});
 
 // The button carries the heading's own type so a sortable heading reads like a plain one.
 const sortHeaderButtonStyle: CSSProperties = {

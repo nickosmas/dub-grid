@@ -2466,3 +2466,34 @@ describe("shift labels for retired shifts", () => {
     ).toEqual(["60"]);
   });
 });
+
+describe("sorting a report by a time column", () => {
+  it("orders by time of day, with no time last", () => {
+    const payload = buildOperationsReportPayload(buildSource(), {
+      startDate: "2026-05-03",
+      endDate: "2026-05-03",
+    });
+    const detail = payload.reports.mentoringDetail[0];
+    const sorted = buildOperationsReportTable(
+      {
+        ...payload,
+        reports: {
+          ...payload.reports,
+          mentoringDetail: ["1:00 PM", "7:00 AM", "", "11:30 PM"].map((startTime) => ({
+            ...detail,
+            startTime,
+          })),
+        },
+      },
+      "mentoring-detail",
+      { column: 5, dir: "asc" },
+    );
+    expect(sorted.headers[5]).toBe("Start time");
+    expect(sorted.rows.map((row) => formatReportCellForDisplay(row[5]))).toEqual([
+      "7:00 AM",
+      "1:00 PM",
+      "11:30 PM",
+      "Not set",
+    ]);
+  });
+});
