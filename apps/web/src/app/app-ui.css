@@ -3681,53 +3681,61 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
-/* The whole of a day's Open Shifts cell adds one; its open shifts sit on top. */
+/* A day's add button shows under the pointer: shift-sized on an empty day, a
+   narrow plus beside the day's open shifts (under them when the day is too
+   narrow), always shown where nothing hovers. */
 .dg-grid-slot > .dg-open-shift-add {
-  position: static;
-  z-index: 0;
   flex: 1 1 100%;
-  min-height: 22px;
-  padding: 0;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
   border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--dg-color-text-muted);
-  font-size: 18px;
+  border-radius: var(--dg-radius-sm);
+  background: var(--dg-color-bg-secondary);
+  color: var(--dg-color-text-secondary);
+  font-size: var(--dg-fs-caption);
+  font-weight: 600;
   line-height: 1;
-}
-.dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
-  min-height: 14px;
-  font-size: 14px;
-}
-.dg-open-shift-add::before {
-  content: "+";
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
   opacity: 0;
+  transition:
+    opacity 100ms ease,
+    background-color 100ms ease;
 }
-.dg-open-shift-add::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.dg-grid-slot > .dg-open-shift-add--beside {
+  flex: 0 0 28px;
+  padding: 0;
 }
-.dg-open-shift-add:hover::before,
-.dg-open-shift-add:focus-visible::before {
+.dg-grid-slot > .dg-open-shift-add--below {
+  min-height: 24px;
+}
+.dg-grid-slot--open:hover > .dg-open-shift-add,
+.dg-open-shift-add:focus-visible {
   opacity: 1;
 }
-.dg-open-shift-add:hover::after {
-  background: color-mix(in srgb, var(--dg-color-text-primary) 5%, transparent);
+.dg-open-shift-add:hover {
+  background: var(--dg-color-border-light);
+  color: var(--dg-color-text-primary);
 }
 .dg-open-shift-add:focus-visible {
-  outline: none;
-}
-.dg-open-shift-add:focus-visible::after {
   outline: 2px solid var(--dg-color-border-focus);
   outline-offset: -2px;
 }
 @media (hover: none) {
-  .dg-open-shift-add::before {
+  .dg-grid-slot > .dg-open-shift-add {
     opacity: 1;
   }
-  .dg-grid-slot > .dg-open-shift-btn ~ .dg-open-shift-add {
-    min-height: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-grid-slot > .dg-open-shift-add {
+    transition: none;
   }
 }
 @media print {

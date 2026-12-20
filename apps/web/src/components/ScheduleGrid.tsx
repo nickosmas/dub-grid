@@ -23,7 +23,15 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
-import { ChevronDown, ChevronLeft, ChevronRight, History, UserPen, Users } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  History,
+  Plus,
+  UserPen,
+  Users,
+} from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { useRememberedFold } from "@/hooks/useRememberedFold";
@@ -2170,6 +2178,7 @@ const SectionBlock = memo(function SectionBlock({
                   const dateKey = formatDateKey(date);
                   const isToday = dateKey === todayKey;
                   const cellOpenShifts = openShifts?.filter((os) => os.date === dateKey) ?? [];
+                  const canAddHere = sectionId != null && canAddOpenShiftOn(dateKey);
                   return (
                     <div
                       key={dateKey}
@@ -2336,16 +2345,27 @@ const SectionBlock = memo(function SectionBlock({
                           </MaybeHint>
                         );
                       })}
-                      {sectionId != null && canAddOpenShiftOn(dateKey) ? (
+                      {canAddHere && sectionId != null ? (
                         <button
                           type="button"
-                          className="dg-open-shift-add"
+                          className={
+                            cellOpenShifts.length === 0
+                              ? "dg-open-shift-add"
+                              : colWidth < 92
+                                ? "dg-open-shift-add dg-open-shift-add--below"
+                                : "dg-open-shift-add dg-open-shift-add--beside"
+                          }
                           aria-label={`Add open shift, ${sectionName}, ${date.toLocaleDateString(
                             "en-US",
                             { weekday: "long", month: "long", day: "numeric" },
                           )}`}
                           onClick={() => onAddOpenShift?.(sectionId, dateKey)}
-                        />
+                        >
+                          <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                          {cellOpenShifts.length > 0 ? null : (
+                            <span>{colWidth >= 120 ? "Add open shift" : "Add"}</span>
+                          )}
+                        </button>
                       ) : null}
                     </div>
                   );
