@@ -88,7 +88,6 @@ export function AvatarStack({
       ) : null}
       {faces.map((person, index) => {
         const tone = getAvatarTone(resolveAvatarSeed(person), isDark, person.avatarColor);
-        const covered = index < faces.length - 1;
         return (
           <span
             key={person.id}
@@ -105,8 +104,6 @@ export function AvatarStack({
               height: size,
               justifyContent: "center",
               marginLeft: index === 0 ? 0 : -geometry.overlap,
-              // The next face covers this one's right side; its initials sit in what shows.
-              paddingRight: covered ? geometry.overlap : 0,
               position: "relative",
               width: size,
               zIndex: index + 1,
