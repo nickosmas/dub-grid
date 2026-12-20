@@ -49,8 +49,7 @@ export function AvatarStack({
     <View style={styles.row}>
       {faces.map((person, index) => {
         const tone = getAvatarTone(person.id, isDark, person.avatarColor);
-        const covered = index < faces.length - 1;
-        const cut = !ground && covered;
+        const cut = !ground && index < faces.length - 1;
         return (
           <View
             key={person.id}
@@ -74,15 +73,18 @@ export function AvatarStack({
                   width: size,
                   height: size,
                   borderRadius: size / 2,
-                  // Initials sit in the part the next face leaves in view.
-                  paddingRight: covered ? overlap : 0,
                 },
               ]}
             >
               <AvatarFill cut={cut ? { overlap, gap: ring } : undefined} size={size} tone={tone} />
-              <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
-                {person.initials}
-              </Text>
+              {/* Centered on the whole face; on glass, clipped where the cut begins. */}
+              <View style={[styles.initialsClip, { width: cut ? size - overlap - ring : size }]}>
+                <View style={[styles.face, { width: size, height: size }]}>
+                  <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
+                    {person.initials}
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
         );
@@ -116,6 +118,13 @@ const styles = StyleSheet.create({
   face: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  initialsClip: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    bottom: 0,
+    overflow: "hidden",
   },
   count: {
     fontFamily: mobileTypography.fontFamily.semibold,
