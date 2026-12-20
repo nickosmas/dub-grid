@@ -4443,6 +4443,54 @@ html:has(.dg-own-scroll) .dg-header-gutter {
 .dg-org-choices__forget {
   flex: none;
 }
+.dg-domain-help__address-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 20px 20px 16px;
+  border-radius: 12px;
+  background: var(--dg-color-bg-secondary);
+}
+.dg-domain-help__address {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--dg-color-border);
+  border-radius: 999px;
+  background: var(--dg-color-surface);
+  color: var(--dg-color-text-subtle);
+  font-size: var(--dg-fs-title);
+}
+.dg-domain-help__address-mark {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+  font-weight: 600;
+}
+.dark .dg-domain-help__address-mark,
+.dark .dg-domain-help__sent-mark {
+  color: var(--dg-color-brand-light);
+}
+.dg-domain-help__address-caption {
+  margin: 0;
+  color: var(--dg-color-text-muted);
+  font-size: var(--dg-fs-body-sm);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.dg-domain-help__heading {
+  margin: 22px 0 12px;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  font-weight: 600;
+  line-height: 1.45;
+}
 .dg-domain-help__places {
   display: flex;
   flex-direction: column;
@@ -4455,24 +4503,21 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   display: flex;
   gap: 12px;
 }
-.dg-domain-help__step {
+.dg-domain-help__icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  background: var(--dg-color-surface-hover);
-  color: var(--dg-color-text-secondary);
-  font-size: var(--dg-fs-label);
-  font-weight: 600;
+  margin-top: 1px;
+  color: var(--dg-color-brand);
 }
 .dg-domain-help__place-title {
   display: block;
   margin-bottom: 2px;
   color: var(--dg-color-text-primary);
-  font-size: var(--dg-fs-body-sm);
+  font-size: var(--dg-fs-body);
   font-weight: 600;
 }
 .dg-domain-help__email {
@@ -4487,7 +4532,33 @@ html:has(.dg-own-scroll) .dg-header-gutter {
   margin: 0;
 }
 .dg-domain-help__aside {
-  margin-top: 12px;
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.dg-domain-help__sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 0;
+  text-align: center;
+}
+.dg-domain-help__sent-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--dg-color-brand-bg);
+  color: var(--dg-color-brand);
+}
+.dg-domain-help__sent-copy {
+  margin: 0;
+  color: var(--dg-color-text-primary);
+  font-size: var(--dg-fs-body);
+  line-height: 1.55;
+  text-wrap: balance;
 }
 .dg-domain-help__actions {
   display: grid;
