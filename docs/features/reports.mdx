@@ -22,10 +22,13 @@ The **Reports** tab turns your schedule and roster into tables you can filter an
 - **Coverage** counts staffing the way the staffing check on the Schedule does, on published days: an open shift added in Day view raises that day's need, and a mentored person counts as your [mentored coverage credit](/configuration/schedule-rules-and-display) says, so a row can show half a person. **Period summary**'s open slots and coverage come from the same count.
 - **Your regular day off**, as set in [Schedule Rules](/configuration/schedule-rules-and-display), isn't an absence: no absence count or list includes it, and **Schedule matrix** still shows it.
 - **Filtering by schedule area** includes anyone who worked there in the range, not only the people who belong to it. Their hours count only the work in that area.
+- **Status** reads as it does on the People page: **Suspended**, or **Away** with the day they're back, such as `Away until Jun 1`.
+- **Archived names stay.** A past range names the schedule areas, shifts, absences and schedule notes it used even after they're archived; the filters offer only current ones.
+- **Times** a request was submitted, decided or called off read in your organization's time zone.
 - **A shift with an absence beside it** counts its shift's hours, and its absence as one absence with no hours. **Absences and call-offs** lists that absence, and **Schedule matrix** shows it with the time it covers, after the shift or, when the person arrived late, before it.
 
 When nothing is published in the range, **Staff hours** says **No published schedule for this range**.
 
 ## Exporting
 
-**Export PDF** or **Export CSV** saves the report as it's shown. Export is available once the report has rows.
+**Export PDF** or **Export CSV** saves the report as it's shown. Export is available once the report has rows. A CSV opens with accented names intact in Excel, and a cell that starts like a formula, such as `=`, `+` or `@`, is saved as text so a spreadsheet never runs it.

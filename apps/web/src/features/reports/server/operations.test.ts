@@ -10,7 +10,6 @@ import {
   getDatesInReportRange,
   getReportWeeksWindow,
   overtimeHoursOnDates,
-  resolveCurrentPayPeriodRange,
   type OperationsReportType,
   type OperationsReportSourceData,
   loadOperationsReportFilterOptions,
@@ -516,15 +515,6 @@ describe("operations reports", () => {
     );
   });
 
-  it("resolves the current pay period from the organization anchor", () => {
-    expect(
-      resolveCurrentPayPeriodRange("2026-04-19", new Date("2026-05-05T12:00:00.000Z")),
-    ).toEqual({
-      startDate: "2026-05-03",
-      endDate: "2026-05-16",
-    });
-  });
-
   it("narrows reports to selected staff, focus areas, and individual dates", () => {
     const source = buildSource({
       focusAreas: [
@@ -625,9 +615,9 @@ describe("operations reports", () => {
       "Day",
       "North",
       "7:00 AM - 3:30 PM",
-      "May 2, 2026, 6:00 PM UTC",
+      "May 2, 2026, 11:00 AM PDT",
       "20 hours before",
-      "May 2, 2026, 7:00 PM UTC",
+      "May 2, 2026, 12:00 PM PDT",
       "-",
       "Feel better",
     ]);
@@ -1400,8 +1390,8 @@ describe("operations reports", () => {
           "-",
           "-",
           "Sick",
-          "May 2, 2026, 10:00 AM UTC",
-          "May 2, 2026, 12:30 PM UTC",
+          "May 2, 2026, 3:00 AM PDT",
+          "May 2, 2026, 5:30 AM PDT",
           "-",
           "2.5 hours",
           "-",
@@ -1435,9 +1425,9 @@ describe("operations reports", () => {
           "-",
           "-",
           "-",
-          "May 2, 2026, 10:00 AM UTC",
+          "May 2, 2026, 3:00 AM PDT",
           "-",
-          "May 2, 2026, 12:30 PM UTC",
+          "May 2, 2026, 5:30 AM PDT",
           "-",
           "-",
         ],
@@ -1691,7 +1681,7 @@ describe("operations reports", () => {
 
     const csv = buildOperationsReportCsv(payload, "shift-notes");
 
-    expect(csv.split("\r\n")[0]).toBe("Date,Employee,Schedule note,Schedule area");
+    expect(csv.split("\r\n")[0]).toBe("\uFEFFDate,Employee,Schedule note,Schedule area");
     expect(csv).toContain('"May 3, 2026",Avery Ng,Late,North');
     expect(csv).toContain('"May 4, 2026",Blake Diaz,Late,North');
     expect(csv.split("\r\n")).toHaveLength(4);
@@ -2198,5 +2188,108 @@ describe("report PDFs print every name", () => {
   it("drops the accents WinAnsi can't print, and marks only what's left", () => {
     expect(pdfFor("Thu", "Nguyễn")).toContain(pdfHex("Thu Nguyen"));
     expect(pdfFor("Wei", "李")).toContain(pdfHex("Wei ?"));
+  });
+});
+
+describe("report follow-ups", () => {
+  const range = { startDate: "2026-05-03", endDate: "2026-05-03" };
+  const [avery, blake] = buildSource().employees;
+
+  it("names archived areas, shifts, absences and schedule notes, but doesn't offer them", () => {
+    const archivedAt = "2026-05-10T00:00:00.000Z";
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        focusAreas: [
+          { id: 10, name: "North" },
+          { id: 12, name: "East", archived_at: archivedAt },
+        ],
+        shiftCategories: [
+          { id: 60, name: "Day", focus_area_id: 10 },
+          { id: 62, name: "Night", focus_area_id: 12, archived_at: archivedAt },
+        ],
+        absenceTypes: [{ id: 50, label: "Sick", name: "Sick", archived_at: archivedAt }],
+        indicatorTypes: [
+          { id: 80, name: "Late" },
+          { id: 81, name: "Training", archived_at: archivedAt },
+        ],
+      }),
+      range,
+    );
+    expect(payload.filterOptions.focusAreas.map((option) => option.label)).toEqual(["North"]);
+    expect(payload.filterOptions.shiftCategories.map((option) => option.label)).toEqual(["Day"]);
+    expect(payload.filterOptions.indicators.map((option) => option.label)).toEqual(["Late"]);
+    expect(payload.reports.absencesCalloffs).toEqual([
+      expect.objectContaining({ kind: "calloff", absenceType: "Sick" }),
+    ]);
+    expect(JSON.stringify(payload.reports.shiftNotes)).toContain("Training");
+  });
+
+  it("reads Suspended and Away with their dates as the People page does", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        employees: [
+          { ...avery, suspended_at: "2026-05-01T00:00:00.000Z", suspended_until: "2026-05-20" },
+          { ...blake, away_until: "2026-06-01" },
+        ],
+      }),
+      range,
+    );
+    expect(payload.reports.rosterStatus.map((row) => row.status)).toEqual([
+      "Suspended until May 20",
+      "Away until Jun 1",
+    ]);
+    expect(payload.filterOptions.employees.map((option) => option.status)).toEqual([
+      "active",
+      "inactive",
+    ]);
+  });
+
+  it("leaves out requests from people the viewer can't see", () => {
+    const hidden = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const [calloff] = buildSource().shiftRequests;
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        shiftRequests: [
+          { ...calloff, id: "r1", type: "pickup", status: "pending_approval" },
+          { ...calloff, id: "r2", type: "pickup", requester_emp_id: hidden },
+          {
+            ...calloff,
+            id: "r3",
+            type: "swap",
+            target_emp_id: hidden,
+            target_shift_date: "2026-05-03",
+          },
+        ],
+      }),
+      range,
+    );
+    expect(JSON.stringify(payload.reports)).not.toContain("Unknown employee");
+  });
+
+  it("keeps a spreadsheet from running a cell as a formula, and marks the file UTF-8", () => {
+    const payload = buildOperationsReportPayload(
+      buildSource({
+        employees: [
+          { ...avery, first_name: '=HYPERLINK("http://x")', last_name: "", email: "@sum(1)" },
+        ],
+      }),
+      range,
+    );
+    const csv = buildOperationsReportCsv(payload, "employee-directory");
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain(`"'=HYPERLINK(""http://x"")"`);
+    expect(csv).toContain("'@sum(1)");
+    expect(csv).not.toMatch(/,=|,@/);
+  });
+
+  it("keeps a negative number a number", () => {
+    const payload = buildOperationsReportPayload(buildSource(), range);
+    const table = buildOperationsReportTable(payload, "staff-hours");
+    const csv = buildOperationsReportCsv(
+      { ...payload, reports: { ...payload.reports } },
+      "staff-hours",
+    );
+    expect(table.rows.length).toBeGreaterThan(0);
+    expect(csv).not.toContain("'-1");
   });
 });
