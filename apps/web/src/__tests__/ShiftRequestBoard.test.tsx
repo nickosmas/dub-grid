@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
@@ -685,6 +685,66 @@ describe("ShiftRequestBoard", () => {
 
     await user.click(screen.getByRole("button", { name: "Requests" }));
     expect(screen.getByRole("button", { name: "See all needs you" })).toBeInTheDocument();
+  });
+
+  it("searches people across the sections, a See all and History", async () => {
+    const user = userEvent.setup();
+    const swaps = Array.from({ length: 7 }, (_, index) =>
+      makeRequest({
+        id: `swap-${index}`,
+        type: "swap",
+        status: "pending_approval",
+        targetEmpId: "emp-9",
+        targetName: "Bob Jones",
+        targetShiftDate: "2026-04-17",
+        targetShiftLabel: "Night",
+      }),
+    );
+    const other = makeRequest({
+      id: "other",
+      status: "pending_approval",
+      requesterName: "Cy Cole",
+    });
+    renderBoard({ approvalQueue: [...swaps, other], canApprove: true, currentEmpId: "m-1" });
+    const field = screen.getByRole("textbox", { name: "Search people" });
+
+    await user.type(field, "cole");
+    expect(section("Needs you").getAllByRole("listitem")).toHaveLength(1);
+
+    await user.clear(field);
+    await user.type(field, "jones bob");
+    await user.click(screen.getByRole("button", { name: "See all needs you" }));
+    expect(screen.getByText("Showing 7 of 7")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "History" }));
+    expect(screen.getByRole("textbox", { name: "Search people" })).toHaveValue("jones bob");
+    await waitFor(() =>
+      expect(fetchShiftRequestHistory).toHaveBeenLastCalledWith(
+        "org-1",
+        expect.any(Map),
+        expect.objectContaining({ search: "jones bob" }),
+        null,
+      ),
+    );
+  });
+
+  it("points a search with no active match to History, and clears", async () => {
+    const user = userEvent.setup();
+    renderBoard({
+      approvalQueue: [makeRequest({ status: "pending_approval" })],
+      canApprove: true,
+      currentEmpId: "m-1",
+    });
+
+    await user.type(screen.getByRole("textbox", { name: "Search people" }), "nobody");
+    expect(screen.getByText("No active requests match")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(section("Needs you").getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("offers no search while there is nothing active to find", () => {
+    renderBoard();
+    expect(screen.queryByRole("textbox", { name: "Search people" })).not.toBeInTheDocument();
   });
 
   it("lands an old To approve link on Needs you's whole list", () => {

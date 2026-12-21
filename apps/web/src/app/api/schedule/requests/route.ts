@@ -21,7 +21,11 @@ import {
   resolveEffectiveOrgId,
   type AuthorizedOrgRequest,
 } from "@/app/api/shared/permissions";
-import { withoutHiddenRequests } from "@dubgrid/data-access";
+import {
+  REQUEST_PEOPLE_MATCH_SELECT,
+  whereRequestPersonMatches,
+  withoutHiddenRequests,
+} from "@dubgrid/data-access";
 import { requireAuthenticatedUser } from "@/lib/api-auth";
 import { validateCsrfOrigin } from "@/lib/csrf";
 import { fetchSegmentResolutionMaps } from "@/app/api/shared/schedule";
@@ -81,6 +85,8 @@ const requestSchema = z
       outcome: z.enum(DECIDED_STATUSES).optional(),
       type: shiftRequestTypeSchema.optional(),
       people: z.array(z.guid()).max(200).optional(),
+      /** Part of the name of anyone on the request. */
+      search: z.string().trim().max(100).optional(),
       startDate: z.string().date().optional(),
       endDate: z.string().date().optional(),
       timeZone: z.string().min(1).max(64).refine(isValidTimeZone),
@@ -539,11 +545,13 @@ export async function POST(req: NextRequest) {
         const db = orgDb(auth.serviceClient, auth.orgId);
         // The embeds are mapped by hand, so neither builder needs to parse its
         // select, and both share one type the filters below can take.
+        const withMatch = (select: string) =>
+          data.search ? `${select}, ${REQUEST_PEOPLE_MATCH_SELECT}` : select;
         const pageRows = () =>
-          db.query("shift_requests", (rows) => rows.select(REQUEST_SELECT as string));
+          db.query("shift_requests", (rows) => rows.select(withMatch(REQUEST_SELECT)));
         const countRows = () =>
           db.query("shift_requests", (rows) =>
-            rows.select("id" as string, { count: "exact", head: true }),
+            rows.select(withMatch("id"), { count: "exact", head: true }),
           );
         type HistoryQuery = ReturnType<typeof pageRows>;
 
@@ -569,7 +577,7 @@ export async function POST(req: NextRequest) {
           if (data.startDate || data.endDate) {
             next = next.or(shiftDateRangeClause(data.startDate, data.endDate));
           }
-          return next;
+          return whereRequestPersonMatches(next, data.search);
         };
         const withOutcome = (query: HistoryQuery): HistoryQuery =>
           data.outcome

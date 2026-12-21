@@ -1803,7 +1803,7 @@ describe("RequestsScreen", () => {
     });
     const showWaiting = () =>
       useQuery.mockReturnValue({
-        data: { requests: waiting, openShifts: [] },
+        data: { requests: waiting, openShifts: [], entries: [] },
         error: null,
         isFetching: false,
         isLoading: false,
@@ -1860,6 +1860,105 @@ describe("RequestsScreen", () => {
       expect(screen.getByText("10 · soonest shift first")).toBeInTheDocument();
       fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "nobody" } });
       expect(screen.getByText("No requests match")).toBeInTheDocument();
+    });
+
+    const historyQueryResult = (requests: unknown[], extra: Record<string, unknown> = {}) => ({
+      data: { pages: [{ requests, nextCursor: null }] },
+      error: null,
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      refetch: vi.fn(),
+      ...extra,
+    });
+    // The plain history, and what the server finds once a search is in the key.
+    const showHistory = (found: ReturnType<typeof historyQueryResult>) =>
+      useInfiniteQuery.mockImplementation(({ queryKey }: { queryKey: unknown[] }) =>
+        queryKey.length === 6
+          ? found
+          : historyQueryResult([buildHistoryRequest("history-1", "Latest Person", "2026-03-01")]),
+      );
+    const search = (text: string) => {
+      fireEvent.change(screen.getByLabelText("Search people"), { target: { value: text } });
+      act(() => void vi.advanceTimersByTime(300));
+    };
+
+    it("searches every section and past requests from the Requests page", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([buildHistoryRequest("old-1", "Zedd Older", "2025-01-01")]));
+      render(<RequestsScreen />);
+
+      search("ray zed");
+      // All ten of Zed Ray's swaps, not the overview's first three.
+      expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(10);
+      expect(screen.queryByText("Person 00")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
+      expect(screen.getByText("Zedd Older")).toBeInTheDocument();
+      expect(screen.queryByText("Latest Person")).toBeNull();
+
+      const signal = new AbortController().signal;
+      const options = useInfiniteQuery.mock.calls.map(([call]) => call).at(-1);
+      expect(options.enabled).toBe(true);
+      // The whole list never stands in for matches while a search loads.
+      const plainKey = options.queryKey.slice(0, -1);
+      expect(options.placeholderData({ pages: [] }, { queryKey: plainKey })).toBeUndefined();
+      options.queryFn({ pageParam: null, signal });
+      expect(getShiftRequestHistory).toHaveBeenLastCalledWith(
+        "token-123",
+        expect.objectContaining({ search: "ray zed", limit: 25 }),
+        signal,
+      );
+
+      search("");
+      expect(screen.getByText("Person 00")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Past requests" })).toBeInTheDocument();
+    });
+
+    it("says no request matches only once the server has answered", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([], { data: undefined, isLoading: true }));
+      const { rerender } = render(<RequestsScreen />);
+
+      search("nobody");
+      expect(screen.queryByText("No requests match")).toBeNull();
+      showHistory(historyQueryResult([]));
+      rerender(<RequestsScreen />);
+      expect(screen.getByText("No requests match")).toBeInTheDocument();
+    });
+
+    it("searches Past requests, and opens a match with the search that found it", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([buildHistoryRequest("old-1", "Zedd Older", "2025-01-01")]));
+      const { unmount } = render(<RequestsScreen view="history" />);
+
+      expect(screen.getByText("Latest Person")).toBeInTheDocument();
+      search("zedd");
+      expect(screen.queryByText("Latest Person")).toBeNull();
+      fireEvent.click(screen.getByText("Zedd Older"));
+      expect(routerPush).toHaveBeenCalledWith({
+        pathname: "/(tabs)/requests/[id]",
+        params: { id: "old-1", search: "zedd" },
+      });
+      unmount();
+
+      // Its page reads the same search, however old the request is.
+      useLocalSearchParams.mockReturnValue({ id: "old-1", search: "zedd" });
+      render(<RequestsScreen page />);
+      expect(screen.queryByText("This request isn't here")).toBeNull();
+    });
+
+    it("says when no past request matches", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      showHistory(historyQueryResult([]));
+      render(<RequestsScreen view="history" />);
+
+      search("nobody");
+      expect(screen.getByText("No past requests match")).toBeInTheDocument();
     });
 
     it("opens the section holding a request an alert points at", () => {

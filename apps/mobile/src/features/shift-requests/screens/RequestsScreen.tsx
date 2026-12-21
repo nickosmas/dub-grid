@@ -12,6 +12,7 @@ import {
   describeShiftRequestBanner,
   describeShiftRequestNoteRecipients,
   describeShiftRequestPill,
+  filterRequests,
   isAwaitingRecipient,
   isRequestNeedingYou,
   formatShiftRequestNote,
@@ -138,6 +139,8 @@ import { HeaderFilterAction } from "../../../shared/navigation/HeaderFilterActio
 
 const ACTIVE_REQUEST_STATUSES = new Set(["open", "pending_approval"]);
 const HISTORY_PAGE_SIZE = 25;
+/** How long typing rests before past requests are searched on the server. */
+const HISTORY_SEARCH_DELAY_MS = 250;
 
 type ShiftRequestsResponse = Awaited<ReturnType<typeof getShiftRequests>>;
 
@@ -441,6 +444,8 @@ export default function RequestsScreen({
   const params = useLocalSearchParams<{
     id?: string | string[];
     requestId?: string | string[];
+    /** The search a past request was opened from, so its page finds it. */
+    search?: string | string[];
     tab?: string | string[];
   }>();
   const accessToken = useAccessToken();
@@ -503,6 +508,47 @@ export default function RequestsScreen({
       ),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
+  // Active requests are searched on the phone as you type; past ones load 25
+  // at a time, so the server searches them once typing rests.
+  const [searchText, setSearchText] = useState("");
+  const [restedSearch, setRestedSearch] = useState("");
+  const typedSearch = searchText.trim();
+  const isSearching = typedSearch !== "";
+  useEffect(() => {
+    if (!typedSearch) {
+      setRestedSearch("");
+      return;
+    }
+    const timer = setTimeout(() => setRestedSearch(typedSearch), HISTORY_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typedSearch]);
+  const routeSearch = (Array.isArray(params.search) ? params.search[0] : params.search) ?? "";
+  const historySearch = page ? routeSearch : restedSearch;
+  const plainHistoryKey = mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE);
+  const historySearchQuery = useInfiniteQuery({
+    queryKey: mobileQueryKeys.shiftRequestHistory(accessToken, HISTORY_PAGE_SIZE, historySearch),
+    enabled: Boolean(accessToken) && historySearch !== "",
+    initialPageParam: null as MobileShiftRequestHistoryCursor | null,
+    queryFn: ({ pageParam, signal }) =>
+      getShiftRequestHistory(
+        accessToken!,
+        {
+          limit: HISTORY_PAGE_SIZE,
+          cursorCreatedAt: pageParam?.createdAt,
+          cursorId: pageParam?.id,
+          search: historySearch,
+        },
+        signal,
+      ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    // The last search's matches hold while the next loads, but never the whole
+    // list, which with nothing typed is what this key reads.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery && previousQuery.queryKey.length > plainHistoryKey.length
+        ? keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery)
+        : undefined,
+  });
+  const shownHistoryQuery = historySearch ? historySearchQuery : historyQuery;
   // Named rather than inline so the content-state gate below can ask the same
   // question: a query that is never enabled is also never "resolved".
   const canLoadAvailabilitySchedule =
@@ -515,6 +561,8 @@ export default function RequestsScreen({
   const refreshRequests = useCallback(() => {
     const refreshes: Array<Promise<unknown>> = [requestsQuery.refetch(), historyQuery.refetch()];
 
+    if (historySearch) refreshes.push(historySearchQuery.refetch());
+
     if (linkedEmployeeId && !canViewAllRequests) {
       refreshes.push(availabilityScheduleQuery.refetch());
     }
@@ -524,6 +572,8 @@ export default function RequestsScreen({
     availabilityScheduleQuery,
     canViewAllRequests,
     historyQuery,
+    historySearch,
+    historySearchQuery,
     linkedEmployeeId,
     requestsQuery,
   ]);
@@ -743,7 +793,7 @@ export default function RequestsScreen({
   const historyRequests = useMemo(() => {
     const requestById = new Map<string, MobileShiftRequest>();
 
-    for (const page of historyQuery.data?.pages ?? []) {
+    for (const page of shownHistoryQuery.data?.pages ?? []) {
       for (const request of page.requests) {
         if (!requestById.has(request.id)) {
           requestById.set(request.id, request);
@@ -752,7 +802,7 @@ export default function RequestsScreen({
     }
 
     return [...requestById.values()];
-  }, [historyQuery.data]);
+  }, [shownHistoryQuery.data]);
   const contentState = useMobileContentState({
     // "The queries resolved", not "some derived bucket is non-empty". The old
     // form re-entered `loading` any time a refetch transiently emptied every
@@ -777,12 +827,14 @@ export default function RequestsScreen({
       requestsQuery.isLoading || bootstrapQuery.isLoading || availabilityScheduleQuery.isLoading,
     error: requestsQuery.error ?? bootstrapQuery.error ?? availabilityScheduleQuery.error,
   });
-  const hasPastRequests = historyRequests.length > 0 || historyQuery.error != null;
+  const hasPastRequests =
+    (historyQuery.data?.pages.some((loaded) => loaded.requests.length > 0) ?? false) ||
+    historyQuery.error != null;
   const historyContentState = useMobileContentState({
-    hasData: historyQuery.data !== undefined,
-    isEmpty: historyRequests.length === 0,
-    isLoading: historyQuery.isLoading,
-    error: historyQuery.error,
+    hasData: shownHistoryQuery.data !== undefined,
+    isEmpty: historyRequests.length === 0 && !shownHistoryQuery.hasNextPage,
+    isLoading: shownHistoryQuery.isLoading,
+    error: shownHistoryQuery.error,
   });
   const routeTab = useMemo(() => {
     const rawTab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
@@ -824,6 +876,7 @@ export default function RequestsScreen({
   // retry.
   const showPastRequests =
     view === "overview" &&
+    !isSearching &&
     hasPastRequests &&
     (contentState.kind === "ready" || contentState.kind === "empty");
   const viewTitle = VIEW_TITLES[view];
@@ -924,6 +977,25 @@ export default function RequestsScreen({
     setSeeAllFilters((filters) => ({ ...filters, search }));
     setSeeAllShown(REQUEST_PAGE_SIZE);
   }, []);
+  const changeSearch = useCallback((search: string) => {
+    setSearchText(search);
+    setSeeAllShown(REQUEST_PAGE_SIZE);
+  }, []);
+  // The overview, searched: every match in its section, not the first few.
+  const searchedSections = useMemo(
+    () =>
+      view === "overview" && isSearching
+        ? (Object.keys(SECTION_ROUTES) as RequestSectionKey[]).flatMap((key) => {
+            const matches = filterRequests(
+              sectionItems[key].map(toSeeAllRow),
+              { search: typedSearch },
+              (row) => row.focusAreaIds,
+            );
+            return matches.length > 0 ? [{ key, items: matches.map((row) => row.item) }] : [];
+          })
+        : [],
+    [view, isSearching, typedSearch, sectionItems],
+  );
   // A request an alert points at is loaded and shown, however far down.
   useEffect(() => {
     if (!highlightedRequestId || !isSectionView(view)) return;
@@ -958,8 +1030,23 @@ export default function RequestsScreen({
     if (isSectionView(view)) {
       return seeAllView.days.flatMap((day) => day.items.map((row) => row.item));
     }
+    if (isSearching) {
+      return [
+        ...searchedSections.flatMap(({ items }) => items.slice(0, seeAllShown)),
+        ...(historySearch ? historyRequests.map(asItem) : []),
+      ];
+    }
     return Object.values(sectionItems).flatMap((items) => items.slice(0, OVERVIEW_PREVIEW));
-  }, [view, historyRequests, seeAllView.days, sectionItems]);
+  }, [
+    view,
+    historyRequests,
+    historySearch,
+    isSearching,
+    searchedSections,
+    seeAllShown,
+    seeAllView.days,
+    sectionItems,
+  ]);
   const tabRequests = useMemo(
     () => tabItems.flatMap((item) => (item.kind === "request" ? [item.request] : [])),
     [tabItems],
@@ -970,7 +1057,9 @@ export default function RequestsScreen({
   // page across the screen.
   const tabLoading =
     view === "history" ? historyContentState.kind === "loading" : contentState.kind === "loading";
-  const showsSplit = split !== null && (shownItem !== null || tabLoading);
+  // A search that finds nothing keeps it too, or its field would be drawn anew
+  // on the wider page and drop what was typed.
+  const showsSplit = split !== null && (shownItem !== null || tabLoading || isSearching);
   // A See all page is pushed, with Back and its own large title.
   const requestsStackOptions = useMemo(
     () =>
@@ -1041,9 +1130,9 @@ export default function RequestsScreen({
       pickedRequest &&
       shouldPushPickOnClose({ wasSplit, isSplit: split !== null, pickedId: pickedRequestId })
     ) {
-      openRequestPage(pickedRequestId as string);
+      openRequestPage(pickedRequestId as string, historySearch);
     }
-  }, [split, isFocused, pickedRequestId, tabRequests]);
+  }, [split, isFocused, pickedRequestId, tabRequests, historySearch]);
   // Split, each request is a row of one grouped list, as Mail lists mail,
   // and the whole request opens beside it; closed, each is its own card.
   const requestItem = (
@@ -1063,7 +1152,7 @@ export default function RequestsScreen({
       pendingAction={pendingAction}
       onAction={(body) => runRequestAction(request.id, body)}
       highlighted={!split && highlightedRequestId === request.id}
-      onOpen={split ? undefined : () => openRequestPage(request.id)}
+      onOpen={split ? undefined : () => openRequestPage(request.id, historySearch)}
       request={request}
     />
   );
@@ -1141,6 +1230,61 @@ export default function RequestsScreen({
     ) : (
       <View style={styles.groupItems}>{grouped(items.map((item) => sectionEntry(key, item)))}</View>
     );
+  // Past requests as a list: a page of its own, and the last part of a search.
+  const pastRequestList = (
+    <>
+      {grouped(historyRequests.map((request) => requestItem(request, { canApprove })))}
+      {shownHistoryQuery.hasNextPage ? (
+        <RequestListActionRow
+          label="Load more"
+          loading={shownHistoryQuery.isFetchingNextPage}
+          onPress={() => shownHistoryQuery.fetchNextPage()}
+        />
+      ) : null}
+    </>
+  );
+  const searchedOverview = () => {
+    const pastRested = historySearch === typedSearch;
+    const hasPast = historySearch !== "" && historyContentState.kind === "ready";
+    const pastFailed = historySearch !== "" && historyContentState.kind === "error";
+    const isWaiting = hasPastRequests && (!pastRested || historyContentState.kind === "loading");
+    if (searchedSections.length === 0 && !hasPast && !pastFailed) {
+      return isWaiting ? (
+        <CardRowListSkeleton rows={3} />
+      ) : (
+        <EmptyStateCard fillScreen scene="active-none" title="No requests match" />
+      );
+    }
+    return (
+      <>
+        {searchedSections.map(({ key, items }) => (
+          <RequestListSection key={key} count={items.length} title={REQUEST_SECTION_TITLES[key]}>
+            {sectionList(key, items.slice(0, seeAllShown))}
+            {items.length > seeAllShown ? (
+              <RequestListActionRow
+                label="Load more"
+                onPress={() => setSeeAllShown((shown) => shown + REQUEST_PAGE_SIZE)}
+              />
+            ) : null}
+          </RequestListSection>
+        ))}
+        {hasPast ? (
+          <RequestListSection title={VIEW_TITLES.history}>
+            <View style={styles.groupItems}>{pastRequestList}</View>
+          </RequestListSection>
+        ) : pastFailed ? (
+          <StatusBanner
+            actionLabel="Try again"
+            body={historyContentState.message}
+            title="Couldn't search past requests"
+            onAction={() => {
+              void historySearchQuery.refetch();
+            }}
+          />
+        ) : null}
+      </>
+    );
+  };
   const seeAllFilterCount = countActiveFilters(seeAllFilters);
   const seeAllPage = (key: RequestSectionKey) => {
     const total = seeAllView.matches.length;
@@ -1376,6 +1520,15 @@ export default function RequestsScreen({
           />
         </>
       ) : null}
+      {view === "overview" || view === "history" ? (
+        !split ? (
+          <ScreenSearch placeholder="Search people" onSearchChange={changeSearch} />
+        ) : showsSplit ? (
+          <View style={styles.paneSearch}>
+            <PaneSearch placeholder="Search people" onChange={changeSearch} />
+          </View>
+        ) : null
+      ) : null}
       {view === "history" ? (
         <View style={styles.section}>
           {historyContentState.kind === "loading" ? (
@@ -1391,22 +1544,17 @@ export default function RequestsScreen({
               title="Couldn't load past requests"
               variant="centered"
               onAction={() => {
-                void historyQuery.refetch();
+                void shownHistoryQuery.refetch();
               }}
             />
           ) : historyContentState.kind === "empty" ? (
-            <EmptyStateCard fillScreen scene="history-none" title="No past requests" />
+            <EmptyStateCard
+              fillScreen
+              scene="history-none"
+              title={historySearch ? "No past requests match" : "No past requests"}
+            />
           ) : (
-            <>
-              {grouped(historyRequests.map((request) => requestItem(request, { canApprove })))}
-              {historyQuery.hasNextPage ? (
-                <RequestListActionRow
-                  label="Load more"
-                  loading={historyQuery.isFetchingNextPage}
-                  onPress={() => historyQuery.fetchNextPage()}
-                />
-              ) : null}
-            </>
+            pastRequestList
           )}
         </View>
       ) : contentState.kind === "loading" ? (
@@ -1427,6 +1575,8 @@ export default function RequestsScreen({
         />
       ) : isSectionView(view) ? (
         <View style={styles.section}>{seeAllPage(view)}</View>
+      ) : isSearching ? (
+        <View style={styles.section}>{searchedOverview()}</View>
       ) : (
         <View style={styles.section}>
           {(Object.keys(SECTION_ROUTES) as RequestSectionKey[]).map((key) => {
@@ -1538,8 +1688,11 @@ function isGuid(id: string): boolean {
   return GUID.test(id);
 }
 
-function openRequestPage(id: string) {
-  router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
+function openRequestPage(id: string, search = "") {
+  router.push({
+    pathname: "/(tabs)/requests/[id]",
+    params: search ? { id, search } : { id },
+  });
 }
 
 type PaneItem =

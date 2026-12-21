@@ -91,8 +91,16 @@ export const mobileQueryKeys = {
       range.startDate,
       range.endDate,
     ] as const,
-  shiftRequestHistory: (accessToken: string | null, pageSize: number) =>
-    ["mobile", "requests", "history", getMobileAuthIdentityKey(accessToken), pageSize] as const,
+  /** A search sits under the plain list's key, so refreshing the list refreshes both. */
+  shiftRequestHistory: (accessToken: string | null, pageSize: number, search = "") =>
+    [
+      "mobile",
+      "requests",
+      "history",
+      getMobileAuthIdentityKey(accessToken),
+      pageSize,
+      ...(search ? [search] : []),
+    ] as const,
   shiftSwapOptions: (
     accessToken: string | null,
     input: MobileScheduleRange & {

@@ -25,6 +25,7 @@ import type {
 } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withoutHiddenStaff } from "./internal-people";
+import { REQUEST_PEOPLE_MATCH_SELECT, whereRequestPersonMatches } from "./request-people-search";
 
 const FOCUS_AREA_COLS = "id, org_id, department_id, name, color, sort_order, archived_at";
 const SHIFT_CATEGORY_COLS =
@@ -1422,19 +1423,21 @@ export async function fetchMobileShiftRequestHistoryRows(
     employeeId?: string;
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
+    /** Part of the name of anyone on the request. */
+    search?: string;
   },
 ): Promise<{
   rows: MobileShiftRequestQueryRow[];
   nextCursor: MobileShiftRequestHistoryCursor | null;
 }> {
   const limit = Math.max(1, Math.min(input.limit, 100));
+  const select = `*,
+       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
+       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`;
   let query = serviceClient
     .from("shift_requests")
-    .select(
-      `*,
-       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
-       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`,
-    )
+    // The rows are typed by hand below, so the builder needn't parse this.
+    .select((input.search ? `${select}, ${REQUEST_PEOPLE_MATCH_SELECT}` : select) as "*")
     .eq("org_id", input.orgId)
     .or(
       `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
@@ -1449,6 +1452,8 @@ export async function fetchMobileShiftRequestHistoryRows(
       `requester_emp_id.eq.${input.employeeId},target_emp_id.eq.${input.employeeId}`,
     );
   }
+
+  query = whereRequestPersonMatches(query, input.search);
 
   if (input.cursor) {
     assertSafeTimestampFilterValue(input.cursor.createdAt, "cursor.createdAt");

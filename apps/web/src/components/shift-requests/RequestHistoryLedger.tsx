@@ -119,6 +119,8 @@ export function RequestHistoryLedger({
                       borderRadius: "var(--dg-radius-md)",
                       background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
                       textAlign: "left",
+                      // Buttons keep to one line; a row's words wrap.
+                      whiteSpace: "normal",
                       font: "inherit",
                       color: "inherit",
                       cursor: "pointer",

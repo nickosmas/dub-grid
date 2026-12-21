@@ -155,6 +155,17 @@ describe("filterRequests", () => {
     expect(filterRequests(rows, { search: " bell " }, areas)).toEqual([swap]);
     expect(filterRequests(rows, { search: "cole" }, areas)).toEqual([calloff]);
   });
+
+  it("finds every word typed in one person's name, in any order", () => {
+    expect(filterRequests(rows, { search: "bell  BO" }, areas)).toEqual([swap]);
+    // Amy asked and Bo was asked, but nobody is called Amy Bell.
+    expect(filterRequests(rows, { search: "amy bell" }, areas)).toEqual([]);
+  });
+
+  it("finds an apostrophe however the keyboard typed it", () => {
+    const obrien = req({ type: "pickup", requesterName: "Una O'Brien" });
+    expect(filterRequests([...rows, obrien], { search: "o\u2019brien" }, areas)).toEqual([obrien]);
+  });
 });
 
 describe("counts and days", () => {

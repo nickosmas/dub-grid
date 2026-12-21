@@ -126,8 +126,24 @@ export interface RequestFilters {
   focusAreaIds?: readonly number[];
   /** People on either side of the request. */
   people?: readonly string[];
-  /** Matches either person's name. */
+  /** Every word typed, in either person's name. */
   search?: string;
+}
+
+/** How many typed words a search reads; more than any name holds. */
+const MAX_SEARCH_WORDS = 6;
+
+/**
+ * What was typed as the words to find, lowercased. iOS types a curly
+ * apostrophe, which names are not stored with.
+ */
+export function requestSearchWords(search: string | null | undefined): string[] {
+  return (search ?? "")
+    .toLocaleLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, MAX_SEARCH_WORDS);
 }
 
 /**
@@ -139,7 +155,7 @@ export function filterRequests<T extends SectionableRequest>(
   filters: RequestFilters,
   focusAreasOf: (request: T) => ReadonlyArray<number | null>,
 ): T[] {
-  const query = filters.search?.trim().toLocaleLowerCase() ?? "";
+  const words = requestSearchWords(filters.search);
   return rows.filter((request) => {
     if (filters.types?.length && !filters.types.includes(request.type)) return false;
     if (
@@ -155,9 +171,12 @@ export function filterRequests<T extends SectionableRequest>(
     ) {
       return false;
     }
-    if (query) {
-      const names = `${request.requesterName}\n${request.targetName ?? ""}`.toLocaleLowerCase();
-      if (!names.includes(query)) return false;
+    if (words.length > 0) {
+      const matches = [request.requesterName, request.targetName].some((name) => {
+        const lowered = name?.toLocaleLowerCase() ?? "";
+        return words.every((word) => lowered.includes(word));
+      });
+      if (!matches) return false;
     }
     return true;
   });

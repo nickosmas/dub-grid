@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Search } from "lucide-react";
 
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { SpanTabs } from "@/components/ui/span-tabs";
 import { useMediaQuery, MOBILE } from "@/hooks";
 import { useSlideoverClose } from "@/hooks/useSlideoverClose";
 import { CloseButton } from "@/components/ui/CloseButton";
+import { SearchClearButton, clearSearchOnEscape } from "@/components/ui/search-clear";
 import { ScrollOverflowCue } from "@/components/ui/ScrollOverflowCue";
 import { EmptyState } from "@/components/EmptyState";
 import { CardGridSkeleton } from "@/components/LoadingSkeletons";
@@ -148,6 +149,8 @@ const REQUEST_TYPE_TABS: Array<{ value: ShiftRequestType | "all"; label: string 
   { value: "pickup", label: "Pickups" },
 ];
 
+const SEARCH_DELAY_MS = 250;
+
 const KIND_LABEL: Record<ShiftRequestType, string> = {
   pickup: "Pickup",
   swap: "Swap",
@@ -268,6 +271,19 @@ export default function ShiftRequestBoard({
   const [sectionStaff, setSectionStaff] = useState<string[]>([]);
   const [sectionArea, setSectionArea] = useState<string>("all");
   const [sectionShown, setSectionShown] = useState(REQUEST_PAGE_SIZE);
+  // One search for the whole panel, kept from Requests to a See all to History.
+  const [search, setSearch] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  useEffect(() => {
+    // Active requests are already here; History asks the server.
+    const timer = setTimeout(() => setHistorySearch(search.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const isSearching = search.trim().length > 0;
+  const changeSearch = (next: string) => {
+    setSearch(next);
+    setSectionShown(REQUEST_PAGE_SIZE);
+  };
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
   // Each active request sits in one section, soonest shift first.
@@ -348,6 +364,7 @@ export default function ShiftRequestBoard({
       historyType,
       historyOutcome,
       historyPeople,
+      historySearch,
       historySort,
       timeZone,
     ],
@@ -361,6 +378,7 @@ export default function ShiftRequestBoard({
           ...(historyOutcome === "all" ? {} : { outcome: historyOutcome }),
           ...(historyType === "all" ? {} : { type: historyType }),
           ...(historyPeople.length ? { people: historyPeople } : {}),
+          ...(historySearch ? { search: historySearch } : {}),
           ...(historyFrom ? { startDate: historyFrom } : {}),
           ...(historyTo ? { endDate: historyTo } : {}),
         },
@@ -446,6 +464,7 @@ export default function ShiftRequestBoard({
     {
       people: canReviewOrg ? sectionStaff : [],
       focusAreaIds: sectionArea === "all" ? [] : [Number(sectionArea)],
+      search,
     },
     focusAreasOf,
   );
@@ -1036,12 +1055,12 @@ export default function ShiftRequestBoard({
 
   // ── Render ───────────────────────────────────────────────────────────────
 
-  const overviewGroups: ActiveRequestGroup[] = REQUEST_SECTION_ORDER.filter(
-    (key) => sections[key].length > 0,
-  ).map((key) => {
-    const all = sections[key];
+  const hasActiveRequests = REQUEST_SECTION_ORDER.some((key) => sections[key].length > 0);
+  const overviewGroups: ActiveRequestGroup[] = REQUEST_SECTION_ORDER.flatMap((key) => {
+    const all = filterRequests(sections[key], { search }, focusAreasOf);
+    if (all.length === 0) return [];
     const preview = OVERVIEW_PREVIEW[key];
-    return {
+    const group: ActiveRequestGroup = {
       key,
       title: REQUEST_SECTION_TITLES[key],
       count: all.length,
@@ -1055,6 +1074,7 @@ export default function ShiftRequestBoard({
             }
           : undefined,
     };
+    return [group];
   });
   const sectionShownRequests = sectionMatches.slice(0, sectionShown);
   const sectionDays: ActiveRequestGroup[] = groupRequestsByShiftDay(
@@ -1075,7 +1095,7 @@ export default function ShiftRequestBoard({
       "row",
     );
   const toggleRequest = (id: string) => setOpenRequestId((current) => (current === id ? null : id));
-  const showSkeleton = loading && overviewGroups.length === 0;
+  const showSkeleton = loading && !hasActiveRequests;
 
   return createPortal(
     <>
@@ -1173,6 +1193,24 @@ export default function ShiftRequestBoard({
             padding: isMobile ? "16px" : "20px 24px",
           }}
         >
+          {activeTab === "history" || hasActiveRequests ? (
+            <div className="dg-activity-search" style={{ marginBottom: 12 }}>
+              <span className="dg-activity-search-icon">
+                <Search size={14} />
+              </span>
+              <input
+                type="text"
+                className="dg-input"
+                placeholder="Search people"
+                aria-label="Search people"
+                maxLength={100}
+                value={search}
+                onChange={(event) => changeSearch(event.target.value)}
+                onKeyDown={clearSearchOnEscape(() => changeSearch(""))}
+              />
+              {search && <SearchClearButton onClear={() => changeSearch("")} />}
+            </div>
+          ) : null}
           {activeTab === "history" ? (
             <>
               <div
@@ -1472,6 +1510,12 @@ export default function ShiftRequestBoard({
             </>
           ) : showSkeleton ? (
             <CardGridSkeleton cards={3} singleColumn label="Loading requests" />
+          ) : overviewGroups.length === 0 && isSearching && hasActiveRequests ? (
+            <EmptyState
+              size="compact"
+              title="No active requests match"
+              description="Requests already decided are in History."
+            />
           ) : overviewGroups.length === 0 ? (
             <EmptyState
               size="compact"

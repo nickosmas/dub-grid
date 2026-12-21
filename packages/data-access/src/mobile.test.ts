@@ -191,6 +191,22 @@ describe("fetchMobileShiftRequestHistoryRows", () => {
     expect(chain.limit).toHaveBeenCalledWith(26);
   });
 
+  it("narrows to the people searched for, inside the viewer's own requests", async () => {
+    const { client, chain } = makeShiftRequestHistoryClient([]);
+
+    await fetchMobileShiftRequestHistoryRows(client, {
+      orgId: "org-1",
+      employeeId: "emp-1",
+      limit: 25,
+      search: "bell",
+    });
+
+    expect(chain.select).toHaveBeenCalledWith(expect.stringContaining("target_match:employees"));
+    expect(chain.eq).toHaveBeenCalledWith("org_id", "org-1");
+    expect(chain.or).toHaveBeenCalledWith("requester_emp_id.eq.emp-1,target_emp_id.eq.emp-1");
+    expect(chain.or).toHaveBeenCalledWith("requester_match.not.is.null,target_match.not.is.null");
+  });
+
   it("uses both sort keys for deterministic pages and returns the last visible cursor", async () => {
     const first = makeShiftRequestRow(
       "00000000-0000-4000-8000-000000000003",

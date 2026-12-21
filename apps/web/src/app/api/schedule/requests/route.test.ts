@@ -925,6 +925,26 @@ describe("POST /api/schedule/requests", () => {
       expect(callsOf(monthCount, "lt")).toEqual([["resolved_at", "2026-12-01T00:00:00.000Z"]]);
     });
 
+    it("searches people's names in the page and every count", async () => {
+      const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(historyRequest({ search: " Ada " }));
+
+      expect(queries).toHaveLength(6);
+      for (const query of queries) {
+        const filters = callsOf(query, "or");
+        // Staff still only search their own requests.
+        expect(filters[0]).toEqual([
+          `requester_emp_id.eq.${MY_EMP_ID},target_emp_id.eq.${MY_EMP_ID}`,
+        ]);
+        expect(filters).toContainEqual([
+          'first_name.ilike."%ada%",last_name.ilike."%ada%"',
+          { referencedTable: "target_match" },
+        ]);
+        expect(filters).toContainEqual(["requester_match.not.is.null,target_match.not.is.null"]);
+      }
+    });
+
     it("keeps staff to their own requests, whoever they filter by", async () => {
       const someone = "55555555-5555-4555-8555-555555555555";
       const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
