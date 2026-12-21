@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import type { MobileDashboardResponse, MobileShiftRequest } from "@dubgrid/contracts";
+import type { MobileDashboardResponse } from "@dubgrid/contracts";
 import { PressableRow } from "../../../shared/components/PressableRow";
 import { Text } from "../../../shared/components/Text";
 import { WashInk } from "../../../shared/layout/WashInk";
@@ -36,57 +36,19 @@ import {
   DashboardRowList,
   hasMoreDashboardRows,
 } from "./DashboardRowList";
-import { NeedsRequestRow, NeedsUnpublishedRow, ShortShiftRow } from "./TeamRows";
+import { ShortShiftRow, UnpublishedRow } from "./TeamRows";
 
 type OpenShift = MobileDashboardResponse["openShifts"][number];
 type TeamHours = MobileDashboardResponse["teamHours"][number];
 
-type NeedsItem =
-  { kind: "request"; request: MobileShiftRequest } | { kind: "unpublished"; label: string };
-
 /**
- * What is waiting on the manager this week: requests to answer, and changes
- * not published yet. Absent when nothing is.
+ * How much of the week isn't published. Its one row says it all, so the card
+ * has no heading.
  */
-export function NeedsYouCard({
-  requests,
-  unpublishedLabel,
-  onSeeAll,
-}: {
-  requests: MobileShiftRequest[];
-  unpublishedLabel: string | null;
-  onSeeAll?: () => void;
-}) {
-  const items: NeedsItem[] = [
-    ...requests.map((request) => ({ kind: "request" as const, request })),
-    ...(unpublishedLabel ? [{ kind: "unpublished" as const, label: unpublishedLabel }] : []),
-  ];
-  if (items.length === 0) return null;
-  // Unpublished changes always show, after the requests the card has room for.
-  const shownRequests = requests.slice(0, DASHBOARD_CARD_PREVIEW_LIMIT);
-  const shown: NeedsItem[] = [
-    ...shownRequests.map((request) => ({ kind: "request" as const, request })),
-    ...(unpublishedLabel ? [{ kind: "unpublished" as const, label: unpublishedLabel }] : []),
-  ];
+export function UnpublishedCard({ label }: { label: string }) {
   return (
-    <DashboardCard
-      count={
-        shown.length < items.length ? `${shown.length} of ${items.length}` : String(items.length)
-      }
-      title="Needs you"
-      onOpen={hasMoreDashboardRows(requests.length) ? onSeeAll : undefined}
-    >
-      <DashboardRowList
-        items={shown}
-        keyExtractor={(item) => (item.kind === "request" ? item.request.id : "unpublished")}
-        renderItem={(item) =>
-          item.kind === "request" ? (
-            <NeedsRequestRow request={item.request} />
-          ) : (
-            <NeedsUnpublishedRow label={item.label} />
-          )
-        }
-      />
+    <DashboardCard>
+      <UnpublishedRow label={label} />
     </DashboardCard>
   );
 }

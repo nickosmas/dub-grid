@@ -4,7 +4,6 @@ import {
   addMonthsToIsoDate,
   buildAvailableOpenShiftFeed,
   buildAvailableShiftDateGroups,
-  buildMeShiftRequestSections,
   buildMeScheduleSegmentItems,
   buildScheduleMonthDays,
   buildScheduleSections,
@@ -1510,87 +1509,6 @@ describe("mobile schedule helpers", () => {
     expect(getScheduleEntrySegmentFocusAreaName(items[0]!.entry, items[0]!.segment)).toBeNull();
   });
 
-  it("splits open shift claims from targeted cover requests", () => {
-    const sections = buildMeShiftRequestSections({
-      linkedEmployeeId: "emp-1",
-      requests: [
-        {
-          id: "pickup-open",
-          orgId: "org-1",
-          type: "pickup",
-          status: "open",
-          requesterEmpId: "emp-2",
-          requesterName: "Sarah Jenkins",
-          requesterShiftDate: "2026-04-17",
-          requesterShiftIds: [1],
-          requesterJobIds: [20],
-          requesterSegments: [],
-          requesterShiftLabel: "Day Shift",
-          requesterFocusAreaId: 2,
-          requesterCustomStartTime: "07:00:00",
-          requesterCustomEndTime: "15:00:00",
-          targetEmpId: null,
-          targetName: null,
-          targetShiftDate: null,
-          targetShiftIds: null,
-          targetJobIds: null,
-          targetSegments: null,
-          targetShiftLabel: null,
-          targetFocusAreaId: null,
-          targetCustomStartTime: null,
-          targetCustomEndTime: null,
-          absenceTypeId: null,
-          parentRequestId: null,
-          adminUserId: null,
-          adminNote: null,
-          expiresAt: "2026-04-18T00:00:00.000Z",
-          resolvedAt: null,
-          createdAt: "2026-04-15T00:00:00.000Z",
-          updatedAt: "2026-04-15T00:00:00.000Z",
-        },
-        {
-          id: "cover-open",
-          orgId: "org-1",
-          type: "swap",
-          status: "open",
-          requesterEmpId: "emp-2",
-          requesterName: "Sarah Jenkins",
-          requesterShiftDate: "2026-04-18",
-          requesterShiftIds: [2],
-          requesterJobIds: [21],
-          requesterSegments: [],
-          requesterShiftLabel: "Evening Shift",
-          requesterFocusAreaId: 2,
-          requesterCustomStartTime: "15:00:00",
-          requesterCustomEndTime: "23:00:00",
-          targetEmpId: "emp-1",
-          targetName: "Alex Kim",
-          targetShiftDate: "2026-04-19",
-          targetShiftIds: [3],
-          targetJobIds: [10],
-          targetSegments: [],
-          targetShiftLabel: "Day Shift",
-          targetFocusAreaId: 2,
-          targetCustomStartTime: "07:00:00",
-          targetCustomEndTime: "15:00:00",
-          absenceTypeId: null,
-          parentRequestId: null,
-          adminUserId: null,
-          adminNote: null,
-          expiresAt: "2026-04-18T00:00:00.000Z",
-          resolvedAt: null,
-          createdAt: "2026-04-15T00:00:00.000Z",
-          updatedAt: "2026-04-15T00:00:00.000Z",
-        },
-      ] as never,
-      now: new Date("2026-04-16T18:00:00.000Z"),
-      timeZone: "America/Los_Angeles",
-    });
-
-    expect(sections.openShiftRequests.map((request) => request.id)).toEqual(["pickup-open"]);
-    expect(sections.coverRequests.map((request) => request.id)).toEqual(["cover-open"]);
-  });
-
   it("groups available open shifts and pickup requests by date before rendering", () => {
     const groups = buildAvailableShiftDateGroups({
       openShifts: [
@@ -2516,83 +2434,8 @@ describe("mobile schedule helpers", () => {
     expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["pending-other-focus"]);
   });
 
-  it("filters started open requests and open shifts using org-local time", () => {
+  it("filters started open shifts using org-local time", () => {
     const now = new Date("2026-04-18T18:30:00.000Z");
-    const sections = buildMeShiftRequestSections({
-      linkedEmployeeId: "emp-1",
-      requests: [
-        {
-          id: "started-cover",
-          orgId: "org-1",
-          type: "swap",
-          status: "open",
-          requesterEmpId: "emp-2",
-          requesterName: "Sarah Jenkins",
-          requesterShiftDate: "2026-04-18",
-          requesterShiftIds: [1],
-          requesterJobIds: [10],
-          requesterSegments: [],
-          requesterShiftLabel: "Morning Shift",
-          requesterFocusAreaId: 2,
-          requesterCustomStartTime: "08:00:00",
-          requesterCustomEndTime: "16:00:00",
-          targetEmpId: "emp-1",
-          targetName: "Alex Kim",
-          targetShiftDate: "2026-04-19",
-          targetShiftIds: [2],
-          targetJobIds: [11],
-          targetSegments: [],
-          targetShiftLabel: "Day Shift",
-          targetFocusAreaId: 2,
-          targetCustomStartTime: "15:00:00",
-          targetCustomEndTime: "23:00:00",
-          absenceTypeId: null,
-          parentRequestId: null,
-          adminUserId: null,
-          adminNote: null,
-          expiresAt: "2026-04-19T00:00:00.000Z",
-          resolvedAt: null,
-          createdAt: "2026-04-15T00:00:00.000Z",
-          updatedAt: "2026-04-15T00:00:00.000Z",
-        },
-        {
-          id: "future-cover",
-          orgId: "org-1",
-          type: "swap",
-          status: "open",
-          requesterEmpId: "emp-2",
-          requesterName: "Sarah Jenkins",
-          requesterShiftDate: "2026-04-19",
-          requesterShiftIds: [3],
-          requesterJobIds: [12],
-          requesterSegments: [],
-          requesterShiftLabel: "Day Shift",
-          requesterFocusAreaId: 2,
-          requesterCustomStartTime: "07:00:00",
-          requesterCustomEndTime: "15:00:00",
-          targetEmpId: "emp-1",
-          targetName: "Alex Kim",
-          targetShiftDate: "2026-04-20",
-          targetShiftIds: [4],
-          targetJobIds: [13],
-          targetSegments: [],
-          targetShiftLabel: "Evening Shift",
-          targetFocusAreaId: 2,
-          targetCustomStartTime: "15:00:00",
-          targetCustomEndTime: "23:00:00",
-          absenceTypeId: null,
-          parentRequestId: null,
-          adminUserId: null,
-          adminNote: null,
-          expiresAt: "2026-04-19T00:00:00.000Z",
-          resolvedAt: null,
-          createdAt: "2026-04-15T00:00:00.000Z",
-          updatedAt: "2026-04-15T00:00:00.000Z",
-        },
-      ] as never,
-      now,
-      timeZone: "America/Los_Angeles",
-    });
 
     const feed = buildAvailableOpenShiftFeed({
       linkedEmployeeId: "emp-1",
@@ -2723,7 +2566,6 @@ describe("mobile schedule helpers", () => {
       timeZone: "America/Los_Angeles",
     });
 
-    expect(sections.coverRequests.map((request) => request.id)).toEqual(["future-cover"]);
     expect(feed.openShifts.map((shift) => shift.id)).toEqual(["future-open"]);
     expect(feed.openShiftRequests.map((request) => request.id)).toEqual(["future-request"]);
   });

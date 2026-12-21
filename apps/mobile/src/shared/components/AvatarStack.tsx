@@ -5,7 +5,8 @@ import {
   getAvatarTone,
   splitAvatarStack,
 } from "@dubgrid/design-tokens";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewProps } from "react-native";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useIsDarkMode, useMobileColors } from "../providers/ThemeModeProvider";
 import { mobileAvatarText, mobileTypography } from "../theme/tokens";
 import { AvatarFill } from "./AvatarFill";
@@ -15,6 +16,13 @@ export type AvatarStackPerson = {
   id: string;
   initials: string;
   avatarColor?: number | null;
+};
+
+/** Folds a stack away to the left as `progress` runs from 0 to 1. */
+export type AvatarStackFold = {
+  progress: SharedValue<number>;
+  /** How far the last face goes; the others gather onto the first. */
+  distance: number;
 };
 
 /**
@@ -31,6 +39,7 @@ export function AvatarStack({
   size,
   ground,
   countColor,
+  fold,
 }: {
   people: readonly AvatarStackPerson[];
   /** How many in all, when `people` holds only the first few. */
@@ -40,6 +49,7 @@ export function AvatarStack({
   ground?: string;
   /** The count's ink, and its face's tint, where the ground isn't the page's own. */
   countColor?: string;
+  fold?: AvatarStackFold;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
@@ -48,6 +58,9 @@ export function AvatarStack({
   const frame = ground ? size + ring * 2 : size;
   const ink = countColor ?? mobileColors.textPrimary;
   const countFontSize = getAvatarStackCountFontSize(size, overflow);
+  const last = faces.length - 1 + (overflow > 0 ? 1 : 0);
+  const step = size - overlap;
+  const travel = (index: number) => (fold ? fold.distance - (last - index) * step : 0);
 
   return (
     <View style={styles.row}>
@@ -55,8 +68,10 @@ export function AvatarStack({
         const tone = getAvatarTone(person.id, isDark, person.avatarColor);
         const cut = !ground && (index < faces.length - 1 || overflow > 0);
         return (
-          <View
+          <StackFace
             key={person.id}
+            fold={fold}
+            travel={travel(index)}
             style={[
               {
                 width: frame,
@@ -90,11 +105,13 @@ export function AvatarStack({
                 </View>
               </View>
             </View>
-          </View>
+          </StackFace>
         );
       })}
       {overflow > 0 ? (
-        <View
+        <StackFace
+          fold={fold}
+          travel={travel(last)}
           style={[
             styles.face,
             {
@@ -129,10 +146,32 @@ export function AvatarStack({
               {formatAvatarStackOverflow(overflow)}
             </Text>
           </View>
-        </View>
+        </StackFace>
       ) : null}
     </View>
   );
+}
+
+type StackFaceProps = ViewProps & { travel: number };
+
+function StackFace({ fold, travel, ...view }: StackFaceProps & { fold?: AvatarStackFold }) {
+  return fold ? (
+    <FoldingFace progress={fold.progress} travel={travel} {...view} />
+  ) : (
+    <View {...view} />
+  );
+}
+
+function FoldingFace({
+  progress,
+  travel,
+  style,
+  ...view
+}: StackFaceProps & { progress: SharedValue<number> }) {
+  const folded = useAnimatedStyle(() => ({
+    transform: [{ translateX: -travel * progress.value }],
+  }));
+  return <Animated.View {...view} style={[style, folded]} />;
 }
 
 const styles = StyleSheet.create({

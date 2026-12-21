@@ -35,6 +35,8 @@ export function picture(
   moonAge?: number,
   /** Outdoors, the highest the sun or moon's top may sit, for a page with little open space. */
   skyFloor?: number,
+  /** Runs a picture's width past each edge (x from -390 to 780), for a wide page. */
+  wide?: boolean,
 ): DrawnPicture;
 
 /** The order pictures are dealt in for a kind of day, a season and an hour. */

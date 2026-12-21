@@ -77,24 +77,22 @@ export type CalmPageChrome<Value extends string> = CalmHeaderProps & {
   onFold?: () => void;
 };
 
-/** The `WashInkProvider` height that keeps section titles white all the way down a deep sky. */
-export function calmInkHeight(sky: CalmSky): number {
-  return sky.ink.isLight ? Number.MAX_SAFE_INTEGER : 0;
-}
-
 /** The calm Home's picture, still behind the page as it scrolls, veiled behind a week's cards. */
 export function CalmHomeGround({
   sky,
   isVeiled = false,
   accent = null,
+  wide = false,
 }: {
   sky: CalmSky;
   /** Team's week, or the opened week, runs down the page over the picture. */
   isVeiled?: boolean;
   /** The holiday's touch, beside a sentence that enjoys it. */
   accent?: HolidayArt | null;
+  /** Open on the iPhone Duo (`CalmWideWords`). */
+  wide?: boolean;
 }) {
-  return <CalmBackdrop accent={accent} centered isVeiled={isVeiled} sky={sky} />;
+  return <CalmBackdrop accent={accent} centered isVeiled={isVeiled} sky={sky} wide={wide} />;
 }
 
 /**
@@ -117,7 +115,7 @@ export function CalmHomePage<Value extends string>({
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value>;
-  /** What needs you first: a changed schedule, a swap asked of you. */
+  /** A schedule that changed since your last look. */
   notices: ReactNode;
   /** The team's cards for the week on screen, when Team is chosen. */
   team?: ReactNode;
@@ -269,7 +267,7 @@ export function CalmOpenWeekPage<Value extends string>({
  * takes on the sky's color; over a pale one they keep the app's theme (owner,
  * 2026-12-16).
  */
-function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
+export function CardsOverSky({ sky, children }: { sky: CalmSky; children: ReactNode }) {
   if (!sky.ink.isLight) return <>{children}</>;
   return (
     <ThemeScope theme="dark" colors={calmGlassColors}>
@@ -330,7 +328,7 @@ function UnseenMarks({ height }: { height: number }) {
  * and a single reading kept that offset, drawing the picture too high
  * (owner, 2026-12-18), so it reads again each frame until two agree.
  */
-function measureSettled(view: RefObject<View | null>, set: (y: number | null) => void) {
+export function measureSettled(view: RefObject<View | null>, set: (y: number | null) => void) {
   let last: number | null | undefined;
   let frames = 0;
   const read = () =>
@@ -348,7 +346,7 @@ function measureSettled(view: RefObject<View | null>, set: (y: number | null) =>
 const SETTLE_FRAMES = 30;
 
 /** The week's rows, keeping the last week's height while the next one loads so the page holds still. */
-function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
+export function WeekRows({ isLoading, children }: { isLoading: boolean; children: ReactNode }) {
   const [height, setHeight] = useState(0);
   return (
     <View
@@ -378,7 +376,6 @@ function CalmHeader<Value extends string>({
 }) {
   const focused = useIsFocused();
   const { firstName, todayDate, unreadCount, viewSwitch, week, onFold } = chrome;
-  const dealt = dealSaid(calm, sky.deal);
   const measures = useRef<{ copy: number | null; tallestCopy: number | null }>({
     copy: null,
     tallestCopy: null,
@@ -410,20 +407,7 @@ function CalmHeader<Value extends string>({
                 onHeight={(height) => report({ tallestCopy: height })}
               />
             ) : null}
-            <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
-              {formatHomeDateLine(todayDate)}
-            </Text>
-            <FitLines
-              accessibilityRole="header"
-              allowFontScaling={false}
-              maxLines={2}
-              style={[styles.headline, { color: sky.ink.primary }]}
-            >
-              {addressHeadline(dealt.headline, firstName)}
-            </FitLines>
-            {dealt.line ? (
-              <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
-            ) : null}
+            <CalmSentence calm={calm} firstName={firstName} sky={sky} todayDate={todayDate} />
           </View>
           <View style={styles.bell}>
             <ChromeIconButton
@@ -486,6 +470,39 @@ function CalmHeader<Value extends string>({
         ) : null}
       </View>
     </ChromeButtonGroundProvider>
+  );
+}
+
+/** Today, the day's or week's sentence, and its quiet line. */
+export function CalmSentence({
+  calm,
+  firstName,
+  sky,
+  todayDate,
+}: {
+  calm: CalmHome;
+  firstName: string | null;
+  sky: CalmSky;
+  todayDate: string;
+}) {
+  const dealt = dealSaid(calm, sky.deal);
+  return (
+    <>
+      <Text fit="fixed" style={[styles.date, { color: sky.ink.secondary }]}>
+        {formatHomeDateLine(todayDate)}
+      </Text>
+      <FitLines
+        accessibilityRole="header"
+        allowFontScaling={false}
+        maxLines={2}
+        style={[styles.headline, { color: sky.ink.primary }]}
+      >
+        {addressHeadline(dealt.headline, firstName)}
+      </FitLines>
+      {dealt.line ? (
+        <Text style={[styles.line, { color: sky.ink.secondary }]}>{dealt.line}</Text>
+      ) : null}
+    </>
   );
 }
 

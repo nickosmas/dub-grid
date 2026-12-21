@@ -12,14 +12,13 @@ vi.mock("../../../shared/lib/haptics", () => ({
   hapticImpact: vi.fn(),
 }));
 
-let NeedsRequestRow: (typeof import("./TeamRows"))["NeedsRequestRow"];
 let ShortShiftRow: (typeof import("./TeamRows"))["ShortShiftRow"];
 let CoverageAreaCard: (typeof import("./CoverageAreaCard"))["CoverageAreaCard"];
 let TeamHoursList: (typeof import("./TeamCards"))["TeamHoursList"];
 let TeamHoursCard: (typeof import("./TeamCards"))["TeamHoursCard"];
 
 beforeAll(async () => {
-  ({ NeedsRequestRow, ShortShiftRow } = await import("./TeamRows"));
+  ({ ShortShiftRow } = await import("./TeamRows"));
   ({ CoverageAreaCard } = await import("./CoverageAreaCard"));
   ({ TeamHoursList, TeamHoursCard } = await import("./TeamCards"));
 });
@@ -31,34 +30,6 @@ beforeEach(() => {
 // Every Team row that has somewhere to go, goes there itself, so the card and
 // the full screen behind it land in the same place.
 describe("Team row drill-ins", () => {
-  it("opens a request waiting on you on its request page", () => {
-    render(
-      <NeedsRequestRow
-        request={
-          {
-            id: "req-1",
-            type: "swap",
-            requesterName: "Alex Kim",
-            targetName: "Dana Brooks",
-            requesterShiftDate: "2026-04-16",
-            requesterPresentation: { label: "D", shiftName: "Day Shift", focusAreaName: "ICU" },
-          } as never
-        }
-      />,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Swap · Alex Kim and Dana Brooks, Thu, Apr 16 · Day Shift · ICU",
-      }),
-    );
-
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests/[id]",
-      params: { id: "req-1" },
-    });
-  });
-
   it("names a short shift's day, times and area, and opens it", () => {
     const onPress = vi.fn();
     render(

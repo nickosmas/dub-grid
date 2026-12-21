@@ -2,7 +2,6 @@ import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { holidaysOn } from "@dubgrid/domain";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useMemo } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
 import {
   CALM_PILL_FACE_SIZE,
@@ -11,9 +10,9 @@ import {
 } from "../../calm-home/components/CalmPill";
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
 import { freeDay } from "../../calm-home/lib/calm-day";
-import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day";
+import { workingThatDay } from "../lib/home-day";
 import { AvatarStack } from "../../../shared/components/AvatarStack";
-import { HomeNeedsSections, workingStackPeople } from "./HomeNeedsSections";
+import { workingStackPeople } from "./WhoIsWorkingRow";
 
 /**
  * A day of yours with nothing scheduled, on a phone. Who worked or is working
@@ -25,41 +24,32 @@ export function FreeDayPage({
   todayDate,
   weekEntries,
   teamEntries,
-  needs,
+  viewerId,
+  timeZone,
 }: {
   date: string;
   todayDate: string;
   /** Your own week, then the team's. */
   weekEntries: readonly MobileScheduleEntry[];
   teamEntries: MobileScheduleEntry[];
-  needs: HomeNeedsInput;
+  viewerId: string | null;
+  timeZone: string | null | undefined;
 }) {
   const away = useMyAway({ enabled: true });
-  const dayNeeds = useMemo(() => homeNeeds(needs, date, date), [needs, date]);
-  const people = workingThatDay(teamEntries, date, needs.viewerId ?? undefined);
+  const people = workingThatDay(teamEntries, date, viewerId ?? undefined);
   const label = date < todayDate ? "Who worked" : "Who's working";
   const day = freeDay({
     date,
     todayDate,
     isPublished: weekEntries.length + teamEntries.length > 0,
     away,
-    holiday: date >= todayDate ? (holidaysOn(date, needs.timeZone)[0] ?? null) : null,
+    holiday: date >= todayDate ? (holidaysOn(date, timeZone)[0] ?? null) : null,
   });
   return (
     <CalmDayPage
       inTabs
       date={date}
       day={day}
-      foot={(ink) => (
-        <HomeNeedsSections
-          linkedEmployeeId={needs.viewerId}
-          needs={dayNeeds}
-          now={needs.now}
-          openShiftsTitle="Open shifts you can pick up"
-          timeZone={needs.timeZone}
-          titleColor={ink}
-        />
-      )}
       pill={(tone) =>
         people.length > 0 ? (
           <CalmPill
@@ -81,7 +71,7 @@ export function FreeDayPage({
           />
         ) : null
       }
-      timeZone={needs.timeZone}
+      timeZone={timeZone}
     />
   );
 }

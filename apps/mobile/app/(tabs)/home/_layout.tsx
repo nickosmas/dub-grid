@@ -29,10 +29,6 @@ export default function HomeLayout() {
         options={createDetailStackOptions(mobileColors, "Hours this week", LARGE)}
       />
       <Stack.Screen name="day" options={createDetailStackOptions(mobileColors, "")} />
-      <Stack.Screen
-        name="pending-approvals"
-        options={createDetailStackOptions(mobileColors, "Needs you", LARGE)}
-      />
     </Stack>
   );
 }

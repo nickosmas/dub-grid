@@ -435,8 +435,13 @@ function WorkingRow({
       onPress={onPress}
     >
       {people ? (
-        <Animated.View style={[styles.stack, stackStyle]}>
+        <Animated.View
+          // The faces overlap, so they fade as one picture, not each through the next.
+          needsOffscreenAlphaCompositing
+          style={stackStyle}
+        >
           <AvatarStack
+            fold={progress ? { progress, distance: STACK_WIDTH } : undefined}
             ground={mobileColors.surface}
             people={people.map((person) => ({
               id: person.employeeId,
@@ -606,9 +611,6 @@ const createStyles = (mobileColors: MobileColors) =>
       marginHorizontal: -mobileSpace.xl,
       marginTop: -mobileSpace.md,
       paddingHorizontal: mobileSpace.xl,
-    },
-    stack: {
-      overflow: "hidden",
     },
     workingLabel: {
       ...mobileTextWeighted("rowTitle", "medium"),

@@ -12,8 +12,10 @@ import {
   pictureDrop,
   roomBand,
   skyFloor,
+  wideFrame,
 } from "./foot";
-import { SCENE_HEIGHT, SCENE_WIDTH } from "./scene";
+import { calmPicture } from "./picture";
+import { SCENE_HEIGHT, SCENE_WIDTH, WIDE_VIEW } from "./scene";
 
 describe("liftedFrame", () => {
   it("ends the picture above the foot and runs its ground on to the bottom", () => {
@@ -29,6 +31,74 @@ describe("liftedFrame", () => {
     const frame = liftedFrame({ width: 300, height: 900 }, 844);
     expect(frame.width).toBeCloseTo(SCENE_WIDTH);
     expect(frame.left).toBeCloseTo((300 - SCENE_WIDTH) / 2);
+  });
+});
+
+describe("wideFrame", () => {
+  // The iPhone Duo open: its side column takes 85 points on the right.
+  const size = { width: 951, height: 669 };
+  const inset = 85;
+  const frame = wideFrame(size, 597, inset);
+
+  it("stands the whole picture in the half past the fold, before the side column", () => {
+    expect(frame.left + frame.width / 2).toBeCloseTo((size.width / 2 + size.width - inset) / 2, 0);
+    // What goes on in it stands clear of the picture's sides, so it clears the fold too.
+    expect(frame.left).toBeGreaterThan(size.width / 2 - 40);
+    expect(frame.pictureHeight).toBe(597);
+    expect(frame.sceneTop + frame.sceneHeight).toBeCloseTo(597);
+  });
+
+  it("reaches both sides of the screen with the land beyond the picture", () => {
+    for (const width of [800, 951, 1200, 1500]) {
+      const wide = wideFrame({ width, height: 669 }, 597, inset);
+      expect(wide.left - wide.width).toBeLessThanOrEqual(0);
+      expect(wide.left + 2 * wide.width).toBeGreaterThanOrEqual(width);
+    }
+  });
+
+  it("puts its edges on whole points, so no line shows where the land runs on", () => {
+    expect(Number.isInteger(frame.left)).toBe(true);
+    expect(Number.isInteger(frame.width)).toBe(true);
+  });
+});
+
+describe("the wide picture", () => {
+  const draw = (deal: number, wide: boolean) =>
+    calmPicture("other", "winter", "day", deal, false, 0.25, undefined, wide);
+  const outdoors = Array.from({ length: 40 }, (_, deal) => deal).filter(
+    (deal) => typeof draw(deal, true).top !== "string",
+  );
+
+  it("is the phone's own picture for the same deal, drawn past both its sides", () => {
+    expect(outdoors.length).toBeGreaterThan(5);
+    for (const deal of outdoors) {
+      const wide = draw(deal, true);
+      expect(wide.name).toBe(draw(deal, false).name);
+      expect(wide.focus).toBe(draw(deal, false).focus);
+      expect(wide.markup).toContain(`viewBox="${WIDE_VIEW}"`);
+    }
+  });
+
+  it("shines the sun and moon on the water only under themselves", () => {
+    const shine = (markup: string) => markup.match(/ry="1.9"/g)?.length ?? 0;
+    let shining = 0;
+    for (const time of ["day", "night"] as const)
+      for (let deal = 0; deal < hand("vacation", "summer", time).length; deal++) {
+        const [phone, wide] = [false, true].map((isWide) =>
+          shine(
+            calmPicture("vacation", "summer", time, deal, false, 0.5, undefined, isWide).markup,
+          ),
+        );
+        expect(wide).toBe(phone);
+        shining += phone;
+      }
+    expect(shining).toBeGreaterThan(0);
+  });
+
+  it("runs its ground on across the whole width", () => {
+    expect(groundFrom(draw(outdoors[0]!, true).markup, OUTDOOR_FLOOR)).toContain(
+      `viewBox="-390 ${OUTDOOR_FLOOR} 1170 ${SCENE_HEIGHT - OUTDOOR_FLOOR}"`,
+    );
   });
 });
 

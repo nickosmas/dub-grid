@@ -630,62 +630,9 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flex: 1,
       gap: 4,
     },
-    meSectionTitle: {
-      ...meGroupTitle,
-      color: mobileColors.textPrimary,
-    },
-    // A grouped list's header starts on the rows' text line, not the card edge.
-    meGroupHeading: {
-      paddingHorizontal: IS_NATIVE_LIST ? mobileSpace.lg : 0,
-    },
     meSectionLink: {
       ...mobileText.bodyStrong,
       color: mobileColors.brand,
-    },
-    scheduleRowMeta: {
-      ...mobileText.body,
-      color: mobileColors.textSecondary,
-    },
-    // A horizontal ScrollView clips to its bounds, so the card shadow needs
-    // the token's own reach below the last card or it ends in a hard line.
-    // Runs to the screen's edges and starts its first card on the page's
-    // gutter, so the cards scroll out from under the edge like the App
-    // Store's shelves. The cards are flat, so no room is kept for a shadow.
-    openShiftCarousel: {
-      marginHorizontal: -getScreenGutter(),
-    },
-    openShiftCarouselContent: {
-      gap: mobileSpace.md,
-      paddingHorizontal: getScreenGutter(),
-    },
-    openShiftDateCard: {
-      width: 320,
-    },
-    // The day sheet sits on the grouped gray, so its cards are the same flat
-    // white cards as the page's.
-    openShiftSheetList: {
-      gap: mobileSpace.md,
-    },
-    // A request card on Home: who asked, the shift as a ticket and its
-    // buttons. Grows to the carousel's tallest, so every card is one height.
-    homeTicketCard: {
-      flexGrow: 1,
-      justifyContent: "center",
-      gap: mobileSpace.md,
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.cardBorder,
-      paddingHorizontal: mobileSpace.lg,
-      paddingVertical: mobileSpace.md + mobileSpace.xs,
-      ...mobileElevation("card", isDark),
-    },
-    ticketMoreText: {
-      ...mobileTextWeighted("meta", "semibold"),
-      color: mobileColors.brand,
-    },
-    requestList: {
-      gap: mobileSpace.md,
     },
     requestCard: {
       gap: mobileSpace.md,

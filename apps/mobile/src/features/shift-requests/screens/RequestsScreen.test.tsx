@@ -1014,9 +1014,9 @@ describe("RequestsScreen", () => {
     // sentence says whom they asked, and each panel says whose shift it is,
     // with "you" wherever the viewer is that person.
     expect(screen.getByText("Mina Diaz")).toBeInTheDocument();
-    expect(screen.getByText("Mina Diaz").parentElement).toHaveTextContent(
-      "Mina Diaz asked you to swap shifts",
-    );
+    expect(
+      screen.getByRole("button", { name: "Mina Diaz asked you to swap shifts" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Mina Diaz's shift")).toBeInTheDocument();
     expect(screen.getByText("Your shift")).toBeInTheDocument();
     expect(screen.getByText("Morning Shift")).toBeInTheDocument();

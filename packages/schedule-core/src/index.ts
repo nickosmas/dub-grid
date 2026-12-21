@@ -21,7 +21,6 @@ import {
   type MeScheduleSegmentItem,
   type FeaturedMeScheduleSegment,
   type WeeklyHoursSummary,
-  type MeShiftRequestSections,
   type AvailableShiftFeedItem,
   type AvailableShiftDateGroup,
   type AvailableOpenShiftFeed,
@@ -104,7 +103,6 @@ export * from "./shift-change-text";
 export * from "./shift-change-fields";
 export * from "./shift-change-records";
 export * from "./request-text";
-import { getRequestSortTime } from "./open-shifts";
 
 export function isDeletedScheduleHistory(entry: Pick<ScheduleEntryLike, "change">): boolean {
   return entry.change?.kind === "deleted";
@@ -420,51 +418,6 @@ export function buildUpcomingMeScheduleItems(input: {
   selectedDate: string;
 }): MeScheduleSegmentItem[] {
   return buildMeScheduleSegmentItems(input.entries);
-}
-
-export function buildMeShiftRequestSections(input: {
-  linkedEmployeeId: string | null;
-  requests: MobileShiftRequest[];
-  now?: Date;
-  timeZone?: string | null;
-}): MeShiftRequestSections {
-  if (!input.linkedEmployeeId) {
-    return {
-      openShiftRequests: [],
-      coverRequests: [],
-    };
-  }
-
-  const sortRequests = (left: MobileShiftRequest, right: MobileShiftRequest) => {
-    if (left.requesterShiftDate !== right.requesterShiftDate) {
-      return left.requesterShiftDate.localeCompare(right.requesterShiftDate);
-    }
-
-    return getRequestSortTime(left, "requester").localeCompare(
-      getRequestSortTime(right, "requester"),
-    );
-  };
-
-  const now = input.now ?? new Date();
-  return {
-    openShiftRequests: input.requests
-      .filter(
-        (request) =>
-          request.status === "open" &&
-          request.type === "pickup" &&
-          request.requesterEmpId !== input.linkedEmployeeId &&
-          !hasShiftRequestStarted(request, now, input.timeZone),
-      )
-      .sort(sortRequests),
-    coverRequests: input.requests
-      .filter(
-        (request) =>
-          request.status === "open" &&
-          request.targetEmpId === input.linkedEmployeeId &&
-          !hasShiftRequestStarted(request, now, input.timeZone),
-      )
-      .sort(sortRequests),
-  };
 }
 
 export function buildWeeklyHoursSummary(
