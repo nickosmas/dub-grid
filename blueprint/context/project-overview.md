@@ -348,7 +348,7 @@ one it names.
   or a top hat, with fireworks after dark; Labor Day a hard hat on a
   toolbox or a grill; winter a snowman or cocoa; New Year's Day the new year
   in foil balloons tied to a gift, or an hourglass just turned; New Year's
-  Eve a disco ball on its stand, or sparklers in a jar; each with
+  Eve a disco ball on its stand, or a party hat and horn; each with
   fireworks after dark and no champagne; owner, 2026-12-12, New Year's
   replacing the desk calendar and alarm clock on 2026-12-20). Each look reads the caption under the hours at least as well as
   the blue (`home-wash.test.ts`). Ordinary days keep the blue. The web keeps
