@@ -1,7 +1,5 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
-import { MAX_MOBILE_SCHEDULE_RANGE_DAYS } from "@dubgrid/contracts";
 import {
-  addDaysToIsoDate,
   findNextShiftStart,
   getIsoDateInTimeZone,
   type NextShiftStart,
@@ -13,6 +11,7 @@ import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { getMySchedule } from "../../../shared/lib/api";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
+import { myDaysAheadRange } from "./days-ahead-range";
 import { getCurrentTimeValue } from "./scheduleScreenHelpers";
 
 /**
@@ -32,13 +31,7 @@ export function useMyDaysAheadState({ enabled = true }: { enabled?: boolean } = 
   const accessToken = useAccessToken();
   const bootstrap = useBootstrap(accessToken).data;
   const todayDate = getIsoDateInTimeZone(useRealtimeNow(), bootstrap?.currentOrg?.timezone);
-  const range = useMemo(
-    () => ({
-      startDate: addDaysToIsoDate(todayDate, -1),
-      endDate: addDaysToIsoDate(todayDate, MAX_MOBILE_SCHEDULE_RANGE_DAYS - 2),
-    }),
-    [todayDate],
-  );
+  const range = useMemo(() => myDaysAheadRange(todayDate), [todayDate]);
   const isOn = enabled && Boolean(accessToken) && Boolean(bootstrap?.linkedEmployee);
   const query = useQuery({
     queryKey: mobileQueryKeys.mySchedule(accessToken, range),

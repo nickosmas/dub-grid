@@ -4976,6 +4976,10 @@ picture = function (type, season, time, v, bare, age = FULL, skyFloor) {
     of: list.length,
     warm: WARM.has(o.t),
     focus: Number.isFinite(focus) ? Math.round(focus) : undefined,
+    disc:
+      x.sunHidden || wet === "rain" || wet === "snow" || (x.night && !moonShows(age))
+        ? undefined
+        : [x.sunPos[0], x.sunPos[1], disc],
   };
 };
 TERR.falls.h = ["falls"];

@@ -334,4 +334,15 @@ describe("the calm page's holiday touches", () => {
     }
     expect(calmHolidayArt("christmas", false, true)).toContain("#C8202E");
   });
+
+  it("leaves out a flake that would land on the sun or moon, and only that one", () => {
+    const flakes = (art: string | null) => art?.match(/translate\(/g)?.length ?? 0;
+    for (const id of ["christmas", "winter", "christmas_eve"] as const) {
+      const all = calmHolidayArt(id, false)!;
+      const spots = [...all.matchAll(/translate\((\d+) (\d+)\)[^>]*>(?=[^]*?#4A6A8A)/g)];
+      const [, x, y] = spots.at(-1)!.map(Number);
+      expect(flakes(calmHolidayArt(id, false, false, [x, y, 23])), id).toBe(flakes(all) - 1);
+      expect(calmHolidayArt(id, false, false, [200, 100, 23]), id).toBe(all);
+    }
+  });
 });
