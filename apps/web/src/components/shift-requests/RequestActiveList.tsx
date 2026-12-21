@@ -193,6 +193,7 @@ export function RequestActiveList({
                         border: "none",
                         background: "transparent",
                         textAlign: "left",
+                        whiteSpace: "normal",
                         font: "inherit",
                         color: "inherit",
                         cursor: "pointer",

@@ -1241,13 +1241,16 @@ export default function RequestsScreen({
     setSheetItemId(id);
   };
   // A long list's row only reads: opening it is where it is answered.
-  const itemRow = (item: PaneItem, { showsFace = false }: { showsFace?: boolean } = {}) => {
+  const itemRow = (
+    item: PaneItem,
+    { showsFace = false, section }: { showsFace?: boolean; section?: RequestSectionKey } = {},
+  ) => {
     const id = paneItemId(item);
     const rowProps = {
       selected: split ? isShown(id) : highlightedRequestId === id,
       // See all groups its rows under the day.
       showsDate: !isSectionView(view),
-      showsState: view !== "open-shifts",
+      showsState: section !== "open-shifts",
       showsFace,
       todayDate,
       onPress: () => openItem(id),
@@ -1313,7 +1316,7 @@ export default function RequestsScreen({
   const fewList = (key: RequestSectionKey, items: PaneItem[]) =>
     split || key === "team" ? (
       rowList(
-        items.map((item) => itemRow(item)),
+        items.map((item) => itemRow(item, { section: key })),
         { inCard: !split },
       )
     ) : (
@@ -1345,7 +1348,7 @@ export default function RequestsScreen({
           {rowList(
             sectionItems[soonestKey]
               .slice(0, SOONEST_ROWS)
-              .map((item) => itemRow(item, { showsFace: true })),
+              .map((item) => itemRow(item, { showsFace: true, section: soonestKey })),
             { faces: soonestKey !== "open-shifts" },
           )}
         </RequestListSection>
@@ -1489,7 +1492,7 @@ export default function RequestsScreen({
             plain
             title={formatScheduleDayLabel(day.date, now, timeZone)}
           >
-            {rowList(day.items.map((row) => itemRow(row.item)))}
+            {rowList(day.items.map((row) => itemRow(row.item, { section: key })))}
           </RequestListSection>
         ))}
         {seeAllView.shown < total ? (
@@ -1646,10 +1649,10 @@ export default function RequestsScreen({
       bottomPaddingMode="tabbed"
       // Each view is its own scroll view, opening at its top under the large
       // title: iOS doesn't pull a shorter page back from the last offset, and
-      // scrollTo can't reach the top above a native large title. The overview's
-      // search field, added once its requests load, starts it over too, or the
-      // title stays collapsed above the field.
-      key={`${view}${isMany ? "-search" : ""}`}
+      // scrollTo can't reach the top above a native large title. It starts over
+      // once its requests load too, and when the overview's search field is
+      // added, or the title stays collapsed over them.
+      key={`${view}-${contentState.kind === "loading" ? "loading" : isMany ? "search" : "plain"}`}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
       // A skeleton is a placeholder, not content: it must not scroll, and there

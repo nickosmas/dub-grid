@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CALM_PILL_HEIGHT,
   CALM_PILL_ICON_SIZE,
@@ -9,7 +10,7 @@ import {
 } from "../../calm-home/components/CalmPill";
 import { calmPillTone } from "../../calm-home/lib/scene";
 import { FitText } from "../../../shared/components/FitText";
-import { getScreenGutter } from "../../../shared/components/screen-layout";
+import { getScreenGutter, getScreenSidePadding } from "../../../shared/components/screen-layout";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -101,6 +102,8 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
     [mobileColors.background, isDark],
   );
   const visibleBottom = useScreenVisibleBottom();
+  // Clear of the iPhone Duo's side column, where its tab bar stands.
+  const side = getScreenSidePadding(useSafeAreaInsets(), getScreenGutter());
   const layer = useRef<View>(null);
   const [layerTop, setLayerTop] = useState<number | null>(null);
   const top =
@@ -118,7 +121,11 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
       {/* Unseen until measured, so it never shows anywhere but the foot. */}
       <View
         pointerEvents={top === null ? "none" : "box-none"}
-        style={[pillStyles.place, top === null ? pillStyles.unplaced : { top }]}
+        style={[
+          pillStyles.place,
+          { left: side.paddingLeft, right: side.paddingRight },
+          top === null ? pillStyles.unplaced : { top },
+        ]}
       >
         <CalmPill
           icon={(color) => (
@@ -137,8 +144,6 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
 const pillStyles = StyleSheet.create({
   place: {
     position: "absolute",
-    left: getScreenGutter(),
-    right: getScreenGutter(),
   },
   unplaced: {
     bottom: 0,
