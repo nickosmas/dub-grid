@@ -132,7 +132,7 @@ export interface RequestShiftBlockProps {
   absence?: { label: string; covering: string | null } | null;
 }
 
-/** One shift of a request: its date tile, then whose shift, what, when and where. */
+/** One shift of a request as a card: its date tile, then whose shift, what, when and where. */
 export function RequestShiftBlock({
   label,
   shiftName,
@@ -147,7 +147,19 @@ export function RequestShiftBlock({
   const tile = getScheduleDateTileParts(date, todayIso);
   const shownTime = time && tile.namesMonth ? withScheduleWeekday(time, date) : time;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "48px minmax(0, 1fr)", columnGap: 12 }}>
+    <div
+      data-request-shift-card=""
+      style={{
+        display: "grid",
+        gridTemplateColumns: "48px minmax(0, 1fr)",
+        columnGap: 12,
+        alignItems: "start",
+        padding: "10px 12px",
+        border: "1px solid var(--dg-color-border)",
+        borderRadius: "var(--dg-radius-md)",
+        background: "var(--dg-color-surface)",
+      }}
+    >
       <span
         role="img"
         aria-label={tile.accessibilityLabel}

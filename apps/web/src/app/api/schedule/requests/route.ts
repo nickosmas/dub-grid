@@ -40,6 +40,7 @@ import { API_ERRORS } from "@dubgrid/client-errors";
 import {
   DECIDED_STATUSES,
   HISTORY_PAGE_SIZE,
+  HISTORY_SORTS,
   hiddenStaffList,
   historyCursorClause,
   historyMonthKey,
@@ -83,6 +84,7 @@ const requestSchema = z
       startDate: z.string().date().optional(),
       endDate: z.string().date().optional(),
       timeZone: z.string().min(1).max(64).refine(isValidTimeZone),
+      sort: z.enum(HISTORY_SORTS).optional(),
       cursor: z
         .object({ resolvedAt: z.string().max(40).nullable(), id: z.guid() })
         .nullable()
@@ -574,10 +576,12 @@ export async function POST(req: NextRequest) {
             ? query.eq("status", data.outcome)
             : query.in("status", [...DECIDED_STATUSES]);
 
+        const sort = data.sort ?? "newest";
+        const ascending = sort === "oldest";
         let pageQuery = withOutcome(filtered(pageRows()))
-          .order("resolved_at", { ascending: false, nullsFirst: false })
-          .order("id", { ascending: false });
-        if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor));
+          .order("resolved_at", { ascending, nullsFirst: false })
+          .order("id", { ascending });
+        if (data.cursor) pageQuery = pageQuery.or(historyCursorClause(data.cursor, sort));
 
         // The outcome counts belong to the filters, not the page, so only the
         // first page reads them.
