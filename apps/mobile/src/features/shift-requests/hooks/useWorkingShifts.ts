@@ -11,9 +11,9 @@ export type RequestDay = { date: string; shifts: ReadonlySet<string> };
 export type WorkingDay = { date: string; shifts: WorkingShift[] };
 
 /**
- * Everyone else working on a request's days, read under the Schedule tab's own
- * keys. One day lists every shift; a swap across two lists only the shifts it
- * is about, since the rest of either day isn't what changes. `days` is null
+ * Everyone else working the shifts a request is about, read under the Schedule
+ * tab's own keys: the rest of the day isn't what changes (owner, 2026-12-21).
+ * A request whose shift can't be told lists the whole day. `days` is null
  * while it loads; `hidden` for someone who can't see the team's schedule.
  */
 export function useWorkingShifts(
@@ -52,9 +52,7 @@ export function useWorkingShifts(
     return requestDays
       .map(({ date, shifts }) => ({
         date,
-        shifts: buildWorkingShifts(entries, date, shifts, withoutIds).filter(
-          (shift) => requestDays.length === 1 || shift.isRequested,
-        ),
+        shifts: buildWorkingShifts(entries, date, shifts, withoutIds),
       }))
       .filter((day) => day.shifts.length > 0);
   }, [requestDays, ranges, withoutIds, first, second]);

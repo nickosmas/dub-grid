@@ -646,10 +646,10 @@ one it names.
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
 - A row opens the request as a card at the foot: who asked, the shifts, how
-  many others work that day, and its answers. Pulled up, or that line tapped,
-  it grows upwards into everyone working that day as one vertical list by
-  shift, the request's own first (a swap across two days lists only its two
-  shifts); the answers never leave the foot, and it opens and folds smoothly
+  many others work them, and its answers. Pulled up, or that line tapped, it
+  grows upwards into everyone else on the request's own shifts, one vertical
+  list by shift, never the rest of the day, which isn't what changes (owner,
+  2026-12-21); the answers never leave the foot, and it opens and folds smoothly
   (`RevealSheet`). The faces beside that line fade little by little the
   whole time they fold away to the left, and the line follows at the same
   pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open

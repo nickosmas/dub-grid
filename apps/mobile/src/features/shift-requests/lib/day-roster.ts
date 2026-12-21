@@ -140,9 +140,10 @@ export type WorkingShift = {
 };
 
 /**
- * Everyone else working on a request's day, by shift: the request's own shift
- * first, then the rest in the schedule's order. `withoutIds` are the people
- * the request is about, already named above the list.
+ * Everyone else working a request's own shifts on one day, since the rest of
+ * the day isn't what changes (owner, 2026-12-21); the whole day, in the
+ * schedule's order, when `requestShifts` can't say which. `withoutIds` are the
+ * people the request is about, already named above the list.
  */
 export function buildWorkingShifts(
   entries: readonly MobileScheduleEntry[],
@@ -180,9 +181,7 @@ export function buildWorkingShifts(
       });
     }
   }
-  const working = [...shifts.values()].filter((shift) => shift.people.length > 0);
-  return [
-    ...working.filter((shift) => shift.isRequested),
-    ...working.filter((shift) => !shift.isRequested),
-  ];
+  return [...shifts.values()].filter(
+    (shift) => shift.people.length > 0 && (requestShifts.size === 0 || shift.isRequested),
+  );
 }
