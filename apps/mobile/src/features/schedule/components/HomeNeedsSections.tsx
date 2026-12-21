@@ -13,6 +13,7 @@ import {
   mobileSpace,
   mobileTextWeighted,
   type MobileColors,
+  mobileElevation,
 } from "../../../shared/theme/tokens";
 import { OpenShiftCard, RequestCard } from "../../shift-requests/screens/RequestsScreen";
 import { createStyles as createRequestStyles } from "../../shift-requests/screens/requestsScreenStyles";
@@ -35,7 +36,8 @@ export function HomePaneSectionTitle({
   color?: string;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   return (
     <WashInk initial="light">
       {(tone) => (
@@ -79,7 +81,7 @@ export function HomeNeedsSections({
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const rows = useMemo(() => createRequestStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   const group = (items: ReactNode[]) => (
@@ -163,7 +165,8 @@ export function WhoIsWorkingRow({
   date: string;
 }) {
   const mobileColors = useMobileColors();
-  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const isDark = useIsDarkMode();
+  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
   const count = `${people.length} ${people.length === 1 ? "person" : "people"}`;
   return (
     <PressableRow
@@ -195,7 +198,7 @@ export function workingStackPeople(people: readonly WorkingPerson[]): AvatarStac
   }));
 }
 
-const createStyles = (mobileColors: MobileColors) =>
+const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.sm,
@@ -217,6 +220,7 @@ const createStyles = (mobileColors: MobileColors) =>
       backgroundColor: mobileColors.surface,
       paddingHorizontal: mobileSpace.lg,
       paddingVertical: mobileSpace.md,
+      ...mobileElevation("card", isDark),
     },
     whoTitle: {
       ...mobileTextWeighted("rowTitle", "semibold"),

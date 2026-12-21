@@ -987,8 +987,8 @@ export function useProfilePrimitiveStyles() {
 }
 
 /**
- * A grouped list card's edge: none on the gray page in light mode, a hairline
- * in dark, where the card and the page are close.
+ * A grouped list card's edge: none in light mode, where its shadow draws it
+ * on the white page, a hairline in dark, where the card and the page are close.
  */
 export function groupedCardEdge(mobileColors: MobileColors, isDark: boolean): ViewStyle {
   if (!IS_NATIVE_LIST) return { borderColor: mobileColors.cardBorder, borderWidth: 1 };
@@ -1136,19 +1136,8 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       paddingHorizontal: mobileSpace.lg,
       marginTop: -4,
     },
-    // Cancels the card shadow when this is rendered inside a sheet, and hands
-    // the edge to a hairline instead. On the page the shadow is the whole edge,
-    // which is why `cardBorder` is transparent in light mode; dropping the
-    // shadow here without putting something back left these with no edge at all
-    // there. Dark is unchanged, since `cardBorder` already resolves to
-    // `borderSubtle`.
-    flatInSheet: {
-      boxShadow: undefined,
-      shadowOpacity: 0,
-      elevation: 0,
-      // A native sheet is the grouped gray, where the white card needs no edge.
-      borderColor: IS_NATIVE_LIST ? "transparent" : mobileColors.borderSubtle,
-    },
+    // A sheet is white like the page, so a card in one keeps its shadow.
+    flatInSheet: {},
     panel: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
