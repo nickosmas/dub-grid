@@ -125,7 +125,8 @@ import { RequestStatusBanner, requestToneFill } from "../components/RequestStatu
 import { RequestTag, RequestTicket, RequestWho, lowerFirst } from "../components/RequestTicket";
 import {
   RequestListActionRow,
-  RequestListLinkRow,
+  PAST_REQUESTS_PILL_CLEARANCE,
+  PastRequestsPill,
   RequestListSection,
 } from "../components/RequestListSection";
 import { createStyles } from "./requestsScreenStyles";
@@ -817,6 +818,14 @@ export default function RequestsScreen({
             : routeTab === "mine"
               ? "yours"
               : "overview");
+  // Past requests floats at the overview's foot, empty or not (owner,
+  // 2026-12-20, replacing the empty state's button). It waits for a past
+  // request to open; a history that failed to load keeps it, so its page can
+  // retry.
+  const showPastRequests =
+    view === "overview" &&
+    hasPastRequests &&
+    (contentState.kind === "ready" || contentState.kind === "empty");
   const viewTitle = VIEW_TITLES[view];
   // What waits on you: a teammate's ask to answer, or, if you approve, a
   // request to decide. Both mean you have to act, so they share a section.
@@ -1335,6 +1344,11 @@ export default function RequestsScreen({
       // Everything else scrolls — `Screen`'s `flexGrow: 1` gives a `fillScreen`
       // state real space to centre in without leaving scroll mode.
       scrollEnabled={contentState.kind !== "loading"}
+      renderOverlay={
+        showPastRequests
+          ? () => <PastRequestsPill onPress={() => router.push("/(tabs)/requests/history")} />
+          : undefined
+      }
     >
       {/* The page's own large title in every pose, as People's. */}
       <Stack.Screen options={requestsStackOptions} />
@@ -1438,22 +1452,14 @@ export default function RequestsScreen({
               </RequestListSection>
             );
           })}
-          {/* With nothing to show, the empty state itself opens Past requests;
-              otherwise their row closes the page (owner, 2026-12-06). Neither
-              is offered until there is a past request to open; a history that
-              failed to load keeps it, so its page can retry. */}
           {contentState.kind === "empty" ? (
             <OverviewEmptyState
               canViewScheduleTab={canViewScheduleTab}
               hasOwnShifts={hasOwnShifts}
-              showPastRequests={hasPastRequests}
-            />
-          ) : hasPastRequests ? (
-            <RequestListLinkRow
-              label="Past requests"
-              onPress={() => router.push("/(tabs)/requests/history")}
             />
           ) : null}
+          {/* Room for Past requests, which floats at the page's foot. */}
+          {showPastRequests ? <View style={styles.pastRequestsClearance} /> : null}
         </View>
       )}
       {actionModals}
@@ -1578,23 +1584,10 @@ function OpenShiftDetail({
   );
 }
 
-function OverviewEmptyState({
-  showPastRequests,
-  ...props
-}: Parameters<typeof getMineEmptyState>[0] & { showPastRequests: boolean }) {
+function OverviewEmptyState(props: Parameters<typeof getMineEmptyState>[0]) {
   const state = getMineEmptyState(props);
 
-  return (
-    <EmptyStateCard
-      actionLabel={showPastRequests ? "See past requests" : undefined}
-      actionVariant="wide"
-      body={state.body}
-      fillScreen
-      onAction={showPastRequests ? () => router.push("/(tabs)/requests/history") : undefined}
-      scene="requests-none"
-      title={state.title}
-    />
-  );
+  return <EmptyStateCard body={state.body} fillScreen scene="requests-none" title={state.title} />;
 }
 
 // Exported for the first-run tour's live preview of a swap and a call-off.

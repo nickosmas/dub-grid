@@ -1,9 +1,14 @@
 import type { MobileScheduleEntry } from "@dubgrid/contracts";
 import { holidaysOn } from "@dubgrid/domain";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { CalmDayPage } from "../../calm-home/components/CalmDayPage";
-import { CALM_PILL_FACE_SIZE, CalmPill } from "../../calm-home/components/CalmPill";
+import {
+  CALM_PILL_FACE_SIZE,
+  CALM_PILL_ICON_SIZE,
+  CalmPill,
+} from "../../calm-home/components/CalmPill";
 import { useMyAway } from "../../calm-home/hooks/useMyAway";
 import { freeDay } from "../../calm-home/lib/calm-day";
 import { homeNeeds, workingThatDay, type HomeNeedsInput } from "../lib/home-day";
@@ -68,6 +73,9 @@ export function FreeDayPage({
                 total={people.length}
               />
             }
+            icon={(color) => (
+              <Ionicons color={color} name="people-outline" size={CALM_PILL_ICON_SIZE} />
+            )}
             label={label}
             tone={tone}
             onPress={() => router.push({ pathname: "/(tabs)/team", params: { date } })}
