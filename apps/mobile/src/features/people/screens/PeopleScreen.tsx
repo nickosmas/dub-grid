@@ -434,14 +434,13 @@ export default function PeopleScreen() {
   const profileRequests = profileRequestsQuery.data?.requests ?? [];
   const focusAreas = bootstrapQuery.data?.focusAreas ?? [];
   const certifications = bootstrapQuery.data?.certifications ?? [];
-  // A row spells its certification out (owner, 2026-12-20): a short form
-  // reads as a code to anyone who didn't set it up.
-  const certificationNameById = useMemo(
+  // A row names a certification by its short form (owner, 2026-12-20).
+  const certificationAbbrById = useMemo(
     () =>
       new Map(
         (bootstrapQuery.data?.certifications ?? []).map((certification) => [
           certification.id,
-          certification.name,
+          certification.abbr || certification.name,
         ]),
       ),
     [bootstrapQuery.data?.certifications],
@@ -798,10 +797,10 @@ export default function PeopleScreen() {
       focusAreasForPerson.length > 0
         ? `${focusAreasForPerson[0]}${focusAreasForPerson.length > 1 ? ` +${focusAreasForPerson.length - 1}` : ""}`
         : null;
-    const certificationName =
-      person.certificationId === null ? null : certificationNameById.get(person.certificationId);
+    const certificationAbbr =
+      person.certificationId === null ? null : certificationAbbrById.get(person.certificationId);
     const subtitle =
-      [certificationName, areaSummary].filter(Boolean).join(" · ") ||
+      [certificationAbbr, areaSummary].filter(Boolean).join(" · ") ||
       (canManageEmployees
         ? person.email || person.phone || "No contact on file"
         : `No ${singularLabelNoun(focusAreaLabel)}`);
