@@ -640,8 +640,9 @@ one it names.
   Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
   Next week, then months); the past looks back by when it was answered, in
   Alerts' words. `request-periods.ts` in `@dubgrid/domain` names them for both
-  apps. A section's heading is a gray band with small quiet text, so it never
-  competes with a row's title. On the phone each row's date sits at the right
+  apps. A section's heading never competes with a row's title: on the phone it
+  is gray text of regular weight at a heading's size, straight on the page
+  with no band; the web keeps a gray band with small quiet text. On the phone each row's date sits at the right
   of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
   its date column, since its answers are at the right.
 - A row opens the request as a card at the foot: who asked, the shifts, how
