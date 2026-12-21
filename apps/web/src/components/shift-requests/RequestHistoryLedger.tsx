@@ -224,13 +224,7 @@ export function RequestHistoryLedger({
           >
             {loadMoreLabel}
           </Button>
-        ) : (
-          <span
-            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-secondary)" }}
-          >
-            That&apos;s everything for these filters.
-          </span>
-        )}
+        ) : null}
       </div>
     </div>
   );
