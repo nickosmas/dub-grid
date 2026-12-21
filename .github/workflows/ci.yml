@@ -152,9 +152,14 @@ jobs:
       # outgoing connections, so a connection made while the images download can
       # hold one. Inbucket then cannot bind 54324 ("address already in use"), and
       # since stopping Supabase does not free it, every retry below fails too.
-      # Reserving the range keeps the kernel from handing these ports out.
+      # Reserving the range keeps the kernel from handing these ports out, and
+      # closing what already holds one covers a connection older than this step:
+      # the runner's own link to GitHub once sat on 54322 for the whole job. The
+      # runner reconnects by itself, on a port outside the range.
       - name: Reserve Supabase's local ports
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss -tnpK '( sport >= :54320 and sport <= :54329 )'
 
       # The CLI is the `supabase` dev dependency, so CI runs the version local
       # and production commands do. This job pulls the stack's images in the

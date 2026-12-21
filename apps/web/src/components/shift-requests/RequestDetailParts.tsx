@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Hint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
-import { REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
+import { REQUEST_GLYPH_BARE_VIEWBOX, REQUEST_GLYPH_PATHS } from "@dubgrid/design-tokens";
 import type {
   ShiftRequestBanner,
   ShiftRequestBannerGlyph,
@@ -96,15 +96,15 @@ export function SwapMark() {
         <span role="img" aria-label="swaps with" style={{ display: "inline-flex" }}>
           <svg
             aria-hidden="true"
-            width={18}
-            height={18}
-            viewBox="0 0 24 24"
+            width={28}
+            height={28}
+            viewBox={REQUEST_GLYPH_BARE_VIEWBOX}
             style={{ transform: "rotate(90deg)" }}
           >
             <g
               fill="none"
               stroke="var(--dg-color-result-changed)"
-              strokeWidth={2}
+              strokeWidth={1.5}
               strokeLinecap="round"
               strokeLinejoin="round"
             >

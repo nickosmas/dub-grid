@@ -52,7 +52,12 @@ export function ChromeIconButton({
   const glass = mobileHomeGlass[isDark ? "dark" : "light"];
   const ground = useContext(ChromeButtonGroundContext);
   const grounded = ground
-    ? [styles.circle, styles.tintEdge, { backgroundColor: ground.fill, borderColor: ground.edge }]
+    ? [
+        styles.circle,
+        styles.clip,
+        styles.tintEdge,
+        { backgroundColor: ground.fill, borderColor: ground.edge },
+      ]
     : null;
 
   return (
@@ -75,10 +80,11 @@ export function ChromeIconButton({
               : onTint
                 ? [
                     styles.circle,
+                    styles.clip,
                     styles.tintEdge,
                     { backgroundColor: glass.frost, borderColor: glass.frostEdge },
                   ]
-                : [styles.circle, { backgroundColor: mobileColors.controlSecondaryBg }]
+                : [styles.circle, styles.clip, { backgroundColor: mobileColors.controlSecondaryBg }]
         }
       >
         {HAS_LIQUID_GLASS ? (
@@ -114,6 +120,10 @@ const styles = StyleSheet.create({
     borderRadius: mobileRadii.pill,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // Holds a ripple or a fill to the circle. Never on the glass itself: a clip
+  // cuts the rim and shadow it draws to slivers (owner, 2026-12-21).
+  clip: {
     overflow: "hidden",
   },
   tintEdge: {

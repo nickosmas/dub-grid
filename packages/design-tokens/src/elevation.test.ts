@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMobileElevationExtent } from "./elevation";
+import { getMobileElevation, getMobileElevationExtent } from "./elevation";
 
 describe("getMobileElevationExtent", () => {
   it("reaches nowhere for a flat level", () => {
@@ -7,11 +7,11 @@ describe("getMobileElevationExtent", () => {
     expect(getMobileElevationExtent("flat", true)).toEqual({ top: 0, bottom: 0, horizontal: 0 });
   });
 
-  it("follows the widest layer of the light card, which casts downward", () => {
+  it("follows the widest layer of the light card, which leans down", () => {
     expect(getMobileElevationExtent("card", false)).toEqual({
-      top: 16,
-      bottom: 32,
-      horizontal: 24,
+      top: 24,
+      bottom: 40,
+      horizontal: 32,
     });
   });
 
@@ -30,5 +30,22 @@ describe("getMobileElevationExtent", () => {
   it("leans upward for a sheet", () => {
     const extent = getMobileElevationExtent("sheet", false);
     expect(extent.top).toBeGreaterThan(extent.bottom);
+  });
+});
+
+describe("the light card shadow", () => {
+  const layers = getMobileElevation("card", false).boxShadow!;
+  const alpha = (color: string) => Number(color.match(/([\d.]+)\)$/)![1]);
+
+  it("never draws a line: no layer is tight enough to read as a border", () => {
+    for (const layer of layers) expect(layer.blurRadius).toBeGreaterThanOrEqual(12);
+  });
+
+  it("puts its weight underneath, spread wide and light", () => {
+    for (const layer of layers) {
+      expect(layer.offsetY).toBeGreaterThan(0);
+      expect(layer.blurRadius).toBeGreaterThanOrEqual(layer.offsetY * 4);
+      expect(alpha(layer.color)).toBeLessThanOrEqual(0.08);
+    }
   });
 });
