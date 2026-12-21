@@ -17,6 +17,7 @@ import type { HolidayArt } from "@dubgrid/domain";
 import { ChromeIconButton } from "../../../shared/components/ChromeIconButton";
 import { ICON_CONTROL_SIZE } from "../../../shared/components/icon-control-style";
 import { FitLines } from "../../../shared/components/FitLines";
+import { FitText } from "../../../shared/components/FitText";
 import { NumericBadge } from "../../../shared/components/NumericBadge";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { Text } from "../../../shared/components/Text";
@@ -266,19 +267,25 @@ export function HomeGlassWeek({
       ) : (
         // Nothing to measure: the dates take the figure's place.
         <WashInk initial="blue" style={styles.figureSpacer}>
-          {(tone) => (
+          {(tone) =>
             // Beside a drawing the dates may take a second line: the drawing
-            // is taller than both, so nothing moves.
-            <Text
-              allowFontScaling={false}
-              ellipsizeMode="tail"
-              fit={beside ? undefined : "fixed"}
-              numberOfLines={beside ? 2 : 1}
-              style={[styles.dates, ink.primary(tone)]}
-            >
-              {caption}
-            </Text>
-          )}
+            // is taller than both, so nothing moves. In a row with the arrows
+            // they shrink to fit, so a week across two years keeps its end.
+            beside ? (
+              <Text
+                allowFontScaling={false}
+                ellipsizeMode="tail"
+                numberOfLines={2}
+                style={[styles.dates, ink.primary(tone)]}
+              >
+                {caption}
+              </Text>
+            ) : (
+              <FitText align="start" fit="fixed" style={[styles.dates, ink.primary(tone)]}>
+                {caption}
+              </FitText>
+            )
+          }
         </WashInk>
       )}
       {steps && !beside ? stepButtons : null}

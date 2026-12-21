@@ -4,11 +4,13 @@ import {
   getDashboard,
   getMySchedule,
   getOrgSchedule,
+  getProfile,
   getShiftRequests,
 } from "../../../shared/lib/api";
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { queryClient } from "../../../shared/lib/query-client";
 import { getAdminDashboardQueryKey } from "../../dashboard/hooks/useAdminDashboard";
+import { myDaysAheadRange } from "../../schedule/lib/days-ahead-range";
 import { isManagementOnly } from "../hooks/employmentStatus";
 import { isAdminHomeRole } from "../hooks/useTabsGate";
 
@@ -31,9 +33,24 @@ export function prefetchHomeQueries(
   );
 
   // This week in the organization's time zone, as both homes open on it.
-  const range = getScheduleRangeForDate(
-    getIsoDateInTimeZone(new Date(), bootstrap.currentOrg.timezone),
-  );
+  const todayDate = getIsoDateInTimeZone(new Date(), bootstrap.currentOrg.timezone);
+  const range = getScheduleRangeForDate(todayDate);
+
+  // Whether Home opens on the calm page waits on your days ahead, and on your
+  // return date while you're Away.
+  if (linkedEmployee && !managementOnly) {
+    const ahead = myDaysAheadRange(todayDate);
+    void queryClient.prefetchQuery({
+      queryKey: mobileQueryKeys.mySchedule(accessToken, ahead),
+      queryFn: ({ signal }) => getMySchedule(accessToken, ahead, signal),
+    });
+    if (linkedEmployee.status === "inactive") {
+      void queryClient.prefetchQuery({
+        queryKey: mobileQueryKeys.profile(accessToken),
+        queryFn: ({ signal }) => getProfile(accessToken, signal),
+      });
+    }
+  }
 
   if (isAdminHomeRole(bootstrap.effectiveRole)) {
     void queryClient.prefetchQuery({

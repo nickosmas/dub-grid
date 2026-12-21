@@ -11,6 +11,8 @@ export type CalmPicture = {
   warm: boolean;
   /** Outdoors, where the highest thing going on in the sky begins. */
   focus: number | null;
+  /** Outdoors, the sun or moon that shows: its center and radius. */
+  disc: readonly [x: number, y: number, r: number] | null;
 };
 
 // Motion on the canvas comes from CSS classes and transform origins, which a
@@ -46,6 +48,7 @@ export function calmPicture(
     name: drawn.name,
     warm: drawn.warm === true,
     focus: drawn.focus ?? null,
+    disc: drawn.disc ?? null,
   };
 }
 

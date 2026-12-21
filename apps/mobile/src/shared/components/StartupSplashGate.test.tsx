@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetStartupHold, useHoldStartup } from "../lib/startup-hold";
 import { createReactNativeModule, createSafeAreaContextModule } from "../../test/native";
 
 vi.useFakeTimers();
@@ -53,6 +54,12 @@ vi.mock("./AppSplashScreen", async () => {
 
 let StartupSplashGate: (typeof import("./StartupSplashGate"))["StartupSplashGate"];
 
+/** A Home whose top is still undecided, or not. */
+function Home({ isUndecided }: { isUndecided: boolean }) {
+  useHoldStartup(isUndecided);
+  return <div>home</div>;
+}
+
 beforeAll(async () => {
   StartupSplashGate = (await import("./StartupSplashGate")).StartupSplashGate;
 });
@@ -78,6 +85,7 @@ describe("StartupSplashGate", () => {
     useHasSeenOnboarding.mockReset();
     hideAsync.mockReset();
     prefetchHomeQueries.mockReset();
+    resetStartupHold();
 
     useSessionState.mockReturnValue({ accessToken: "token", isLoading: false });
     useBootstrap.mockReturnValue({ isLoading: false });
@@ -124,6 +132,53 @@ describe("StartupSplashGate", () => {
     // No minimum time: the splash is the launch image held still, not a
     // brand moment to sit through.
     expect(screen.queryByText("app-splash-screen")).not.toBeInTheDocument();
+  });
+
+  describe("over Home", () => {
+    const at = (isUndecided: boolean) => (
+      <StartupSplashGate>
+        <Home isUndecided={isUndecided} />
+      </StartupSplashGate>
+    );
+    const splash = () => screen.queryByText("app-splash-screen");
+    const pass = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+
+    beforeEach(() => {
+      useBootstrap.mockReturnValue({ data: { effectiveRole: "admin" }, isLoading: false });
+    });
+
+    it("stays until Home knows whether it wears the day's colors or the calm page", async () => {
+      const view = render(at(true));
+      await pass(1_000);
+      expect(splash()).toBeInTheDocument();
+
+      view.rerender(at(false));
+      expect(splash()).not.toBeInTheDocument();
+
+      view.rerender(at(true));
+      expect(splash()).not.toBeInTheDocument();
+    });
+
+    it("lifts at once on a Home that already knows", () => {
+      render(at(false));
+      expect(splash()).not.toBeInTheDocument();
+    });
+
+    it("never waits on Home's reads for long", async () => {
+      render(at(true));
+      await pass(4_000);
+      expect(splash()).not.toBeInTheDocument();
+    });
+
+    it("lifts on a launch that opens somewhere other than Home", async () => {
+      renderGate();
+      expect(splash()).toBeInTheDocument();
+      await pass(400);
+      expect(splash()).not.toBeInTheDocument();
+    });
   });
 
   it("holds past the minimum wait while bootstrap is still in flight", async () => {

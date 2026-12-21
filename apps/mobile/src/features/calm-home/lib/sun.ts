@@ -118,3 +118,14 @@ export function timeOfDay(sun: Sun): TimeOfDay {
   if (sun.elevation > 9) return "day";
   return sun.dayProgress < 0.5 ? "dawn" : "evening";
 }
+
+/** Whether the sun is down at `hour` on `todayDate`, near where `timeZone` is. */
+export function isSunDown(
+  todayDate: string,
+  hour: number,
+  timeZone: string | null | undefined,
+): boolean {
+  const utcOffset = utcOffsetHours(new Date(), todayDate, hour);
+  const place = placeForTimeZone(timeZone, utcOffset);
+  return timeOfDay(sunAt(place, dayOfYear(todayDate), hour, utcOffset)) === "night";
+}

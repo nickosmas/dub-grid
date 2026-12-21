@@ -752,8 +752,9 @@ describe("ScheduleScreen", () => {
     fireEvent.click(screen.getByLabelText(nextShiftPill("Saturday, 7:00 AM")));
 
     expect(screen.getByText(FREE_TODAY)).toBeInTheDocument();
-    expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
-    expect(screen.getByTestId("calm-sky")).toBeInTheDocument();
+    // The same picture stays behind the opened week, veiled under its cards.
+    expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
+    expect(screen.getByTestId("calm-veil")).toBeInTheDocument();
     expect(screen.getByTestId("me-hero-card")).toBeInTheDocument();
     expect(screen.getByLabelText("8 hours scheduled")).toBeInTheDocument();
     expect(screen.queryByTestId("upcoming-marked-2026-04-18")).not.toBeInTheDocument();
@@ -801,10 +802,10 @@ describe("ScheduleScreen", () => {
     expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("0 hours scheduled")).not.toBeInTheDocument();
-    // Nothing there to open, so the page closes over its picture, not a bare sky.
+    // Nothing there to open, so the page closes and the veil lifts.
     expect(screen.queryByLabelText("Hide your week")).not.toBeInTheDocument();
     expect(screen.getByTestId("calm-picture")).toBeInTheDocument();
-    expect(screen.queryByTestId("calm-sky")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("calm-veil")).not.toBeInTheDocument();
   });
 
   it("decides the calm page before drawing Home, never the usual page first", () => {
@@ -835,9 +836,13 @@ describe("ScheduleScreen", () => {
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
     expect(screen.queryByText(UNPUBLISHED_WEEK)).not.toBeInTheDocument();
     expect(screen.queryByTestId("calm-picture")).not.toBeInTheDocument();
+    // Neither top is guessed at: no greeting, no day's colors, until it's known.
+    expect(screen.getByTestId("home-top-skeleton")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Open alerts")).not.toBeInTheDocument();
 
     aheadLoaded = true;
     rerender(<HomeScheduleScreen />);
+    expect(screen.queryByTestId("home-top-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText(UNPUBLISHED_WEEK)).toBeInTheDocument();
     expect(screen.queryByTestId("me-empty-schedule-state")).not.toBeInTheDocument();
   });

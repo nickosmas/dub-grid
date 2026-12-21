@@ -21,13 +21,18 @@ vi.mock("../hooks/useTabsGate", () => ({
 
 import { mobileQueryKeys } from "../../../shared/lib/mobile-query-keys";
 import { getAdminDashboardQueryKey } from "../../dashboard/hooks/useAdminDashboard";
+import { myDaysAheadRange } from "../../schedule/lib/days-ahead-range";
 import { prefetchHomeQueries } from "./prefetch-home";
 
 const TOKEN = "token-1";
 
 function bootstrapFor(
   effectiveRole: string,
-  linkedEmployee: { focusAreaIds: string[]; departmentIds: string[] } | null = {
+  linkedEmployee: {
+    focusAreaIds: string[];
+    departmentIds: string[];
+    status?: string;
+  } | null = {
     focusAreaIds: ["fa-1"],
     departmentIds: [],
   },
@@ -40,6 +45,15 @@ function bootstrapFor(
     currentOrg: { timezone: "America/New_York", payPeriodStartDate: null },
   } as unknown as MobileBootstrapResponse;
 }
+
+/** What tells Home whether it opens on the calm page. */
+const aheadKey = () =>
+  JSON.stringify(
+    mobileQueryKeys.mySchedule(
+      TOKEN,
+      myDaysAheadRange(getIsoDateInTimeZone(new Date(), "America/New_York")),
+    ),
+  );
 
 const prefetchedKeys = () =>
   prefetchQuery.mock.calls.map(([options]) => JSON.stringify(options.queryKey));
@@ -54,6 +68,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      aheadKey(),
       JSON.stringify(getAdminDashboardQueryKey(TOKEN, range)),
       JSON.stringify(mobileQueryKeys.mySchedule(TOKEN, range)),
       JSON.stringify(mobileQueryKeys.shiftRequests(TOKEN, range)),
@@ -65,6 +80,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      aheadKey(),
       JSON.stringify(getAdminDashboardQueryKey(TOKEN, range)),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "team", range)),
       JSON.stringify(mobileQueryKeys.mySchedule(TOKEN, range)),
@@ -77,6 +93,7 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      aheadKey(),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "mine", range)),
       JSON.stringify(mobileQueryKeys.shiftRequests(TOKEN, range)),
     ]);
@@ -87,10 +104,24 @@ describe("prefetchHomeQueries", () => {
 
     const range = getScheduleRangeForDate(getIsoDateInTimeZone(new Date(), "America/New_York"));
     expect(prefetchedKeys()).toEqual([
+      aheadKey(),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "mine", range)),
       JSON.stringify(mobileQueryKeys.schedule(TOKEN, "team", range)),
       JSON.stringify(mobileQueryKeys.shiftRequests(TOKEN, range)),
     ]);
+  });
+
+  it("warms an Away person's return date, which the calm page speaks of", () => {
+    prefetchHomeQueries(
+      TOKEN,
+      bootstrapFor("user", {
+        focusAreaIds: ["fa-1"],
+        departmentIds: [],
+        status: "inactive",
+      }),
+    );
+
+    expect(prefetchedKeys()).toContain(JSON.stringify(mobileQueryKeys.profile(TOKEN)));
   });
 
   it("warms nothing before bootstrap has landed", () => {

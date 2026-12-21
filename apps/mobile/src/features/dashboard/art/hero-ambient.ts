@@ -12,6 +12,13 @@ import type { HolidayArt } from "@dubgrid/domain";
 /** A rectangle in the layer's own points, where Home's text sits. */
 export type AmbientRect = { x: number; y: number; width: number; height: number };
 
+/**
+ * A whole page's lower part, below its top: pieces are barely there behind the
+ * form, down to `formFoot`, and clear again under it to the page's end.
+ * `colors` replace the day's own where the ground is pale.
+ */
+export type AmbientPage = { from: number; formFoot: number; colors: readonly string[] | null };
+
 const CREAM = "#FFF6E0";
 const GOLD = "#FFD36E";
 
@@ -28,6 +35,9 @@ const FADE_TO = 0.12;
 const NEAR = 16;
 const REACH = 170;
 export const AMBIENT_AWAY = 0.35;
+/** Behind a page's form, and under it: on its pale ground, and on a dark one. */
+export const AMBIENT_BEHIND_FORM = 0.16;
+export const AMBIENT_FOOT = { pale: 0.6, dark: 0.35 } as const;
 // Spreads every kind wider than its own spacing: half as many pieces, so the
 // top reads as a light scatter rather than a flurry (owner, 2026-12-20).
 const SPARSENESS = 1.4;
@@ -276,7 +286,8 @@ const within = (x: number, y: number, rect: AmbientRect) =>
  * The layer behind Home's top for a day, `width` by `height` points, as a
  * whole `<svg>`; null on a day with none. Pieces over any of `text` are faint,
  * and fainter the further they are from `focus`, the drawing. No piece
- * touches another or lies on the drawing, which has its own.
+ * touches another or lies on the drawing, which has its own. `page` carries the
+ * layer down a whole page with a form on it.
  */
 export function heroAmbient(
   art: HolidayArt,
@@ -285,6 +296,7 @@ export function heroAmbient(
   height: number,
   text: readonly AmbientRect[],
   focus: AmbientRect | null = null,
+  page: AmbientPage | null = null,
 ): string | null {
   const kind = kindFor(art, night);
   if (!kind || width <= 0 || height <= 0) return null;
@@ -323,19 +335,22 @@ export function heroAmbient(
     const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
     grid.set(key, [...(grid.get(key) ?? []), { x, y, reach }]);
     widest = Math.max(widest, reach);
+    const color = kind.colors[i % kind.colors.length]!;
+    const at = `<g transform="translate(${n(x)} ${n(y)})"`;
+    const overText = text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1;
+    if (page && y > page.from) {
+      const foot = page.colors ? AMBIENT_FOOT.pale : AMBIENT_FOOT.dark;
+      const opacity = Math.min(overText, y < page.formFoot ? AMBIENT_BEHIND_FORM : foot);
+      const own = page.colors ? page.colors[pieces.length % page.colors.length]! : color;
+      pieces.push(`${at} opacity="${opacity}">${kind.piece(own, size, turn)}</g>`);
+      continue;
+    }
     const fade =
-      y <= height * FADE_FROM
+      page || y <= height * FADE_FROM
         ? 1
         : 1 - (1 - FADE_TO) * ((y - height * FADE_FROM) / (height * (1 - FADE_FROM)));
-    const opacity = Math.min(
-      fade,
-      nearness(x, y, focus),
-      text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1,
-    );
-    const color = kind.colors[i % kind.colors.length]!;
-    pieces.push(
-      `<g transform="translate(${n(x)} ${n(y)})" opacity="${n(opacity * 100) / 100}">${kind.piece(color, size, turn)}</g>`,
-    );
+    const opacity = Math.min(fade, nearness(x, y, focus), overText);
+    pieces.push(`${at} opacity="${n(opacity * 100) / 100}">${kind.piece(color, size, turn)}</g>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}">${pieces.join("")}</svg>`;
 }

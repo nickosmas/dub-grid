@@ -22,14 +22,16 @@ import { calmPicture } from "../lib/picture";
 import {
   DARK_DIM,
   DARK_SHADE,
-  OPEN_SHADE,
   SCENE_HEIGHT,
   SCENE_WIDTH,
   SHADE_END,
-  WORDS_END,
+  VEIL_STOPS,
   deepenMarkup,
-  groundUnderWords,
+  veilColor,
 } from "../lib/scene";
+
+/** Behind a week's cards the holiday's touch falls back, so no flake reads as part of a word. */
+const VEILED_TOUCH_OPACITY = 0.4;
 
 function Layer({
   id,
@@ -65,22 +67,22 @@ function Layer({
 
 /**
  * The picture behind the calm Home: the kind of day, the season and the hour
- * pick it, and each open deals the next. Under the open week, whose words run
- * down the whole page, only its sky stays, held from where the sentence ends;
- * in the dark theme it darkens under the cards, never to black. Over the
- * closed page the picture ends a little above the pill, so the pill never
- * covers what is going on in it, and its own ground runs on under the pill
- * and the tab bar (owner, 2026-12-13). The picture fades as the page turns
- * between the two, rather than going at once. Decorative.
+ * pick it, and each open deals the next. It is one picture for every view of
+ * the page: behind a week's cards, Team's or the opened week's, it holds where
+ * it is under a veil in its sky's tone (owner, 2026-12-20). The picture ends a
+ * little above the pill, so the pill never covers what is going on in it, and
+ * its own ground runs on under the pill and the tab bar (owner, 2026-12-13).
+ * Decorative.
  */
 export const CalmBackdrop = memo(function CalmBackdrop({
   sky,
-  isPlain = false,
+  isVeiled = false,
   accent = null,
   centered = false,
 }: {
   sky: CalmSky;
-  isPlain?: boolean;
+  /** A week's cards run down the page over the picture. */
+  isVeiled?: boolean;
   /** The holiday whose touch the picture's sky carries, beside a sentence that enjoys it. */
   accent?: HolidayArt | null;
   /**
@@ -93,13 +95,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
 }) {
   const { art, dark, time } = sky;
   const { d } = useMotionPreference();
-  // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
-  const holidayArt =
-    accent && typeof art.top !== "string"
-      ? calmHolidayArt(accent, time === "night", art.warm)
-      : null;
-  const sky8 = groundUnderWords(art.top, null);
-  const steps = sky8.map((color, step) => ({ at: (WORDS_END * step) / (sky8.length - 1), color }));
+  const veil = veilColor(art.top, sky.ink.isLight);
   const marks = useCalmMarks();
   const footTop = marks.foot.use();
   const openTop = marks.open.use();
@@ -115,9 +111,27 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       : null;
   const fitted = useMemo(() => {
     if (floor == null) return art;
-    const drawn = calmPicture(sky.scene, sky.season, time, sky.deal, sky.bare, sky.moon, floor);
-    return { ...art, markup: deepenMarkup(drawn.markup, drawn.top, dark), focus: drawn.focus };
-  }, [art, dark, floor, sky.bare, sky.deal, sky.moon, sky.scene, sky.season, time]);
+    const drawn = calmPicture(
+      sky.scene,
+      sky.season,
+      time,
+      sky.pictureDeal,
+      sky.bare,
+      sky.moon,
+      floor,
+    );
+    return {
+      ...art,
+      markup: deepenMarkup(drawn.markup, drawn.top, dark),
+      focus: drawn.focus,
+      disc: drawn.disc,
+    };
+  }, [art, dark, floor, sky.bare, sky.pictureDeal, sky.moon, sky.scene, sky.season, time]);
+  // A room's wall has no sky for fireworks or a sleigh, and they wait for night.
+  const holidayArt =
+    accent && typeof art.top !== "string"
+      ? calmHolidayArt(accent, time === "night", art.warm, fitted.disc)
+      : null;
   const band = centered ? pictureBand(fitted, floor ?? SKY_TOP[time]) : null;
   const drop =
     lifted && band && openTop != null && size && bottom != null
@@ -127,14 +141,15 @@ export const CalmBackdrop = memo(function CalmBackdrop({
   // What the picture leaves above it as it moves down: its wall, or the top of its sky.
   const above = typeof art.top === "string" ? art.top : art.top[0];
 
-  const shown = useSharedValue(isPlain ? 0 : 1);
+  const veiled = useSharedValue(isVeiled ? 1 : 0);
   const fade = d(mobileMotion.duration.base);
   useEffect(() => {
-    shown.value = withTiming(isPlain ? 0 : 1, { duration: fade });
-  }, [fade, isPlain, shown]);
-  // The plain sky fades over the picture rather than the picture fading out:
-  // a picture left at no opacity isn't drawn, so it popped in when it came back.
-  const plainStyle = useAnimatedStyle(() => ({ opacity: 1 - shown.value }));
+    veiled.value = withTiming(isVeiled ? 1 : 0, { duration: fade });
+  }, [fade, isVeiled, veiled]);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veiled.value }));
+  const touchStyle = useAnimatedStyle(() => ({
+    opacity: 1 - veiled.value * (1 - VEILED_TOUCH_OPACITY),
+  }));
 
   return (
     <View
@@ -142,7 +157,7 @@ export const CalmBackdrop = memo(function CalmBackdrop({
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
-      testID={isPlain ? "calm-sky" : "calm-picture"}
+      testID="calm-picture"
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         setSize((last) =>
@@ -176,12 +191,9 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               >
                 <SvgXml height="100%" width="100%" xml={fitted.markup} />
                 {holidayArt ? (
-                  <SvgXml
-                    height="100%"
-                    style={StyleSheet.absoluteFill}
-                    width="100%"
-                    xml={holidayArt}
-                  />
+                  <Animated.View style={[StyleSheet.absoluteFill, touchStyle]}>
+                    <SvgXml height="100%" width="100%" xml={holidayArt} />
+                  </Animated.View>
                 ) : null}
               </View>
             </View>
@@ -205,20 +217,18 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               xml={fitted.markup}
             />
             {holidayArt ? (
-              <SvgXml
-                height="100%"
-                preserveAspectRatio="xMidYMax slice"
-                style={StyleSheet.absoluteFill}
-                width="100%"
-                xml={holidayArt}
-              />
+              <Animated.View style={[StyleSheet.absoluteFill, touchStyle]}>
+                <SvgXml
+                  height="100%"
+                  preserveAspectRatio="xMidYMax slice"
+                  width="100%"
+                  xml={holidayArt}
+                />
+              </Animated.View>
             ) : null}
           </>
         )}
       </View>
-      <Animated.View style={[StyleSheet.absoluteFill, plainStyle]}>
-        <Layer id="calm-sky" stops={[...steps, { at: 1, color: sky8[sky8.length - 1] }]} />
-      </Animated.View>
       {dark ? (
         <>
           <Layer
@@ -235,24 +245,19 @@ export const CalmBackdrop = memo(function CalmBackdrop({
               { at: SHADE_END, color: dark.deep, opacity: 0 },
             ]}
           />
-          <Animated.View style={[StyleSheet.absoluteFill, plainStyle]}>
-            <Layer
-              id="calm-night"
-              stops={OPEN_SHADE.stops.map((stop) => ({ ...stop, color: OPEN_SHADE.color }))}
-            />
-          </Animated.View>
         </>
       ) : null}
+      <Animated.View
+        style={[StyleSheet.absoluteFill, veilStyle]}
+        testID={isVeiled ? "calm-veil" : undefined}
+      >
+        <Layer id="calm-veil" stops={VEIL_STOPS.map((stop) => ({ ...stop, color: veil }))} />
+      </Animated.View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  edge: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-  },
   wall: {
     position: "absolute",
     top: 0,
