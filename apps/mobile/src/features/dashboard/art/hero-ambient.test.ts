@@ -77,12 +77,49 @@ describe("what falls across Home's top", () => {
   it("fades away from the drawing", () => {
     const drawing = { x: 230, y: 150, width: 152, height: 152 };
     const pieces = opacities(heroAmbient("winter", false, 402, 430, [], drawing)!);
-    const near = pieces.filter(({ x, y }) => x > 214 && x < 398 && y > 134 && y < 260);
+    // Within 16 points of the drawing's edge, above where the top fades out.
+    const near = pieces.filter(
+      ({ x, y }) =>
+        y < 260 &&
+        Math.hypot(
+          Math.max(drawing.x - x, 0, x - drawing.x - drawing.width),
+          Math.max(drawing.y - y, 0, y - drawing.y - drawing.height),
+        ) <= 16,
+    );
     const far = pieces.filter(({ x, y }) => x < 40 && y < 200);
-    expect(near.length).toBeGreaterThan(5);
+    expect(near.length).toBeGreaterThan(0);
     expect(near.every(({ opacity }) => opacity === 1)).toBe(true);
     expect(far.length).toBeGreaterThan(3);
     expect(far.every(({ opacity }) => opacity <= 0.5)).toBe(true);
+  });
+
+  it("keeps every piece clear of the others and of the drawing", () => {
+    const drawing = { x: 230, y: 150, width: 152, height: 152 };
+    for (const art of [
+      "winter",
+      "christmas",
+      "valentines_day",
+      "halloween",
+      "new_years_eve",
+    ] as const) {
+      for (const night of [false, true]) {
+        const pieces = opacities(heroAmbient(art, night, 402, 430, [], drawing)!);
+        expect(pieces.length, art).toBeGreaterThan(12);
+        for (const { x, y } of pieces) {
+          const inside =
+            x > drawing.x &&
+            x < drawing.x + drawing.width &&
+            y > drawing.y &&
+            y < drawing.y + drawing.height;
+          expect(inside, `${art} ${x},${y}`).toBe(false);
+        }
+        for (const [i, a] of pieces.entries()) {
+          for (const b of pieces.slice(i + 1)) {
+            expect(Math.hypot(a.x - b.x, a.y - b.y), `${art} ${a.x},${a.y}`).toBeGreaterThan(5);
+          }
+        }
+      }
+    }
   });
 
   it("has nothing for Leap Day", () => {

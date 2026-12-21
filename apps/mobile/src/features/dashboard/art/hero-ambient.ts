@@ -83,6 +83,23 @@ const leaf: Piece = (color, size, turn) =>
 const bat: Piece = (color, size, turn) =>
   `<path transform="rotate(${n(turn / 6)}) scale(${n(size / 6)})" d="M0 0C-2-3-4-3-5-1C-6-4-10-5-13-4C-11-3-10-1-10 1C-8 0-6 1-5 2C-4 1-2 1 0 3C2 1 4 1 5 2C6 1 8 0 10 1C10-1 11-3 13-4C10-5 6-4 5-1C4-3 2-3 0 0Z" fill="${color}"/>`;
 
+// How far each piece reaches from its center, so no two touch and none
+// lies on the drawing (owner, 2026-12-20).
+const PIECE_REACH = new Map<Piece, (size: number, turn: number) => number>([
+  [dot, (size) => size],
+  [snow, (size, turn) => (Math.round(turn) % 7 === 0 ? size * 2.6 : size)],
+  [confetto, (size) => size * 1.6],
+  [sparkle, (size) => size * 2],
+  [star, (size) => size * 2.2],
+  [heart, (size) => size * 1.4],
+  [shamrock, (size) => size * 1.9],
+  [petal, (size) => size * 1.6],
+  [leaf, (size) => size * 2.2],
+  [bat, (size) => size * 2.2],
+]);
+// The clear space kept between two pieces, and between a piece and the drawing.
+const GAP = 3;
+
 const SNOW: Kind = {
   piece: snow,
   colors: [CREAM, "#FFFFFF", "#DDF0FF"],
@@ -192,7 +209,8 @@ const within = (x: number, y: number, rect: AmbientRect) =>
 /**
  * The layer behind Home's top for a day, `width` by `height` points, as a
  * whole `<svg>`; null on a day with none. Pieces over any of `text` are faint,
- * and fainter the further they are from `focus`, the drawing.
+ * and fainter the further they are from `focus`, the drawing. No piece
+ * touches another or lies on the drawing, which has its own.
  */
 export function heroAmbient(
   art: HolidayArt,
@@ -206,9 +224,19 @@ export function heroAmbient(
   if (!kind || width <= 0 || height <= 0) return null;
   const gap = kind.spacing * SPARSENESS;
   const count = Math.round((width * height) / (gap * gap));
-  const pieces = Array.from({ length: count }, (_, i) => {
+  const placed: { x: number; y: number; reach: number }[] = [];
+  const pieces: string[] = [];
+  for (let i = 0; i < count; i += 1) {
     const x = halton(i + 1, 2) * width;
     const y = halton(i + 1, 3) * height;
+    const size = kind.sizes[i % kind.sizes.length]!;
+    const turn = (i * 47) % 360;
+    const reach = PIECE_REACH.get(kind.piece)!(size, turn);
+    if (focus && distance(x, y, focus) < reach + GAP) continue;
+    if (placed.some((other) => Math.hypot(other.x - x, other.y - y) < reach + other.reach + GAP)) {
+      continue;
+    }
+    placed.push({ x, y, reach });
     const fade =
       y <= height * FADE_FROM
         ? 1
@@ -219,9 +247,9 @@ export function heroAmbient(
       text.some((rect) => within(x, y, rect)) ? AMBIENT_OVER_TEXT : 1,
     );
     const color = kind.colors[i % kind.colors.length]!;
-    const size = kind.sizes[i % kind.sizes.length]!;
-    const turn = (i * 47) % 360;
-    return `<g transform="translate(${n(x)} ${n(y)})" opacity="${n(opacity * 100) / 100}">${kind.piece(color, size, turn)}</g>`;
-  }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}">${pieces}</svg>`;
+    pieces.push(
+      `<g transform="translate(${n(x)} ${n(y)})" opacity="${n(opacity * 100) / 100}">${kind.piece(color, size, turn)}</g>`,
+    );
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}">${pieces.join("")}</svg>`;
 }
