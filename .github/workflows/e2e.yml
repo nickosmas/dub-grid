@@ -84,9 +84,13 @@ jobs:
       # that sudo starts. dpkg outlives that kill and holds its lock for a while,
       # so the repair repeats until the lock frees; run once, it can fail and
       # leave the retry to stop at "dpkg was interrupted".
+      # The runner image also lists packages.microsoft.com, which answers 403 now
+      # and then and fails the whole update. Playwright's packages all come from
+      # Ubuntu, so that source is dropped first.
       - name: Install Playwright system dependencies
         timeout-minutes: 20
         run: |
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f || true
           for attempt in 1 2 3; do
             sudo env "PATH=$PATH" timeout 300 node_modules/.bin/playwright install-deps ${{ matrix.browser }} && exit 0
             echo "playwright install-deps failed or stalled (attempt $attempt of 3)" >&2
