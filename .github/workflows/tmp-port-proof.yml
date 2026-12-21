@@ -1,0 +1,26 @@
+name: Temporary port proof
+on:
+  push:
+    branches: [fix/ci-free-supabase-ports]
+permissions: {}
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: |
+          cat > hold.py <<'P'
+          import socket, time
+          s = socket.socket(socket.AF_INET6); s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+          s.bind(("::", 54322)); s.connect(("::ffff:" + socket.gethostbyname("github.com"), 443)); time.sleep(120)
+          P
+          cat > bind.py <<'P'
+          import socket
+          s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("0.0.0.0", 54322)); s.listen(); print("bound 54322")
+          P
+          python3 hold.py & sleep 3
+          sudo ss -tnp '( sport >= :54320 and sport <= :54329 )'
+          if python3 bind.py; then echo "did not reproduce"; exit 1; fi
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sudo ss -tnpK '( sport >= :54320 and sport <= :54329 )'
+          python3 bind.py
