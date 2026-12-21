@@ -21,8 +21,14 @@ owner 2026-11-07), and the web paints none of them red.
 - The note field's placeholder and label use the web's words: "Note to
   {the people on the request}? (Optional)".
 - Decline, Reject and Cancel request confirm with the normal filled button.
+- On the web, Home's Needs you card answered through a dialog with no note.
+  Its Approve and Decline dialogs now take the same optional note as the
+  requests board and the shift panel.
 
 ## Verified
+
+- `TeamNeedsYouCard.test.tsx`: a typed note goes with Decline, trimmed, and
+  Approve with nothing typed sends no note.
 
 - `RequestsScreen.test.tsx` finds the note by its new name and sends it with
   the decision.
