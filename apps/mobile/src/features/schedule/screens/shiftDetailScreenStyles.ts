@@ -42,6 +42,7 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       marginTop: 0,
     },
     shiftDetailCard: {
+      ...mobileElevation("card", isDark),
       backgroundColor: mobileColors.surface,
       borderRadius: HERO_CARD_RADIUS,
       borderCurve: "continuous",
@@ -53,11 +54,6 @@ export const createStyles = (mobileColors: MobileColors, isDark = false) =>
       marginBottom: 8,
       padding: HERO_PADDING,
       gap: mobileSpace.lg,
-      shadowColor: isDark ? "transparent" : "rgba(15, 23, 42, 0.08)",
-      shadowOffset: { width: 0, height: 16 },
-      shadowOpacity: 1,
-      shadowRadius: 20,
-      elevation: 5,
     },
     detailSummaryRow: {
       flexDirection: "row",
