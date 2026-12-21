@@ -1116,7 +1116,12 @@ function SchedulerContent({
   const requestHistoryStaffOptions = useMemo(
     () =>
       employeeDirectory
-        .map((e) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`.trim() }))
+        .map((e) => ({
+          id: e.id,
+          name: `${e.firstName} ${e.lastName}`.trim(),
+          userId: e.userId,
+          avatarColor: e.avatarColor,
+        }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [employeeDirectory],
   );

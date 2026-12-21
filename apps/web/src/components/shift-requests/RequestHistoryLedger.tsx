@@ -2,12 +2,13 @@
 
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { REQUEST_PAGE_SIZE, type RequestPeriodGroup } from "@dubgrid/domain";
 import { Button } from "@/components/Button";
 import type { ShiftRequest } from "@/types";
-import type { HistoryMonth } from "@/components/shift-requests/request-history";
+import { RequestPeriodBand } from "./RequestPeriodBand";
 
 interface RequestHistoryLedgerProps {
-  months: HistoryMonth<ShiftRequest>[];
+  periods: RequestPeriodGroup<ShiftRequest>[];
   openId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => { title: string; summary: string };
@@ -33,12 +34,12 @@ function decidedParts(request: ShiftRequest): { date: string; time: string } {
 }
 
 /**
- * Decided requests as one row each under the month they were decided, the
- * newest first. A row opens in place to the request's full details; older
- * months load a page at a time.
+ * Decided requests as one row each, under Today, Last week or the month they
+ * were decided. A row opens in place to the request's full details; older ones
+ * load a page at a time.
  */
 export function RequestHistoryLedger({
-  months,
+  periods,
   openId,
   onToggle,
   describeRow,
@@ -56,41 +57,16 @@ export function RequestHistoryLedger({
 
   return (
     <div>
-      {months.map((month) => (
-        <section key={month.key} aria-labelledby={`request-history-${month.key}`}>
-          <div
-            style={{
-              position: "sticky",
-              top: 0,
-              zIndex: 1,
-              display: "flex",
-              alignItems: "baseline",
-              gap: 8,
-              padding: "14px 8px 8px",
-              background: "var(--dg-color-surface)",
-              borderBottom: "1px solid var(--dg-color-border)",
-            }}
-          >
-            <h3
-              id={`request-history-${month.key}`}
-              style={{
-                margin: 0,
-                fontSize: "var(--dg-fs-caption)",
-                fontWeight: 600,
-                color: "var(--dg-color-text-primary)",
-              }}
-            >
-              {month.label}
-            </h3>
-            <span
-              className="dg-tabular-nums"
-              style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
-            >
-              {month.count.toLocaleString("en-US")}
-            </span>
-          </div>
+      {periods.map((period) => (
+        <section key={period.key} aria-labelledby={`request-history-${period.key}`}>
+          <RequestPeriodBand
+            as="h3"
+            count={period.count}
+            headingId={`request-history-${period.key}`}
+            title={period.title}
+          />
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {month.requests.map((request) => {
+            {period.items.map((request) => {
               const isOpen = openId === request.id;
               const { title, summary } = describeRow(request);
               const decided = decidedParts(request);
@@ -119,6 +95,8 @@ export function RequestHistoryLedger({
                       borderRadius: "var(--dg-radius-md)",
                       background: isOpen ? "var(--dg-color-surface-hover)" : "transparent",
                       textAlign: "left",
+                      // Buttons keep to one line; a row's words wrap.
+                      whiteSpace: "normal",
                       font: "inherit",
                       color: "inherit",
                       cursor: "pointer",
@@ -207,7 +185,7 @@ export function RequestHistoryLedger({
           padding: "20px 0 8px",
         }}
       >
-        {total !== null ? (
+        {total !== null && (hasMore || shownCount > REQUEST_PAGE_SIZE) ? (
           <span
             className="dg-tabular-nums"
             style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}

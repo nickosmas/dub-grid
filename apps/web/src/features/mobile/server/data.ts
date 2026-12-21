@@ -39,6 +39,8 @@ import {
   fetchMobilePublishHistoryRows,
   fetchMobileRoleRows as fetchMobileRoleRowsData,
   fetchMobileScheduleComparisonRows as fetchMobileScheduleComparisonRowsData,
+  buildRequestSearchFilter,
+  fetchRequestSearchNames,
   fetchMobileShiftRequestHistoryRows as fetchMobileShiftRequestHistoryRowsData,
   fetchMobileShiftRequestRows as fetchMobileShiftRequestRowsData,
   fetchMobileUnreadNotificationCount as fetchMobileUnreadNotificationCountData,
@@ -2314,14 +2316,33 @@ export async function fetchMobileShiftRequests(
 
 export async function fetchMobileShiftRequestHistory(
   serviceClient: SupabaseClient,
-  input: Parameters<typeof fetchMobileShiftRequestHistoryRowsData>[1] & {
+  input: Omit<Parameters<typeof fetchMobileShiftRequestHistoryRowsData>[1], "search"> & {
+    search?: string;
+    timeZone?: string | null;
     hiddenUserIds?: readonly string[];
     absenceViewer?: { userId: string; showAbsenceNames: boolean };
   },
 ) {
+  const { search: typed, ...rowInput } = input;
+  let search: ReturnType<typeof buildRequestSearchFilter> = null;
+  if (typed) {
+    const [names, mask] = await Promise.all([
+      fetchRequestSearchNames(serviceClient, input.orgId),
+      input.absenceViewer
+        ? resolveAbsenceNameMask(serviceClient, input.orgId, input.absenceViewer)
+        : null,
+    ]);
+    search = buildRequestSearchFilter({
+      search: typed,
+      today: getIsoDateInTimeZone(new Date(), input.timeZone),
+      names,
+      absenceNames: mask && { mask, employeeId: input.employeeId ?? null },
+    });
+    if (search === false) return { requests: [], nextCursor: null };
+  }
   const [mappingContext, page] = await Promise.all([
     loadMobileShiftRequestMappingContext(serviceClient, input.orgId),
-    fetchMobileShiftRequestHistoryRowsData(serviceClient, input),
+    fetchMobileShiftRequestHistoryRowsData(serviceClient, { ...rowInput, search }),
   ]);
   // The cursor still comes from the full page, so a hidden row never skips the next one.
   const rows = await withMaskedRequestAbsences(

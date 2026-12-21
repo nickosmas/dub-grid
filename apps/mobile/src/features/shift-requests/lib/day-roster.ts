@@ -120,3 +120,69 @@ export function buildDayRoster(
   });
   return onlyShifts ? roster.filter((shift) => onlyShifts.has(shift.key)) : roster;
 }
+
+export type WorkingPerson = {
+  employeeId: string;
+  name: string;
+  avatarColor: number | null;
+  focusArea: string | null;
+  /** Their own hours, only when they differ from the shift's. */
+  time: string | null;
+};
+
+export type WorkingShift = {
+  key: string;
+  title: string;
+  time: string | null;
+  people: WorkingPerson[];
+  /** One of the shifts the request is about. */
+  isRequested: boolean;
+};
+
+/**
+ * Everyone else working on a request's day, by shift: the request's own shift
+ * first, then the rest in the schedule's order. `withoutIds` are the people
+ * the request is about, already named above the list.
+ */
+export function buildWorkingShifts(
+  entries: readonly MobileScheduleEntry[],
+  date: string,
+  requestShifts: ReadonlySet<string>,
+  withoutIds: ReadonlySet<string>,
+): WorkingShift[] {
+  const entryOf = new Map(
+    entries.filter((entry) => entry.date === date).map((entry) => [entry.employeeId, entry]),
+  );
+  const shifts = new Map<string, WorkingShift>();
+  for (const { key, title, time, people } of buildDayRoster(entries, date)) {
+    // An organization may keep one Morning per area; the person's own area
+    // says which, so they read as one shift here.
+    const shiftKey = `${title}|${time ?? ""}`;
+    const shift = shifts.get(shiftKey) ?? {
+      key: shiftKey,
+      title,
+      time,
+      people: [],
+      isRequested: false,
+    };
+    shifts.set(shiftKey, shift);
+    shift.isRequested ||= requestShifts.has(key);
+    for (const person of people) {
+      if (withoutIds.has(person.employeeId)) continue;
+      const entry = entryOf.get(person.employeeId);
+      shift.people.push({
+        employeeId: person.employeeId,
+        name: person.name,
+        avatarColor: entry?.employeeAvatarColor ?? null,
+        focusArea:
+          entry?.presentation.displayFocusAreaName ?? entry?.presentation.focusAreaName ?? null,
+        time: person.time,
+      });
+    }
+  }
+  const working = [...shifts.values()].filter((shift) => shift.people.length > 0);
+  return [
+    ...working.filter((shift) => shift.isRequested),
+    ...working.filter((shift) => !shift.isRequested),
+  ];
+}

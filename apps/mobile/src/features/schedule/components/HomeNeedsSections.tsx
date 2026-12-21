@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import type { MobileShiftRequest } from "@dubgrid/contracts";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AvatarStack, type AvatarStackPerson } from "../../../shared/components/AvatarStack";
@@ -15,12 +16,12 @@ import {
   type MobileColors,
   mobileElevation,
 } from "../../../shared/theme/tokens";
-import { OpenShiftCard, RequestCard } from "../../shift-requests/screens/RequestsScreen";
+import { useAccessToken } from "../../auth/hooks/useAccessToken";
+import { useBootstrap } from "../../auth/hooks/useBootstrap";
+import { OpenShiftRow, RequestRow } from "../../shift-requests/components/RequestRow";
 import { createStyles as createRequestStyles } from "../../shift-requests/screens/requestsScreenStyles";
 import type { HomeNeeds } from "../lib/home-day";
 import { getInitials } from "./MyScheduleSections";
-
-const NO_ACTION = () => undefined;
 
 function openRequestPage(id: string) {
   router.push({ pathname: "/(tabs)/requests/[id]", params: { id } });
@@ -67,7 +68,6 @@ export function HomeNeedsSections({
   linkedEmployeeId,
   now,
   timeZone,
-  todayDate,
   titleColor,
 }: {
   needs: HomeNeeds;
@@ -76,12 +76,12 @@ export function HomeNeedsSections({
   linkedEmployeeId: string | null;
   now: Date;
   timeZone: string | null | undefined;
-  todayDate: string;
   titleColor?: string;
 }) {
   const mobileColors = useMobileColors();
   const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const absenceTypes = useBootstrap(useAccessToken()).data?.absenceTypes;
   const rows = useMemo(() => createRequestStyles(mobileColors, isDark), [mobileColors, isDark]);
 
   const group = (items: ReactNode[]) => (
@@ -94,18 +94,17 @@ export function HomeNeedsSections({
       ))}
     </View>
   );
-  const requestRow = (request: HomeNeeds["needsYou"][number]) => (
-    <RequestCard
-      canApprove={false}
-      highlighted={false}
+  const requestRow = (request: MobileShiftRequest, needsYou = false) => (
+    <RequestRow
+      absenceName={
+        absenceTypes?.find((type) => type.id === request.absenceTypeId)?.name?.trim() ?? null
+      }
       linkedEmployeeId={linkedEmployeeId}
+      needsYou={needsYou}
       now={now}
-      pendingAction={null}
       request={request}
       timeZone={timeZone}
-      variant="row"
-      onAction={NO_ACTION}
-      onSelect={() => openRequestPage(request.id)}
+      onPress={() => openRequestPage(request.id)}
     />
   );
   const section = (title: string, items: ReactNode[]) =>
@@ -118,21 +117,24 @@ export function HomeNeedsSections({
 
   return (
     <>
-      {section("Needs you", needs.needsYou.map(requestRow))}
-      {section("Your requests", needs.yours.map(requestRow))}
+      {section(
+        "Needs you",
+        needs.needsYou.map((request) => requestRow(request, true)),
+      )}
+      {section(
+        "Your requests",
+        needs.yours.map((request) => requestRow(request)),
+      )}
       {openShiftsTitle
         ? section(
             openShiftsTitle,
             needs.openShifts.map((item) =>
               item.kind === "open_shift" ? (
-                <OpenShiftCard
-                  linkedEmployeeId={linkedEmployeeId}
+                <OpenShiftRow
+                  now={now}
                   openShift={item.openShift}
-                  pendingAction={null}
-                  todayDate={todayDate}
-                  variant="row"
-                  onAction={NO_ACTION}
-                  onSelect={() => openRequestPage(item.openShift.id)}
+                  timeZone={timeZone}
+                  onPress={() => openRequestPage(item.openShift.id)}
                 />
               ) : (
                 requestRow(item.request)

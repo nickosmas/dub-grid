@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CALM_PILL_HEIGHT,
   CALM_PILL_ICON_SIZE,
@@ -9,7 +10,7 @@ import {
 } from "../../calm-home/components/CalmPill";
 import { calmPillTone } from "../../calm-home/lib/scene";
 import { FitText } from "../../../shared/components/FitText";
-import { getScreenGutter } from "../../../shared/components/screen-layout";
+import { getScreenGutter, getScreenSidePadding } from "../../../shared/components/screen-layout";
 import { useScreenVisibleBottom } from "../../../shared/components/ScreenVisibleBottom";
 import { Pressable } from "../../../shared/components/Pressable";
 import { PressableRow } from "../../../shared/components/PressableRow";
@@ -17,7 +18,6 @@ import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileListRow,
-  mobileRadii,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -35,22 +35,25 @@ export function RequestListSection({
   accessibilityLabel,
   count,
   action,
+  plain = false,
   children,
 }: {
   title: string;
   accessibilityLabel?: string;
-  count?: number;
+  /** How many it holds in all, given when more than it shows; "25+" when unknown. */
+  count?: number | string;
   /** A link at the header's end, such as See all. */
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** Heads rows drawn straight on the page, so it starts where they do. */
+  plain?: boolean;
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
+      <View style={[styles.header, plain && styles.headerPlain]}>
         <Text
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="header"
@@ -80,6 +83,39 @@ export function RequestListSection({
 }
 
 /**
+ * A stretch of a long list, such as Today or Next week: a gray band the page's
+ * full width, its text small and quiet, so it reads as a divider and never as
+ * one more row's title (owner, 2026-12-21).
+ */
+export function RequestPeriodSection({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  /** Null while more of it may load. */
+  count: number | null;
+  children: ReactNode;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+
+  return (
+    <View>
+      <View style={styles.band}>
+        <Text accessibilityRole="header" style={styles.bandTitle}>
+          {title}
+        </Text>
+        {count == null ? null : (
+          <Text style={styles.bandCount}>{count.toLocaleString("en-US")}</Text>
+        )}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/**
  * Room the page leaves under its content so its last row scrolls clear of
  * Past requests, which sits where Home's calm pill does.
  */
@@ -99,6 +135,8 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
     [mobileColors.background, isDark],
   );
   const visibleBottom = useScreenVisibleBottom();
+  // Clear of the iPhone Duo's side column, where its tab bar stands.
+  const side = getScreenSidePadding(useSafeAreaInsets(), getScreenGutter());
   const layer = useRef<View>(null);
   const [layerTop, setLayerTop] = useState<number | null>(null);
   const top =
@@ -116,7 +154,11 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
       {/* Unseen until measured, so it never shows anywhere but the foot. */}
       <View
         pointerEvents={top === null ? "none" : "box-none"}
-        style={[pillStyles.place, top === null ? pillStyles.unplaced : { top }]}
+        style={[
+          pillStyles.place,
+          { left: side.paddingLeft, right: side.paddingRight },
+          top === null ? pillStyles.unplaced : { top },
+        ]}
       >
         <CalmPill
           icon={(color) => (
@@ -135,8 +177,6 @@ export function PastRequestsPill({ onPress }: { onPress: () => void }) {
 const pillStyles = StyleSheet.create({
   place: {
     position: "absolute",
-    left: getScreenGutter(),
-    right: getScreenGutter(),
   },
   unplaced: {
     bottom: 0,
@@ -144,7 +184,7 @@ const pillStyles = StyleSheet.create({
   },
 });
 
-/** A list's own action, such as Load more: a tinted text row in a card of its own. */
+/** A long list's own action, such as Load more: a tinted text row under its rows. */
 export function RequestListActionRow({
   label,
   loading = false,
@@ -155,27 +195,24 @@ export function RequestListActionRow({
   onPress: () => void | Promise<unknown>;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <View style={styles.actionCard}>
-      <PressableRow
-        accessibilityLabel={label}
-        disabled={loading}
-        onPress={onPress}
-        style={styles.actionRow}
-      >
-        {loading ? <ActivityIndicator color={mobileColors.brand} size="small" /> : null}
-        <FitText ellipsizeMode="tail" style={styles.actionLabel}>
-          {label}
-        </FitText>
-      </PressableRow>
-    </View>
+    <PressableRow
+      accessibilityLabel={label}
+      disabled={loading}
+      onPress={onPress}
+      style={styles.actionRow}
+    >
+      {loading ? <ActivityIndicator color={mobileColors.brand} size="small" /> : null}
+      <FitText ellipsizeMode="tail" style={styles.actionLabel}>
+        {label}
+      </FitText>
+    </PressableRow>
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.sm,
@@ -202,19 +239,34 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
-    actionCard: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.borderSubtle,
-      overflow: "hidden",
-      ...mobileElevation("card", isDark),
+    headerPlain: {
+      paddingHorizontal: 0,
+    },
+    band: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: mobileSpace.sm,
+      marginHorizontal: -getScreenGutter(),
+      paddingHorizontal: getScreenGutter(),
+      paddingVertical: mobileSpace.xs,
+      backgroundColor: mobileColors.surfaceMuted,
+    },
+    bandTitle: {
+      ...mobileTextWeighted("caption", "semibold"),
+      flexShrink: 1,
+      color: mobileColors.textMuted,
+    },
+    bandCount: {
+      ...mobileText.caption,
+      color: mobileColors.textMuted,
     },
     actionRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: mobileSpace.sm,
-      paddingHorizontal: mobileSpace.lg,
+      marginHorizontal: -getScreenGutter(),
+      paddingHorizontal: getScreenGutter(),
       paddingVertical: mobileListRow.paddingVertical,
     },
     actionLabel: {

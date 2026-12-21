@@ -201,7 +201,7 @@ export function lowerFirst(sentence: string): string {
   return sentence.charAt(0).toLowerCase() + sentence.slice(1);
 }
 
-function getRequestInitials(name: string): string {
+export function getRequestInitials(name: string): string {
   const parts = name.match(/[\p{L}\p{N}]+/gu) ?? [];
   const first = parts[0]?.charAt(0).toUpperCase() ?? "";
   const last = parts.length > 1 ? (parts[parts.length - 1]?.charAt(0).toUpperCase() ?? "") : "";

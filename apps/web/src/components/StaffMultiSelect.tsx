@@ -14,6 +14,8 @@ import {
 export interface StaffOption {
   id: string;
   name: string;
+  userId?: string | null;
+  avatarColor?: number | null;
 }
 
 /**

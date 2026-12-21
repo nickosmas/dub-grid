@@ -25,6 +25,7 @@ import type {
 } from "@dubgrid/db-types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withoutHiddenStaff } from "./internal-people";
+import { applyRequestSearch, type RequestSearchFilter } from "./request-search";
 
 const FOCUS_AREA_COLS = "id, org_id, department_id, name, color, sort_order, archived_at";
 const SHIFT_CATEGORY_COLS =
@@ -1401,18 +1402,32 @@ const MOBILE_SHIFT_REQUEST_HISTORY_STATUSES = [
 /**
  * A request still waiting past its expiry (its shift has started, migration
  * 157) is over: the database refuses any answer. It reads as expired before
- * the hourly sweeper marks it so.
+ * the hourly sweeper marks it so, and was over when it expired.
  */
-export function withLapsedRequestsExpired<Row extends { status: string; expires_at: string }>(
-  rows: Row[],
-  now: number = Date.now(),
-): Row[] {
+export function withLapsedRequestsExpired<
+  Row extends { status: string; expires_at: string; resolved_at?: string | null },
+>(rows: Row[], now: number = Date.now()): Row[] {
   return rows.map((row) =>
     (row.status === "open" || row.status === "pending_approval") &&
     Date.parse(row.expires_at) <= now
-      ? { ...row, status: "expired" }
+      ? { ...row, status: "expired", resolved_at: row.resolved_at ?? row.expires_at }
       : row,
   );
+}
+
+/** The page marker for a row the sweeper hasn't dated yet, which leads the list. */
+const LAPSED_CURSOR_AT = "9999-12-31T23:59:59.000Z";
+
+/**
+ * The rows after a cursor, latest answer first. The cursor keeps its original
+ * `createdAt` name because installed apps send it back as they got it.
+ */
+function historyRowsAfter({ createdAt: at, id }: MobileShiftRequestHistoryCursor): string {
+  assertSafeTimestampFilterValue(at, "cursor.createdAt");
+  assertSafeFilterValue(id, "cursor.id");
+  return at === LAPSED_CURSOR_AT
+    ? `resolved_at.not.is.null,and(resolved_at.is.null,id.lt.${id})`
+    : `resolved_at.lt.${at},and(resolved_at.eq.${at},id.lt.${id})`;
 }
 
 export async function fetchMobileShiftRequestHistoryRows(
@@ -1422,24 +1437,25 @@ export async function fetchMobileShiftRequestHistoryRows(
     employeeId?: string;
     limit: number;
     cursor?: MobileShiftRequestHistoryCursor | null;
+    search?: RequestSearchFilter | null;
   },
 ): Promise<{
   rows: MobileShiftRequestQueryRow[];
   nextCursor: MobileShiftRequestHistoryCursor | null;
 }> {
   const limit = Math.max(1, Math.min(input.limit, 100));
+  const select = `*,
+       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
+       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`;
   let query = serviceClient
     .from("shift_requests")
-    .select(
-      `*,
-       requester:employees!shift_requests_requester_emp_id_fkey(first_name, last_name, avatar_color),
-       target:employees!shift_requests_target_emp_id_fkey(first_name, last_name, avatar_color)`,
-    )
+    // The rows are typed by hand below, so the builder needn't parse this.
+    .select(`${select}${input.search?.select ?? ""}` as "*")
     .eq("org_id", input.orgId)
     .or(
       `status.in.(${MOBILE_SHIFT_REQUEST_HISTORY_STATUSES.join(",")}),and(status.in.(open,pending_approval),expires_at.lte.${new Date().toISOString()})`,
     )
-    .order("created_at", { ascending: false })
+    .order("resolved_at", { ascending: false, nullsFirst: true })
     .order("id", { ascending: false })
     .limit(limit + 1);
 
@@ -1450,29 +1466,20 @@ export async function fetchMobileShiftRequestHistoryRows(
     );
   }
 
-  if (input.cursor) {
-    assertSafeTimestampFilterValue(input.cursor.createdAt, "cursor.createdAt");
-    assertSafeFilterValue(input.cursor.id, "cursor.id");
-    query = query.or(
-      `created_at.lt.${input.cursor.createdAt},and(created_at.eq.${input.cursor.createdAt},id.lt.${input.cursor.id})`,
-    );
-  }
+  query = applyRequestSearch(query, input.search ?? null);
+
+  if (input.cursor) query = query.or(historyRowsAfter(input.cursor));
 
   const { data, error } = await query;
   if (error) throw error;
 
-  const fetchedRows = withLapsedRequestsExpired((data ?? []) as MobileShiftRequestQueryRow[]);
-  const rows = fetchedRows.slice(0, limit);
-  const last = fetchedRows.length > limit ? rows.at(-1) : null;
+  const fetchedRows = (data ?? []) as MobileShiftRequestQueryRow[];
+  const pageRows = fetchedRows.slice(0, limit);
+  const last = fetchedRows.length > limit ? pageRows.at(-1) : null;
 
   return {
-    rows,
-    nextCursor: last
-      ? {
-          createdAt: last.created_at,
-          id: last.id,
-        }
-      : null,
+    rows: withLapsedRequestsExpired(pageRows),
+    nextCursor: last ? { createdAt: last.resolved_at ?? LAPSED_CURSOR_AT, id: last.id } : null,
   };
 }
 

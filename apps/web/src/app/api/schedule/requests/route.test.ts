@@ -761,7 +761,11 @@ describe("POST /api/schedule/requests", () => {
       };
       requireOrgPermissions.mockImplementation(async (_req: unknown, orgId: string) => ({
         serviceClient: {
-          from: (table: string) => (table === "employees" ? employeesQuery : requestsQuery()),
+          from: (table: string) => {
+            if (table === "employees") return employeesQuery;
+            if (table === "shift_requests") return requestsQuery();
+            return chainableQuery({ data: [], error: null });
+          },
         },
         actor: { id: "actor-user" },
         scheduleVisibility: {
@@ -923,6 +927,34 @@ describe("POST /api/schedule/requests", () => {
       expect(callsOf(monthCount, "eq")).toContainEqual(["status", "rejected"]);
       expect(callsOf(monthCount, "gte")).toEqual([["resolved_at", "2026-11-01T00:00:00.000Z"]]);
       expect(callsOf(monthCount, "lt")).toEqual([["resolved_at", "2026-12-01T00:00:00.000Z"]]);
+    });
+
+    it("searches the page and every count, inside staff's own requests", async () => {
+      const queries = mockHistoryContext(STAFF, [historyRow(0, "2026-11-20T10:00:00+00:00")]);
+
+      await POST(historyRequest({ search: " Ada swap " }));
+
+      expect(queries).toHaveLength(6);
+      for (const query of queries) {
+        const filters = callsOf(query, "or");
+        expect(filters[0]).toEqual([
+          `requester_emp_id.eq.${MY_EMP_ID},target_emp_id.eq.${MY_EMP_ID}`,
+        ]);
+        expect(filters).toContainEqual([
+          expect.stringContaining('first_name.ilike."ada%"'),
+          { referencedTable: "target_match_0" },
+        ]);
+        expect(filters).toContainEqual([expect.stringContaining("type.in.(swap)")]);
+      }
+    });
+
+    it("answers a search nothing could fit without asking for requests", async () => {
+      const queries = mockHistoryContext(REVIEWER, []);
+
+      const response = await POST(historyRequest({ search: "Feb 30" }));
+
+      expect(queries).toHaveLength(0);
+      expect(await response.json()).toMatchObject({ requests: [], counts: { all: 0 } });
     });
 
     it("keeps staff to their own requests, whoever they filter by", async () => {

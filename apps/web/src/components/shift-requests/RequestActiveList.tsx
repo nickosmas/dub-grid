@@ -5,18 +5,19 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Hint, MaybeHint } from "@/components/ui/hint";
 import { hint } from "@/components/ui/hint.types";
+import { RequestPeriodBand } from "./RequestPeriodBand";
 import type { ShiftRequest } from "@/types";
 
 export interface ActiveRequestGroup {
   key: string;
   title: string;
-  /** Every request the group holds, shown or not. */
-  count: number;
+  /** Every request the group holds, shown or not; null when they all show. */
+  count: number | null;
   requests: ShiftRequest[];
-  /** A section's See all, on the overview. */
+  /** See all, or Show more. */
   action?: { label: string; ariaLabel: string; onClick: () => void };
-  /** Day headers stay at the top while their rows scroll under them. */
-  sticky?: boolean;
+  /** A stretch of one long list, such as Next week, rather than a section of the page. */
+  isPeriod?: boolean;
 }
 
 export interface ActiveRequestRow {
@@ -36,7 +37,7 @@ interface RequestActiveListProps {
   focusId: string | null;
   onToggle: (requestId: string) => void;
   describeRow: (request: ShiftRequest) => ActiveRequestRow;
-  /** The answer the row offers: Approve, Accept or Claim and their pair. */
+  /** The answer the row offers, or a decided request's outcome. */
   renderRowActions: (request: ShiftRequest) => ReactNode;
   renderDetails: (request: ShiftRequest) => ReactNode;
   compact: boolean;
@@ -46,6 +47,11 @@ const countLabel = (count: number) => count.toLocaleString("en-US");
 
 function GroupHeader({ group, idPrefix }: { group: ActiveRequestGroup; idPrefix: string }) {
   const headingId = `${idPrefix}-${group.key}`;
+  if (group.isPeriod) {
+    return (
+      <RequestPeriodBand as="h4" count={group.count} headingId={headingId} title={group.title} />
+    );
+  }
   return (
     <div
       style={{
@@ -53,50 +59,29 @@ function GroupHeader({ group, idPrefix }: { group: ActiveRequestGroup; idPrefix:
         alignItems: "baseline",
         justifyContent: "space-between",
         gap: 12,
-        padding: group.sticky ? "14px 8px 8px" : "20px 0 8px",
-        ...(group.sticky
-          ? {
-              position: "sticky",
-              top: 0,
-              zIndex: 1,
-              background: "var(--dg-color-surface)",
-              borderBottom: "1px solid var(--dg-color-border)",
-            }
-          : {}),
+        padding: "20px 0 8px",
       }}
     >
       <span style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
-        {group.sticky ? (
-          <h4
-            id={headingId}
-            style={{
-              margin: 0,
-              fontSize: "var(--dg-fs-caption)",
-              fontWeight: 600,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
-            {group.title}
-          </h4>
-        ) : (
-          <h3
-            id={headingId}
-            style={{
-              margin: 0,
-              fontSize: "var(--dg-fs-label)",
-              fontWeight: 600,
-              color: "var(--dg-color-text-primary)",
-            }}
-          >
-            {group.title}
-          </h3>
-        )}
-        <span
-          className="dg-tabular-nums"
-          style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
+        <h3
+          id={headingId}
+          style={{
+            margin: 0,
+            fontSize: "var(--dg-fs-label)",
+            fontWeight: 600,
+            color: "var(--dg-color-text-primary)",
+          }}
         >
-          {countLabel(group.count)}
-        </span>
+          {group.title}
+        </h3>
+        {group.count == null ? null : (
+          <span
+            className="dg-tabular-nums"
+            style={{ fontSize: "var(--dg-fs-footnote)", color: "var(--dg-color-text-muted)" }}
+          >
+            {countLabel(group.count)}
+          </span>
+        )}
       </span>
       {group.action ? (
         <Button
@@ -114,9 +99,9 @@ function GroupHeader({ group, idPrefix }: { group: ActiveRequestGroup; idPrefix:
 }
 
 /**
- * Active requests as one row each, soonest shift first: the day, who, what
- * they asked, and the answer on the row. A row opens in place to the
- * request's details, where the decision note and Cancel live.
+ * Requests as one row each: the day, who, what they asked, and the answer on
+ * the row, or what came of it. A row opens in place to the request's details,
+ * where the decision note lives.
  */
 export function RequestActiveList({
   groups,
@@ -138,7 +123,7 @@ export function RequestActiveList({
               listStyle: "none",
               margin: 0,
               padding: 0,
-              borderTop: group.sticky ? undefined : "1px solid var(--dg-color-border-subtle)",
+              borderTop: group.isPeriod ? undefined : "1px solid var(--dg-color-border-subtle)",
             }}
           >
             {group.requests.map((request) => {
@@ -182,7 +167,7 @@ export function RequestActiveList({
                       onClick={() => onToggle(request.id)}
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "52px minmax(0, 1fr)",
+                        gridTemplateColumns: "62px minmax(0, 1fr)",
                         alignItems: "center",
                         columnGap: 12,
                         minWidth: 0,
@@ -191,6 +176,7 @@ export function RequestActiveList({
                         border: "none",
                         background: "transparent",
                         textAlign: "left",
+                        whiteSpace: "normal",
                         font: "inherit",
                         color: "inherit",
                         cursor: "pointer",

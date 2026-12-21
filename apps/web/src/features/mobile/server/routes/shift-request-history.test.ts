@@ -142,6 +142,7 @@ describe("mobile shift-request history route", () => {
           id: "00000000-0000-4000-8000-000000000001",
         },
         hiddenUserIds: [],
+        timeZone: "UTC",
       },
     );
   });
@@ -163,6 +164,7 @@ describe("mobile shift-request history route", () => {
         absenceViewer: expect.objectContaining({ showAbsenceNames: true }),
         limit: 25,
         hiddenUserIds: [],
+        timeZone: "UTC",
       },
     );
   });

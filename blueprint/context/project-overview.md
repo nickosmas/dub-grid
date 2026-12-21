@@ -619,6 +619,40 @@ one it names.
   and when, in the shift's banner instead of a chip. Web only (2026-11-14).
   Design: "Request marks on the schedule" canvas.
 
+### Request search (owner, 2026-12-21)
+
+- One search on the web and the phone finds requests by anyone on them, a
+  date, day, weekend or holiday, a kind or outcome, and the shift, job, area
+  or absence, alone or together ("diane swap dec 24"). Opened empty, it
+  suggests days, kinds and people that would find something; a misspelled name
+  offers the one it may have meant. Results are two lists, Waiting and Past,
+  one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
+  reading of what was typed.
+- Up to four requests in all stay plain: every one shows, with no search,
+  counts or See all. The fifth starts the many view, on the web and the phone
+  (`hasManyRequests` in `@dubgrid/domain`).
+- On the phone, many requests are a tile for each section with its count, the
+  three soonest waiting on you with faces, then Past requests; a tile opens
+  its section. A long list is plain rows on the page, never in a card and never
+  with a button on every row: opening a row is where it is answered.
+- Long lists group into big sections, not a heading a day (owner, 2026-12-21).
+  Waiting looks ahead by the soonest shift (Today, Tomorrow, Later this week,
+  Next week, then months); the past looks back by when it was answered, in
+  Alerts' words. `request-periods.ts` in `@dubgrid/domain` names them for both
+  apps. A section's heading is a gray band with small quiet text, so it never
+  competes with a row's title. On the phone each row's date sits at the right
+  of its title, or its time under Today, Tomorrow and Yesterday; the web keeps
+  its date column, since its answers are at the right.
+- A row opens the request as a card at the foot: who asked, the shifts, how
+  many others work that day, and its answers. Pulled up, or that line tapped,
+  it grows upwards into everyone working that day as one vertical list by
+  shift, the request's own first (a swap across two days lists only its two
+  shifts); the answers never leave the foot, and it opens and folds smoothly
+  (`RevealSheet`). The faces beside that line are gone before it moves into
+  their space, so its words never touch them. Alerts and Home still open the request's page, and the open
+  iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
+  phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+
 ### Mobile (item 56)
 
 - One DubGrid design on both phones, native only where iOS, Android or the

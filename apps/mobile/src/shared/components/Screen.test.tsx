@@ -417,6 +417,27 @@ describe("Screen", () => {
     );
   });
 
+  it("keeps no room under the footer for a tab bar that stands in the side column", () => {
+    Object.assign(safeAreaInsets, { top: 0, right: 74 });
+    try {
+      render(
+        <NativeTabBarPresenceProvider>
+          <Screen bottomPaddingMode="tabbed" footer={<span>Footer content</span>}>
+            <div>Page body</div>
+          </Screen>
+        </NativeTabBarPresenceProvider>,
+      );
+
+      const footerNode = screen.getByText("Footer content").parentElement;
+      const footerStyle = JSON.parse(footerNode?.getAttribute("data-style") ?? "null");
+      expect(footerStyle).toEqual(
+        expect.arrayContaining([expect.objectContaining({ paddingBottom: 16 })]),
+      );
+    } finally {
+      Object.assign(safeAreaInsets, { top: 8, right: 0 });
+    }
+  });
+
   it("renders a virtualized list with the children as its header", () => {
     const scrollViewRef = { current: null } as {
       current: { scrollTo: (o: unknown) => void } | null;
