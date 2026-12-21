@@ -1181,7 +1181,9 @@ describe("PeopleScreen", () => {
 
     render(<PeopleScreen />);
 
-    expect(screen.getByText("CSN III · Skilled Nursing +2")).toBeInTheDocument();
+    expect(
+      screen.getByText("Christian Science Nurse III · Skilled Nursing +2"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Sheltered Care")).toBeInTheDocument();
   });
 

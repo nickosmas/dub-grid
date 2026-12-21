@@ -434,13 +434,14 @@ export default function PeopleScreen() {
   const profileRequests = profileRequestsQuery.data?.requests ?? [];
   const focusAreas = bootstrapQuery.data?.focusAreas ?? [];
   const certifications = bootstrapQuery.data?.certifications ?? [];
-  // A row names a certification by its short form, to keep the subtitle one line.
-  const certificationAbbrById = useMemo(
+  // A row spells its certification out (owner, 2026-12-20): a short form
+  // reads as a code to anyone who didn't set it up.
+  const certificationNameById = useMemo(
     () =>
       new Map(
         (bootstrapQuery.data?.certifications ?? []).map((certification) => [
           certification.id,
-          certification.abbr || certification.name,
+          certification.name,
         ]),
       ),
     [bootstrapQuery.data?.certifications],
@@ -790,17 +791,17 @@ export default function PeopleScreen() {
     const focusAreasForPerson = [...focusAreaMap]
       .filter(([focusAreaId, name]) => person.focusAreaIds.includes(focusAreaId) && Boolean(name))
       .map(([, name]) => name);
-    // One line that tells people apart: their certification, then their
+    // A line that tells people apart: their certification, then their
     // first focus area and how many more (owner, 2026-12-20), rather than
     // every area, which most rows share.
     const areaSummary =
       focusAreasForPerson.length > 0
         ? `${focusAreasForPerson[0]}${focusAreasForPerson.length > 1 ? ` +${focusAreasForPerson.length - 1}` : ""}`
         : null;
-    const certificationAbbr =
-      person.certificationId === null ? null : certificationAbbrById.get(person.certificationId);
+    const certificationName =
+      person.certificationId === null ? null : certificationNameById.get(person.certificationId);
     const subtitle =
-      [certificationAbbr, areaSummary].filter(Boolean).join(" · ") ||
+      [certificationName, areaSummary].filter(Boolean).join(" · ") ||
       (canManageEmployees
         ? person.email || person.phone || "No contact on file"
         : `No ${singularLabelNoun(focusAreaLabel)}`);
@@ -1461,10 +1462,10 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       flexDirection: "row",
       gap: PERSON_ROW_GAP,
       marginHorizontal: -PERSON_ROW_INSET,
-      minHeight: 64,
+      minHeight: 76,
       overflow: "hidden",
       paddingHorizontal: PERSON_ROW_INSET,
-      paddingVertical: mobileSpace.sm,
+      paddingVertical: 12,
     },
     // On the wrapper, so the rounded row does not clip the hairline.
     personRowDivider: {
