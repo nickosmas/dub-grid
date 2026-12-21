@@ -26,7 +26,7 @@ import {
  * screen behind the card renders the same rows.
  */
 type DashboardRowVariant =
-  /** A Needs you row: two stacked lines, a chevron. */
+  /** A short shift: two stacked lines, a chevron. */
   | "text"
   /** A coverage row: label row above a 6pt progress track. */
   | "meter"

@@ -117,7 +117,7 @@ export function CalmHomePage<Value extends string>({
   calm: CalmHome;
   sky: CalmSky;
   chrome: CalmPageChrome<Value>;
-  /** What needs you first: a changed schedule, a swap asked of you. */
+  /** A schedule that changed since your last look. */
   notices: ReactNode;
   /** The team's cards for the week on screen, when Team is chosen. */
   team?: ReactNode;

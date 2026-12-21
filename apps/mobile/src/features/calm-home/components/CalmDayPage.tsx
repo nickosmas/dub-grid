@@ -32,7 +32,7 @@ type CalmDayPageProps = {
   /** Pushed inside a tab, so the foot clears the tab bar. */
   inTabs?: boolean;
   /** Given the color of text set straight on the picture. */
-  foot: (ink: string) => ReactNode;
+  foot?: ReactNode;
   /** The see-through pill under the foot, just above the tab bar, such as who's working. */
   pill?: (tone: CalmPillTone) => ReactNode;
 };
@@ -151,7 +151,7 @@ function CalmDayPageBody({
                 )
               }
             >
-              {foot(sky.ink.primary)}
+              {foot}
               {pillNode}
             </View>
           </View>

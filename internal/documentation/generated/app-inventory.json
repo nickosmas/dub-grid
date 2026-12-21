@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "sha256:a72492771ffc41a88d9b6b1c5f103715261bd066496bd6d40dd3a21561fe283e",
+  "sourceDigest": "sha256:765cb7c9d42c5ae38d778f279368feaa462755e0d57fc027759fa00f42de112b",
   "webRoutes": [
     {
       "id": "web:/",
@@ -456,17 +456,6 @@
       "dynamicParameters": [],
       "source": {
         "path": "apps/mobile/app/(tabs)/home/open-shifts.tsx"
-      }
-    },
-    {
-      "id": "mobile:screen:/(tabs)/home/pending-approvals:all",
-      "routerPath": "/(tabs)/home/pending-approvals",
-      "urlPattern": "/home/pending-approvals",
-      "kind": "screen",
-      "platform": "all",
-      "dynamicParameters": [],
-      "source": {
-        "path": "apps/mobile/app/(tabs)/home/pending-approvals.tsx"
       }
     },
     {

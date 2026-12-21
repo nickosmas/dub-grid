@@ -55,28 +55,21 @@ import { HomeGlassWash } from "../components/HomeGlassWash";
 import { HomeTopSkeleton } from "../components/HomeTopSkeleton";
 import { useHomeGreeting } from "../hooks/useHomeGreeting";
 import { countScheduledShifts } from "../lib/home-glass-header";
-import { MyHomeSections, hasMyOpenShifts } from "../components/MyHomeSections";
+import { MyHomeSections } from "../components/MyHomeSections";
 import { SegmentedSwitch } from "../../../shared/components/SegmentedSwitch";
 import { SplitView, useSplitLayout } from "../../../shared/layout/SplitView";
 import { SideColumnAlertsBar } from "../../schedule/components/SideColumnAlertsBar";
 import { WashInkProvider } from "../../../shared/layout/WashInk";
 import { formatSplitDayTitle, getWeekHeading } from "../../schedule/lib/week-range-label";
 import { HomeSplitPane, useHomeSplit } from "../../schedule/components/HomeSplit";
-import {
-  hasOwnWeekShift,
-  offersTeamView,
-  homeNeeds,
-  isHomeWeekEmpty,
-  workingThatWeek,
-  type HomeNeedsInput,
-} from "../../schedule/lib/home-day";
+import { hasOwnWeekShift, offersTeamView, workingThatWeek } from "../../schedule/lib/home-day";
 import {
   formatScheduledHours,
   getCurrentTimeValue,
 } from "../../schedule/lib/scheduleScreenHelpers";
 import {
   LastPublishedLine,
-  NeedsYouCard,
+  UnpublishedCard,
   CoverageWeekCard,
   ShortWeekCard,
   TeamHoursCard,
@@ -152,45 +145,12 @@ export function AdminHomeScreen() {
     defaultEntry: homeDefaultEntry,
     defaultDate: selectedDate,
   });
-  const mineNeeds = useMemo<HomeNeedsInput | null>(
-    () =>
-      mine.isResolved && !managementOnly
-        ? {
-            requests: mine.requests,
-            openShifts: mine.openShifts,
-            entries: mine.entries,
-            viewerId: mine.linkedEmployeeId,
-            canApprove: mine.canApprove,
-            now,
-            timeZone: mine.timeZone,
-            openShiftVisibility: mine.openShiftVisibility,
-          }
-        : null,
-    [
-      managementOnly,
-      mine.canApprove,
-      mine.entries,
-      mine.isResolved,
-      mine.linkedEmployeeId,
-      mine.openShiftVisibility,
-      mine.openShifts,
-      mine.requests,
-      mine.timeZone,
-      now,
-    ],
-  );
-  const mineWeekEmpty =
-    homeSplit.split !== null &&
-    mineNeeds !== null &&
-    isHomeWeekEmpty({
-      entries: mine.entries,
-      weekNeeds: homeNeeds(mineNeeds, range.startDate, range.endDate),
-    });
-  const mineWeekWorking =
-    mineWeekEmpty ||
-    (homeSplit.split === null && mineNeeds !== null && !hasOwnWeekShift(mine.entries))
-      ? workingThatWeek(mine.teamEntries, mine.linkedEmployeeId)
-      : [];
+  // A week with none of your shifts is one empty state, with who works it under it.
+  const hasNoOwnWeekShift = !managementOnly && mine.isResolved && !hasOwnWeekShift(mine.entries);
+  const mineWeekEmpty = homeSplit.split !== null && hasNoOwnWeekShift;
+  const mineWeekWorking = hasNoOwnWeekShift
+    ? workingThatWeek(mine.teamEntries, mine.linkedEmployeeId)
+    : [];
   // Open on the iPhone Duo, My schedule is the week beside one day of it;
   // Team is its analytics across the whole width.
   // Held tall, the open Duo is a tall phone: Home lays out as it does on one
@@ -563,25 +523,13 @@ export function AdminHomeScreen() {
   }
 
   const data = dashboardQuery.data;
-  // The server leaves approvals empty for an admin who can't approve, so the
-  // card and the figure would only say "none waiting".
-  const canApprove = Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests);
   const openExpanded = (pathname: `/(tabs)/home/${string}`) => () =>
     router.push({ pathname, params: { weekOf: range.startDate } });
 
   // Each card shows only with something in it, about the week on screen and
-  // no other. With nothing short and nothing waiting, the week's figure
-  // above already says so.
+  // no other. Requests stay on the Requests tab, one tap away (owner, 2026-12-21).
   const weekTitle = getWeekHeading(range, todayDate).title;
   const unpublishedLabel = describeUnpublished(data.metrics.draftSummary?.total);
-  const approvals = canApprove ? data.actionQueue : [];
-  const needsCard = (
-    <NeedsYouCard
-      requests={approvals}
-      unpublishedLabel={unpublishedLabel}
-      onSeeAll={openExpanded("/(tabs)/home/pending-approvals")}
-    />
-  );
   const shortCard = (
     <ShortWeekCard
       openShifts={data.openShifts}
@@ -603,11 +551,11 @@ export function AdminHomeScreen() {
   ).toLowerCase()}`;
   const coverageCard = <CoverageWeekCard sections={data.coverageBySection} title={coverageTitle} />;
   const hasCoverage = data.coverageBySection.length > 0;
-  const hasNeeds = approvals.length > 0 || unpublishedLabel != null;
+  const unpublishedCard = unpublishedLabel ? <UnpublishedCard label={unpublishedLabel} /> : null;
   const hasShort = data.openShifts.length > 0;
   const published = formatLastPublished(data.lastPublished, timeZone);
   const teamSections: Array<{ key: string; node: ReactNode }> = [
-    ...(hasNeeds ? [{ key: "needs", node: needsCard }] : []),
+    ...(unpublishedCard ? [{ key: "unpublished", node: unpublishedCard }] : []),
     ...(hasCoverage ? [{ key: "coverage", node: coverageCard }] : []),
     ...(hasShort ? [{ key: "short", node: shortCard }] : []),
     ...(data.teamHours.some((entry) => entry.totalHours > 0)
@@ -615,18 +563,18 @@ export function AdminHomeScreen() {
       : []),
     ...(published ? [{ key: "published", node: <LastPublishedLine text={published} /> }] : []),
   ];
-  // Open on an iPhone Duo, the same cards stand in two columns: what needs
-  // you and the hours beside what is short.
+  // Open on an iPhone Duo, the same cards stand in two columns: what isn't
+  // published and the hours beside what is short.
   const teamCards = teamSections.map((section) => <View key={section.key}>{section.node}</View>);
   const teamColumns: Array<{ key: string; node: ReactNode }> =
-    inSplit && (hasNeeds || hasShort || hasCoverage)
+    inSplit && (unpublishedCard || hasShort || hasCoverage)
       ? [
           {
             key: "columns",
             node: (
               <View style={styles.columns}>
                 <View style={styles.column}>
-                  {hasNeeds ? needsCard : null}
+                  {unpublishedCard}
                   {hoursCard}
                 </View>
                 <View style={styles.column}>
@@ -745,7 +693,6 @@ export function AdminHomeScreen() {
           </AnimatedListItem>
         ))}
       </View>
-      {mine.confirmationModal}
     </Screen>
   );
 
@@ -852,8 +799,7 @@ export function AdminHomeScreen() {
             // The page holds the skeleton; no pane beside it until the week lands.
             page
           ) : mineWeekEmpty ? (
-            // No shifts of yours and nothing needing you: one empty state
-            // across the page, not an empty week beside an empty pane.
+            // No shifts of yours: one empty state across the page, not an empty week beside an empty pane.
             page
           ) : (
             <SplitView
@@ -868,7 +814,8 @@ export function AdminHomeScreen() {
                   teamEntries={mine.teamEntries}
                   todayDate={todayDate}
                   showPastChanges={mine.showPastChanges}
-                  needs={mineNeeds}
+                  requests={mine.requests}
+                  viewerId={mine.linkedEmployeeId}
                 />
               }
             />

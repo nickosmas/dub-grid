@@ -664,7 +664,6 @@
         "mobile:screen:/(tabs)/home/coverage:all",
         "mobile:screen:/(tabs)/home/day:all",
         "mobile:screen:/(tabs)/home/open-shifts:all",
-        "mobile:screen:/(tabs)/home/pending-approvals:all",
         "mobile:screen:/(tabs)/home/staff-hours:all"
       ],
       "sections": [
@@ -711,7 +710,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:a9eaf402bb7929594e9ad3c7fd8304d809364d58e7a3d37e7be506b0e46f43da"
+      "evidenceFingerprint": "sha256:85df52a45d62cbdf2070833242a832508c57ba8398e85d5486b318a881342054"
     },
     {
       "id": "roster",
@@ -1344,7 +1343,7 @@
           "exclusions": []
         }
       ],
-      "evidenceFingerprint": "sha256:6863733c0dc368006c52ca90a92bf669b869c8b943192bf35444e3325c2fcafc"
+      "evidenceFingerprint": "sha256:0bd0e5d3d678f637205224354d5d2c5f718307dda5f41a13f72802a678faecdb"
     },
     {
       "id": "alerts",
@@ -2146,7 +2145,7 @@
           ]
         }
       ],
-      "evidenceFingerprint": "sha256:b2125e1b95777e27ffccda0b037913ed4efe95a8555e6ef04b69d76e0275d124"
+      "evidenceFingerprint": "sha256:1497e5233752f8a0cd40fc493ad1a3566b93267dc2a068facf344c27680f622a"
     },
     {
       "id": "integrations-exports",

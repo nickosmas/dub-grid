@@ -1,4 +1,8 @@
-import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
+import type {
+  MobileScheduleEntry,
+  MobileScheduleRange,
+  MobileShiftRequest,
+} from "@dubgrid/contracts";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -6,8 +10,7 @@ import { PUSHED_BY_FOLD_PARAM, shouldPushPickOnClose } from "../../../shared/lay
 import { useSplitLayout } from "../../../shared/layout/SplitView";
 import type { SplitLayout } from "../../../shared/layout/split-layout";
 import ShiftDetailScreen from "../screens/ShiftDetailScreen";
-import { HomeDayPane, HomeWeekPane } from "./HomeDayPane";
-import { hasOwnWeekShift, type HomeNeedsInput } from "../lib/home-day";
+import { HomeDayPane } from "./HomeDayPane";
 import { takeHomePick } from "../lib/home-pick";
 
 type OpenShift = { employeeId: string; date: string };
@@ -108,8 +111,7 @@ export function useHomeSplit({
 }
 
 /**
- * The right pane for `useHomeSplit`: the day, or a shift opened from it. A
- * week with none of your shifts has no day to pick, so the pane is the week's.
+ * The right pane for `useHomeSplit`: the day, or a shift opened from it.
  */
 export function HomeSplitPane({
   home,
@@ -119,7 +121,8 @@ export function HomeSplitPane({
   entries,
   teamEntries,
   showPastChanges = false,
-  needs,
+  requests,
+  viewerId,
 }: {
   home: ReturnType<typeof useHomeSplit>;
   range: MobileScheduleRange;
@@ -130,15 +133,11 @@ export function HomeSplitPane({
   teamEntries: MobileScheduleEntry[];
   /** An Admin still sees a past day's change tags. */
   showPastChanges?: boolean;
-  /** The requests and open shifts the pane's sections read; null until they load. */
-  needs: HomeNeedsInput | null;
+  /** For the line on a shift whose request still waits. */
+  requests: readonly MobileShiftRequest[];
+  viewerId: string | null;
 }) {
   const shift = home.shift;
-  if (needs && !hasOwnWeekShift(entries)) {
-    return (
-      <HomeWeekPane needs={needs} range={range} teamEntries={teamEntries} todayDate={todayDate} />
-    );
-  }
   return (
     <View style={styles.fill}>
       {/* Kept mounted under an open shift, so Back keeps its scroll, but
@@ -156,7 +155,8 @@ export function HomeSplitPane({
           currentTime={currentTime}
           todayDate={todayDate}
           showPastChanges={showPastChanges}
-          needs={needs}
+          requests={requests}
+          viewerId={viewerId}
           onOpenEntry={home.openShift}
         />
       </View>

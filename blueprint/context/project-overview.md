@@ -427,7 +427,8 @@ one it names.
   work: Dashboard on web carries no count (owner, 2026-12-14, replacing
   63c's count beside Dashboard), and tab bar items never carry a count
   badge, on any platform (owner, 2026-12-06, replacing 63d's Home tab
-  badge). Pending work shows in Needs you on the page itself.
+  badge). Pending work shows in Needs you on the web Home and on the app's
+  Requests tab.
 
 ### Schedule changes (item 62)
 
@@ -744,8 +745,8 @@ one it names.
   Any day off in your week, past or ahead, opens on the same calm page: an
   absence by its name and dates, an unscheduled day past or today as free, and one ahead as not
   scheduled yet, never promised free ("Nothing scheduled on Saturday
-  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12), over
-  what that day offers. On that day page, who worked or is working is the
+  yet", "Your schedule is clear next week, for now"; owner, 2026-12-12).
+  On that day page, who worked or is working is the
   see-through pill at its foot, just above the tab bar, never a card
   (owner, 2026-12-15); Home's foot has the next shift's pill and a day
   page's has Who's working, so the two never meet. A day page leaves for
@@ -824,6 +825,13 @@ one it names.
 - The mobile app stays signed in until the person signs out; only web sessions
   end after 35 minutes idle (2026-11-08).
 
+- The app's Home lists no requests, on any phone or view (owner, 2026-12-21):
+  the Requests tab is one tap away and holds them all. That covers requests to
+  answer or approve, your own, and open shifts to pick up. A shift with a
+  request waiting on it keeps its line, since that is about the shift, and
+  Team keeps its short shifts and the count of changes not published. The web
+  Home keeps its lists, where requests are a panel inside Schedule, not a tab.
+
 ### iPhone Duo (item 59)
 
 - Open or partly folded, every app page is a split view (Apple's Mail
@@ -838,15 +846,14 @@ one it names.
   on iPhone Duo" canvas.
 - Content clears the side column and top rows line up with its camera; iOS
   ignores the portrait lock on the Duo, so the open poses always apply.
-- Home's day pane: a worked day shows its shift cards, the day's Needs you
-  and Your requests, then Working with you. A day off shows Needs you, Your
-  requests and Open shifts you can pick up, then a "Who's working {day}" row
-  of stacked faces opening the Schedule tab on that date; with none of those,
-  "Nothing needs you {day}" and the row. A week with none of your shifts
-  covers the week in the pane, or is one empty state when nothing needs you;
-  no roster on Home. On a phone, a free day in Your week opens the same day
-  as a pushed page, Who's working its foot's pill, and an empty week shows Who's working under its empty
-  state (owner, 2026-12-08). Design: "Working that day" canvas.
+- Home's day pane: a worked day shows its shift cards, then Working with you.
+  A day with nothing of yours says "Nothing scheduled {day}" ("yet" for one
+  ahead) over a "Who's working {day}" row of stacked faces opening the
+  Schedule tab on that date. A week with none of your shifts is one empty
+  state across the page; no roster on Home. On a phone, a free day in Your
+  week opens the same day as a pushed page, Who's working its foot's pill, and
+  an empty week shows Who's working under its empty state (owner, 2026-12-08).
+  Design: "Working that day" canvas.
 
 ### Platform and security
 

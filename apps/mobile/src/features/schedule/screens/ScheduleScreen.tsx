@@ -70,8 +70,6 @@ import { StatusBanner } from "../../../shared/components/StatusBanner";
 import { ScheduleMeSkeleton, ScheduleTeamSkeleton } from "../components/ScheduleSkeleton";
 import {
   MeHeroCard,
-  OpenShiftsSection,
-  ShiftCoverRequestsSection,
   UpcomingShiftsSection,
   JobPill,
   getInitials,
@@ -84,17 +82,10 @@ import {
   WeekNavigatorHeader,
 } from "../components/WeekNavigatorHeader";
 import { ScheduleChangesLine } from "../components/ScheduleChanges";
-import { getMeHeroHeading } from "../lib/hero-status";
 import { DayOverview } from "../components/DayOverview";
 import { HomeSplitPane, useHomeSplit } from "../components/HomeSplit";
-import {
-  hasOwnWeekShift,
-  homeNeeds,
-  isHomeWeekEmpty,
-  workingThatWeek,
-  type HomeNeedsInput,
-} from "../lib/home-day";
-import { WhoIsWorkingRow } from "../components/HomeNeedsSections";
+import { hasOwnWeekShift, workingThatWeek } from "../lib/home-day";
+import { WhoIsWorkingRow } from "../components/WhoIsWorkingRow";
 import { showsWeekCard } from "../lib/home-day";
 import { openHomeDay } from "../lib/open-home-day";
 import {
@@ -132,11 +123,9 @@ import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { useAccessToken } from "../../auth/hooks/useAccessToken";
 import { useMyNextShift } from "../lib/useMyNextShift";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
-import { useShiftRequestActionFlow } from "../../shift-requests/hooks/useShiftRequestActionFlow";
 import {
   addDaysToIsoDate,
   addMonthsToIsoDate,
-  buildMeShiftRequestSections,
   buildScheduleMonthDays,
   buildScheduleWeekDays,
   buildTeamScheduleFocusAreaTabs,
@@ -562,7 +551,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const monthSwipeStartXRef = useRef<number | null>(null);
   const monthSwipeStartTimestampRef = useRef<number | null>(null);
   const timeZone = bootstrapQuery.data?.currentOrg.timezone;
-  const openShiftVisibility = bootstrapQuery.data?.currentOrg.openShiftVisibility;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   const selectedDate = selectedDateOverride ?? todayDate;
   selectedDateRef.current = selectedDate;
@@ -617,9 +605,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     placeholderData: (previousData, previousQuery) =>
       keepPreviousDataForMobileIdentity(accessToken, previousData, previousQuery),
   });
-  // A failed refetch keeps the requests already shown: only a first load
-  // that failed is an error, or one late answer hid every card and toasted.
-  const requestsError = requestsQuery.data === undefined ? requestsQuery.error : null;
   // The team's view marks each shift that has a waiting request on it. It
   // never holds the page: the badges come in when the requests do.
   const teamRequestsQuery = useQuery({
@@ -662,12 +647,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     refetchSchedule,
   ]);
   const manualRefresh = useManualRefresh(refetchScreenContent);
-  const { pendingAction, runRequestAction, confirmationModal } = useShiftRequestActionFlow({
-    accessToken,
-    viewerCanApprove: Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests),
-    requests: requestsQuery.data?.requests,
-    onSucceeded: refetchScreenContent,
-  });
 
   const activeData = scheduleQuery.data;
   const scheduleEntries = activeData?.entries ?? [];
@@ -987,70 +966,13 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
   const meEmptyPageMinHeight = homeSplit.split?.tall
     ? viewportHeight - getStackedListHeight(viewportHeight) - insets.bottom - 180
     : Math.max(320, viewportHeight - insets.top - insets.bottom - 180);
-  const meRequestSections = useMemo(
-    () =>
-      !isTeamScope
-        ? buildMeShiftRequestSections({
-            linkedEmployeeId: linkedEmployee?.id ?? null,
-            requests: requestsQuery.data?.requests ?? [],
-            now,
-            timeZone,
-          })
-        : {
-            coverRequests: [],
-            openShiftRequests: [],
-          },
-    [isTeamScope, linkedEmployee?.id, now, requestsQuery.data?.requests, timeZone],
-  );
-  const meOpenShifts = !isTeamScope ? (requestsQuery.data?.openShifts ?? []) : [];
-  // What Home's pane on an open iPhone Duo offers beside the week: the
-  // requests and open shifts it reads, once they load.
-  const meNeedsInput = useMemo<HomeNeedsInput | null>(
-    () =>
-      !isTeamScope && requestsQuery.data
-        ? {
-            requests: requestsQuery.data.requests,
-            openShifts: requestsQuery.data.openShifts ?? [],
-            entries: activeEntries,
-            viewerId: linkedEmployee?.id ?? null,
-            canApprove: Boolean(bootstrapQuery.data?.permissions.canApproveShiftRequests),
-            now,
-            timeZone,
-            openShiftVisibility,
-          }
-        : null,
-    [
-      activeEntries,
-      bootstrapQuery.data?.permissions.canApproveShiftRequests,
-      isTeamScope,
-      linkedEmployee?.id,
-      now,
-      openShiftVisibility,
-      requestsQuery.data,
-      timeZone,
-    ],
-  );
-  // Open on the iPhone Duo, a week with none of your shifts and nothing
-  // needing you is one empty state across the page, not an empty week beside
-  // an empty pane; who works it is a row under it.
-  const homeWeekEmpty =
-    homeSplit.split !== null &&
-    scheduleQuery.data !== undefined &&
-    (meNeedsInput !== null || Boolean(requestsError)) &&
-    isHomeWeekEmpty({
-      entries: activeEntries,
-      weekNeeds: meNeedsInput
-        ? homeNeeds(meNeedsInput, range.startDate, range.endDate)
-        : { needsYou: [], yours: [], openShifts: [] },
-    });
-  // Who works a week with none of your shifts sits under its empty state,
-  // except open beside a pane, which carries it while something needs you.
-  const showHomeWeekWho =
-    !isTeamScope &&
-    scheduleQuery.data !== undefined &&
-    !hasOwnWeekShift(activeEntries) &&
-    (homeSplit.split === null || homeWeekEmpty);
-  const homeWeekWorking = showHomeWeekWho
+  // A week with none of your shifts is one empty state, with who works it as a
+  // row under it. Open on the iPhone Duo it runs across the page, not an empty
+  // week beside an empty pane.
+  const hasNoOwnWeekShift =
+    !isTeamScope && scheduleQuery.data !== undefined && !hasOwnWeekShift(activeEntries);
+  const homeWeekEmpty = homeSplit.split !== null && hasNoOwnWeekShift;
+  const homeWeekWorking = hasNoOwnWeekShift
     ? workingThatWeek(meTeamScheduleQuery.data?.entries ?? [], linkedEmployee?.id ?? null)
     : [];
   const meWeeklyHours = useMemo(
@@ -1067,11 +989,10 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
       ),
     [selectedEntries, isTeamScope, activeTeamFocusAreaTab?.focusAreaId],
   );
-  // Requests are folded in because the personal view renders cover requests and
-  // open shifts inline. Left out, they cleared the page skeleton and then
-  // painted two more of their own underneath it. "Resolved" rather than
-  // "succeeded": those sections show their own error banner, so a failed
-  // request fetch must not take the whole schedule to an error screen.
+  // Requests are folded in because a shift's card says when a request on it
+  // still waits. Left out, that line landed a beat after the card. "Resolved"
+  // rather than "succeeded": a failed request fetch must not take the whole
+  // schedule to an error screen.
   // A disabled query never resolves: in team scope `canLoadRequests` is false,
   // so without the short-circuit `hasData` stayed false forever and every error
   // or offline moment repainted the whole tab over a schedule already on
@@ -1788,63 +1709,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     <PageWash colors={buildHomeWash(isDark)} height={viewportHeight} />
   );
 
-  const coverRequestsSection = (
-    <ShiftCoverRequestsSection
-      linkedEmployeeId={linkedEmployee?.id ?? null}
-      pendingAction={pendingAction}
-      onRespond={(requestId, accept) => {
-        if (!linkedEmployee?.id) {
-          return;
-        }
-
-        runRequestAction(requestId, {
-          action: "respond",
-          empId: linkedEmployee.id,
-          accept,
-        });
-      }}
-      requests={meRequestSections.coverRequests}
-      requestsError={requestsError}
-      todayDate={todayDate}
-    />
-  );
-  const openShiftsSection = (
-    <OpenShiftsSection
-      linkedEmployeeId={linkedEmployee?.id ?? null}
-      pendingAction={pendingAction}
-      now={now}
-      onClaim={(requestId) => {
-        if (!linkedEmployee?.id) {
-          return;
-        }
-
-        runRequestAction(requestId, {
-          action: "claim",
-          claimerEmpId: linkedEmployee.id,
-        });
-      }}
-      onVolunteer={(openShift) => {
-        if (!linkedEmployee?.id) {
-          return;
-        }
-
-        runRequestAction(openShift.id, {
-          action: "volunteer_open_shift",
-          empId: linkedEmployee.id,
-          shiftDate: openShift.date,
-          focusAreaId: openShift.focusAreaId,
-          state: openShift.state,
-        });
-      }}
-      onSeeAll={() => router.push("/(tabs)/requests")}
-      openShifts={meOpenShifts}
-      requests={meRequestSections.openShiftRequests}
-      requestsError={requestsError}
-      scheduleEntries={scheduleEntries}
-      timeZone={timeZone}
-      openShiftVisibility={openShiftVisibility}
-    />
-  );
   const weekSection = (days: typeof weekDays) => (
     <UpcomingShiftsSection
       showPastChanges={showPastChanges}
@@ -1926,7 +1790,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           ]}
         >
           <ScheduleChangesLine />
-          {!isMeScheduleEmpty ? coverRequestsSection : null}
           {(homeSplit.split && hasScheduledWeekDay) ||
           !showsWeekCard({
             range,
@@ -1955,10 +1818,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                   : null
               }
               surface
-              heading={getMeHeroHeading(
-                meHeroState.status,
-                !isMeScheduleEmpty && !requestsError && meRequestSections.coverRequests.length > 0,
-              )}
               onPress={
                 meHeroState.item ? () => handleOpenShiftDetail(meHeroState.item!.entry) : undefined
               }
@@ -1977,7 +1836,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
               />
             </View>
           ) : null}
-          {!isMeScheduleEmpty ? openShiftsSection : null}
           {hasScheduledWeekDay ? weekSection(weekDays) : null}
         </View>
       ) : shiftGroups.length === 0 ? (
@@ -2142,17 +2000,7 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
     },
   };
   const calmPage = calm ? (
-    <CalmHomePage
-      calm={calm}
-      chrome={calmChrome}
-      notices={
-        <>
-          <ScheduleChangesLine />
-          {coverRequestsSection}
-        </>
-      }
-      sky={calmSky}
-    />
+    <CalmHomePage calm={calm} chrome={calmChrome} notices={<ScheduleChangesLine />} sky={calmSky} />
   ) : openCalm ? (
     <CalmOpenWeekPage
       calm={openCalm}
@@ -2198,7 +2046,6 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
             {split ? null : dayBody}
           </>
         )}
-        {confirmationModal}
       </View>
     </Screen>
   );
@@ -2338,7 +2185,8 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
                     teamEntries={meTeamScheduleQuery.data?.entries ?? []}
                     todayDate={todayDate}
                     showPastChanges={showPastChanges}
-                    needs={meNeedsInput}
+                    requests={requestsQuery.data?.requests ?? []}
+                    viewerId={linkedEmployee?.id ?? null}
                   />
                 }
               />

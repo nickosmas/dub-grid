@@ -6,7 +6,6 @@ import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import type { MobileScheduleEntry, MobileScheduleRange } from "@dubgrid/contracts";
 import {
-  buildMeShiftRequestSections,
   buildScheduleWeekDays,
   buildUpcomingMeScheduleItems,
   getFeaturedMeScheduleSegment,
@@ -17,14 +16,8 @@ import {
 } from "@dubgrid/schedule-core";
 import { useRealtimeNow } from "../../../shared/hooks/useRealtimeNow";
 import { mobileSpacing } from "../../../shared/theme/tokens";
-import {
-  MeHeroCard,
-  OpenShiftsSection,
-  ShiftCoverRequestsSection,
-  UpcomingShiftsSection,
-} from "../../schedule/components/MyScheduleSections";
+import { MeHeroCard, UpcomingShiftsSection } from "../../schedule/components/MyScheduleSections";
 import { ScheduleChangesLine } from "../../schedule/components/ScheduleChanges";
-import { getMeHeroHeading } from "../../schedule/lib/hero-status";
 import { getMeHeroShiftmates } from "../../schedule/lib/scheduleScreenChips";
 import {
   getCurrentTimeValue,
@@ -34,28 +27,14 @@ import {
 } from "../../schedule/lib/scheduleScreenHelpers";
 import type { MyHomeSectionsData } from "../hooks/useMyHomeSections";
 import { useMyNextShift } from "../../schedule/lib/useMyNextShift";
-import { WhoIsWorkingRow } from "../../schedule/components/HomeNeedsSections";
+import { WhoIsWorkingRow } from "../../schedule/components/WhoIsWorkingRow";
 import { showsWeekCard } from "../../schedule/lib/home-day";
 import { openHomeDay } from "../../schedule/lib/open-home-day";
 
-function myShiftRequestSections(data: MyHomeSectionsData, now: Date) {
-  return buildMeShiftRequestSections({
-    linkedEmployeeId: data.linkedEmployeeId,
-    requests: data.requests,
-    now,
-    timeZone: data.timeZone,
-  });
-}
-
-/** Open shifts to pick up or claims waiting: what the calm page's Open shifts pill opens. */
-export function hasMyOpenShifts(data: MyHomeSectionsData, now: Date): boolean {
-  return data.openShifts.length + myShiftRequestSections(data, now).openShiftRequests.length > 0;
-}
-
 /**
- * The staff Home's personal sections on the admin Home: swaps asked of them,
- * the shift now or next, every gap in the team with Claim where they can
- * work it, then every day of the week.
+ * The staff Home's personal sections on the admin Home: the shift now or
+ * next, then every day of the week. Requests and open shifts stay on the
+ * Requests tab, one tap away (owner, 2026-12-21).
  */
 export function MyHomeSections({
   data,
@@ -84,7 +63,7 @@ export function MyHomeSections({
   };
 }) {
   const now = useRealtimeNow();
-  const { entries, linkedEmployeeId, timeZone } = data;
+  const { entries, timeZone } = data;
   const todayDate = getIsoDateInTimeZone(now, timeZone);
   const currentTime = getCurrentTimeValue(now, timeZone);
 
@@ -116,10 +95,6 @@ export function MyHomeSections({
     [data.teamEntries, hero.item],
   );
   const pendingDays = useMemo(() => pendingRequestDays(data.requests), [data.requests]);
-  const { coverRequests, openShiftRequests } = useMemo(
-    () => myShiftRequestSections(data, now),
-    [data, now],
-  );
   const weekDays = useMemo(
     () => buildScheduleWeekDays(range, selectedDate, timeZone, now),
     [now, range, selectedDate, timeZone],
@@ -149,47 +124,6 @@ export function MyHomeSections({
     });
   };
 
-  const coverRequestsSection = (
-    <ShiftCoverRequestsSection
-      linkedEmployeeId={linkedEmployeeId}
-      pendingAction={data.pendingAction}
-      requests={coverRequests}
-      requestsError={data.requestsError}
-      todayDate={todayDate}
-      onRespond={(requestId, accept) => {
-        if (!linkedEmployeeId) return;
-        data.runRequestAction(requestId, { action: "respond", empId: linkedEmployeeId, accept });
-      }}
-    />
-  );
-  const openShiftsSection = (
-    <OpenShiftsSection
-      linkedEmployeeId={linkedEmployeeId}
-      now={now}
-      openShifts={data.openShifts}
-      pendingAction={data.pendingAction}
-      requests={openShiftRequests}
-      requestsError={data.requestsError}
-      scheduleEntries={entries}
-      showEveryGap
-      timeZone={timeZone}
-      onClaim={(requestId) => {
-        if (!linkedEmployeeId) return;
-        data.runRequestAction(requestId, { action: "claim", claimerEmpId: linkedEmployeeId });
-      }}
-      onSeeAll={() => router.push("/(tabs)/requests")}
-      onVolunteer={(openShift) => {
-        if (!linkedEmployeeId) return;
-        data.runRequestAction(openShift.id, {
-          action: "volunteer_open_shift",
-          empId: linkedEmployeeId,
-          shiftDate: openShift.date,
-          focusAreaId: openShift.focusAreaId,
-          state: openShift.state,
-        });
-      }}
-    />
-  );
   const weekSection = (days: typeof weekDays) => (
     <UpcomingShiftsSection
       items={upcomingItems}
@@ -205,23 +139,12 @@ export function MyHomeSections({
   );
 
   if (calm) {
-    return (
-      <CalmHomePage
-        {...calm}
-        notices={
-          <>
-            <ScheduleChangesLine />
-            {coverRequestsSection}
-          </>
-        }
-      />
-    );
+    return <CalmHomePage {...calm} notices={<ScheduleChangesLine />} />;
   }
 
   return (
     <View style={styles.sections}>
       <ScheduleChangesLine />
-      {coverRequestsSection}
       {/* Open, the week beside the day stands in for the card, unless it's a
           week with no shifts at all: then the empty state, not seven bare days. */}
       {(split && hasScheduledDay) ||
@@ -251,7 +174,6 @@ export function MyHomeSections({
               : null
           }
           surface
-          heading={getMeHeroHeading(hero.status, !data.requestsError && coverRequests.length > 0)}
           timing={heroTiming}
           onPress={hero.item ? () => openShiftDetail(hero.item!.entry) : undefined}
         />
@@ -269,7 +191,6 @@ export function MyHomeSections({
           />
         </View>
       ) : null}
-      {openShiftsSection}
       {/* A week with nothing in it is the empty state above alone, not that
           and seven Unscheduled days, as the Schedule tab already does. */}
       {hasScheduledDay ? weekSection(weekDays) : null}

@@ -16,7 +16,7 @@ import { useMyHomeSections } from "../../dashboard/hooks/useMyHomeSections";
 import { HomeDayPane } from "../components/HomeDayPane";
 import { AbsenceDayPage } from "../components/AbsenceDayPage";
 import { FreeDayPage } from "../components/FreeDayPage";
-import { homeDayItems, type HomeNeedsInput } from "../lib/home-day";
+import { homeDayItems } from "../lib/home-day";
 import { requestHomePick } from "../lib/home-pick";
 import { getCurrentTimeValue } from "../lib/scheduleScreenHelpers";
 import { useLeaveOnNewDay } from "../lib/useLeaveOnNewDay";
@@ -46,23 +46,6 @@ export function HomeDayScreen() {
     mine.timeZone,
     useCallback(() => router.dismissTo("/(tabs)/home"), []),
   );
-  const needs = useMemo<HomeNeedsInput | null>(
-    () =>
-      mine.isResolved
-        ? {
-            requests: mine.requests,
-            openShifts: mine.openShifts,
-            entries: mine.entries,
-            viewerId: mine.linkedEmployeeId,
-            canApprove: mine.canApprove,
-            now,
-            timeZone: mine.timeZone,
-            openShiftVisibility: mine.openShiftVisibility,
-          }
-        : null,
-    [mine, now],
-  );
-
   const openEntry = (entry: MobileScheduleEntry) =>
     router.push({
       pathname: "/shift/[employeeId]/[date]",
@@ -75,16 +58,17 @@ export function HomeDayScreen() {
       },
     });
 
-  if (needs && !split) {
+  if (mine.isResolved && !split) {
     const items = homeDayItems(mine.entries, date);
     const entry = items[0]?.entry;
     if (!entry) {
       return (
         <FreeDayPage
           date={date}
-          needs={needs}
           teamEntries={mine.teamEntries}
+          timeZone={mine.timeZone}
           todayDate={todayDate}
+          viewerId={mine.linkedEmployeeId}
           weekEntries={mine.entries}
         />
       );
@@ -99,12 +83,13 @@ export function HomeDayScreen() {
   return (
     <>
       <Stack.Screen options={{ title: formatCompactScheduleDate(date) }} />
-      {needs ? (
+      {mine.isResolved ? (
         <HomeDayPane
           currentTime={getCurrentTimeValue(now, mine.timeZone)}
           date={date}
           entries={mine.entries}
-          needs={needs}
+          requests={mine.requests}
+          viewerId={mine.linkedEmployeeId}
           showPastChanges={mine.showPastChanges}
           teamEntries={mine.teamEntries}
           todayDate={todayDate}
