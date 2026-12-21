@@ -26,3 +26,7 @@ a time.
 - `search` is optional in the mobile API, so installed builds keep working.
 - History rows on the web wrap at phone width instead of running under their
   arrow and off the edge.
+- A request's page and the open iPhone Duo's right pane say where it stands
+  once, in the banner, with no "Pending approval" line above it. Reject and
+  Approve, and Claim on an open shift, stay at the very bottom while the rest
+  scrolls (owner, 2026-12-21).

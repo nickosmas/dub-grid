@@ -32,7 +32,7 @@ const askedFormatter = (timeZone: string | null | undefined) =>
 
 /**
  * The whole request, the right pane of the split view on an open iPhone Duo:
- * who asked what and when, its card with the shifts and answers, then who
+ * who asked what and when, its banner and shifts, then who
  * works the shifts it is about. The card already spells out what answering
  * does, so nothing above it repeats that. The list beside it only names each
  * request.
@@ -47,9 +47,9 @@ export function RequestDetail({
   titleInHeader = false,
 }: {
   request: MobileShiftRequest;
-  /** Who asked and what, its kind and status above. */
-  heading: { title: string; eyebrow?: string; subtitle: string };
-  /** The request's card, answers included. */
+  /** The kind of request, and who asked what. */
+  heading: { title: string; subtitle: string };
+  /** The request's banner and shifts; its answers sit at the page's foot. */
   card: ReactNode;
   viewerEmpId: string | null;
   now: Date;
@@ -77,15 +77,7 @@ export function RequestDetail({
   return (
     <View style={styles.page}>
       <View style={styles.heading}>
-        {titleInHeader ? (
-          heading.eyebrow ? (
-            <AppText tone="secondary" variant="meta">
-              {heading.eyebrow}
-            </AppText>
-          ) : null
-        ) : (
-          <PaneTitle eyebrow={heading.eyebrow} title={heading.title} />
-        )}
+        {titleInHeader ? null : <PaneTitle title={heading.title} />}
         <AppText tone="secondary" variant="body">
           {heading.subtitle}
         </AppText>

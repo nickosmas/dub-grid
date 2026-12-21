@@ -83,6 +83,13 @@ describe("getFooterBottomPadding", () => {
     expect(getFooterBottomPadding("stack", 0)).toBe(16);
   });
 
+  it("leaves only the home indicator beside a tab bar in the side column", () => {
+    platform.OS = "ios";
+
+    expect(getFooterBottomPadding("tabbed", 34, true, true)).toBe(34);
+    expect(getFooterBottomPadding("tabbed", 0, true, true)).toBe(16);
+  });
+
   it("gives an Android tab footer breathing room above its bottom navigation", () => {
     platform.OS = "android";
 

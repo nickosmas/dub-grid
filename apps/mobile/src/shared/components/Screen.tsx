@@ -266,6 +266,7 @@ export function Screen<T = never>({
     bottomPaddingMode,
     insets.bottom,
     nativeTabBarVisible,
+    hasSideColumn(windowInsets),
   );
   const internalScrollViewRef = useRef<KeyboardAwareScrollViewRef>(null);
   const internalListRef = useRef<FlatList<T>>(null);
@@ -284,6 +285,7 @@ export function Screen<T = never>({
   // safe area shrinks as a large title folds away.
   const [visibleHeight, setVisibleHeight] = useState<number | null>(null);
   const [nativeBottomInset, setNativeBottomInset] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   const tallestHeaderRef = useRef(0);
   const insetListener = usesIosNativeInsets ? (
     <SafeAreaListener
@@ -377,7 +379,12 @@ export function Screen<T = never>({
     ...(ownsTopInset ? { paddingTop: topRowPadding } : null),
     paddingBottom: contentBottomPadding,
     ...(usesIosNativeInsets && visibleHeight !== null
-      ? { minHeight: visibleHeight }
+      ? {
+          // A footer takes its own height, clearance included, off the foot.
+          minHeight: footer
+            ? Math.max(visibleHeight + nativeBottomInset - footerHeight, 0)
+            : visibleHeight,
+        }
       : { flexGrow: 1 }),
   };
   // Mounted for the life of the screen once it can refresh, never only while
@@ -533,8 +540,11 @@ export function Screen<T = never>({
   // no absolute positioning needed, so it's pinned to the bottom for free.
   const footerBar = footer ? (
     <View
+      onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
       style={[styles.footer, guttedSidePadding, { paddingBottom: resolvedFooterBottomPadding }]}
     >
+      {/* Stops short of the iPhone Duo's side column, as the page does. */}
+      <View style={[styles.footerRule, { right: insets.right }]} />
       {footer}
     </View>
   ) : null;
@@ -663,11 +673,16 @@ const createStyles = (
       flexGrow: 1,
     },
     footer: {
-      borderTopWidth: 1,
-      borderTopColor: mobileColors.borderSubtle,
       backgroundColor: mobileColors.background,
       paddingHorizontal: getScreenGutter(),
       paddingTop: mobileSpace.md,
+    },
+    footerRule: {
+      backgroundColor: mobileColors.borderSubtle,
+      height: 1,
+      left: 0,
+      position: "absolute",
+      top: 0,
     },
     // Carries only the shadow and stacking; see the JSX for why this can't
     // share a view with `stickyHeaderShell`'s `overflow: "hidden"` on iOS.

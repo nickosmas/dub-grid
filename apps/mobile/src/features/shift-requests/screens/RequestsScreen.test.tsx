@@ -1265,7 +1265,7 @@ describe("RequestsScreen", () => {
     fireEvent.change(screen.getByLabelText("Note to Jane and Laura (optional)"), {
       target: { value: " Covered another way " },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Cancel request" }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel request" })[0]!);
 
     expect(mutate).toHaveBeenCalledWith(
       {
@@ -1275,6 +1275,44 @@ describe("RequestsScreen", () => {
       },
       expect.objectContaining({ onSettled: expect.any(Function) }),
     );
+  });
+
+  it("says where a request stands only in its banner, and answers it at the page's foot", () => {
+    useMutation.mockReturnValue({ error: null, isPending: false, mutate: vi.fn() });
+    useQuery.mockReturnValue({
+      data: {
+        requests: [
+          {
+            id: "req-2",
+            requesterName: "Mina Diaz",
+            requesterShiftDate: "2026-04-17",
+            status: "pending_approval",
+            type: "calloff",
+            requesterShiftLabel: "Day",
+            requesterEmpId: "emp-2",
+            targetEmpId: null,
+            createdAt: "2026-04-15T16:00:00.000Z",
+            requesterPresentation: { label: "Day Shift", segments: [] },
+          },
+        ],
+        openShifts: [],
+      },
+      error: null,
+      isFetching: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+    useLocalSearchParams.mockReturnValue({ id: "req-2" });
+
+    render(<RequestsScreen page />);
+
+    const banner = screen.getByText("Waiting for you to decide");
+    expect(screen.queryByText("Pending approval")).not.toBeInTheDocument();
+    const approve = screen.getByRole("button", { name: "Approve" });
+    const shift = screen.getByText("Day Shift");
+    expect(banner.compareDocumentPosition(shift)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(shift.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(1);
   });
 
   it("sends an optional note along with an approval", () => {

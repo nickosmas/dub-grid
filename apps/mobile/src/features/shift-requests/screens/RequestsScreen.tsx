@@ -1238,19 +1238,30 @@ export default function RequestsScreen({
     const request = [...requests, ...historyRequests].find(({ id }) => id === sheetItemId);
     return request ? { kind: "request", request } : null;
   }, [sheetItemId, split, tabItems, requests, historyRequests]);
-  const sheetActions = useMemo((): RequestCardAction[] => {
-    if (!sheetItem) return [];
-    const id = paneItemId(sheetItem);
-    const context = { linkedEmployeeId, onAction: answerFromSheet(id), pendingAction };
-    if (sheetItem.kind === "request") {
-      return buildRequestActions(sheetItem.request, {
+  const actionsFor = (
+    item: PaneItem | null,
+    onAction: (id: string) => (body: RequestActionBody) => void,
+  ): RequestCardAction[] => {
+    if (!item) return [];
+    const context = { linkedEmployeeId, onAction: onAction(paneItemId(item)), pendingAction };
+    if (item.kind === "request") {
+      return buildRequestActions(item.request, {
         ...context,
-        canApprove: canApprove && sheetItem.request.requesterEmpId !== linkedEmployeeId,
+        canApprove: canApprove && item.request.requesterEmpId !== linkedEmployeeId,
       });
     }
-    const claim = buildVolunteerAction(sheetItem.openShift, context);
-    return claim && sheetItem.openShift.canVolunteer !== false ? [claim] : [];
-  }, [sheetItem, linkedEmployeeId, pendingAction, canApprove, runRequestAction, handoff]);
+    const claim = buildVolunteerAction(item.openShift, context);
+    return claim && item.openShift.canVolunteer !== false ? [claim] : [];
+  };
+  const sheetActions = useMemo(
+    () => actionsFor(sheetItem, answerFromSheet),
+    [sheetItem, linkedEmployeeId, pendingAction, canApprove, runRequestAction, handoff],
+  );
+  // A page or pane keeps its answers in reach at the foot, over whatever scrolls.
+  const pageFooter = (item: PaneItem | null) => {
+    const actions = actionsFor(item, (id) => (body) => runRequestAction(id, body));
+    return actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined;
+  };
   const openItem = (id: string) => {
     if (split) return setPickedRequestId(id);
     // Left up, the keyboard comes back as the sheet closes and scrolls the list.
@@ -1312,10 +1323,13 @@ export default function RequestsScreen({
         key={item.request.id}
         now={now}
         timeZone={timeZone}
-        canApprove={mayApprove(item.request)}
+        actions={buildRequestActions(item.request, {
+          canApprove: mayApprove(item.request),
+          linkedEmployeeId,
+          onAction: (body) => runRequestAction(item.request.id, body),
+          pendingAction,
+        })}
         linkedEmployeeId={linkedEmployeeId}
-        pendingAction={pendingAction}
-        onAction={(body) => runRequestAction(item.request.id, body)}
         highlighted={highlightedRequestId === item.request.id}
         onOpen={() => openItem(item.request.id)}
         request={item.request}
@@ -1324,9 +1338,11 @@ export default function RequestsScreen({
       <OpenShiftCard
         key={item.openShift.id}
         onOpen={() => openItem(item.openShift.id)}
-        linkedEmployeeId={linkedEmployeeId}
-        pendingAction={pendingAction}
-        onAction={(body) => runRequestAction(item.openShift.id, body)}
+        claim={buildVolunteerAction(item.openShift, {
+          linkedEmployeeId,
+          onAction: (body) => runRequestAction(item.openShift.id, body),
+          pendingAction,
+        })}
         openShift={item.openShift}
         todayDate={todayDate}
       />
@@ -1625,6 +1641,13 @@ export default function RequestsScreen({
   const pageScreen = (
     <Screen
       bottomPaddingMode="tabbed"
+      footer={pageFooter(
+        pageRequest
+          ? { kind: "request", request: pageRequest }
+          : pageOpenShift
+            ? { kind: "open_shift", openShift: pageOpenShift }
+            : null,
+      )}
       refreshing={manualRefresh.isRefreshing}
       onRefresh={manualRefresh.refresh}
     >
@@ -1636,14 +1659,12 @@ export default function RequestsScreen({
           card={
             <RequestCard
               variant="detail"
-              canApprove={canApprove}
               highlighted={false}
               linkedEmployeeId={linkedEmployeeId}
               now={now}
-              onAction={(body) => runRequestAction(pageRequest.id, body)}
-              pendingAction={pendingAction}
               request={pageRequest}
               timeZone={timeZone}
+              viewerCanApprove={canApprove}
             />
           }
           now={now}
@@ -1653,15 +1674,7 @@ export default function RequestsScreen({
         />
       ) : pageOpenShift ? (
         <OpenShiftDetail
-          card={
-            <OpenShiftCard
-              linkedEmployeeId={linkedEmployeeId}
-              onAction={(body) => runRequestAction(pageOpenShift.id, body)}
-              openShift={pageOpenShift}
-              pendingAction={pendingAction}
-              todayDate={todayDate}
-            />
-          }
+          card={<OpenShiftCard openShift={pageOpenShift} todayDate={todayDate} />}
           now={now}
           openShift={pageOpenShift}
           timeZone={timeZone}
@@ -1860,20 +1873,21 @@ export default function RequestsScreen({
       list={listScreen}
       detail={
         shownItem ? (
-          <Screen bottomPaddingMode="tabbed" key={paneItemId(shownItem)}>
+          <Screen
+            bottomPaddingMode="tabbed"
+            footer={pageFooter(shownItem)}
+            key={paneItemId(shownItem)}
+          >
             {shownItem.kind === "request" ? (
               <RequestDetail
                 heading={describeRequestHeading(shownItem.request, linkedEmployeeId)}
                 card={
                   <RequestCard
                     variant="detail"
-                    canApprove={canApprove && shownItem.request.requesterEmpId !== linkedEmployeeId}
                     viewerCanApprove={canApprove}
                     highlighted={false}
                     linkedEmployeeId={linkedEmployeeId}
                     now={now}
-                    onAction={(body) => runRequestAction(shownItem.request.id, body)}
-                    pendingAction={pendingAction}
                     request={shownItem.request}
                     timeZone={timeZone}
                   />
@@ -1885,15 +1899,7 @@ export default function RequestsScreen({
               />
             ) : (
               <OpenShiftDetail
-                card={
-                  <OpenShiftCard
-                    linkedEmployeeId={linkedEmployeeId}
-                    onAction={(body) => runRequestAction(shownItem.openShift.id, body)}
-                    openShift={shownItem.openShift}
-                    pendingAction={pendingAction}
-                    todayDate={todayDate}
-                  />
-                }
+                card={<OpenShiftCard openShift={shownItem.openShift} todayDate={todayDate} />}
                 now={now}
                 openShift={shownItem.openShift}
                 timeZone={timeZone}
@@ -1979,7 +1985,7 @@ type RequestActionContext = {
 };
 
 /** What the reader may do with a request, the way forward last. */
-function buildRequestActions(
+export function buildRequestActions(
   request: MobileShiftRequest,
   {
     canApprove,
@@ -2049,7 +2055,7 @@ function buildRequestActions(
 }
 
 /** Claim on an open shift, for someone with shifts of their own. */
-function buildVolunteerAction(
+export function buildVolunteerAction(
   openShift: MobileOpenShift,
   { linkedEmployeeId, pendingAction, onAction }: RequestActionContext,
 ): RequestCardAction | null {
@@ -2077,31 +2083,28 @@ function buildVolunteerAction(
 export function RequestCard({
   request,
   linkedEmployeeId,
-  canApprove,
+  actions = [],
   highlighted,
-  pendingAction,
-  onAction,
   now,
   timeZone,
   variant = "card",
   onOpen,
-  viewerCanApprove = canApprove,
+  viewerCanApprove = false,
 }: {
   request: MobileShiftRequest;
   /**
    * The reader can approve requests, which decides what the detail's banner
-   * says their answer does; `canApprove` only offers Approve and Reject.
+   * says their answer does.
    */
   viewerCanApprove?: boolean;
+  /** Answers on the card itself; a page or pane keeps them at its foot. */
+  actions?: readonly RequestCardAction[];
   /** "detail": on its own page or pane, whose title already names who asked and what. */
   variant?: "card" | "detail";
   /** The closed list's card opens the request's page from anywhere on it. */
   onOpen?: () => void;
   linkedEmployeeId: string | null;
-  canApprove: boolean;
   highlighted: boolean;
-  pendingAction: PendingRequestAction;
-  onAction: (body: RequestActionBody) => void;
   now: Date;
   timeZone: string | null | undefined;
 }) {
@@ -2117,12 +2120,6 @@ export function RequestCard({
   const absenceTypes = useBootstrap(accessToken).data?.absenceTypes;
 
   const awaitingRecipient = isAwaitingRecipient(request);
-  const actions = buildRequestActions(request, {
-    canApprove,
-    linkedEmployeeId,
-    onAction,
-    pendingAction,
-  });
 
   // Everyone but the person asked sees who it waits on; they see the answers.
   const awaitingNote =
@@ -2262,19 +2259,14 @@ export function RequestCard({
   );
 }
 
-/** The pane's title for a request: who asked and what, its kind and status above. */
 /**
  * The page names the kind of request; who asked whom is one sentence under
- * it, as the card says it. A settled request's status sits above.
+ * it, as the card says it. Where it stands is the banner's to say.
  */
 function describeRequestHeading(request: MobileShiftRequest, linkedEmployeeId: string | null) {
   const copy = describeShiftRequest(request, linkedEmployeeId);
-  const isOpen = request.status === "open";
   return {
     title: describeShiftRequestPill(request.type, "open").label,
-    eyebrow: isOpen
-      ? undefined
-      : describeShiftRequestPill(request.type, request.status).label.split(" · ").at(-1),
     subtitle: `${copy.title} ${lowerFirst(copy.subtitle)}`,
   };
 }
@@ -2375,16 +2367,13 @@ function RequestShift({
 // Exported for the first-run tour's live preview of the Available list.
 export function OpenShiftCard({
   openShift,
-  linkedEmployeeId,
-  pendingAction,
-  onAction,
+  claim = null,
   todayDate = null,
   onOpen,
 }: {
   openShift: MobileOpenShift;
-  linkedEmployeeId: string | null;
-  pendingAction: PendingRequestAction;
-  onAction: (body: RequestActionBody) => void;
+  /** Claim on the card itself; a page or pane keeps it at its foot. */
+  claim?: RequestCardAction | null;
   /** Fills the date tile blue on the day itself. */
   todayDate?: string | null;
   /** The closed list's card opens the open shift's page from anywhere on it. */
@@ -2406,7 +2395,6 @@ export function OpenShiftCard({
     openShift.canVolunteer === false
       ? (openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now.")
       : null;
-  const claim = buildVolunteerAction(openShift, { linkedEmployeeId, pendingAction, onAction });
 
   const ticket = (
     <RequestTicket

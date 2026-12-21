@@ -131,8 +131,14 @@ export function getFooterBottomPadding(
   mode: ScreenBottomPaddingMode,
   safeAreaBottom: number,
   nativeTabBarVisible = false,
+  tabBarInSideColumn = false,
 ): number {
   const safeArea = Math.max(safeAreaBottom, 0);
+
+  // Beside the iPhone Duo's side column only the home indicator is below.
+  if (tabBarInSideColumn) {
+    return Math.max(Math.min(safeArea, HOME_INDICATOR_INSET), FOOTER_BOTTOM_BREATHING_ROOM);
+  }
 
   if (mode === "tabbed" && Platform.OS === "android") {
     return FOOTER_BOTTOM_BREATHING_ROOM;
