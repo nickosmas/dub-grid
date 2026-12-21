@@ -196,65 +196,62 @@ describe("the words over each picture", () => {
   // Behind a week's cards the picture stays, under a veil in its sky's tone
   // (owner, 2026-12-20): whatever is drawn there, a snowman or a dark roof,
   // what is written over it reads to AA, on the cards and between them.
-  it("keep every word and card over the veiled picture readable, whatever is drawn under them", () => {
-    const glass = (token: keyof typeof calmGlassColors, under: string) =>
-      over(calmGlassColors[token], under);
-    const colorsOf = (markup: string) => markup.match(/#[0-9a-fA-F]{6}/g) ?? [];
-    const touchColors = [false, true].map((night) =>
-      HOLIDAY_ARTS.flatMap((art) => colorsOf(calmHolidayArt(art, night) ?? "")),
-    );
-    // One list and one assertion: an `expect` for each of the many colors
-    // drawn takes longer than the measuring.
-    const unread: string[] = [];
-    const seen = new Set<string>();
-    const measure = (
-      name: string,
-      color: string,
-      veil: string,
-      isDark: boolean,
-      light: boolean,
-    ) => {
-      const key = `${isDark}${light}${veil}${color}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      const clears = (what: string, ink: string, behind: string, floor: number) => {
-        const ratio = contrast(ink, behind);
-        if (ratio < floor) unread.push(`${name} ${color}: ${what} ${ratio.toFixed(2)}`);
+  // A season and a theme at a time: in one test, every color drawn all year
+  // outlasted the time limit on a busy machine.
+  it.each(SEASONS.flatMap((season) => [false, true].map((isDark) => ({ season, isDark }))))(
+    "keep every word and card readable over the veiled picture in $season, dark $isDark, whatever is drawn under them",
+    ({ season, isDark }) => {
+      const glass = (token: keyof typeof calmGlassColors, under: string) =>
+        over(calmGlassColors[token], under);
+      const colorsOf = (markup: string) => markup.match(/#[0-9a-fA-F]{6}/g) ?? [];
+      const touchColors = [false, true].map((night) =>
+        HOLIDAY_ARTS.flatMap((art) => colorsOf(calmHolidayArt(art, night) ?? "")),
+      );
+      // One list and one assertion: an `expect` for each of the many colors
+      // drawn takes longer than the measuring.
+      const unread: string[] = [];
+      const seen = new Set<string>();
+      const measure = (name: string, color: string, veil: string, light: boolean) => {
+        const ground = underVeil(color, veil, isDark);
+        const key = `${light}${ground}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const clears = (what: string, ink: string, behind: string, floor: number) => {
+          const ratio = contrast(ink, behind);
+          if (ratio < floor) unread.push(`${name} ${color}: ${what} ${ratio.toFixed(2)}`);
+        };
+        clears("words", light ? "#FFFFFF" : lightColorTokens.textSecondary, ground, 4.5);
+        if (!light) return;
+        const card = glass("surface", ground);
+        for (const token of [
+          "textPrimary",
+          "textSecondary",
+          "textMuted",
+          "textSubtle",
+          "brandLight",
+        ] as const)
+          clears(token, glass(token, card), card, 4.5);
+        // A day off's dashed outline in Hours is all that marks it.
+        clears("hoursOffEdge", glass("hoursOffEdge", card), card, 3);
+        const edge = glass("cardBorder", card);
+        clears("card", contrast(card, ground) > contrast(edge, ground) ? card : edge, ground, 1.2);
       };
-      const ground = underVeil(color, veil, isDark);
-      clears("words", light ? "#FFFFFF" : lightColorTokens.textSecondary, ground, 4.5);
-      if (!light) return;
-      const card = glass("surface", ground);
-      for (const token of [
-        "textPrimary",
-        "textSecondary",
-        "textMuted",
-        "textSubtle",
-        "brandLight",
-      ] as const)
-        clears(token, glass(token, card), card, 4.5);
-      // A day off's dashed outline in Hours is all that marks it.
-      clears("hoursOffEdge", glass("hoursOffEdge", card), card, 3);
-      const edge = glass("cardBorder", card);
-      clears("card", contrast(card, ground) > contrast(edge, ground) ? card : edge, ground, 1.2);
-    };
-    for (const { kind, season, time } of EVERY) {
-      for (let deal = 0; deal < hand(kind, season, time).length * 2; deal += 1) {
-        const { top, svg, name } = picture(kind, season, time, deal);
-        const touch = typeof top === "string" ? [] : touchColors[time === "night" ? 1 : 0];
-        for (const isDark of [false, true]) {
+      for (const { kind, time } of EVERY.filter((day) => day.season === season)) {
+        for (let deal = 0; deal < hand(kind, season, time).length * 2; deal += 1) {
+          const { top, svg, name } = picture(kind, season, time, deal);
+          const touch = typeof top === "string" ? [] : touchColors[time === "night" ? 1 : 0];
           const dark = calmDark(isDark, time, top);
           const drawn = deepenTop(top, dark);
           const { isLight } = pictureInk(drawn, dark);
           const veil = veilColor(drawn, isLight);
           for (const color of new Set([...colorsOf(deepenMarkup(svg, top, dark)), ...touch]))
-            measure(name, color, veil, isDark, isLight);
+            measure(name, color, veil, isLight);
         }
       }
-    }
-    expect(seen.size).toBeGreaterThan(1000);
-    expect(unread).toEqual([]);
-  });
+      expect(seen.size).toBeGreaterThan(200);
+      expect(unread).toEqual([]);
+    },
+  );
 
   it("keep a veiled day a day: the sky's own hue, never black or white", () => {
     for (const { top, time } of tops.values()) {
