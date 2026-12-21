@@ -134,6 +134,22 @@ describe("what falls across Home's top", () => {
     expect(svg).toContain("<circle r=");
   });
 
+  it("sets off fireworks across the top after dark on New Year's and the Fourth, never by day", () => {
+    const bursts = (svg: string) =>
+      [
+        ...svg.matchAll(
+          /translate\(([\d.]+) [\d.]+\)" opacity="[\d.]+">((?:<path[^>]*\/><circle[^>]*\/>){12})/g,
+        ),
+      ].map((m) => Number(m[1]));
+    for (const art of ["new_years_eve", "new_years_day", "independence_day"] as const) {
+      const xs = bursts(heroAmbient(art, true, 402, 430, [])!);
+      expect(xs.length, art).toBeGreaterThan(6);
+      expect(xs.some((x) => x < 134) && xs.some((x) => x > 268), art).toBe(true);
+      expect(bursts(heroAmbient(art, false, 402, 430, [])!), art).toEqual([]);
+    }
+    expect(bursts(heroAmbient("labor_day", true, 402, 430, [])!)).toEqual([]);
+  });
+
   it("has nothing for Leap Day", () => {
     expect(heroAmbient("leap_day", false, 390, 420, [])).toBeNull();
   });

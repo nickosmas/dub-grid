@@ -77,10 +77,12 @@ const CRYSTALS: readonly ((color: string, r: number) => string)[] = [
 // A crystal stands this many times a soft flake's size, big enough to tell its kind.
 const CRYSTAL = 3.6;
 const snow: Piece = (color, size, turn) => {
-  // One piece in four is a crystal, of any kind; the rest fall as soft round flakes.
+  // One piece in five is a crystal, of any kind; the rest fall as soft round
+  // flakes. Counted in fives, which fall out of step with how pieces spread
+  // across (halves) and down (thirds), so crystals land all over.
   const step = Math.round(turn);
-  if (step % 4 !== 0) return dot(color, size, turn);
-  const crystal = CRYSTALS[Math.floor(step / 4) % CRYSTALS.length]!;
+  if (step % 5 !== 0) return dot(color, size, turn);
+  const crystal = CRYSTALS[Math.floor(step / 5) % CRYSTALS.length]!;
   return `<g transform="rotate(${step % 60})">${crystal(color, size * CRYSTAL)}</g>`;
 };
 const confetto: Piece = (color, size, turn) =>
@@ -91,6 +93,24 @@ const sparkle: Piece = (color, size) => {
   const r = size * 2;
   return `<path d="M0 ${-r}Q0 0 ${r} 0Q0 0 0 ${r}Q0 0 ${-r} 0Q0 0 0 ${-r}Z" fill="${color}"/>`;
 };
+// A firework burst: rays from a bright center, each ending in a spark.
+const burst = (color: string, r: number, turn: number) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2 + (turn * Math.PI) / 180;
+    const len = r * (i % 2 ? 0.78 : 1);
+    const [c, sn] = [Math.cos(a), Math.sin(a)];
+    return (
+      `<path d="M${n(c * r * 0.22)} ${n(sn * r * 0.22)}L${n(c * len)} ${n(sn * len)}" stroke="${color}" stroke-width="1.2" stroke-linecap="round"/>` +
+      `<circle cx="${n(c * len)}" cy="${n(sn * len)}" r="1.1" fill="${color}"/>`
+    );
+  }).join("") + `<circle r="${n(r * 0.14)}" fill="${color}"/>`;
+// After dark on New Year's and the Fourth, two pieces in five are firework
+// bursts, counted in fives as the snow's crystals are, and the rest twinkle
+// (owner, 2026-12-20).
+const BURST = 4.8;
+const isBurst = (turn: number) => [1, 3].includes(Math.round(turn) % 5);
+const fireworks: Piece = (color, size, turn) =>
+  isBurst(turn) ? burst(color, size * BURST, turn) : sparkle(color, size, turn);
 const star: Piece = (color, size, turn) => {
   const r = size * 2.2;
   const points = Array.from({ length: 10 }, (_, i) => {
@@ -122,10 +142,11 @@ const bat: Piece = (color, size, turn) =>
 // lies on the drawing (owner, 2026-12-20).
 const PIECE_REACH = new Map<Piece, (size: number, turn: number) => number>([
   [dot, (size) => size],
-  [snow, (size, turn) => (Math.round(turn) % 4 === 0 ? size * CRYSTAL : size)],
+  [snow, (size, turn) => (Math.round(turn) % 5 === 0 ? size * CRYSTAL : size)],
   [confetto, (size) => size * 1.6],
   [sparkle, (size) => size * 2],
   [star, (size) => size * 2.2],
+  [fireworks, (size, turn) => (isBurst(turn) ? size * BURST : size * 2)],
   [heart, (size) => size * 1.4],
   [shamrock, (size) => size * 1.9],
   [petal, (size) => size * 1.6],
@@ -154,6 +175,13 @@ const NIGHT_SPARKS: Kind = {
   sizes: [1.6, 2.4, 2, 3],
 };
 
+const FIREWORKS = (colors: readonly string[]): Kind => ({
+  piece: fireworks,
+  colors,
+  spacing: 40,
+  sizes: [1.6, 2.4, 2, 3],
+});
+
 function kindFor(art: HolidayArt, night: boolean): Kind | null {
   switch (art) {
     case "winter":
@@ -163,7 +191,7 @@ function kindFor(art: HolidayArt, night: boolean): Kind | null {
       return SNOW;
     case "new_years_day":
     case "new_years_eve":
-      return night ? NIGHT_SPARKS : CONFETTI;
+      return night ? FIREWORKS([GOLD, CREAM, "#FFB4C4", "#9FE3C8"]) : CONFETTI;
     case "valentines_day":
       return {
         piece: heart,
@@ -191,6 +219,9 @@ function kindFor(art: HolidayArt, night: boolean): Kind | null {
         ? { piece: dot, colors: ["#F4FF9A", "#FFF3B0"], spacing: 46, sizes: [1.8, 2.6, 2.2] }
         : { piece: sparkle, colors: [CREAM, GOLD], spacing: 46, sizes: [1.6, 2.4, 2] };
     case "independence_day":
+      return night
+        ? FIREWORKS([CREAM, "#FFB0B8", "#B8D4FF"])
+        : { piece: star, colors: [CREAM, "#FFB0B8", "#B8D4FF"], spacing: 46, sizes: [2, 2.8, 2.4] };
     case "labor_day":
       return night
         ? NIGHT_SPARKS
