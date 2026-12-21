@@ -20,6 +20,9 @@ BEGIN
 END;
 $$;
 
+-- A trigger's function: nobody calls it directly.
+REVOKE ALL ON FUNCTION public.shift_request_expired_at() FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS trg_shift_request_expired_at ON public.shift_requests;
 CREATE TRIGGER trg_shift_request_expired_at
   BEFORE INSERT OR UPDATE OF status ON public.shift_requests
