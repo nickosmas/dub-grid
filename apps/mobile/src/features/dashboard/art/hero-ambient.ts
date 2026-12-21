@@ -290,7 +290,27 @@ export function heroAmbient(
   if (!kind || width <= 0 || height <= 0) return null;
   const gap = kind.spacing * SPARSENESS;
   const count = Math.round((width * height) / (gap * gap));
-  const placed: { x: number; y: number; reach: number }[] = [];
+  // Placed pieces filed by grid cell, so each new piece is checked only
+  // against its neighbors: a tall layer stays linear, not quadratic.
+  const cell = gap;
+  const grid = new Map<string, { x: number; y: number; reach: number }[]>();
+  let widest = 0;
+  const crowded = (x: number, y: number, reach: number) => {
+    const span = Math.ceil((reach + widest + GAP) / cell);
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    for (let gx = cx - span; gx <= cx + span; gx += 1) {
+      for (let gy = cy - span; gy <= cy + span; gy += 1) {
+        const near = grid.get(`${gx},${gy}`);
+        if (
+          near?.some((other) => Math.hypot(other.x - x, other.y - y) < reach + other.reach + GAP)
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
   const pieces: string[] = [];
   for (let i = 0; i < count; i += 1) {
     const x = halton(i + 1, 2) * width;
@@ -299,10 +319,10 @@ export function heroAmbient(
     const turn = (i * 47) % 360;
     const reach = PIECE_REACH.get(kind.piece)!(size, turn);
     if (focus && distance(x, y, focus) < reach + GAP) continue;
-    if (placed.some((other) => Math.hypot(other.x - x, other.y - y) < reach + other.reach + GAP)) {
-      continue;
-    }
-    placed.push({ x, y, reach });
+    if (crowded(x, y, reach)) continue;
+    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    grid.set(key, [...(grid.get(key) ?? []), { x, y, reach }]);
+    widest = Math.max(widest, reach);
     const fade =
       y <= height * FADE_FROM
         ? 1
