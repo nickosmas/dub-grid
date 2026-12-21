@@ -48,3 +48,26 @@ export function calmPicture(
     focus: drawn.focus ?? null,
   };
 }
+
+// How many deals on to look for an outdoor picture before keeping the room.
+const OUTDOOR_SEARCH = 12;
+
+/**
+ * The first deal from `deal` on that is outdoors: a holiday's touch fills the
+ * sky, and a room has none, so on a holiday the picture is never a room
+ * (owner, 2026-12-20).
+ */
+export function outdoorDeal(
+  scene: CalmScene,
+  season: PictureSeason,
+  time: PictureTime,
+  deal: number,
+  moon: number,
+): number {
+  for (let step = 0; step < OUTDOOR_SEARCH; step += 1) {
+    if (typeof calmPicture(scene, season, time, deal + step, false, moon).top !== "string") {
+      return deal + step;
+    }
+  }
+  return deal;
+}

@@ -1721,7 +1721,8 @@ export function homeArtInner(
  * A holiday's touch on the calm picture's open sky; null where it has none.
  * `warm` is a picture of a warm place, where no snow falls.
  */
-export function calmHolidayArt(holiday: HolidayId, night = false, warm = false): string | null {
-  const inner = CALM_ART[holiday](night, warm);
+export function calmHolidayArt(holiday: HolidayArt, night = false, warm = false): string | null {
+  // Late December wears Christmas's touch: cardinals by day, and snow.
+  const inner = CALM_ART[holiday === "holidays" ? "christmas" : holiday](night, warm);
   return inner ? frame(edgedForAnySky(inner)) : null;
 }
