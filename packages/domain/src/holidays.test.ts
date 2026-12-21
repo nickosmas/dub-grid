@@ -3,10 +3,13 @@ import {
   easterSunday,
   everydayGreetings,
   holidaysOn,
+  HOLIDAY_SEASON,
+  HOLIDAY_SEASON_GREETINGS,
   isHolidaySeason,
   pickHomeGreeting,
   seasonMoment,
   seasonStart,
+  spokenHolidayOn,
 } from "./holidays";
 
 const ids = (isoDate: string, zone?: string) => holidaysOn(isoDate, zone).map((h) => h.id);
@@ -173,12 +176,10 @@ describe("everydayGreetings", () => {
     expect(everydayGreetings("2026-12-09", 23)).toEqual(["Good evening,", "Hello,"]);
   });
 
-  it("adds the weekend, Fridays and the holidays to the draw", () => {
+  it("adds the weekend and Fridays to the draw", () => {
     expect(everydayGreetings("2026-12-11", 10)).toContain("Happy Friday,");
     expect(everydayGreetings("2026-12-12", 10)).toContain("Happy Saturday,");
     expect(everydayGreetings("2026-12-13", 10)).toContain("Happy Sunday,");
-    expect(everydayGreetings("2026-12-22", 10)).toContain("Happy holidays,");
-    expect(everydayGreetings("2026-12-09", 10)).not.toContain("Happy holidays,");
   });
 
   it("never uses an em dash, an exclamation or an emoji", () => {
@@ -226,6 +227,25 @@ describe("pickHomeGreeting", () => {
     expect(pickHomeGreeting({ isoDate: "2026-12-22", hour: 10, random: first }).look).toBe(
       "holidays",
     );
+  });
+
+  it("always speaks of the holidays while Home wears them", () => {
+    for (let hour = 0; hour < 24; hour += 1) {
+      for (const random of [first, last, () => 0.5]) {
+        expect(HOLIDAY_SEASON_GREETINGS).toContain(
+          pickHomeGreeting({ isoDate: "2026-12-22", hour, random }).greeting,
+        );
+      }
+    }
+    for (const greeting of HOLIDAY_SEASON_GREETINGS) {
+      expect(greeting).toMatch(/^[A-Za-z' .]+,$/);
+    }
+  });
+
+  it("wishes the holidays on a late-December day with no name of its own", () => {
+    expect(spokenHolidayOn("2026-12-22")).toBe(HOLIDAY_SEASON);
+    expect(spokenHolidayOn("2026-12-25")?.id).toBe("christmas");
+    expect(spokenHolidayOn("2026-12-09")).toBeNull();
   });
 
   it("keeps today's blue on a named day that has no look", () => {

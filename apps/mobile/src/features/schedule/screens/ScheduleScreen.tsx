@@ -2066,7 +2066,12 @@ export function ScheduleScreen({ scope }: { scope: ScheduleScope }) {
           null
         }
         greeting={homeGreeting.greeting}
-        holiday={{ art: homeGreeting.art, night: homeGreeting.night, pick: homeGreeting.drawing }}
+        holiday={{
+          art: homeGreeting.art,
+          night: homeGreeting.night,
+          pick: homeGreeting.drawing,
+          year: homeGreeting.year,
+        }}
         hours={isRangeSwitching ? null : (meWeeklyHours?.scheduledHours ?? 0)}
         loading={isRangeSwitching}
         range={range}
