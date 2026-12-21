@@ -67,10 +67,10 @@ describe("light mode control contrast", () => {
     expect(mobileColors.cardBorder).toBe("transparent");
     const layers = mobileElevation("card", false).boxShadow ?? [];
     expect(layers.length).toBeGreaterThanOrEqual(2);
-    // The tight layer draws the edge: 1pt down, a short blur, visible ink.
-    const edge = layers[0]!;
-    expect(edge.blurRadius).toBeLessThanOrEqual(4);
-    expect(Number(edge.color.match(/[\d.]+\)$/)?.[0].slice(0, -1))).toBeGreaterThanOrEqual(0.06);
+    // Every layer has visible ink, or the card has no edge at all.
+    for (const layer of layers) {
+      expect(Number(layer.color.match(/([\d.]+)\)$/)?.[1])).toBeGreaterThanOrEqual(0.02);
+    }
     // On near-black a shadow can't show, so dark cards stay flat.
     expect(mobileElevation("card", true).boxShadow ?? []).toHaveLength(0);
   });

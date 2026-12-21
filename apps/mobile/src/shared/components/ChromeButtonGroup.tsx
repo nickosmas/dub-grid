@@ -48,7 +48,9 @@ export function ChromeButtonGroup({ buttons }: { buttons: ChromeGroupButton[] })
       {segments}
     </GlassView>
   ) : (
-    <View style={[styles.capsule, { backgroundColor: mobileColors.controlSecondaryBg }]}>
+    <View
+      style={[styles.capsule, styles.clip, { backgroundColor: mobileColors.controlSecondaryBg }]}
+    >
       {segments}
     </View>
   );
@@ -60,8 +62,12 @@ const styles = StyleSheet.create({
     borderRadius: mobileRadii.pill,
     flexDirection: "row",
     alignItems: "center",
-    overflow: "hidden",
     flexShrink: 0,
+  },
+  // Holds a ripple to the capsule. Never on the glass itself: a clip cuts the
+  // rim and shadow it draws to slivers (owner, 2026-12-21).
+  clip: {
+    overflow: "hidden",
   },
   segment: {
     width: ICON_CONTROL_SIZE,
