@@ -72,7 +72,9 @@ import {
   filterRequests,
   groupRequestsByShiftDay,
   REQUEST_PAGE_SIZE,
+  hasManyRequests,
   REQUEST_SECTION_ORDER,
+  REQUEST_SECTION_PREVIEW,
   REQUEST_SECTION_TITLES,
   soonestShiftDate,
   splitRequestSections,
@@ -135,14 +137,6 @@ const TARGET_SECTIONS: Record<Exclude<ShiftRequestBoardTarget, "history">, Reque
   available: "open-shifts",
   mine: "yours",
   approval: "needs-you",
-};
-
-/** How many of each section the overview shows before See all. */
-const OVERVIEW_PREVIEW: Record<RequestSectionKey, number> = {
-  "needs-you": 5,
-  yours: 5,
-  "open-shifts": 3,
-  team: 3,
 };
 
 const REQUEST_TYPE_TABS: Array<{ value: ShiftRequestType | "all"; label: string }> = [
@@ -339,6 +333,11 @@ export default function ShiftRequestBoard({
     [active, sections, todayIso],
   );
 
+  // Few enough and every section shows whole; more, and each shows its first.
+  const manyWaiting = hasManyRequests(sections);
+  const previewOf = (key: RequestSectionKey) =>
+    manyWaiting ? REQUEST_SECTION_PREVIEW[key] : Infinity;
+
   // A request named by an alert or a shift opens where it sits: in place on
   // the overview, or in its section's See all when the overview cuts it off.
   const focusPlacedRef = useRef(false);
@@ -348,7 +347,7 @@ export default function ShiftRequestBoard({
       const index = sections[key].findIndex((request) => request.id === focusRequestId);
       if (index < 0) continue;
       focusPlacedRef.current = true;
-      if (index >= OVERVIEW_PREVIEW[key]) {
+      if (hasManyRequests(sections) && index >= REQUEST_SECTION_PREVIEW[key]) {
         setSection(key);
         setSectionShown(Math.ceil((index + 1) / REQUEST_PAGE_SIZE) * REQUEST_PAGE_SIZE);
       }
@@ -413,16 +412,10 @@ export default function ShiftRequestBoard({
     staleTime: 60_000,
   });
   const historyPages = historyQuery.data?.pages;
-  // A search earns its place once there is more than the panel shows at a
-  // glance, and stays from then on rather than leaving as requests are decided.
-  const [hasManyRequests, setHasManyRequests] = useState(false);
-  if (
-    !hasManyRequests &&
-    (historyQuery.hasNextPage ||
-      REQUEST_SECTION_ORDER.some((key) => sections[key].length > OVERVIEW_PREVIEW[key]))
-  ) {
-    setHasManyRequests(true);
-  }
+  // A search earns its place once there are many requests, or a long History,
+  // and stays from then on rather than leaving as requests are decided.
+  const [offersSearch, setOffersSearch] = useState(false);
+  if (!offersSearch && (historyQuery.hasNextPage || manyWaiting)) setOffersSearch(true);
   const historyRequests = useMemo(
     () => historyPages?.flatMap((page) => page.requests) ?? [],
     [historyPages],
@@ -1089,12 +1082,12 @@ export default function ShiftRequestBoard({
     const all = sections[key];
     if (all.length === 0) return [];
     // A section that fits is all there: nothing to count and nothing to open.
-    const hasMore = all.length > OVERVIEW_PREVIEW[key];
+    const hasMore = all.length > previewOf(key);
     const group: ActiveRequestGroup = {
       key,
       title: REQUEST_SECTION_TITLES[key],
       count: hasMore ? all.length : null,
-      requests: all.slice(0, OVERVIEW_PREVIEW[key]),
+      requests: all.slice(0, previewOf(key)),
       action: hasMore
         ? {
             label: "See all",
@@ -1225,7 +1218,7 @@ export default function ShiftRequestBoard({
           {!isMobile && <CloseButton size="lg" onClick={close} aria-label="Close panel" />}
         </div>
 
-        {hasManyRequests || isSearching ? (
+        {offersSearch || isSearching ? (
           <div className="shrink-0 bg-[var(--dg-color-surface)] px-5 pb-2">
             <RequestSearchField
               value={requestSearch.search}

@@ -20,14 +20,22 @@ search and counts as one with sixty.
   query. Scope is unchanged: staff still search only their own.
 - Before anything is typed, it suggests days, kinds and people that would find
   something. A name that finds nothing offers the one it may have meant.
-- Results are two lists, Waiting and Past, one row a request, each opening its
-  page. Past counts "25+" on the phone until every match has loaded.
-- **Few and many.** The overview offers search and a section its count only
-  when a section holds more than it shows, or past requests run past a page.
-  Once there, the field stays, so answering requests never takes it away.
-- **Mobile:** the iPhone Duo's list, Team requests, Home and search results
-  share one row, `RequestRow`. The page starts over when its search field
-  arrives: iOS otherwise leaves the large title collapsed.
+- Results are two lists, Waiting and Past, one row a request. Past counts "25+" on the phone until every match has loaded.
+- **Few and many.** Up to four requests in all show whole, with no search or
+  counts; the fifth starts the many view (`hasManyRequests`, shared by both
+  apps). On the web a long History offers the search too. Once there, the
+  field stays, so answering requests never takes it away.
+- **Phone, many:** a tile for each section with its count, the three soonest
+  waiting on the reader, and Past requests. Long lists are plain rows on the
+  page (`RequestListRow`), with no cards and no buttons. The page starts over
+  when its search field arrives: iOS otherwise leaves the large title
+  collapsed.
+- **Phone, one request:** a row opens a card at the foot (`RequestSheet`) that
+  pulls up into everyone else working that day while its answers stay put.
+  On iOS it is a sheet of its own (`RevealSheet.ios.tsx`): SwiftUI pins the
+  footer, since a footer React Native lays out drops off screen for a moment
+  when the sheet grows on a tap. Android grows the list inside the sheet and
+  opens on a tap only.
 - The Duo's search field gained `setText` and `onFocusChange` in its native
   module, so suggestions there need a new build.
 

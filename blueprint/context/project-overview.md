@@ -611,9 +611,22 @@ one it names.
   offers the one it may have meant. Results are two lists, Waiting and Past,
   one row a request. `parseRequestSearch` in `@dubgrid/domain` is the only
   reading of what was typed.
-- Few requests stay plain: the search, and a section's count and See all, show
-  only once there is more than the page shows. Design: "Requests, many and
-  few" boards (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
+- Up to four requests in all stay plain: every one shows, with no search,
+  counts or See all. The fifth starts the many view, on the web and the phone
+  (`hasManyRequests` in `@dubgrid/domain`).
+- On the phone, many requests are a tile for each section with its count, the
+  three soonest waiting on you with faces, then Past requests; a tile opens
+  its section. A long list is plain rows on the page under its days, never in
+  a card and never with a button on every row: opening a row is where it is
+  answered.
+- A row opens the request as a card at the foot: who asked, the shifts, how
+  many others work that day, and its answers. Pulled up, or that line tapped,
+  it grows upwards into everyone working that day as one vertical list by
+  shift, the request's own first (a swap across two days lists only its two
+  shifts); the answers never leave the foot, and it opens and folds smoothly
+  (`RevealSheet`). Alerts and Home still open the request's page, and the open
+  iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
+  phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 
 ### Mobile (item 56)
 

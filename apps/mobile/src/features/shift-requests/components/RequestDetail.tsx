@@ -114,7 +114,9 @@ export function RequestDetail({
  * Each day the request touches and the shift on it the request is about: the
  * asker's on their date, the other person's on theirs (both when it's one day).
  */
-function requestDays(request: MobileShiftRequest): { date: string; shifts: ReadonlySet<string> }[] {
+export function requestDays(
+  request: MobileShiftRequest,
+): { date: string; shifts: ReadonlySet<string> }[] {
   const days = new Map<string, Set<string>>();
   const add = (
     date: string | null,

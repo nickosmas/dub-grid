@@ -38,6 +38,8 @@ vi.mock("@tanstack/react-query", () => ({
   keepPreviousData: (previousData: unknown) => previousData,
   useInfiniteQuery,
   useMutation,
+  // The working list has its own tests; here nobody can see the schedule.
+  useQueries: () => [],
   useQuery,
   useQueryClient,
 }));
@@ -645,7 +647,7 @@ describe("RequestsScreen", () => {
     );
   });
 
-  it("opens an open shift's page from anywhere on its card, while Claim only claims", () => {
+  it("opens an open shift from anywhere on its card, while Claim only claims", () => {
     const openShift = {
       id: "coverage-gap-1",
       date: "2026-04-19",
@@ -693,15 +695,14 @@ describe("RequestsScreen", () => {
     const { unmount } = render(<RequestsScreen />);
 
     fireEvent.click(screen.getByText(/^Skilled Nursing · \d+ needed$/));
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests/[id]",
-      params: { id: "coverage-gap-1" },
-    });
-    // Claim still claims. (On a phone the touch goes to the innermost
-    // pressable only; this DOM passes the click up to the card as well.)
-    fireEvent.click(screen.getByRole("button", { name: "Claim" }));
-    expect(screen.getByText("Claim this shift?")).toBeInTheDocument();
+    expect(screen.getByText("1 person needed")).toBeInTheDocument();
     unmount();
+
+    const claiming = render(<RequestsScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Claim" }));
+    expect(screen.queryByText("1 person needed")).toBeNull();
+    expect(screen.getByText("Claim this shift?")).toBeInTheDocument();
+    claiming.unmount();
 
     // Its page: the card with Claim, titled by the header.
     useLocalSearchParams.mockReturnValue({ id: "coverage-gap-1" });
@@ -1181,7 +1182,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByText("Nothing to approve")).not.toBeInTheDocument();
   });
 
-  it("puts a request to approve in Needs you and a teammate's waiting swap in Team requests, withdrawn from its page", () => {
+  it("puts a request to approve in Needs you and a teammate's waiting swap in Team requests, withdrawn once open", () => {
     const mutate = vi.fn();
     useMutation.mockReturnValue({ error: null, isPending: false, mutate });
     useQuery.mockReturnValue({
@@ -1240,24 +1241,10 @@ describe("RequestsScreen", () => {
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
     // The swap waits on Laura: a Team requests row that opens its page.
     expect(screen.getByText("Team requests")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Jane Morgan asked/ }));
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests/[id]",
-      params: { id: "req-3" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: /^Jane Morgan \u2194 Laura Marshall/ }));
+    expect(screen.getByText("asked Laura Marshall to swap shifts")).toBeInTheDocument();
     // The offer anyone can take is an open shift, not a team request.
-    expect(screen.queryByRole("button", { name: /^Owen Lee asked/ })).toBeNull();
-    // A card opens from anywhere on it, its shift included, not only its
-    // top line; its buttons still do their own job.
-    routerPush.mockClear();
-    const needsYouCard = screen
-      .getByRole("button", { name: "Approve" })
-      .closest("[data-testid=request-card]") as HTMLElement;
-    fireEvent.click(within(needsYouCard).getByText("Day Shift"));
-    expect(routerPush).toHaveBeenCalledWith({
-      pathname: "/(tabs)/requests/[id]",
-      params: { id: "req-2" },
-    });
+    expect(screen.queryByRole("button", { name: /^Owen Lee \./ })).toBeNull();
     unmount();
 
     // On its page, the manager can withdraw the unanswered swap, with a note.
@@ -1416,7 +1403,7 @@ describe("RequestsScreen", () => {
     expect(screen.queryByText("Approve request?")).not.toBeInTheDocument();
   });
 
-  it("orders the page by urgency and shows three open shifts before See all", () => {
+  it("orders many requests as tiles by urgency, each opening its page", () => {
     const offer = (id: string, name: string, date: string) => ({
       id,
       requesterName: name,
@@ -1472,18 +1459,18 @@ describe("RequestsScreen", () => {
 
     render(<RequestsScreen />);
 
-    const needsYou = screen.getByText("Needs you");
-    const yours = screen.getByText("Your requests");
-    const openShifts = screen.getByText("Open shifts");
-    const follows = (first: Element, second: Element) =>
-      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(needsYou, yours)).toBe(true);
-    expect(follows(yours, openShifts)).toBe(true);
-    // Your own offer is yours, never an open shift; three of four show here.
-    expect(screen.getByText("Ana Ruiz")).toBeInTheDocument();
-    expect(screen.getByText("Cy Park")).toBeInTheDocument();
-    expect(screen.queryByText("Dee Lane")).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "See all open shifts" }));
+    // Your own offer is yours, never an open shift.
+    const tiles = screen.getAllByRole("button", {
+      name: /^(Needs you|Your requests|Open shifts), /,
+    });
+    expect(tiles.map((tile) => tile.getAttribute("aria-label"))).toEqual([
+      "Needs you, 1",
+      "Open shifts, 4",
+      "Your requests, 1",
+    ]);
+    // Only what waits on you leads as rows.
+    expect(screen.queryByText("Ana Ruiz")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open shifts, 4" }));
     expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/open-shifts");
   });
 
@@ -1584,7 +1571,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Team requests")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Mina Diaz / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Mina Diaz\./ })).toBeInTheDocument();
     expect(screen.queryByText("Nothing needs you")).not.toBeInTheDocument();
   });
 
@@ -1617,7 +1604,7 @@ describe("RequestsScreen", () => {
     render(<RequestsScreen />);
 
     expect(screen.getByText("Older Request")).toBeInTheDocument();
-    expect(screen.getByLabelText("Mon, Dec 1")).toBeInTheDocument();
+    expect(screen.getByText(/^Mon, Dec 1 /)).toBeInTheDocument();
     // Past requests floats only over the page it opens from.
     expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
   });
@@ -1815,17 +1802,20 @@ describe("RequestsScreen", () => {
         refetch: vi.fn(),
       });
 
-    it("shows three of Needs you on the overview, then See all", () => {
+    it("leads the overview with a tile for each kind and the three soonest, then their page", () => {
       showWaiting();
       render(<RequestsScreen />);
 
-      expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(3);
-      // Soonest shift first: the 17th's three oldest asks.
-      expect(screen.getByText("Person 00")).toBeInTheDocument();
-      expect(screen.getByText("Person 06")).toBeInTheDocument();
-      expect(screen.queryByText("Person 09")).toBeNull();
-      expect(screen.queryByText("Person 01")).toBeNull();
-      fireEvent.click(screen.getByRole("link", { name: "See all needs you" }));
+      expect(screen.getByText("Soonest, waiting on you")).toBeInTheDocument();
+      // Soonest shift first: the 17th's three oldest asks, with no buttons on them.
+      expect(screen.getAllByText(/^Person \d\d$/).map((name) => name.textContent)).toEqual([
+        "Person 00",
+        "Person 03",
+        "Person 06",
+      ]);
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.queryByTestId("request-card")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Needs you, 30" }));
       expect(routerPush).toHaveBeenCalledWith("/(tabs)/requests/needs-you");
     });
 
@@ -1833,11 +1823,12 @@ describe("RequestsScreen", () => {
       showWaiting();
       render(<RequestsScreen view="needs-you" />);
 
-      expect(screen.getByText("30 · soonest shift first")).toBeInTheDocument();
       expect(screen.getByText("Showing 25 of 30")).toBeInTheDocument();
-      expect(screen.queryByText("Person 29")).toBeNull();
+      // The day heads its rows, so they don't repeat it.
+      expect(screen.getAllByText("Call-off \u00b7 Day Shift").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Person 29 \u2194 Zed Ray")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-      expect(screen.getByText("Person 29")).toBeInTheDocument();
+      expect(screen.getByText("Person 29 \u2194 Zed Ray")).toBeInTheDocument();
       expect(screen.queryByText(/^Showing/)).toBeNull();
     });
 
@@ -1850,11 +1841,11 @@ describe("RequestsScreen", () => {
       expect(screen.getByText("Call-offs")).toBeInTheDocument();
       fireEvent.click(screen.getByText("Swaps"));
 
-      expect(screen.getByText("10 · soonest shift first")).toBeInTheDocument();
+      expect(screen.getByText("10 of 30")).toBeInTheDocument();
       expect(screen.queryByText("Person 00")).toBeNull();
       expect(screen.getByRole("button", { name: "Filter requests, 1 active" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
-      expect(screen.getByText("30 · soonest shift first")).toBeInTheDocument();
+      expect(screen.queryByText(/ of 30$/)).toHaveTextContent("Showing 25 of 30");
     });
 
     it("searches one section by name, date and kind", () => {
@@ -1864,11 +1855,11 @@ describe("RequestsScreen", () => {
       const type = (value: string) =>
         fireEvent.change(screen.getByLabelText("Name, date or shift"), { target: { value } });
       type("zed");
-      expect(screen.getByText("10 \u00b7 soonest shift first")).toBeInTheDocument();
+      expect(screen.getByText("10 of 30")).toBeInTheDocument();
       type("call-off apr 17");
-      expect(screen.getByText("7 \u00b7 soonest shift first")).toBeInTheDocument();
+      expect(screen.getByText("7 of 30")).toBeInTheDocument();
       type("evening");
-      expect(screen.getByText("10 \u00b7 soonest shift first")).toBeInTheDocument();
+      expect(screen.getByText("10 of 30")).toBeInTheDocument();
       type("nobody");
       expect(screen.getByText("No requests match \u201cnobody\u201d")).toBeInTheDocument();
       expect(screen.getByText("Try a name, a date like Dec 24, or a shift.")).toBeInTheDocument();
@@ -1904,10 +1895,9 @@ describe("RequestsScreen", () => {
 
       search("ray zed");
       // Zed Ray's ten swaps as rows, the first eight before See all.
-      expect(screen.getAllByText("Needs you")).toHaveLength(8);
+      expect(screen.getAllByText(/\u2194 Zed Ray$/)).toHaveLength(8);
       fireEvent.click(screen.getByRole("link", { name: "See all waiting" }));
-      expect(screen.getAllByText("Needs you")).toHaveLength(10);
-      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+      expect(screen.getAllByText(/\u2194 Zed Ray$/)).toHaveLength(10);
       expect(screen.queryByText("Person 00")).toBeNull();
       expect(screen.queryByRole("button", { name: "Past requests" })).toBeNull();
       expect(screen.getByText("Zedd Older")).toBeInTheDocument();
@@ -1980,15 +1970,15 @@ describe("RequestsScreen", () => {
 
       search("older");
       expect(screen.getByText("12+")).toBeInTheDocument();
-      expect(screen.getAllByText(/, 2025/)).toHaveLength(5);
+      expect(screen.getAllByText(/^Older \d+$/)).toHaveLength(5);
       fireEvent.click(screen.getByRole("link", { name: "Show more past requests" }));
-      expect(screen.getAllByText(/, 2025/)).toHaveLength(12);
+      expect(screen.getAllByText(/^Older \d+$/)).toHaveLength(12);
       expect(fetchNextPage).toHaveBeenCalledTimes(1);
     });
 
     it("shows a few requests plainly: no search, no counts, no See all", () => {
       useQuery.mockReturnValue({
-        data: { requests: waiting.slice(0, 2), openShifts: [], entries: [] },
+        data: { requests: waiting.slice(0, 4), openShifts: [], entries: [] },
         error: null,
         isFetching: false,
         isLoading: false,
@@ -1998,9 +1988,44 @@ describe("RequestsScreen", () => {
       render(<RequestsScreen />);
 
       expect(screen.getByText("Needs you")).toBeInTheDocument();
-      expect(screen.queryByText("2")).toBeNull();
+      expect(screen.getAllByTestId("request-card")).toHaveLength(4);
+      expect(screen.queryByText("4")).toBeNull();
       expect(screen.queryByLabelText("Name, date or shift")).toBeNull();
       expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
+    });
+
+    it("turns to tiles, rows and a search at the fifth request", () => {
+      useQuery.mockReturnValue({
+        data: { requests: waiting.slice(0, 5), openShifts: [], entries: [] },
+        error: null,
+        isFetching: false,
+        isLoading: false,
+        refetch: vi.fn(),
+      });
+      showHistory(historyQueryResult([]));
+      render(<RequestsScreen />);
+
+      expect(screen.queryByTestId("request-card")).toBeNull();
+      expect(screen.getByRole("button", { name: "Needs you, 5" })).toBeInTheDocument();
+      expect(screen.getAllByText(/^Person \d\d$/)).toHaveLength(3);
+      expect(screen.getByLabelText("Name, date or shift")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Past requests" })).toBeInTheDocument();
+    });
+
+    it("opens a row over the list, and answers it once that sheet has closed", () => {
+      vi.useFakeTimers({ now: new Date("2026-04-16T12:00:00.000Z") });
+      showWaiting();
+      render(<RequestsScreen />);
+
+      fireEvent.click(screen.getByText("Person 00"));
+      expect(routerPush).not.toHaveBeenCalled();
+      expect(screen.getByText("asked to call off this shift")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      // UIKit shows one sheet at a time.
+      expect(screen.queryByLabelText("Note to Person (optional)")).toBeNull();
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.getByLabelText("Note to Person (optional)")).toBeInTheDocument();
     });
 
     it("searches Past requests, and opens a match with the search that found it", () => {
@@ -2013,10 +2038,7 @@ describe("RequestsScreen", () => {
       search("zedd");
       expect(screen.queryByText("Latest Person")).toBeNull();
       fireEvent.click(screen.getByText("Zedd Older"));
-      expect(routerPush).toHaveBeenCalledWith({
-        pathname: "/(tabs)/requests/[id]",
-        params: { id: "old-1", search: "zedd" },
-      });
+      expect(screen.getByText("asked to call off this shift")).toBeInTheDocument();
       unmount();
 
       // Its page reads the same search, however old the request is.
@@ -2051,7 +2073,7 @@ describe("RequestsScreen", () => {
       useLocalSearchParams.mockReturnValue({ requestId: "wait-29" });
       render(<RequestsScreen view="needs-you" />);
 
-      expect(screen.getByText("Person 29")).toBeInTheDocument();
+      expect(screen.getByText("Person 29 \u2194 Zed Ray")).toBeInTheDocument();
     });
 
     it("lands an old link to the approval tab on Needs you", () => {

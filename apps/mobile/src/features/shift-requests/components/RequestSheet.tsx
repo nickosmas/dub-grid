@@ -1,0 +1,655 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type {
+  MobileOpenShift,
+  MobileShiftRequest,
+  ResolvedSchedulePresentation,
+  ScheduleCellState,
+} from "@dubgrid/contracts";
+import { describeShiftRequest, describeShiftRequestBanner, managerNoteOf } from "@dubgrid/domain";
+import { formatScheduleDayLabel } from "@dubgrid/schedule-core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { AvatarFill } from "../../../shared/components/AvatarFill";
+import { AvatarStack } from "../../../shared/components/AvatarStack";
+import { PressableRow } from "../../../shared/components/PressableRow";
+import { Text } from "../../../shared/components/Text";
+import { RevealSheet } from "../../../shared/components/RevealSheet";
+import { useRevealProgress } from "../../../shared/components/reveal-sheet";
+import { getAvatarTone } from "../../../shared/lib/avatar-tone";
+import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import {
+  mobileAvatarText,
+  mobileSpace,
+  mobileText,
+  mobileTextWeighted,
+  type MobileColors,
+} from "../../../shared/theme/tokens";
+import { getSplitShiftSegmentsFromPresentation } from "../../schedule/lib/schedule";
+import { useWorkingShifts, type RequestDay, type WorkingDay } from "../hooks/useWorkingShifts";
+import { shiftRosterKey } from "../lib/request-parties";
+import {
+  getPresentationFocusAreaName,
+  getPresentationShiftLabel,
+  getPresentationTimeRange,
+} from "../lib/request-shift-label";
+import { RequestCardActions, type RequestCardAction } from "./RequestCardActions";
+import { requestDays } from "./RequestDetail";
+import { RequestStatusBanner } from "./RequestStatusBanner";
+import { getRequestInitials, lowerFirst } from "./RequestTicket";
+
+const ASKER_FACE_SIZE = 48;
+const STACK_FACE_SIZE = 30;
+const PERSON_FACE_SIZE = 36;
+/** Holds three faces and a count, so the label beside them doesn't move. */
+const STACK_WIDTH = 108;
+
+export type RequestSheetItem =
+  | { kind: "request"; request: MobileShiftRequest }
+  | { kind: "open_shift"; openShift: MobileOpenShift };
+
+type ShiftLine = {
+  key: string;
+  title: string;
+  detail: string | null;
+  /** The absence it would become, on a line of its own. */
+  absence: string | null;
+  day: string;
+  time: string | null;
+};
+
+type SheetProps = {
+  /** The request to show; null closes the sheet. */
+  item: RequestSheetItem | null;
+  /** The answers it offers the reader, at its foot. */
+  actions: ReadonlyArray<RequestCardAction>;
+  linkedEmployeeId: string | null;
+  viewerCanApprove: boolean;
+  absenceName: string | null;
+  now: Date;
+  timeZone: string | null | undefined;
+  onDismiss: () => void;
+};
+
+/**
+ * One request over the list it came from: who asked, its shifts and the
+ * answers. Pulled up, or its working row tapped, it opens into everyone else
+ * working that day while the answers stay at its foot (owner, 2026-12-21).
+ */
+export function RequestSheet({ item, actions, absenceName, ...props }: SheetProps) {
+  // The last one stays drawn while the sheet slides away.
+  const [shown, setShown] = useState({ item, actions, absenceName });
+  if (
+    item &&
+    (item !== shown.item || actions !== shown.actions || absenceName !== shown.absenceName)
+  ) {
+    setShown({ item, actions, absenceName });
+  }
+  if (!shown.item) return null;
+  return (
+    <OpenRequestSheet
+      {...props}
+      absenceName={shown.absenceName}
+      actions={shown.actions}
+      item={shown.item}
+      visible={item !== null}
+    />
+  );
+}
+
+function OpenRequestSheet({
+  item,
+  visible,
+  actions,
+  linkedEmployeeId,
+  viewerCanApprove,
+  absenceName,
+  now,
+  timeZone,
+  onDismiss,
+}: Omit<SheetProps, "item"> & { item: RequestSheetItem; visible: boolean }) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const [isOpen, setIsOpen] = useState(false);
+  const itemId = item.kind === "request" ? item.request.id : item.openShift.id;
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current) setIsOpen(false);
+    wasVisible.current = visible;
+  }, [visible, itemId]);
+
+  const days = useMemo(() => daysOf(item), [item]);
+  const partyIds = useMemo(
+    () =>
+      new Set(
+        item.kind === "request"
+          ? [item.request.requesterEmpId, item.request.targetEmpId].filter((id) => id != null)
+          : [],
+      ),
+    [item],
+  );
+  const working = useWorkingShifts(days, partyIds);
+  const people = useMemo(() => peopleOf(working.days ?? []), [working.days]);
+  const day = (date: string) => formatScheduleDayLabel(date, now, timeZone);
+
+  return (
+    <RevealSheet
+      accessibilityLabel="Close request"
+      body={
+        people.length > 0 ? (
+          <WorkingList day={day} days={working.days ?? []} namesDay={days.length > 1} />
+        ) : null
+      }
+      footer={actions.length > 0 ? <RequestCardActions actions={actions} /> : undefined}
+      header={
+        <View style={styles.header}>
+          {item.kind === "request" ? (
+            <RequestSummary
+              absenceName={absenceName}
+              answerable={actions.length > 0}
+              day={day}
+              linkedEmployeeId={linkedEmployeeId}
+              request={item.request}
+              viewerCanApprove={viewerCanApprove}
+            />
+          ) : (
+            <OpenShiftSummary day={day} openShift={item.openShift} />
+          )}
+          {!working.hidden ? (
+            <WorkingRow
+              scope={item.kind === "open_shift" ? "open-shift" : days.length > 1 ? "shifts" : "day"}
+              open={isOpen}
+              people={working.days === null ? null : people}
+              onPress={() => setIsOpen((open) => !open)}
+            />
+          ) : null}
+        </View>
+      }
+      open={isOpen && people.length > 0}
+      visible={visible}
+      onDismiss={onDismiss}
+      onOpenChange={setIsOpen}
+    />
+  );
+}
+
+function daysOf(item: RequestSheetItem): RequestDay[] {
+  if (item.kind === "request") return requestDays(item.request);
+  const { date, state, presentation } = item.openShift;
+  const key = shiftRosterKey(state, presentation);
+  return [{ date, shifts: new Set(key ? [key] : []) }];
+}
+
+function peopleOf(days: readonly WorkingDay[]) {
+  const people = new Map<string, WorkingDay["shifts"][number]["people"][number]>();
+  for (const { shifts } of days) {
+    for (const shift of shifts) {
+      for (const person of shift.people) people.set(person.employeeId, person);
+    }
+  }
+  return [...people.values()];
+}
+
+function RequestSummary({
+  request,
+  linkedEmployeeId,
+  viewerCanApprove,
+  absenceName,
+  answerable,
+  day,
+}: {
+  request: MobileShiftRequest;
+  linkedEmployeeId: string | null;
+  viewerCanApprove: boolean;
+  absenceName: string | null;
+  answerable: boolean;
+  day: (date: string) => string;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const copy = describeShiftRequest(request, linkedEmployeeId);
+  const isSwap = request.type === "swap" && request.targetName != null;
+  const shifts = [
+    ...shiftLines({
+      absenceName,
+      date: request.requesterShiftDate,
+      day,
+      owner: isSwap ? copy.requesterShiftLabel : null,
+      presentation: request.requesterPresentation,
+      state: request.requesterState,
+    }),
+    ...(isSwap && request.targetShiftDate
+      ? shiftLines({
+          absenceName: null,
+          date: request.targetShiftDate,
+          day,
+          owner: copy.targetShiftLabel,
+          presentation: request.targetPresentation ?? null,
+          state: request.targetState ?? null,
+        })
+      : []),
+  ];
+  const note = managerNoteOf(request.adminNote);
+  return (
+    <>
+      <View style={styles.who}>
+        <Face
+          avatarColor={request.requesterAvatarColor}
+          id={request.requesterEmpId}
+          name={request.requesterName}
+          size={ASKER_FACE_SIZE}
+        />
+        <View style={styles.whoText}>
+          <Text accessibilityRole="header" style={styles.name}>
+            {copy.title}
+          </Text>
+          <Text style={styles.sentence}>{lowerFirst(copy.subtitle)}</Text>
+        </View>
+      </View>
+      {/* With answers at the foot, the buttons already say who it waits on. */}
+      {answerable ? null : (
+        <RequestStatusBanner
+          banner={describeShiftRequestBanner(request, {
+            employeeId: linkedEmployeeId,
+            canApprove: viewerCanApprove,
+          })}
+        />
+      )}
+      <ShiftLines lines={shifts} />
+      {note ? (
+        <View style={styles.note}>
+          <Text style={styles.noteHeading}>
+            {request.adminName ? `Note from ${request.adminName}` : "Manager note"}
+          </Text>
+          <Text style={styles.noteText}>{note}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function OpenShiftSummary({
+  openShift,
+  day,
+}: {
+  openShift: MobileOpenShift;
+  day: (date: string) => string;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <>
+      <View style={styles.whoText}>
+        <Text accessibilityRole="header" style={styles.name}>
+          Open shift
+        </Text>
+        <Text style={styles.sentence}>
+          {`${openShift.needed} ${openShift.needed === 1 ? "person" : "people"} needed`}
+        </Text>
+      </View>
+      <ShiftLines
+        lines={shiftLines({
+          absenceName: null,
+          date: openShift.date,
+          day,
+          owner: null,
+          presentation: openShift.presentation,
+          state: openShift.state,
+        })}
+      />
+      {openShift.canVolunteer === false ? (
+        <Text style={styles.noteText}>
+          {openShift.volunteerBlockReason ?? "You can't volunteer for this shift right now."}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/** A shift as the sheet reads it; a split shift gives each part its own line. */
+export function shiftLines({
+  date,
+  owner,
+  presentation,
+  state,
+  absenceName,
+  day,
+}: {
+  date: string;
+  /** "Ruth Adler's shift", when the request holds two people's. */
+  owner: string | null;
+  presentation: ResolvedSchedulePresentation | null;
+  state: ScheduleCellState | null;
+  absenceName: string | null;
+  day: (date: string) => string;
+}): ShiftLine[] {
+  const owned = (shift: string) => (owner ? owner.replace(/shift$/, shift) : shift);
+  const job = (segment: { jobName?: string | null; isMentored?: boolean } | undefined) => [
+    segment?.jobName ?? null,
+    segment?.isMentored ? "Mentored" : null,
+  ];
+  const detail = (...parts: Array<string | null | undefined>) =>
+    parts.filter(Boolean).join(" · ") || null;
+  const parts = getSplitShiftSegmentsFromPresentation(presentation, state);
+  if (parts.length > 1) {
+    return parts.map((part, index) => ({
+      key: `${date}-${owner}-${index}`,
+      title: owned(part.shiftName ?? "Shift"),
+      detail: detail(...job(part), part.displayFocusAreaName),
+      absence: index === 0 ? absenceName : null,
+      day: index === 0 ? day(date) : "",
+      time: getPresentationTimeRange(
+        { ...presentation!, segments: [part] } as ResolvedSchedulePresentation,
+        null,
+        date,
+      ),
+    }));
+  }
+  return [
+    {
+      key: `${date}-${owner}`,
+      title: owned(getPresentationShiftLabel(presentation)),
+      detail: detail(
+        ...job(presentation?.segments?.[0]),
+        getPresentationFocusAreaName(presentation),
+      ),
+      absence: absenceName,
+      day: day(date),
+      time: getPresentationTimeRange(presentation, state, date),
+    },
+  ];
+}
+
+function ShiftLines({ lines }: { lines: readonly ShiftLine[] }) {
+  // At large text the day beside the shift would squeeze it.
+  const stacked = useWindowDimensions().fontScale > 1.3;
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <View>
+      {lines.map((shift) => (
+        <View key={shift.key} accessible style={[styles.shift, stacked && styles.shiftStacked]}>
+          <View style={styles.shiftWhat}>
+            <Text style={styles.shiftTitle}>{shift.title}</Text>
+            {shift.detail ? <Text style={styles.shiftDetail}>{shift.detail}</Text> : null}
+            {shift.absence ? <Text style={styles.shiftDetail}>{shift.absence}</Text> : null}
+          </View>
+          <View style={[styles.shiftWhen, stacked && styles.shiftWhenStacked]}>
+            {shift.day ? <Text style={styles.shiftDay}>{shift.day}</Text> : null}
+            {shift.time ? <Text style={styles.shiftDetail}>{shift.time}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A swap across two days covers its own shifts; an open shift names nobody, so has no "others". */
+type WorkingScope = "day" | "shifts" | "open-shift";
+
+function workingLabel(count: number, scope: WorkingScope): string {
+  if (scope === "open-shift") return count === 0 ? "Nobody working yet" : `${count} working`;
+  const where = scope === "shifts" ? "on these shifts" : "working";
+  if (count === 0) return `Nobody else ${where}`;
+  return `${count} ${count === 1 ? "other" : "others"} ${where}`;
+}
+
+/** The faces of who else works that day, which open into the list below. */
+function WorkingRow({
+  people,
+  open,
+  scope,
+  onPress,
+}: {
+  /** Null while the day loads. */
+  people: readonly { employeeId: string; name: string; avatarColor: number | null }[] | null;
+  open: boolean;
+  scope: WorkingScope;
+  onPress: () => void;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const progress = useRevealProgress();
+  const stackStyle = useAnimatedStyle(() => {
+    const at = progress?.value ?? 0;
+    return { opacity: Math.max(1 - at * 1.6, 0), width: STACK_WIDTH * (1 - at) };
+  });
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${(progress?.value ?? 0) * 180}deg` }],
+  }));
+  const count = people?.length ?? 0;
+  const label = people ? workingLabel(count, scope) : "Who's working";
+  if (people && count === 0) {
+    return (
+      <View style={styles.working}>
+        <Text style={styles.sentence}>{label}</Text>
+      </View>
+    );
+  }
+  return (
+    <PressableRow
+      accessibilityLabel={`${label}, ${open ? "hide" : "show"} the list`}
+      disabled={people === null}
+      style={styles.working}
+      onPress={onPress}
+    >
+      {people ? (
+        <Animated.View style={[styles.stack, stackStyle]}>
+          <AvatarStack
+            ground={mobileColors.surface}
+            people={people.map((person) => ({
+              id: person.employeeId,
+              initials: getRequestInitials(person.name),
+              avatarColor: person.avatarColor,
+            }))}
+            size={STACK_FACE_SIZE}
+          />
+        </Animated.View>
+      ) : null}
+      <Text numberOfLines={1} style={styles.workingLabel}>
+        {label}
+      </Text>
+      <Animated.View style={chevronStyle}>
+        <Ionicons color={mobileColors.textSubtle} name="chevron-up" size={20} />
+      </Animated.View>
+    </PressableRow>
+  );
+}
+
+function WorkingList({
+  days,
+  day,
+  namesDay,
+}: {
+  days: readonly WorkingDay[];
+  day: (date: string) => string;
+  namesDay: boolean;
+}) {
+  const mobileColors = useMobileColors();
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  return (
+    <View style={styles.list}>
+      {days.flatMap(({ date, shifts }) =>
+        shifts.map((shift) => (
+          <View key={`${date}-${shift.key}`}>
+            <View style={styles.listHeading}>
+              <Text accessibilityRole="header" style={styles.listTitle}>
+                {namesDay ? `${day(date)} · ${shift.title}` : shift.title}
+              </Text>
+              {shift.time ? <Text style={styles.listAside}>{shift.time}</Text> : null}
+            </View>
+            {shift.people.map((person) => (
+              <View key={person.employeeId} accessible style={styles.person}>
+                <Face
+                  avatarColor={person.avatarColor}
+                  id={person.employeeId}
+                  name={person.name}
+                  size={PERSON_FACE_SIZE}
+                />
+                <Text style={styles.personName}>{person.name}</Text>
+                <View style={styles.personAside}>
+                  {person.focusArea ? (
+                    <Text style={styles.listAside}>{person.focusArea}</Text>
+                  ) : null}
+                  {person.time ? <Text style={styles.listAside}>{person.time}</Text> : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        )),
+      )}
+    </View>
+  );
+}
+
+function Face({
+  id,
+  name,
+  avatarColor,
+  size,
+}: {
+  id: string;
+  name: string;
+  avatarColor: number | null | undefined;
+  size: number;
+}) {
+  const isDark = useIsDarkMode();
+  const tone = getAvatarTone(id, isDark, avatarColor);
+  return (
+    <View style={[faceStyles.face, { width: size, height: size, borderRadius: size / 2 }]}>
+      <AvatarFill size={size} tone={tone} />
+      <Text fit="fixed" style={[mobileAvatarText(size), { color: tone.textColor }]}>
+        {getRequestInitials(name)}
+      </Text>
+    </View>
+  );
+}
+
+const faceStyles = StyleSheet.create({
+  face: { alignItems: "center", justifyContent: "center", flexShrink: 0 },
+});
+
+const createStyles = (mobileColors: MobileColors) =>
+  StyleSheet.create({
+    header: {
+      gap: mobileSpace.md,
+    },
+    who: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.md,
+    },
+    whoText: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    name: {
+      ...mobileText.screenTitle,
+      color: mobileColors.textPrimary,
+    },
+    sentence: {
+      ...mobileText.rowTitle,
+      ...mobileTextWeighted("rowTitle", "regular"),
+      color: mobileColors.textSecondary,
+    },
+    shift: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      columnGap: mobileSpace.md,
+      paddingVertical: mobileSpace.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: mobileColors.border,
+    },
+    shiftStacked: {
+      flexDirection: "column",
+    },
+    shiftWhat: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    shiftWhen: {
+      flexShrink: 0,
+      alignItems: "flex-end",
+    },
+    shiftWhenStacked: {
+      alignItems: "flex-start",
+    },
+    shiftTitle: {
+      ...mobileText.rowTitle,
+      color: mobileColors.textPrimary,
+    },
+    shiftDay: {
+      ...mobileTextWeighted("rowTitle", "regular"),
+      color: mobileColors.textPrimary,
+    },
+    shiftDetail: {
+      ...mobileText.body,
+      color: mobileColors.textMuted,
+    },
+    note: {
+      gap: mobileSpace.xs,
+      paddingBottom: mobileSpace.md,
+    },
+    noteHeading: {
+      ...mobileTextWeighted("meta", "semibold"),
+      color: mobileColors.textSecondary,
+    },
+    noteText: {
+      ...mobileText.body,
+      color: mobileColors.textPrimary,
+    },
+    working: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: 58,
+      marginHorizontal: -mobileSpace.xl,
+      marginTop: -mobileSpace.md,
+      paddingHorizontal: mobileSpace.xl,
+    },
+    stack: {
+      overflow: "hidden",
+    },
+    workingLabel: {
+      ...mobileTextWeighted("rowTitle", "medium"),
+      flex: 1,
+      color: mobileColors.textPrimary,
+    },
+    list: {
+      gap: mobileSpace.md,
+      paddingHorizontal: mobileSpace.xl,
+      paddingBottom: mobileSpace.lg,
+    },
+    listHeading: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      columnGap: mobileSpace.md,
+      paddingVertical: mobileSpace.xs,
+    },
+    listTitle: {
+      ...mobileTextWeighted("body", "semibold"),
+      flexShrink: 1,
+      color: mobileColors.textPrimary,
+    },
+    listAside: {
+      ...mobileText.body,
+      color: mobileColors.textMuted,
+    },
+    person: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.md,
+      minHeight: 52,
+    },
+    personName: {
+      ...mobileTextWeighted("rowTitle", "regular"),
+      flex: 1,
+      minWidth: 0,
+      color: mobileColors.textPrimary,
+    },
+    personAside: {
+      alignItems: "flex-end",
+      flexShrink: 1,
+    },
+  });

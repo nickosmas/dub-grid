@@ -253,16 +253,16 @@ describe("TabsLayout", () => {
     render(<PeopleLayout />);
     render(<ProfileLayout />);
 
-    // Requests contributes five: its root and each section's See all page.
+    // Requests contributes six: its root, each section's page and Past requests.
     // Profile contributes ten: index, account, work, security, and the three
     // security flows split out of it (password, two-factor, sessions), plus
     // calendar subscription, notifications and privacy. People contributes
     // only its tab root: adding a person is a sheet over it, and Staff
     // Profile deliberately lives above the tabs in the root stack.
-    expect(stackScreenMock).toHaveBeenCalledTimes(16);
+    expect(stackScreenMock).toHaveBeenCalledTimes(17);
     const requestsOptions = stackScreenMock.mock.calls[0]?.[0].options;
-    const peopleOptions = stackScreenMock.mock.calls[5]?.[0].options;
-    const profileOptions = stackScreenMock.mock.calls[6]?.[0].options;
+    const peopleOptions = stackScreenMock.mock.calls[6]?.[0].options;
+    const profileOptions = stackScreenMock.mock.calls[7]?.[0].options;
 
     expect(stackScreenMock.mock.calls[0]?.[0]).toMatchObject({
       name: "index",
@@ -276,18 +276,19 @@ describe("TabsLayout", () => {
       },
     });
     expect(requestsOptions).not.toHaveProperty("headerLargeStyle");
-    const seeAll = stackScreenMock.mock.calls.slice(1, 5).map((call) => call[0]);
+    const seeAll = stackScreenMock.mock.calls.slice(1, 6).map((call) => call[0]);
     expect(seeAll.map((screen) => screen?.name)).toEqual([
       "needs-you",
       "yours",
       "open-shifts",
       "team",
+      "history",
     ]);
-    // Closed, each See all page searches people from the navigation bar.
+    // Closed, each of them searches from the navigation bar.
     for (const screen of seeAll) {
       expect(screen?.options).toHaveProperty("headerSearchBarOptions");
     }
-    expect(stackScreenMock.mock.calls[5]?.[0]).toMatchObject({
+    expect(stackScreenMock.mock.calls[6]?.[0]).toMatchObject({
       name: "index",
       options: {
         headerLargeTitle: true,
@@ -299,7 +300,7 @@ describe("TabsLayout", () => {
       },
     });
     expect(peopleOptions).not.toHaveProperty("headerLargeStyle");
-    expect(stackScreenMock.mock.calls[6]?.[0]).toMatchObject({
+    expect(stackScreenMock.mock.calls[7]?.[0]).toMatchObject({
       name: "index",
       options: {
         headerLargeTitle: false,
@@ -312,7 +313,7 @@ describe("TabsLayout", () => {
     });
     expect(profileOptions).not.toHaveProperty("headerLargeStyle");
     expect(profileOptions).not.toHaveProperty("headerRight");
-    expect(stackScreenMock.mock.calls.slice(7).map((call) => call[0]?.name)).toEqual([
+    expect(stackScreenMock.mock.calls.slice(8).map((call) => call[0]?.name)).toEqual([
       "account",
       "work",
       "security",

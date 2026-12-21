@@ -17,7 +17,6 @@ import { Text } from "../../../shared/components/Text";
 import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
   mobileListRow,
-  mobileRadii,
   mobileSpace,
   mobileText,
   mobileTextWeighted,
@@ -35,6 +34,7 @@ export function RequestListSection({
   accessibilityLabel,
   count,
   action,
+  plain = false,
   children,
 }: {
   title: string;
@@ -43,15 +43,16 @@ export function RequestListSection({
   count?: number | string;
   /** A link at the header's end, such as See all. */
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** Heads rows drawn straight on the page, so it starts where they do. */
+  plain?: boolean;
   children: ReactNode;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
+      <View style={[styles.header, plain && styles.headerPlain]}>
         <Text
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="header"
@@ -145,7 +146,7 @@ const pillStyles = StyleSheet.create({
   },
 });
 
-/** A list's own action, such as Load more: a tinted text row in a card of its own. */
+/** A long list's own action, such as Load more: a tinted text row under its rows. */
 export function RequestListActionRow({
   label,
   loading = false,
@@ -156,27 +157,24 @@ export function RequestListActionRow({
   onPress: () => void | Promise<unknown>;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
-  const styles = useMemo(() => createStyles(mobileColors, isDark), [mobileColors, isDark]);
+  const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
 
   return (
-    <View style={styles.actionCard}>
-      <PressableRow
-        accessibilityLabel={label}
-        disabled={loading}
-        onPress={onPress}
-        style={styles.actionRow}
-      >
-        {loading ? <ActivityIndicator color={mobileColors.brand} size="small" /> : null}
-        <FitText ellipsizeMode="tail" style={styles.actionLabel}>
-          {label}
-        </FitText>
-      </PressableRow>
-    </View>
+    <PressableRow
+      accessibilityLabel={label}
+      disabled={loading}
+      onPress={onPress}
+      style={styles.actionRow}
+    >
+      {loading ? <ActivityIndicator color={mobileColors.brand} size="small" /> : null}
+      <FitText ellipsizeMode="tail" style={styles.actionLabel}>
+        {label}
+      </FitText>
+    </PressableRow>
   );
 }
 
-const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
+const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     section: {
       gap: mobileSpace.sm,
@@ -203,19 +201,15 @@ const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       ...mobileText.body,
       color: mobileColors.textSecondary,
     },
-    actionCard: {
-      backgroundColor: mobileColors.surface,
-      borderRadius: mobileRadii.card,
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: mobileColors.borderSubtle,
-      overflow: "hidden",
-      ...mobileElevation("card", isDark),
+    headerPlain: {
+      paddingHorizontal: 0,
     },
     actionRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: mobileSpace.sm,
-      paddingHorizontal: mobileSpace.lg,
+      marginHorizontal: -getScreenGutter(),
+      paddingHorizontal: getScreenGutter(),
       paddingVertical: mobileListRow.paddingVertical,
     },
     actionLabel: {

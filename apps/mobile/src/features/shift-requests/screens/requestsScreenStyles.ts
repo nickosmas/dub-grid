@@ -1,5 +1,7 @@
 import { StyleSheet } from "react-native";
+import { REQUEST_LIST_FACE_SIZE } from "../components/RequestListRow";
 import { PAST_REQUESTS_PILL_CLEARANCE } from "../components/RequestListSection";
+import { getScreenGutter } from "../../../shared/components/screen-layout";
 import {
   mobilePillOverflow,
   mobileElevation,
@@ -29,7 +31,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     seeAllSummary: {
       ...mobileText.meta,
       color: mobileColors.textMuted,
-      paddingHorizontal: mobileSpace.lg,
     },
     paneSearch: {
       paddingBottom: mobileSpace.md,
@@ -46,8 +47,33 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       overflow: "hidden",
       ...mobileElevation("card", isDark),
     },
-    // Rows of one inset grouped list, as Mail lists mail: the team's requests,
-    // a search's results, and every section split on an iPhone Duo.
+    // A long list runs straight on the page, edge to edge (owner, 2026-12-21).
+    plainRows: {
+      marginHorizontal: -getScreenGutter(),
+    },
+    plainDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: getScreenGutter(),
+      backgroundColor: mobileColors.border,
+    },
+    fullDivider: {
+      marginLeft: 0,
+    },
+    plainDividerPastFace: {
+      marginLeft: getScreenGutter() + REQUEST_LIST_FACE_SIZE + mobileSpace.md,
+    },
+    pastRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.md,
+      paddingHorizontal: getScreenGutter(),
+    },
+    pastRowLabel: {
+      ...mobileTextWeighted("rowTitle", "regular"),
+      flex: 1,
+      color: mobileColors.textPrimary,
+    },
+    // The team's requests beside a few cards, as one card of rows.
     rowGroup: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
