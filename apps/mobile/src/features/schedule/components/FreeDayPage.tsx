@@ -58,7 +58,6 @@ export function FreeDayPage({
           openShiftsTitle="Open shifts you can pick up"
           timeZone={needs.timeZone}
           titleColor={ink}
-          todayDate={todayDate}
         />
       )}
       pill={(tone) =>

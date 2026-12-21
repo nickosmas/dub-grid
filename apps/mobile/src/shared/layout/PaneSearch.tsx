@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
-import { NativeSearchField } from "../../../modules/search-field";
+import { NativeSearchField, type NativeSearchFieldRef } from "../../../modules/search-field";
+import type { SearchFieldHandle } from "../components/ScreenSearch";
 import { useMobileColors } from "../providers/ThemeModeProvider";
 import {
   mobileInputText,
@@ -22,18 +23,41 @@ const NATIVE_SEARCH_HEIGHT = 36;
 export function PaneSearch({
   placeholder,
   onChange,
+  onFocusChange,
+  ref,
 }: {
   placeholder: string;
   onChange: (text: string) => void;
+  onFocusChange?: (focused: boolean) => void;
+  ref?: Ref<SearchFieldHandle>;
 }) {
   const mobileColors = useMobileColors();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
+  const native = useRef<NativeSearchFieldRef>(null);
+  const [drawnText, setDrawnText] = useState("");
+  const changeDrawn = (text: string) => {
+    setDrawnText(text);
+    onChange(text);
+  };
+  useImperativeHandle(
+    ref,
+    () => ({
+      fill: (text) => {
+        void native.current?.setText?.(text);
+        setDrawnText(text);
+        onChange(text);
+      },
+    }),
+    [onChange],
+  );
 
   if (NativeSearchField) {
     return (
       <NativeSearchField
+        ref={native}
         accessibilityLabel={placeholder}
         onChangeText={(event) => onChange(event.nativeEvent.text)}
+        onFocusChange={(event) => onFocusChange?.(event.nativeEvent.focused)}
         placeholder={placeholder}
         style={styles.native}
       />
@@ -48,11 +72,14 @@ export function PaneSearch({
         autoCapitalize="none"
         autoCorrect={false}
         clearButtonMode="while-editing"
-        onChangeText={onChange}
+        onBlur={() => onFocusChange?.(false)}
+        onChangeText={changeDrawn}
+        onFocus={() => onFocusChange?.(true)}
         placeholder={placeholder}
         placeholderTextColor={mobileColors.textSubtle}
         returnKeyType="search"
         style={[styles.input, mobileInputText()]}
+        value={drawnText}
       />
     </View>
   );

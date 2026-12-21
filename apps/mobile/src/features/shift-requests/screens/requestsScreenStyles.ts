@@ -1,6 +1,7 @@
 import { StyleSheet } from "react-native";
+import { REQUEST_LIST_FACE_SIZE } from "../components/RequestListRow";
 import { PAST_REQUESTS_PILL_CLEARANCE } from "../components/RequestListSection";
-import { splitSelectedRowStyle } from "../../../shared/layout/splitSelection";
+import { getScreenGutter } from "../../../shared/components/screen-layout";
 import {
   mobilePillOverflow,
   mobileElevation,
@@ -30,7 +31,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     seeAllSummary: {
       ...mobileText.meta,
       color: mobileColors.textMuted,
-      paddingHorizontal: mobileSpace.lg,
     },
     paneSearch: {
       paddingBottom: mobileSpace.md,
@@ -47,8 +47,33 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
       overflow: "hidden",
       ...mobileElevation("card", isDark),
     },
-    // Split on an iPhone Duo, a section's requests are rows of one inset
-    // grouped list, as Mail lists mail; the picked row turns gray.
+    // A long list runs straight on the page, edge to edge (owner, 2026-12-21).
+    plainRows: {
+      marginHorizontal: -getScreenGutter(),
+    },
+    plainDivider: {
+      height: StyleSheet.hairlineWidth,
+      marginLeft: getScreenGutter(),
+      backgroundColor: mobileColors.border,
+    },
+    fullDivider: {
+      marginLeft: 0,
+    },
+    plainDividerPastFace: {
+      marginLeft: getScreenGutter() + REQUEST_LIST_FACE_SIZE + mobileSpace.md,
+    },
+    pastRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: mobileSpace.md,
+      paddingHorizontal: getScreenGutter(),
+    },
+    pastRowLabel: {
+      ...mobileTextWeighted("rowTitle", "regular"),
+      flex: 1,
+      color: mobileColors.textPrimary,
+    },
+    // The team's requests beside a few cards, as one card of rows.
     rowGroup: {
       backgroundColor: mobileColors.surface,
       borderRadius: mobileRadii.card,
@@ -59,21 +84,8 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     rowDivider: {
       height: StyleSheet.hairlineWidth,
-      marginLeft: mobileSpace.lg,
+      marginHorizontal: mobileSpace.lg,
       backgroundColor: mobileColors.borderSubtle,
-    },
-    requestRow: {
-      gap: mobileSpace.xs,
-      paddingHorizontal: mobileSpace.lg,
-      paddingVertical: mobileSpace.md,
-    },
-    requestRowSelected: splitSelectedRowStyle(mobileColors, {
-      horizontal: mobileSpace.lg,
-      vertical: mobileSpace.md,
-    }),
-    rowShiftText: {
-      ...mobileText.meta,
-      color: mobileColors.textMuted,
     },
     detailPage: {
       gap: mobileSpace.lg,
@@ -94,27 +106,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     // The one a link opened: the gray of a picked row.
     requestCardHighlighted: {
       backgroundColor: mobileColors.selectedRowBg,
-    },
-    cardHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 12,
-    },
-    cardHeaderStacked: {
-      flexDirection: "column",
-      alignItems: "flex-start",
-      gap: mobileSpace.sm,
-    },
-    requestTitle: {
-      ...mobileText.cardTitle,
-      flex: 1,
-      minWidth: 0,
-      color: mobileColors.textPrimary,
-    },
-    requestTitleStacked: {
-      flex: 0,
-      alignSelf: "stretch",
     },
     // Centred on the seam between the two panels; the surface-coloured ring
     // lifts the disc off both.
@@ -141,21 +132,6 @@ export const createStyles = (mobileColors: MobileColors, isDark: boolean) =>
     },
     detailStack: {
       gap: mobileSpace.md,
-    },
-    // A tinted fill without an outline.
-    statusChip: {
-      ...mobilePillOverflow.displayContainer,
-      borderRadius: mobileRadii.pill,
-      backgroundColor: mobileColors.surfaceSecondary,
-      paddingHorizontal: mobileSpace.md,
-      paddingVertical: mobileSpace.xs,
-      alignSelf: "flex-start",
-    },
-    statusChipText: {
-      ...mobileTextWeighted("meta", "semibold"),
-      ...mobilePillOverflow.displayText,
-      color: mobileColors.textSecondary,
-      includeFontPadding: false,
     },
     metaText: {
       ...mobileText.body,

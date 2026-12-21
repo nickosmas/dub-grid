@@ -60,7 +60,7 @@ export function RequestFilterSheet({
       clearDisabled={activeCount === 0}
       title="Filter"
       visible={visible}
-      onClearAll={() => onChange({ search: filters.search })}
+      onClearAll={() => onChange({})}
       onDismiss={onClose}
       onDone={onClose}
     >

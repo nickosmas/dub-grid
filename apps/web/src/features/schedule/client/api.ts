@@ -212,6 +212,8 @@ export function fetchShiftRequestHistory(
     outcome?: ShiftRequestOutcome;
     type?: ShiftRequestType;
     people?: string[];
+    /** Part of the name of anyone on the request. */
+    search?: string;
     startDate?: string;
     endDate?: string;
     /** The viewer's, so months are counted as their calendar reads them. */

@@ -347,7 +347,13 @@ export function createReactNativeModule(
         ref,
         type: "button",
         disabled,
-        onClick: onPress as (() => void) | undefined,
+        // A touch goes to the innermost pressable only, never on to the card around it.
+        onClick: onPress
+          ? (event: ReactType.MouseEvent) => {
+              event.stopPropagation();
+              (onPress as (event: ReactType.MouseEvent) => void)(event);
+            }
+          : undefined,
         // Mapped to mouse down/up so press *feedback* is testable: the press
         // animation and its haptic both fire on press-in, not on press.
         onMouseDown: disabled ? undefined : (onPressIn as (() => void) | undefined),
