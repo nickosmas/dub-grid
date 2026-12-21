@@ -7,7 +7,7 @@ export interface AvatarStackGeometry {
   ring: number;
   /** How far each face tucks under the next. */
   overlap: number;
-  countFontSize: number;
+  /** The space between a chip's leading dot and the first face. */
   countGap: number;
   /** The chip a stack sits in when it stands alone, led by its icon. */
   chip: { paddingVertical: number; paddingStart: number; paddingEnd: number; radius: number };
@@ -15,8 +15,7 @@ export interface AvatarStackGeometry {
 
 /**
  * One stack's measurements from its face size, the same on web and mobile
- * (owner, 2026-12-20): a quarter of each face tucks under the next, and the
- * count is bold text at half a face's height.
+ * (owner, 2026-12-20): a quarter of each face tucks under the next.
  */
 export function getAvatarStackGeometry(size: number): AvatarStackGeometry {
   const paddingVertical = Math.round(size * 0.18);
@@ -24,7 +23,6 @@ export function getAvatarStackGeometry(size: number): AvatarStackGeometry {
     size,
     ring: size >= 40 ? 3 : 2,
     overlap: Math.round(size * 0.25),
-    countFontSize: Math.round(size * 0.5),
     countGap: Math.round(size * 0.25),
     chip: {
       paddingVertical,
@@ -49,4 +47,13 @@ export function splitAvatarStack<T>(
 
 export function formatAvatarStackOverflow(overflow: number): string {
   return `+${overflow}`;
+}
+
+/**
+ * The count sits in a last face of its own (owner, 2026-12-20): as large as
+ * initials while it has two digits, smaller past that so it stays inside.
+ */
+export function getAvatarStackCountFontSize(size: number, overflow: number): number {
+  const scale = formatAvatarStackOverflow(overflow).length > 3 ? 0.32 : 0.4;
+  return Math.max(8, Math.round(size * scale));
 }

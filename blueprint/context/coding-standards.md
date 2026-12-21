@@ -127,8 +127,9 @@
   `AvatarStack` (`components/ui/avatar-stack.tsx` on web,
   `shared/components/AvatarStack.tsx` on mobile), with its geometry in
   `@dubgrid/design-tokens`. Each face tucks over the one before it, three at
-  most, then "+N" as bold text; a ring of the ground parts the faces, cut out
-  instead on glass. A surface that needs something new extends it;
+  most, then "+N" in a last face of its own, tinted with its ink (owner,
+  2026-12-20); a ring of the ground parts the faces, cut out instead on
+  glass. A surface that needs something new extends it;
   `design/no-hand-rolled-avatar-stack` fails faces overlapped anywhere else.
 - Peer action buttons use a two-column grid with equal width and height. Two
   actions sit side by side; four use two equal rows. For an odd action count,
