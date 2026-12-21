@@ -34,6 +34,11 @@ owner 2026-11-07), and the web paints none of them red.
   symbol for what it holds (owner, 2026-12-21, direction A): a tray with an
   arrow in, an empty seat, a paper plane and two people on iOS; move to
   inbox, a seat, send and group on Android.
+- On the iPhone, a text field sat in a card with the card's shadow, alone (the
+  note) or as a group (Change password). A text field never casts a shadow
+  (owner, 2026-12-21): both are now the field fill, with dividers that show
+  on it. The password page's sign-out warning moved to the text red, which
+  reads to AA on the fill.
 
 ## Verified
 
@@ -47,3 +52,6 @@ owner 2026-11-07), and the web paints none of them red.
   sit the same distance in from the sheet's left and right edges, and its
   title on the sheet's center; Reject had been cut off at the right edge. The
   Requests tiles show the tray and the empty seat.
+- The note field and the Change password group draw flat on the gray field
+  fill. Every text color clears AA on it in both themes except `danger`
+  (3.32:1), which no text in a field group uses now.
