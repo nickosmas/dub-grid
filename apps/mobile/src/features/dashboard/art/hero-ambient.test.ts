@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { contrast, mixHex } from "../../calm-home/lib/scene";
 import { SHAPE_BAR } from "../../calm-home/art/shape-contrast";
 import { homeWash } from "../../../shared/theme/home-wash";
-import { AMBIENT_OVER_TEXT, heroAmbient, heroAmbientColors } from "./hero-ambient";
+import {
+  AMBIENT_BEHIND_FORM,
+  AMBIENT_FOOT,
+  AMBIENT_OVER_TEXT,
+  heroAmbient,
+  heroAmbientColors,
+} from "./hero-ambient";
 
 function colorAt(colors: readonly string[], locations: readonly number[], at: number): string {
   for (let i = 1; i < locations.length; i += 1) {
@@ -152,5 +158,39 @@ describe("what falls across Home's top", () => {
 
   it("has nothing for Leap Day", () => {
     expect(heroAmbient("leap_day", false, 390, 420, [])).toBeNull();
+  });
+});
+
+describe("what falls down a whole page with a form on it", () => {
+  const colors = ["#112233", "#445566"];
+  const page = (pale: boolean) =>
+    heroAmbient("christmas", false, 402, 874, [], null, {
+      from: 360,
+      formFoot: 580,
+      colors: pale ? colors : null,
+    })!;
+
+  it("is barely there behind the form and clear again down to the foot", () => {
+    for (const pale of [false, true]) {
+      const pieces = opacities(page(pale));
+      const behind = pieces.filter(({ y }) => y > 361 && y < 579);
+      const foot = pieces.filter(({ y }) => y > 581);
+      expect(behind.length).toBeGreaterThan(15);
+      expect(behind.every(({ opacity }) => opacity === AMBIENT_BEHIND_FORM)).toBe(true);
+      expect(foot.some(({ y }) => y > 820)).toBe(true);
+      expect(
+        foot.every(({ opacity }) => opacity === (pale ? AMBIENT_FOOT.pale : AMBIENT_FOOT.dark)),
+      ).toBe(true);
+    }
+  });
+
+  it("takes the page's colors only on the pale ground", () => {
+    const [top, ...rest] = page(true).split(/(?=<g transform="translate)/);
+    expect(top).not.toContain(colors[0]);
+    for (const piece of rest) {
+      const y = Number(/translate\([\d.]+ ([\d.]+)\)/.exec(piece)![1]);
+      expect(colors.some((color) => piece.includes(color))).toBe(y > 360);
+    }
+    expect(page(false)).not.toContain(colors[0]);
   });
 });

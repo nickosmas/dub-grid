@@ -1,20 +1,49 @@
-import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
+import { AppText } from "../../../shared/components/AppText";
 import { getActionItems } from "../../../shared/components/action-button-layout";
 import { DubGridLockup, getLockupOpticalCenter } from "../../../shared/components/BrandMark";
-import { HolidayAurora } from "../../../shared/components/HolidayAurora";
+import {
+  DayPageBackdrop,
+  DayPageForm,
+  DayPageHead,
+  usePhoneDay,
+} from "../../../shared/components/DayPage";
+import { FitLines } from "../../../shared/components/FitLines";
+import { InlineError } from "../../../shared/components/InlineError";
 import { Pressable } from "../../../shared/components/Pressable";
 import {
   getScreenBottomPadding,
   getSideColumnTopOffset,
 } from "../../../shared/components/screen-layout";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { mobileSpace } from "../../../shared/theme/tokens";
+import { dayPageMark } from "../../../shared/theme/day-page";
+import {
+  MAX_FONT_SCALE,
+  mobileHomeGlass,
+  mobileRadii,
+  mobileSpace,
+  mobileText,
+} from "../../../shared/theme/tokens";
 import { KEYBOARD_DISMISS_MODE } from "../../../shared/components/keyboard-dismiss";
+import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 
 const LOCKUP_SIZE = 30;
+// The logo's room at that size, which what falls turns faint behind.
+const BRAND_WIDTH = 170;
+
+// The day's drawing beside the title, and the header's height with or without it.
+const DRAWING_WIDTH = 138;
+const DRAWING_HEIGHT = 156;
+const DRAWING_MAX_FONT_SCALE = 1.2;
+const HEADER_HEIGHT = DRAWING_HEIGHT;
+const STAGE_GAP = mobileSpace["2xl"];
+// Where the column starts under the safe area, until it is measured.
+const COLUMN_TOP = 56;
 
 /**
  * Keeps the form readable on tablets without stretching the fields. The brand
@@ -29,8 +58,9 @@ const MAX_COLUMN_WIDTH = 380;
 const KEYBOARD_BOTTOM_OFFSET = mobileSpace["2xl"];
 
 /**
- * The frame every public auth screen sits in: brand header, gradient halo,
- * keyboard-aware scroll, and a centred max-width column.
+ * The frame every public auth screen sits in: Home's own colors down the whole
+ * page, the logo, the day's drawing, a keyboard-aware scroll, and a centred
+ * max-width column.
  *
  * Shared so sign-in, forgot-password and reset-password read as one flow rather
  * than three screens that happen to be adjacent. The keyboard accessory is
@@ -49,35 +79,64 @@ export function AuthShell({
 }) {
   const mobileColors = useMobileColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const day = usePhoneDay();
   // Where the logo centres in its row, so it can line up with the camera.
   const [brandCentre, setBrandCentre] = useState<number | null>(null);
+  const [column, setColumn] = useState({ top: COLUMN_TOP, height: 0 });
+  const [headerHeight, setHeaderHeight] = useState<number>(HEADER_HEIGHT);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+
+  const headerTop = insets.top + column.top;
+  const formTop = headerTop + headerHeight + STAGE_GAP;
+  const columnWidth = Math.min(MAX_COLUMN_WIDTH, width - mobileSpace["2xl"] * 2);
+  const columnLeft = (width - columnWidth) / 2;
+  const drawing = day.drawing;
+  const words = useMemo<AmbientRect[]>(() => {
+    const copy = columnWidth - (drawing ? DRAWING_WIDTH : 0);
+    return [
+      { x: columnLeft, y: insets.top, width: BRAND_WIDTH, height: column.top },
+      { x: columnLeft, y: headerTop, width: copy, height: headerHeight },
+      { x: 0, y: headerTop + headerHeight, width, height: STAGE_GAP + 60 },
+    ];
+  }, [column.top, columnLeft, columnWidth, drawing, headerHeight, headerTop, insets.top, width]);
+  const focus = useMemo<AmbientRect | null>(
+    () =>
+      drawing
+        ? {
+            x: columnLeft + columnWidth - DRAWING_WIDTH,
+            y: headerTop + headerHeight - DRAWING_HEIGHT,
+            width: DRAWING_WIDTH,
+            height: DRAWING_HEIGHT,
+          }
+        : null,
+    [columnLeft, columnWidth, drawing, headerHeight, headerTop],
+  );
+  const page = useMemo(
+    () => ({
+      drawing,
+      onHeaderLayout: (next: number) => setHeaderHeight(Math.max(next, HEADER_HEIGHT)),
+    }),
+    [drawing],
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: mobileColors.background }]}>
-      {/* Outside the safe area on purpose. It is `position: absolute; top: 0`,
-          and Yoga positions an absolute child from its parent's *padding* edge —
-          so inside the `SafeAreaView` the aurora started below the notch and
-          left a flat band of background across the status bar. */}
-      <HolidayAurora />
+      {/* Outside the safe area on purpose: Yoga positions an absolute child from
+          its parent's *padding* edge, so inside the `SafeAreaView` the colors
+          would start below the notch. */}
+      <DayPageBackdrop
+        day={day}
+        focus={focus}
+        formFoot={headerTop + column.height}
+        formTop={formTop}
+        scrollY={scrollY}
+        text={words}
+      />
       <SafeAreaView style={styles.safeArea}>
-        {/* Constrained to the same column as the fields below, so the logo's left
-          edge lines up with the copy instead of drifting out on wide screens. */}
-        <View
-          style={[
-            styles.brandRow,
-            { marginTop: getSideColumnTopOffset(insets, brandCentre ?? undefined) },
-          ]}
-        >
-          <Pressable
-            onLayout={({ nativeEvent: { layout } }) =>
-              setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
-            }
-            style={styles.brandHeader}
-            onLongPress={onBrandLongPress}
-          >
-            <DubGridLockup color={mobileColors.textPrimary} fontSize={LOCKUP_SIZE} />
-          </Pressable>
-        </View>
         {/* One scroll view that knows about the keyboard, in place of a
             `KeyboardAvoidingView` wrapping a plain one. The old pairing stacked
             three bottom insets on iOS — the safe area, the full keyboard height
@@ -94,8 +153,41 @@ export function AuthShell({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           style={styles.keyboardArea}
+          onScroll={onScroll}
         >
-          <View style={styles.column}>{children}</View>
+          {/* Constrained to the same column as the fields below, so the logo's
+              left edge lines up with the copy on wide screens. It scrolls with
+              them, staying on the color its white is read against. */}
+          <View
+            style={[
+              styles.brandRow,
+              { marginTop: getSideColumnTopOffset(insets, brandCentre ?? undefined) },
+            ]}
+          >
+            <Pressable
+              onLayout={({ nativeEvent: { layout } }) =>
+                setBrandCentre(getLockupOpticalCenter(layout.y + layout.height / 2, LOCKUP_SIZE))
+              }
+              style={styles.brandHeader}
+              onLongPress={onBrandLongPress}
+            >
+              <DubGridLockup color="#FFFFFF" fontSize={LOCKUP_SIZE} tones={dayPageMark(day.look)} />
+            </Pressable>
+          </View>
+          <View
+            style={styles.column}
+            onLayout={({ nativeEvent: { layout } }) =>
+              setColumn((current) =>
+                current.top === layout.y && current.height === layout.height
+                  ? current
+                  : { top: layout.y, height: layout.height },
+              )
+            }
+          >
+            <AuthPageContext.Provider value={page}>
+              <DayPageForm look={day.look}>{children}</DayPageForm>
+            </AuthPageContext.Provider>
+          </View>
         </KeyboardAwareScrollView>
         {footer}
       </SafeAreaView>
@@ -103,13 +195,96 @@ export function AuthShell({
   );
 }
 
-/** Title + supporting line above a stage's fields. */
-export function AuthHeader({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
+/** Set by the shell for the header, which holds the day's drawing and says where the form starts. */
+const AuthPageContext = createContext<{
+  drawing: string | null;
+  onHeaderLayout: (height: number) => void;
+}>({ drawing: null, onHeaderLayout: () => {} });
+
+/**
+ * Title and supporting line above a stage's fields, white on the day's color,
+ * beside the day's drawing on a holiday. The drawing gives way to the words at
+ * large text sizes. The same height with or without one, so nothing moves
+ * between stages or days.
+ */
+export function AuthHeader({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+  const { drawing, onHeaderLayout } = useContext(AuthPageContext);
+  const { fontScale } = useWindowDimensions();
+  const drawn = drawing !== null && fontScale <= DRAWING_MAX_FONT_SCALE;
   return (
-    <View style={styles.header}>
-      {title}
-      {subtitle}
+    <DayPageHead>
+      <View
+        style={styles.header}
+        onLayout={({ nativeEvent: { layout } }) => onHeaderLayout(layout.height)}
+      >
+        <View style={styles.headerCopy}>
+          {/* Two lines at most: a long organization name shrinks to fit. */}
+          {title ? (
+            <FitLines
+              accessibilityRole="header"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              maxLines={2}
+              style={styles.title}
+            >
+              {title}
+            </FitLines>
+          ) : null}
+          {/* Holds its line while an organization's name is still on its way. */}
+          <AppText accessibilityLiveRegion="polite" style={styles.subtitle} tone="muted">
+            {subtitle}
+          </AppText>
+        </View>
+        {drawn ? (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={styles.drawing}
+          >
+            <SvgXml height="100%" width="100%" xml={drawing} />
+          </View>
+        ) : null}
+      </View>
+    </DayPageHead>
+  );
+}
+
+/**
+ * A message or a list of rules under the fields, on the fields' own fill: over
+ * the day's color its words would be lost on some days.
+ */
+export function AuthNote({ children }: { children: ReactNode }) {
+  const mobileColors = useMobileColors();
+  return (
+    <View
+      style={[
+        styles.note,
+        {
+          backgroundColor: mobileColors.inputBackgroundOnHalo,
+          borderColor: mobileColors.inputEdgeOnHalo,
+        },
+      ]}
+    >
+      {children}
     </View>
+  );
+}
+
+/** What a slow step is doing, under its button. */
+export function AuthProgress({ children }: { children: ReactNode }) {
+  return (
+    <AppText accessibilityLiveRegion="polite" align="center" tone="secondary">
+      {children}
+    </AppText>
+  );
+}
+
+/** Inline validation message under a field or a whole stage. */
+export function AuthError({ message }: { message: string }) {
+  return (
+    <AuthNote>
+      <InlineError message={message} />
+    </AuthNote>
   );
 }
 
@@ -158,10 +333,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   brandRow: {
+    alignSelf: "stretch",
     alignItems: "center",
-    paddingHorizontal: mobileSpace["2xl"],
     paddingTop: mobileSpace.sm,
-    paddingBottom: mobileSpace.xs,
+    paddingBottom: mobileSpace.md,
   },
   brandHeader: {
     width: "100%",
@@ -179,19 +354,41 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     alignItems: "center",
     paddingHorizontal: mobileSpace["2xl"],
-    // Clears the wordmark row above the form: two ramp steps, not a number.
-    paddingTop: mobileSpace["5xl"] + mobileSpace["2xl"],
   },
   column: {
     width: "100%",
     maxWidth: MAX_COLUMN_WIDTH,
-    gap: mobileSpace["4xl"],
   },
   stage: {
-    gap: mobileSpace["2xl"],
+    gap: STAGE_GAP,
   },
   header: {
-    gap: mobileSpace.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: mobileSpace.sm,
+    minHeight: HEADER_HEIGHT,
+  },
+  headerCopy: {
+    flex: 1,
+    gap: mobileSpace.sm,
+  },
+  title: {
+    ...mobileHomeGlass.type.greeting,
+    color: mobileHomeGlass.text,
+  },
+  subtitle: {
+    minHeight: mobileText.body.lineHeight,
+  },
+  drawing: {
+    alignSelf: "flex-end",
+    width: DRAWING_WIDTH,
+    height: DRAWING_HEIGHT,
+  },
+  note: {
+    paddingHorizontal: mobileSpace.lg,
+    paddingVertical: mobileSpace.md,
+    borderRadius: mobileRadii.control,
+    borderWidth: 1,
   },
   fields: {
     gap: mobileSpace.md,
@@ -200,10 +397,13 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     gap: mobileSpace.sm,
   },
-  // Text links stack centred under the primary action, as the platforms'
-  // own sign-in screens set them, rather than sharing a row as drawn buttons.
+  // Text links share a centred line under the primary action, and take a
+  // line each when they don't fit one.
   secondaryActions: {
-    alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    columnGap: mobileSpace.sm,
   },
   secondaryAction: {
     maxWidth: "100%",

@@ -10,14 +10,20 @@ import {
   isPasswordAcceptable,
 } from "@dubgrid/domain";
 import type { TextInput } from "react-native";
-import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
 import { useKeyboardDoneAccessory } from "../../../shared/components/KeyboardDoneAccessory";
 import { requestPasswordRecovery, signOutMobileSessions } from "../../../shared/lib/api";
 import { createEphemeralSupabaseClient } from "../../../shared/lib/supabase";
 import { useToast } from "../../../shared/providers/ToastProvider";
-import { AuthActions, AuthFields, AuthHeader, AuthShell, AuthStage } from "../components/AuthShell";
-import { AuthField, AuthFieldError } from "../components/AuthField";
+import {
+  AuthError,
+  AuthActions,
+  AuthFields,
+  AuthHeader,
+  AuthShell,
+  AuthStage,
+} from "../components/AuthShell";
+import { AuthField } from "../components/AuthField";
 import { PasswordStrengthHints } from "../components/PasswordStrengthHints";
 import { getRecoveryErrorMessage } from "../lib/recovery-errors";
 import { settleMobileAuthAction } from "../lib/request-deadline";
@@ -320,22 +326,17 @@ export default function ResetPasswordScreen() {
     <AuthShell footer={keyboardDoneAccessory}>
       {stage === "link" ? (
         <AuthStage key="link">
-          <AuthHeader
-            subtitle={<AppText tone="muted">Checking your reset link.</AppText>}
-            title={<AppText variant="heroMetric">Reset your password</AppText>}
-          />
+          <AuthHeader subtitle="Checking your reset link." title="Reset your password" />
         </AuthStage>
       ) : stage === "code" ? (
         <AuthStage key="code">
           <AuthHeader
             subtitle={
-              <AppText tone="muted">
-                {email
-                  ? `We sent a ${EMAIL_OTP_LENGTH}-digit code to ${email}.`
-                  : "Enter the code from your email."}
-              </AppText>
+              email
+                ? `We sent a ${EMAIL_OTP_LENGTH}-digit code to ${email}.`
+                : "Enter the code from your email."
             }
-            title={<AppText variant="heroMetric">Enter your code</AppText>}
+            title="Enter your code"
           />
 
           <AuthFields>
@@ -357,7 +358,7 @@ export default function ResetPasswordScreen() {
               value={code}
               variant="code"
             />
-            {error ? <AuthFieldError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </AuthFields>
 
           <AuthActions
@@ -387,10 +388,7 @@ export default function ResetPasswordScreen() {
         </AuthStage>
       ) : stage === "no-factor" ? (
         <AuthStage key="no-factor">
-          <AuthHeader
-            subtitle={<AppText tone="muted">{NO_FACTOR_MESSAGE}</AppText>}
-            title={<AppText variant="heroMetric">We can't finish this reset</AppText>}
-          />
+          <AuthHeader subtitle={NO_FACTOR_MESSAGE} title="We can't finish this reset" />
           <AuthActions
             primaryAction={
               <Button label="Back to sign in" onPress={() => leaveRecovery()} size="lg" />
@@ -401,12 +399,12 @@ export default function ResetPasswordScreen() {
         <AuthStage key="factor">
           <AuthHeader
             subtitle={
-              <AppText tone="muted">
+              <>
                 Your account uses two-step verification. Enter the {TOTP_CODE_LENGTH}-digit code
                 from your authenticator app.
-              </AppText>
+              </>
             }
-            title={<AppText variant="heroMetric">Enter your authenticator code</AppText>}
+            title="Enter your authenticator code"
           />
 
           <AuthFields>
@@ -428,7 +426,7 @@ export default function ResetPasswordScreen() {
               value={factorCode}
               variant="code"
             />
-            {error ? <AuthFieldError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </AuthFields>
 
           <AuthActions
@@ -452,8 +450,8 @@ export default function ResetPasswordScreen() {
       ) : (
         <AuthStage key="password">
           <AuthHeader
-            subtitle={<AppText tone="muted">Choose a password you haven't used before.</AppText>}
-            title={<AppText variant="heroMetric">Set a new password</AppText>}
+            subtitle="Choose a password you haven't used before."
+            title="Set a new password"
           />
 
           <AuthFields>
@@ -506,9 +504,9 @@ export default function ResetPasswordScreen() {
               secureTextEntry={!showPassword}
               value={confirmPassword}
             />
-            {mismatchError ? <AuthFieldError message={mismatchError} /> : null}
+            {mismatchError ? <AuthError message={mismatchError} /> : null}
             <PasswordStrengthHints password={password} />
-            {error ? <AuthFieldError message={error} /> : null}
+            {error ? <AuthError message={error} /> : null}
           </AuthFields>
 
           <AuthActions>

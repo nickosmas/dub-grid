@@ -17,7 +17,6 @@ import {
 } from "../../../shared/components/BottomSheetModal";
 import { openInAppBrowser } from "../../../shared/lib/inAppBrowser";
 import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
-import { ConsentSheetOpenContext } from "../hooks/useIsConsentSheetOpen";
 import { getLegalUrls, needsConsentDecision, setStoredConsent } from "../lib/consent";
 
 const ConsentDecisionPendingContext = createContext(false);
@@ -105,9 +104,7 @@ export function ConsentGate({ children }: PropsWithChildren) {
     <>
       <RecheckConsentDecisionContext.Provider value={recheckDecision}>
         <ConsentDecisionPendingContext.Provider value={needsDecision !== false}>
-          <ConsentSheetOpenContext.Provider value={needsDecision === true}>
-            {children}
-          </ConsentSheetOpenContext.Provider>
+          {children}
         </ConsentDecisionPendingContext.Provider>
       </RecheckConsentDecisionContext.Provider>
       {/* `dismissDisabled` is what makes this blocking: it disables the drag,

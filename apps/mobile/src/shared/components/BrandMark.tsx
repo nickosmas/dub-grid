@@ -30,8 +30,18 @@ export function useBrandMarkColors(): Record<BrandSymbolTone, string> {
  * gray while a sheet is up, which is how the privacy sheet took the blue out
  * of the logo behind it (owner, 2026-12-21).
  */
-export function BrandSymbol({ height, style }: { height: number; style?: StyleProp<ViewStyle> }) {
-  const colors = useBrandMarkColors();
+export function BrandSymbol({
+  height,
+  style,
+  tones,
+}: {
+  height: number;
+  style?: StyleProp<ViewStyle>;
+  /** In place of the theme's blues, where the symbol sits on a color. */
+  tones?: Record<BrandSymbolTone, string>;
+}) {
+  const themeColors = useBrandMarkColors();
+  const colors = tones ?? themeColors;
   const cards = getBrandSymbolPaths(brandSymbolGap(height));
   return (
     <View
@@ -82,7 +92,15 @@ export function getLockupOpticalCenter(boxCenter: number, fontSize: number): num
  * Symbol and wordmark on one line, the word's optical center level with the
  * visible middle of the symbol's center card.
  */
-export function DubGridLockup({ fontSize = 20, color }: { fontSize?: number; color?: string }) {
+export function DubGridLockup({
+  fontSize = 20,
+  color,
+  tones,
+}: {
+  fontSize?: number;
+  color?: string;
+  tones?: Record<BrandSymbolTone, string>;
+}) {
   const layout = getBrandSymbolLockupLayout(fontSize);
   return (
     <View style={styles.row}>
@@ -90,6 +108,7 @@ export function DubGridLockup({ fontSize = 20, color }: { fontSize?: number; col
           translate drops it to where its center meets the word's. */}
       <BrandSymbol
         height={layout.height}
+        tones={tones}
         style={{
           marginRight: layout.marginRight,
           transform: [{ translateY: layout.belowBaseline }],

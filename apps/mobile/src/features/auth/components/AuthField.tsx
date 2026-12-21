@@ -88,14 +88,6 @@ export const AuthField = forwardRef<
   );
 });
 
-/**
- * Inline validation message, paired with a field or a whole stage.
- *
- * Kept as a named re-export so auth screens can go on importing it from beside
- * the field it annotates; the component itself is shared.
- */
-export { InlineError as AuthFieldError } from "../../../shared/components/InlineError";
-
 const createStyles = (mobileColors: MobileColors) =>
   StyleSheet.create({
     row: {
@@ -107,9 +99,10 @@ const createStyles = (mobileColors: MobileColors) =>
       borderColor: mobileColors.inputBorder,
       backgroundColor: mobileColors.surface,
     },
-    // Borderless on the phones, so a gray fill draws it on the white page.
+    // Drawn by its fill on the phones, with an edge only over a dark color.
     rowNative: {
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: mobileColors.inputEdgeOnHalo,
       backgroundColor: mobileColors.inputBackgroundOnHalo,
     },
     rowCode: {

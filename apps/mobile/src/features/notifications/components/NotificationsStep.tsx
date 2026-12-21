@@ -1,29 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppText } from "../../../shared/components/AppText";
 import { Button } from "../../../shared/components/Button";
-import { HolidayAurora } from "../../../shared/components/HolidayAurora";
+import { DayPageBackdrop, DayPageForm, usePhoneDay } from "../../../shared/components/DayPage";
 import { Text } from "../../../shared/components/Text";
 import { getUserIdFromAccessToken } from "../../../shared/lib/access-token";
 import { loadNotificationsAsk, saveNotificationsAsk } from "../../../shared/lib/session";
 import { fadeIn, fadeOut } from "../../../shared/motion/entrance";
 import { useMotionPreference } from "../../../shared/motion/useMotionPreference";
 import { useSessionState } from "../../../shared/providers/AuthSessionProvider";
-import { useIsDarkMode, useMobileColors } from "../../../shared/providers/ThemeModeProvider";
+import { useMobileColors } from "../../../shared/providers/ThemeModeProvider";
 import {
+  mobileHomeGlass,
   mobileMotion,
   mobileSpace,
   mobileText,
   type MobileColors,
 } from "../../../shared/theme/tokens";
+import type { AmbientRect } from "../../dashboard/art/hero-ambient";
 import { useBootstrap } from "../../auth/hooks/useBootstrap";
 import { getIsoDateInTimeZone } from "../../schedule/lib/schedule";
 import { useTurnOnNotifications } from "../hooks/useTurnOnNotifications";
 import { shouldOfferNotificationsStep } from "../lib/notifications-ask";
 import { getPromptPermissionState } from "../lib/push-permission";
 import { NotificationsLockScreen } from "./NotificationsLockScreen";
+
+// Until it is measured: the title and three lines under it.
+const COPY_BOTTOM = 150;
 
 type Phase = "checking" | "shown" | "done";
 
@@ -92,9 +97,22 @@ function NotificationsStepScreen({
   onDone: () => void;
 }) {
   const mobileColors = useMobileColors();
-  const isDark = useIsDarkMode();
   const styles = useMemo(() => createStyles(mobileColors), [mobileColors]);
   const { enabled: motionEnabled } = useMotionPreference();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const day = usePhoneDay();
+  const [copyBottom, setCopyBottom] = useState(COPY_BOTTOM);
+  const [footerTop, setFooterTop] = useState<number | null>(null);
+  // The lock screen starts under the copy, as the light colors turn pale.
+  const previewTop = insets.top + copyBottom + mobileSpace.lg;
+  const words = useMemo<AmbientRect[]>(
+    () => [
+      { x: 0, y: insets.top, width, height: copyBottom },
+      ...(footerTop === null ? [] : [{ x: 0, y: insets.top + footerTop, width, height }]),
+    ],
+    [copyBottom, footerTop, height, insets.top, width],
+  );
   const turnOn = useTurnOnNotifications(orgId);
   const [busy, setBusy] = useState(false);
   const today = useMemo(
@@ -125,11 +143,13 @@ function NotificationsStepScreen({
       exiting={motionEnabled ? fadeOut(mobileMotion.duration.base) : undefined}
       style={[StyleSheet.absoluteFill, styles.root]}
     >
-      <StatusBar style={isDark ? "light" : "dark"} />
-      <HolidayAurora />
+      <DayPageBackdrop day={day} formFoot={previewTop} formTop={previewTop} text={words} />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
-          <View style={styles.copy}>
+          <View
+            style={styles.copy}
+            onLayout={({ nativeEvent: { layout } }) => setCopyBottom(layout.y + layout.height)}
+          >
             <Text accessibilityRole="header" style={styles.title}>
               Turn on notifications
             </Text>
@@ -141,12 +161,19 @@ function NotificationsStepScreen({
             <NotificationsLockScreen approvesRequests={approvesRequests} today={today} />
           </View>
         </View>
-        <View style={styles.footer}>
-          <Text style={styles.note}>Choose which kinds any time in Profile.</Text>
-          <View style={styles.actions}>
-            <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
-            <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
-          </View>
+        <View
+          style={styles.footer}
+          onLayout={({ nativeEvent: { layout } }) => setFooterTop(layout.y)}
+        >
+          <DayPageForm look={day.look}>
+            <AppText align="center" style={styles.note} tone="muted" variant="meta">
+              Choose which kinds any time in Profile.
+            </AppText>
+            <View style={styles.actions}>
+              <Button label="Turn on notifications" loading={busy} onPress={() => handleTurnOn()} />
+              <Button disabled={busy} label="Not now" onPress={() => handleLater()} tone="link" />
+            </View>
+          </DayPageForm>
         </View>
       </SafeAreaView>
     </Animated.View>
@@ -177,12 +204,12 @@ const createStyles = (mobileColors: MobileColors) =>
     },
     title: {
       ...mobileText.display,
-      color: mobileColors.textPrimary,
+      color: mobileHomeGlass.text,
       textAlign: "center",
     },
     body: {
       ...mobileText.body,
-      color: mobileColors.textMuted,
+      color: "rgba(255, 255, 255, 0.98)",
       textAlign: "center",
     },
     visual: {
@@ -197,9 +224,6 @@ const createStyles = (mobileColors: MobileColors) =>
       paddingBottom: mobileSpace.lg,
     },
     note: {
-      ...mobileText.meta,
-      color: mobileColors.textSubtle,
-      textAlign: "center",
       marginBottom: mobileSpace.md,
     },
     actions: {

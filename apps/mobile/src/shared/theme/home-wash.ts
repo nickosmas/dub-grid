@@ -1,5 +1,5 @@
 import type { HolidayLook } from "@dubgrid/domain";
-import { mobileHomeGlass, mobileSoftGradientStops } from "./tokens";
+import { mobileHomeGlass } from "./tokens";
 
 /**
  * Home's top on a day worth a word: each look's light and dark colors, the
@@ -64,34 +64,6 @@ export const HOLIDAY_WASH: Record<HolidayLook, { light: string[]; dark: string[]
 const HOLIDAY_LIGHT_LOCATIONS = [0, 0.32, 0.52, 0.64, 1];
 
 export type HomeWash = { colors: readonly string[]; locations: readonly number[] };
-
-/**
- * The soft halo behind signing in and the first run: the brand's, or on a day
- * worth a word that day's own hue, as Home's top wears it (owner, 2026-12-20).
- * It keeps the brand halo's shape and fades to nothing, so the page's words
- * read as they always do (`home-wash.test.ts`).
- */
-export function auroraStops(
-  look: HolidayLook | null | undefined,
-  isDark: boolean,
-): readonly [string, string, string] {
-  if (!look) return mobileSoftGradientStops("aurora", isDark);
-  const [first, second] = HOLIDAY_WASH[look].light;
-  const [top, middle] = isDark ? [0.56, 0.14] : [0.3, 0.12];
-  return [rgba(isDark ? first! : second!, top), rgba(second!, middle), rgba(second!, 0)];
-}
-
-/**
- * How much of the halo is laid over itself while a sheet's shade is on the
- * page. The shade is an even black, but it takes a pale halo's color with its
- * light, so the page turned gray rather than dark (owner, 2026-12-21).
- */
-export const SHADED_HALO_OPACITY = 0.55;
-
-function rgba(hex: string, alpha: number): string {
-  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-  return `rgba(${r},${g},${b},${alpha})`;
-}
 
 /** The colors behind Home's top: the blue, or a holiday's look. */
 export function homeWash(look: HolidayLook | null | undefined, isDark: boolean): HomeWash {
