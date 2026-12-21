@@ -650,8 +650,9 @@ one it names.
   it grows upwards into everyone working that day as one vertical list by
   shift, the request's own first (a swap across two days lists only its two
   shifts); the answers never leave the foot, and it opens and folds smoothly
-  (`RevealSheet`). The faces beside that line are gone before it moves into
-  their space, so its words never touch them. Alerts and Home still open the request's page, and the open
+  (`RevealSheet`). The faces beside that line fade little by little the
+  whole time they fold away to the left, and the line follows at the same
+  pace, so its words never touch them (owner, 2026-12-21). Alerts and Home still open the request's page, and the open
   iPhone Duo keeps its right pane. Design: "Requests, many and few" boards,
   phone option B (https://claude.ai/artifact/UuQp1vaXSfLRK31vTCXxig).
 
